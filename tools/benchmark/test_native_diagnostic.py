@@ -196,7 +196,7 @@ class ProcessMemoryTests(unittest.TestCase):
 class ReportTests(unittest.TestCase):
     def run_profile_fixture(self, profile, size, *, security="unprotected", cpu_gated=False,
                             concurrency=1, independent_endpoints=False, ledger_changes=None,
-                            server_kind="coaptic-mio"):
+                            server_kind="coaptic-mio", build_sources=None):
         """Exercise the real command/startup/gate/cleanup path with no native processes."""
         expected = dimensions(profile, size)
         record = (self.startup_record() if server_kind == "coaptic-async" else self.mio_record()) | expected | dict(
@@ -254,7 +254,7 @@ class ReportTests(unittest.TestCase):
                 patch("native_diagnostic.validate_report"), patch("native_diagnostic.cpu_cost", return_value={}), \
                 patch("native_diagnostic.platform.platform", return_value="fixture"), \
                 patch("native_diagnostic.digest", return_value="fixture"), \
-                patch("native_diagnostic.source_identity", return_value={}), \
+                patch("native_diagnostic.source_identity", return_value={}) as checkout_sources, \
                 patch("native_diagnostic.time.perf_counter_ns", side_effect=lambda: clock[0] * 10**9):
             if ledger_changes:
                 with self.assertRaisesRegex(ValueError, "profile ledger"):
@@ -266,7 +266,10 @@ class ReportTests(unittest.TestCase):
             else:
                 result = measure("server", "client", size, 2, 3, 1000, "spin", security,
                                  server_kind=server_kind, resource_profile=profile, cpu_gated=cpu_gated,
-                                 concurrency=concurrency, independent_endpoints=independent_endpoints)
+                                 concurrency=concurrency, independent_endpoints=independent_endpoints,
+                                 build_sources=build_sources)
+                if build_sources is not None:
+                    checkout_sources.assert_not_called()
                 self.assertEqual(child.stdin.getvalue(), "run\nreport\nexit\n" if cpu_gated else "run\nexit\n")
                 self.assertEqual(snapshots.call_count, 4)
         sut.terminate.assert_called_once()
@@ -275,6 +278,12 @@ class ReportTests(unittest.TestCase):
         reserve.sendto.assert_not_called()
         probe.sendto.assert_not_called()
         return result, commands
+
+    def test_packaged_run_records_build_sources_without_a_checkout(self):
+        sources = {"suite": {"revision": "fixture"}, "core": {"revision": "core"}}
+        result, _ = self.run_profile_fixture("host-control", 64, build_sources=sources)
+        self.assertEqual(result["observed_sources"], sources)
+        self.assertIn("build context", result["source_identity_limit"])
 
     def test_measure_profiles_reach_commands_and_real_startup_ledger(self):
         for profile, sizes in PROFILE_SIZES.items():
