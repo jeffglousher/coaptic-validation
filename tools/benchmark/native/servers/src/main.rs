@@ -570,15 +570,26 @@ where
     P: MemoryLayout<B> + AppAssembled<B>,
     S: AppStorage<Token = P::Token>,
 {
-    let now = || epoch.elapsed().as_millis() as u64;
-    let mut clock = || Ok::<u64, std::io::Error>(now());
-    let mut timer = AppTimer(epoch);
+    drive_async(app, || Ok(epoch.elapsed().as_millis() as u64), AppTimer(epoch)).await
+}
+
+async fn drive_async<P, T, S, const N: usize, const B: bool, const D: usize, const C: usize>(
+    app: &mut App<P, T, N, B, S, D, C>,
+    now: impl Fn() -> std::io::Result<u64>,
+    mut timer: impl coaptic::platform::AsyncTimer,
+) -> Result<(), Box<dyn std::error::Error>>
+where
+    P: MemoryLayout<B> + AppAssembled<B>,
+    T: coaptic::storage::AsyncDatagramIo<Error = std::io::Error>,
+    S: AppStorage<Token = P::Token>,
+{
+    let mut clock = &now;
     loop {
         for _ in 0..32 {
             // App races local work/deadlines before ingress and retains a winning
             // receive in its RX pool. This static fixture has no local signals.
             match app
-                .wait_async(now(), &mut timer, std::future::pending::<()>())
+                .wait_async(now()?, &mut timer, std::future::pending::<()>())
                 .await
             {
                 Ok(_) => {}
@@ -589,7 +600,7 @@ where
                 }
                 Err(error) => return Err(error.into()),
             }
-            let now_ms = now();
+            let now_ms = now()?;
             // App further limits this send budget to its next protocol deadline.
             match app
                 .progress_async(now_ms, &mut clock, &mut timer, now_ms.saturating_add(1000))
@@ -610,13 +621,7 @@ async fn async_udp_server(
     context: Option<SecurityContext>,
     separate_con: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let io = ReadyUdp {
-        socket: tokio::net::UdpSocket::bind(address).await?,
-        scratch: [0; 2049],
-        received: false,
-        #[cfg(test)]
-        counts: None,
-    };
+    let io = coaptic_tokio::Udp::new(tokio::net::UdpSocket::bind(address).await?, [0u8; 2049])?;
     let adapter_bytes = std::mem::size_of_val(&io);
     let (handler, response_exchange): (HandlerFn, _) = if separate_con {
         (separate_representation, "separate-con")
@@ -625,7 +630,8 @@ async fn async_udp_server(
     };
     let mut app = bind_fixture_with_handler(io, bytes, rx_bytes, context, handler)?;
     let app_bytes = std::mem::size_of_val(&app);
-    let run = async_udp_loop(&mut app, Instant::now());
+    let epoch = coaptic_tokio::Clock::default();
+    let run = drive_async(&mut app, || epoch.now_ms(), epoch);
     // App owns the adapter and scratch; the separate loop future borrows App.
     // Both live in the outer setup future, whose complete layout is not reported.
     println!(

@@ -1,0 +1,16 @@
+name: Coaptic Linux benchmark
+slug: coaptic_benchmark
+description: Compare verified Coaptic and libcoap reads on native Linux loopback.
+version: "0.1.0"
+arch: [amd64]
+startup: once
+boot: manual
+init: true
+map:
+  - addon_config:rw
+options:
+  pairs: 2
+  reads: 4096
+schema:
+  pairs: int(1,6)
+  reads: int(256,7168)

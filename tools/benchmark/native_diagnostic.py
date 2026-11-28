@@ -617,7 +617,7 @@ def measure(server, client, size, operations, warmup, timeout_ms, policy, securi
             *, server_kind="coaptic-reusable", rate=None, cpu_gated=False,
             phase_timeout_seconds=300, concurrency=1, message_type="con", admission_diagnostics=False,
             independent_endpoints=False, resource_profile="host-control", windows_process_cycles=False,
-            group_starts=False, expect_exchange=None):
+            group_starts=False, expect_exchange=None, build_sources=None):
     """Measure complete operations with additive wall-clock phase observations.
 
     Client startup and warmup share one ready signal and one combined duration.
@@ -784,10 +784,11 @@ def measure(server, client, size, operations, warmup, timeout_ms, policy, securi
                             server_sha256=digest(server), client_sha256=digest(client),
                             method=__doc__, psutil_version=psutil.__version__,
                             platform=platform.platform(), python=sys.version,
-                            observed_sources={
+                            observed_sources=build_sources if build_sources is not None else {
                                 "suite": source_identity(Path(__file__).resolve().parents[2]),
                                 "core": source_identity(Path(__file__).resolve().parents[2] / "coaptic")},
-                            source_identity_limit="checkout observations, not an independent binary build attestation")
+                            source_identity_limit=("source manifest from the build context" if build_sources is not None
+                                                   else "checkout observations, not an independent binary build attestation"))
                 if windows_process_cycles:
                     result["windows_process_cycles"] = dict(
                         counter="QueryProcessCycleTime",
