@@ -1,5 +1,7 @@
 # Network performance campaigns
 
+Run both peers on native amd64 Linux using the [on-demand Home Assistant app](home_assistant/coaptic_benchmark/DOCS.md).
+
 Independent server and load-generator processes use real sockets. The common
 Rust CoAP driver has no library dependencies. It checks status, Token/MID,
 Block2 ranges, representation identity and every response byte before counting

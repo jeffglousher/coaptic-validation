@@ -162,6 +162,7 @@ dependencies = [
  "coap",
  "coap-lite",
  "coaptic",
+ "coaptic-tokio",
  "getrandom 0.3.4",
  "mio",
  "rustix",
@@ -367,7 +368,15 @@ version = "0.0.10"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 2.0.119",
+ "syn 3.0.9",
+]
+
+[[package]]
+name = "coaptic-tokio"
+version = "0.0.0"
+dependencies = [
+ "coaptic",
+ "tokio",
 ]
 
 [[package]]
