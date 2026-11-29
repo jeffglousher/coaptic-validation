@@ -376,6 +376,7 @@ name = "coaptic-tokio"
 version = "0.0.0"
 dependencies = [
  "coaptic",
+ "rustix",
  "tokio",
 ]
 
