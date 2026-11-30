@@ -585,6 +585,13 @@ def validate_report(report, size, operations, policy, security, rate=None,
             or report["pacing_late_operations"] > operations
             or report["pacing_max_lateness_ns"] > report["pacing_total_lateness_ns"]):
         raise ValueError("inconsistent pacing accounting")
+    if policy == "readable":
+        waits = report.get("readability_waits")
+        timeouts = report.get("readability_timeouts")
+        if type(waits) is not int or type(timeouts) is not int or not 0 <= timeouts <= waits:
+            raise ValueError("missing or inconsistent socket readability accounting")
+        if waits == 0:
+            raise ValueError("readable campaign recorded no socket waits")
     validate_admission_diagnostics(report, admission_diagnostics)
 
 
@@ -625,6 +632,10 @@ def measure(server, client, size, operations, warmup, timeout_ms, policy, securi
     measurement/report duration. Cleanup measures the existing process-finally
     block; total also includes temporary-directory removal and receipt metadata.
     """
+    if policy == "readable" and (sys.platform != "linux" or type(rate) is not int
+                                 or not 1 <= rate <= 1_000_000 or type(concurrency) is not int
+                                 or concurrency != 1 or message_type != "con" or independent_endpoints):
+        raise ValueError("readable requires Linux paced single CON")
     total_started = time.perf_counter_ns()
     if windows_process_cycles and (sys.platform != "win32" or not cpu_gated):
         raise ValueError("Windows process cycles require Windows and --cpu-gated")
