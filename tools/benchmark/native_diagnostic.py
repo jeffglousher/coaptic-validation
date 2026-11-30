@@ -650,7 +650,7 @@ def measure(server, client, size, operations, warmup, timeout_ms, policy, securi
         raise ValueError("host diagnostic independent CON requires Mio/async and at most two concurrent bodies")
     if not (1 <= size <= 65536 and 1 <= operations <= 60_000 and 0 <= warmup <= 1000
             and (operations + warmup) * ((size + 1023) // 1024) <= 60_000
-            and 1 <= timeout_ms <= 60000 and policy in ("spin", "sleep1")
+            and 1 <= timeout_ms <= 60000 and policy in ("spin", "sleep1", "readable")
             and security in ("unprotected", "oscore")
             and type(concurrency) is int and 1 <= concurrency <= 4
             and type(admission_diagnostics) is bool
@@ -834,7 +834,7 @@ def main():
     parser.add_argument("--operations", type=int, default=256)
     parser.add_argument("--warmup", type=int, default=5)
     parser.add_argument("--timeout-ms", type=int, default=1000)
-    parser.add_argument("--policy", choices=("spin", "sleep1"), required=True)
+    parser.add_argument("--policy", choices=("spin", "sleep1", "readable"), required=True)
     parser.add_argument("--security", choices=("unprotected", "oscore"), required=True)
     parser.add_argument("--server-kind", choices=SERVER_KINDS,
                         default="coaptic-reusable")

@@ -168,8 +168,13 @@ samples outside operation clocks through the gated interface. CPU counters are
 quantized; resource windows include control overhead and peak RSS covers process
 lifetime. The spin policy consumes CPU while awaiting replies. The sleep1 policy
 intentionally inserts a 1 ms per-poll delay to diagnose scheduling costs; it is
-not a competing-library configuration or a recommended optimization. Neither
-policy is a production runtime recommendation. This diagnostic uses Coaptic at
+a diagnostic control. On Linux, `--policy readable` is available for paced runs
+with one outstanding CON and one socket. The verifier waits for socket
+readability until the earlier of the App's next poll opportunity and the
+operation deadline. It keeps the same verifier, UDP adapter, and warmup policy.
+Use `spin` to retain the original active polling behavior. The client reports
+readability waits and timeouts separately from late pacing periods. This
+diagnostic uses Coaptic at
 both ends, has one outstanding operation, and does not replace the independent
 matched driver, interoperability checks, durable-recovery qualification or
 comparative campaigns.
