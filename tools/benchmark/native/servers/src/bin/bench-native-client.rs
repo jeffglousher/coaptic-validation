@@ -51,9 +51,56 @@ impl DatagramIo for CountIo {
         Ok(n)
     }
 }
+#[cfg(target_os = "linux")]
+fn wait_socket_readable(socket: &std::net::UdpSocket, deadline: Instant) -> std::io::Result<bool> {
+    use rustix::event::{PollFd, PollFlags, Timespec, poll};
+    use rustix::io::Errno;
+
+    let mut fds = [PollFd::new(socket, PollFlags::IN)];
+    loop {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Ok(false);
+        }
+        let timeout = Timespec::try_from(remaining)
+            .map_err(|_| std::io::Error::from(std::io::ErrorKind::InvalidInput))?;
+        match poll(&mut fds, Some(&timeout)) {
+            Ok(0) => return Ok(false),
+            Ok(_) if fds[0].revents().contains(PollFlags::NVAL) => {
+                return Err(std::io::ErrorKind::InvalidInput.into());
+            }
+            Ok(_) => return Ok(true),
+            Err(Errno::INTR) => {}
+            Err(error) => return Err(error.into()),
+        }
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+#[test]
+fn readability_wait_times_out_and_does_not_consume_datagram() {
+    let receiver = std::net::UdpSocket::bind((std::net::Ipv4Addr::LOCALHOST, 0)).unwrap();
+    receiver.set_nonblocking(true).unwrap();
+    assert!(!wait_socket_readable(&receiver, Instant::now() + Duration::from_millis(2)).unwrap());
+    let sender = std::net::UdpSocket::bind((std::net::Ipv4Addr::LOCALHOST, 0)).unwrap();
+    sender
+        .send_to(b"fixture", receiver.local_addr().unwrap())
+        .unwrap();
+    assert!(!wait_socket_readable(&receiver, Instant::now()).unwrap());
+    assert!(wait_socket_readable(&receiver, Instant::now() + Duration::from_secs(1)).unwrap());
+    let mut bytes = [0; 16];
+    let (n, _) = receiver.recv_from(&mut bytes).unwrap();
+    assert_eq!(&bytes[..n], b"fixture");
+    assert!(!wait_socket_readable(&receiver, Instant::now()).unwrap());
+}
+
 type Client<T = CountIo> = App<coaptic::profiles::Default, T, 1, true, AllocMemory>;
 
 trait ClientIo: DatagramIo {
+    fn wait_readable(&self, _: Instant) -> std::io::Result<bool> {
+        Err(std::io::ErrorKind::Unsupported.into())
+    }
+
     fn lane_counts(&self) -> ([u64; 4], [u64; 4]) {
         ([0; 4], [0; 4])
     }
@@ -64,6 +111,11 @@ trait ClientIo: DatagramIo {
     }
 }
 impl ClientIo for CountIo {
+    #[cfg(target_os = "linux")]
+    fn wait_readable(&self, deadline: Instant) -> std::io::Result<bool> {
+        wait_socket_readable(self.io.socket(), deadline)
+    }
+
     fn counts(&self) -> (u64, u64) {
         (self.received, self.sent)
     }
@@ -474,6 +526,8 @@ struct Window {
     pacing_max_lateness_ns: u128,
     peak_pending: usize,
     overlapping_completions: [usize; MAX_CONCURRENCY],
+    readability_waits: usize,
+    readability_timeouts: usize,
     verified_completions: [usize; MAX_CONCURRENCY],
     admission_diagnostics: Option<AdmissionDiagnostics>,
 }
@@ -487,6 +541,7 @@ fn run_window<T: DatagramIo>(
     clock: &Instant,
     timeout: Duration,
     sleep: bool,
+    readable: Option<fn(&T, Instant) -> std::io::Result<bool>>,
     output: &mut [u8],
     expected: &[u8],
     options: &RunOptions,
@@ -640,6 +695,29 @@ fn run_window<T: DatagramIo>(
                         .saturating_duration_since(Instant::now()),
                 );
             }
+        } else if let Some(readable) = readable {
+            let complete = pending
+                .iter()
+                .flatten()
+                .map(|p| p.deadline)
+                .min()
+                .expect("live Call has absolute deadline");
+            let now = Instant::now();
+            let due = client
+                .next_poll_at(now.duration_since(*clock).as_millis() as u64)
+                .and_then(|ms| clock.checked_add(Duration::from_millis(ms)))
+                .map_or(complete, |due| due.min(complete));
+            if due > now {
+                window.readability_waits += 1;
+                match readable(client.transport(), due) {
+                    Ok(true) => {}
+                    Ok(false) => window.readability_timeouts += 1,
+                    Err(_) => {
+                        window.failure = Some("socket readability wait");
+                        break;
+                    }
+                }
+            }
         } else if sleep {
             std::thread::sleep(Duration::from_millis(1));
         } else {
@@ -767,7 +845,7 @@ fn run_client<T: ClientIo>(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let gated = options.gate != GateMode::None;
     if !(8..=9).contains(&args.len()) {
-        return Err("usage: bench-native-client PORT BYTES OPERATIONS WARMUP TIMEOUT_MS spin|sleep1 unprotected|oscore [CREDENTIALS] [--gated|--cpu-gated] [--rate OPS_PER_SEC] [--concurrency 1..4] [--message-type con|non] [--admission-diagnostics] [--independent-endpoints] [--group-starts] [--long-window] [--peer-bootstrap]".into());
+        return Err("usage: bench-native-client PORT BYTES OPERATIONS WARMUP TIMEOUT_MS spin|sleep1|readable unprotected|oscore [CREDENTIALS] [--gated|--cpu-gated] [--rate OPS_PER_SEC] [--concurrency 1..4] [--message-type con|non] [--admission-diagnostics] [--independent-endpoints] [--group-starts] [--long-window] [--peer-bootstrap]".into());
     }
     let port: u16 = args[1].parse()?;
     let size: usize = args[2].parse()?;
@@ -800,8 +878,18 @@ fn run_client<T: ClientIo>(
     let scheduled_span = options
         .rate
         .map(|rate| scheduled_offset(dispatch_index(&options, operations - 1), rate));
+    let socket_readable = args[6] == "readable";
+    if socket_readable
+        && (!cfg!(target_os = "linux")
+            || options.concurrency != 1
+            || options.independent_endpoints
+            || options.message_type != MessageType::Con
+            || options.rate.is_none())
+    {
+        return Err("readable requires Linux paced single CON".into());
+    }
     let sleep = match args[6].as_str() {
-        "spin" => false,
+        "spin" | "readable" => false,
         "sleep1" => true,
         _ => return Err("poll policy".into()),
     };
@@ -863,6 +951,7 @@ fn run_client<T: ClientIo>(
         &clock,
         timeout,
         sleep,
+        None,
         &mut output,
         &expected,
         &warm_options,
@@ -887,6 +976,7 @@ fn run_client<T: ClientIo>(
         &clock,
         timeout,
         sleep,
+        socket_readable.then_some(T::wait_readable),
         &mut output,
         &expected,
         &options,
@@ -895,6 +985,10 @@ fn run_client<T: ClientIo>(
         &mut timings,
     );
     let elapsed = started.elapsed().as_nanos();
+    let readiness_json = format!(
+        ",\"readability_waits\":{},\"readability_timeouts\":{}",
+        window.readability_waits, window.readability_timeouts
+    );
     let received = client.transport().counts().0 - before.0;
     let sent = client.transport().counts().1 - before.1;
     let total_sent_datagrams = client.transport().counts().1;
@@ -953,7 +1047,7 @@ fn run_client<T: ClientIo>(
     let long_window = options.long_window;
     let paced_span_limit_seconds = paced_span_limit(&options);
     println!(
-        "{{\"bootstrap_echo_retries\":{bootstrap_echo_retries},\"long_window\":{long_window},\"paced_span_limit_seconds\":{paced_span_limit_seconds},\"operation_deadline_ms\":{timeout_ms},\"outbound_datagram_limit\":{MAX_OUTBOUND_DATAGRAMS},\"minimum_planned_datagrams\":{minimum_planned_datagrams},\"schema\":\"coaptic-native-complete/1\",\"bytes\":{size},\"requested_operations\":{operations},\"attempted\":{attempted},\"completed\":{completed},\"failed\":{failed},\"unattempted\":{unattempted},\"failure\":{failure_json},\"concurrency\":{concurrency},\"message_type\":\"{message_type}\",\"peak_pending\":{peak_pending},\"cancelled_inflight\":{cancelled_inflight},\"pending_call_metadata_bytes\":{pending_call_metadata_bytes},\"rx_body_slots\":{rx_body_slots},\"total_sent_datagrams\":{total_sent_datagrams},\"warmup\":{warmup},\"elapsed_ns\":{elapsed},\"scheduled_rate_ops_per_second\":{rate_json},\"achieved_ops_per_second\":{achieved_rate},\"scheduled_dispatch_span_ns\":{span_json},\"pacing_late_operations\":{pacing_late_operations},\"pacing_missed_period_operations\":{pacing_missed_period_operations},\"pacing_total_lateness_ns\":{pacing_lateness_ns},\"pacing_max_lateness_ns\":{pacing_max_lateness_ns},\"pacing_dropped_operations\":0,\"pacing_semantics\":\"absolute operation-start deadlines; bounded outstanding Calls; late starts catch up without dropping; elapsed includes pacing; latencies exclude pacing\",\"received_datagrams\":{received},\"sent_datagrams\":{sent},\"latencies_ns\":{timings:?},\"core_heap_limit_bytes\":{heap_limit},\"app_inline_bytes\":{app_inline_bytes},\"verification_heap_bytes\":{verification_heap_bytes},\"timing_heap_bytes\":{timing_heap_bytes},\"udp_scratch_bytes\":1473,\"policy\":\"{}\",\"security\":\"{}\",\"measurement\":\"Coaptic client diagnostic; complete body verification under selected security; setup excluded; no durable recovery; heap request excludes allocator overhead; App inline includes UDP scratch\"{admission_json}{endpoint_json}{overlap_json}{group_json}}}",
+        "{{\"bootstrap_echo_retries\":{bootstrap_echo_retries},\"long_window\":{long_window},\"paced_span_limit_seconds\":{paced_span_limit_seconds},\"operation_deadline_ms\":{timeout_ms},\"outbound_datagram_limit\":{MAX_OUTBOUND_DATAGRAMS},\"minimum_planned_datagrams\":{minimum_planned_datagrams},\"schema\":\"coaptic-native-complete/1\",\"bytes\":{size},\"requested_operations\":{operations},\"attempted\":{attempted},\"completed\":{completed},\"failed\":{failed},\"unattempted\":{unattempted},\"failure\":{failure_json},\"concurrency\":{concurrency},\"message_type\":\"{message_type}\",\"peak_pending\":{peak_pending},\"cancelled_inflight\":{cancelled_inflight},\"pending_call_metadata_bytes\":{pending_call_metadata_bytes},\"rx_body_slots\":{rx_body_slots},\"total_sent_datagrams\":{total_sent_datagrams},\"warmup\":{warmup},\"elapsed_ns\":{elapsed},\"scheduled_rate_ops_per_second\":{rate_json},\"achieved_ops_per_second\":{achieved_rate},\"scheduled_dispatch_span_ns\":{span_json},\"pacing_late_operations\":{pacing_late_operations},\"pacing_missed_period_operations\":{pacing_missed_period_operations},\"pacing_total_lateness_ns\":{pacing_lateness_ns},\"pacing_max_lateness_ns\":{pacing_max_lateness_ns},\"pacing_dropped_operations\":0,\"pacing_semantics\":\"absolute operation-start deadlines; bounded outstanding Calls; late starts catch up without dropping; elapsed includes pacing; latencies exclude pacing\",\"received_datagrams\":{received},\"sent_datagrams\":{sent},\"latencies_ns\":{timings:?},\"core_heap_limit_bytes\":{heap_limit},\"app_inline_bytes\":{app_inline_bytes},\"verification_heap_bytes\":{verification_heap_bytes},\"timing_heap_bytes\":{timing_heap_bytes},\"udp_scratch_bytes\":1473,\"policy\":\"{}\",\"security\":\"{}\",\"measurement\":\"Coaptic client diagnostic; complete body verification under selected security; setup excluded; no durable recovery; heap request excludes allocator overhead; App inline includes UDP scratch\"{admission_json}{endpoint_json}{overlap_json}{group_json}{readiness_json}}}",
         args[6], args[7]
     );
     std::io::stdout().flush()?;
@@ -1136,6 +1230,7 @@ mod tests {
             &clock,
             Duration::from_millis(20),
             false,
+            None,
             &mut output,
             &expected,
             &RunOptions {
@@ -1190,6 +1285,7 @@ mod tests {
             &clock,
             Duration::from_millis(20),
             false,
+            None,
             &mut [0; 64],
             &expected,
             &RunOptions {
@@ -1292,6 +1388,7 @@ mod tests {
             &clock,
             Duration::from_millis(20),
             false,
+            None,
             &mut [0; 1],
             &[0; 64],
             &RunOptions {

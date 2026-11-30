@@ -936,6 +936,21 @@ class ReportTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             cpu_cost(after, before, 1000)
 
+    def test_readability_options_refused_before_any_fixture_setup(self):
+        for platform, options in (
+                ("win32", dict(rate=800)),
+                ("linux", {}),
+                ("linux", dict(rate=True)),
+                ("linux", dict(rate=0)),
+                ("linux", dict(rate=800, concurrency=2)),
+                ("linux", dict(rate=800, message_type="non")),
+                ("linux", dict(rate=800, independent_endpoints=True))):
+            with self.subTest(platform=platform, options=options), \
+                    patch("native_diagnostic.sys.platform", platform), \
+                    patch("native_diagnostic.tempfile.TemporaryDirectory", side_effect=AssertionError), \
+                    self.assertRaisesRegex(ValueError, "readable requires Linux paced single CON"):
+                measure(None, None, 64, 1, 0, 100, "readable", "unprotected", **options)
+
     def test_complete_report_and_hostile_accounting(self):
         valid = dict(schema="coaptic-native-complete/1", bytes=64, completed=2,
                      concurrency=1, message_type="con", peak_pending=1, cancelled_inflight=0,
@@ -951,6 +966,16 @@ class ReportTests(unittest.TestCase):
                      core_heap_limit_bytes=1000, app_inline_bytes=1000,
                      verification_heap_bytes=128, timing_heap_bytes=16, udp_scratch_bytes=1473)
         validate_report(valid, 64, 2, "spin", "oscore")
+        paced = dict(valid, policy="readable", scheduled_rate_ops_per_second=800,
+                     scheduled_dispatch_span_ns=1_250_000, elapsed_ns=1_250_050,
+                     achieved_ops_per_second=2e9 / 1_250_050)
+        validate_report(dict(paced, readability_waits=1, readability_timeouts=0),
+                        64, 2, "readable", "oscore", rate=800)
+        for changes in ({}, dict(readability_waits=0, readability_timeouts=0),
+                        dict(readability_waits=1, readability_timeouts=2),
+                        dict(readability_waits=True, readability_timeouts=0)):
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, "readab"):
+                validate_report(dict(paced, **changes), 64, 2, "readable", "oscore", rate=800)
         with self.assertRaisesRegex(ValueError, "unrequested"):
             validate_report(dict(valid, admission_diagnostics={}), 64, 2, "spin", "oscore")
         with self.assertRaisesRegex(ValueError, "paced"):

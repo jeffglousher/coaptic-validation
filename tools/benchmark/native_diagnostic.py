@@ -585,6 +585,13 @@ def validate_report(report, size, operations, policy, security, rate=None,
             or report["pacing_late_operations"] > operations
             or report["pacing_max_lateness_ns"] > report["pacing_total_lateness_ns"]):
         raise ValueError("inconsistent pacing accounting")
+    if policy == "readable":
+        waits = report.get("readability_waits")
+        timeouts = report.get("readability_timeouts")
+        if type(waits) is not int or type(timeouts) is not int or not 0 <= timeouts <= waits:
+            raise ValueError("missing or inconsistent socket readability accounting")
+        if waits == 0:
+            raise ValueError("readable campaign recorded no socket waits")
     validate_admission_diagnostics(report, admission_diagnostics)
 
 
@@ -625,6 +632,10 @@ def measure(server, client, size, operations, warmup, timeout_ms, policy, securi
     measurement/report duration. Cleanup measures the existing process-finally
     block; total also includes temporary-directory removal and receipt metadata.
     """
+    if policy == "readable" and (sys.platform != "linux" or type(rate) is not int
+                                 or not 1 <= rate <= 1_000_000 or type(concurrency) is not int
+                                 or concurrency != 1 or message_type != "con" or independent_endpoints):
+        raise ValueError("readable requires Linux paced single CON")
     total_started = time.perf_counter_ns()
     if windows_process_cycles and (sys.platform != "win32" or not cpu_gated):
         raise ValueError("Windows process cycles require Windows and --cpu-gated")
@@ -650,7 +661,7 @@ def measure(server, client, size, operations, warmup, timeout_ms, policy, securi
         raise ValueError("host diagnostic independent CON requires Mio/async and at most two concurrent bodies")
     if not (1 <= size <= 65536 and 1 <= operations <= 60_000 and 0 <= warmup <= 1000
             and (operations + warmup) * ((size + 1023) // 1024) <= 60_000
-            and 1 <= timeout_ms <= 60000 and policy in ("spin", "sleep1")
+            and 1 <= timeout_ms <= 60000 and policy in ("spin", "sleep1", "readable")
             and security in ("unprotected", "oscore")
             and type(concurrency) is int and 1 <= concurrency <= 4
             and type(admission_diagnostics) is bool
@@ -834,7 +845,7 @@ def main():
     parser.add_argument("--operations", type=int, default=256)
     parser.add_argument("--warmup", type=int, default=5)
     parser.add_argument("--timeout-ms", type=int, default=1000)
-    parser.add_argument("--policy", choices=("spin", "sleep1"), required=True)
+    parser.add_argument("--policy", choices=("spin", "sleep1", "readable"), required=True)
     parser.add_argument("--security", choices=("unprotected", "oscore"), required=True)
     parser.add_argument("--server-kind", choices=SERVER_KINDS,
                         default="coaptic-reusable")
