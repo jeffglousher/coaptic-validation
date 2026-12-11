@@ -65,7 +65,7 @@ This control detects canned output on that path. It cannot prove every
 subsequent adapter invocation consumed its response. The relay requires
 the first retry one to six seconds after a drop, excluding immediate
 duplicates. I-BLOCK2-LOSS applies that schedule to the second GET.
-Use the invoked executable as the override artifact, or an absolute script
+Use a standalone absolute executable as the only command and artifact, or an absolute script
 in argv[1] when invoking the runner's Python interpreter.
 
 A strict run may exit 1 with valid evidence. Check the first offending

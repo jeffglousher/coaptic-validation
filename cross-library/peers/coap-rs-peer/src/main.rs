@@ -15,7 +15,7 @@ async fn main() -> io::Result<()> {
     match args.as_slice() {
         [command] if command == "version" => {
             // Exact coap dependency pin in Cargo.toml.
-            println!("0.28.1");
+            println!("0.29.0");
             Ok(())
         }
         [command] if command == "benchmark-serve" => serve().await,

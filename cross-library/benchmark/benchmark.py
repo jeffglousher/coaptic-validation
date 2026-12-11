@@ -121,8 +121,14 @@ def implementations(args, inventory, lock):
             if not artifact or not Path(artifact).is_absolute() or not Path(artifact).is_file():
                 impl["reason"] = "External adapter requires an absolute artifact file for provenance."
                 continue
+            if not Path(command[0]).is_absolute():
+                impl["reason"] = "Override must invoke an absolute program path."
+                continue
             script = program.is_file() and program.samefile(sys.executable)
-            if script and (len(command) < 2 or not Path(command[1]).is_absolute()):
+            if not script and len(command) != 1:
+                impl["reason"] = "Use a standalone executable or the runner's Python with one script."
+                continue
+            if script and (len(command) != 2 or not Path(command[1]).is_absolute()):
                 impl["reason"] = "Python overrides require an absolute script in argv[1]."
                 continue
             target = Path(command[1]) if script else program
@@ -672,7 +678,7 @@ def build_peer(key, args):
             run(["cmake", "-S", str(TOOLS / "libcoap"), "-B", str(build),
                  f"-DLIBCOAP_SOURCE={source.as_posix()}", "-DBENCH_COMMON_PEER=ON",
                  "-DBENCH_ENABLE_SECURITY=OFF", "-DCMAKE_BUILD_TYPE=Release",
-                 f"-DCMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE={args.bin_dir.as_posix()}"], SUITE)
+                 f"-DCMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE={args.bin_dir.as_posix()}"], source)
             run(["cmake", "--build", str(build), "--config", "Release",
                  "--target", "common-libcoap"], SUITE)
             record["cmake"] = capture(["cmake", "--version"])

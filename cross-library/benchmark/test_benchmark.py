@@ -88,7 +88,8 @@ class BenchmarkTests(unittest.TestCase):
             self.assertEqual(inventory["go-coap"]["adapter"], "BLOCKED")
             self.assertIn("absolute script", inventory["go-coap"]["reason"])
             for argv, artifact in (([sys.executable, "-B", str(path)], sys.executable),
-                                   ([str(Path(benchmark.shutil.which("git")).resolve())], str(path))):
+                                   ([str(path.resolve()), str(path)], str(path)),
+                                   ([str(path.resolve())], sys.executable)):
                 path.write_text(json.dumps({"go-coap": {"argv": argv,
                                 "artifact": artifact, "version": "3.6.0"}}))
                 benchmark.implementations(args, inventory, lock)
