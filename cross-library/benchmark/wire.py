@@ -20,6 +20,7 @@ class Message:
     token: bytes
     options: list
     body: bytes
+    block2_fields: tuple[int, bool, int] | None
 
 
 CON, NON, ACK, RST = range(4)
@@ -59,11 +60,13 @@ def block2_option(number, more, exponent, previous=0):
 
 
 def block2(message, required=True):
-    values = [value for number, value in message.options if number == 23]
-    if not values and not required:
-        return None
-    check(len(values) == 1 and len(values[0]) <= 3, "expected one Block2 option")
-    value = int.from_bytes(values[0], "big")
+    if required:
+        check(message.block2_fields is not None, "expected one Block2 option")
+    return message.block2_fields
+
+
+def decode_block2(encoded):
+    value = int.from_bytes(encoded, "big")
     exponent = value & 7
     check(exponent <= 6, "unexpected Block2 size exponent for UDP")
     return value >> 4, bool(value & 8), exponent
@@ -79,12 +82,55 @@ def extended(data, cursor, nibble):
     return nibble, cursor
 
 
+# Direct, unprotected UDP GET profile. RFC 7252 Table 4 and Section 5.10.6,
+# RFC 7959 Sections 2 and 4, RFC 9175 Section 3.2. Unknown elective options
+# remain ignorable. Other critical extensions require their own profile.
+_OPTION_LENGTHS = {
+    3: (1, 255),   # Uri-Host
+    4: (1, 8),     # ETag
+    7: (0, 2),     # Uri-Port
+    11: (0, 255),  # Uri-Path
+    12: (0, 2),    # Content-Format
+    14: (0, 4),    # Max-Age
+    15: (0, 255),  # Uri-Query
+    17: (0, 2),    # Accept
+    23: (0, 3),    # Block2
+    28: (0, 4),    # Size2
+    60: (0, 4),    # Size1
+    292: (0, 8),   # Request-Tag
+}
+
+
+def check_option(number, size, repeated, is_request):
+    check(number <= 65535, "option number beyond the CoAP registry")
+    if number not in _OPTION_LENGTHS:
+        check(number % 2 == 0, f"critical option {number} outside the GET profile")
+        return
+    if number in (3, 7, 11, 15, 17, 292):
+        check(is_request, f"request option {number} in response")
+    minimum, maximum = _OPTION_LENGTHS[number]
+    check(minimum <= size <= maximum, f"invalid option {number} length")
+    if repeated:
+        check(is_request and number in (4, 11, 15, 292), f"repeated option {number}")
+
+
 def decode(data):
+    """Decode a datagram under the common unprotected UDP GET profile."""
     check(len(data) >= 4 and data[0] >> 6 == 1, "invalid base CoAP header")
     length = data[0] & 15
     check(length <= 8 and 4 + length <= len(data), "invalid base token length")
+    kind = (data[0] >> 4) & 3
+    code = data[1]
+    # RFC 7252 Sections 4.1-4.3 and 5.2.
+    if code == 0:
+        check(kind != NON and len(data) == 4, "invalid Empty message")
+    else:
+        check(kind != RST, "Reset must be Empty")
+        check(code == 1 or code >> 5 in (2, 4, 5), "expected GET or response")
+        check(kind != ACK or code != 1, "ACK cannot carry a request")
     cursor = 4 + length
     options = []
+    block = None
     number = 0
     body = b""
     while cursor < len(data):
@@ -97,10 +143,19 @@ def decode(data):
         delta, cursor = extended(data, cursor, option >> 4)
         size, cursor = extended(data, cursor, option & 15)
         number += delta
+        check_option(number, size, bool(options) and delta == 0, code == 1)
         check(cursor + size <= len(data), "truncated option")
-        options.append((number, data[cursor:cursor + size]))
+        value = data[cursor:cursor + size]
+        if number == 23:
+            block = decode_block2(value)
+        options.append((number, value))
         cursor += size
-    return Message((data[0] >> 4) & 3, data[1], data[2:4], data[4:4 + length], options, body)
+    # Even short exchanges can carry Block2. Check the sender's obligations
+    # regardless of whether the caller will perform multi-block assembly.
+    if block is not None and block[1]:
+        check(code != 1, "Block2 request must clear M")
+        check(len(body) == 16 << block[2], "non-final Block2 payload length disagrees with SZX")
+    return Message(kind, code, data[2:4], data[4:4 + length], options, body, block)
 
 
 def check_response(case, code, body):

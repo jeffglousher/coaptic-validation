@@ -100,6 +100,15 @@ def render(report):
     else:
         lines.extend(["", "No failed or inapplicable comparisons in this run. See adapter and coverage states above.", ""])
 
+    lines.append("## Measured evidence")
+    lines.append("Indices refer to the zero-based results array in [results.json](results.json).")
+    table(lines, ["Index", "Case", "Endpoint", "Verdict", "Datagrams", "Observation"], (
+        (index, row["case"],
+         f"{row['client']} -> {row['server']}" if row["role"] == "pair"
+         else f"{row['implementation']} {row['role']}", row["status"],
+         len(row["observed"]["datagrams"]), row["reason"])
+        for index, row in enumerate(results) if "observed" in row
+    ))
     lines.append("## Cases and acceptance criteria")
     table(lines, ["Case", "Role", "Standard", "Requirement", "Acceptance criteria", "Open work"], (
         (case["id"], case["role"], ", ".join(map(rfc_link, [case["rfc"], *case.get("also", [])]))

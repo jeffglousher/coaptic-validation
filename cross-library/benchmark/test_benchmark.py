@@ -46,6 +46,32 @@ class BenchmarkTests(unittest.TestCase):
         with self.assertRaises(wire.Mismatch):
             benchmark.check_request(request, {"path": "test"})
 
+    def test_alias_does_not_establish_independence(self):
+        peers = {key: {"command": [key], "adapter": "READY", "executable_sha256": "same"}
+                 for key in ("a", "b")}
+        row = benchmark.run_cell({"id": "I-GET", "kind": "pair"}, peers, "pair", pair=("a", "b"))
+        self.assertEqual(row["status"], "BLOCKED")
+
+    def test_short_get_cannot_change_resource_or_offset(self):
+        for suffix in (bytes.fromhex("4178"), bytes.fromhex("c110"), b"\xffbody"):
+            with self.subTest(suffix=suffix), self.assertRaises(wire.Mismatch):
+                benchmark.check_request(wire.request("test", extra_options=suffix), {"path": "test"})
+        with self.assertRaises(wire.Mismatch):
+            benchmark.single_block(wire.decode(wire.response(
+                wire.ACK, 69, b"ab", b"x", b"qualification", wire.block2_option(1, False, 0))))
+
+    def test_inconsistent_representation_cannot_be_assembled(self):
+        def check(options, seen):
+            benchmark.check_metadata(wire.decode(wire.response(
+                wire.ACK, 69, b"ab", b"x", b"bytes", bytes.fromhex(options))), seen)
+        seen = {}
+        check("414180", seen)
+        check("", seen)
+        check("41418100", seen)
+        for options in ("414280", "4141812a"):
+            with self.assertRaises(wire.Mismatch):
+                check(options, seen)
+
     def test_block2_fixture_detects_wrapped_offset(self):
         blocks = {wire.LARGE_BODY[offset:offset + 16] for offset in range(0, 1024, 16)}
         self.assertEqual(len(blocks), 64)

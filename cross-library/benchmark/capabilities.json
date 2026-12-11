@@ -307,6 +307,32 @@
       }
     },
     {
+      "id": "coap-rs",
+      "name": "coap-rs",
+      "version": "0.28.1",
+      "source": "https://docs.rs/coap/0.28.1/coap/",
+      "coverage": {
+        "RFC 7252": {
+          "state": "documented",
+          "note": "UDP client and server APIs. Individual protocol obligations require observed cases.",
+          "source": "https://docs.rs/coap/0.28.1/coap/"
+        }
+      }
+    },
+    {
+      "id": "go-coap",
+      "name": "plgd/go-coap",
+      "version": "3.6.0",
+      "source": "https://pkg.go.dev/github.com/plgd-dev/go-coap/v3@v3.6.0/udp",
+      "coverage": {
+        "RFC 7252": {
+          "state": "documented",
+          "note": "UDP client and server APIs. Individual protocol obligations require observed cases.",
+          "source": "https://pkg.go.dev/github.com/plgd-dev/go-coap/v3@v3.6.0/udp"
+        }
+      }
+    },
+    {
       "id": "libcoap",
       "name": "libcoap",
       "version": "4.3.5",

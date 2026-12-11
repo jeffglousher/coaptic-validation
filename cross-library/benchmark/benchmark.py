@@ -23,6 +23,8 @@ import wire
 HERE = Path(__file__).resolve().parent
 SUITE = HERE.parent
 PEERS = SUITE / "peers"
+TOOLS = SUITE.parent / "tools/benchmark/peers"
+RUST_PEERS = ("coaptic", "coap-lite", "coap-rs")
 STATUS = ("PASS", "FAIL", "PARTIAL", "NOT TESTED", "NOT IMPLEMENTED", "NOT APPLICABLE", "BLOCKED")
 LOOPBACK = "127.0.0.1"
 
@@ -57,6 +59,9 @@ def implementations(args, inventory, lock):
     packages = {pkg["name"]: pkg["version"] for pkg in lock["package"]}
     suffix = ".exe" if os.name == "nt" else ""
     native = {
+        "coap-rs": ("coap-rs-peer", packages["coap"]),
+        "go-coap": ("common-coap", "3.6.0"),
+        "libcoap": ("common-libcoap", "libcoap 4.3.5"),
         "coaptic": ("coaptic-udp", packages["coaptic"]),
         "coap-lite": ("coap-lite-peer", packages["coap-lite"]),
     }
@@ -72,11 +77,17 @@ def implementations(args, inventory, lock):
         commands[key] = (adapter["argv"], adapter["version"])
 
     config = {
+        "coap-rs": "coap without default features, Tokio current-thread, UDP client and listener, Block2.",
+        "go-coap": "plgd/go-coap v3, UDP with native blockwise exchanges.",
+        "libcoap": "Stock 851533c3cf63d16984d370ce39d586ecb3694971 profile, UDP, single body, maximum block 64, DTLS and OSCORE off.",
         "coaptic": "Constrained profile, std + oscore build, deterministic host setup. UDP uses an unprotected server with Block2 enabled and the client enables it for /large.",
         "coap-lite": "UDP, routing, ACK/NON framing and reply correlation are supplied by the codec adapter.",
         "aiocoap": "simplesocketserver + simple6, unprotected UDP for core cases.",
     }
     bundled_sources = {
+        "go-coap": TOOLS / "go/cmd/common-coap/main.go",
+        "coap-rs": PEERS / "coap-rs-peer/src/main.rs",
+        "libcoap": PEERS / "common-libcoap.c",
         "coaptic": PEERS / "coaptic-udp" / "src" / "main.rs",
         "coap-lite": PEERS / "coap-lite-peer" / "src" / "main.rs",
         "aiocoap": PEERS / "aiocoap_peer.py",
@@ -96,6 +107,9 @@ def implementations(args, inventory, lock):
         if program.is_file():
             impl["executable_sha256"] = digest(program)
         if bundled:
+            if not bundled_sources[key].is_file():
+                impl["reason"] = "Missing bundled adapter source."
+                continue
             impl["bundled_adapter_source_sha256"] = digest(bundled_sources[key])
             if key == "aiocoap":
                 impl["python_dependencies"] = {
@@ -216,9 +230,27 @@ def send(conn, observation, direction, data, peer):
     observation["datagrams"].append({"direction": direction, "hex": data.hex()})
 
 
+def single_block(message):
+    block = wire.block2(message, required=False)
+    wire.check(block is None or block[:2] == (0, False), "expected a complete single block")
+
+
+def check_metadata(message, seen):
+    # Optional for the immutable fixture. Never join contradictory representations.
+    for number, raw in message.options:
+        if number in (4, 12):
+            value = raw if number == 4 else int.from_bytes(raw, "big")
+            wire.check(seen.setdefault(number, value) == value,
+                       f"representation changed at option {number}")
+
+
 def check_request(raw, case):
     message = wire.decode(raw)
     wire.check(message.type == wire.CON and message.code == 1, "expected a CON GET")
+    wire.check(not message.body and all(n != 15 for n, _ in message.options),
+               "fixture GET must omit request payload and Uri-Query")
+    if case["path"] != "large":
+        single_block(message)
     paths = [value for number, value in message.options if number == 11]
     wire.check(paths == [segment.encode("ascii") for segment in case["path"].split("/")],
                f"incorrect Uri-Path segments: {paths!r}")
@@ -253,6 +285,8 @@ def server_exchange(conn, peer, observation, case, request, first=None):
             if message.type == wire.CON:
                 send(conn, observation, "reference-to-server", wire.header(wire.ACK, 0, message.mid), peer)
         wire.check(message.token == original.token, "server did not echo the request token")
+        if case.get("path") != "large":
+            single_block(message)
         wire.check_response(case, message.code, message.body)
         if original.type == wire.NON or ack is not None:
             return ack, message
@@ -275,6 +309,7 @@ def block2_server(command, case, observation):
     representation = wire.LARGE_BODY
     exponent = 2
     received = 0
+    seen = {}
     observation["blocks"] = 0
     with server(command, observation) as port, datagram_socket() as conn:
         peer = (LOOPBACK, port)
@@ -284,14 +319,16 @@ def block2_server(command, case, observation):
             token = (0x3a80 + observation["blocks"]).to_bytes(2, "big")
             option = wire.block2_option(requested_number, False, exponent, previous=11)
             request = wire.request("large", mid=mid, token=token, extra_options=option)
-            _, message = server_exchange(conn, peer, observation, {"code": case["code"]}, request)
+            _, message = server_exchange(conn, peer, observation, {"code": case["code"], "path": "large"}, request)
+            check_metadata(message, seen)
             number, more, actual_exp = wire.block2(message)
-            wire.check(actual_exp <= exponent and (received == 0 or actual_exp == exponent),
+            wire.check(actual_exp <= exponent and (received == 0 or not more or actual_exp == exponent),
                        "server chose an inconsistent block size")
+            size = 16 << actual_exp
+            limit = size if more else 16 << exponent
             exponent = actual_exp
-            size = 16 << exponent
             wire.check(number * size == received, "server returned the wrong block offset")
-            segment = representation[received:received + size]
+            segment = representation[received:received + limit]
             wire.check(message.body == segment, f"fixture mismatch at offset {received}")
             received += len(segment)
             wire.check(more == (received < len(representation)), "Block2 M bit contradicts the remaining fixture")
@@ -397,6 +434,7 @@ def pair_case(client_command, server_command, case, observation):
         with client(client_command, downstream.getsockname()[1], case["path"]) as process:
             blockwise = case["kind"] == "pair-block2"
             assembled = bytearray()
+            seen = {}
             used = set()
             limit = 64 if blockwise else 1
             for index in range(limit):
@@ -410,12 +448,14 @@ def pair_case(client_command, server_command, case, observation):
                     wire.check(source == client_addr and retry == raw, "retry changed the endpoint or request bytes")
                 reply = forward_exchange(upstream, server_addr, downstream, client_addr, raw, request, observation)
                 if not blockwise:
+                    single_block(reply)
                     wire.check_response(case, reply.code, reply.body)
                     client_result(process, case, observation)
                     return
                 wire.check(reply.code == case["code"], f"unexpected block response code {reply.code}")
                 wire.check((client_addr, request.mid) not in used, "client reused a MID in the paired transfer")
                 used.add((client_addr, request.mid))
+                check_metadata(reply, seen)
                 number, more, exponent = wire.block2(reply)
                 size = 16 << exponent
                 requested = wire.block2(request, required=index > 0)
@@ -425,9 +465,10 @@ def pair_case(client_command, server_command, case, observation):
                                "first block exceeded the client preference or used an unexpected number")
                     negotiated = exponent
                 else:
-                    wire.check(requested == (number, False, negotiated) and exponent == negotiated,
+                    wire.check(requested == (len(assembled) // (16 << negotiated), False, negotiated)
+                               and (exponent == negotiated or (not more and exponent < negotiated)),
                                "pair did not continue at the negotiated Block2 size")
-                wire.check(len(reply.body) == size if more else 0 < len(reply.body) <= size,
+                wire.check(len(reply.body) == size if more else 0 < len(reply.body) <= (16 << negotiated),
                            "response payload size disagrees with Block2")
                 assembled.extend(reply.body)
                 if not more:
@@ -449,6 +490,13 @@ def oscore_c1(command, role, case, observation):
                "derived values differ from RFC 8613 Appendix C.1")
 
 
+def artifact_ids(impl):
+    if impl.get("bundled_adapter") and impl.get("id") == "aiocoap":
+        return {impl["bundled_adapter_source_sha256"]}
+    artifact = impl.get("adapter_artifact_sha256") or impl.get("executable_sha256")
+    return {artifact} if artifact else set()
+
+
 def run_cell(case, inventory, role, implementation=None, pair=None):
     row = {"case": case["id"], "role": role}
     if pair:
@@ -466,12 +514,17 @@ def run_cell(case, inventory, role, implementation=None, pair=None):
     if (coap_lite_client and inventory["coap-lite"].get("bundled_adapter")
             and case["kind"] in ("separate", "loss", "pair-loss")):
         return outcome("NOT APPLICABLE", "The bundled codec adapter does not implement an exchange engine.")
+    if (case["kind"] == "oscore-c1" and implementation in ("libcoap", "go-coap", "coap-rs")
+            and inventory[implementation].get("bundled_adapter")):
+        return outcome("NOT TESTED", "The bundled UDP adapter does not expose OSCORE derivation.")
     for key in keys:
         impl = inventory[key]
         if impl["adapter"] != "READY":
             return outcome(impl["adapter"], f"{impl['name']}: {impl['reason']}")
-    if pair and inventory[pair[0]]["command"] == inventory[pair[1]]["command"]:
-        return outcome("BLOCKED", "Both implementation IDs resolve to the same adapter command.")
+    if pair:
+        left, right = (inventory[key] for key in pair)
+        if left["command"] == right["command"] or artifact_ids(left) & artifact_ids(right):
+            return outcome("BLOCKED", "Both IDs resolve to the same adapter command or artifact.")
     if case["kind"] == "oscore-c1" and inventory[implementation].get("bundled_adapter") and implementation == "coap-lite":
         return outcome("NOT APPLICABLE", "The selected coap-lite codec profile excludes OSCORE.")
     if case["kind"] in ("block2", "block2-loss") and implementation == "coap-lite" and inventory[implementation].get("bundled_adapter"):
@@ -529,12 +582,54 @@ def validate_catalog(cases):
                 raise ValueError(f"case has no applicable executor: {case['id']}")
 
 
+def build_peer(key, args):
+    """Build from the pinned sources. A failed rebuild disqualifies any stale binary."""
+    record = {"commands": []}
+    binary = args.bin_dir / ({"go-coap": "common-coap", "libcoap": "common-libcoap"}[key]
+                             + (".exe" if os.name == "nt" else ""))
+
+    def run(command, cwd):
+        record["commands"].append(command)
+        subprocess.run(command, cwd=cwd, check=True, timeout=300)
+
+    try:
+        args.bin_dir.mkdir(parents=True, exist_ok=True)
+        if key == "go-coap":
+            run(["go", "build", "-mod=readonly", "-trimpath", "-o", str(binary),
+                 "./cmd/common-coap"], TOOLS / "go")
+            record["modules"] = capture(["go", "version", "-m", str(binary)], TOOLS / "go")
+        else:
+            source = args.libcoap_source.resolve()
+            record["commit"] = git(source, "rev-parse", "HEAD")
+            if git(source, "status", "--porcelain") != "":
+                raise Blocked("libcoap needs a clean source checkout")
+            build = SUITE / "target/common-c"
+            run(["cmake", "-S", str(TOOLS / "libcoap"), "-B", str(build),
+                 f"-DLIBCOAP_SOURCE={source.as_posix()}", "-DBENCH_COMMON_PEER=ON",
+                 "-DBENCH_ENABLE_SECURITY=OFF", "-DCMAKE_BUILD_TYPE=Release",
+                 f"-DCMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE={args.bin_dir.as_posix()}"], SUITE)
+            run(["cmake", "--build", str(build), "--config", "Release",
+                 "--target", "common-libcoap"], SUITE)
+            record["cmake"] = capture(["cmake", "--version"])
+            record["flags"] = [line for line in (build / "CMakeCache.txt").read_text().splitlines()
+                               if line.startswith(("CMAKE_C_FLAGS:", "CMAKE_C_FLAGS_RELEASE:", "CMAKE_GENERATOR:"))]
+            record["compiler"] = [line for path in build.glob("CMakeFiles/*/CMakeCCompiler.cmake")
+                                  for line in path.read_text().splitlines()
+                                  if line.startswith(("set(CMAKE_C_COMPILER_ID ", "set(CMAKE_C_COMPILER_VERSION "))]
+        record["sha256"] = digest(binary)
+    except (Blocked, OSError, subprocess.SubprocessError) as error:
+        record["error"] = str(error)
+    return record
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     default_target = Path(os.environ.get("CARGO_TARGET_DIR", SUITE / "target"))
     parser.add_argument("--bin-dir", type=Path, default=default_target / "debug")
     parser.add_argument("--build", action="store_true", help="build bundled Rust endpoints with the lockfile")
     parser.add_argument("--out", type=Path, default=SUITE / "target" / "benchmark")
+    parser.add_argument("--build-go", action="store_true", help="build the pinned Go endpoint")
+    parser.add_argument("--libcoap-source", type=Path, help="build the C endpoint from this stock checkout")
     parser.add_argument("--adapters", type=Path, help="JSON adapter overrides for inventory implementations")
     parser.add_argument("--case", action="append", help="run and report this case ID; repeat for multiple cases")
     parser.add_argument("--implementation", action="append", help="include this implementation ID; repeat to compare")
@@ -565,7 +660,7 @@ def main():
         if args.bin_dir.name != "debug":
             parser.error("--build requires a debug bin directory")
         command = ["cargo", "build", "--locked", "--target-dir", str(args.bin_dir.parent),
-                   "-p", "coap-lite-peer", "-p", "coaptic-udp"]
+                   "-p", "coap-lite-peer", "-p", "coaptic-udp", "-p", "coap-rs-peer"]
         build["command"] = command
         try:
             process = subprocess.run(command, cwd=SUITE, timeout=180)
@@ -578,12 +673,22 @@ def main():
                 build["verified_clean_checkout"] = True
         except (OSError, subprocess.TimeoutExpired) as error:
             build["error"] = str(error)
+    peers = {key: build_peer(key, args) for key, enabled in
+             (("go-coap", args.build_go), ("libcoap", args.libcoap_source)) if enabled}
     overrides = implementations(args, inventory, tomllib.loads(inputs[2].read_text(encoding="utf-8")))
+    for key, record in peers.items():
+        if key in overrides:
+            continue
+        impl = inventory[key]
+        if "error" in record or record.get("sha256") != impl.get("executable_sha256"):
+            impl.update(adapter="BLOCKED", reason=record.get("error", "Built artifact changed"))
+        else:
+            impl["built_in_run"] = True
     if "error" in build:
-        for key in ("coaptic", "coap-lite"):
+        for key in RUST_PEERS:
             if key not in overrides:
                 inventory[key].update(adapter="BLOCKED", reason=build["error"])
-    for key in ("coaptic", "coap-lite"):
+    for key in RUST_PEERS:
         if key not in overrides and inventory[key]["adapter"] == "READY" and build.get("exit") == 0:
             inventory[key]["built_in_run"] = True
             if key == "coaptic" and build["verified_clean_checkout"]:
@@ -596,7 +701,8 @@ def main():
         rustc = None
     if args.implementation:
         inventory = {key: impl for key, impl in inventory.items() if key in args.implementation}
-    suite_status = git(SUITE.parent, "status", "--porcelain", "--", SUITE.name)
+    suite_status = git(SUITE.parent, "status", "--porcelain", "--", SUITE.name, "tools/benchmark/peers")
+    inputs.extend([TOOLS / "go/go.mod", TOOLS / "go/go.sum", TOOLS / "libcoap/CMakeLists.txt"])
     report = {
         "schema": 1, "profile": catalog["profile"], "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "environment": {"platform": platform.platform(), "python": sys.version, "rustc_on_runner_path": rustc,
@@ -605,7 +711,7 @@ def main():
                              "dirty": bool(subject_status) if subject_status is not None else None},
         "suite_checkout": {"commit": git(SUITE.parent, "rev-parse", "HEAD"),
                            "dirty": bool(suite_status) if suite_status is not None else None},
-        "bundled_build": build,
+        "bundled_build": build, "peer_builds": peers,
         "input_sha256": {path.name: digest(path) for path in inputs + [Path(__file__), HERE / "wire.py", HERE / "report.py"]},
         "standards": capability_document["standards"], "implementations": inventory, "cases": cases,
         "results": list(run_cases(cases, inventory)),

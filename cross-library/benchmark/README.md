@@ -7,19 +7,22 @@ adapter configuration.
 
 ## Run and read the report
 
-From the validation repository root, with Rust, Git and Python 3.11 or newer:
+From the validation repository root, with Rust, Git, Python 3.11+, Go 1.26.2+, CMake 3.20+ and a C compiler:
 
 ```sh
 git clone https://github.com/jeffglousher/coaptic.git coaptic-benchmark-source
-git -C coaptic-benchmark-source checkout --detach ac307747d60931fe54de82ec72e0189076ddd0d6
+git -C coaptic-benchmark-source checkout --detach 41df7b75a38667ab0bb181267b3eb94d7104c0d2
+git clone https://github.com/obgm/libcoap.git cross-library/target/libcoap
+git -C cross-library/target/libcoap checkout --detach 851533c3cf63d16984d370ce39d586ecb3694971
 cd cross-library
 python -m pip install -r benchmark/requirements-oscore.txt
-python benchmark/benchmark.py --build --strict
+python -m unittest discover -s benchmark
+python benchmark/benchmark.py --build --build-go --libcoap-source target/libcoap --strict
 ```
 
 On Windows, use `py -3` if that is your Python launcher. The Rust build uses the
 locked dependencies and the sibling `../coaptic-benchmark-source` checkout.
-The setup command selects the original comparison baseline. Point that checkout
+The setup command selects the December 11 candidate. Point that checkout
 at another compatible Coaptic revision to benchmark a candidate. A registered
 Cargo build lane can supply `CARGO_TARGET_DIR`. To use prebuilt binaries, omit
 `--build` and supply `--bin-dir` if necessary. Results for prebuilt binaries
@@ -45,6 +48,25 @@ used when the configured adapter excludes the profile, such as a codec without
 an exchange engine. The suite reports failures at their observed endpoints;
 a pair failure alone cannot attribute the cause to one side.
 
+## Reading a host run
+
+The stock C peer shares the socket benchmark CMake pin and enables native
+single-body Block2 with a maximum of 64 bytes. The [Go endpoint](../../tools/benchmark/peers/go/cmd/common-coap/README.md)
+shares the socket driver module and uses the linked go-coap version.
+The Rust coap-rs endpoint uses the coap crate with its UDP listener and
+client on a current-thread Tokio runtime. It shares coap-lite with the codec
+fixture. Exclude the codec from independent endpoint rankings. C and Go build
+switches are independent of the locked Rust build. A missing binary is BLOCKED.
+Keep the source trees, lockfiles, JSON and build diagnostics together.
+
+A strict run may exit 1 with valid evidence. Check the first offending
+datagram before attributing a pair failure. For instance, the Block2 M bit
+must be clear in requests, although the server must ignore it. A rejected
+request before the scheduled drop gives no recovery evidence. The oracle
+also checks consistent advertised ETags and Content-Formats on the immutable
+body. This host fixture includes process startup and relay work. Its elapsed
+times do not qualify CPU, device memory, service latency or stability.
+
 ## What's covered
 
 - [Common cases](cases.json) define the acceptance criteria, exact spec
@@ -54,7 +76,7 @@ a pair failure alone cannot attribute the cause to one side.
   dropped request. Block2 covers a 1 KiB binary representation and a dropped
   request during reassembly. Duplicate acknowledgement evidence does not measure handler dispatch.
 - [Documented capabilities](capabilities.json) and the [standards guide](standards.md)
-  cover Coaptic, coap-lite, aiocoap, libcoap, Californium, RIOT gcoap and Zephyr.
+  cover Coaptic, coap-lite, coap-rs, plgd/go-coap, aiocoap, libcoap, Californium, RIOT gcoap and Zephyr.
   Published claims and runtime results appear in separate matrices.
 - The common security case compares both roles' OSCORE key derivation with the
   exact public RFC 8613 C.1 outputs. A core-only installation can use
