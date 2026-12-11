@@ -153,3 +153,6 @@ python bundle.py COMMON/results.json CONTROL/results.json NEW_DIRECTORY
 python check_bundle.py COMMON/results.json CONTROL/results.json
 python report.py NEW_DIRECTORY/results.json
 ```
+
+The [subsequent classic Block2 trial](evidence/windows-20261211/classic/README.md)
+rejected the proposed encoder after 48 rotated windows.
