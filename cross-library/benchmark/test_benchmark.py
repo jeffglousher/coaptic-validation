@@ -86,7 +86,13 @@ class BenchmarkTests(unittest.TestCase):
             lock = {"package": [{"name": k, "version": "1"} for k in ("coap", "coaptic", "coap-lite")]}
             benchmark.implementations(args, inventory, lock)
             self.assertEqual(inventory["go-coap"]["adapter"], "BLOCKED")
-            self.assertIn("invoked executable", inventory["go-coap"]["reason"])
+            self.assertIn("absolute script", inventory["go-coap"]["reason"])
+            for argv, artifact in (([sys.executable, "-B", str(path)], sys.executable),
+                                   ([str(Path(benchmark.shutil.which("git")).resolve())], str(path))):
+                path.write_text(json.dumps({"go-coap": {"argv": argv,
+                                "artifact": artifact, "version": "3.6.0"}}))
+                benchmark.implementations(args, inventory, lock)
+                self.assertEqual(inventory["go-coap"]["adapter"], "BLOCKED")
 
     def test_wrong_cargo_target_is_blocked(self):
         record = {"reason": "compiler-artifact", "target": {"name": "coaptic-udp"},

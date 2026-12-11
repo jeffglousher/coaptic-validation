@@ -121,8 +121,10 @@ def implementations(args, inventory, lock):
             if not artifact or not Path(artifact).is_absolute() or not Path(artifact).is_file():
                 impl["reason"] = "External adapter requires an absolute artifact file for provenance."
                 continue
-            script = (program.is_file() and program.samefile(sys.executable)
-                      and len(command) >= 2 and Path(command[1]).is_absolute())
+            script = program.is_file() and program.samefile(sys.executable)
+            if script and (len(command) < 2 or not Path(command[1]).is_absolute()):
+                impl["reason"] = "Python overrides require an absolute script in argv[1]."
+                continue
             target = Path(command[1]) if script else program
             if not target.is_file() or not target.samefile(artifact):
                 impl["reason"] = "Artifact must be the invoked executable or the Python script in argv[1]."
