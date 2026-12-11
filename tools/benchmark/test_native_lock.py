@@ -6,7 +6,18 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from native_lock import native_lock
+from native_lock import native_lock, _expected_syn3, _expected_historical_aes
+
+
+class CheckedInLocks(unittest.TestCase):
+    def test_alternates_match_the_complete_native_graph(self):
+        native = Path(__file__).parent / "native"
+        base = (native / "Cargo.lock").read_bytes()
+        for name, derive in (("Cargo.syn3.lock", _expected_syn3),
+                             ("Cargo.aes093.lock", _expected_historical_aes)):
+            with self.subTest(name=name):
+                self.assertEqual((native / name).read_bytes().replace(b"\r\n", b"\n"),
+                                 derive(base).replace(b"\r\n", b"\n"))
 
 
 BASE = b'''# Fixed fixture; unrelated syn edges must stay byte-identical.
