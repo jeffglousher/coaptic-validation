@@ -570,7 +570,12 @@ where
     P: MemoryLayout<B> + AppAssembled<B>,
     S: AppStorage<Token = P::Token>,
 {
-    drive_async(app, || Ok(epoch.elapsed().as_millis() as u64), AppTimer(epoch)).await
+    drive_async(
+        app,
+        || Ok(epoch.elapsed().as_millis() as u64),
+        AppTimer(epoch),
+    )
+    .await
 }
 
 async fn drive_async<P, T, S, const N: usize, const B: bool, const D: usize, const C: usize>(
