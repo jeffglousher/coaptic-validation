@@ -29,7 +29,7 @@ def start_server(conn, peer, record, index):
     token = (0x3a80 + index).to_bytes(2, "big")
     request = wire.request("large", mid=tag, token=token,
                            extra_options=wire.block2_option(index, False, 2, previous=11))
-    _, message = b.server_exchange(conn, peer, record, CASE, request)
+    _, message = b.server_exchange(conn, peer, record, {"path": "large", "code": 69}, request)
     wire.check(message.block2_fields == (index, index < 15, 2) and
                message.body == wire.LARGE_BODY[index*64:index*64+64], "wrong response fragment")
 
