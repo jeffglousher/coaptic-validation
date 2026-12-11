@@ -331,7 +331,10 @@ def verify_prepared(suite, core, expected_core, expected_suite, report_path, *, 
         name = "tools/benchmark/native/Cargo.lock"
         if expected_core == CI_TOKIO_REVISION:
             active = safe_path(suite, name).read_bytes()
-            if digest(active.replace(b"\r\n", b"\n")) != (
+            reference = checked(suite, NATIVE)[0]
+            eol = b"\r\n" if b"\r\n" in reference else b"\n"
+            normalized = active.replace(b"\r\n", b"\n")
+            if active != normalized.replace(b"\n", eol) or digest(normalized) != (
                     "53d350ed128200cfc9998447b30a66b22e8ef23a25cb920b4601b2b4aa0d04c6"):
                 raise ValueError("CI native lock differs from the pinned Tokio graph")
             expected[name] = active

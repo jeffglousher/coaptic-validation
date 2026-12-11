@@ -10,9 +10,7 @@ from unittest.mock import patch
 from native_lock import native_lock, _expected_syn3, _expected_historical_aes, tokio_graph
 
 
-class CheckedInLocks(unittest.TestCase):
-    def test_ci_tokio_adapter_changes_one_dependency_only(self):
-        manifest = b"""[package]
+CI_MANIFEST = b"""[package]
 name = "coaptic-tokio"
 version = "0.0.0"
 edition = "2024"
@@ -27,6 +25,11 @@ description = "Caller-runtime Tokio UDP and timer adapters for Coaptic"
 coaptic = { path = "../..", default-features = false, features = ["std", "oscore"] }
 tokio = { version = "=1.53.3", features = ["net", "time", "rt"] }
 """
+
+
+class CheckedInLocks(unittest.TestCase):
+    def test_ci_tokio_adapter_changes_one_dependency_only(self):
+        manifest = CI_MANIFEST
         current = (Path(__file__).parent / "native/Cargo.syn3.lock").read_bytes()
         self.assertEqual(tokio_graph(current, manifest + b"# changed"), current)
         expected = tomllib.loads(current.decode())
@@ -130,6 +133,27 @@ class NativeLockTests(unittest.TestCase):
         self.assertEqual(tuple(p.read_bytes() for p in (
             self.base, self.alt, self.manifest, self.historical, self.root_manifest,
         )), expected)
+
+    def test_ci_graph_requires_exact_manifest_and_restores_after_failure(self):
+        native = Path(__file__).parent / "native"
+        before = self.fixture("3", (native / "Cargo.lock").read_bytes(),
+                              (native / "Cargo.syn3.lock").read_bytes(),
+                              historical=(native / "Cargo.aes093.lock").read_bytes())
+        tokio = self.core / "tools/coaptic-tokio/Cargo.toml"
+        tokio.parent.mkdir(parents=True)
+        tokio.write_bytes(CI_MANIFEST + b"# changed")
+        with self.assertRaisesRegex(ValueError, "unexpected pinned"):
+            with native_lock(self.core, self.native, ci_tokio=True):
+                self.fail("accepted changed manifest")
+        self.assert_inputs(before)
+        tokio.write_bytes(CI_MANIFEST)
+        with self.assertRaisesRegex(RuntimeError, "fixture failure"):
+            with native_lock(self.core, self.native, ci_tokio=True) as receipt:
+                active = tokio_graph(before[1], CI_MANIFEST)
+                self.assertEqual(self.base.read_bytes(), active)
+                self.assertEqual(receipt["selected_sha256"], sha256(active).hexdigest())
+                raise RuntimeError("fixture failure")
+        self.assert_inputs(before)
 
     def test_selections_restore_success_cargo_failure_and_keyboard_interrupt(self):
         for requirement, aes in (("2", "=0.9.3"), ("2", "=0.9.4"), ("3", "=0.9.4")):
