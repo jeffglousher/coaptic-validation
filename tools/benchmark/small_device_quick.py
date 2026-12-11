@@ -170,22 +170,28 @@ def main():
         driver(int(sys.argv[2]), sys.argv[3], bool(int(sys.argv[4])))
         return
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--server', type=Path, required=True)
+    parser.add_argument('--prepared', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     root = HERE.parents[1]
     sources = {'suite': identity(root), 'core': identity(root / 'coaptic')}
-    report = {'schema': 'coaptic-small-quick/1', 'sources': sources, 'platform': platform.platform(),
+    from development_suite import verify_prepared
+    prepared, paths = verify_prepared(args.prepared)
+    for name in ('suite', 'core'):
+        if any(prepared['sources'][name][key] != sources[name][key] for key in ('commit', 'tree')):
+            raise ValueError('prepared source does not match the checkout')
+    server = Path(paths['server'])
+    report = {'schema': 'coaptic-small-quick/2', 'sources': sources, 'platform': platform.platform(),
         'python': sys.version, 'host': host_identity(),
-        'native_lock_sha256': digest(HERE / 'native/Cargo.lock'),
+        'native_lock_sha256': prepared['lock']['selected_sha256'],
         'native_versions': {'coap-rs': '0.29.0', 'coap-lite': '0.13.3'}, 'versions': {n: importlib.metadata.version(n) for n in ['aiocoap','cryptography','psutil']},
-        'server_sha256': digest(args.server), 'driver_sha256': digest(HERE / 'protected/load.py'),
+        'server_sha256': digest(server), 'driver_sha256': digest(HERE / 'protected/load.py'),
         'runner_sha256': digest(__file__), 'cells': [],
         'limits': 'One short serial closed-loop window/cell, 32B complete GET/CON, concurrency1. Python/GIL and independent authentication/byte validation included. No saturation or significance claim. Server scheduling differs: Coaptic spin, coap-rs two Tokio workers, aiocoap asyncio, codec narrower endpoint. CPU is quantized; client resource window includes context/socket setup+warmup, server window also includes driver process startup. Server CPU includes launcher+worker process tree; RSS sum includes shared pages more than once and per-process peak RSS covers lifetime. Client RSS and server tree RSS include runtime/dependencies, not core memory. OSCORE volatile only; no provisioning/persistence. No device involvement.'}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     for peer, protected in [('coaptic-small',False),('coaptic-small',True),('aiocoap',False),('aiocoap',True),('coap-rs',False),('coap-lite-codec',False)]:
         try:
-            cell = measure(args.server.resolve(), peer, protected)
+            cell = measure(server, peer, protected)
         except Exception as error:
             report['failure'] = {'peer': peer, 'security': 'volatile-oscore' if protected else 'unprotected', 'error': str(error)}
             args.output.write_text(json.dumps(report, indent=2)+'\n')

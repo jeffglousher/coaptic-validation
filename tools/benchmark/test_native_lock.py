@@ -1,4 +1,4 @@
-"""Temporary fixed TOML fixtures only: no Cargo, source checkout, or build lane."""
+"""Check native lock variants and temporary TOML fixtures without invoking Cargo."""
 from hashlib import sha256
 from pathlib import Path
 import subprocess

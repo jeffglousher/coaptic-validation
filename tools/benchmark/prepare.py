@@ -6,6 +6,7 @@ import platform
 import subprocess
 import sys
 from pathlib import Path
+from native_lock import native_lock
 from campaign import SCHEMA, digest, host, write_new
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -101,7 +102,9 @@ def main():
     target.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, CARGO_TARGET_DIR=str(target), GOCACHE=str(target / "go-build"), GOMODCACHE=str(target / "go-mod"))
     suffix = ".exe" if os.name == "nt" else ""
-    invoke(["cargo", "build", "--release", "--locked", "--manifest-path", HERE / "native" / "Cargo.toml"], env=env)
+    with native_lock(ROOT / "coaptic") as lock:
+        invoke(["cargo", "build", "--release", "--locked", "--manifest-path",
+                HERE / "native" / "Cargo.toml"], env=env)
     driver = [str(target / "release" / ("bench-load" + suffix)), "{host}", "{port}", "{bytes}", "{concurrency}", "{operations}", "{warmup}", "{timeout_ms}", "{mode}"]
     rust = target / "release" / ("bench-rust-server" + suffix)
     peers = []
@@ -242,7 +245,7 @@ def main():
     write_new(args.output, {"schema": SCHEMA, "peers": peers, "cases": cases,
                             "unsupported": unsupported,
                             "sources": {"library": source_identity(ROOT / "coaptic"), "suite": source_identity(ROOT),
-                                        "native_lock_sha256": digest(HERE / "native" / "Cargo.lock")},
+                                        "native_lock_sha256": lock["selected_sha256"]},
                             "campaign_policy": {"minimum_session_gap_seconds": 60}, "created_on": platform.platform(),
                             "runtime_environment": host()["runtime_environment"],
                             "build_environment": {key: os.environ.get(key) for key in

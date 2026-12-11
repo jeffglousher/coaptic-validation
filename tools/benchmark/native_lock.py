@@ -156,3 +156,15 @@ def native_lock(core, native=None):
             if primary is None:
                 raise
             primary.add_note(str(error))
+
+
+if __name__ == "__main__":
+    import subprocess
+    import sys
+
+    if sys.argv[1:2] not in (["build"], ["test"]):
+        raise SystemExit("usage: native_lock.py build|test [Cargo options]")
+    root = Path(__file__).resolve().parents[2]
+    with native_lock(root / "coaptic"):
+        subprocess.run(["cargo", sys.argv[1], "--locked", "--manifest-path",
+                        str(root / "tools/benchmark/native/Cargo.toml"), *sys.argv[2:]], check=True)
