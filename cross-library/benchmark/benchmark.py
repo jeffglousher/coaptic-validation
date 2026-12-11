@@ -161,7 +161,7 @@ def stop(process):
 
 
 @contextmanager
-def server(command, observation):
+def server(command, observation, *, include_pid=False):
     with tempfile.TemporaryFile() as stderr:
         # A separately opened file permits bounded readiness polling.
         with tempfile.TemporaryDirectory(prefix="coap-benchmark-") as tmp:
@@ -177,7 +177,7 @@ def server(command, observation):
                             line = content.splitlines()[0].decode("ascii", errors="replace")
                             port = line.removeprefix("READY ")
                             if line.startswith("READY ") and port.isdecimal() and 0 < int(port) <= 65535:
-                                yield int(port)
+                                yield (int(port), process.pid) if include_pid else int(port)
                                 return
                             raise Blocked(f"invalid server readiness line: {line!r}")
                         time.sleep(0.02)
