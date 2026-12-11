@@ -1,0 +1,135 @@
+"""Render a saved benchmark result without rerunning any endpoint."""
+
+import argparse
+import json
+from pathlib import Path
+
+
+def clean(value):
+    return str(value).replace("|", r"\|").replace("\n", " ")
+
+
+def table(lines, headers, rows):
+    lines.extend(["", "| " + " | ".join(headers) + " |",
+                  "| " + " | ".join("---" for _ in headers) + " |"])
+    for row in rows:
+        lines.append("| " + " | ".join(map(clean, row)) + " |")
+    lines.append("")
+
+
+def rfc_link(reference):
+    number, section = reference.split("#")
+    return f"[RFC {number}, {section.replace('-', ' ')}](https://www.rfc-editor.org/rfc/rfc{number}.html#{section})"
+
+
+def render(report):
+    inventory = report["implementations"]
+    labels = {key: impl["name"] for key, impl in inventory.items()}
+    results = report["results"]
+    cases = report["cases"]
+    lines = [
+        "# CoAP cross-library benchmark",
+        "",
+        f"Run {report['generated_utc']} · Profile `{report['profile']}`",
+        "",
+        "The protocol and reliability matrices use the same wire criteria for each library and role. "
+        "The interoperability matrix records directed exchanges between separate endpoint processes. "
+        "[Machine-readable results](results.json) include observed datagrams where the wire oracle was used.",
+        "",
+        "A PASS applies to the case, role, adapter and configuration shown. Optional capabilities and planned "
+        "cases do not count toward a compliance percentage. Where an adapter supplies behavior, results apply "
+        "to the combined endpoint.",
+        "",
+        "## Implementations",
+    ]
+    table(lines, ["Library", "Reference versions", "Observed version", "Adapter status", "Configuration"], (
+        (labels[key], impl["version"], impl.get("observed_version") or "—",
+         impl["adapter"] + (f" · {impl['reason']}" if impl.get("reason") else ""), impl.get("configuration", "—"))
+        for key, impl in inventory.items()
+    ))
+    commit = inventory.get("coaptic", {}).get("built_checkout_commit")
+    if commit:
+        lines.append(f"The Coaptic adapter used in this run was built with the lockfile from a clean source checkout at `{commit}`.")
+    else:
+        lines.append("This run does not verify a clean checkout for the bundled build. See the recorded executable hashes and build data.")
+    lines.append("")
+    standalone = {(row["case"], row["role"], row["implementation"]): row["status"]
+                  for row in results if row["role"] != "pair"}
+    for group in ("Protocol", "Reliability", "Security"):
+        group_cases = [case for case in cases if case["group"] == group and case["role"] != "pair"]
+        if not group_cases:
+            continue
+        lines.append(f"## {group} outcomes against the common reference")
+        for role in ("client", "server"):
+            role_cases = [case for case in group_cases if case["role"] in (role, "both")]
+            if not role_cases:
+                continue
+            lines.extend(["", f"### {role.capitalize()}"])
+            table(lines, ["Case", *labels.values()], (
+                (case["id"], *(standalone[case["id"], role, key] for key in labels))
+                for case in role_cases
+            ))
+
+    lines.append("## Directed interoperability")
+    pairs = {(row["case"], row["client"], row["server"]): row["status"] for row in results if row["role"] == "pair"}
+    pair_cases = [case for case in cases if case["role"] == "pair" and not case.get("pending")]
+    for case in pair_cases:
+        lines.extend(["", f"### {case['id']} — {case['expect']}"])
+        table(lines, ["Client ↓ / Server →", *labels.values()], (
+            (name, *(pairs[case["id"], client, server] if client != server else "—"
+                     for server in labels))
+            for client, name in labels.items()
+        ))
+    planned_pairs = [case["id"] for case in cases if case["role"] == "pair" and case.get("pending")]
+    if planned_pairs:
+        lines.append("Planned pair campaigns are **NOT TESTED** for every distinct pair. "
+                     + ", ".join(planned_pairs) + ".")
+    lines.extend(["", "## Failures and applicability"])
+    noteworthy = [row for row in results if row["status"] in ("FAIL", "PARTIAL", "NOT APPLICABLE", "NOT IMPLEMENTED", "BLOCKED")]
+    unique = {}
+    for row in noteworthy:
+        key = (row["status"], row["reason"])
+        name = (f"{labels[row['client']]} → {labels[row['server']]}" if row["role"] == "pair"
+                else f"{labels[row['implementation']]} {row['role']}")
+        unique.setdefault(key, []).append(f"{row['case']} ({name})")
+    if unique:
+        table(lines, ["Case", "Endpoint", "Outcome", "Observation"], (
+            (entries[0], f"{len(entries)} cell(s). See JSON for all affected endpoints.", status, reason)
+            for (status, reason), entries in unique.items()
+        ))
+    else:
+        lines.extend(["", "No failed or inapplicable comparisons in this run. See adapter and coverage states above.", ""])
+
+    lines.append("## Cases and acceptance criteria")
+    table(lines, ["Case", "Role", "Standard", "Requirement", "Acceptance criteria", "Open work"], (
+        (case["id"], case["role"], ", ".join(map(rfc_link, [case["rfc"], *case.get("also", [])]))
+         if case["rfc"] else "Benchmark profile", case["level"], case["expect"], case.get("pending", ""))
+        for case in cases
+    ))
+    lines.extend(["## Capabilities reported in sources", "",
+                  "Documented and partial cells describe capabilities reported for a version or candidate. "
+                  "Unverified means no matching claim was recorded. See [sources and limitations](#sources-and-limitations)."])
+    standards = report["standards"]
+
+    def state(key, standard_id):
+        return inventory[key]["coverage"].get(standard_id, {}).get("state", "unverified")
+
+    table(lines, ["Specification", *labels.values()], (
+        (f"[{item['id']}]({item['source']})", *(state(key, item["id"]) for key in labels))
+        for item in standards
+    ))
+    lines.extend(["## Sources and limitations", ""])
+    for key, impl in inventory.items():
+        lines.extend([f"### {labels[key]}", "", f"[Implementation source]({impl['source']})", ""])
+        for spec, entry in impl["coverage"].items():
+            suffix = f" [Source]({entry['source']})" if entry.get("source") else ""
+            lines.append(f"- {spec} · {entry['state']} · {entry['note']}{suffix}")
+        lines.append("")
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("results", type=Path)
+    args = parser.parse_args()
+    print(render(json.loads(args.results.read_text(encoding="utf-8"))), end="")

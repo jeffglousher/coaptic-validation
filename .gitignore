@@ -1,4 +1,5 @@
 /coaptic/
+/coaptic-benchmark-source/
 **/target/
 **/__pycache__/
 *.pdb

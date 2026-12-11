@@ -1,0 +1,100 @@
+# CoAP cross-library benchmark
+
+Use this suite to compare CoAP implementations against the same test cases,
+including Coaptic in the client and server roles. The benchmark measures a
+host-based unicast UDP profile. It records evidence by case, version, role and
+adapter configuration.
+
+## Run and read the report
+
+From the validation repository root, with Rust, Git and Python 3.11 or newer:
+
+```sh
+git clone https://github.com/jeffglousher/coaptic.git coaptic-benchmark-source
+git -C coaptic-benchmark-source checkout --detach ac307747d60931fe54de82ec72e0189076ddd0d6
+cd cross-library
+python -m pip install -r benchmark/requirements.txt
+python benchmark/benchmark.py --build --strict
+```
+
+On Windows, use `py -3` if that is your Python launcher. The Rust build uses the
+locked dependencies and the sibling `../coaptic-benchmark-source` checkout.
+The setup command selects the original comparison baseline. Point that checkout
+at another compatible Coaptic revision to benchmark a candidate. A registered
+Cargo build lane can supply `CARGO_TARGET_DIR`. To use prebuilt binaries, omit
+`--build` and supply `--bin-dir` if necessary. Results for prebuilt binaries
+identify the artifacts by hash. The source revision of that build needs separate evidence.
+
+Open `target/benchmark/matrix.md` for a summary. Each client and server is graded
+against the independent wire fixture. The directed pair matrices show the result
+of every distinct client/server combination. Protocol observations include the
+UDP datagrams that the reference or relay saw. The vector rows include the
+published test outputs. `target/benchmark/results.json` contains the evidence,
+configuration, observations and reason for every cell. Regenerate the Markdown
+from a saved run with `python benchmark/report.py path/to/results.json`.
+
+Use a separate output directory for a focused comparison:
+
+```sh
+python benchmark/benchmark.py --case I-BLOCK2 --implementation coaptic --implementation aiocoap --out target/block2
+```
+
+`--strict` exits with status 1 after writing results if a case records FAIL
+or BLOCKED. A planned case or absent adapter is NOT TESTED. NOT APPLICABLE is
+used when the configured adapter excludes the profile, such as a codec without
+an exchange engine. The suite reports failures at their observed endpoints;
+a pair failure alone cannot attribute the cause to one side.
+
+## What's covered
+
+- [Common cases](cases.json) define the acceptance criteria, exact spec
+  sections, roles, fixtures and pending cases. The same GET, missing resource
+  and nested path fixtures run in each direction. Additional cases cover NON,
+  separate responses, duplicate acknowledgements and recovery from a single
+  dropped request. Block2 covers a 1 KiB binary representation and a dropped
+  request during reassembly. Duplicate acknowledgement evidence does not measure handler dispatch.
+- [Documented capabilities](capabilities.json) and the [standards guide](standards.md)
+  cover Coaptic, coap-lite, aiocoap, libcoap, Californium, RIOT gcoap and Zephyr.
+  Published claims and runtime results appear in separate matrices.
+- The common security case compares both roles' OSCORE key derivation with the
+  exact public RFC 8613 C.1 outputs. Use
+  `python -m pip install -r benchmark/requirements-oscore.txt` for aiocoap's
+  vector prerequisites. If those dependencies are absent, its vector is BLOCKED.
+- Known follow-up campaigns include protected pair interoperability, EDHOC,
+  Observe, Block1 uploads, resource measurement and physical
+  power-loss qualification. The case catalog keeps them visible.
+
+The bundled coap-lite endpoint uses the library's codec with fixture-supplied
+transport, routing and ACK/NON framing. Its wire outcomes apply to the combined
+endpoint. The benchmark uses an unprotected UDP configuration for the common
+protocol and reliability cases. It does not rank libraries by throughput or
+assign a compliance percentage.
+
+## Add an implementation
+
+Add a version and sourced capability profile to `capabilities.json`, or use
+one of the existing candidate IDs. Supply an adapter override with
+`--adapters adapters.json`. For example:
+
+```json
+{
+  "libcoap": {
+    "argv": ["/absolute/path/to/libcoap-adapter"],
+    "artifact": "/absolute/path/to/libcoap-adapter",
+    "version": "4.3.5",
+    "configuration": "IPv4 UDP, confirmable GET, named build options here"
+  }
+}
+```
+
+The runner invokes the following operations for every adapter:
+
+| Operation | Contract |
+| --- | --- |
+| `version` | Print one line with the configured library version. |
+| `benchmark-serve` | Bind IPv4 loopback on an ephemeral port and print `READY PORT` once bound. Serve `/test` as `2.05 qualification`, `/nested/test` as `2.05 nested`, and unknown routes as 4.04. For the Block2 profile, also serve `/large` as the byte sequence 0 through 255 repeated four times. |
+| `benchmark-get HOST:PORT PATH` | Issue a confirmable GET. Print `RESULT CODE PAYLOAD_HEX` where CODE is the decimal CoAP code byte, then exit. For `large`, print the complete reassembled payload. An empty payload may omit the hex field. |
+| `benchmark-oscore-kat client\|server` | Derive the public Appendix C.1 inputs. Print `OSCORE-C1 SENDER_HEX RECIPIENT_HEX IV_HEX`. Exit 77 with a diagnostic if prerequisites are missing. |
+
+Keep application fixture logic small and use the target implementation for
+protocol behavior. Record any application behavior that the adapter supplies.

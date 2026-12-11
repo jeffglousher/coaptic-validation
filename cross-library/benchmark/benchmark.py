@@ -1,0 +1,618 @@
+"""Run the same scoped CoAP profile against every configured implementation."""
+
+import argparse
+from contextlib import contextmanager
+from hashlib import sha256
+from importlib import metadata
+from itertools import permutations
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import tomllib
+
+import wire
+
+
+HERE = Path(__file__).resolve().parent
+SUITE = HERE.parent
+PEERS = SUITE / "peers"
+STATUS = ("PASS", "FAIL", "PARTIAL", "NOT TESTED", "NOT IMPLEMENTED", "NOT APPLICABLE", "BLOCKED")
+LOOPBACK = "127.0.0.1"
+
+
+class Blocked(Exception):
+    """The benchmark could not establish its prerequisites."""
+
+
+def load(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def digest(path):
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def capture(command, cwd=SUITE):
+    process = subprocess.run(command, cwd=cwd, text=True, capture_output=True, timeout=10)
+    if process.returncode:
+        raise Blocked(f"exit {process.returncode}: {process.stderr.strip()[-800:]}")
+    return process.stdout.strip()
+
+
+def git(path, *args):
+    try:
+        return capture(["git", "-c", f"safe.directory={path.as_posix()}", "-C", str(path), *args])
+    except (OSError, Blocked, subprocess.TimeoutExpired):
+        return None
+
+
+def implementations(args, inventory, lock):
+    packages = {pkg["name"]: pkg["version"] for pkg in lock["package"]}
+    suffix = ".exe" if os.name == "nt" else ""
+    native = {
+        "coaptic": ("coaptic-udp", packages["coaptic"]),
+        "coap-lite": ("coap-lite-peer", packages["coap-lite"]),
+    }
+    commands = {
+        key: ([str(args.bin_dir / (binary + suffix))], version)
+        for key, (binary, version) in native.items()
+    }
+    commands["aiocoap"] = ([sys.executable, str(PEERS / "aiocoap_peer.py")], "0.4.16")
+    overrides = load(args.adapters) if args.adapters else {}
+    for key, adapter in overrides.items():
+        if key not in inventory:
+            raise ValueError(f"unknown inventory implementation {key}")
+        commands[key] = (adapter["argv"], adapter["version"])
+
+    config = {
+        "coaptic": "Constrained profile, std + oscore build, deterministic host setup. UDP uses an unprotected server with Block2 enabled and the client enables it for /large.",
+        "coap-lite": "UDP, routing, ACK/NON framing and reply correlation are supplied by the codec adapter.",
+        "aiocoap": "simplesocketserver + simple6, unprotected UDP for core cases.",
+    }
+    bundled_sources = {
+        "coaptic": PEERS / "coaptic-udp" / "src" / "main.rs",
+        "coap-lite": PEERS / "coap-lite-peer" / "src" / "main.rs",
+        "aiocoap": PEERS / "aiocoap_peer.py",
+    }
+
+    for key, impl in inventory.items():
+        if key not in commands:
+            impl.update(adapter="NOT TESTED", reason="No benchmark adapter configured.")
+            continue
+        command, expected = commands[key]
+        if not command or not all(isinstance(part, str) and part for part in command):
+            raise ValueError(f"{key}: adapter argv must be a nonempty string array")
+        bundled = key not in overrides
+        impl.update(command=command, adapter="BLOCKED", expected_version=expected, bundled_adapter=bundled,
+                    configuration=config[key] if bundled else overrides[key].get("configuration", "Unspecified external adapter."))
+        program = Path(shutil.which(command[0]) or command[0])
+        if program.is_file():
+            impl["executable_sha256"] = digest(program)
+        if bundled:
+            impl["bundled_adapter_source_sha256"] = digest(bundled_sources[key])
+            if key == "aiocoap":
+                impl["python_dependencies"] = {
+                    name: package_version(name) for name in ("aiocoap", "cbor2", "cryptography", "filelock")
+                }
+        else:
+            artifact = overrides[key].get("artifact")
+            if not artifact or not Path(artifact).is_absolute() or not Path(artifact).is_file():
+                impl["reason"] = "External adapter requires an absolute artifact file for provenance."
+                continue
+            impl["adapter_artifact_sha256"] = digest(Path(artifact))
+        try:
+            actual = capture(command + ["version"])
+            impl["observed_version"] = actual
+            if actual != expected:
+                raise Blocked(f"expected version {expected}, observed {actual}")
+            impl["adapter"] = "READY"
+        except (OSError, subprocess.TimeoutExpired, Blocked) as error:
+            impl["reason"] = str(error)
+    return overrides
+
+
+def package_version(name):
+    try:
+        return metadata.version(name)
+    except metadata.PackageNotFoundError:
+        return None
+
+
+def stop(process):
+    if process.poll() is None:
+        process.kill()
+    process.wait(timeout=3)
+
+
+@contextmanager
+def server(command, observation):
+    with tempfile.TemporaryFile() as stderr:
+        # A separately opened file permits bounded readiness polling.
+        with tempfile.TemporaryDirectory(prefix="coap-benchmark-") as tmp:
+            ready = Path(tmp) / "stdout"
+            with ready.open("wb") as output:
+                process = subprocess.Popen(command + ["benchmark-serve"], stdout=output, stderr=stderr)
+                try:
+                    deadline = time.monotonic() + 5
+                    while time.monotonic() < deadline and process.poll() is None:
+                        with ready.open("rb") as reader:
+                            content = reader.read(4096)
+                        if b"\n" in content:
+                            line = content.splitlines()[0].decode("ascii", errors="replace")
+                            port = line.removeprefix("READY ")
+                            if line.startswith("READY ") and port.isdecimal() and 0 < int(port) <= 65535:
+                                yield int(port)
+                                return
+                            raise Blocked(f"invalid server readiness line: {line!r}")
+                        time.sleep(0.02)
+                    raise Blocked("server exited or did not become ready within five seconds")
+                finally:
+                    stop(process)
+                    stderr.seek(0)
+                    diagnostic = stderr.read(4096).decode("utf-8", errors="replace").strip()
+                    if diagnostic:
+                        observation["server_stderr"] = diagnostic
+
+
+@contextmanager
+def client(command, port, path):
+    process = subprocess.Popen(
+        command + ["benchmark-get", f"{LOOPBACK}:{port}", path],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
+    )
+    try:
+        yield process
+    finally:
+        stop(process)
+        process.stdout.close()
+        process.stderr.close()
+
+
+def client_result(process, case, observation):
+    stdout, stderr = process.communicate(timeout=8)
+    observation.update(client_exit=process.returncode, client_stdout=stdout.strip()[:4096])
+    if stderr:
+        observation["client_stderr"] = stderr.strip()[:4096]
+    wire.check(process.returncode == 0, f"client exited with status {process.returncode}")
+    parts = stdout.strip().split(maxsplit=2)
+    wire.check(len(parts) in (2, 3) and parts[0] == "RESULT", "client emitted no valid RESULT")
+    try:
+        code = int(parts[1])
+        body = bytes.fromhex(parts[2] if len(parts) == 3 else "")
+    except ValueError:
+        raise wire.Mismatch("client result has invalid code or payload hex") from None
+    wire.check_response(case, code, body)
+
+
+def datagram_socket():
+    conn = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        conn.bind((LOOPBACK, 0))
+        return conn
+    except BaseException:
+        conn.close()
+        raise
+
+
+def receive(conn, observation, timeout, direction):
+    conn.settimeout(timeout)
+    try:
+        data, peer = conn.recvfrom(65535)
+    except TimeoutError:
+        raise wire.Mismatch(f"no {direction} datagram within {timeout:.2f} seconds") from None
+    observation["datagrams"].append({"direction": direction, "hex": data.hex()})
+    return data, peer
+
+
+def send(conn, observation, direction, data, peer):
+    conn.sendto(data, peer)
+    observation["datagrams"].append({"direction": direction, "hex": data.hex()})
+
+
+def check_request(raw, case):
+    message = wire.decode(raw)
+    wire.check(message.type == wire.CON and message.code == 1, "expected a CON GET")
+    paths = [value for number, value in message.options if number == 11]
+    wire.check(paths == [segment.encode("ascii") for segment in case["path"].split("/")],
+               f"incorrect Uri-Path segments: {paths!r}")
+    return message
+
+
+def server_exchange(conn, peer, observation, case, request, first=None):
+    send(conn, observation, "reference-to-server", request, peer)
+    deadline = time.monotonic() + 2.0
+    ack = None
+    separate = None
+    original = wire.decode(request)
+    while time.monotonic() < deadline:
+        raw, source = receive(conn, observation, max(deadline - time.monotonic(), 0.001), "server-to-reference")
+        wire.check(source == peer, "response came from a different endpoint")
+        if first is not None:
+            wire.check(raw == first, "duplicate request yielded a different ACK")
+            return raw, wire.decode(raw)
+        message = wire.decode(raw)
+        if message.type == wire.ACK:
+            wire.check(original.type == wire.CON and message.mid == original.mid, "ACK type or MID mismatch")
+            if message.code == 0:
+                wire.check(len(raw) == 4, "Empty ACK must have no token, options or payload")
+                ack = raw
+                if separate is not None:
+                    return ack, separate
+                continue
+            wire.check(ack is None and separate is None, "piggybacked response after a separate exchange")
+            ack = raw
+        else:
+            wire.check(message.type in (wire.CON, wire.NON), "expected a response, received Reset")
+            if message.type == wire.CON:
+                send(conn, observation, "reference-to-server", wire.header(wire.ACK, 0, message.mid), peer)
+        wire.check(message.token == original.token, "server did not echo the request token")
+        wire.check_response(case, message.code, message.body)
+        if original.type == wire.NON or ack is not None:
+            return ack, message
+        separate = message
+    raise wire.Mismatch("server response or required ACK missing after two seconds")
+
+
+def server_case(command, case, observation):
+    with server(command, observation) as port, datagram_socket() as conn:
+        peer = (LOOPBACK, port)
+        kind = wire.NON if case["kind"] == "non" else wire.CON
+        request = wire.request(case["path"], kind)
+        ack, _ = server_exchange(conn, peer, observation, case, request)
+        if case["kind"] == "duplicate":
+            wire.check(ack is not None, "first CON had no ACK to compare")
+            server_exchange(conn, peer, observation, case, request, first=ack)
+
+
+def block2_server(command, case, observation):
+    representation = wire.LARGE_BODY
+    exponent = 2
+    received = 0
+    observation["blocks"] = 0
+    with server(command, observation) as port, datagram_socket() as conn:
+        peer = (LOOPBACK, port)
+        while received < len(representation):
+            requested_number = received // (16 << exponent)
+            mid = (0x1240 + observation["blocks"]).to_bytes(2, "big")
+            token = (0x3a80 + observation["blocks"]).to_bytes(2, "big")
+            option = wire.block2_option(requested_number, False, exponent, previous=11)
+            request = wire.request("large", mid=mid, token=token, extra_options=option)
+            _, message = server_exchange(conn, peer, observation, {"code": case["code"]}, request)
+            number, more, actual_exp = wire.block2(message)
+            wire.check(actual_exp <= exponent and (received == 0 or actual_exp == exponent),
+                       "server chose an inconsistent block size")
+            exponent = actual_exp
+            size = 16 << exponent
+            wire.check(number * size == received, "server returned the wrong block offset")
+            segment = representation[received:received + size]
+            wire.check(message.body == segment, f"fixture mismatch at offset {received}")
+            received += len(segment)
+            wire.check(more == (received < len(representation)), "Block2 M bit contradicts the remaining fixture")
+            observation["blocks"] += 1
+    observation["assembled_body_sha256"] = sha256(representation).hexdigest()
+
+
+def block2_client(command, case, observation):
+    representation = wire.LARGE_BODY
+    exponent = 2
+    offset = 0
+    used = set()
+    observation["blocks"] = 0
+    with datagram_socket() as conn, client(command, conn.getsockname()[1], "large") as process:
+        while offset < len(representation):
+            raw, peer = receive(conn, observation, 3, "client-to-reference")
+            request = check_request(raw, case)
+            block = wire.block2(request, required=offset != 0)
+            if offset == 0 and block is not None:
+                exponent = min(exponent, block[2])
+            size = 16 << exponent
+            number = offset // size
+            if block is not None:
+                wire.check(block[0] == number and not block[1] and (offset == 0 or block[2] == exponent),
+                           "client requested the wrong Block2 number or size")
+            wire.check((peer, request.mid) not in used, "client reused a MID in the same transfer")
+            used.add((peer, request.mid))
+            if case["kind"] == "block2-loss" and offset == size:
+                observation["fault"] = "Dropped the request for the second block."
+                retry, source = receive(conn, observation, 6, "client-to-reference")
+                wire.check(source == peer and retry == raw, "block retry changed the endpoint or request")
+            segment = representation[offset:offset + size]
+            offset += len(segment)
+            option = wire.block2_option(number, offset < len(representation), exponent)
+            reply = wire.response(wire.ACK, case["code"], request.mid, request.token, segment, options=option)
+            send(conn, observation, "reference-to-client", reply, peer)
+            observation["blocks"] += 1
+        client_result(process, case, observation)
+
+
+def client_case(command, case, observation):
+    with datagram_socket() as conn, client(command, conn.getsockname()[1], case["path"]) as process:
+        raw, peer = receive(conn, observation, 3, "client-to-reference")
+        message = check_request(raw, case)
+        kind = case["kind"]
+        if kind == "loss":
+            observation["fault"] = "Dropped first CON request. The reference sent no reply."
+            started = time.monotonic()
+            retry, source = receive(conn, observation, 6, "client-to-reference")
+            observation["request_retry_ms"] = round((time.monotonic() - started) * 1000)
+            wire.check(source == peer and retry == raw, "retry changed the endpoint or request bytes")
+        body = case.get("body", "").encode("ascii")
+        if kind == "separate":
+            send(conn, observation, "reference-to-client", wire.header(wire.ACK, 0, message.mid), peer)
+            mid = (int.from_bytes(message.mid, "big") ^ 0x8000).to_bytes(2, "big")
+            send(conn, observation, "reference-to-client", wire.response(wire.CON, case["code"], mid, message.token, body), peer)
+            reply, source = receive(conn, observation, 2, "client-to-reference")
+            wire.check(source == peer and reply == wire.header(wire.ACK, 0, mid),
+                       "client did not send the required Empty ACK for the separate response")
+        else:
+            send(conn, observation, "reference-to-client",
+                 wire.response(wire.ACK, case["code"], message.mid, message.token, body), peer)
+        client_result(process, case, observation)
+
+
+def forward_exchange(upstream, server_addr, downstream, client_addr, raw, request, observation):
+    send(upstream, observation, "relay-to-server", raw, server_addr)
+    empty_ack = False
+    separate = None
+    for _ in range(2):
+        raw, source = receive(upstream, observation, 2, "server-to-relay")
+        wire.check(source == server_addr, "response came from a different endpoint")
+        reply = wire.decode(raw)
+        if reply.type == wire.ACK:
+            wire.check(reply.mid == request.mid, "server ACK MID does not match the request")
+            if reply.code == 0:
+                wire.check(not empty_ack and len(raw) == 4, "invalid or repeated Empty ACK")
+                empty_ack = True
+                send(downstream, observation, "relay-to-client", raw, client_addr)
+                if separate is not None:
+                    return separate
+                continue
+            wire.check(not empty_ack and separate is None, "piggybacked response after a separate exchange")
+        else:
+            wire.check(separate is None and reply.type in (wire.CON, wire.NON), "invalid separate response")
+        wire.check(reply.token == request.token, "server did not echo the request token")
+        send(downstream, observation, "relay-to-client", raw, client_addr)
+        if reply.type == wire.CON:
+            ack, source = receive(downstream, observation, 2, "client-to-relay")
+            wire.check(source == client_addr and ack == wire.header(wire.ACK, 0, reply.mid),
+                       "client did not acknowledge the separate response")
+            send(upstream, observation, "relay-to-server", ack, server_addr)
+        if reply.type == wire.ACK or empty_ack:
+            return reply
+        separate = reply
+    raise wire.Mismatch("exchange did not produce a CoAP response")
+
+
+def pair_case(client_command, server_command, case, observation):
+    # Use two sockets so endpoint-address checks work in both directions.
+    with server(server_command, observation) as port, datagram_socket() as downstream, datagram_socket() as upstream:
+        server_addr = (LOOPBACK, port)
+        with client(client_command, downstream.getsockname()[1], case["path"]) as process:
+            blockwise = case["kind"] == "pair-block2"
+            assembled = bytearray()
+            limit = 64 if blockwise else 1
+            for index in range(limit):
+                raw, client_addr = receive(downstream, observation, 3, "client-to-relay")
+                request = check_request(raw, case)
+                if case["kind"] == "pair-loss":
+                    observation["fault"] = "Relay dropped first CON request before it reached the server."
+                    started = time.monotonic()
+                    retry, source = receive(downstream, observation, 6, "client-to-relay")
+                    observation["request_retry_ms"] = round((time.monotonic() - started) * 1000)
+                    wire.check(source == client_addr and retry == raw, "retry changed the endpoint or request bytes")
+                reply = forward_exchange(upstream, server_addr, downstream, client_addr, raw, request, observation)
+                if not blockwise:
+                    wire.check_response(case, reply.code, reply.body)
+                    client_result(process, case, observation)
+                    return
+                wire.check(reply.code == case["code"], f"unexpected block response code {reply.code}")
+                number, more, exponent = wire.block2(reply)
+                size = 16 << exponent
+                requested = wire.block2(request, required=index > 0)
+                wire.check(number * size == len(assembled) and size <= 64, "unexpected block offset or size")
+                if index == 0:
+                    negotiated = exponent
+                else:
+                    wire.check(requested == (number, False, negotiated) and exponent == negotiated,
+                               "pair did not continue at the negotiated Block2 size")
+                wire.check(len(reply.body) == size if more else 0 < len(reply.body) <= size,
+                           "response payload size disagrees with Block2")
+                assembled.extend(reply.body)
+                if not more:
+                    observation["blocks"] = index + 1
+                    wire.check_response(case, reply.code, assembled)
+                    client_result(process, case, observation)
+                    return
+            raise wire.Mismatch("pair transfer did not conclude within the fixture size budget")
+
+
+def oscore_c1(command, role, case, observation):
+    process = subprocess.run(command + ["benchmark-oscore-kat", role], text=True, capture_output=True, timeout=8)
+    observation.update(vector="RFC 8613 Appendix C.1", exit=process.returncode,
+                       stdout=process.stdout.strip()[:4096], stderr=process.stderr.strip()[:4096])
+    if process.returncode == 77:
+        raise Blocked(f"OSCORE adapter prerequisites unavailable: {observation['stderr']}")
+    wire.check(process.returncode == 0, f"OSCORE vector command exited with status {process.returncode}")
+    wire.check(process.stdout.split() == ["OSCORE-C1", *case[f"expected_{role}"]],
+               "derived values differ from RFC 8613 Appendix C.1")
+
+
+def run_cell(case, inventory, role, implementation=None, pair=None):
+    row = {"case": case["id"], "role": role}
+    if pair:
+        row.update(client=pair[0], server=pair[1])
+    else:
+        row["implementation"] = implementation
+
+    def outcome(status, reason):
+        return dict(row, status=status, reason=reason)
+
+    if case.get("pending"):
+        return outcome("NOT TESTED", case["pending"])
+    keys = pair or (implementation,)
+    coap_lite_client = (pair[0] if pair else implementation if role == "client" else None) == "coap-lite"
+    if (coap_lite_client and inventory["coap-lite"].get("bundled_adapter")
+            and case["kind"] in ("separate", "loss", "pair-loss")):
+        return outcome("NOT APPLICABLE", "The bundled codec adapter does not implement an exchange engine.")
+    for key in keys:
+        impl = inventory[key]
+        if impl["adapter"] != "READY":
+            return outcome(impl["adapter"], f"{impl['name']}: {impl['reason']}")
+    if pair and inventory[pair[0]]["command"] == inventory[pair[1]]["command"]:
+        return outcome("BLOCKED", "Both implementation IDs resolve to the same adapter command.")
+    if case["kind"] == "oscore-c1" and inventory[implementation].get("bundled_adapter") and implementation == "coap-lite":
+        return outcome("NOT APPLICABLE", "The selected coap-lite codec profile excludes OSCORE.")
+    if case["kind"] in ("block2", "block2-loss") and implementation == "coap-lite" and inventory[implementation].get("bundled_adapter"):
+        return outcome("NOT TESTED", "The bundled coap-lite fixture does not wire its block-wise API.")
+    if case["kind"] == "pair-block2" and "coap-lite" in keys and inventory["coap-lite"].get("bundled_adapter"):
+        return outcome("NOT TESTED", "The bundled coap-lite fixture does not wire its block-wise API.")
+
+    observation = {"datagrams": []}
+    row["observed"] = observation
+    start = time.monotonic()
+    try:
+        if case["kind"] == "oscore-c1":
+            oscore_c1(inventory[implementation]["command"], role, case, observation)
+        elif case["kind"] in ("block2", "block2-loss"):
+            runner = block2_client if role == "client" else block2_server
+            runner(inventory[implementation]["command"], case, observation)
+        elif pair:
+            pair_case(inventory[pair[0]]["command"], inventory[pair[1]]["command"], case, observation)
+        elif role == "server":
+            server_case(inventory[implementation]["command"], case, observation)
+        else:
+            client_case(inventory[implementation]["command"], case, observation)
+        return outcome("PASS", "Observed the declared acceptance criteria.")
+    except (wire.Mismatch, subprocess.TimeoutExpired) as error:
+        return outcome("FAIL", str(error))
+    except (Blocked, OSError) as error:
+        return outcome("BLOCKED", str(error))
+    finally:
+        observation["elapsed_ms"] = round((time.monotonic() - start) * 1000)
+
+
+def run_cases(catalog, inventory):
+    for case in catalog:
+        if case["role"] == "pair":
+            for pair in permutations(inventory, 2):
+                yield run_cell(case, inventory, "pair", pair=pair)
+        else:
+            for role in ("client", "server") if case["role"] == "both" else (case["role"],):
+                for implementation in inventory:
+                    yield run_cell(case, inventory, role, implementation)
+
+
+def validate_catalog(cases):
+    ids = set()
+    for case in cases:
+        if case["id"] in ids or not case["expect"] or case["role"] not in ("both", "pair", "client", "server"):
+            raise ValueError(f"invalid or repeated case: {case}")
+        ids.add(case["id"])
+        if not case.get("pending"):
+            allowed = {"get": ("both",), "non": ("server",), "separate": ("client",),
+                       "loss": ("client",), "duplicate": ("server",), "pair": ("pair",),
+                       "pair-loss": ("pair",), "pair-block2": ("pair",), "oscore-c1": ("both",), "block2": ("both",),
+                       "block2-loss": ("client",)}
+            if case["role"] not in allowed.get(case.get("kind"), ()):
+                raise ValueError(f"case has no applicable executor: {case['id']}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    default_target = Path(os.environ.get("CARGO_TARGET_DIR", SUITE / "target"))
+    parser.add_argument("--bin-dir", type=Path, default=default_target / "debug")
+    parser.add_argument("--build", action="store_true", help="build bundled Rust endpoints with the lockfile")
+    parser.add_argument("--out", type=Path, default=SUITE / "target" / "benchmark")
+    parser.add_argument("--adapters", type=Path, help="JSON adapter overrides for inventory implementations")
+    parser.add_argument("--case", action="append", help="run and report this case ID; repeat for multiple cases")
+    parser.add_argument("--implementation", action="append", help="include this implementation ID; repeat to compare")
+    parser.add_argument("--strict", action="store_true", help="exit 1 after reporting any FAIL or BLOCKED")
+    args = parser.parse_args()
+    args.bin_dir = args.bin_dir.resolve()
+    inputs = [HERE / "cases.json", HERE / "capabilities.json", SUITE / "Cargo.lock"]
+    catalog, capability_document = [load(path) for path in inputs[:2]]
+    inventory = {entry["id"]: dict(entry) for entry in capability_document["implementations"]}
+    if len(inventory) != len(capability_document["implementations"]):
+        raise ValueError("duplicate implementation IDs")
+    validate_catalog(catalog["cases"])
+    cases = catalog["cases"]
+    if args.case:
+        unknown = set(args.case) - {case["id"] for case in cases}
+        if unknown:
+            parser.error(f"unknown case IDs: {', '.join(sorted(unknown))}")
+        cases = [case for case in cases if case["id"] in args.case]
+    if args.implementation and set(args.implementation) - inventory.keys():
+        parser.error("unknown implementation ID")
+    if args.implementation and len(set(args.implementation)) < 2 and all(case["role"] == "pair" for case in cases):
+        parser.error("pair cases require at least two distinct implementation IDs")
+    subject = (SUITE / "../coaptic-benchmark-source").resolve()
+    subject_commit = git(subject, "rev-parse", "HEAD")
+    subject_status = git(subject, "status", "--porcelain")
+    build = {"requested": args.build, "verified_clean_checkout": False}
+    if args.build:
+        if args.bin_dir.name != "debug":
+            parser.error("--build requires a debug bin directory")
+        command = ["cargo", "build", "--locked", "--target-dir", str(args.bin_dir.parent),
+                   "-p", "coap-lite-peer", "-p", "coaptic-udp"]
+        build["command"] = command
+        try:
+            process = subprocess.run(command, cwd=SUITE, timeout=180)
+            build["exit"] = process.returncode
+            if process.returncode:
+                build["error"] = f"Cargo build exited with status {process.returncode}."
+            elif (subject_commit and subject_status == ""
+                  and subject_commit == git(subject, "rev-parse", "HEAD")
+                  and git(subject, "status", "--porcelain") == ""):
+                build["verified_clean_checkout"] = True
+        except (OSError, subprocess.TimeoutExpired) as error:
+            build["error"] = str(error)
+    overrides = implementations(args, inventory, tomllib.loads(inputs[2].read_text(encoding="utf-8")))
+    if "error" in build:
+        for key in ("coaptic", "coap-lite"):
+            if key not in overrides:
+                inventory[key].update(adapter="BLOCKED", reason=build["error"])
+    for key in ("coaptic", "coap-lite"):
+        if key not in overrides and inventory[key]["adapter"] == "READY" and build.get("exit") == 0:
+            inventory[key]["built_in_run"] = True
+            if key == "coaptic" and build["verified_clean_checkout"]:
+                inventory[key]["built_checkout_commit"] = subject_commit
+    from report import render
+
+    try:
+        rustc = capture(["rustc", "-vV"])
+    except (OSError, Blocked, subprocess.TimeoutExpired):
+        rustc = None
+    if args.implementation:
+        inventory = {key: impl for key, impl in inventory.items() if key in args.implementation}
+    suite_status = git(SUITE.parent, "status", "--porcelain", "--", SUITE.name)
+    report = {
+        "schema": 1, "profile": catalog["profile"], "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "environment": {"platform": platform.platform(), "python": sys.version, "rustc_on_runner_path": rustc,
+                        "transport": "IPv4 UDP loopback", "hardware_profile": None},
+        "coaptic_checkout": {"candidate_commit": subject_commit,
+                             "dirty": bool(subject_status) if subject_status is not None else None},
+        "suite_checkout": {"commit": git(SUITE.parent, "rev-parse", "HEAD"),
+                           "dirty": bool(suite_status) if suite_status is not None else None},
+        "bundled_build": build,
+        "input_sha256": {path.name: digest(path) for path in inputs + [Path(__file__), HERE / "wire.py", HERE / "report.py"]},
+        "standards": capability_document["standards"], "implementations": inventory, "cases": cases,
+        "results": list(run_cases(cases, inventory)),
+    }
+    args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / "results.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    (args.out / "matrix.md").write_text(render(report), encoding="utf-8")
+    totals = [f"{status}={sum(row['status'] == status for row in report['results'])}" for status in STATUS]
+    print(", ".join(totals))
+    print(f"Wrote {args.out / 'matrix.md'} and {args.out / 'results.json'}")
+    return int(args.strict and any(row["status"] in ("FAIL", "BLOCKED") for row in report["results"]))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
