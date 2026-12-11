@@ -177,6 +177,27 @@ def render(report):
               "late", "short_gaps", "block_p95_ns", "steady_p95_drift_ns", "private_start",
               "peak_private_growth", "peak_working_set"))) for key, row in grades.items()
         ))
+    if "wait_control" in report:
+        from wait_control import grade
+        trial = report["wait_control"]
+        decision = grade(trial)
+        if trial["decision"] != decision:
+            raise ValueError("wait decision differs from raw windows")
+        lines.extend(["## Coaptic adapter wait control", "",
+                      f"Windows loopback at validation `{trial['runner']}`, "
+                      f"Coaptic `{trial['core']['candidate_commit']}`. "
+                      "One debug executable, two wait strategies. Each window contains two warmups, "
+                      "an idle interval and twelve verified 1024-byte reads of sixteen 64-byte blocks. "
+                      "Nearest-rank p95 is the maximum of twelve. It includes Python request construction, "
+                      "UDP, logging and response validation. Each measured interval covers a complete read. "
+                      "The idle counter is quantized. This comparison establishes no library CPU advantage.", "",
+                      "The frozen adapter criterion " + ("passed." if decision["passed"] else "failed.") +
+                      " See `wait_control.policy`, `wait_control.preflight` and `wait_control.windows`."])
+        table(lines, ["Window", "Strategy", "Worst read (ns)", "Idle (ns)", "Idle CPU (seconds)"], (
+            (i, window["mode"], max(row["elapsed_ns"] for row in window["reads"][2:]),
+             window["idle_ns"], window["after_idle"]["cpu_seconds"] - window["before_idle"]["cpu_seconds"])
+            for i, window in enumerate(trial["windows"])
+        ))
     if "process_campaign" in report:
         from process_audit import verify_campaign
         campaign = report["process_campaign"]

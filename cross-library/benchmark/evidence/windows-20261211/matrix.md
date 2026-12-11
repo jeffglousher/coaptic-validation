@@ -530,6 +530,23 @@ See `reuse.policy` for frozen limits and `reuse.observations` for packets, clock
 | libcoap | PASS | 260 | 50 | 0 | 0 | 0 | 0 | 1346100 | -3200 | 921600 | 0 | 5275648 |
 | aiocoap | PASS | 260 | 50 | 0 | 0 | 0 | 0 | 5711200 | 8200 | 21073920 | 3026944 | 32448512 |
 
+## Coaptic adapter wait control
+
+Windows loopback at validation `23d2105aebdd1df17f9e5eb0169478ff0f74e49d`, Coaptic `41ea693f0537f17447a6643aa45134d352d60d64`. One debug executable, two wait strategies. Each window contains two warmups, an idle interval and twelve verified 1024-byte reads of sixteen 64-byte blocks. Nearest-rank p95 is the maximum of twelve. It includes Python request construction, UDP, logging and response validation. Each measured interval covers a complete read. The idle counter is quantized. This comparison establishes no library CPU advantage.
+
+The frozen adapter criterion passed. See `wait_control.policy`, `wait_control.preflight` and `wait_control.windows`.
+
+| Window | Strategy | Worst read (ns) | Idle (ns) | Idle CPU (seconds) |
+| --- | --- | --- | --- | --- |
+| 0 | benchmark-serve-sleep | 41522300 | 1000428200 | 0.015625 |
+| 1 | benchmark-serve | 2000800 | 1000176000 | 0.0 |
+| 2 | benchmark-serve | 1934100 | 1000308500 | 0.0 |
+| 3 | benchmark-serve-sleep | 41402300 | 1000443900 | 0.0 |
+| 4 | benchmark-serve | 2036600 | 1000745100 | 0.0 |
+| 5 | benchmark-serve-sleep | 41379900 | 1000141500 | 0.0 |
+| 6 | benchmark-serve-sleep | 41453600 | 1000123400 | 0.0 |
+| 7 | benchmark-serve | 1965200 | 1000496200 | 0.0 |
+
 ## Independent process fixtures
 
 Windows loopback at suite `03403bb63f8d9ba563e955c634c0b77ecec79781` and Coaptic `41ea693f0537f17447a6643aa45134d352d60d64`. These endpoints use coap-rs 0.28.1 and stock libcoap 4.3.5b with mbedTLS 3.6.7. The common adapter grades above retain their original versions and coverage.

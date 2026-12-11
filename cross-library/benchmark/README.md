@@ -269,3 +269,29 @@ The Coaptic adapter sleeps 2 ms between polls. Other runtime overhead and
 scheduler delay also enter the observations. Neither timing nor private
 memory ranks the libraries. No packet outage, security state, field
 persistence, long-duration failure rate or physical link was measured.
+
+## Socket readiness control
+
+The reuse evidence at 34fc04e uses the historical 2 ms sleep. The common
+Coaptic server now uses the example socket wait and App timer on Windows
+and Unix. Keep the sleep path for a same-executable control. This is a
+fixture improvement. No production library timing claim follows from it.
+
+Use a clean checkout, the same build environment and the coap-rs, libcoap,
+aiocoap and Coaptic adapters. Under Windows run
+
+```sh
+python benchmark.py --build --bin-dir BIN --case P-BLOCK2 --case P-GET --case R-DUPLICATE --case I-BLOCK2-LOSS --implementation coaptic --implementation coap-rs --implementation libcoap --implementation aiocoap --out PREFLIGHT --strict
+python wait_control.py BIN/coaptic-udp.exe NEW_TRIAL PREFLIGHT/results.json
+python check_wait.py NEW_TRIAL/results.json
+```
+
+The initial diagnostic at be5fafa measured 41.395?42.332 ms with fixed sleep
+and 1.913?2.152 ms with readiness for the slowest read in each window. Its
+checker lacked independent build checks and idle normalization. See
+`wait_control` in the recorded results for the reviewed repetition, including
+the preflight cases, exact windows and criterion. Regrade it with
+`python check_wait.py evidence/windows-20261211/results.json`.
+Each read includes the reference driver's construction, logging and checks.
+The wait strategy is recorded by the trusted launcher. Neither ciphertext nor
+a UDP packet alone identifies a process's scheduling strategy.
