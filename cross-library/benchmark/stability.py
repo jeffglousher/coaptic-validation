@@ -97,6 +97,10 @@ def main():
         for key in PEERS:
             port, pid = stack.enter_context(b.server(commands[key], {}, include_pid=True))
             active[key] = (b.LOOPBACK, port), psutil.Process(pid)
+        record["versions"] = {k: original["implementations"][k]["observed_version"] for k in PEERS}
+        record["build"] = dict(suite=original["suite_checkout"], core=original["coaptic_checkout"],
+                               rust=original["bundled_build"]["artifacts"],
+                               python_adapter=original["implementations"]["aiocoap"]["bundled_adapter_source_sha256"])
         start = time.monotonic_ns()
         for epoch in range(EPOCHS):
             base = start + epoch * PERIOD

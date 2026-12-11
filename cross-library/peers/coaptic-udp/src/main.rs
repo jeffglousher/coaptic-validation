@@ -143,7 +143,8 @@ where
     println!("READY {port}");
     io::stdout().flush().expect("ready output");
     let started = Instant::now();
-    let deadline = started + Duration::from_secs(30);
+    // The benchmark parent owns cleanup, including during the 300 s screen.
+    let deadline = started + Duration::from_secs(if BLOCK_WISE { 360 } else { 30 });
     while Instant::now() < deadline {
         app.poll(elapsed_ms(started)).expect("poll");
         thread::sleep(Duration::from_millis(2));
