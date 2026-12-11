@@ -18,7 +18,7 @@ import tomllib
 
 MANIFEST = "crates/coaptic-io/Cargo.toml"
 NATIVE = "tools/benchmark/native/Cargo.syn3.lock"
-NATIVE_HASH = "4260b91ca554d99d036db0d9e7d5b6fe576bd13107580c637d8701ff1fe7e36b"
+NATIVE_HASH = "08564710d38382143e8d54f9f436fc703fca3c49207968fc3e00996772f2760e"
 # Canonical Git bytes, not a hash supplied by the checkout being prepared.
 INPUTS = (
     ("Cargo.lock", "Cargo.syn3.lock",
