@@ -9,7 +9,7 @@ causal slowdown. Process time is quantized and disagreed with cycles.
 | GET bytes | Security | A cycles | B cycles | B vs A | C cycles |
 |---:|---|---:|---:|---:|---:|
 |4096|unprotected|461685|500464|+8.40%|385333|
-|4096|established OSCORE|949510|942124|?0.78%|1551358|
+|4096|established OSCORE|949510|942124|-0.78%|1551358|
 |64|unprotected|150245|151078|+0.55%|112039|
 |64|established OSCORE|253366|267517|+5.59%|368674|
 
@@ -33,9 +33,11 @@ Coaptic 2733735 from [PR 874](https://github.com/jeffglousher/coaptic/pull/874).
 The [production diff](candidate.patch) also applies to 41df7b7. Preserve
 build logs confirming both library and server rebuilds. C is the pinned
 stock libcoap 4.3.5 build under stock-security/Release. Use a fresh output
-directory and run `python run.py` on Windows. The original run pinned C by
-hash. For a rebuilt binary supply its separately verified SHA-256 as the
-first argument. The A client stays fixed across ABCCBA and BCAACB.
+directory and run `python run.py --suite-root SUITE` on Windows. SUITE must be the df28d98 checkout with both prepared bundles so the
+running harness matches both receipts. The original run pinned C by
+hash. For a rebuilt binary pass `--receipt FILE` with a JSON file with the same c_build fields as results.json
+and its independently verified SHA-256. Recheck with `python verify.py PATH`
+using cross-library/target/classic-trial/results.json as PATH. The A client stays fixed across ABCCBA and BCAACB.
 
 Keep the new classic fragment and short-buffer tests in Coaptic. Measure
 per-datagram cost before attempting another encoder specialization.

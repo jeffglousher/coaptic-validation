@@ -6,7 +6,13 @@ import sys
 root=Path(__file__).resolve().parent
 sys.path.insert(0,str(root.parents[4]/'tools/benchmark'))
 import host_control as h
-data=json.loads((root/'results.json').read_text())
+from receipts import check
+path = Path(sys.argv[1]) if len(sys.argv) == 2 else root / "results.json"
+data = json.loads(path.read_text(encoding="utf-8"))
+check(data["baseline"], data["candidate"], data["c_build"])
+if len({json.dumps(row["raw"], sort_keys=True, allow_nan=False)
+        for row in data["observations"]}) != 48:
+    raise ValueError("missing or repeated window")
 if data['client_sha256'] != data['baseline']['binaries']['client']['sha256']:
     raise ValueError('client identity')
 for arm,build in [('A','baseline'),('B','candidate')]:
