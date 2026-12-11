@@ -25,7 +25,8 @@ class Message:
 CON, NON, ACK, RST = range(4)
 REQUEST_MID = bytes.fromhex("1242")
 REQUEST_TOKEN = bytes.fromhex("3a80")
-LARGE_BODY = bytes(range(256)) * 4
+# Distinct 16-byte ranges expose aliases even when an offset wraps at 256.
+LARGE_BODY = bytes((offset + 53 * (offset // 256)) % 256 for offset in range(1024))
 
 
 def header(kind, code, mid, token=b""):
@@ -106,5 +107,5 @@ def check_response(case, code, body):
     check(code == case["code"], f"expected code {case['code']}, observed {code}")
     if "body" in case:
         check(body == case["body"].encode("ascii"), f"unexpected payload {body.hex()}")
-    if case.get("representation") == "ascending-1024":
+    if case.get("representation") == "offset-pattern-1024":
         check(body == LARGE_BODY, "assembled response does not match the 1024-byte fixture")

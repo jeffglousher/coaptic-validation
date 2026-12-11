@@ -9,7 +9,7 @@ from aiocoap.numbers.codes import Code
 from aiocoap.numbers.contentformat import ContentFormat
 
 
-LARGE_BODY = bytes(range(256)) * 4
+LARGE_BODY = bytes((offset + 53 * (offset // 256)) % 256 for offset in range(1024))
 
 
 class Fixture(resource.Resource):

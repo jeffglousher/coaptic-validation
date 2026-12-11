@@ -397,6 +397,7 @@ def pair_case(client_command, server_command, case, observation):
         with client(client_command, downstream.getsockname()[1], case["path"]) as process:
             blockwise = case["kind"] == "pair-block2"
             assembled = bytearray()
+            used = set()
             limit = 64 if blockwise else 1
             for index in range(limit):
                 raw, client_addr = receive(downstream, observation, 3, "client-to-relay")
@@ -413,11 +414,15 @@ def pair_case(client_command, server_command, case, observation):
                     client_result(process, case, observation)
                     return
                 wire.check(reply.code == case["code"], f"unexpected block response code {reply.code}")
+                wire.check((client_addr, request.mid) not in used, "client reused a MID in the paired transfer")
+                used.add((client_addr, request.mid))
                 number, more, exponent = wire.block2(reply)
                 size = 16 << exponent
                 requested = wire.block2(request, required=index > 0)
                 wire.check(number * size == len(assembled) and size <= 64, "unexpected block offset or size")
                 if index == 0:
+                    wire.check(requested is None or (requested[:2] == (0, False) and exponent <= requested[2]),
+                               "first block exceeded the client preference or used an unexpected number")
                     negotiated = exponent
                 else:
                     wire.check(requested == (number, False, negotiated) and exponent == negotiated,

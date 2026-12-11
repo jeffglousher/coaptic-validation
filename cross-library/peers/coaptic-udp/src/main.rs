@@ -107,7 +107,7 @@ const LARGE_BODY: [u8; 1024] = {
     let mut bytes = [0; 1024];
     let mut offset = 0;
     while offset < bytes.len() {
-        bytes[offset] = (offset % 256) as u8;
+        bytes[offset] = ((offset + 53 * (offset / 256)) % 256) as u8;
         offset += 1;
     }
     bytes

@@ -46,6 +46,13 @@ class BenchmarkTests(unittest.TestCase):
         with self.assertRaises(wire.Mismatch):
             benchmark.check_request(request, {"path": "test"})
 
+    def test_block2_fixture_detects_wrapped_offset(self):
+        blocks = {wire.LARGE_BODY[offset:offset + 16] for offset in range(0, 1024, 16)}
+        self.assertEqual(len(blocks), 64)
+        with self.assertRaisesRegex(wire.Mismatch, "assembled response"):
+            wire.check_response({"code": 69, "representation": "offset-pattern-1024"},
+                                69, wire.LARGE_BODY[:256] * 4)
+
     def test_bound_receive_distinguishes_missing_datagrams(self):
         try:
             conn = benchmark.datagram_socket()

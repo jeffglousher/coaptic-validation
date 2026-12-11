@@ -13,7 +13,7 @@ From the validation repository root, with Rust, Git and Python 3.11 or newer:
 git clone https://github.com/jeffglousher/coaptic.git coaptic-benchmark-source
 git -C coaptic-benchmark-source checkout --detach ac307747d60931fe54de82ec72e0189076ddd0d6
 cd cross-library
-python -m pip install -r benchmark/requirements.txt
+python -m pip install -r benchmark/requirements-oscore.txt
 python benchmark/benchmark.py --build --strict
 ```
 
@@ -57,9 +57,9 @@ a pair failure alone cannot attribute the cause to one side.
   cover Coaptic, coap-lite, aiocoap, libcoap, Californium, RIOT gcoap and Zephyr.
   Published claims and runtime results appear in separate matrices.
 - The common security case compares both roles' OSCORE key derivation with the
-  exact public RFC 8613 C.1 outputs. Use
-  `python -m pip install -r benchmark/requirements-oscore.txt` for aiocoap's
-  vector prerequisites. If those dependencies are absent, its vector is BLOCKED.
+  exact public RFC 8613 C.1 outputs. A core-only installation can use
+  `requirements.txt` and select protocol cases with `--case`. If the OSCORE
+  dependencies are absent, the aiocoap vector is BLOCKED.
 - Known follow-up campaigns include protected pair interoperability, EDHOC,
   Observe, Block1 uploads, resource measurement and physical
   power-loss qualification. The case catalog keeps them visible.
@@ -92,7 +92,7 @@ The runner invokes the following operations for every adapter:
 | Operation | Contract |
 | --- | --- |
 | `version` | Print one line with the configured library version. |
-| `benchmark-serve` | Bind IPv4 loopback on an ephemeral port and print `READY PORT` once bound. Serve `/test` as `2.05 qualification`, `/nested/test` as `2.05 nested`, and unknown routes as 4.04. For the Block2 profile, also serve `/large` as the byte sequence 0 through 255 repeated four times. |
+| `benchmark-serve` | Bind IPv4 loopback on an ephemeral port and print `READY PORT` once bound. Serve `/test` as `2.05 qualification`, `/nested/test` as `2.05 nested`, and unknown routes as 4.04. For the Block2 profile, serve `/large` as 1,024 bytes, with byte at zero-based offset `i` equal to `(i + 53 * floor(i / 256)) mod 256`. |
 | `benchmark-get HOST:PORT PATH` | Issue a confirmable GET. Print `RESULT CODE PAYLOAD_HEX` where CODE is the decimal CoAP code byte, then exit. For `large`, print the complete reassembled payload. An empty payload may omit the hex field. |
 | `benchmark-oscore-kat client\|server` | Derive the public Appendix C.1 inputs. Print `OSCORE-C1 SENDER_HEX RECIPIENT_HEX IV_HEX`. Exit 77 with a diagnostic if prerequisites are missing. |
 
