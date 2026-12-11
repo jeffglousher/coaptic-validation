@@ -92,13 +92,29 @@ def _restore(canonical, selected, base, inputs):
         raise error from failures[0]
 
 
+def tokio_graph(selected, manifest):
+    """The pinned CI adapter predates Linux direct receive and lacks its rustix edge."""
+    if sha256(manifest.replace(b"\r\n", b"\n")).hexdigest() != (
+            "e41e552a5b4cb9378c83e0c15e339503a76c2639fda01bf3e90f621594343ea2"):
+        return selected
+    rows = selected.split(b"[[package]]")
+    matches = [i for i, row in enumerate(rows) if row.lstrip().startswith(b'name = "coaptic-tokio"')]
+    if len(matches) != 1:
+        raise ValueError("expected one coaptic-tokio package")
+    index = matches[0]
+    rows[index], count = re.subn(rb'(?m)^ "rustix",\r?\n', b"", rows[index])
+    if count != 1:
+        raise ValueError("expected one Tokio rustix dependency")
+    return b"[[package]]".join(rows)
+
+
 @contextmanager
-def native_lock(core, native=None):
+def native_lock(core, native=None, *, ci_tokio=False):
     """Yield exact native lock paths and digests for the declared Syn and AES pins.
 
     ``core`` is the selected core checkout; ``native`` defaults to the sibling
     native workspace. Only Cargo.lock is temporarily written, when needed.
-    selected_path identifies the input; selected_sha256 hashes its actual bytes,
+    selected_path names the input graph. selected_sha256 hashes staged bytes,
     also verified at canonical_path on entry. EOL differences from normal Git
     checkout are ignored ONLY for input relationship validation; no input bytes
     are normalized when staging, hashing, or restoring. No baseline is updated.
@@ -131,6 +147,13 @@ def native_lock(core, native=None):
     else:
         raise ValueError(f"unsupported native lock pins: Syn {requirement!r}, AES {aes_requirement!r}")
     inputs = ((alternate, syn3), (historical, old_aes), (manifest, source), (root_manifest, root_source))
+    tokio = core / "tools/coaptic-tokio/Cargo.toml"
+    tokio_bytes = tokio.read_bytes() if ci_tokio else None
+    if tokio_bytes is not None:
+        inputs += ((tokio, tokio_bytes),)
+        selected = tokio_graph(selected, tokio_bytes)
+        if selected == syn3 or requirement != "3" or aes_requirement != "=0.9.4":
+            raise ValueError("unexpected pinned CI Tokio inputs")
     for path, data in ((canonical, base), *inputs):
         _unchanged(path, data)
     primary = None
@@ -138,7 +161,8 @@ def native_lock(core, native=None):
         if selected != base:
             canonical.write_bytes(selected)
         _unchanged(canonical, selected)
-        yield {"syn_requirement": requirement, "aes_requirement": aes_requirement,
+        yield {"tokio_manifest_sha256": sha256(tokio_bytes).hexdigest() if tokio_bytes is not None else None,
+               "syn_requirement": requirement, "aes_requirement": aes_requirement,
                "selected_path": str(selected_path), "selected_sha256": sha256(selected).hexdigest(),
                "canonical_path": str(canonical), "canonical_base_sha256": sha256(base).hexdigest(),
                "syn3_path": str(alternate), "syn3_sha256": sha256(syn3).hexdigest(),

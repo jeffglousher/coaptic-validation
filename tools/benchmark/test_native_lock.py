@@ -2,14 +2,45 @@
 from hashlib import sha256
 from pathlib import Path
 import subprocess
+import tomllib
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from native_lock import native_lock, _expected_syn3, _expected_historical_aes
+from native_lock import native_lock, _expected_syn3, _expected_historical_aes, tokio_graph
 
 
 class CheckedInLocks(unittest.TestCase):
+    def test_ci_tokio_adapter_changes_one_dependency_only(self):
+        manifest = b"""[package]
+name = "coaptic-tokio"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.89"
+publish = false
+license = "MIT OR Apache-2.0"
+description = "Caller-runtime Tokio UDP and timer adapters for Coaptic"
+
+[workspace]
+
+[dependencies]
+coaptic = { path = "../..", default-features = false, features = ["std", "oscore"] }
+tokio = { version = "=1.53.3", features = ["net", "time", "rt"] }
+"""
+        current = (Path(__file__).parent / "native/Cargo.syn3.lock").read_bytes()
+        self.assertEqual(tokio_graph(current, manifest + b"# changed"), current)
+        expected = tomllib.loads(current.decode())
+        adapter, = (row for row in expected["package"] if row["name"] == "coaptic-tokio")
+        adapter["dependencies"].remove("rustix")
+        for eol in (b"\n", b"\r\n"):
+            source = current.replace(b"\r\n", b"\n").replace(b"\n", eol)
+            selected = tokio_graph(source, manifest.replace(b"\n", eol))
+            self.assertEqual(tomllib.loads(selected.decode()), expected)
+            self.assertEqual(sha256(selected.replace(b"\r\n", b"\n")).hexdigest(),
+                             "53d350ed128200cfc9998447b30a66b22e8ef23a25cb920b4601b2b4aa0d04c6")
+            with self.assertRaises(ValueError):
+                tokio_graph(selected, manifest)
+
     def test_alternates_match_the_complete_native_graph(self):
         native = Path(__file__).parent / "native"
         base = (native / "Cargo.lock").read_bytes()
