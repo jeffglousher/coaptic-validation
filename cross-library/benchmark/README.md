@@ -129,3 +129,27 @@ The runner invokes the following operations for every adapter:
 
 Keep application fixture logic small and use the target implementation for
 protocol behavior. Record any application behavior that the adapter supplies.
+
+## Recheck the host diagnostic
+
+The [Windows matrix](evidence/windows-20261211/matrix.md) combines common
+UDP and vector evidence at bfa243b with the [rotated server diagnostic](../../tools/benchmark/host_control.md)
+at e8392ef. Both used Coaptic 41df7b7. These observations are partial.
+All ten failures were Block2 requests from go-coap 3.6.0 with M set.
+The second-request drop was never reached for that client. Coaptic used more
+server cycles in each unprotected trial than the stock C server at both sizes.
+The reverse held for established OSCORE. Windows CPU times were quantized.
+See the per-window data and timing limits before drawing conclusions.
+
+With psutil installed, combine a full common run and the paced diagnostic
+using the commands below from this directory. Keep raw outputs private until
+local paths and hostnames have been removed. The saved record identifies the
+two suite commits separately. The checker validates record structure and
+recomputes host summaries. It cannot authenticate an arbitrary submitted
+capture or reconstruct the source of a supplied C binary.
+
+```sh
+python bundle.py COMMON/results.json CONTROL/results.json NEW_DIRECTORY
+python check_bundle.py COMMON/results.json CONTROL/results.json
+python report.py NEW_DIRECTORY/results.json
+```

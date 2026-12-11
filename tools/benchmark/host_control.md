@@ -34,3 +34,8 @@ below it. Scheduled completion lateness is unknown. Preserve every failed
 window. Never rank by quantized zero CPU. Inspect per-process Windows cycle
 counts, timing samples and ranges across identical binaries. Treat all
 comparisons as partial, including results with nonoverlapping ranges.
+
+The client waits for a command on stdin during the idle sample. Its CPU
+cost is only a gated-process baseline. The server is still servicing its
+socket. A zero tick count constrains the measurement resolution. It does
+not establish zero CPU cost.

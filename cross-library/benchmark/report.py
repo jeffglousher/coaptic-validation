@@ -109,6 +109,41 @@ def render(report):
          len(row["observed"]["datagrams"]), row["reason"])
         for index, row in enumerate(results) if "observed" in row
     ))
+    if "host_control" in report:
+        host = report["host_control"]
+        lines.extend(["## Paced host CPU and timing", "",
+                      "These server observations are **PARTIAL**. The common Coaptic client verifies "
+                      "content, status and packet totals. Individual exchange shape, capacity parity, "
+                      "the leading peer, device costs and stability remain unverified. "
+                      "Use the rows array under host_control in results.json for raw counters and latency samples.",
+                      "",
+                      f"Suite `{host['build']['sources']['suite']['commit']}`, core "
+                      f"`{host['build']['sources']['core']['commit']}`, stock C binary "
+                      f"`{host['server_hashes']['libcoap']}`. "
+                      f"{host['operations']} complete CON reads per window at {host['rate']}/s. "
+                      "ABBA then BAAB per workload. A is Coaptic async and B is libcoap. "
+                      "CPU includes user and kernel process time. Windows clock ticks can obscure small differences.",
+                      ""])
+        table(lines, ["Case", "Server", "Median CPU ns/read", "Min to max", "Service over period",
+                      "Missed starts", "Comparison"], (
+            (case, name, round(band["median_ns"]), f"{round(band['min_ns'])} to {round(band['max_ns'])}",
+             band["service_over_period"], band["missed_starts"], comparison["status"])
+            for case, comparison in host["comparison"].items()
+            for name, band in comparison.get("server_cpu", {}).items()
+        ))
+        lines.append("The client is gated on stdin during idle. Service time excludes pacing delay. "
+                     "Missed starts and long service times cannot establish scheduled completion lateness.")
+        table(lines, ["Index", "Case", "Server", "Window", "Client CPU ns/read", "Server CPU ns/read",
+                      "Server cycles/read", "Idle server CPU %", "Reads/s", "p99 us", "p99 minus p50 us"], (
+            (index, row["case"], row["server"], row["status"], *(
+                (round(m["client_cpu_ns"]), round(m["server_cpu_ns"]),
+                 round(row["raw"]["windows_process_cycles"]["cost"]["server"]["cycles_per_verified_operation"])
+                 if "windows_process_cycles" in row["raw"] else "unavailable",
+                 round(m["server_idle_fraction"] * 100, 2), round(m["useful_per_second"], 1),
+                 m["p99_ns"] / 1000, m["jitter_p99_minus_p50_ns"] / 1000)
+                if m else (row.get("reason", "missing"), "-", "-", "-", "-", "-", "-")))
+            for index, row in enumerate(host["rows"]) for m in [row.get("summary")]
+        ))
     lines.append("## Cases and acceptance criteria")
     table(lines, ["Case", "Role", "Standard", "Requirement", "Acceptance criteria", "Open work"], (
         (case["id"], case["role"], ", ".join(map(rfc_link, [case["rfc"], *case.get("also", [])]))

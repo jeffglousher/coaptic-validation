@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from development_suite import verify_prepared, identity
-from native_diagnostic import measure, digest, cpu_cost, validate_report, matched_packets
+from native_diagnostic import measure, digest, cpu_cost, validate_report, matched_packets, process_cycle_cost
 
 ROOT = Path(__file__).resolve().parents[2]
 SERVERS = {"A": "coaptic-async", "B": "libcoap"}
@@ -37,11 +37,21 @@ def summarize(raw, spec):
     packets = matched_packets(spec["server"], spec["security"], spec["exchange"], spec["bytes"],
                               OPS, WARMUP, concurrency=1, message_type="con", profile="host-control")
     if (raw["server_kind"] != spec["server"] or raw["expected_exchange"] != spec["exchange"]
+            or report["operation_deadline_ms"] != 1000
+            or report["bootstrap_echo_retries"] != int(spec["server"] == "libcoap" and spec["security"] == "oscore")
+            or raw["idle"]["after"] != raw["before"]
             or report["warmup"] != WARMUP or raw["idle"]["elapsed_ns"] < 1_000_000_000
             or report["sent_datagrams"] != packets or report["received_datagrams"] != packets
             or raw["cpu_cost"] != cpu_cost(raw["before"], raw["after"], OPS)):
         raise ValueError("window disagrees with declared profile or CPU counters")
     idle = raw["idle"]
+    if "windows_process_cycles" in raw:
+        if raw["windows_process_cycles"]["cost"] != process_cycle_cost(raw["before"], raw["after"], OPS):
+            raise ValueError("process cycle observations disagree")
+    for name in ("client", "server"):
+        for counter in ("cpu_user_seconds", "cpu_system_seconds"):
+            if idle["after"][name][counter] < idle["before"][name][counter]:
+                raise ValueError("idle CPU counter regressed")
     idle_cpu = {name + "_idle_fraction": sum(idle["after"][name][key] - idle["before"][name][key]
                 for key in ("cpu_user_seconds", "cpu_system_seconds")) * 1e9 / idle["elapsed_ns"]
                 for name in ("client", "server")}
@@ -92,6 +102,31 @@ def compare(rows):
     return results
 
 
+def regrade(record):
+    if (record["planned"] != plan() or record["rate"] != RATE or record["operations"] != OPS
+            or record["warmup"] != WARMUP or record["period_ns"] != PERIOD_NS):
+        raise ValueError("record does not match the host control plan")
+    build = record["build"]
+    hashes = record["server_hashes"]
+    if (build["passed"] is not True or build["binaries"]["server"]["sha256"] != hashes["coaptic-async"]
+            or build["binaries"]["client"]["sha256"] != record["client_hash"]
+            or hashes["coaptic-async"] == hashes["libcoap"]):
+        raise ValueError("server or client identity mismatch")
+    for row in record["rows"]:
+        if row["status"] != "PASS":
+            continue
+        raw = row["raw"]
+        if (raw["client_sha256"] != record["client_hash"] or raw["server_sha256"] != hashes[row["server"]]
+                or (row["server"] == "libcoap" and row["security"] == "oscore"
+                    and record["c_capabilities"]["oscore"] is not True)):
+            raise ValueError("wrong server, client or capability")
+        for name in ("suite", "core"):
+            source = raw["observed_sources"][name]
+            if source["status"] or source["revision"] != build["sources"][name]["commit"]:
+                raise ValueError("window checkout differs from prepared source")
+    return compare(record["rows"])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prepared", required=True, type=Path)
@@ -125,7 +160,7 @@ def main():
         row = dict(spec, status="BLOCKED")
         record["rows"].append(row)
         kind = spec["server"]
-        if spec["security"] == "oscore" and capabilities.get("oscore") is not True:
+        if kind == "libcoap" and spec["security"] == "oscore" and capabilities.get("oscore") is not True:
             row["reason"] = "No matching C OSCORE build"
             continue
         try:
@@ -141,7 +176,7 @@ def main():
             row.update(status="FAIL", reason=str(error), diagnostic=getattr(error, "diagnostic", None))
         print(index, spec["case"], kind, row["status"], row.get("reason", ""), flush=True)
         (args.output / f"window-{index}.json").write_text(json.dumps(row, allow_nan=False))
-    record["comparison"] = compare(record["rows"])
+    record["comparison"] = regrade(record)
     (args.output / "results.json").write_text(json.dumps(record, allow_nan=False))
     return int(any(item["status"] != "PASS" for item in record["rows"]))
 
