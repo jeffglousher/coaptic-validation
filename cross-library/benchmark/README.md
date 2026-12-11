@@ -156,3 +156,66 @@ python report.py NEW_DIRECTORY/results.json
 
 The [subsequent classic Block2 trial](evidence/windows-20261211/classic/README.md)
 rejected the proposed encoder after 48 rotated windows.
+
+## Recheck the independent process fixtures
+
+Use Python 3.11 or newer. Install requirements-oscore.txt, lakers-python
+0.6.2 and psutil 7.2.2 in an isolated environment. From this directory run
+
+```sh
+python check_bundle.py evidence/windows-20261211/results.json
+python process_audit.py evidence/windows-20261211/results.json
+python check_process.py evidence/windows-20261211/results.json
+python report.py evidence/windows-20261211/results.json
+```
+
+The common wire replay uses the matching case and capability catalogs. It
+reconstructs successful exchanges and controls from bytes and relay sockets.
+Missing timestamps limit retry checks to consistency with recorded delays.
+The process verifier uses the matching process catalog and checks all enabled
+outcomes for completeness. It independently decrypts only the two directed
+Coaptic and stock libcoap OSCORE state cases. No capture is signed. The digest
+can detect accidental changes but cannot establish that an author ran a test.
+
+The process cases use separate sockets and server fixtures. Their source and
+version fields are separate from the common adapters. For the recorded run,
+Coaptic 41ea693 has the same tree as squash merge 09b8147. Validation 03403bb
+built the Rust peers and ran the campaign. The C fixture was built with the
+same C sources and MSVC flags at a871a4f. The process peer uses coap-rs
+0.28.1. Keep the common coap-rs 0.29.0 observations separate.
+
+From a clean validation checkout with Coaptic under coaptic, follow the
+[process build](../../tools/interop/README.md) for the pinned libcoap source.
+These are the Windows commands with CMake, Visual Studio 2022, mbedTLS 3.6.7
+and a fresh target directory. Adjust executable paths for a shared build lane.
+
+```sh
+python -B tools/interop/prepare_current.py --core coaptic --output cross-library/target/current-peers
+cargo build --manifest-path cross-library/target/current-peers/Cargo.toml --release --locked -p peer-coaptic -p peer-coap-rs
+cmake -S tools/interop/libcoap -B cross-library/target/interop-stock -G "Visual Studio 17 2022" -A x64 -DLIBCOAP_SOURCE=ABSOLUTE_STOCK_PATH -DENABLE_DTLS=ON -DDTLS_BACKEND=mbedtls -DENABLE_OSCORE=ON -DCMAKE_PREFIX_PATH=MBEDTLS_INSTALL
+cmake --build cross-library/target/interop-stock --config Release --target peer-libcoap
+python -B tools/interop/run.py --coaptic cross-library/target/current-peers/target/release/peer-coaptic.exe --coap-rs cross-library/target/current-peers/target/release/peer-coap-rs.exe --libcoap cross-library/target/interop-stock/Release/peer-libcoap.exe --iterations 3 --output cross-library/target/process.json
+```
+
+Use a fresh build receipt with the fields in `process_campaign.build`.
+Hash each built executable independently before the run. The root suite lock
+in the runner records the checkout. The actual Rust build uses the isolated
+`prepared.json` lock. The unmodified Syn 3 graph predates the candidate's
+exact BLAKE3 and UUID pins. The preparation selects four reviewed package
+changes without resolving a new graph or modifying the checkout.
+
+From this directory, combine a new common and host record with the process
+run using `python attach_process.py COMMON_WITH_HOST.json ../target/process.json ../target/current-peers/prepared.json BUILD.json NEW_DIRECTORY`.
+The fixture is Windows-specific and requires stock security support.
+Inspect outputs for sensitive data before sharing.
+
+The state procedure uses RFC 8613 sections 8.1 through 8.4 and the public
+Appendix C.1 material. A GET and authenticated PUT precede a wrong-key
+attempt. Two authenticated reads bracket a refused unprotected PUT. Both
+reads must return the original value. The unprotected refusal has only a
+process result. This specific profile expects an authenticated Echo
+challenge from libcoap, a single bound retry and separate responses. The
+wrong-key libcoap diagnostic is unprotected. Coaptic sends no reply to that
+attempt. Those are fixture observations, not universal requirements.
+The audit uses a fresh decoding context per message. It makes no independent
+replay-window, persistence or reboot claim.

@@ -144,6 +144,28 @@ def render(report):
                 if m else (row.get("reason", "missing"), "-", "-", "-", "-", "-", "-")))
             for index, row in enumerate(host["rows"]) for m in [row.get("summary")]
         ))
+    if "process_campaign" in report:
+        from process_audit import verify_campaign
+        campaign = report["process_campaign"]
+        verify_campaign(campaign)
+        process = campaign["capture"]
+        declared = {case["id"]: case for case in campaign["manifest"]["cases"]}
+        lines.extend(["## Independent process fixtures", "",
+                      f"Windows loopback at suite `{process['suite_source']}` and Coaptic `{process['source']}`. "
+                      "These endpoints use coap-rs 0.28.1 and stock libcoap 4.3.5b with mbedTLS 3.6.7. "
+                      "The common adapter grades above retain their original versions and coverage.", "",
+                      "Indices select `process_campaign.capture.cases` in [results.json](results.json). "
+                      "Find procedures, expected outcomes and gaps in `process_campaign.manifest`. "
+                      "Each row uses the process runner's live verdict. Only the two independent "
+                      "oscore-state rows also have offline authentication by aiocoap 0.4.16 "
+                      "under [RFC 8613 section 8](https://www.rfc-editor.org/rfc/rfc8613#section-8) "
+                      "and [Appendix C.1](https://www.rfc-editor.org/rfc/rfc8613#appendix-C.1). "
+                      "The unprotected refusal is process evidence only. No physical restart or CPU ranking follows.", ""])
+        table(lines, ["Index", "Case", "Client", "Server", "Link", "Security", "Live verdict"], (
+            (i, row["name"], spec["client"], spec["server"], spec["address_family"],
+             spec["security"], "PASS" if row["passed"] else "FAIL")
+            for i, row in enumerate(process["cases"]) for spec in [declared[row["name"]]]
+        ))
     lines.append("## Cases and acceptance criteria")
     table(lines, ["Case", "Role", "Standard", "Requirement", "Acceptance criteria", "Open work"], (
         (case["id"], case["role"], ", ".join(map(rfc_link, [case["rfc"], *case.get("also", [])]))

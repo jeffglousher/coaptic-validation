@@ -1,6 +1,7 @@
 """Replay the two independent RFC 8613 C.1 state cases without starting endpoints."""
 import argparse
-import hashlib
+from hashlib import sha256
+import re
 import importlib.metadata
 import json
 from pathlib import Path
@@ -10,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "tools/interop"))
 from capabilities import evaluate, load_manifest
 from oscore_qblock1 import incoming, request_plain, response_plain, require
-from run import expect, expect_refusal
+from run import expect, expect_refusal, validate_timing
 
 # Inner operation, path, input, expected result and body. The third operation
 # uses the public negative key. The unprotected attempt precedes the last GET.
@@ -23,18 +24,99 @@ STEPS = (
 )
 
 
+def socket_port(address):
+    host, port = address
+    require(host == "127.0.0.1" and type(port) is int and 0 < port <= 65535,
+            "invalid loopback address")
+    return port
+
+
+def exchange_shape(trace, server, index, previous):
+    c_server = server == "libcoap"
+    # (direction, type, outer code, index of message being acknowledged)
+    request = ("request", 0, 2, None)
+    shape = []
+    if c_server and index == 0:
+        shape.extend([request, ("response", 2, 68, 0)])
+    start = len(shape)
+    shape.append(request)
+    if index == 2:
+        if c_server:
+            shape.append(("response", 2, 128, start))
+    elif c_server:
+        shape.extend([("response", 2, 0, start), ("response", 0, 68, None),
+                      ("request", 2, 0, start + 2)])
+    else:
+        shape.append(("response", 2, 68, start))
+    require(len(trace) == len(shape), "missing or extra datagram")
+    mids, ports = [], {}
+    for packet, (direction, kind, code, owner) in zip(trace, shape):
+        now = packet["time_ns"]
+        require(type(now) is int and now > previous, "relay order")
+        previous = now
+        outer = incoming(bytes.fromhex(packet["hex"]))
+        require((packet["direction"], int(outer.mtype), int(outer.code)) ==
+                (direction, kind, code), "unexpected exchange shape")
+        numbers = [int(option.number) for option in outer.opt.option_list()]
+        require(numbers == ([] if code == 0 else [14] if code == 128 else [9]),
+                "unexpected outer options")
+        if code == 128:
+            require(outer.payload == b"Decryption failed", "unexpected refusal body")
+        if owner is not None:
+            require(mids[owner] == outer.mid, "wrong ACK owner")
+        if direction == "request" and kind == 0:
+            require(outer.mid not in mids, "Echo retry reused the request MID")
+        mids.append(outer.mid)
+        roles = ("client", "server") if direction == "request" else ("server", "client")
+        for role, field in zip((*roles, direction), ("source", "destination", "relay")):
+            port = socket_port(packet[field])
+            require(ports.setdefault(role, port) == port, "socket changed")
+    require(len(set(ports.values())) == len(ports), "aliased relay socket")
+    return previous
+
+
+def check_event(event, negative=False):
+    require(event["schema"] == "coaptic-peer/2" and type(event["exit_code"]) is int
+            and type(event["host_total_ns"]) is int and event["host_total_ns"] > 0,
+            "invalid process event")
+    if negative:
+        require(event["message"] == "request timed out"
+                and 1_500_000_000 <= event["host_total_ns"] <= 5_500_000_000,
+                "unverified bounded timeout")
+    else:
+        require(event["event"] == "response" and type(event["code"]) is int, "missing response")
+        require(validate_timing(event) <= event["host_total_ns"], "elapsed exceeds process time")
+
+
 def verify_state(evidence, server):
     ready = evidence["server"]
     require(ready["peer"] == server and ready["transport"] == "oscore"
             and ready["event"] == "ready", "server identity")
+    require(ready["schema"] == "coaptic-peer/2" and ready["stack"] == (
+        "libcoap 4.3.5b" if server == "libcoap" else "coaptic OSCORE"), "stack mismatch")
+    if server == "libcoap":
+        require(ready["libcoap_patch_sha256"] == "none", "patched library")
+    check_event(evidence["plaintext_refusal"])
+    if server == "libcoap":
+        retries = evidence["plaintext_refusal"]["echo_retries"]
+        require(type(retries) is int and retries == 0, "unexpected unprotected retry")
+    previous = 0
     expect(evidence["plaintext_refusal"], 129, None)
     traces, results = evidence["traces"], evidence["results"]
     require(len(traces) == len(results) == len(STEPS), "incomplete state sequence")
     for index, (trace, event, step) in enumerate(zip(traces, results, STEPS)):
         method, path, payload, code, body = step
+        check_event(event, negative=code is None)
+        previous = exchange_shape(trace, server, index, previous)
         challenge = index == 0 and server == "libcoap"
-        if challenge:
-            require(event["echo_retries"] == 1, "missing Echo retry")
+        if server == "libcoap" and code is not None:
+            retries = event["echo_retries"]
+            require(type(retries) is int and retries == int(challenge), "wrong Echo retry count")
+        if index == 3:
+            # Fresh process launch and relay setup add time. Allow 50 ms of
+            # scheduling variation between timeout start and the first packet.
+            require(trace[0]["time_ns"] - traces[2][0]["time_ns"] >= 1_450_000_000,
+                    "recovery precedes the refusal deadline")
         if code is None:
             expect_refusal(event)
         else:
@@ -93,6 +175,16 @@ def verify_state(evidence, server):
 
 
 def audit(report):
+    require(report["schema"] == "coaptic-process-interop/2"
+            and report["dirty"] is False and report["suite_dirty"] is False
+            and report["libcoap_source"] == "851533c3cf63d16984d370ce39d586ecb3694971"
+            and all(re.fullmatch("[0-9a-f]{40}", report[key]) for key in ("source", "suite_source")),
+            "unverified source")
+    binaries = report["executables"]
+    require(set(binaries) == {"libcoap", "coap-rs", "coaptic"}
+            and len({x["sha256"] for x in binaries.values()}) == 3
+            and all(re.fullmatch("[0-9a-f]{64}", x["sha256"]) for x in binaries.values()),
+            "missing or aliased process peer")
     manifest, digest = load_manifest()
     require(report["capability_manifest"]["sha256"] == digest, "different process catalog")
     require(report["platform"].lower().startswith("windows") and not report["limitations"]
@@ -110,10 +202,34 @@ def audit(report):
     return manifest
 
 
+def verify_campaign(campaign):
+    report = campaign["capture"]
+    prepared = campaign["prepared"]
+    from prepare_current import SOURCE, SELECTED
+    require(prepared["schema"] == "coaptic-process-peer-inputs/1"
+            and prepared["source_lock_sha256"] == SOURCE
+            and prepared["selected_lock_sha256"] == SELECTED
+            and prepared["core"]["commit"] == report["source"]
+            and prepared["suite"]["commit"] == report["suite_source"],
+            "process source or lock mismatch")
+    require(campaign["build"]["binary_hashes"] == {
+        k: v["sha256"] for k, v in report["executables"].items()}, "binary receipt mismatch")
+    manifest = audit(report)
+    require(manifest == campaign["manifest"], "changed case declarations")
+    # Independently regrade the two state traces. Bind other live outcomes to
+    # the archived capture, without claiming those oracles were replayed.
+    serialized = json.dumps(report, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    require(sha256(serialized.encode()).hexdigest() == campaign["capture_sha256"],
+            "changed process capture")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("capture", type=Path)
     args = parser.parse_args()
     source = json.loads(args.capture.read_text(encoding="utf-8"))
-    audit(source)
+    if "process_campaign" in source:
+        verify_campaign(source["process_campaign"])
+    else:
+        audit(source)
     print("Verified two OSCORE state traces and checked process coverage accounting")
