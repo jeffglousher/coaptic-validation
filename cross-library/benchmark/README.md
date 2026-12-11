@@ -219,3 +219,53 @@ wrong-key libcoap diagnostic is unprotected. Coaptic sends no reply to that
 attempt. Those are fixture observations, not universal requirements.
 The audit uses a fresh decoding context per message. It makes no independent
 replay-window, persistence or reboot claim.
+
+## Five-minute server reuse screen
+
+R-REUSE-300 is an unprotected Windows loopback diagnostic for the five full
+endpoint fixtures. Source 12cc312 established the policy. That attempt
+completed 26 reads per server, then the 30-second watchdog in the Rust
+fixtures ended the run. The second epoch could not sample a live process.
+No grade is assigned to that attempt. Source 34fc04e extended both benchmark
+watchdogs to 360 seconds, leaving the Coaptic nonbenchmark server unchanged.
+The runner kills and waits for every owned process on exit.
+
+From a clean checkout build the full common matrix first. For a reuse run
+against an existing same-version common record, rebuild the two Rust servers
+with the current watchdogs and keep the other three executable hashes fixed.
+Use the same Python environment, interpreter and BIN directory throughout.
+
+```sh
+python benchmark.py --build --bin-dir BIN --case P-BLOCK2 --out PRECHECK
+python stability.py PRECHECK/results.json BIN SCREEN
+python attach_stability.py COMMON.json PRECHECK/results.json SCREEN/results.json NEW_DIRECTORY
+python check_stability.py NEW_DIRECTORY/results.json
+```
+
+Use a debug BIN directory ending in `debug`. The recorded common and process
+input before adding reuse is at validation 20675fe. Use only trusted local
+executables. The collector selects fixed filenames and checks hashes. The
+precheck includes a client that sends Block2 with M set. Its failure remains
+in the attached evidence. The reuse workload drives servers only. A client
+failure cannot be canceled by a successful server grade.
+
+Each epoch uses a new UDP socket per peer. Rotate first service by epoch
+and slot. Issue one small read each second for 20 seconds, four back-to-back
+large reads at second 20, a large read at second 28 and a small read at
+second 29. A large read requires sixteen exact 64-byte responses with the
+expected Block2 numbers and M bits. Count a useful completion only after
+full verification. Use the server exchange oracle and replay the resulting
+datagrams independently. All 260 reads per server must complete. Each read
+must take at most 100 ms and start within one second of the planned time.
+Require at least six seconds of quiescence before recovery. The final two
+epochs' small-read p95 may exceed the first two by at most 5 ms. Sample
+private memory before and after each epoch. The maximum from the end of
+the first epoch may exceed that first end value by at most 8 MiB.
+Process termination invalidates the screen. A progress file is incomplete.
+
+These are gross regression limits for this diagnostic, separate from #650
+qualification. The co-resident servers have different execution models.
+The Coaptic adapter sleeps 2 ms between polls. Other runtime overhead and
+scheduler delay also enter the observations. Neither timing nor private
+memory ranks the libraries. No packet outage, security state, field
+persistence, long-duration failure rate or physical link was measured.

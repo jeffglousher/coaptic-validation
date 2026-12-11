@@ -144,6 +144,39 @@ def render(report):
                 if m else (row.get("reason", "missing"), "-", "-", "-", "-", "-", "-")))
             for index, row in enumerate(host["rows"]) for m in [row.get("summary")]
         ))
+        if host["platform"].lower().startswith("windows"):
+            from process_memory import memory_rows
+            lines.extend(["## Paced host process memory", "",
+                          "Private bytes at the CPU gates bracket the loaded interval after warmup. "
+                          "Peak working set covers process lifetime through the last sample. "
+                          "Columns overlap and must not be added. All values are bytes. "
+                          "The server label names the pairing even on client rows. Matched retained body "
+                          "and replay capacities, stack depth and heap attribution remain open.", ""])
+            table(lines, ["Case", "Server", "Measured endpoint", "Repeats", "Start median",
+                          "End min", "End median", "End max", "Max peak working set"], memory_rows(host))
+            lines.extend(["Coaptic server inline sizes in `host_control.rows[].raw.server_resources` include "
+                          "UDP scratch inside the adapter inside the App. The loop future borrows the App. "
+                          "These sizes do not describe the complete runtime. No equivalent C ledger was collected.", ""])
+    if "reuse" in report:
+        from stability_audit import regrade
+        reuse = report["reuse"]
+        grades = regrade(reuse, report)
+        lines.extend(["## Five-minute unprotected server reuse", "",
+                      f"Runner `{reuse['source']}`, Coaptic `{reuse['build']['core']['candidate_commit']}`. "
+                      "Ten 30-second epochs. One client serially rotates among five co-resident servers, "
+                      "using fresh sockets, 20 small reads, a burst of four 1024-byte reads in 64-byte blocks, "
+                      "an idle gap and two recovery reads per epoch. Results cover this short screen only. "
+                      "No link outage, CPU ranking, matched-memory or sustained qualification is inferred.", "",
+                      "See `reuse.policy` for frozen limits and `reuse.observations` for packets, "
+                      "clock samples, process CPU and private memory. Growth is the maximum sampled "
+                      "increase over the end of the first epoch. Drift compares steady p95 in the final "
+                      "two epochs with the first two. Times in ns and memory in bytes.", ""])
+        table(lines, ["Server", "Screen", "Verified", "Block2", "Errors", "Over 100 ms", "Late starts",
+                      "Short gaps", "Block2 p95", "Steady p95 drift", "Private start", "Peak growth", "Peak working set"], (
+            (key, *(row[field] for field in ("status", "verified", "block_verified", "errors", "slow",
+              "late", "short_gaps", "block_p95_ns", "steady_p95_drift_ns", "private_start",
+              "peak_private_growth", "peak_working_set"))) for key, row in grades.items()
+        ))
     if "process_campaign" in report:
         from process_audit import verify_campaign
         campaign = report["process_campaign"]

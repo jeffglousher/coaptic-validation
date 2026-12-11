@@ -489,6 +489,47 @@ The client is gated on stdin during idle. Service time excludes pacing delay. Mi
 | 30 | HOST-CON-4096-oscore | coaptic-async | PASS | 273438 | 224609 | 908850 | 0.0 | 400.2 | 378.9 | 92.5 |
 | 31 | HOST-CON-4096-oscore | libcoap | PASS | 498047 | 419922 | 1256468 | 0.0 | 400.2 | 571.4 | 94.7 |
 
+## Paced host process memory
+
+Private bytes at the CPU gates bracket the loaded interval after warmup. Peak working set covers process lifetime through the last sample. Columns overlap and must not be added. All values are bytes. The server label names the pairing even on client rows. Matched retained body and replay capacities, stack depth and heap attribution remain open.
+
+
+| Case | Server | Measured endpoint | Repeats | Start median | End min | End median | End max | Max peak working set |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| HOST-CON-64-unprotected | coaptic-async | client | 4 | 843776 | 835584 | 843776 | 892928 | 5943296 |
+| HOST-CON-64-unprotected | coaptic-async | server | 4 | 1210368 | 1196032 | 1210368 | 1257472 | 15077376 |
+| HOST-CON-64-unprotected | libcoap | client | 4 | 843776 | 843776 | 843776 | 860160 | 5017600 |
+| HOST-CON-64-unprotected | libcoap | server | 4 | 968704 | 958464 | 968704 | 974848 | 5472256 |
+| HOST-CON-64-oscore | coaptic-async | client | 4 | 837632 | 831488 | 843776 | 856064 | 5115904 |
+| HOST-CON-64-oscore | coaptic-async | server | 4 | 1202176 | 1200128 | 1214464 | 1236992 | 6344704 |
+| HOST-CON-64-oscore | libcoap | client | 4 | 854016 | 843776 | 854016 | 868352 | 5120000 |
+| HOST-CON-64-oscore | libcoap | server | 4 | 962560 | 966656 | 974848 | 983040 | 5632000 |
+| HOST-CON-4096-unprotected | coaptic-async | client | 4 | 856064 | 851968 | 856064 | 860160 | 5046272 |
+| HOST-CON-4096-unprotected | coaptic-async | server | 4 | 1218560 | 1216512 | 1218560 | 1224704 | 6213632 |
+| HOST-CON-4096-unprotected | libcoap | client | 4 | 856064 | 856064 | 856064 | 860160 | 5042176 |
+| HOST-CON-4096-unprotected | libcoap | server | 4 | 964608 | 991232 | 995328 | 1007616 | 5509120 |
+| HOST-CON-4096-oscore | coaptic-async | client | 4 | 860160 | 856064 | 860160 | 864256 | 5152768 |
+| HOST-CON-4096-oscore | coaptic-async | server | 4 | 1224704 | 1232896 | 1236992 | 1245184 | 6389760 |
+| HOST-CON-4096-oscore | libcoap | client | 4 | 860160 | 860160 | 860160 | 864256 | 5148672 |
+| HOST-CON-4096-oscore | libcoap | server | 4 | 970752 | 1015808 | 1017856 | 1032192 | 5677056 |
+
+Coaptic server inline sizes in `host_control.rows[].raw.server_resources` include UDP scratch inside the adapter inside the App. The loop future borrows the App. These sizes do not describe the complete runtime. No equivalent C ledger was collected.
+
+## Five-minute unprotected server reuse
+
+Runner `34fc04e3dacb12c257195455615bb27422ea20ac`, Coaptic `41ea693f0537f17447a6643aa45134d352d60d64`. Ten 30-second epochs. One client serially rotates among five co-resident servers, using fresh sockets, 20 small reads, a burst of four 1024-byte reads in 64-byte blocks, an idle gap and two recovery reads per epoch. Results cover this short screen only. No link outage, CPU ranking, matched-memory or sustained qualification is inferred.
+
+See `reuse.policy` for frozen limits and `reuse.observations` for packets, clock samples, process CPU and private memory. Growth is the maximum sampled increase over the end of the first epoch. Drift compares steady p95 in the final two epochs with the first two. Times in ns and memory in bytes.
+
+
+| Server | Screen | Verified | Block2 | Errors | Over 100 ms | Late starts | Short gaps | Block2 p95 | Steady p95 drift | Private start | Peak growth | Peak working set |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| coaptic | PASS | 260 | 50 | 0 | 0 | 0 | 0 | 40862500 | -24300 | 1007616 | 0 | 5779456 |
+| coap-rs | PASS | 260 | 50 | 0 | 0 | 0 | 0 | 3533800 | 11800 | 937984 | 45056 | 5857280 |
+| go-coap | PASS | 260 | 50 | 0 | 0 | 0 | 0 | 2179100 | -40500 | 47804416 | 3710976 | 13352960 |
+| libcoap | PASS | 260 | 50 | 0 | 0 | 0 | 0 | 1346100 | -3200 | 921600 | 0 | 5275648 |
+| aiocoap | PASS | 260 | 50 | 0 | 0 | 0 | 0 | 5711200 | 8200 | 21073920 | 3026944 | 32448512 |
+
 ## Independent process fixtures
 
 Windows loopback at suite `03403bb63f8d9ba563e955c634c0b77ecec79781` and Coaptic `41ea693f0537f17447a6643aa45134d352d60d64`. These endpoints use coap-rs 0.28.1 and stock libcoap 4.3.5b with mbedTLS 3.6.7. The common adapter grades above retain their original versions and coverage.
