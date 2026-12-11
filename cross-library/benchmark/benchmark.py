@@ -161,13 +161,13 @@ def stop(process):
 
 
 @contextmanager
-def server(command, observation, *, include_pid=False):
+def server(command, observation, *, include_pid=False, mode="benchmark-serve"):
     with tempfile.TemporaryFile() as stderr:
         # A separately opened file permits bounded readiness polling.
         with tempfile.TemporaryDirectory(prefix="coap-benchmark-") as tmp:
             ready = Path(tmp) / "stdout"
             with ready.open("wb") as output:
-                process = subprocess.Popen(command + ["benchmark-serve"], stdout=output, stderr=stderr)
+                process = subprocess.Popen(command + [mode], stdout=output, stderr=stderr)
                 try:
                     deadline = time.monotonic() + 5
                     while time.monotonic() < deadline and process.poll() is None:

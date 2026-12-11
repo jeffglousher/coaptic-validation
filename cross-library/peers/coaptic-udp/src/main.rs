@@ -1,6 +1,10 @@
 //! Coaptic UDP endpoint. This process does not link coap-lite or aiocoap.
 #![forbid(unsafe_code)]
 
+#[cfg(any(unix, windows))]
+#[path = "../../../../coaptic-benchmark-source/examples/support/udp_wait.rs"]
+mod udp_wait;
+
 use std::io::{self, Write};
 use std::net::{SocketAddr, UdpSocket};
 use std::process::ExitCode;
@@ -20,8 +24,9 @@ fn main() -> ExitCode {
     let mut args = std::env::args().skip(1);
     let mode = args.next();
     match mode.as_deref() {
-        Some("serve") => serve::<false>(),
-        Some("benchmark-serve") => serve::<true>(),
+        Some("serve") => serve::<false>(false),
+        Some("benchmark-serve") => serve::<true>(true),
+        Some("benchmark-serve-sleep") => serve::<true>(false),
         Some("get" | "benchmark-get") => {
             let Some(addr) = args.next() else {
                 return usage();
@@ -56,7 +61,7 @@ fn main() -> ExitCode {
 }
 
 fn usage() -> ExitCode {
-    eprintln!("usage: coaptic-udp serve | benchmark-serve | get HOST:PORT PATH | benchmark-get HOST:PORT PATH | benchmark-oscore-kat client|server | version");
+    eprintln!("usage: coaptic-udp serve | benchmark-serve | benchmark-serve-sleep | get HOST:PORT PATH | benchmark-get HOST:PORT PATH | benchmark-oscore-kat client|server | version");
     ExitCode::from(2)
 }
 
@@ -119,7 +124,7 @@ fn benchmark_large(_: Request<'_>) -> Response<'static> {
         .etag(b"large-v1")
 }
 
-fn serve<const BLOCK_WISE: bool>() -> ExitCode
+fn serve<const BLOCK_WISE: bool>(readiness: bool) -> ExitCode
 where
     Constrained: MemoryLayout<BLOCK_WISE> + AppAssembled<BLOCK_WISE>,
 {
@@ -146,7 +151,14 @@ where
     // The benchmark parent owns cleanup, including during the 300 s screen.
     let deadline = started + Duration::from_secs(if BLOCK_WISE { 360 } else { 30 });
     while Instant::now() < deadline {
-        app.poll(elapsed_ms(started)).expect("poll");
+        let now = elapsed_ms(started);
+        app.poll(now).expect("poll");
+        #[cfg(any(unix, windows))]
+        if readiness {
+            let due = app.next_poll_at(now).unwrap_or(360_000).min(360_000);
+            udp_wait::wait([app.transport().socket()], started, Some(due)).expect("UDP wait");
+            continue;
+        }
         thread::sleep(Duration::from_millis(2));
     }
     ExitCode::SUCCESS
