@@ -624,7 +624,7 @@ def measure(server, client, size, operations, warmup, timeout_ms, policy, securi
             *, server_kind="coaptic-reusable", rate=None, cpu_gated=False,
             phase_timeout_seconds=300, concurrency=1, message_type="con", admission_diagnostics=False,
             independent_endpoints=False, resource_profile="host-control", windows_process_cycles=False,
-            group_starts=False, expect_exchange=None, build_sources=None):
+            group_starts=False, expect_exchange=None, build_sources=None, sample_idle=False):
     """Measure complete operations with additive wall-clock phase observations.
 
     Client startup and warmup share one ready signal and one combined duration.
@@ -747,8 +747,14 @@ def measure(server, client, size, operations, warmup, timeout_ms, policy, securi
                                            server=sut, resource_profile=resource_profile,
                                            size=size, security=security, rx_bytes=rx_bytes)
                 peers = {"client": psutil.Process(child.pid), "server": psutil.Process(sut.pid)}
+                if sample_idle:
+                    idle_before = {name: observe(p) for name, p in peers.items()}
+                    idle_start = time.perf_counter_ns()
+                    time.sleep(1)
                 before = {name: observe(p) for name, p in peers.items()}
                 started = time.perf_counter_ns()
+                if sample_idle:
+                    idle_ns = started - idle_start
                 child.stdin.write("run\n")
                 child.stdin.flush()
                 if cpu_gated:
@@ -800,6 +806,9 @@ def measure(server, client, size, operations, warmup, timeout_ms, policy, securi
                                 "core": source_identity(Path(__file__).resolve().parents[2] / "coaptic")},
                             source_identity_limit=("source manifest from the build context" if build_sources is not None
                                                    else "checkout observations, not an independent binary build attestation"))
+                if sample_idle:
+                    result["idle"] = dict(elapsed_ns=idle_ns, before=idle_before, after=before,
+                                          scope="both endpoints after bootstrap and warmup, before run")
                 if windows_process_cycles:
                     result["windows_process_cycles"] = dict(
                         counter="QueryProcessCycleTime",
