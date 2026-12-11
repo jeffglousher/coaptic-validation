@@ -9,7 +9,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "tools/interop"))
-from capabilities import evaluate, load_manifest
+from capabilities import MANIFEST, evaluate, load_manifest
 from oscore_qblock1 import incoming, request_plain, response_plain, require
 from run import expect, expect_refusal, validate_timing
 
@@ -185,8 +185,13 @@ def audit(report):
             and len({x["sha256"] for x in binaries.values()}) == 3
             and all(re.fullmatch("[0-9a-f]{64}", x["sha256"]) for x in binaries.values()),
             "missing or aliased process peer")
-    manifest, digest = load_manifest()
-    require(report["capability_manifest"]["sha256"] == digest, "different process catalog")
+    manifest, _ = load_manifest()
+    # Windows and Unix can check out different line endings for the same
+    # catalog. Accept only these two encodings of the exact checked content.
+    lf = MANIFEST.read_bytes().replace(b"\r\n", b"\n")
+    require(report["capability_manifest"]["sha256"] in {
+        sha256(raw).hexdigest() for raw in (lf, lf.replace(b"\n", b"\r\n"))
+    }, "different process catalog")
     require(report["platform"].lower().startswith("windows") and not report["limitations"]
             and report["libcoap_patch"] is None, "wrong platform or build")
     coverage = evaluate(manifest, report["cases"], libcoap_dtls=True,

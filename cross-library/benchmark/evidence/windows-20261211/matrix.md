@@ -434,6 +434,13 @@ Indices refer to the zero-based results array in [results.json](results.json).
 | 985 | R-BLOCK2-LOSS | go-coap client | FAIL | 3 | Block2 request must clear M |
 | 986 | R-BLOCK2-LOSS | libcoap client | PASS | 33 | Observed the declared acceptance criteria. |
 
+## Common matrix after the adapter change
+
+Validation `ec173dd6d39c8a850f7b07efe7476821f24ca3d8`, Coaptic `41ea693f0537f17447a6643aa45134d352d60d64`. See `common_recheck.results` for all repeated observations. The original common rows and host controls above retain their source identities.
+
+10 FAIL, 12 NOT APPLICABLE, 782 NOT TESTED, 222 PASS.
+Changed verdicts across the same 1026 cells ? 0.
+
 ## Paced host CPU and timing
 
 These server observations are **PARTIAL**. The common Coaptic client verifies content, status and packet totals. Individual exchange shape, capacity parity, the leading peer, device costs and stability remain unverified. Use the rows array under host_control in results.json for raw counters and latency samples.

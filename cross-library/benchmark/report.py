@@ -109,6 +109,22 @@ def render(report):
          len(row["observed"]["datagrams"]), row["reason"])
         for index, row in enumerate(results) if "observed" in row
     ))
+    if "common_recheck" in report:
+        from bundle import compare_recheck
+        from collections import Counter
+        repeat = report["common_recheck"]
+        changes = compare_recheck(report, repeat)
+        totals = Counter(row["status"] for row in repeat["results"])
+        lines.extend(["## Common matrix after the adapter change", "",
+                      f"Validation `{repeat['suite_checkout']['commit']}`, "
+                      f"Coaptic `{repeat['coaptic_checkout']['candidate_commit']}`. "
+                      "See `common_recheck.results` for all repeated observations. "
+                      "The original common rows and host controls above retain their source identities.", "",
+                      ", ".join(f"{count} {status}" for status, count in sorted(totals.items())) + ".",
+                      f"Changed verdicts across the same {len(repeat['results'])} cells ? {len(changes)}.", ""])
+        if changes:
+            table(lines, ["Case", "Role", "Endpoint", "Server", "Original", "Repeat"],
+                  ((*key, old, new) for key, old, new in changes))
     if "host_control" in report:
         host = report["host_control"]
         lines.extend(["## Paced host CPU and timing", "",

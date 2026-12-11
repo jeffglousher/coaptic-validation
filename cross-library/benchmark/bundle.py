@@ -66,16 +66,24 @@ def verified_artifact(common, key):
 
 
 def combine(common, host):
-    cases = verify_catalog(common)
-    core = host["build"]["sources"]["core"]["commit"]
-    if (common["implementations"]["coaptic"].get("built_checkout_commit") != core
-            or common["suite_checkout"]["dirty"] is not False
-            or common["coaptic_checkout"] != {"candidate_commit": core, "dirty": False}):
-        raise ValueError("candidate identity mismatch or dirty common source")
+    verify_common(common)
+    if host["build"]["sources"]["core"]["commit"] != common["coaptic_checkout"]["candidate_commit"]:
+        raise ValueError("host and common candidate differ")
     if host["comparison"] != regrade(host):
         raise ValueError("host summary does not agree with raw evidence")
     if common["environment"]["platform"] != host["platform"]:
         raise ValueError("different host platforms")
+    return dict(common, host_control=host, suite_readiness="PARTIAL", coaptic_qualification="NOT TESTED")
+
+
+def verify_common(common):
+    cases = verify_catalog(common)
+    core = common["coaptic_checkout"]["candidate_commit"]
+    if (not isinstance(core, str) or len(core) != 40
+            or common["implementations"]["coaptic"].get("built_checkout_commit") != core
+            or common["suite_checkout"]["dirty"] is not False
+            or common["coaptic_checkout"]["dirty"] is not False):
+        raise ValueError("candidate identity mismatch or dirty common source")
     if common["peer_builds"]["libcoap"].get("commit") != "851533c3cf63d16984d370ce39d586ecb3694971":
         raise ValueError("missing stock C build")
     expected = set()
@@ -122,7 +130,18 @@ def combine(common, host):
             replay_pass(case, row)
     if expected:
         raise ValueError("missing common cells")
-    return dict(common, host_control=host, suite_readiness="PARTIAL", coaptic_qualification="NOT TESTED")
+
+
+def compare_recheck(common, repeat):
+    """Report changes by cell, keeping source identities and host controls separate."""
+    verify_common(repeat)
+    def identities(record):
+        return {(r["case"], r["role"], r.get("implementation", r.get("client")), r.get("server")):
+                r["status"] for r in record["results"]}
+    old, new = identities(common), identities(repeat)
+    if old.keys() != new.keys():
+        raise ValueError("different common case inventory")
+    return [(key, old[key], value) for key, value in new.items() if old[key] != value]
 
 
 def main():

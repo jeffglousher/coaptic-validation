@@ -11,7 +11,7 @@ From the validation repository root, with Rust, Git, Python 3.11+, Go 1.26.2+, C
 
 ```sh
 git clone https://github.com/jeffglousher/coaptic.git coaptic-benchmark-source
-git -C coaptic-benchmark-source checkout --detach 41df7b75a38667ab0bb181267b3eb94d7104c0d2
+git -C coaptic-benchmark-source checkout --detach 09b8147c4b6d4cb5914eea8178c7ce0d7046ca8c
 git clone https://github.com/obgm/libcoap.git cross-library/target/libcoap
 git -C cross-library/target/libcoap checkout --detach 851533c3cf63d16984d370ce39d586ecb3694971
 cd cross-library
@@ -295,3 +295,7 @@ the preflight cases, exact windows and criterion. Regrade it with
 Each read includes the reference driver's construction, logging and checks.
 The wait strategy is recorded by the trusted launcher. Neither ciphertext nor
 a UDP packet alone identifies a process's scheduling strategy.
+
+The second strict run at ec173dd is in `common_recheck`. The separate
+source and build receipts are intentional. Every common status matched
+the first run. Use [STATUS.md](STATUS.md) for remaining qualification work.

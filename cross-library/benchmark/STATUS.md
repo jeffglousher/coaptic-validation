@@ -21,8 +21,15 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
   captures and trial have different source identities. Never transfer grades
   between them. The short reuse screen has its own build and policy.
 
-Next isolate dispatch wait and per-datagram work with the same native client,
-rotated binaries and matched service guarantees. Expand protected pair replay,
+- Reuse at 34fc04e verified all 1300 reads on five servers, including 250
+  complete Block2 reads. The five-minute diagnostic is separate from a soak.
+  The same-binary wait trial at 23d2105 reduced the slowest of twelve reads
+  per window from 41.38?41.53 ms to 1.93?2.04 ms in the debug fixture.
+  The strict rerun at ec173dd changed no common verdict. The native server
+  uses another runtime and its CPU deficit remains open.
+
+Next isolate native per-datagram work with a fixed client, rotated binaries
+and matched service guarantees. Expand protected pair replay,
 Block1 and Observe in the common adapters. Reconcile the process catalog and
 its open gaps with exact RFC sections, conditional applicability and errata.
 Finish independent EDHOC profiles, concurrent load and disruption sweeps,
