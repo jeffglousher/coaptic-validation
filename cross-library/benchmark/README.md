@@ -59,6 +59,15 @@ fixture. Exclude the codec from independent endpoint rankings. C and Go build
 switches are independent of the locked Rust build. A missing binary is BLOCKED.
 Keep the source trees, lockfiles, JSON and build diagnostics together.
 
+The runner first challenges each client with 12 unpredictable ASCII bytes
+on /test. The JSON retains the challenge, wire bytes and process output.
+This control detects canned output on that path. It cannot prove every
+subsequent adapter invocation consumed its response. The relay requires
+the first retry one to six seconds after a drop, excluding immediate
+duplicates. I-BLOCK2-LOSS applies that schedule to the second GET.
+Use the invoked executable as the override artifact, or an absolute script
+in argv[1] when invoking the runner's Python interpreter.
+
 A strict run may exit 1 with valid evidence. Check the first offending
 datagram before attributing a pair failure. For instance, the Block2 M bit
 must be clear in requests, although the server must ignore it. A rejected

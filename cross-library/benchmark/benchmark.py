@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import secrets
 import shutil
 import socket
 import subprocess
@@ -79,7 +80,7 @@ def implementations(args, inventory, lock):
     config = {
         "coap-rs": "coap without default features, Tokio current-thread, UDP client and listener, Block2.",
         "go-coap": "plgd/go-coap v3, UDP with native blockwise exchanges.",
-        "libcoap": "Stock 851533c3cf63d16984d370ce39d586ecb3694971 profile, UDP, single body, maximum block 64, DTLS and OSCORE off.",
+        "libcoap": "Expected stock 851533c3cf63d16984d370ce39d586ecb3694971 profile, UDP, single body, maximum block 64, DTLS and OSCORE off.",
         "coaptic": "Constrained profile, std + oscore build, deterministic host setup. UDP uses an unprotected server with Block2 enabled and the client enables it for /large.",
         "coap-lite": "UDP, routing, ACK/NON framing and reply correlation are supplied by the codec adapter.",
         "aiocoap": "simplesocketserver + simple6, unprotected UDP for core cases.",
@@ -120,7 +121,13 @@ def implementations(args, inventory, lock):
             if not artifact or not Path(artifact).is_absolute() or not Path(artifact).is_file():
                 impl["reason"] = "External adapter requires an absolute artifact file for provenance."
                 continue
-            impl["adapter_artifact_sha256"] = digest(Path(artifact))
+            script = (program.is_file() and program.samefile(sys.executable)
+                      and len(command) >= 2 and Path(command[1]).is_absolute())
+            target = Path(command[1]) if script else program
+            if not target.is_file() or not target.samefile(artifact):
+                impl["reason"] = "Artifact must be the invoked executable or the Python script in argv[1]."
+                continue
+            impl["adapter_artifact_sha256"] = digest(target)
         try:
             actual = capture(command + ["version"])
             impl["observed_version"] = actual
@@ -221,13 +228,15 @@ def receive(conn, observation, timeout, direction):
         data, peer = conn.recvfrom(65535)
     except TimeoutError:
         raise wire.Mismatch(f"no {direction} datagram within {timeout:.2f} seconds") from None
-    observation["datagrams"].append({"direction": direction, "hex": data.hex()})
+    observation["datagrams"].append({"direction": direction, "hex": data.hex(),
+                                     "local_port": conn.getsockname()[1], "peer_port": peer[1]})
     return data, peer
 
 
 def send(conn, observation, direction, data, peer):
     conn.sendto(data, peer)
-    observation["datagrams"].append({"direction": direction, "hex": data.hex()})
+    observation["datagrams"].append({"direction": direction, "hex": data.hex(),
+                                     "local_port": conn.getsockname()[1], "peer_port": peer[1]})
 
 
 def single_block(message):
@@ -244,11 +253,16 @@ def check_metadata(message, seen):
                        f"representation changed at option {number}")
 
 
-def check_request(raw, case):
+def check_request(raw, case, port=None):
     message = wire.decode(raw)
     wire.check(message.type == wire.CON and message.code == 1, "expected a CON GET")
     wire.check(not message.body and all(n != 15 for n, _ in message.options),
                "fixture GET must omit request payload and Uri-Query")
+    for number, value in message.options:
+        if number == 3:
+            wire.check(value == LOOPBACK.encode("ascii"), "wrong fixture Uri-Host")
+        if number == 7:
+            wire.check(int.from_bytes(value, "big") == port, "wrong fixture Uri-Port")
     if case["path"] != "large":
         single_block(message)
     paths = [value for number, value in message.options if number == 11]
@@ -336,6 +350,12 @@ def block2_server(command, case, observation):
     observation["assembled_body_sha256"] = sha256(representation).hexdigest()
 
 
+def retry_delay(observation, started):
+    elapsed = time.monotonic() - started
+    observation["request_retry_ms"] = round(elapsed * 1000)
+    wire.check(1 <= elapsed <= 6, "retry outside the one-to-six-second profile window")
+
+
 def block2_client(command, case, observation):
     representation = wire.LARGE_BODY
     exponent = 2
@@ -345,7 +365,7 @@ def block2_client(command, case, observation):
     with datagram_socket() as conn, client(command, conn.getsockname()[1], "large") as process:
         while offset < len(representation):
             raw, peer = receive(conn, observation, 3, "client-to-reference")
-            request = check_request(raw, case)
+            request = check_request(raw, case, conn.getsockname()[1])
             block = wire.block2(request, required=offset != 0)
             if offset == 0 and block is not None:
                 exponent = min(exponent, block[2])
@@ -358,7 +378,9 @@ def block2_client(command, case, observation):
             used.add((peer, request.mid))
             if case["kind"] == "block2-loss" and offset == size:
                 observation["fault"] = "Dropped the request for the second block."
+                started = time.monotonic()
                 retry, source = receive(conn, observation, 6, "client-to-reference")
+                retry_delay(observation, started)
                 wire.check(source == peer and retry == raw, "block retry changed the endpoint or request")
             segment = representation[offset:offset + size]
             offset += len(segment)
@@ -372,13 +394,13 @@ def block2_client(command, case, observation):
 def client_case(command, case, observation):
     with datagram_socket() as conn, client(command, conn.getsockname()[1], case["path"]) as process:
         raw, peer = receive(conn, observation, 3, "client-to-reference")
-        message = check_request(raw, case)
+        message = check_request(raw, case, conn.getsockname()[1])
         kind = case["kind"]
         if kind == "loss":
             observation["fault"] = "Dropped first CON request. The reference sent no reply."
             started = time.monotonic()
             retry, source = receive(conn, observation, 6, "client-to-reference")
-            observation["request_retry_ms"] = round((time.monotonic() - started) * 1000)
+            retry_delay(observation, started)
             wire.check(source == peer and retry == raw, "retry changed the endpoint or request bytes")
         body = case.get("body", "").encode("ascii")
         if kind == "separate":
@@ -432,19 +454,23 @@ def pair_case(client_command, server_command, case, observation):
     with server(server_command, observation) as port, datagram_socket() as downstream, datagram_socket() as upstream:
         server_addr = (LOOPBACK, port)
         with client(client_command, downstream.getsockname()[1], case["path"]) as process:
-            blockwise = case["kind"] == "pair-block2"
+            blockwise = case["kind"] in ("pair-block2", "pair-block2-loss")
             assembled = bytearray()
             seen = {}
             used = set()
             limit = 64 if blockwise else 1
             for index in range(limit):
                 raw, client_addr = receive(downstream, observation, 3, "client-to-relay")
-                request = check_request(raw, case)
-                if case["kind"] == "pair-loss":
-                    observation["fault"] = "Relay dropped first CON request before it reached the server."
+                request = check_request(raw, case, downstream.getsockname()[1])
+                if index == 0:
+                    initial_addr = client_addr
+                wire.check(client_addr == initial_addr, "client endpoint changed during transfer")
+                if case["kind"] == "pair-loss" or (case["kind"] == "pair-block2-loss" and index == 1):
+                    observation["fault"] = f"Relay dropped CON request {index + 1} before forwarding."
+                    observation["dropped_request"] = index + 1
                     started = time.monotonic()
                     retry, source = receive(downstream, observation, 6, "client-to-relay")
-                    observation["request_retry_ms"] = round((time.monotonic() - started) * 1000)
+                    retry_delay(observation, started)
                     wire.check(source == client_addr and retry == raw, "retry changed the endpoint or request bytes")
                 reply = forward_exchange(upstream, server_addr, downstream, client_addr, raw, request, observation)
                 if not blockwise:
@@ -472,6 +498,8 @@ def pair_case(client_command, server_command, case, observation):
                            "response payload size disagrees with Block2")
                 assembled.extend(reply.body)
                 if not more:
+                    if case["kind"] == "pair-block2-loss":
+                        wire.check(observation.get("dropped_request") == 2, "required drop not exercised")
                     observation["blocks"] = index + 1
                     wire.check_response(case, reply.code, assembled)
                     client_result(process, case, observation)
@@ -521,6 +549,10 @@ def run_cell(case, inventory, role, implementation=None, pair=None):
         impl = inventory[key]
         if impl["adapter"] != "READY":
             return outcome(impl["adapter"], f"{impl['name']}: {impl['reason']}")
+    if role in ("client", "pair") and case["kind"] != "oscore-c1":
+        control = inventory[keys[0]].get("receipt_control")
+        if control and control["status"] != "PASS":
+            return outcome("BLOCKED", "Client receipt control did not pass. See implementation evidence.")
     if pair:
         left, right = (inventory[key] for key in pair)
         if left["command"] == right["command"] or artifact_ids(left) & artifact_ids(right):
@@ -529,7 +561,7 @@ def run_cell(case, inventory, role, implementation=None, pair=None):
         return outcome("NOT APPLICABLE", "The selected coap-lite codec profile excludes OSCORE.")
     if case["kind"] in ("block2", "block2-loss") and implementation == "coap-lite" and inventory[implementation].get("bundled_adapter"):
         return outcome("NOT TESTED", "The bundled coap-lite fixture does not wire its block-wise API.")
-    if case["kind"] == "pair-block2" and "coap-lite" in keys and inventory["coap-lite"].get("bundled_adapter"):
+    if case["kind"] in ("pair-block2", "pair-block2-loss") and "coap-lite" in keys and inventory["coap-lite"].get("bundled_adapter"):
         return outcome("NOT TESTED", "The bundled coap-lite fixture does not wire its block-wise API.")
 
     observation = {"datagrams": []}
@@ -556,6 +588,19 @@ def run_cell(case, inventory, role, implementation=None, pair=None):
         observation["elapsed_ms"] = round((time.monotonic() - start) * 1000)
 
 
+def receipt_control(impl):
+    # A known fixture alone cannot distinguish a receiver from canned stdout.
+    case = {"kind": "get", "path": "test", "code": 69, "body": secrets.token_hex(6)}
+    observed = {"datagrams": [], "challenge": case["body"]}
+    try:
+        client_case(impl["command"], case, observed)
+        return {"status": "PASS", "observed": observed}
+    except (wire.Mismatch, subprocess.TimeoutExpired) as error:
+        return {"status": "FAIL", "reason": str(error), "observed": observed}
+    except (Blocked, OSError) as error:
+        return {"status": "BLOCKED", "reason": str(error), "observed": observed}
+
+
 def run_cases(catalog, inventory):
     for case in catalog:
         if case["role"] == "pair":
@@ -576,10 +621,28 @@ def validate_catalog(cases):
         if not case.get("pending"):
             allowed = {"get": ("both",), "non": ("server",), "separate": ("client",),
                        "loss": ("client",), "duplicate": ("server",), "pair": ("pair",),
-                       "pair-loss": ("pair",), "pair-block2": ("pair",), "oscore-c1": ("both",), "block2": ("both",),
+                       "pair-loss": ("pair",), "pair-block2": ("pair",), "pair-block2-loss": ("pair",), "oscore-c1": ("both",), "block2": ("both",),
                        "block2-loss": ("client",)}
             if case["role"] not in allowed.get(case.get("kind"), ()):
                 raise ValueError(f"case has no applicable executor: {case['id']}")
+
+
+def cargo_artifacts(output, directory):
+    expected = {"coap-lite-peer", "coaptic-udp", "coap-rs-peer"}
+    found = {}
+    for line in output.splitlines():
+        item = json.loads(line)
+        if item["reason"] == "compiler-artifact" and item.get("executable"):
+            name = item["target"]["name"]
+            if name in expected:
+                binary = Path(item["executable"])
+                selected = directory / (name + (".exe" if os.name == "nt" else ""))
+                if not binary.is_file() or not selected.is_file() or not binary.samefile(selected):
+                    raise Blocked(f"Cargo emitted {binary} instead of {selected}")
+                found[name] = {"sha256": digest(binary), "fresh": item["fresh"]}
+    if found.keys() != expected:
+        raise Blocked("Cargo did not report all three executable artifacts")
+    return found
 
 
 def build_peer(key, args):
@@ -659,11 +722,13 @@ def main():
     if args.build:
         if args.bin_dir.name != "debug":
             parser.error("--build requires a debug bin directory")
-        command = ["cargo", "build", "--locked", "--target-dir", str(args.bin_dir.parent),
+        command = ["cargo", "build", "--locked", "--message-format=json-render-diagnostics", "--target-dir", str(args.bin_dir.parent),
                    "-p", "coap-lite-peer", "-p", "coaptic-udp", "-p", "coap-rs-peer"]
         build["command"] = command
         try:
-            process = subprocess.run(command, cwd=SUITE, timeout=180)
+            process = subprocess.run(command, cwd=SUITE, timeout=180, stdout=subprocess.PIPE)
+            if not process.returncode:
+                build["artifacts"] = cargo_artifacts(process.stdout, args.bin_dir)
             build["exit"] = process.returncode
             if process.returncode:
                 build["error"] = f"Cargo build exited with status {process.returncode}."
@@ -671,7 +736,7 @@ def main():
                   and subject_commit == git(subject, "rev-parse", "HEAD")
                   and git(subject, "status", "--porcelain") == ""):
                 build["verified_clean_checkout"] = True
-        except (OSError, subprocess.TimeoutExpired) as error:
+        except (Blocked, ValueError, OSError, subprocess.TimeoutExpired) as error:
             build["error"] = str(error)
     peers = {key: build_peer(key, args) for key, enabled in
              (("go-coap", args.build_go), ("libcoap", args.libcoap_source)) if enabled}
@@ -690,6 +755,10 @@ def main():
                 inventory[key].update(adapter="BLOCKED", reason=build["error"])
     for key in RUST_PEERS:
         if key not in overrides and inventory[key]["adapter"] == "READY" and build.get("exit") == 0:
+            name = Path(inventory[key]["command"][0]).stem
+            if build["artifacts"][name]["sha256"] != inventory[key]["executable_sha256"]:
+                inventory[key].update(adapter="BLOCKED", reason="Cargo artifact changed before execution")
+                continue
             inventory[key]["built_in_run"] = True
             if key == "coaptic" and build["verified_clean_checkout"]:
                 inventory[key]["built_checkout_commit"] = subject_commit
@@ -701,6 +770,11 @@ def main():
         rustc = None
     if args.implementation:
         inventory = {key: impl for key, impl in inventory.items() if key in args.implementation}
+    if any(not case.get("pending") and case["role"] != "server" and case["kind"] != "oscore-c1"
+           for case in cases):
+        for impl in inventory.values():
+            if impl["adapter"] == "READY":
+                impl["receipt_control"] = receipt_control(impl)
     suite_status = git(SUITE.parent, "status", "--porcelain", "--", SUITE.name, "tools/benchmark/peers")
     inputs.extend([TOOLS / "go/go.mod", TOOLS / "go/go.sum", TOOLS / "libcoap/CMakeLists.txt"])
     report = {

@@ -1,7 +1,11 @@
 """Regression checks for the benchmark's evidence decisions."""
 
 from contextlib import contextmanager
+import json
+from pathlib import Path
 import sys
+import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -71,6 +75,46 @@ class BenchmarkTests(unittest.TestCase):
         for options in ("414280", "4141812a"):
             with self.assertRaises(wire.Mismatch):
                 check(options, seen)
+
+    def test_wrong_artifact_cannot_disguise_native_alias(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "adapters.json"
+            path.write_text(json.dumps({"go-coap": {"argv": [sys.executable],
+                            "artifact": str(path), "version": "3.6.0"}}))
+            inventory = {"go-coap": {}}
+            args = SimpleNamespace(adapters=path, bin_dir=Path(tmp))
+            lock = {"package": [{"name": k, "version": "1"} for k in ("coap", "coaptic", "coap-lite")]}
+            benchmark.implementations(args, inventory, lock)
+            self.assertEqual(inventory["go-coap"]["adapter"], "BLOCKED")
+            self.assertIn("invoked executable", inventory["go-coap"]["reason"])
+
+    def test_wrong_cargo_target_is_blocked(self):
+        record = {"reason": "compiler-artifact", "target": {"name": "coaptic-udp"},
+                  "fresh": True, "executable": sys.executable}
+        with self.assertRaises(benchmark.Blocked):
+            benchmark.cargo_artifacts(json.dumps(record), Path("debug"))
+
+    def test_burst_copy_is_not_retry(self):
+        with patch.object(benchmark.time, "monotonic", return_value=10):
+            with self.assertRaises(wire.Mismatch):
+                benchmark.retry_delay({}, 10)
+            benchmark.retry_delay({}, 8)
+
+    def test_wrong_origin_is_rejected(self):
+        for option in ("3161", "7101"):
+            path = bytes.fromhex("8474657374" if option == "3161" else "4474657374")
+            raw = wire.header(wire.CON, 1, b"ab") + bytes.fromhex(option) + path
+            with self.assertRaisesRegex(wire.Mismatch, "wrong fixture"):
+                benchmark.check_request(raw, {"path": "test"}, 12345)
+
+    def test_canned_sender_fails_receipt_control(self):
+        script = ("import socket,sys; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); "
+                  "s.sendto(bytes.fromhex('420112423a80b474657374'),"
+                  "('127.0.0.1',int(sys.argv[-2].split(':')[1]))); s.close(); "
+                  "print('RESULT 69 7175616c696669636174696f6e')")
+        result = benchmark.receipt_control({"command": [sys.executable, "-c", script]})
+        self.assertEqual(result["status"], "FAIL")
+        self.assertEqual(len(result["observed"]["datagrams"]), 2)
 
     def test_block2_fixture_detects_wrapped_offset(self):
         blocks = {wire.LARGE_BODY[offset:offset + 16] for offset in range(0, 1024, 16)}
