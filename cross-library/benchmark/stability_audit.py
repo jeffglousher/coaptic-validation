@@ -12,7 +12,7 @@ def p95(series):
     return sorted(series)[math.ceil(len(series) * .95) - 1]
 
 
-def verify_read(row, large, mid):
+def verify_read(row, large, mid, inspect_response=None):
     trace = Trace("server", row["datagrams"])
     body = bytearray()
     metadata = {}
@@ -25,6 +25,8 @@ def verify_read(row, large, mid):
         request = wire.decode(raw)
         message, _ = trace.response(request)
         require(message.type != wire.RST and message.code == 69, "unexpected response")
+        if inspect_response:
+            inspect_response(message, large)
         if large:
             require(wire.block2(message) == (n, n < 15, 2), "unexpected Block2 descriptor")
             check_block(request, message, n, 2, body, metadata)
