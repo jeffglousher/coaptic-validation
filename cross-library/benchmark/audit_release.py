@@ -1,0 +1,61 @@
+"""Rehearse the December evidence replay and test suite without any device access."""
+import argparse
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+HERE = Path(__file__).resolve().parent
+TOOLS = HERE.parents[1] / "tools"
+CAPTURE = HERE / "evidence/windows-20261211"
+CHECKS = ("process_audit", "check_dispatch", "check_c_mode", "check_inventory",
+          "check_paired_host", "check_observe", "check_upload", "check_group",
+          "check_discovery", "check_recovery", "check_wait", "check_bundle",
+          "check_process", "check_stability")
+
+
+def run(cwd, *args):
+    env = dict(os.environ, PYTHONNOUSERSITE="1", PYTHONPATH=str(TOOLS / "interop"),
+               PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
+    proc = subprocess.run([sys.executable, "-B", *args], cwd=cwd, env=env,
+                          capture_output=True, encoding="utf8", timeout=180)
+    if proc.returncode:
+        sys.stderr.write(proc.stdout + proc.stderr)
+        raise RuntimeError(f"failed {args[0]} in {cwd.name}")
+    return proc
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--require-ready", action="store_true",
+                        help="also fail when the validation suite is incomplete")
+    args = parser.parse_args()
+    source = CAPTURE / "results.json"
+    raw = source.read_bytes().replace(b"\r\n", b"\n")
+    if sha256(raw).hexdigest() != "b13d43ac4d05e26390623e8867e3a7da5318b967453565bce3c228f58638265a":
+        raise ValueError("unexpected archived record for this release rehearsal")
+    evidence = json.loads(raw)
+    for check in CHECKS:
+        proc = run(HERE, check + ".py", source)
+        print(check, proc.stdout.splitlines()[0], flush=True)
+    run(HERE, CAPTURE / "classic/check_trial.py")
+    rendered = run(HERE, "report.py", source).stdout
+    if rendered != (CAPTURE / "matrix.md").read_text(encoding="utf8"):
+        raise ValueError("rendered matrix differs from the archive")
+    print("Classic trial verified. Matrix reproduced with normalized line endings.")
+    for cwd, modules in (
+        (HERE, ("test_wire", "test_benchmark", "test_discovery")),
+        (TOOLS / "interop", ("test_prepare_current", "test_runner", "test_observe_profiles")),
+        (TOOLS / "benchmark", ("test_native_diagnostic", "test_paired_timing", "test_host_control")),
+    ):
+        proc = run(cwd, "-m", "unittest", *modules)
+        print(proc.stderr.strip(), flush=True)
+    print(f"Replay succeeded. Suite {evidence['suite_readiness']}. "
+          f"Coaptic qualification {evidence['coaptic_qualification']}.")
+    return 3 if args.require_ready and evidence["suite_readiness"] != "PASS" else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

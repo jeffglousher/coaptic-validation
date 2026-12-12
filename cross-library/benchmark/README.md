@@ -5,6 +5,27 @@ including Coaptic in the client and server roles. The benchmark measures a
 host-based unicast UDP profile. It records evidence by case, version, role and
 adapter configuration.
 
+## Replay the archived evidence
+
+From cross-library/benchmark in a clean checkout, activate a fresh virtual
+environment. The rehearsal used CPython 3.14.4 on Windows x64.
+
+```sh
+python -m pip install -r requirements-replay.txt
+python -m pip check
+python -B audit_release.py
+```
+
+The audit verifies the normalized December record digest, replays wire,
+resource and timing checks, challenges the oracles with altered observations,
+checks the rejected encoder trial, reproduces the Markdown and runs the
+selected regression suites. It does not start a live endpoint campaign,
+access a device, or assign current qualification. A successful audit exits
+zero even when the evidence contains a measured failure. Add
+`--require-ready` to exit 3 after successful replay of an incomplete suite.
+An unexpected digest or failed test is an audit error. Historical records
+stay bound to the corresponding revision of this procedure.
+
 ## Run and read the report
 
 From the validation repository root, with Rust, Git, Python 3.11+, Go 1.26.2+, CMake 3.20+ and a C compiler:
