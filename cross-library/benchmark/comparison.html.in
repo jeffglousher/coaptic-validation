@@ -200,7 +200,62 @@ function audit(){
  '<p>'+esc(d.inputs.os)+' · '+esc(d.inputs.processor)+' · '+d.inputs.cpus+' logical CPUs. Rust 1.99.0 release opt-level 3, MSVC 19.44 Release, Go 1.26.9 and CPython 3.14.4. Python hash identifies the interpreter. See five_server.inputs.sources for the adapter.</p>'+
  proof('Runner '+d.inputs.suite+' · core '+d.inputs.core+' · raw SHA-256 '+d.digest))
 }
-const tabs={'Benchmarks':bench,'Coverage':coverage,'Cases':cases,'Pairs':pairs,'Capabilities':claims,'Native':native,'Resources':more,'Audit':audit};
+function plug(){
+ const p=d.existing;
+ top('CoAP#4 / Existing fixtures','Plugtests by scenario and direction',
+ 'Engine pairs exchange bytes in memory. App pairs use loopback sockets with Coaptic and coap-rs 0.28.1. Select a result for its scope or skip reason.');
+ const dirs=["Engine", "coap-rs \u2192 Cpt", "Cpt \u2192 coap-rs", "Cpt \u2192 Cpt"];
+ const all=p.rows.filter(r=>r.group!=='6LoWPAN'), cells=all.flatMap(r=>r.cells.slice(1));
+ content(pick('family',[['','All families'],...Object.keys(p.counts).map(k=>[k,k])],'')+pick('outcome',[['','All outcomes'],['PASS','Passed'],['FAIL','Failed'],['NOT TESTED','Skipped'],['NOT APPLICABLE','N/A']],'')+search);
+ watch(()=>{
+ const key=$('family').value, outcome=$('outcome').value;
+ const data=p.rows.filter(r=>(!key||r.group===key)&&matches(r.id+' '+r.objective+' '+r.reference)&&(!outcome||r.cells.some(a=>a[0]===outcome)));
+ function detail(r,i){
+ const v=r.cells[i],pair=i===0?'Coaptic Engine':p.pairs[i-1];
+ show('<h3>'+esc(r.id)+' · '+state(v[0])+'</h3><strong>'+esc(r.objective)+'</strong>'+
+ text(pair,v[1])+text('Fixture reference',r.reference||'See original sequence')+
+ proof('tests/plugtest/td-coap4/'+r.path+'#L'+r.line+' · existing.jobs.'+(i?'app.pairs':'engine.inventory'))+
+ '<p>Engine grades come from grouped assertions. DTLS is supplied by the harness. The 6LoWPAN entries preserve the backlog. No result transfers to another peer or profile.</p>');
+ }
+ const overall=stats([[p.rows.length,'fixture IDs'],[all.filter(r=>r.cells[0][0]==='PASS').length,'Engine passes'],[cells.filter(x=>x[0]==='PASS').length,'App passes'],[cells.filter(x=>x[0]==='FAIL').length,'App failures'],[cells.filter(x=>x[0]==='NOT TESTED').length,'App skips']]);
+ const rows=data.map(r=>[esc(r.id.replace('TD_COAP_','').replace('TD_6LoWPAN_','6LoWPAN ')),...r.cells.map(([s],i)=>cell(s==='NOT TESTED'?'<span class="warn">Skip</span>':state(s),()=>detail(r,i)))]);
+ const totals=Object.entries(p.counts).map(([k,counts])=>[esc(k),...counts.map(c=>Object.entries(c).map(([v,n])=>n+' '+(v==='NOT TESTED'?'<span class="warn">skip</span>':state(v))).join(' / '))]);
+ display(overall+'<p>Cpt = Coaptic · client → server. App counts exclude 29 deferred 6LoWPAN scenarios and the repeated CORE_01 control.</p>'+
+ (!key&&!outcome&&!$('search').value?table(['Family',...dirs],totals):'')+table(['Scenario',...dirs],rows)+'<p>'+data.length+' of '+p.rows.length+' fixture IDs. Self-pairs are controls. The Tests view lists failures outside the directed cases.</p>');
+ if(data.length)detail(data[0],Math.max(0,data[0].cells.findIndex(c=>c[0]===outcome)));
+ });
+}
+function suites(){
+ const p=d.existing;
+ top('Host tests / Separate controls','Existing test suites and timing controls',
+ 'One run per job. Test counts include repeated features, fixture checks and controls. They cannot be added to the common interoperability results.');
+ content(pick('series',[['jobs','Test jobs'],['times','Regression timings'],['idle','Idle polling'],['runs','Attempts and limits']],'jobs'));
+ watch(()=>{
+ const key=$('series').value;
+ if(key==='times'){
+ display('<p>Two samples per series. Regression checks use counter floors. Wall time includes the fixture. Only the final Coaptic OSCORE self-pair is protected.</p>'+
+ table(['Run / pair','Operation','n','Min ms','Mean ms','Max ms'],p.trials.map(([k,pair,label,n,w])=>[esc(pair)+sm(k),esc(label),n,num(w.min,3),num(w.mean,3),num(w.max,3)]))+
+ proof('existing.jobs.dogfood[–oscore].timings.pairs'));
+ }else if(key==='idle'){
+ display('<p>Isolated Coaptic operations with NullIo, 2,000 warm-ups and 50,000 iterations. These diagnostic timings include no network. Concurrent host work was possible.</p>'+table(['Operation','ns/op'],p.idle.map(([k,x])=>[esc(k),esc(x)]))+proof('existing.jobs.idle.ns'));
+ }else if(key==='runs'){
+ display(p.notes.map((s,i)=>text('Run note '+(i+1),s)).join('')+proof('Coaptic '+p.source.core.revision+' · suite '+p.source.suite.revision));
+ }else{
+ const jobs=p.jobs;
+ function inspect(x){
+ show('<h3>'+esc(x.name)+' · '+state(x.blocked?'BLOCKED':x.exit?'FAIL':'PASS')+'</h3>'+proof(x.cwd+' / '+x.command)+
+ (x.blocked?text('Blocked',x.blocked):'')+x.failed.map(k=>text('Failed',k)).join('')+
+ (x.skipped.length?'<details><summary>Skipped tests</summary>'+x.skipped.map(k=>proof(k)).join('<br>')+'</details>':'')+
+ (x.name.startsWith('app')?p.notes.map(s=>'<p>'+esc(s)+'</p>').join(''):'')+
+ proof('Log SHA-256 '+x.log));
+ }
+ display(table(['Host job','Result','Passed','Failed','Skipped','Exit'], jobs.map(x=>[cell(esc(x.name),()=>inspect(x)),state(x.blocked?'BLOCKED':x.exit?'FAIL':'PASS'),x.passed,x.failed.length,x.skipped.length,x.exit]))+
+ '<p>Select a job for its command and exceptions. An App job can fail outside the per-scenario Plugtests. Job time includes compilation.</p>');
+ inspect(jobs.find(x=>x.exit)||jobs[0]);
+ }
+ });
+}
+const tabs={'Benchmarks':bench,'Coverage':coverage,'Cases':cases,'Plugtests':plug,'Tests':suites,'Pairs':pairs,'Capabilities':claims,'Native':native,'Resources':more,'Audit':audit};
 function openTab(t){actions.length=0;for(const b of $('nav').children)b.setAttribute('aria-current',b.textContent===t);tabs[t]()}
 for(const t of Object.keys(tabs)){const el=document.createElement('button');el.textContent=t;el.onclick=()=>openTab(t);$('nav').append(el)}
 $('view').onclick=e=>{const b=e.target.closest('[data-action]');if(!b)return;document.querySelectorAll('.chosen').forEach(x=>x.classList.remove('chosen'));b.classList.add('chosen');actions[+b.dataset.action]()};

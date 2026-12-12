@@ -7,6 +7,15 @@ including Coaptic in the client and server roles. The benchmark measures a
 host-based unicast UDP profile. It records evidence by case, version, role and
 adapter configuration.
 
+## Run the original CoAP tests
+
+[Existing tests and Plugtest instructions](EXISTING.md) cover the Engine,
+App, block sweep, host features, peers, adapters, timing controls and regression
+oracles. The normal release replay verifies their archived outcomes. Use
+`audit_release.py --live-existing PREPARED_REPORT NEW_OUTPUT` to run them
+again from prepared sources and write both comparison views to a new directory.
+The quick `benchmark.py` command by itself runs only the common cases.
+
 ## Replay the archived evidence
 
 From cross-library/benchmark in a clean checkout, activate a fresh virtual

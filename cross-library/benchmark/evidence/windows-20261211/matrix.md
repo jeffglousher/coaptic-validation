@@ -22,6 +22,223 @@ A PASS applies to the case, role, adapter and configuration shown. Optional capa
 
 The Coaptic adapter used in this run was built with the lockfile from a clean source checkout at `41df7b75a38667ab0bb181267b3eb94d7104c0d2`.
 
+## Existing CoAP tests
+
+CoAP#4 fixture results. The Engine column uses grouped in-memory tests. App columns are loopback tests with Coaptic and coap-rs 0.28.1. Coaptic to itself is a control. DTLS uses the harness bridge. A skipped scenario stays open. Repeated CORE_01 checks are excluded. These results do not fill the common UDP matrix or grade other libraries.
+
+Coaptic 72ef786 and validation d438814. Live host tests on Windows x64 with locked dependencies. Common, native and LAN results keep their own revisions.
+
+First preparation at 29e163c selected Syn 3 but retained incompatible blake3 and uuid pins. The App and peer binaries could not run. The first Python environment also lacked blake3, YAML and ESPHome. See existing.initial_attempt.
+
+The first App job failed its separate DTLS final-flight check during the intact control. Two of five focused repeats reported Windows UDP error 10054, one before loss and one in the loss trial.
+
+At d61f223 the harness keeps both socket owners through relay shutdown. Five focused repeats passed and all 94 App tests passed. The 177 directed outcomes were unchanged. DTLS remains a test transport.
+
+The first durable fixture export missed required example sources. The corrected export passed 19 host tests with the same lock. ESPHome lacked aiocoap for one module. The complete rerun used ESPHome 2026.9.1 and aiocoap 0.4.16.
+
+The six library configurations intentionally repeat tests. The idle test skipped in each debug run ran separately in release mode. No comparison ranking uses these diagnostic timings.
+
+
+| Family | IDs | Engine | coap-rs→coaptic | coaptic→coap-rs | coaptic→coaptic |
+| --- | --- | --- | --- | --- | --- |
+| CORE | 24 | 24 PASS | 24 PASS | 24 PASS | 24 PASS |
+| BLOCK | 6 | 6 PASS | 6 PASS | 6 PASS | 6 PASS |
+| OBS | 13 | 13 PASS | 3 PASS, 10 NOT TESTED | 13 NOT TESTED | 13 PASS |
+| LINK | 9 | 9 PASS | 9 PASS | 9 PASS | 9 PASS |
+| DTLS | 7 | 7 NOT APPLICABLE | 2 PASS, 5 NOT TESTED | 1 PASS, 6 NOT TESTED | 2 PASS, 5 NOT TESTED |
+| 6LoWPAN | 29 | 29 NOT TESTED | 29 NOT TESTED | 29 NOT TESTED | 29 NOT TESTED |
+
+
+| Job | Passed | Failed | Ignored / skipped | Process exit |
+| --- | --- | --- | --- | --- |
+| engine | 20 | 0 | 0 | 0 |
+| app | 93 | 1 | 0 | 101 |
+| admission | 1 | 0 | 0 | 0 |
+| peers | 33 | 0 | 0 | 0 |
+| dogfood | 1 | 0 | 0 | 0 |
+| dogfood-oscore | 1 | 0 | 0 | 0 |
+| idle | 1 | 0 | 0 | 0 |
+| final-flight | 9 | 0 | 0 | 0 |
+| record-policy | 8 | 0 | 0 | 0 |
+| durable | 0 | 0 | 0 | 101 |
+| async-host | 6 | 0 | 0 | 0 |
+| tokio | 13 | 0 | 0 | 0 |
+| embassy | 3 | 0 | 0 | 0 |
+| receipts | 3 | 0 | 0 | 0 |
+| example-service | 2 | 0 | 0 | 0 |
+| example-pair | 8 | 0 | 0 | 0 |
+| example-alloc | 8 | 0 | 0 | 0 |
+| core-all | 1769 | 0 | 1 | 0 |
+| core-minimal | 1092 | 0 | 1 | 0 |
+| core-oscore | 1319 | 0 | 1 | 0 |
+| core-alloc | 1212 | 0 | 1 | 0 |
+| core-alloc,oscore | 1459 | 0 | 1 | 0 |
+| core-std | 1106 | 0 | 1 | 0 |
+| fixed | 2 | 0 | 0 | 0 |
+| python-interop | 265 | 0 | 0 | 0 |
+| python-benchmark | 770 | 0 | 23 | 0 |
+| python-esphome | 35 | 1 | 0 | 1 |
+| python-qualification | 56 | 0 | 1 | 0 |
+| python-security-profile | 1 | 0 | 0 | 0 |
+| durable-recheck | 19 | 0 | 0 | 0 |
+| app-recheck | 94 | 0 | 0 | 0 |
+| esphome-recheck | 42 | 0 | 0 | 0 |
+
+- app failed · dtls::loss::dtls03_final_flight_loss_recovers_same_connection
+- durable BLOCKED · Cargo failed before any test ran
+- python-esphome failed · unittest.loader._FailedTest.test_read_ack_wire
+
+Test counts include harness checks, feature repeats and controls. See existing.jobs in results.json for exact invocations, test names and log hashes. Fixture references are the original labels. Some reference older drafts.
+
+
+| Fixture | Objective | Reference | Engine | coap-rs→coaptic | coaptic→coap-rs | coaptic→coaptic |
+| --- | --- | --- | --- | --- | --- | --- |
+| [TD_COAP_CORE_01](../../../../tests/plugtest/td-coap4/base.yml#L54) | Perform GET transaction (CON mode) | [COAP] 5.8.1, 1.2, 2.1, 2.2, 3.1 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_02](../../../../tests/plugtest/td-coap4/base.yml#L78) | Perform DELETE transaction (CON mode) | [COAP] 5.8.4, 1.2, 2.1, 2.2, 3.1 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_03](../../../../tests/plugtest/td-coap4/base.yml#L101) | Perform PUT transaction (CON mode) | [COAP] 5.8.3, 1.2, 2.1, 2.2, 3.1 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_04](../../../../tests/plugtest/td-coap4/base.yml#L128) | Perform POST transaction (CON mode) | [COAP] 5.8.2, 1.2, 2.1, 2.2, 3.1 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_05](../../../../tests/plugtest/td-coap4/base.yml#L155) | Perform GET transaction (NON mode) | [COAP] 5.8.1, 5.2.3 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_06](../../../../tests/plugtest/td-coap4/base.yml#L179) | Perform DELETE transaction (NON mode) | [COAP] 5.8.4, 5.2.3 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_07](../../../../tests/plugtest/td-coap4/base.yml#L204) | Perform PUT transaction (NON mode) | [COAP] 5.8.3, 5.2.3 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_08](../../../../tests/plugtest/td-coap4/base.yml#L232) | Perform POST transaction (NON mode) | [COAP] 5.8.2, 5.2.3 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_09](../../../../tests/plugtest/td-coap4/base.yml#L261) | Perform GET transaction with separate response (CON mode, no piggyback) | [COAP] 5.8.1, 5.2.2 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_10](../../../../tests/plugtest/td-coap4/base.yml#L288) | Perform GET transaction containing non-empty Token (CON mode) | [COAP] 2.2, 5.8.1, 5.10.1 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_11](../../../../tests/plugtest/td-coap4/base.yml#L307) | Perform GET transaction containing non-empty Token with a separate response (CON mode) | [COAP] 2.2, 5.2.2, 5.8.1 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_12](../../../../tests/plugtest/td-coap4/base.yml#L335) | Perform GET transaction using empty Token (CON mode) | [COAP] 2.2, 5.8.1, 5.10.1 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_13](../../../../tests/plugtest/td-coap4/base.yml#L352) | Perform GET transaction containing several URI-Path options (CON mode) | [COAP] 5.4.5, 5.10.2, 6.5 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_14](../../../../tests/plugtest/td-coap4/base.yml#L372) | Perform GET transaction containing several URI-Query options (CON mode) | [COAP] 5.4.5, 5.10.2, 6.5 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_15](../../../../tests/plugtest/td-coap4/base.yml#L392) | Perform GET transaction (CON mode, piggybacked response) in a lossy context | [COAP] 4.4.1, 5.2.1, 5.8.1 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_16](../../../../tests/plugtest/td-coap4/base.yml#L418) | Perform GET transaction (CON mode, delayed response) in a lossy context | [COAP] 4.4.1, 5.2.2, 5.8.1 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_17](../../../../tests/plugtest/td-coap4/base.yml#L455) | Perform GET transaction with a separate response (NON mode) | [COAP] 2.2, 5.2.2, 5.8.1 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_18](../../../../tests/plugtest/td-coap4/base.yml#L482) | Perform POST transaction with responses containing several Location-Path options (CON mode) | [COAP] 5.8.1, 5.10.8, 5.9.1.1 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_19](../../../../tests/plugtest/td-coap4/base.yml#L506) | Perform POST transaction with responses containing several Location-Query options (CON mode) | [COAP] 5.8.1, 5.10.8, 5.9.1.1 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_20](../../../../tests/plugtest/td-coap4/base.yml#L535) | Perform GET transaction containing the Accept option (CON mode) | [COAP] 5.8.1, 5.10.5, 5.10.4 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_21](../../../../tests/plugtest/td-coap4/base.yml#L577) | Perform GET transaction containing the ETag option (CON mode) | [COAP] 5.8.1, 5.10.7, 5.10.10, 12.1.12 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_22](../../../../tests/plugtest/td-coap4/base.yml#L641) | Perform GET transaction with responses containing the ETag option and requests containing the If-Match option (CON mode) | [COAP] 5.8.1, 5.10.7, 5.10.9, 12.1.12 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_23](../../../../tests/plugtest/td-coap4/base.yml#L740) | Perform PUT transaction containing the If-None-Match option (CON mode) | [COAP] 5.8.1, 5.10.7, 5.10.10, 12.1.12 | PASS | PASS | PASS | PASS |
+| [TD_COAP_CORE_31](../../../../tests/plugtest/td-coap4/base.yml#L788) | Perform CoAP Ping (CON mode) | [COAP] 4.3 | PASS | PASS | PASS | PASS |
+| [TD_COAP_BLOCK_01](../../../../tests/plugtest/td-coap4/block.yml#L2) | Handle GET blockwise transfer for large resource (early negotiation) | [BLOCK] 2.2–2.4 | PASS | PASS | PASS | PASS |
+| [TD_COAP_BLOCK_02](../../../../tests/plugtest/td-coap4/block.yml#L52) | Handle GET blockwise transfer for large resource (late negotiation) | [BLOCK] 2.2–2.4 | PASS | PASS | PASS | PASS |
+| [TD_COAP_BLOCK_03](../../../../tests/plugtest/td-coap4/block.yml#L109) | Handle PUT blockwise transfer for large resource | [BLOCK] 2.2, 2.3, 2.5 | PASS | PASS | PASS | PASS |
+| [TD_COAP_BLOCK_04](../../../../tests/plugtest/td-coap4/block.yml#L160) | Handle POST blockwise transfer for creating large resource | [BLOCK] 2.2, 2.3, 2.5 | PASS | PASS | PASS | PASS |
+| [TD_COAP_BLOCK_05](../../../../tests/plugtest/td-coap4/block.yml#L221) | Handle POST with two-way blockwise transfer | [BLOCK] 2.2, 2.3, 2.5 | PASS | PASS | PASS | PASS |
+| [TD_COAP_BLOCK_06](../../../../tests/plugtest/td-coap4/block.yml#L316) | Handle GET blockwise transfer for large resource (early negotiation, 16 byte block size) | [BLOCK] 2.2–2.4 | PASS | PASS | PASS | PASS |
+| [TD_COAP_OBS_01](../../../../tests/plugtest/td-coap4/block.yml#L367) | Handle resource observation with CON messages | [OBSERVE] 1.2, 3, 4 | PASS | PASS | NOT TESTED (SKIP: independent peer fixture gap #200: coap-rs server wrapper has no controlled CON notification source) | PASS |
+| [TD_COAP_OBS_02](../../../../tests/plugtest/td-coap4/block.yml#L405) | Handle resource observation with NON messages | [OBSERVE] 1.2, 3, 4 | PASS | PASS | NOT TESTED (SKIP: independent peer fixture gap #200: coap-rs server wrapper does not emit NON notifications) | PASS |
+| [TD_COAP_OBS_04](../../../../tests/plugtest/td-coap4/block.yml#L440) | Client detection of deregistration (Max-Age) | [OBSERVE] 3.3.1 §4 | PASS | NOT TESTED (SKIP: independent peer fixture gap #200: OBS04 requires same-endpoint reset and refresh controls) | NOT TESTED (SKIP: independent peer fixture gap #200: OBS04 requires same-endpoint reset and refresh controls) | PASS |
+| [TD_COAP_OBS_05](../../../../tests/plugtest/td-coap4/block.yml#L510) | Server detection of deregistration (client OFF) | [OBSERVE] 4.5 item 2 (see also ticket #350) | PASS | NOT TESTED (SKIP: independent peer fixture gap #200: OBS05 requires controlled source and owner inspection) | NOT TESTED (SKIP: independent peer fixture gap #200: OBS05 requires controlled source and owner inspection) | PASS |
+| [TD_COAP_OBS_06](../../../../tests/plugtest/td-coap4/block.yml#L536) | Server detection of deregistration (explicit RST) | [OBSERVE] 4.2 item 2 | PASS | NOT TESTED (SKIP: independent peer fixture gap #200: OBS_06 needs controlled same-endpoint client restart and CON server) | NOT TESTED (SKIP: independent peer fixture gap #200: OBS_06 needs controlled same-endpoint client restart and CON server) | PASS |
+| [TD_COAP_OBS_07](../../../../tests/plugtest/td-coap4/block.yml#L563) | Server cleans the observers list on DELETE | [OBSERVE] 3.2 §2 | PASS | NOT TESTED (SKIP: independent peer fixture gap #200: terminal resource fixture requires Coaptic peers) | NOT TESTED (SKIP: independent peer fixture gap #200: terminal resource fixture requires Coaptic peers) | PASS |
+| [TD_COAP_OBS_08](../../../../tests/plugtest/td-coap4/block.yml#L591) | Server cleans the observers list when observed resource content-format changes | [OBSERVE] 4.2 §3 | PASS | NOT TESTED (SKIP: independent peer fixture gap #200: terminal resource fixture requires Coaptic peers) | NOT TESTED (SKIP: independent peer fixture gap #200: terminal resource fixture requires Coaptic peers) | PASS |
+| [TD_COAP_OBS_09](../../../../tests/plugtest/td-coap4/block.yml#L621) | Update of the observed resource | [OBSERVE] 4.2 §3 | PASS | PASS | NOT TESTED (SKIP: independent peer fixture gap #200: OBS_09 needs controlled server resource mutation) | PASS |
+| [TD_COAP_OBS_10](../../../../tests/plugtest/td-coap4/block.yml#L655) | GET does not cancel resource observation | [OBSERVE] 1.2, 3, 4 | PASS | NOT TESTED (SKIP: independent peer fixture gap #200: same-owner Observe requests need the Coaptic client and controlled CON server) | NOT TESTED (SKIP: independent peer fixture gap #200: same-owner Observe requests need the Coaptic client and controlled CON server) | PASS |
+| [TD_COAP_OBS_11](../../../../tests/plugtest/td-coap4/block.yml#L700) | Handle resource observation with CON messages (lossy case) | [OBSERVE] 1.2, 3, 4 | PASS | NOT TESTED (SKIP: independent peer fixture gap #200: controlled Observe loss requires Coaptic peers) | NOT TESTED (SKIP: independent peer fixture gap #200: controlled Observe loss requires Coaptic peers) | PASS |
+| [TD_COAP_OBS_12](../../../../tests/plugtest/td-coap4/block.yml#L739) | GET with Observe=1 does cancel resource observation | - [OBSERVE] 1.2, 3, 4 - IETF 89 WG decision on observation cancellation | PASS | NOT TESTED (SKIP: independent peer fixture gap #200: same-owner Observe requests need the Coaptic client and controlled CON server) | NOT TESTED (SKIP: independent peer fixture gap #200: same-owner Observe requests need the Coaptic client and controlled CON server) | PASS |
+| [TD_COAP_OBS_13](../../../../tests/plugtest/td-coap4/block.yml#L777) | Handle observation of large resources (with Block2) | - [OBSERVE] 1.2, 3, 4 - [BLOCK] 2.6 | PASS | NOT TESTED (SKIP: independent peer fixture gap #200: complete large Observe fixture requires Coaptic peers) | NOT TESTED (SKIP: independent peer fixture gap #200: complete large Observe fixture requires Coaptic peers) | PASS |
+| [TD_COAP_OBS_14](../../../../tests/plugtest/td-coap4/block.yml#L825) | Handle observation of variable size large resources (with Block2) | - [OBSERVE] 1.2, 3, 4 - [BLOCK] 2.6 | PASS | NOT TESTED (SKIP: independent peer fixture gap #200: controlled pumping fixture requires Coaptic peers) | NOT TESTED (SKIP: independent peer fixture gap #200: controlled pumping fixture requires Coaptic peers) | PASS |
+| [TD_COAP_LINK_01](../../../../tests/plugtest/td-coap4/link.yml#L1) | Access to well-known interface for resource discovery | [LINK] | PASS | PASS | PASS | PASS |
+| [TD_COAP_LINK_02](../../../../tests/plugtest/td-coap4/link.yml#L17) | Use filtered requests for limiting discovery results | [LINK] 4.1 | PASS | PASS | PASS | PASS |
+| [TD_COAP_LINK_03](../../../../tests/plugtest/td-coap4/link.yml#L37) | Handle empty prefix value strings | [LINK] 4.1 §2 | PASS | PASS | PASS | PASS |
+| [TD_COAP_LINK_04](../../../../tests/plugtest/td-coap4/link.yml#L58) | Filter discovery results in presence of multiple rt attributes | [LINK] 3.1, 4.1 §2 | PASS | PASS | PASS | PASS |
+| [TD_COAP_LINK_05](../../../../tests/plugtest/td-coap4/link.yml#L80) | Filter discovery results using if attribute and prefix value strings | [LINK] 3.2, 4.1 §5 | PASS | PASS | PASS | PASS |
+| [TD_COAP_LINK_06](../../../../tests/plugtest/td-coap4/link.yml#L102) | Filter discovery results using sz attribute and prefix value strings | [LINK] 3.3, 4.1 §5 | PASS | PASS | PASS | PASS |
+| [TD_COAP_LINK_07](../../../../tests/plugtest/td-coap4/link.yml#L120) | Filter discovery results using href attribute and complete value strings | [LINK] 4.1 | PASS | PASS | PASS | PASS |
+| [TD_COAP_LINK_08](../../../../tests/plugtest/td-coap4/link.yml#L137) | Filter discovery results using href attribute and prefix value strings | [LINK] 4.1 | PASS | PASS | PASS | PASS |
+| [TD_COAP_LINK_09](../../../../tests/plugtest/td-coap4/link.yml#L155) | Arrange link descriptions hierarchically | [LINK] 5 §4 | PASS | PASS | PASS | PASS |
+| [TD_COAP_DTLS_01](../../../../tests/plugtest/td-coap4/dtls.yml#L1) | Basic DTLS PSK (success case) | [COAP] | NOT APPLICABLE | PASS | PASS | PASS |
+| [TD_COAP_DTLS_02](../../../../tests/plugtest/td-coap4/dtls.yml#L24) | Basic DTLS PSK (failure case — wrong PSK) | [COAP] | NOT APPLICABLE | NOT TESTED (SKIP: reviewed literal conflict #199: RFC6347 4.1.2.1 record authentication failure uses fatal bad_record_mac(20), not the YAML decrypt_error(51); PR87 proves refusal/recovery separately) | NOT TESTED (SKIP: reviewed literal conflict #199: RFC6347 4.1.2.1 record authentication failure uses fatal bad_record_mac(20), not the YAML decrypt_error(51); PR87 proves refusal/recovery separately) | NOT TESTED (SKIP: reviewed literal conflict #199: RFC6347 4.1.2.1 record authentication failure uses fatal bad_record_mac(20), not the YAML decrypt_error(51); PR87 proves refusal/recovery separately) |
+| [TD_COAP_DTLS_03](../../../../tests/plugtest/td-coap4/dtls.yml#L42) | Lossy DTLS PSK (success case) | [COAP] | NOT APPLICABLE | PASS | NOT TESTED (SKIP: DTLS03 intact-loss qualification requires a Coaptic server) | PASS |
+| [TD_COAP_DTLS_04](../../../../tests/plugtest/td-coap4/dtls.yml#L71) | Basic DTLS RPK (success case) | [COAP] | NOT APPLICABLE | NOT TESTED (SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test) | NOT TESTED (SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test) | NOT TESTED (SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test) |
+| [TD_COAP_DTLS_05](../../../../tests/plugtest/td-coap4/dtls.yml#L96) | Basic DTLS RPK (client failure case) | [COAP] | NOT APPLICABLE | NOT TESTED (SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test) | NOT TESTED (SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test) | NOT TESTED (SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test) |
+| [TD_COAP_DTLS_06](../../../../tests/plugtest/td-coap4/dtls.yml#L116) | Basic DTLS RPK (server failure case) | [COAP] | NOT APPLICABLE | NOT TESTED (SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test) | NOT TESTED (SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test) | NOT TESTED (SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test) |
+| [TD_COAP_DTLS_07](../../../../tests/plugtest/td-coap4/dtls.yml#L136) | Lossy DTLS RPK (success case) | [COAP] | NOT APPLICABLE | NOT TESTED (SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test) | NOT TESTED (SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test) | NOT TESTED (SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test) |
+| [TD_6LoWPAN_FORMAT_01](../../../../tests/plugtest/td-coap4/6lowpan.yml#L24) | Check that EUTs correctly handle uncompressed 6LoWPAN packets (EUI-64 link-local) | RFC 4944 5.1, 8; RFC 6775 5.6 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_FORMAT_02](../../../../tests/plugtest/td-coap4/6lowpan.yml#L368) | Check that EUTs correctly handle uncompressed 6LoWPAN packets (16-bit link-local) | RFC 4944 5.1, 8; RFC 6775 5.6 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_FORMAT_03](../../../../tests/plugtest/td-coap4/6lowpan.yml#L714) | Check that EUTs correctly handle uncompressed 6LoWPAN fragmented packets | RFC 4944 5.1, 5.3; RFC 6775 5.6 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_FORMAT_04](../../../../tests/plugtest/td-coap4/6lowpan.yml#L745) | Check that EUTs correctly handle maximum size uncompressed 6LoWPAN fragmented packets | RFC 4944 5.1, 5.3; RFC 6775 5.6 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_FORMAT_05](../../../../tests/plugtest/td-coap4/6lowpan.yml#L416) | Check that EUTs correctly handle uncompressed 6LoWPAN multicast to all-nodes (16-bit link-local) | RFC 4944 5.1, 8; RFC 6775 5.6 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_FORMAT_06](../../../../tests/plugtest/td-coap4/6lowpan.yml#L72) | Check that EUTs correctly handle uncompressed 6LoWPAN multicast to all-nodes (EUI-64 link-local) | RFC 4944 5.1, 8; RFC 6775 5.6 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_FORMAT_07](../../../../tests/plugtest/td-coap4/6lowpan.yml#L47) | Check that EUTs correctly handle uncompressed 6LoWPAN packets (EUI-64 to 16-bit link-local) | RFC 4944 5.1, 8; RFC 6775 5.6 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_FORMAT_08](../../../../tests/plugtest/td-coap4/6lowpan.yml#L391) | Check that EUTs correctly handle uncompressed 6LoWPAN packets (16-bit to EUI-64 link-local) | RFC 4944 5.1, 8; RFC 6775 5.6 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_HC_01](../../../../tests/plugtest/td-coap4/6lowpan.yml#L169) | Check that EUTs correctly handle compressed 6LoWPAN packets (EUI-64 link-local, hop limit=64) | RFC 6282 section 3; RFC 6775 5.6 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_HC_02](../../../../tests/plugtest/td-coap4/6lowpan.yml#L513) | Check that EUTs correctly handle compressed 6LoWPAN packets (16-bit link-local, hop limit=64) | RFC 6282 section 3; RFC 6775 5.6 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_HC_03](../../../../tests/plugtest/td-coap4/6lowpan.yml#L200) | Check that EUTs correctly handle compressed 6LoWPAN packets (EUI-64 link-local, hop limit=63) | RFC 6282 section 3; RFC 6775 5.6 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_HC_04](../../../../tests/plugtest/td-coap4/6lowpan.yml#L544) | Check that EUTs correctly handle compressed 6LoWPAN packets (16-bit link-local, hop limit=63) | RFC 6282 section 3; RFC 6775 5.6 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_HC_05](../../../../tests/plugtest/td-coap4/6lowpan.yml#L263) | Check that EUTs correctly handle compressed UDP packets (EUI-64, server port 5683) | RFC 6282, 4.3 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_HC_06](../../../../tests/plugtest/td-coap4/6lowpan.yml#L607) | Check that EUTs correctly handle compressed UDP packets (16-bit, server port 5683) | RFC 6282, 4.3 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_HC_07](../../../../tests/plugtest/td-coap4/6lowpan.yml#L285) | Check that EUTs correctly handle compressed UDP packets (EUI-64, server port 61616) | RFC 6282, 4.3 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_HC_08](../../../../tests/plugtest/td-coap4/6lowpan.yml#L629) | Check that EUTs correctly handle compressed UDP packets (16-bit, server port 61616) | RFC 6282, 4.3 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_HC_09](../../../../tests/plugtest/td-coap4/6lowpan.yml#L232) | Check that EUTs correctly handle compressed 6LoWPAN packets (EUI-64 to 16-bit link-local, hop limit=64) | RFC 6282 section 3; RFC 6775 5.6 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_HC_10](../../../../tests/plugtest/td-coap4/6lowpan.yml#L576) | Check that EUTs correctly handle compressed 6LoWPAN packets (16-bit to EUI-64 link-local, hop limit=64) | RFC 6282 section 3; RFC 6775 5.6 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_ND_01](../../../../tests/plugtest/td-coap4/6lowpan.yml#L90) | Check that a host is able to register its global IPv6 address (EUI-64) | RFC 6775 10.2 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_ND_02](../../../../tests/plugtest/td-coap4/6lowpan.yml#L434) | Check that a host is able to register its global IPv6 address (16-bit) | RFC 6775 10.2 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_ND_03](../../../../tests/plugtest/td-coap4/6lowpan.yml#L777) | Check Host NUD behavior | RFC 6775 5.5 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_ND_04](../../../../tests/plugtest/td-coap4/6lowpan.yml#L789) | Check 6LR NUD behavior (ICMP version) | RFC 6775 5.5 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_ND_05](../../../../tests/plugtest/td-coap4/6lowpan.yml#L803) | Check 6LR NUD behavior (UDP version) | RFC 6775 5.5 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_ND_06](../../../../tests/plugtest/td-coap4/6lowpan.yml#L127) | Check host behavior under multiple prefixes (EUI-64) | RFC 4861 3.1 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_ND_07](../../../../tests/plugtest/td-coap4/6lowpan.yml#L471) | Check host behavior under multiple prefixes (16-bit) | RFC 4861 3.1 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_ND_HC_01](../../../../tests/plugtest/td-coap4/6lowpan.yml#L306) | Check that EUTs make use of context 0 (EUI-64) | RFC 6775 5.4, RFC 6282 3.1.1 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_ND_HC_02](../../../../tests/plugtest/td-coap4/6lowpan.yml#L650) | Check that EUTs make use of context 0 (16-bit) | RFC 6775 5.4, RFC 6282 3.1.1 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_ND_HC_03](../../../../tests/plugtest/td-coap4/6lowpan.yml#L336) | Check that EUTs make use of context ≠ 0 (EUI-64) | RFC 6775 5.4, RFC 6282 3.1.2 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+| [TD_6LoWPAN_ND_HC_04](../../../../tests/plugtest/td-coap4/6lowpan.yml#L680) | Check that EUTs make use of context ≠ 0 (16-bit) | RFC 6775 5.4, RFC 6282 3.1.2 | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. | NOT TESTED 6LoWPAN transport is outside these harnesses. |
+
+### Regression timing controls
+
+Two iterations. Metric floors gate these runs. Wall times are diagnostics. Only the self-pair OSCORE rows are protected. Idle measurements use NullIo.
+
+
+| Run | Pair | Operation | n | Min ms | Mean ms | Max ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| dogfood | coap-rs → coaptic | GET /test | 2 | 0.228 | 0.5915 | 0.955 |
+| dogfood | coap-rs → coaptic | PUT /test | 2 | 0.22 | 0.255 | 0.29 |
+| dogfood | coap-rs → coaptic | POST /test | 2 | 0.251 | 0.29 | 0.329 |
+| dogfood | coap-rs → coaptic | OBS GET /obs | 2 | 0.23 | 0.2515 | 0.273 |
+| dogfood | coap-rs → coaptic | BLOCK2 GET /large | 2 | 0.386 | 0.419 | 0.452 |
+| dogfood | coap-rs → coaptic | BLOCK1 PUT /large-update | 2 | 0.366 | 0.3705 | 0.375 |
+| dogfood | coap-rs → coaptic | LOOP (all verbs) | 2 | 1.929 | 2.4375 | 2.946 |
+| dogfood | coaptic → coap-rs | GET /test | 2 | 0.099 | 0.2155 | 0.332 |
+| dogfood | coaptic → coap-rs | PUT /test | 2 | 0.099 | 0.1185 | 0.138 |
+| dogfood | coaptic → coap-rs | POST /test | 2 | 0.109 | 0.1175 | 0.126 |
+| dogfood | coaptic → coap-rs | OBS GET /obs | 2 | 0.106 | 0.1155 | 0.125 |
+| dogfood | coaptic → coap-rs | BLOCK2 GET /large | 2 | 0.231 | 0.2405 | 0.25 |
+| dogfood | coaptic → coap-rs | BLOCK1 PUT /large-update | 2 | 0.27 | 0.2745 | 0.279 |
+| dogfood | coaptic → coap-rs | LOOP (all verbs) | 2 | 1.04 | 1.2105 | 1.381 |
+| dogfood | coaptic ↔ coaptic observe notify | OBS register /obs | 2 | 0.068 | 0.106 | 0.144 |
+| dogfood | coaptic ↔ coaptic observe notify | OBS notify /obs | 2 | 0.026 | 0.032 | 0.038 |
+| dogfood | coaptic ↔ coaptic observe notify | OBS collect (reg+notify) | 2 | 0.166 | 0.2135 | 0.261 |
+| dogfood-oscore | coap-rs → coaptic | GET /test | 2 | 0.216 | 0.507 | 0.798 |
+| dogfood-oscore | coap-rs → coaptic | PUT /test | 2 | 0.219 | 0.233 | 0.247 |
+| dogfood-oscore | coap-rs → coaptic | POST /test | 2 | 0.242 | 0.2615 | 0.281 |
+| dogfood-oscore | coap-rs → coaptic | OBS GET /obs | 2 | 0.224 | 0.2845 | 0.345 |
+| dogfood-oscore | coap-rs → coaptic | BLOCK2 GET /large | 2 | 0.441 | 0.444 | 0.447 |
+| dogfood-oscore | coap-rs → coaptic | BLOCK1 PUT /large-update | 2 | 0.359 | 0.3715 | 0.384 |
+| dogfood-oscore | coap-rs → coaptic | LOOP (all verbs) | 2 | 1.974 | 2.372 | 2.77 |
+| dogfood-oscore | coaptic → coap-rs | GET /test | 2 | 0.216 | 0.3075 | 0.399 |
+| dogfood-oscore | coaptic → coap-rs | PUT /test | 2 | 0.15 | 0.195 | 0.24 |
+| dogfood-oscore | coaptic → coap-rs | POST /test | 2 | 0.13 | 0.1325 | 0.135 |
+| dogfood-oscore | coaptic → coap-rs | OBS GET /obs | 2 | 0.122 | 0.1355 | 0.149 |
+| dogfood-oscore | coaptic → coap-rs | BLOCK2 GET /large | 2 | 0.243 | 0.247 | 0.251 |
+| dogfood-oscore | coaptic → coap-rs | BLOCK1 PUT /large-update | 2 | 0.363 | 0.4195 | 0.476 |
+| dogfood-oscore | coaptic → coap-rs | LOOP (all verbs) | 2 | 1.58 | 1.591 | 1.602 |
+| dogfood-oscore | coaptic ↔ coaptic observe notify | OBS register /obs | 2 | 0.067 | 0.1095 | 0.152 |
+| dogfood-oscore | coaptic ↔ coaptic observe notify | OBS notify /obs | 2 | 0.025 | 0.0305 | 0.036 |
+| dogfood-oscore | coaptic ↔ coaptic observe notify | OBS collect (reg+notify) | 2 | 0.164 | 0.2135 | 0.263 |
+| dogfood-oscore | coaptic ↔ coaptic OSCORE | OSCORE GET /test | 2 | 0.152 | 0.195 | 0.238 |
+| dogfood-oscore | coaptic ↔ coaptic OSCORE | OSCORE PUT /test | 2 | 0.149 | 0.15 | 0.151 |
+| dogfood-oscore | coaptic ↔ coaptic OSCORE | OSCORE POST /test | 2 | 0.164 | 0.165 | 0.166 |
+| dogfood-oscore | coaptic ↔ coaptic OSCORE | OSCORE OBS register /obs | 2 | 0.165 | 0.166 | 0.167 |
+| dogfood-oscore | coaptic ↔ coaptic OSCORE | OSCORE OBS notify /obs | 2 | 0.078 | 0.081 | 0.084 |
+| dogfood-oscore | coaptic ↔ coaptic OSCORE | OSCORE BLOCK2 GET /large | 2 | 0.934 | 1.0365 | 1.139 |
+| dogfood-oscore | coaptic ↔ coaptic OSCORE | OSCORE BLOCK1 PUT /large-update | 2 | 0.948 | 0.9535 | 0.959 |
+| dogfood-oscore | coaptic ↔ coaptic OSCORE | OSCORE LOOP (GET/PUT/POST/OBS/BLOCK) | 2 | 2.765 | 2.996 | 3.227 |
+
+
+| Idle control | ns/op |
+| --- | --- |
+| idle Engine::progress | 18.4 |
+| pending CON progress | 21.0 |
+| idle App::poll | 33.4 |
+
 ## Five-server comparison
 
 [Open the interactive capability, endpoint, performance and audit matrices](comparison.html). Windows loopback, unprotected CON. Five separate one-second windows per server and workload. Times run from request submission through independent Python validation. Group barriers include time waiting for other replies. Width counts sockets. The rate is offered groups per second. Duplicate requests count once. Only verified completions enter cost calculations. No ranking or saturation inference.

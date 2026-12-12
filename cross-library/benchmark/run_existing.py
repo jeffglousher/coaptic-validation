@@ -41,7 +41,7 @@ SETTINGS = {"CARGO_INCREMENTAL": "0", "CARGO_PROFILE_TEST_DEBUG": "0",
             "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONNOUSERSITE": "1"}
 
 
-def plan(suite):
+def plan(suite, *, preparation=True):
     def tests(names):
         for name in names:
             folder, args = JOBS[name]
@@ -58,6 +58,9 @@ def plan(suite):
     yield "idle", "coaptic", ["cargo", "test", "--locked", "--release", "--test", "idle_poll_bench",
                               "--", "--ignored", "--show-output"]
     yield from tests(name for name in JOBS if name not in first)
+    if preparation:
+        yield "python-preparation", "tools", ["python", "-B", "-m", "unittest", "-v",
+                "test_macro_lock_selection", "test_prepare", "test_verify_prepared_capture"]
     for folder in PYTHON:
         root = suite / "tools" / folder
         modules = sorted({p.stem for pattern in ("test_*.py", "*_tests.py") for p in root.glob(pattern)})
@@ -94,7 +97,7 @@ def stage_durable(suite, output, core, revision):
     suite_archive = peer.export(suite, revision, dest, ("tools/durable-host", "tools/esphome/rust",
                                                         "crates/qualification-no-std"))
     lib_archive = peer.export(suite/"coaptic", core, dest/"coaptic",
-                              peer.CORE_INPUTS + ("tools/coaptic-async-host", "tools/coaptic-receipts"))
+                              peer.CORE_INPUTS + ("examples", "tests", "tools/coaptic-async-host", "tools/coaptic-receipts"))
     lock = dest/"tools/durable-host/Cargo.lock"
     pinned = durable_lock(lock.with_name("Cargo.syn3.lock").read_bytes(), (suite/"Cargo.lock").read_bytes())
     digest = sha256(pinned).hexdigest()
@@ -127,7 +130,7 @@ def run(suite, report, output, esphome_python):
     core, revision = info["source"], info["suite_source"]
     identity = check(suite, report, core, revision)
     output.mkdir(parents=True, exist_ok=False)
-    receipt = dict(schema=1, source=identity, settings=SETTINGS, jobs={},
+    receipt = dict(schema=2, source=identity, settings=SETTINGS, jobs={},
                    collector=sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
                    started=datetime.now(timezone.utc).isoformat(), python=platform.python_version(),
                    os=platform.platform(), target=platform.machine())
@@ -136,9 +139,15 @@ def run(suite, report, output, esphome_python):
     env.update(SETTINGS)
     receipt["packages"] = json.loads(subprocess.check_output([sys.executable, "-m", "pip", "list",
                                                                "--disable-pip-version-check", "--format=json"]))
-    receipt["esphome"] = subprocess.check_output([esphome_python, "-B", "-c",
-        "import platform,importlib.metadata as m;print(platform.python_version(),m.version('esphome'))"],
-        text=True).strip()
+    try:
+        receipt["esphome"] = subprocess.check_output([esphome_python, "-B", "-c",
+            "import platform,importlib.metadata as m;print(platform.python_version(),m.version('esphome'))"],
+            text=True).strip()
+    except (OSError, subprocess.CalledProcessError):
+        receipt["esphome"] = None
+    for key in ("CARGO_BUILD_TARGET", "CARGO_ENCODED_RUSTFLAGS", "RUSTFLAGS", "RUSTUP_TOOLCHAIN"):
+        if env.get(key):
+            raise ValueError("unrecorded toolchain override: "+key)
     receipt["core_lock"] = sha256((suite/"coaptic/Cargo.lock").read_bytes()).hexdigest()
     for tool in ("cargo", "rustc"):
         receipt[tool] = subprocess.check_output([tool, "-vV"], cwd=suite, text=True).strip()
@@ -157,17 +166,31 @@ def run(suite, report, output, esphome_python):
         if name == "admission":
             local["COAPTIC_CLOUD_PROGRESS_REPORT"] = str(output/"admission.json")
         cwd = suite/folder
-        if name == "durable":
-            receipt["durable"] = stage_durable(suite, output, core, revision)
-            cwd = output/"durable-input"/folder
         path = output / (name+".log")
         start = time.monotonic_ns()
+        entry = dict(cwd=folder, command=command)
         with path.open("xb") as f:
-            proc = subprocess.run(args, cwd=cwd, stdout=f, stderr=subprocess.STDOUT, env=local)
-        receipt["jobs"][name] = dict(exit=proc.returncode, elapsed_ns=time.monotonic_ns()-start,
-                                    cwd=folder, command=command, log_sha256=sha256(path.read_bytes()).hexdigest())
+            try:
+                if name == "python-esphome" and not receipt["esphome"]:
+                    raise FileNotFoundError("ESPHome test interpreter")
+                if name == "durable":
+                    receipt["durable"] = stage_durable(suite, output, core, revision)
+                    cwd = output/"durable-input"/folder
+                    for tool in ("cargo", "rustc"):
+                        if subprocess.check_output([tool, "-vV"], cwd=cwd, text=True).strip() != receipt[tool]:
+                            raise ValueError("durable toolchain mismatch")
+            except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+                entry.update(exit=2, blocked=name+" preparation failed ("+type(exc).__name__+")")
+                print(str(exc), file=sys.stderr)
+            else:
+                proc = subprocess.run(args, cwd=cwd, stdout=f, stderr=subprocess.STDOUT, env=local)
+                entry["exit"] = proc.returncode
+        entry.update(elapsed_ns=time.monotonic_ns()-start, log_sha256=sha256(path.read_bytes()).hexdigest())
+        if name.startswith("dogfood") and entry["exit"] == 0:
+            entry["output_sha256"] = sha256((output/(name+".json")).read_bytes()).hexdigest()
+        receipt["jobs"][name] = entry
         save(output/"progress.json", receipt)
-        print(name, proc.returncode, flush=True)
+        print(name, entry["exit"], flush=True)
     if check(suite, report, core, revision) != identity:
         raise ValueError("prepared source changed")
     receipt["finished"] = datetime.now(timezone.utc).isoformat()

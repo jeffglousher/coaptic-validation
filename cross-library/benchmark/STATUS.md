@@ -6,6 +6,24 @@ then source-matched correctness, predictable timing, CPU, memory and sustained
 stability against the strongest eligible peer per profile. See [the recorded
 matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
+### Integrated host suites
+
+Validation d438814 against Coaptic 72ef786 exercised six feature builds
+(7,957 successful test invocations with overlap), default Plugtest and
+block sweeps, peer, runtime, admission, timing and Python checks.
+All 52 Engine scenarios passed. The App harness recorded 138 passes and
+39 documented skips across 177 distinct scenario-direction checks.
+The separate DTLS control failed with Windows UDP error 10054. Validation
+d61f223 kept endpoint ports bound until relay shutdown. The focused check
+went from two failures in five to zero in five. All 94 App tests passed
+on recheck, with the same directed results. The durable export and ESPHome
+dependency reruns also passed. See [host test details](EXISTING.md).
+The collector session owns private receipts under the existing-285 test
+directory until local security review and settlement. No device action.
+The open work includes 23 Observe and 16 DTLS scenario-direction gaps,
+29 deferred 6LoWPAN scenarios, tests on the other stacks using comparable
+fixtures, and remaining resource and performance work below.
+
 **Five-way comparison.** [Interactive results](evidence/windows-20261211/comparison.html)
 and [fairness audit](COMPARISON.md). Runner 6527df9 with core 72ef786 used
 five fresh windows per workload and server. All 27,000 useful operations

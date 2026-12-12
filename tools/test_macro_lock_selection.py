@@ -230,6 +230,32 @@ class CheckoutTests(unittest.TestCase):
             prepare.prepare(self.revision, output, select_macro_locks=True, **kwargs)
         return json.loads(output.read_text())
 
+    def test_process_peer_graph_requires_both_exact_pins_and_rechecks_the_checkpoint(self):
+        helper = self.suite / "tools/interop/prepare_current.py"
+        helper.parent.mkdir(exist_ok=True)
+        helper.write_bytes((ROOT/"tools/interop/prepare_current.py").read_bytes())
+        self.commit(self.suite)
+        manifest = self.core / "Cargo.toml"
+        with manifest.open("a") as stream:
+            stream.write('blake3={version="=1.8.9"}\n')
+        self.commit(self.core)
+        self.revision = self.git(self.core, "rev-parse", "HEAD").decode().strip()
+        self.assertEqual(self.select()[0], ALTERNATES)
+        with manifest.open("a") as stream:
+            stream.write('uuid={version="=1.29.3"}\n')
+        self.commit(self.core)
+        self.revision = self.git(self.core, "rev-parse", "HEAD").decode().strip()
+        selected = self.select()[0]
+        self.assertEqual(locks.digest(selected["Cargo.lock"]),
+                         "fd1fd2e52adbb36a9423fa40a0dea4c4cecbd71c43bd1e415933a1988dcc854b")
+        self.assertEqual(selected, {**ALTERNATES, "Cargo.lock": selected["Cargo.lock"]})
+        report = self.temporary_path / "candidate.json"
+        revision = self.run_prepare(output=report)["suite_source"]
+        self.verify_checkpoint(report, revision)
+        (self.suite / "Cargo.lock").write_bytes(ALTERNATES["Cargo.lock"])
+        with self.assertRaises(ValueError):
+            self.verify_checkpoint(report, revision)
+
     def test_selection_is_pure_and_syn3_uses_checked_alternates(self):
         selected, report = self.select()
         self.assertEqual(selected, ALTERNATES)

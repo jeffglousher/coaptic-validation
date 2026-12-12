@@ -10,7 +10,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parents[1] / "tools"
 CAPTURE = HERE / "evidence/windows-20261211"
-CHECKS = ("common_gate", "audit_five", 'check_long', 'check_reverse', 'check_deadline', "check_link", "check_performance", "check_current", "check_candidate", "check_soak", "check_selected", "check_tokens", "check_lan_client", "check_ethernet", "process_audit", "check_aiocoap_state", "check_aiocoap_client_state", "check_dispatch", "check_c_mode", "check_inventory",
+CHECKS = ("existing", "common_gate", "audit_five", 'check_long', 'check_reverse', 'check_deadline', "check_link", "check_performance", "check_current", "check_candidate", "check_soak", "check_selected", "check_tokens", "check_lan_client", "check_ethernet", "process_audit", "check_aiocoap_state", "check_aiocoap_client_state", "check_dispatch", "check_c_mode", "check_inventory",
           "check_paired_host", "check_observe", "check_upload", "check_group",
           "check_discovery", "check_recovery", "check_wait", "check_bundle",
           "check_process", "check_stability")
@@ -31,10 +31,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--require-ready", action="store_true",
                         help="also fail when the validation suite is incomplete")
+    parser.add_argument("--live-existing", nargs=2, type=Path, metavar=("PREPARED_REPORT", "NEW_OUTPUT"),
+                        help="after offline verification, run the prepared host suites and write fresh views")
+    parser.add_argument("--esphome-python", type=Path, default=Path(sys.executable))
     args = parser.parse_args()
     source = CAPTURE / "results.json"
     raw = source.read_bytes().replace(b"\r\n", b"\n")
-    if sha256(raw).hexdigest() != "c5c519512bc1ac17d32b0db932c34fe8ff728c008acb84b0704be037a806e2db":
+    if sha256(raw).hexdigest() != "7282861477ea037c71238aaf46dc2ad6b68afe491e4baeeed8905686d1b840a2":
         raise ValueError("unexpected archived record for this release rehearsal")
     evidence = json.loads(raw)
     for check in CHECKS:
@@ -56,7 +59,7 @@ def main():
     print("Classic trial verified. Matrix reproduced with normalized line endings.")
     for cwd, modules in (
         (TOOLS / "esphome", ("test_read_ack_wire",)),
-        (HERE, ("test_link_schedule", "test_block1_server", "test_wire", "test_benchmark", "test_discovery")),
+        (HERE, ("test_existing", "test_link_schedule", "test_block1_server", "test_wire", "test_benchmark", "test_discovery")),
         (TOOLS / "interop", ("test_prepare_current", "test_runner", "test_observe_profiles")),
         (TOOLS / "benchmark", ("test_native_diagnostic", "test_paired_timing", "test_host_control")),
     ):
@@ -64,6 +67,11 @@ def main():
         print(proc.stderr.strip(), flush=True)
     print(f"Replay succeeded. Suite {evidence['suite_readiness']}. "
           f"Coaptic qualification {evidence['coaptic_qualification']}.")
+    if args.live_existing:
+        import existing
+        status = existing.live(evidence, *args.live_existing, args.esphome_python)
+        if status:
+            return status
     return 3 if args.require_ready and evidence["suite_readiness"] != "PASS" else 0
 
 

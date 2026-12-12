@@ -18,6 +18,7 @@ import check_performance
 import check_reverse
 import common_gate
 import five
+import existing
 from replay import require
 
 HERE = Path(__file__).resolve().parent
@@ -141,7 +142,7 @@ def model(record):
             pair = k+" → aiocoap" if key == "aiocoap_state" else "aiocoap → "+k
             extras.append(["OSCORE state", pair, status, key])
     extras.append(["Extended tokens", "C ↔ Coaptic", record["process_tokens"]["status"], "process_tokens"])
-    return compact(dict(peers=peers, names=NAMES, claims=claims, cases=cases, common=observations,
+    return compact(dict(existing=existing.summary(record["existing"]), peers=peers, names=NAMES, claims=claims, cases=cases, common=observations,
                 standards=common["standards"], native=native(record), faults=faults, faultPolicy=schedule["policy"],
                 blocks=blocks, soak=soak, host=host, dispatch=dispatch, margins=margin, storage=storage,
                 extras=extras, reverse=challenge, lan=lan, ethernet=ethernet, probes=probes, edhoc=edhoc,
@@ -162,6 +163,8 @@ def render_html(record):
 
 
 def markdown(record, lines, table):
+    if "existing" in record:
+        existing.markdown(record["existing"], lines, table)
     rows = profile_groups(record)
     lines.extend(["## Five-server comparison", "",
                   "[Open the interactive capability, endpoint, performance and audit matrices](comparison.html). "
