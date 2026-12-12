@@ -37,7 +37,7 @@ def main():
     args = parser.parse_args()
     source = CAPTURE / "results.json"
     raw = source.read_bytes().replace(b"\r\n", b"\n")
-    if sha256(raw).hexdigest() != "e8e21e1051f306231bf1b7edb1ecac04fb21f133edca6155a8db633beac1ca40":
+    if sha256(raw).hexdigest() != "c1cca9a9165f7a451185bce11b6bd7857984bc41b91d9a3cbf3b0381a8754769":
         raise ValueError("unexpected archived record for this release rehearsal")
     evidence = json.loads(raw)
     for check in CHECKS:

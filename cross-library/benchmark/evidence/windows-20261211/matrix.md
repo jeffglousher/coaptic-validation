@@ -254,7 +254,35 @@ Validation f5314ec, Coaptic da69b49. Initial App build BLOCKED by lockfile selec
 | engine | 20 | 0 | — |
 | app | 94 | 0 | — |
 
-### Longer duplicate-response windows
+### Duplicate-response windows · Matched Rust 1.99.0 · 84c11a4
+
+R-DUPLICATE-CPU · RFC 7252 §4.5 · unprotected Windows UDP loopback. One pair per completion, including the repeated CON. Four fresh processes per arm. Service starts when sending the first GET and includes verification of the second ACK. Closed loop with a 200 ms pair timeout. No offered-load deadline, handler count or ranking. The 72ef786 baseline and control execute the same file. Candidate da69b49. The coap-rs 0.29.0 fixture returns identical bytes with different service guarantees. See `udp_matched.rows` for every timing vector and both endpoints’ counters. Report median [min, max], paired by turn for changes.
+
+
+| Arm | Verified/s | Pair p95 µs | Pair p99 µs | First p95 µs | Repeated p95 µs |
+| --- | --- | --- | --- | --- | --- |
+| Baseline | 16939.85 [16746.23, 17356.83] | 63.75 [61.10, 69.50] | 92.65 [84.90, 102.80] | 32.80 [31.30, 35.40] | 29.70 [29.20, 32.00] |
+| Same EXE | 17496.12 [16835.56, 18058.20] | 62.55 [58.30, 63.10] | 89.50 [77.40, 95.80] | 32.05 [29.80, 32.30] | 29.65 [27.90, 29.70] |
+| Candidate | 16669.43 [16428.55, 17276.70] | 68.95 [64.70, 77.70] | 98.90 [94.60, 104.90] | 35.55 [33.10, 39.90] | 31.65 [29.70, 36.80] |
+| coap-rs | 12245.56 [11928.40, 12486.60] | 101.95 [93.10, 105.60] | 137.75 [130.00, 141.60] | 49.80 [46.20, 52.00] | 48.35 [45.10, 50.60] |
+
+
+| Arm | Server cycles Δ vs baseline % | Pair jitter µs | Max pair µs | Clock residual ns |
+| --- | --- | --- | --- | --- |
+| Baseline | 0.00 [0.00, 0.00] | 37.75 [30.10, 51.40] | 227.70 [182.60, 352.70] | 1700.00 [1600.00, 2000.00] |
+| Same EXE | -1.67 [-6.04, -0.03] | 36.40 [26.30, 44.00] | 177.20 [150.80, 198.20] | 1650.00 [1600.00, 2700.00] |
+| Candidate | 2.28 [0.07, 3.42] | 44.25 [41.50, 51.80] | 179.15 [143.60, 245.90] | 1650.00 [1600.00, 1700.00] |
+| coap-rs | 101.62 [94.05, 103.75] | 62.55 [56.90, 66.80] | 604.40 [405.50, 648.10] | 1650.00 [1500.00, 1700.00] |
+
+
+| Arm | Server ticks | Server CPU µs/pair | Δ vs baseline % | Δ vs coap-rs % | Server cycles/pair | Driver CPU µs/pair | Driver cycles/pair |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline | 52.00 [41.00, 58.00] | 24.80 [19.55, 27.66] | 0.00 [0.00, 0.00] | -46.13 [-58.59, -43.33] | 88388.45 [87251.87, 89024.73] | 41.72 [38.62, 47.21] | 137444.55 [136556.47, 138589.57] |
+| Same EXE | 51.00 [47.00, 54.00] | 24.32 [22.41, 25.75] | -1.85 [-18.97, 31.71] | -47.47 [-56.07, -42.22] | 86087.43 [83560.18, 88994.97] | 41.01 [38.15, 42.44] | 136179.63 [132699.56, 137197.55] |
+| Candidate | 54.00 [51.00, 63.00] | 25.75 [24.32, 30.04] | 9.43 [-6.90, 31.71] | -44.39 [-49.53, -36.36] | 90156.11 [87910.92, 91971.10] | 41.96 [38.15, 44.82] | 140110.48 [138906.05, 142885.57] |
+| coap-rs | 99.00 [90.00, 107.00] | 47.21 [42.92, 51.02] | 85.64 [76.47, 141.46] | 0.00 [0.00, 0.00] | 177604.79 [172749.33, 178986.31] | 45.06 [41.01, 50.07] | 140725.54 [137973.12, 142793.99] |
+
+### Duplicate-response windows · Mixed compiler diagnostic · candidate on Rust 1.99.1 · c57ba8f
 
 R-DUPLICATE-CPU · RFC 7252 §4.5 · unprotected Windows UDP loopback. One pair per completion, including the repeated CON. Four fresh processes per arm. Service starts when sending the first GET and includes verification of the second ACK. Closed loop with a 200 ms pair timeout. No offered-load deadline, handler count or ranking. The 72ef786 baseline and control execute the same file. Candidate da69b49. The coap-rs 0.29.0 fixture returns identical bytes with different service guarantees. See `udp_replay.rows` for every timing vector and both endpoints’ counters. Report median [min, max], paired by turn for changes.
 
@@ -265,6 +293,14 @@ R-DUPLICATE-CPU · RFC 7252 §4.5 · unprotected Windows UDP loopback. One pair 
 | Same EXE | 17671.71 [16424.34, 18024.41] | 62.20 [58.30, 71.80] | 88.55 [75.60, 104.00] | 31.75 [29.80, 37.00] | 29.25 [27.80, 32.90] |
 | Candidate | 17370.93 [16733.05, 17929.88] | 59.60 [59.20, 60.80] | 79.30 [78.90, 80.20] | 30.55 [30.30, 31.10] | 28.40 [28.10, 29.00] |
 | coap-rs | 12410.76 [12134.52, 12731.31] | 88.75 [86.10, 109.50] | 118.35 [114.80, 165.90] | 44.45 [43.40, 54.30] | 43.30 [42.20, 52.70] |
+
+
+| Arm | Server cycles Δ vs baseline % | Pair jitter µs | Max pair µs | Clock residual ns |
+| --- | --- | --- | --- | --- |
+| Baseline | 0.00 [0.00, 0.00] | 25.95 [23.70, 29.70] | 189.85 [148.60, 233.20] | 1850.00 [1600.00, 2100.00] |
+| Same EXE | -1.24 [-5.68, 3.02] | 37.35 [24.60, 48.90] | 184.35 [153.70, 360.70] | 1700.00 [1700.00, 2600.00] |
+| Candidate | -0.70 [-4.83, 3.04] | 25.10 [24.60, 27.80] | 161.15 [147.80, 362.40] | 1650.00 [1600.00, 1700.00] |
+| coap-rs | 95.65 [92.11, 110.82] | 43.25 [40.70, 92.90] | 595.85 [507.90, 741.80] | 1750.00 [1600.00, 1900.00] |
 
 
 | Arm | Server ticks | Server CPU µs/pair | Δ vs baseline % | Δ vs coap-rs % | Server cycles/pair | Driver CPU µs/pair | Driver cycles/pair |

@@ -15,6 +15,9 @@ from replay import require
 import udp_replay as trial
 
 RUNNER = "c57ba8f40e9b16f5300b2b1d82bf4d96f95fbe18"
+MATCHED = "84c11a467a8166718f2a4977fc62e00c9cecc2f5"
+RUST_1990 = "b940084d7eb6a299eb4bfeb8e34901bc051e7ac4"
+RUST_1991 = "58cf8f9c35b355199727627d07ae34a4e2846d67"
 N = 32768
 LABELS = ["Baseline", "Same EXE", "Candidate", "coap-rs"]
 
@@ -77,11 +80,15 @@ def window(row, spec, executable, transcript):
     return result, sha256(raw).digest()
 
 
-def verify(data, old):
+def verify(data, old, *, matched=False):
+    version = "1.99.0" if matched else "1.99.1"
+    compiler = RUST_1990 if matched else RUST_1991
+    require(data["rust"].startswith("rustc "+version+" ") and "commit-hash: "+compiler in data["rust"]
+            and data["cargo"].startswith("cargo "+version+" "), "wrong compiler")
     require(data["cpus"] == 16 and data["system"] == old["os"], "host mismatch")
     hashes = data["hashes"]
     receipt = data["build"]
-    require(data["versions"] == dict(suite=RUNNER, core=trial.CORE)
+    require(data["versions"] == dict(suite=MATCHED if matched else RUNNER, core=trial.CORE)
             and data["policy"] == trial.POLICY and data["plan"] == list(trial.plan())
             and data["collector"] == sha256(Path(trial.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
             and data["lock"] == old["lock"] and data["sources"] == trial.five.sources()
@@ -118,25 +125,35 @@ def verify(data, old):
             item["versus_peer"] = span(delta([x["server"]["us"] for x in rows],
                                              [x["server"]["us"] for x in peer]))
         summary.append(item)
-    require(sha256(json.dumps(data, sort_keys=True, allow_nan=False).encode()).hexdigest() ==
-            "a80a74abfc753c14cf58ff84961ab1a914fd1dd392bdd77eb7d8f2cb7c4e0ae5",
+    digest = ("013c48bade1b4699a486611eed57569909275619528fa4b2fa8ba1a48e434818" if matched else
+              "a80a74abfc753c14cf58ff84961ab1a914fd1dd392bdd77eb7d8f2cb7c4e0ae5")
+    require(sha256(json.dumps(data, sort_keys=True, allow_nan=False).encode()).hexdigest() == digest,
             "changed UDP receipt")
     return summary
 
 
 def markdown(record, lines, table):
-    summary = verify(record["udp_replay"], record["five_server"]["inputs"])
-    lines.extend(["### Longer duplicate-response windows", "",
+    for key, description in (("udp_matched", "Matched Rust 1.99.0 · 84c11a4"),
+                             ("udp_replay", "Mixed compiler diagnostic · candidate on Rust 1.99.1 · c57ba8f")):
+        summary = verify(record[key], record["five_server"]["inputs"], matched=key == "udp_matched")
+        render(key, description, summary, lines, table)
+
+
+def render(key, description, summary, lines, table):
+    lines.extend(["### Duplicate-response windows · "+description, "",
                   "R-DUPLICATE-CPU · RFC 7252 §4.5 · unprotected Windows UDP loopback. "
                   "One pair per completion, including the repeated CON. Four fresh processes per arm. "
                   "Service starts when sending the first GET and includes verification of the second ACK. "
                   "Closed loop with a 200 ms pair timeout. No offered-load deadline, handler count or ranking. "
                   "The 72ef786 baseline and control execute the same file. Candidate da69b49. "
                   "The coap-rs 0.29.0 fixture returns identical bytes with different service guarantees. "
-                  "See `udp_replay.rows` for every timing vector and both endpoints’ counters. "
+                  f"See `{key}.rows` for every timing vector and both endpoints’ counters. "
                   "Report median [min, max], paired by turn for changes.", ""])
     table(lines, ["Arm", "Verified/s", "Pair p95 µs", "Pair p99 µs", "First p95 µs", "Repeated p95 µs"],
           ([r["name"], *[band(r[k]) for k in ("hz", "p95", "p99", "first", "repeat")]] for r in summary))
+    table(lines, ["Arm", "Server cycles Δ vs baseline %", "Pair jitter µs", "Max pair µs", "Clock residual ns"],
+          ([r["name"], *[band(r[k]) for k in ("server_cycles_change", "jitter", "maximum", "residual_ns")]]
+           for r in summary))
     table(lines, ["Arm", "Server ticks", "Server CPU µs/pair", "Δ vs baseline %", "Δ vs coap-rs %", "Server cycles/pair",
                   "Driver CPU µs/pair", "Driver cycles/pair"],
           ([r["name"], *[band(r[k]) for k in ("server_ticks", "server_us", "server_us_change", "versus_peer",
@@ -145,8 +162,9 @@ def markdown(record, lines, table):
 
 if __name__ == "__main__":
     record = json.loads(Path(sys.argv[1]).read_bytes())
-    data = record["udp_replay"]
-    verify(data, record["five_server"]["inputs"])
+    verify(record["udp_replay"], record["five_server"]["inputs"])
+    data = record["udp_matched"]
+    verify(data, record["five_server"]["inputs"], matched=True)
     spec = data["plan"][0]
     transcript = expected_transcript()
     for change in (dict(completed_including_warmup=N), dict(transcript="1"*64), dict(status="incomplete"),
@@ -157,4 +175,4 @@ if __name__ == "__main__":
         except (ValueError, EOFError, OSError):
             continue
         raise ValueError("false pass on altered UDP observations")
-    print("16 UDP windows, 524,288 pairs. Rejected seven alterations.")
+    print("32 UDP windows across two separate runs, 1,048,576 pairs. Rejected seven alterations.")
