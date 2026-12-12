@@ -18,6 +18,8 @@ a{color:var(--ink)}details{margin:7px 0}summary{cursor:pointer;font-weight:600}.
 footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:10px;font-size:11px;color:var(--dim)}
 @media(max-width:500px){nav button{font-size:12px;padding:5px 6px}.bench{min-width:550px}body{font-size:13px}th,td{font-size:11.5px}.bench b{font-size:13px}.box{padding:12px}.stats{gap:6px 12px}}
 @media(min-width:950px){body{font-size:15px}table{font-size:14px}.bench b{font-size:16px}.bench small,small{font-size:12px}.wrap{max-height:700px}.bar{height:5px}}
+.wrap:has(.bench){max-height:none}
+@media(min-width:690px) and (max-width:850px){nav button{padding:6px;font-size:12px}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 tbody th{top:auto;font-size:inherit}tbody th:first-child{background:var(--sheet);z-index:1;font-weight:550;color:var(--fg)}
 tbody th button{font:inherit;text-align:left;border:0;padding:3px 5px}thead th:first-child{z-index:4}
@@ -283,7 +285,31 @@ function suites(){
  }
  });
 }
-const tabs={'Benchmarks':bench,'Coverage':coverage,'Cases':cases,'Plugtests':plug,'Tests':suites,'Pairs':pairs,'Capabilities':claims,'Native':native,'Resources':more,'Audit':audit};
+function scale(){
+ top('Coaptic / fixed storage','Duplicate replay as history grows','72ef786 → da69b49 · Windows x64 · optimized Rust · unprotected in-memory POST. One request at a time. This measures warm replay and verification, without sockets.');
+ content(pick('measure',[['wall','Elapsed ns / ACK'],['cycles','Process cycles / ACK'],['cpu','Process CPU ns / ACK']],'wall'));
+ watch(()=>{
+ const key=$('measure').value;
+ const label=x=>x.live+' of '+x.capacity;
+ const amount=n=>num(n,0);
+ const pct=a=>a?band(a,2)+'%':'Unresolved';
+ const detail=x=>{
+ const rows=['base','control','candidate'].flatMap(k=>x.trials[k].map((t,i)=>[esc(k)+' · '+(i+1),num(t.wall,2),num(t.cycles,2),t.ticks,t.ticks<d.minTicks?'Unresolved':num(t.cpu,2)]));
+ show('<h3>'+label(x)+' peers · every rotation</h3>'+table(['Build · turn','ns / ACK','Cycles / ACK','CPU ticks','CPU ns / ACK'],rows)+
+ proof('replay_scale.rows · spec = [turn, '+x.capacity+', '+x.live+', arm]')+'<p>RFC 7252 §4.5. Identical requests use one MID and token across peer ports. The fixture verifies the destination and peer-specific body of each ACK. Each handler ran once per peer during warm-up.</p>')
+ };
+ display(stats([['72','fresh processes'],['75,497,472','verified replies'],['320 → 312 B','per history slot']])+
+ '<h3>Whole inline App, including test transport</h3>'+table(['Live / slots','Baseline B','Candidate B','Saved B','Change'],d.scale.map(x=>[cell(label(x),()=>detail(x)),amount(x.before),amount(x.after),amount(x.saved),num(-100*x.saved/x.before,2)+'%']))+
+ '<p class="small">Each slot retains 256 reply bytes. Eight receive and eight transmit datagrams of 512 B each. One 1 KiB body in each direction. No estimate of peak stack or process memory.</p>'+
+ '<h3>'+esc($('measure').selectedOptions[0].textContent)+'</h3>'+
+ table(['Live / slots','Baseline','Candidate','Paired Δ','Same EXE Δ'],d.scale.map(x=>{
+ const m=x[key];return [cell(label(x),()=>detail(x)),m.delta?num(m.base[0],2):'—',m.delta?num(m.candidate[0],2):'—',pct(m.delta),pct(m.noise)]
+ }))+'<p>Six rotations per profile, one build per revision. Deltas are median [min, max] across turns. Negative is lower. The control reruns the baseline executable. At 256 slots, control variation exceeds the observed median timing change.</p>'+
+ sm('Select a live count for each raw window. 2,048 warm-up requests and 1,048,576 verified replays per process. CPU deltas require 20 ticks in every window. Cycles and CPU include signaling.'));
+ detail(d.scale[3])
+ })
+}
+const tabs={'Benchmarks':bench,'Scale':scale,'Coverage':coverage,'Cases':cases,'Plugtests':plug,'Tests':suites,'Pairs':pairs,'Capabilities':claims,'Native':native,'Resources':more,'Audit':audit};
 function openTab(t){actions.length=0;for(const b of $('nav').children)b.setAttribute('aria-current',b.textContent===t);tabs[t]()}
 for(const t of Object.keys(tabs)){const el=document.createElement('button');el.textContent=t;el.onclick=()=>openTab(t);$('nav').append(el)}
 $('view').onclick=e=>{const b=e.target.closest('[data-action]');if(!b)return;document.querySelectorAll('.chosen').forEach(x=>x.classList.remove('chosen'));b.classList.add('chosen');actions[+b.dataset.action]()};

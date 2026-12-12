@@ -239,6 +239,44 @@ Two iterations. Metric floors gate these runs. Wall times are diagnostics. Only 
 | pending CON progress | 21.0 |
 | idle App::poll | 33.4 |
 
+### Duplicate history at fixed capacity
+
+HOST-REPLAY-SCALE · RFC 7252 §4.5 · 72ef786 to da69b49 · validation f5314ec. Unprotected memory transport with OSCORE compiled in. Each window verifies 1,048,576 warm duplicate ACKs after 2,048 warm-up requests. Only one peer is active at a time. Same request from every peer, response body derived from the remote port. Each peer triggers the handler exactly once during warm-up. The measured loop includes the wire oracle. Process counters also include start and finish signaling.
+
+Six rotations per profile and all three arms. Median [min, max] of paired changes. Control reuses the baseline executable. One build per revision. CPU comparisons require 20 process ticks in every window. See `replay_scale.rows` for raw readings. These are inline App bytes including test I/O. No process, blockwise or network inference.
+
+
+| Rows | Peers | Before B | After B | Saved B |
+| --- | --- | --- | --- | --- |
+| 4 | 4 | 24936 | 24904 | 32 |
+| 32 | 32 | 33920 | 33664 | 256 |
+| 256 | 1 | 105824 | 103776 | 2048 |
+| 256 | 256 | 105824 | 103776 | 2048 |
+
+
+| Rows | Peers | Before ns/ACK | After ns/ACK | Change % | Control % |
+| --- | --- | --- | --- | --- | --- |
+| 4 | 4 | 127.22 [127.12, 129.74] | 123.67 [122.91, 125.17] | -3.12 [-3.95, -2.43] | 0.74 [0.05, 1.78] |
+| 32 | 32 | 163.55 [162.40, 168.31] | 160.52 [158.82, 164.00] | -2.13 [-3.10, -1.23] | 0.40 [-2.68, 1.02] |
+| 256 | 1 | 236.57 [233.17, 264.71] | 231.45 [230.30, 250.21] | -1.82 [-5.48, -1.13] | -0.45 [-11.28, 3.65] |
+| 256 | 256 | 443.54 [407.96, 463.91] | 412.63 [410.62, 431.33] | -5.27 [-11.37, 0.72] | -3.78 [-10.54, 9.69] |
+
+
+| Rows | Peers | Before cycles/ACK | After cycles/ACK | Change % | Control % |
+| --- | --- | --- | --- | --- | --- |
+| 4 | 4 | 432.31 [431.84, 440.94] | 420.27 [417.65, 425.40] | -3.11 [-3.94, -2.43] | 0.75 [0.05, 1.76] |
+| 32 | 32 | 555.87 [551.96, 571.89] | 545.56 [539.79, 557.39] | -2.12 [-3.10, -1.24] | 0.40 [-2.65, 1.02] |
+| 256 | 1 | 803.99 [792.48, 898.47] | 786.51 [782.54, 850.15] | -1.83 [-5.38, -1.12] | -0.46 [-11.16, 3.63] |
+| 256 | 256 | 1507.01 [1386.36, 1576.40] | 1402.18 [1395.35, 1465.44] | -5.27 [-11.37, 0.72] | -3.77 [-10.53, 9.70] |
+
+
+| Rows | Peers | Before CPU ns/ACK | After CPU ns/ACK | Change % | Control % |
+| --- | --- | --- | --- | --- | --- |
+| 4 | 4 | Unresolved | Unresolved | Unresolved | Unresolved |
+| 32 | 32 | Unresolved | Unresolved | Unresolved | Unresolved |
+| 256 | 1 | Unresolved | Unresolved | Unresolved | Unresolved |
+| 256 | 256 | 439.58 [402.33, 461.94] | 417.23 [402.33, 432.13] | -4.95 [-9.68, 0.00] | -5.12 [-12.90, 10.34] |
+
 ## Five-server comparison
 
 [Open the interactive capability, endpoint, performance and audit matrices](comparison.html). Windows loopback, unprotected CON. Five separate one-second windows per server and workload. Times run from request submission through independent Python validation. Group barriers include time waiting for other replies. Width counts sockets. The rate is offered groups per second. Duplicate requests count once. Only verified completions enter cost calculations. No ranking or saturation inference.
