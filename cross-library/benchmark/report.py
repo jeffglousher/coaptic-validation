@@ -271,6 +271,25 @@ def render(report):
             (row["ready"]["stack"], len(row["events"]), row["verdict"][0],
              row["counters"][0], row["verdict"][1]) for row in run["rows"].values()
         ))
+    if "process_tokens" in report:
+        from hashlib import sha256
+        import check_tokens
+        run = report["process_tokens"]
+        check_tokens.verify_record(report)
+        if sha256(json.dumps(run, sort_keys=True).encode()).hexdigest() != "f09aad9f3390d5d23d97e9373b8ce278ce43a8b8502c5611cd8fe8b8b1f085e1":
+            raise ValueError("unexpected native token record")
+        receipt = report["process_campaign"]["capture"]
+        lines.extend(["## Extended tokens with native clients", "",
+                      f"{run['id']} **{run['status']}** / runner `{run['runner'][:12]}` / "
+                      f"peer suite `{receipt['suite_source'][:12]}` / core `{receipt['source'][:12]}`. "
+                      + ", ".join(map(rfc_link, run["rfc"])) + ".", "", run["applicability"], "",
+                      run["requirement"], "", run["procedure"], "", run["expected"], ""])
+        table(lines, ["Client", "Server", "Token bytes", "GETs", "Compact recoveries"], [
+            (client, server, "9, 12, 13, 32", 4, 4)
+            for client, server in (("libcoap", "Coaptic"), ("Coaptic", "libcoap"))])
+        values = [bytes.fromhex(c["fresh"]["payload_hex"]).decode() for c in run["rows"]["protected"]["cases"]]
+        lines.extend(["Authenticated readbacks were " + ", ".join(values) + ". "
+                      + run["limits"], "", "Inspect `process_tokens.rows` and `check_tokens.verify_record`.", ""])
     if "lan_client" in report:
         from hashlib import sha256
         from statistics import median

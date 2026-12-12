@@ -206,7 +206,18 @@ def controls(rows):
         raise AssertionError("altered token record accepted")
 
 
+def verify_record(record):
+    capture = record["process_tokens"]
+    expected = record["process_campaign"]["build"]["binary_hashes"]
+    require(capture["runner"] == "adcce9109f1635e37d113a529645e9b1eda0ecc8"
+            and capture["sources"] == source_hashes()
+            and capture["binary_hashes"] == {k: expected[k] for k in ("coaptic", "libcoap")},
+            "changed token driver or executable")
+    verify(capture["rows"])
+
+
 if __name__ == "__main__":
     record = json.loads(Path(sys.argv[1]).read_bytes())
+    verify_record(record)
     controls(record["process_tokens"]["rows"])
     print("Verified eight extended GETs, protected boundary and recovery. Rejected 22 alterations.")

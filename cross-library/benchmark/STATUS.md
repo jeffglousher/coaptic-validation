@@ -6,6 +6,10 @@ then source-matched correctness, predictable timing, CPU, memory and sustained
 stability against the strongest eligible peer per profile. See [the recorded
 matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
+- P-TOKEN-NATIVE at adcce91 reused the 03403bb / 41ea693 native builds.
+  Both clients passed 9, 12, 13 and 32 byte GETs plus compact recovery.
+  Protected C to Coaptic readbacks were 1, 1, 1, 2 across acceptance,
+  refusal, tag damage and recovery. Reverse OSCORE remains open.
 - Full 4d57037 against 5da2509 recorded 227 PASS, 10 FAIL, 776 NOT TESTED,
   13 NOT APPLICABLE. Only P-DISCOVERY changed from the prior common run.
   Five server directories passed on ephemeral ports. Two were static fixture

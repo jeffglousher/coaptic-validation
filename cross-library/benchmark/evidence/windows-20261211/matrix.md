@@ -585,6 +585,28 @@ M clear on a non-final response signals per-block enactment. This fails the atom
 | coap 0.28.1 / webrtc-dtls 0.12.0 | 22 | FAIL | PASS | Block1 echo [4], expected 12 |
 | libcoap 4.3.5b | 22 | PASS | PASS | corrupt rejected, valid accepted, counts 1:2 |
 
+## Extended tokens with native clients
+
+P-TOKEN-NATIVE **PASS** / runner `adcce9109f16` / peer suite `03403bb63f8d` / core `41ea693f0537`. [RFC 8974, section 2.1](https://www.rfc-editor.org/rfc/rfc8974.html#section-2.1), [RFC 8974, section 2.2.2](https://www.rfc-editor.org/rfc/rfc8974.html#section-2.2.2), [RFC 8613, section 8.2](https://www.rfc-editor.org/rfc/rfc8613.html#section-8.2), [RFC 8613, section 8.4](https://www.rfc-editor.org/rfc/rfc8613.html#section-8.4).
+
+Windows loopback UDP CON, stock libcoap 4.3.5b and Coaptic process peers. Conditional on extended token support. C probes with If-None-Match. Coaptic sends directly.
+
+Echo the complete token and MID in each piggybacked response. Each accepted protected POST increments the counter once. Preserve state across refusal and authentication failure.
+
+Send GET /test with 9, 12, 13 and 32 bytes in both directions. Follow each with a compact GET. Separately run C to Coaptic with the public OSCORE fixture, authenticating each counter readback.
+
+Eight exact payloads and eight compact recoveries. Protected sequence of accepted 32, refused 64 probe, altered tag at 32 and accepted 32 yields 1, 1, 1, 2.
+
+
+| Client | Server | Token bytes | GETs | Compact recoveries |
+| --- | --- | --- | --- | --- |
+| libcoap | Coaptic | 9, 12, 13, 32 | 4 | 4 |
+| Coaptic | libcoap | 9, 12, 13, 32 | 4 | 4 |
+
+Authenticated readbacks were 1, 1, 1, 2. The 64-byte probe received authenticated 4.00 with the full token. The C process stopped before a write. This demonstrates fixture refusal only. No general token ceiling, reverse OSCORE, persistence, timing or current-candidate claim.
+
+Inspect `process_tokens.rows` and `check_tokens.verify_record`.
+
 ## Coaptic client to physical libcoap server
 
 LAN-COAPTIC-GET-02 **PASS** / suite `1b6df8ef4e5c` / core `5da2509db031` / relay `ee5d7ae9113a`. [RFC 7252, section 5.2.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.2.1), [RFC 7252, section 5.3.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.3.2), [RFC 7959, section 2.4](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.4).

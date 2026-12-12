@@ -594,3 +594,24 @@ with scanner snapshots every 10 seconds, plus the slower commissioning and
 recovery checks. These are scheduled counts. Actual median spacing in the
 service run was about 64 ms. Keep host clock and sampling effects visible.
 No physical device is needed for offline replay.
+
+## P-TOKEN-NATIVE
+
+Use the two release process binaries built from the revisions and flags in
+`process_campaign.prepared` and `process_campaign.build`. From this directory
+with the replay dependencies installed, run
+
+```sh
+python -B token_capture.py evidence/windows-20261211/results.json fresh.json --coaptic COAPTIC_EXE --libcoap STOCK_C_EXE
+python -B -c "import json, check_tokens as t; t.controls(json.load(open('fresh.json'))['rows'])"
+python -B check_tokens.py evidence/windows-20261211/results.json
+```
+
+The first command requires matching executable digests before and after.
+For a new build, use its own reviewed receipt and preserve the old record.
+The last command also checks the archived driver, fixture and build references.
+The native trial uses public test keys on loopback only. Preserve the unaltered
+and forwarded bytes separately. The process deadline adds 4 seconds to the
+6-second client timeout (600 ms for the damaged tag). Offline consistency
+checks allow 100 ms of scheduling overhead. These clocks do not measure
+throughput. The compact checks use new clients and the same running server.
