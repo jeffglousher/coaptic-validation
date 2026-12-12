@@ -156,6 +156,62 @@ def render(report):
         ))
         table(lines, ["Case", "Role", "Endpoint", "Server", "Previous", "Discovery run"],
               ((*key, old, new) for key, old, new in changes))
+    if "group_control" in report:
+        from group_control import verify
+        from statistics import median
+        run = report["group_control"]
+        if "seal" not in run:
+            raise ValueError("unsealed grouped capture")
+        verify(run)
+        lines.extend(["## Same-binary grouped CON screen", "",
+                      f"Driver `{run['runner']['commit']}`, suite build `{run['build']['sources']['suite']['commit']}`, "
+                      f"Coaptic `{run['build']['sources']['core']['commit']}`. "
+                      "Windows IPv4 loopback, async server, one client App, independent UDP sockets, "
+                      "NSTART 1 per endpoint and one shared association for established OSCORE. "
+                      "Each window has 32 warmups, a one-second idle sample, then 800 complete reads at "
+                      "400/s nominal with a 1 s operation timeout. The same release binaries run ABBA then BAAB. "
+                      "A starts one request per period and B starts two or four together at the same total rate. "
+                      "The client validates each body. The driver checks completion, overlap and packet counts. "
+                      "It has no external packet capture. Passing windows establish execution only. "
+                      "Service time excludes initial pacing delay. Missed starts are separate from failed operations. "
+                      "CPU time is quantized. Zero readings are unresolved. Client slot counts and start spacing vary with width. No cross-library ranking, stability or qualification follows.", "",
+                      "Each cell shows the median and [min, max] across passing windows. "
+                      "Start misses and verified operations are totals. See `group_control.rows` for both processes, "
+                      "idle and active CPU, cycle counters, latency samples, jitter, memory and phase durations.", ""])
+        groups = {}
+        for row in run["rows"]:
+            spec = row["spec"]
+            key = tuple(spec[k] for k in ("profile", "size", "security", "width"))
+            groups.setdefault(key, []).append(row)
+
+        def spread(rows, field, divisor=1):
+            values = [r["summary"][field] / divisor for r in rows]
+            if not values:
+                return "-"
+            return f"{median(values):.1f} [{min(values):.1f}, {max(values):.1f}]"
+
+        rows = []
+        for key, trials in groups.items():
+            passed = [r for r in trials if r["status"] == "PASS"]
+            rows.append((*key, len(passed), len(trials) - len(passed),
+                         sum(r["raw"]["report"]["completed"] for r in passed),
+                         sum(r["summary"]["missed_starts"] for r in passed),
+                         spread(passed, "useful_per_second"), spread(passed, "p99_ns", 1000),
+                         spread(passed, "jitter_ns", 1000), spread(passed, "server_cpu_ns", 1000),
+                         spread(passed, "client_cpu_ns", 1000), spread(passed, "server_cycles")))
+        table(lines, ["Profile", "Bytes", "Security", "Width", "Pass", "Fail", "Verified", "Missed starts",
+                      "Reads/s", "P99 us", "P99-P50 us", "Server CPU us/read", "Client CPU us/read",
+                      "Server cycles/read"], rows)
+        lines.extend(["The App includes its adapter and fixed pools. The borrowing loop future is separate. "
+                      "Do not add these values to process memory. Heap overhead, initialization stack, "
+                      "runtime and kernel storage remain incomplete.", ""])
+        ledgers = [r["raw"]["server_resources"] for r in run["rows"] if r["status"] == "PASS"]
+        fields = ("resource_profile", "representation_bytes", "security", "routes", "calls", "deferred",
+                  "security_requests", "rx_body_slots", "tx_body_slots", "rx_body_bytes", "tx_body_bytes",
+                  "app_including_adapter_bytes", "loop_future_borrowing_app_bytes")
+        table(lines, ["Profile", "Bytes", "Security", "Routes", "Calls", "Deferred", "Security requests",
+                      "RX bodies", "TX bodies", "RX bytes/body", "TX bytes/body", "App bytes", "Future bytes"],
+              sorted({tuple(r[field] for field in fields) for r in ledgers}))
     if "host_control" in report:
         host = report["host_control"]
         lines.extend(["## Paced host CPU and timing", "",

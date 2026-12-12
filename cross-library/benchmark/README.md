@@ -349,3 +349,30 @@ protected handler counts. The offline reader checks the inventory, selected
 wire encodings and summaries. It cannot repeat cryptography on redacted data.
 No power-loss, long-term replay-store or device claim follows. Historical
 attempts retain separate suite, candidate, artifact hashes and counts.
+
+## Grouped CON diagnostic
+
+Run on Windows using the prepared release workflow in tools/benchmark, with
+psutil installed. Start from clean source and the intended core checkout at
+the suite root under coaptic. Use the registered build lane and unused output
+directories. Check the Cargo JSON in build.log for the library and fixtures
+after a source change. The archived build records fresh=false for all three.
+
+```sh
+python development_suite.py prepare --build-lane LANE --expected-core CORE_SHA --output PREPARED
+python group_control.py PREPARED RESULTS
+python ../../cross-library/benchmark/check_group.py ../../cross-library/benchmark/evidence/windows-20261211/results.json
+```
+
+The fixed plan uses device and service profiles, one async server, one client
+App and either individual starts or groups of two or four sockets. Each client
+endpoint allows one outstanding CON. Multi-socket runs have five RX and TX
+datagram slots and a receive body slot per endpoint. Protected runs share one
+association. Grouping changes pacing, endpoint count and client storage
+together. The client checks response bodies under the selected protection.
+The monitor checks server dimensions, per-endpoint completion and overlap,
+deadlines, packet budgets and separate process counters. A complete observation
+can still contain a missed start. No cross-library or sustained timing verdict.
+Inspect all 64 windows in group_control.rows, including process snapshots and
+warmup durations. Windows CPU increments of 15.625 ms correspond to 19.53125
+microseconds per read in these windows. Zero deltas are unresolved.

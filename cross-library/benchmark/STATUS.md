@@ -40,6 +40,12 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
   with tree matching 5da2509. Wrong-token retry passed at suite 23e6ff0.
   The active fixture worktree and private captures remain in this session.
 
+- Native driver 0ad0f1c ran 64 same-binary grouped windows on release
+  build f151f40 / 5da2509. 51,200 verified reads and one missed start.
+  The protected 16 KiB service median window p99 rose from 863 to 1502 us
+  at width four. The harness changes client slots and burst spacing too.
+  CPU quantization and shared association preclude a peer ranking.
+
 Next isolate native per-datagram work with a fixed client, rotated binaries
 and matched service guarantees. Expand protected pair replay,
 Block1 and Observe in the common adapters. Reconcile the process catalog and

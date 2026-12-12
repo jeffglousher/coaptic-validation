@@ -6,7 +6,7 @@ import statistics
 import subprocess
 import sys
 
-from development_suite import verify_prepared, identity, SUITE
+from development_suite import verify_prepared, identity, SUITE, fingerprint
 from native_diagnostic import (measure, validate_report, validate_profile_resources, cpu_cost,
                                process_cycle_cost, digest)
 
@@ -54,6 +54,11 @@ def summary(raw, spec, build):
     require(cycles == raw["windows_process_cycles"]["cost"], "cycle counters disagree")
     times = sorted(report["latencies_ns"])
     require(times[0] > 0, "zero service time")
+    require(times[-1] < 1_000_000_000, "completion at or past deadline")
+    require(raw["cpu_boundary"] == "post-warmup ready/run to measured/report; excludes JSON formatting"
+            and raw["phase_durations_seconds"]["resource_window"] == raw["resource_window_ns"] / 1e9
+            and raw["resource_window_ns"] >= report["elapsed_ns"]
+            and raw["requested_operations_per_second"] == RATE, "wrong measurement gate")
     median, tail = statistics.median(times), times[OPS * 99 // 100 - 1]
     return dict(p50_ns=median, p99_ns=tail, maximum_ns=times[-1], jitter_ns=tail - median,
                 service_over_group_period=sum(v > n * 10**9 // RATE for v in times),
@@ -68,9 +73,16 @@ def summary(raw, spec, build):
 def verify(result):
     require(result["plan"] == plan() and result["operations"] == OPS and result["rate"] == RATE
             and result["warmup"] == WARMUP and result["build"]["passed"] is True, "wrong plan")
+    if "seal" in result:
+        require(result["seal"] == fingerprint({k: v for k, v in result.items() if k != "seal"}),
+                "changed capture")
+    seen = set()
     for spec, row in zip(plan(), result["rows"], strict=True):
         require(row["spec"] == spec, "wrong order")
         if row["status"] == "PASS":
+            key = fingerprint(row["raw"]["report"]["latencies_ns"])
+            require(key not in seen, "repeated window")
+            seen.add(key)
             require(row["summary"] == summary(row["raw"], spec, result["build"]), "wrong summary")
         else:
             require(row["status"] == "FAIL" and row["reason"] and "summary" not in row, "invalid failure")
@@ -106,6 +118,7 @@ def run(prepared, output):
         (output / f"{i}.json").write_text(json.dumps(row, allow_nan=False))
     require(identity(SUITE) == runner and identity(SUITE / "coaptic") == build["sources"]["core"],
             "source changed during capture")
+    result["seal"] = fingerprint(result)
     verify(result)
     (output / "results.json").write_text(json.dumps(result, allow_nan=False))
     return int(any(r["status"] != "PASS" for r in result["rows"]))
