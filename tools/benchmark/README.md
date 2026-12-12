@@ -58,8 +58,8 @@ runtimes. Core pools in this fixture are fixed.
 With the existing matched-OSCORE Python environment and compatible Cargo lane:
 
 ```sh
-cargo build --release --locked --manifest-path tools/benchmark/native/Cargo.toml -p bench-rust-server --bin bench-rust-server
-python tools/benchmark/small_device_quick.py --server EXISTING_LANE/release/bench-rust-server --output quick-check.json
+python tools/benchmark/development_suite.py prepare --build-lane coaptic-core-reusable --expected-core FULL_CORE_SHA --output NEW_PREPARED_DIRECTORY
+python tools/benchmark/small_device_quick.py --prepared NEW_PREPARED_DIRECTORY --output quick-check.json
 ```
 
 Use `.exe` on Windows. Commit source before running: the receipt records clean
@@ -82,7 +82,11 @@ sample rather than widening pools or silently dropping operations.
 
 ## Prepare explicitly
 
-Setup and compilation are outside timing. Use Python 3.10+, the repository's
+Setup and compilation are outside timing. Start from clean sources and run
+one native build at a time under the registered lane where applicable.
+The native lock helper selects the matching Syn/AES graph and restores the
+canonical lock on exit. A historical lock alone cannot replace a missing
+Tokio adapter in an older checkout. Keep that core paired with its driver. Use Python 3.10+, the repository's
 Rust toolchain, Go 1.26.2+, and CMake 3.20+ with a C compiler. Go dependencies and
 the isolated Rust benchmark workspace have committed lockfiles; none enter
 the production Coaptic dependency graph. Go 1.26.0/1.26.1 have a known Windows
@@ -157,7 +161,7 @@ verification buffers and timing storage. Allocator overhead, stack peaks and
 kernel socket memory require separate accounting.
 
 ~~~sh
-cargo build --release --locked --manifest-path tools/benchmark/native/Cargo.toml -p bench-rust-server --target-dir target/benchmark-native
+python tools/benchmark/native_lock.py build --release -p bench-rust-server --target-dir target/benchmark-native
 python tools/benchmark/native_diagnostic.py --server target/benchmark-native/release/bench-rust-server --client target/benchmark-native/release/bench-native-client --policy spin --security oscore --output native-cost.json
 ~~~
 
@@ -310,7 +314,7 @@ Focused runner checks:
 
 ```sh
 python -m unittest discover -s tools/benchmark -p 'test_*.py'
-cargo test --locked --manifest-path tools/benchmark/native/Cargo.toml -p bench-load
+python tools/benchmark/native_lock.py test -p bench-load
 ```
 
 ## Diagnostic stage timing
@@ -349,7 +353,7 @@ diagnostic workload; keep it separate from diagnostics-disabled comparison runs
 and from MCU or physical end-to-end latency claims.
 
 ```sh
-cargo test --locked --manifest-path tools/benchmark/native/Cargo.toml -p bench-profile
+python tools/benchmark/native_lock.py test -p bench-profile
 ```
 
 Architecture and further workload decisions are tracked in
@@ -431,7 +435,7 @@ Finite correctness checks establish no CPU gain. Select the mode explicitly;
 default adapters and the `all` selection are unchanged.
 
 The server unit tests opt into fixed, saturating transport call counters with
-`cargo test --release --locked --manifest-path tools/benchmark/native/Cargo.toml -p bench-rust-server --bin bench-rust-server finite_ -- --nocapture`.
+`python tools/benchmark/native_lock.py test --release -p bench-rust-server --bin bench-rust-server finite_ -- --nocapture`.
 They reuse the four-operation proof per security mode for ready/staged drivers,
 plus two idle turns. Counts exclude setup and compile out of ordinary binaries.
 They count logical calls, including cancelled readiness waits; Tokio can return

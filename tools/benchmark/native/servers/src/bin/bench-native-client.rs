@@ -425,6 +425,24 @@ struct PendingCall {
     call: Call,
     started: Instant,
     deadline: Instant,
+    dispatch_index: usize,
+    start_delay_ns: u64,
+}
+
+// A single append keeps all three samples paired even on reordered replies
+// or a partially failed window. Report columns borrow the same allocation.
+struct Timing {
+    latency_ns: u64,
+    dispatch_index: usize,
+    start_delay_ns: u64,
+}
+
+struct TimingColumn<'a, T>(&'a [Timing], fn(&Timing) -> T);
+
+impl<T: std::fmt::Debug> std::fmt::Debug for TimingColumn<'_, T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_list().entries(self.0.iter().map(self.1)).finish()
+    }
 }
 
 #[derive(Default, Debug)]
@@ -547,7 +565,7 @@ fn run_window<T: DatagramIo>(
     options: &RunOptions,
     operations: usize,
     started: Instant,
-    timings: &mut Vec<u64>,
+    timings: &mut Vec<Timing>,
 ) -> Window {
     let peers = peers.into().0;
     let mut window = Window {
@@ -598,7 +616,11 @@ fn run_window<T: DatagramIo>(
                     window.failure = Some("complete operation deadline");
                     break;
                 }
-                timings.push(completed.duration_since(p.started).as_nanos() as u64);
+                timings.push(Timing {
+                    latency_ns: completed.duration_since(p.started).as_nanos() as u64,
+                    dispatch_index: p.dispatch_index,
+                    start_delay_ns: p.start_delay_ns,
+                });
                 if options.independent_endpoints {
                     window.overlapping_completions[lane] += usize::from(active > 1);
                     window.verified_completions[lane] += 1;
@@ -625,7 +647,7 @@ fn run_window<T: DatagramIo>(
                 window.failure = Some("complete operation deadline");
                 break;
             }
-            if let Some(rate) = options.rate {
+            let start_delay_ns = if let Some(rate) = options.rate {
                 let slot = dispatch_index(options, index);
                 let scheduled = started + scheduled_offset(slot, rate);
                 if now < scheduled {
@@ -645,7 +667,10 @@ fn run_window<T: DatagramIo>(
                 if let Some(diagnostic) = &mut window.admission_diagnostics {
                     diagnostic.record(now, scheduled, scheduled_offset(1, rate));
                 }
-            }
+                ns as u64
+            } else {
+                0
+            };
             window.attempted += 1;
             // The pending row is the lane reservation. It is reused only after
             // terminal collection (which releases TX/body/security ownership).
@@ -666,6 +691,8 @@ fn run_window<T: DatagramIo>(
                         call,
                         started: now,
                         deadline: now + timeout,
+                        dispatch_index: index,
+                        start_delay_ns,
                     });
                     active += 1;
                     window.peak_pending = window.peak_pending.max(active);
@@ -923,7 +950,7 @@ fn run_client<T: ClientIo>(
     let mut timings = Vec::with_capacity(operations.max(warmup));
     let app_inline_bytes = std::mem::size_of_val(&client);
     let verification_heap_bytes = expected.capacity() + output.capacity();
-    let timing_heap_bytes = timings.capacity() * std::mem::size_of::<u64>();
+    let timing_heap_bytes = timings.capacity() * std::mem::size_of::<Timing>();
     let clock = Instant::now();
     let timeout = Duration::from_millis(timeout_ms);
     let bootstrap_echo_retries = if options.peer_bootstrap {
@@ -1046,8 +1073,11 @@ fn run_client<T: ClientIo>(
         .map_or_else(String::new, AdmissionDiagnostics::json);
     let long_window = options.long_window;
     let paced_span_limit_seconds = paced_span_limit(&options);
+    let latencies_ns = TimingColumn(&timings, |t| t.latency_ns);
+    let dispatch_indices = TimingColumn(&timings, |t| t.dispatch_index);
+    let start_delays_ns = TimingColumn(&timings, |t| t.start_delay_ns);
     println!(
-        "{{\"bootstrap_echo_retries\":{bootstrap_echo_retries},\"long_window\":{long_window},\"paced_span_limit_seconds\":{paced_span_limit_seconds},\"operation_deadline_ms\":{timeout_ms},\"outbound_datagram_limit\":{MAX_OUTBOUND_DATAGRAMS},\"minimum_planned_datagrams\":{minimum_planned_datagrams},\"schema\":\"coaptic-native-complete/1\",\"bytes\":{size},\"requested_operations\":{operations},\"attempted\":{attempted},\"completed\":{completed},\"failed\":{failed},\"unattempted\":{unattempted},\"failure\":{failure_json},\"concurrency\":{concurrency},\"message_type\":\"{message_type}\",\"peak_pending\":{peak_pending},\"cancelled_inflight\":{cancelled_inflight},\"pending_call_metadata_bytes\":{pending_call_metadata_bytes},\"rx_body_slots\":{rx_body_slots},\"total_sent_datagrams\":{total_sent_datagrams},\"warmup\":{warmup},\"elapsed_ns\":{elapsed},\"scheduled_rate_ops_per_second\":{rate_json},\"achieved_ops_per_second\":{achieved_rate},\"scheduled_dispatch_span_ns\":{span_json},\"pacing_late_operations\":{pacing_late_operations},\"pacing_missed_period_operations\":{pacing_missed_period_operations},\"pacing_total_lateness_ns\":{pacing_lateness_ns},\"pacing_max_lateness_ns\":{pacing_max_lateness_ns},\"pacing_dropped_operations\":0,\"pacing_semantics\":\"absolute operation-start deadlines; bounded outstanding Calls; late starts catch up without dropping; elapsed includes pacing; latencies exclude pacing\",\"received_datagrams\":{received},\"sent_datagrams\":{sent},\"latencies_ns\":{timings:?},\"core_heap_limit_bytes\":{heap_limit},\"app_inline_bytes\":{app_inline_bytes},\"verification_heap_bytes\":{verification_heap_bytes},\"timing_heap_bytes\":{timing_heap_bytes},\"udp_scratch_bytes\":1473,\"policy\":\"{}\",\"security\":\"{}\",\"measurement\":\"Coaptic client diagnostic; complete body verification under selected security; setup excluded; no durable recovery; heap request excludes allocator overhead; App inline includes UDP scratch\"{admission_json}{endpoint_json}{overlap_json}{group_json}{readiness_json}}}",
+        "{{\"bootstrap_echo_retries\":{bootstrap_echo_retries},\"long_window\":{long_window},\"paced_span_limit_seconds\":{paced_span_limit_seconds},\"operation_deadline_ms\":{timeout_ms},\"outbound_datagram_limit\":{MAX_OUTBOUND_DATAGRAMS},\"minimum_planned_datagrams\":{minimum_planned_datagrams},\"schema\":\"coaptic-native-complete/1\",\"bytes\":{size},\"requested_operations\":{operations},\"attempted\":{attempted},\"completed\":{completed},\"failed\":{failed},\"unattempted\":{unattempted},\"failure\":{failure_json},\"concurrency\":{concurrency},\"message_type\":\"{message_type}\",\"peak_pending\":{peak_pending},\"cancelled_inflight\":{cancelled_inflight},\"pending_call_metadata_bytes\":{pending_call_metadata_bytes},\"rx_body_slots\":{rx_body_slots},\"total_sent_datagrams\":{total_sent_datagrams},\"warmup\":{warmup},\"elapsed_ns\":{elapsed},\"scheduled_rate_ops_per_second\":{rate_json},\"achieved_ops_per_second\":{achieved_rate},\"scheduled_dispatch_span_ns\":{span_json},\"pacing_late_operations\":{pacing_late_operations},\"pacing_missed_period_operations\":{pacing_missed_period_operations},\"pacing_total_lateness_ns\":{pacing_lateness_ns},\"pacing_max_lateness_ns\":{pacing_max_lateness_ns},\"pacing_dropped_operations\":0,\"pacing_semantics\":\"absolute operation-start deadlines; bounded outstanding Calls; late starts catch up without dropping; elapsed includes pacing; latencies exclude pacing\",\"received_datagrams\":{received},\"sent_datagrams\":{sent},\"latencies_ns\":{latencies_ns:?},\"dispatch_indices\":{dispatch_indices:?},\"start_delays_ns\":{start_delays_ns:?},\"core_heap_limit_bytes\":{heap_limit},\"app_inline_bytes\":{app_inline_bytes},\"verification_heap_bytes\":{verification_heap_bytes},\"timing_heap_bytes\":{timing_heap_bytes},\"udp_scratch_bytes\":1473,\"policy\":\"{}\",\"security\":\"{}\",\"measurement\":\"Coaptic client diagnostic; complete body verification under selected security; setup excluded; no durable recovery; heap request excludes allocator overhead; App inline includes UDP scratch\"{admission_json}{endpoint_json}{overlap_json}{group_json}{readiness_json}}}",
         args[6], args[7]
     );
     std::io::stdout().flush()?;
@@ -1219,7 +1249,7 @@ mod tests {
         client: &mut Client<Replies>,
         concurrency: usize,
         operations: usize,
-    ) -> (Window, Vec<u64>) {
+    ) -> (Window, Vec<Timing>) {
         let clock = Instant::now();
         let mut timings = Vec::with_capacity(operations);
         let mut output = [0; 64];
@@ -1258,6 +1288,10 @@ mod tests {
                 // Refill can interleave newer replies before older ones; the
                 // first reply proves that matching is not admission ordered.
                 assert_eq!(io.returned[0], io.sent[concurrency - 1]);
+                for (sample, token) in timings.iter().zip(&io.returned) {
+                    assert_eq!(sample.start_delay_ns, 0);
+                    assert_eq!(io.sent[sample.dispatch_index], *token);
+                }
                 assert_eq!(
                     io.sent
                         .iter()
@@ -1270,6 +1304,54 @@ mod tests {
                 }
                 assert_eq!(client.resource_usage().client_requests.occupied, 0);
                 assert_eq!(client.resource_usage().client_replies.occupied, 0);
+            }
+        }
+    }
+    #[test]
+    fn grouped_completions_keep_attempt_indices_and_pacing_samples() {
+        let mut client = scripted_client(3, false, Fault::None);
+        let mut timings = Vec::with_capacity(6);
+        let allocated = timings.capacity();
+        let expected: [u8; 64] = std::array::from_fn(|i| i as u8);
+        let clock = Instant::now();
+        let window = run_window(
+            &mut client,
+            PEER,
+            &clock,
+            Duration::from_secs(1),
+            false,
+            None,
+            &mut [0; 64],
+            &expected,
+            &RunOptions {
+                concurrency: 3,
+                message_type: MessageType::Non,
+                rate: Some(1000),
+                group_starts: true,
+                ..RunOptions::default()
+            },
+            6,
+            clock,
+            &mut timings,
+        );
+        assert_eq!(window.failure, None);
+        assert_eq!(timings.capacity(), allocated);
+        let indices = TimingColumn(&timings, |t| t.dispatch_index);
+        assert_eq!(format!("{indices:?}"), "[2, 1, 0, 5, 4, 3]");
+        let delays = timings.iter().map(|t| u128::from(t.start_delay_ns));
+        assert_eq!(delays.clone().sum::<u128>(), window.pacing_lateness_ns);
+        assert_eq!(delays.clone().max(), Some(window.pacing_max_lateness_ns));
+        assert_eq!(
+            delays.filter(|&ns| ns != 0).count(),
+            window.pacing_late_operations
+        );
+        for group in timings.chunks_exact(3) {
+            for pair in group.windows(2) {
+                // All three attempts share a scheduled instant. Replies are
+                // collected in reverse order, so their start delays descend.
+                let [a, b] = pair else { unreachable!() };
+                assert!(a.start_delay_ns >= b.start_delay_ns);
+                assert!(a.start_delay_ns + a.latency_ns <= b.start_delay_ns + b.latency_ns);
             }
         }
     }
@@ -1300,10 +1382,10 @@ mod tests {
         let elapsed = clock.elapsed().as_nanos();
         assert_eq!(window.failure, None);
         assert_eq!(timings.len(), 3);
-        let sum: u128 = timings.iter().map(|n| u128::from(*n)).sum();
+        let sum: u128 = timings.iter().map(|t| u128::from(t.latency_ns)).sum();
         assert!(sum > elapsed);
         assert!(sum <= 3 * elapsed);
-        assert!(timings.iter().all(|n| u128::from(*n) <= elapsed));
+        assert!(timings.iter().all(|t| u128::from(t.latency_ns) <= elapsed));
     }
     #[test]
     fn concurrent_faults_never_invent_completions_and_cancel_only_live_calls() {
@@ -1372,6 +1454,7 @@ mod tests {
             assert!(window.failure.is_some());
             assert_eq!(window.attempted, 12);
             assert_eq!(timings.len(), 10);
+            assert!(timings.iter().map(|t| t.dispatch_index).eq(2..12));
             assert_eq!(window.attempted - timings.len(), 2);
             assert_eq!(window.cancelled_inflight, 1);
             assert_eq!(client.resource_usage().client_requests.occupied, 0);

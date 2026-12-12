@@ -53,8 +53,31 @@ def validate_profile_resources(record, server_kind, profile, size, security, rx_
         raise ValueError("invalid profile owner ledger")
 
 
+def unique_startup_fields(pairs):
+    value = dict(pairs)
+    if len(value) != len(pairs):
+        raise ValueError("duplicate server startup field")
+    return value
+
+
+def validate_c_handler(record, kind, size, security, exchange):
+    if kind == "libcoap":
+        if (security, exchange) not in (("unprotected", "piggyback"), ("oscore", "separate-con")):
+            raise ValueError("unsupported stock C exchange")
+        mode = "stock"
+    elif kind == "libcoap-handler" and security == "unprotected" and exchange in ("piggyback", "separate-con"):
+        mode = "handler-separate" if exchange == "separate-con" else "handler-piggyback"
+    else:
+        raise ValueError("unsupported C handler")
+    expected = dict(schema="libcoap-bench/1", handler=mode, security=security,
+                    representation_bytes=size, representation_heap_bytes=size, validator="fixture")
+    if (type(size) is not int or not 1 <= size <= 65536
+            or json.dumps(record, sort_keys=True) != json.dumps(expected, sort_keys=True)):
+        raise ValueError("libcoap startup ledger mismatch")
+
+
 def server_resources(log_path, server_kind, *, deadline, server,
-                     resource_profile="host-control", size=None, security=None, rx_bytes=1472):
+                     resource_profile="host-control", size=None, security=None, rx_bytes=1472, exchange=None):
     """Await one bounded startup line before resource gates, without touching writer offsets.
 
     ``deadline`` is an absolute monotonic time; ``server`` supplies Popen.poll().
@@ -62,7 +85,7 @@ def server_resources(log_path, server_kind, *, deadline, server,
     never seeks or reads the file description inherited by the server.
     """
     if server_kind not in ("coaptic-async", "coaptic-blocking", "coaptic-staged-ready", "coaptic-staged-mio",
-                           "coaptic-mio", "coaptic-mio-direct"):
+                           "coaptic-mio", "coaptic-mio-direct", "libcoap", "libcoap-handler"):
         return None
     if type(deadline) not in (int, float) or not math.isfinite(deadline):
         raise ValueError("server startup ledger needs a finite monotonic deadline")
@@ -80,9 +103,12 @@ def server_resources(log_path, server_kind, *, deadline, server,
             if remaining <= 0:
                 raise TimeoutError("server startup ledger deadline")
             time.sleep(min(.01, remaining))
-    record = json.loads(raw)
+    record = json.loads(raw, object_pairs_hook=unique_startup_fields)
     if not isinstance(record, dict):
         raise ValueError("invalid server startup ledger")
+    if server_kind in ("libcoap", "libcoap-handler"):
+        validate_c_handler(record, server_kind, size, security, exchange)
+        return record
     if server_kind in ("coaptic-mio", "coaptic-mio-direct"):
         fields = ("adapter_inline_bytes", "app_including_adapter_bytes", "poll_inline_bytes",
                   "events_inline_bytes", "event_capacity")
@@ -514,6 +540,56 @@ def validate_group_report(report, operations, concurrency, selected):
         raise ValueError("incomplete group overlap or per-endpoint service")
 
 
+def paired_completions(report, rate, concurrency, grouped):
+    """Reconstruct scheduled times in completion order from bounded client samples."""
+    indices = report.get("dispatch_indices")
+    delays = report.get("start_delays_ns")
+    services = report["latencies_ns"]
+    count = len(services)
+    if (not isinstance(indices, list) or not isinstance(delays, list)
+            or len(indices) != count or len(delays) != count
+            or any(type(i) is not int for i in indices)
+            or sorted(indices) != list(range(count))
+            or any(type(d) is not int or d < 0 for d in delays)
+            or report["timing_heap_bytes"] < 20 * max(count, report["warmup"])):
+        raise ValueError("missing or invalid paired timing samples")
+    step = concurrency if grouped else 1
+    starts = [0] * count
+    finishes = []
+    missed = 0
+    for index, delay, service in zip(indices, delays, services, strict=True):
+        slot = index - index % step
+        due = slot * 10**9 // rate if rate else 0
+        if rate:
+            limit = ((slot + step) * 10**9 // rate - due) if grouped else 10**9 // rate
+            missed += delay >= limit
+        elif delay:
+            raise ValueError("unpaced dispatch has a scheduling delay")
+        starts[index] = due + delay
+        finishes.append(due + delay + service)
+    if (sum(delays) != report["pacing_total_lateness_ns"] or max(delays) != report["pacing_max_lateness_ns"]
+            or sum(d > 0 for d in delays) != report["pacing_late_operations"]
+            or missed != report["pacing_missed_period_operations"]):
+        raise ValueError("paired delays disagree with pacing counters")
+    if grouped:
+        overlap = [0] * step
+        for i in range(0, count, step):
+            if (any(j // step != i // step for j in indices[i:i+step])
+                    or starts[i+step-1] > finishes[i]):
+                raise ValueError("completion outside the fully admitted group")
+            for j in indices[i:i+step-1]:
+                overlap[j % step] += 1
+        if overlap != report["overlapping_completions"]:
+            raise ValueError("per-lane overlap disagrees with completion order")
+    if rate:
+        if (starts != sorted(starts) or finishes != sorted(finishes)
+                or finishes[-1] > report["elapsed_ns"]
+                or any(starts[i] < finishes[i - concurrency] for i in range(concurrency, count))
+                or (grouped and any(starts[i] < finishes[i-1] for i in range(step, count, step)))):
+            raise ValueError("impossible dispatch, overlap or completion order")
+    return [a + b for a, b in zip(delays, services, strict=True)]
+
+
 def validate_report(report, size, operations, policy, security, rate=None,
                     concurrency=1, message_type="con", admission_diagnostics=False, independent_endpoints=False,
                     group_starts=False):
@@ -592,6 +668,8 @@ def validate_report(report, size, operations, policy, security, rate=None,
             raise ValueError("missing or inconsistent socket readability accounting")
         if waits == 0:
             raise ValueError("readable campaign recorded no socket waits")
+    if "dispatch_indices" in report or "start_delays_ns" in report:
+        paired_completions(report, rate, concurrency, group_starts)
     validate_admission_diagnostics(report, admission_diagnostics)
 
 
@@ -602,8 +680,10 @@ def matched_packets(server_kind, security, shape, size, operations, warmup, *,
     if shape is None:
         return None
     if (profile != "host-control" or message_type != "con" or concurrency != 1
-            or server_kind not in ("libcoap", "libcoap-handler", "coaptic-async") or shape not in ("piggyback", "separate-con")):
+            or server_kind not in ("libcoap", "libcoap-handler", "coaptic-async", "coaptic-mio") or shape not in ("piggyback", "separate-con")):
         raise ValueError("matched exchange requires host-control, one CON client and a peer fixture")
+    if server_kind == "coaptic-mio" and (shape != "piggyback" or security != "unprotected"):
+        raise ValueError("matched Mio requires unprotected piggyback")
     if server_kind == "libcoap" and shape != ("separate-con" if security == "oscore" else "piggyback"):
         raise ValueError("expected exchange does not match the libcoap fixture")
     if server_kind == "libcoap-handler" and security != "unprotected":
@@ -624,7 +704,7 @@ def measure(server, client, size, operations, warmup, timeout_ms, policy, securi
             *, server_kind="coaptic-reusable", rate=None, cpu_gated=False,
             phase_timeout_seconds=300, concurrency=1, message_type="con", admission_diagnostics=False,
             independent_endpoints=False, resource_profile="host-control", windows_process_cycles=False,
-            group_starts=False, expect_exchange=None, build_sources=None):
+            group_starts=False, expect_exchange=None, build_sources=None, sample_idle=False):
     """Measure complete operations with additive wall-clock phase observations.
 
     Client startup and warmup share one ready signal and one combined duration.
@@ -745,10 +825,16 @@ def measure(server, client, size, operations, warmup, timeout_ms, policy, securi
                 startup = server_resources(server_log_path, server_kind,
                                            deadline=time.monotonic() + phase_timeout_seconds,
                                            server=sut, resource_profile=resource_profile,
-                                           size=size, security=security, rx_bytes=rx_bytes)
+                                           size=size, security=security, rx_bytes=rx_bytes, exchange=expect_exchange)
                 peers = {"client": psutil.Process(child.pid), "server": psutil.Process(sut.pid)}
+                if sample_idle:
+                    idle_before = {name: observe(p) for name, p in peers.items()}
+                    idle_start = time.perf_counter_ns()
+                    time.sleep(1)
                 before = {name: observe(p) for name, p in peers.items()}
                 started = time.perf_counter_ns()
+                if sample_idle:
+                    idle_ns = started - idle_start
                 child.stdin.write("run\n")
                 child.stdin.flush()
                 if cpu_gated:
@@ -800,6 +886,9 @@ def measure(server, client, size, operations, warmup, timeout_ms, policy, securi
                                 "core": source_identity(Path(__file__).resolve().parents[2] / "coaptic")},
                             source_identity_limit=("source manifest from the build context" if build_sources is not None
                                                    else "checkout observations, not an independent binary build attestation"))
+                if sample_idle:
+                    result["idle"] = dict(elapsed_ns=idle_ns, before=idle_before, after=before,
+                                          scope="both endpoints after bootstrap and warmup, before run")
                 if windows_process_cycles:
                     result["windows_process_cycles"] = dict(
                         counter="QueryProcessCycleTime",

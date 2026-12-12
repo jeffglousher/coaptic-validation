@@ -1,0 +1,4 @@
+-r requirements.txt
+cbor2==5.8.0
+cryptography==49.0.0
+filelock==3.32.0

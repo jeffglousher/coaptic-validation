@@ -505,6 +505,52 @@ async def case(arguments, role, repetition=None, fault=None):
     return record
 
 
+async def initiator_refusal(arguments, wire, remote, first, responder_id, record, *, acknowledge=False):
+    """Check this fixture's RFC 9528 6.2 and A.2.1 error after rejected M2."""
+    from edhoc_wire_errors import codec
+
+    original, error = await wire.receive(remote, "wrong-pin-initiator-error", arguments.timeout)
+    require(error.mid != first.mid, "reused first request MID for EDHOC error")
+    payload = validate_bootstrap_request(error, 3, responder_id=responder_id)
+    # This is a public fixture diagnostic. Never accept arbitrary POSTs or
+    # relax quiet() for the other negative probes.
+    require(payload == b"\x01\x6cEDHOC failed", "wrong generic refusal or leaked diagnostic")
+    await codec(arguments, 1, payload, record)
+    if acknowledge:
+        # Resolve the outstanding CON before asking the live peer to recover.
+        receipt = aiocoap.Message(code=aiocoap.CHANGED)
+        receipt.mtype, receipt.mid, receipt.token = aiocoap.ACK, error.mid, error.token
+        receipt.token = b"" if error.token else b"x"
+        await wire.send(receipt, remote, "wrong-token-error-receipt")
+        retry, _ = await wire.receive(remote, "wrong-pin-error-retry", arguments.timeout)
+        require(retry == original, "wrong-token ACK changed or retired error request")
+        receipt.token = error.token
+        await wire.send(receipt, remote, "wrong-pin-error-receipt")
+    await no_extra_response(wire, remote)
+
+
+async def no_extra_response(wire, remote):
+    try:
+        await wire.receive(remote, "wrong-pin-extra-response", 0.15)
+    except TimeoutError:
+        return
+    raise ValueError("unexpected extra response to refusal")
+
+
+async def responder_refusal(arguments, wire, remote, request, record):
+    """Require this fixture's correlated M3 error (RFC 9528 A.2.3)."""
+    from edhoc_wire_errors import codec
+
+    _, error = await wire.receive(remote, "wrong-pin-responder-error", arguments.timeout)
+    require(error.mtype == aiocoap.ACK and error.code == aiocoap.BAD_REQUEST
+            and error.mid == request.mid and error.token == request.token,
+            "wrong M3 refusal envelope")
+    require(options(error) == [(12, b"@")] and error.payload == b"\x01\x6cEDHOC failed",
+            "wrong M3 refusal format or diagnostic")
+    await codec(arguments, 1, error.payload, record)
+    await no_extra_response(wire, remote)
+
+
 async def wrong_pin_case(arguments, role):
     record = {"name": "wrong-static-pin-same-kid", "coaptic_role": role, "datagrams": [],
               "independent_configuration": "same expected kid, different public test scalar 3"}
@@ -537,10 +583,13 @@ async def wrong_pin_case(arguments, role):
             await wire.send(m2, remote, "wrong-pin-message-2")
         await asyncio.wait_for(fixture.process.wait(), arguments.timeout)
         await fixture.stop()
-        require(fixture.record["exit_code"] == 1 and fixture.record["stderr"] and "panicked" not in fixture.record["stderr"].lower(), "wrong pin did not produce a clean fixture rejection")
+        require("cleanup_error" not in fixture.record and fixture.record["exit_code"] == 1 and fixture.record["stderr"] and "panicked" not in fixture.record["stderr"].lower(), "wrong pin did not produce a clean fixture rejection")
         require("Authentication" in fixture.record["stderr"], "wrong pin failed for a reason other than authentication")
         require(not any(value.get("complete") or value.get("handled") or value.get("response") or "sender_key" in value for value in fixture.record["records"]), "wrong pin admitted a session or application operation")
-        await wire.quiet(remote, "wrong-pin-no-application-response")
+        if role == "initiator":
+            await initiator_refusal(arguments, wire, remote, m1, 1, record)
+        else:
+            await responder_refusal(arguments, wire, remote, m3, record)
         record["status"] = "passed"
     except BaseException as error:
         record["status"], record["error"], record["traceback"] = "failed", repr(error), traceback.format_exc()
@@ -553,6 +602,10 @@ async def wrong_pin_case(arguments, role):
 
 
 async def run(arguments):
+    from edhoc_profiles import native_build_identity, source_identity
+
+    roots = {"core": arguments.core, "companion": arguments.companion}
+    sources = {name: source_identity(path) for name, path in roots.items()}
     report = {"schema": "coaptic-edhoc-udp-independent/1", "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
               "scope": "real loopback IPv4 UDP, independent libedhoc EDHOC and aiocoap OSCORE; coordinated two-peer process restart with fresh context; fixed public test identities; no transparent one-sided rebootstrap, device, production trust-store, full release qualification or throughput claim",
               "python": sys.version, "platform": platform.platform(), "cases": [],
@@ -564,18 +617,15 @@ async def run(arguments):
               "runner_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
               "edhoc_oracle_sha256": hashlib.sha256(Path(__file__).with_name("edhoc.py").read_bytes()).hexdigest(),
               "aiocoap_oscore_source": {"path": oscore.__file__, "sha256": hashlib.sha256(Path(oscore.__file__).read_bytes()).hexdigest()},
-              "protocol_references": [{"file": name, "sha256": hashlib.sha256((Path(__file__).resolve().parents[2] / "knowledge" / "rfcs" / name).read_bytes()).hexdigest()} for name in ("rfc9668.txt", "rfc8613.txt")]}
-    for path in sorted((arguments.libedhoc.parent / "evidence").glob("*/manifest.json"), reverse=True):
-        build = json.loads(path.read_text(encoding="utf-8"))
-        if build.get("result") == "passed" and build.get("executable", {}).get("sha256") == report["fixtures"]["libedhoc"]["sha256"]:
-            report["libedhoc_build"] = {"path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "source_revisions": build["source_revisions"], "configuration": build["configuration"], "fixture_sha256": build["fixture_sha256"]}
-            break
+              "protocol_references": [{"file": name, "sha256": hashlib.sha256((arguments.core / "knowledge" / "rfcs" / name).read_bytes().replace(b"\r\n", b"\n")).hexdigest()} for name in ("rfc9528.txt", "rfc9668.txt", "rfc8613.txt")]}
+    report["sources"] = sources
+    report["libedhoc_build"] = native_build_identity(arguments)
     arguments.output.parent.mkdir(parents=True, exist_ok=True)
 
     def save():
         report["passed"] = sum(item["status"] == "passed" for item in report["cases"])
         report["failed"] = sum(item["status"] == "failed" for item in report["cases"])
-        report["result"] = "passed" if report["cases"] and not report["failed"] else "failed"
+        report["result"] = "passed" if report.get("source_check_complete") and report["passed"] == 2 * arguments.repetitions + 7 and not report["failed"] else ("failed" if report["failed"] else "incomplete")
         timing = {"definition": "whole case including process startup, UDP handshake, authenticated requests, negative-probe observation windows and cleanup; wall time, not CPU or throughput", "roles": {}}
         for role in ("initiator", "responder"):
             samples = [item["wall_ns"] for item in report["cases"] if item["name"] == "complete-UDP-provisioning-and-protected-App" and item["coaptic_role"] == role]
@@ -603,12 +653,17 @@ async def run(arguments):
     for role in ("initiator", "responder"):
         report["cases"].append(await wrong_pin_case(arguments, role))
         save()
+    require(sources == {name: source_identity(path) for name, path in roots.items()},
+            "sources changed during capture")
+    report["source_check_complete"] = True
+    save()
     print(json.dumps({"passed": report["passed"], "failed": report["failed"], "output": str(arguments.output)}))
-    return 1 if report["failed"] else 0
+    return 0 if report["result"] == "passed" else 1
 
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--core", required=True, type=Path)
     parser.add_argument("--coaptic", required=True, type=Path)
     parser.add_argument("--libedhoc", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
@@ -616,6 +671,8 @@ def main():
     parser.add_argument("--timeout", default=10, type=float)
     parser.add_argument("--coaptic-build-profile", default="unspecified")
     arguments = parser.parse_args()
+    arguments.core = arguments.core.resolve(strict=True)
+    arguments.companion = Path(__file__).resolve().parents[2]
     require(arguments.repetitions >= 1 and arguments.timeout > 0, "positive repetition count and timeout required")
     require(not arguments.output.exists(), "output already exists; preserve previous evidence")
     arguments.coaptic = arguments.coaptic.resolve(strict=True)

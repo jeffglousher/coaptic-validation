@@ -4,13 +4,14 @@ from pathlib import Path
 import re
 
 import esphome.codegen as cg
+import esphome.final_validate as fv
 from esphome.components import esp32
-from esphome.components.esp32.const import VARIANT_ESP32S3
+from esphome.components.esp32.const import VARIANT_ESP32, VARIANT_ESP32S3
 import esphome.config_validation as cv
 from esphome.const import CONF_ID
 from esphome.core import CORE
 
-DEPENDENCIES = ["esp32", "logger", "wifi"]
+DEPENDENCIES = ["esp32", "logger"]
 CONFLICTS_WITH = ["coaptic_probe", "coaptic_network"]
 namespace = cg.esphome_ns.namespace("libcoap_benchmark")
 LibcoapBenchmark = namespace.class_("LibcoapBenchmark", cg.Component)
@@ -54,6 +55,8 @@ CONFIG_SCHEMA = cv.All(
         cv.Required("qualification_only"): cv.All(cv.boolean, cv.one_of(True)),
         cv.Required("allow_unprotected"): cv.All(cv.boolean, cv.one_of(True)),
         cv.Optional("role", default="client"): cv.one_of("client", "server", lower=True),
+        cv.Optional("ethernet_proxy_client", default=False): cv.boolean,
+        cv.Optional("ethernet_proxy_server", default=False): cv.boolean,
         cv.Required("run_id"): identity,
         cv.Optional("server_run_id"): identity,
         cv.Required("peer_address"): private_peer,
@@ -63,15 +66,43 @@ CONFIG_SCHEMA = cv.All(
     }).extend(cv.COMPONENT_SCHEMA),
     cv.only_on_esp32,
     cv.only_with_framework("esp-idf"),
-    esp32.only_on_variant(supported=[VARIANT_ESP32S3]),
+    esp32.only_on_variant(supported=[VARIANT_ESP32, VARIANT_ESP32S3]),
     native_toolchain,
     validate_role,
 )
 
 
+def network_profile(config):
+    full = fv.full_config.get()
+    if config["ethernet_proxy_client"] or config["ethernet_proxy_server"]:
+        if config["ethernet_proxy_client"] and config["ethernet_proxy_server"]:
+            raise cv.Invalid("select only one Ethernet role")
+        role = "server" if config["ethernet_proxy_server"] else "client"
+        if (esp32.get_esp32_variant() != VARIANT_ESP32 or config["role"] != role
+                or "ethernet" not in full or "wifi" in full or "bluetooth_proxy" not in full):
+            raise cv.Invalid("Ethernet role requires matching classic ESP32 Ethernet Bluetooth proxy")
+        proxy = full["bluetooth_proxy"]
+        if not proxy["active"] or proxy["connection_slots"] != 4:
+            raise cv.Invalid("the selected proxy profile requires four active connection slots")
+        ota = full.get("ota", [])
+        if (not full.get("api", {}).get("encryption", {}).get("key") or not ota
+                or not all(entry["platform"] == "esphome"
+                           and (entry.get("password") or "encryption" in entry) for entry in ota)):
+            raise cv.Invalid("preserve encrypted native API and authenticated ESPHome OTA")
+    elif esp32.get_esp32_variant() != VARIANT_ESP32S3 or "wifi" not in full:
+        raise cv.Invalid("ordinary benchmark requires ESP32-S3 with Wi-Fi")
+    return config
+
+
+FINAL_VALIDATE_SCHEMA = network_profile
+
+
 async def to_code(config):
     component = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(component, config)
+    if config["ethernet_proxy_server"]:
+        cg.add_define("LIBCOAP_BENCH_PROXY_SERVER")
+        cg.add(component.require_start())
     cg.add(component.set_run_id(config["run_id"]))
     if "server_run_id" in config:
         cg.add(component.set_server_run_id(config["server_run_id"]))
@@ -83,7 +114,7 @@ async def to_code(config):
     # Public REQUIRES on the local manifest component exposes libcoap's headers
     # to ESPHome's main component without replacing EXTRA_COMPONENT_DIRS.
     esp32.add_idf_component(name="coaptic_libcoap_benchmark",
-                            path=str(Path(__file__).resolve().parent / "idf_component"))
+                            path=str(Path(__file__).resolve().parent / "coaptic_libcoap_benchmark"))
     for name, value in {
         "CONFIG_COAP_CLIENT_SUPPORT": True,
         "CONFIG_COAP_SERVER_SUPPORT": config["role"] == "server",

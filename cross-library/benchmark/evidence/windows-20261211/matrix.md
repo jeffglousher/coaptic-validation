@@ -1,0 +1,1425 @@
+# CoAP cross-library benchmark
+
+Run 2026-12-11T22:49:58Z · Profile `udp-ipv4-loopback`
+
+The protocol and reliability matrices use the same wire criteria for each library and role. The interoperability matrix records directed exchanges between separate endpoint processes. [Machine-readable results](results.json) include observed datagrams where the wire oracle was used.
+
+A PASS applies to the case, role, adapter and configuration shown. Optional capabilities and planned cases do not count toward a compliance percentage. Where an adapter supplies behavior, results apply to the combined endpoint.
+
+## Implementations
+
+| Library | Reference versions | Observed version | Adapter status | Configuration |
+| --- | --- | --- | --- | --- |
+| Coaptic | 0.0.10 | 0.0.10 | READY | Constrained profile, std + oscore build, deterministic host setup. UDP uses an unprotected server with Block2 enabled and the client enables it for /large. |
+| coap-lite | 0.13.3 | 0.13.3 | READY | UDP, routing, ACK/NON framing and reply correlation are supplied by the codec adapter. |
+| aiocoap | 0.4.16 | 0.4.16 | READY | simplesocketserver + simple6, unprotected UDP for core cases. |
+| coap-rs | 0.29.0 | 0.29.0 | READY | coap without default features, Tokio current-thread, UDP client and listener, Block2. |
+| plgd/go-coap | 3.6.0 | 3.6.0 | READY | plgd/go-coap v3, UDP with native blockwise exchanges. |
+| libcoap | 4.3.5 | libcoap 4.3.5 | READY | Expected stock 851533c3cf63d16984d370ce39d586ecb3694971 profile, UDP, single body, maximum block 64, DTLS and OSCORE off. |
+| Eclipse Californium | 3.14.0 | — | NOT TESTED · No benchmark adapter configured. | — |
+| RIOT gcoap | unpinned candidate | — | NOT TESTED · No benchmark adapter configured. | — |
+| Zephyr CoAP | unpinned candidate | — | NOT TESTED · No benchmark adapter configured. | — |
+
+The Coaptic adapter used in this run was built with the lockfile from a clean source checkout at `41df7b75a38667ab0bb181267b3eb94d7104c0d2`.
+
+## Required UDP endpoint subset
+
+Suite **PARTIAL**. Coaptic qualification **NOT TESTED**. Latest complete catalog run `4d5703754612` against `5da2509db031`. These counts cover coaptic, libcoap, go-coap, coap-rs, aiocoap. Each directed pair row requires both directions for each distinct pair. No exclusions were applied to these endpoints. Unresolved conditional requirements stay open. All ten failures were go-coap client requests with M set on Block2 (RFC 7959 sections 2.2 and 2.3). The relay never forwarded the offending request. Five cases stopped before the planned loss, leaving recovery unmeasured. No server failure follows.
+
+This inventory was derived after the run. It does not establish a preregistered release plan. See `discovery_run.results` for the underlying verdicts and reasons. The broader historical tables below also include the codec and additional candidates. Separate process and device observations do not fill these cells. LAN, physical-to-cloud, timing, memory and soak qualification remain open.
+
+| case | role | required | PASS | FAIL | PARTIAL | NOT TESTED | NOT IMPLEMENTED | BLOCKED |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| P-GET | client | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| P-GET | server | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| P-MISSING | client | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| P-MISSING | server | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| P-PATH | client | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| P-PATH | server | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| P-NON | server | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| P-SEPARATE | client | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| R-FIRST-LOSS | client | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| R-DUPLICATE | server | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| I-GET | pair | 20 | 20 | 0 | 0 | 0 | 0 | 0 |
+| I-MISSING | pair | 20 | 20 | 0 | 0 | 0 | 0 | 0 |
+| I-PATH | pair | 20 | 20 | 0 | 0 | 0 | 0 | 0 |
+| I-FIRST-LOSS | pair | 20 | 20 | 0 | 0 | 0 | 0 | 0 |
+| I-BLOCK2 | pair | 20 | 16 | 4 | 0 | 0 | 0 | 0 |
+| I-BLOCK2-LOSS | pair | 20 | 16 | 4 | 0 | 0 | 0 | 0 |
+| P-DISCOVERY | server | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| P-OBSERVE | client | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| P-OBSERVE | server | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| P-BLOCK1 | client | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| P-BLOCK1 | server | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| P-BLOCK2 | client | 5 | 4 | 1 | 0 | 0 | 0 | 0 |
+| P-BLOCK2 | server | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| P-EXT-TOKEN | client | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| P-EXT-TOKEN | server | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| P-REQUEST-TAG | client | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| P-REQUEST-TAG | server | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| P-QBLOCK | client | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| P-QBLOCK | server | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| S-OSCORE-KAT | client | 5 | 2 | 0 | 0 | 3 | 0 | 0 |
+| S-OSCORE-KAT | server | 5 | 2 | 0 | 0 | 3 | 0 | 0 |
+| S-OSCORE-INTEROP | pair | 20 | 0 | 0 | 0 | 20 | 0 | 0 |
+| S-EDHOC | pair | 20 | 0 | 0 | 0 | 20 | 0 | 0 |
+| S-EDHOC-COAP | pair | 20 | 0 | 0 | 0 | 20 | 0 | 0 |
+| S-EDHOC-COMBINED | pair | 20 | 0 | 0 | 0 | 20 | 0 | 0 |
+| S-PERSISTENCE | client | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| S-PERSISTENCE | server | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| R-CAPACITY | client | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| R-CAPACITY | server | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| R-BLOCK2-LOSS | client | 5 | 4 | 1 | 0 | 0 | 0 | 0 |
+| R-INTERRUPTION | client | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| R-INTERRUPTION | server | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| R-SOAK | client | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| R-SOAK | server | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| Total | all | 370 | 184 | 10 | 0 | 176 | 0 | 0 |
+
+## Protocol outcomes against the common reference
+
+### Client
+
+| Case | Coaptic | coap-lite | aiocoap | coap-rs | plgd/go-coap | libcoap | Eclipse Californium | RIOT gcoap | Zephyr CoAP |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| P-GET | PASS | PASS | PASS | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| P-MISSING | PASS | PASS | PASS | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| P-PATH | PASS | PASS | PASS | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| P-SEPARATE | PASS | NOT APPLICABLE | PASS | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| P-OBSERVE | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+| P-BLOCK1 | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+| P-BLOCK2 | PASS | NOT TESTED | PASS | PASS | FAIL | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| P-EXT-TOKEN | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+| P-REQUEST-TAG | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+| P-QBLOCK | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+
+
+### Server
+
+| Case | Coaptic | coap-lite | aiocoap | coap-rs | plgd/go-coap | libcoap | Eclipse Californium | RIOT gcoap | Zephyr CoAP |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| P-GET | PASS | PASS | PASS | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| P-MISSING | PASS | PASS | PASS | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| P-PATH | PASS | PASS | PASS | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| P-NON | PASS | PASS | PASS | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| P-DISCOVERY | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+| P-OBSERVE | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+| P-BLOCK1 | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+| P-BLOCK2 | PASS | NOT TESTED | PASS | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| P-EXT-TOKEN | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+| P-REQUEST-TAG | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+| P-QBLOCK | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+
+## Reliability outcomes against the common reference
+
+### Client
+
+| Case | Coaptic | coap-lite | aiocoap | coap-rs | plgd/go-coap | libcoap | Eclipse Californium | RIOT gcoap | Zephyr CoAP |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| R-FIRST-LOSS | PASS | NOT APPLICABLE | PASS | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| R-CAPACITY | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+| R-BLOCK2-LOSS | PASS | NOT TESTED | PASS | PASS | FAIL | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| R-INTERRUPTION | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+| R-SOAK | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+
+
+### Server
+
+| Case | Coaptic | coap-lite | aiocoap | coap-rs | plgd/go-coap | libcoap | Eclipse Californium | RIOT gcoap | Zephyr CoAP |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| R-DUPLICATE | PASS | PASS | PASS | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| R-CAPACITY | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+| R-INTERRUPTION | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+| R-SOAK | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+
+## Security outcomes against the common reference
+
+### Client
+
+| Case | Coaptic | coap-lite | aiocoap | coap-rs | plgd/go-coap | libcoap | Eclipse Californium | RIOT gcoap | Zephyr CoAP |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| S-OSCORE-KAT | PASS | NOT APPLICABLE | PASS | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+| S-PERSISTENCE | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+
+
+### Server
+
+| Case | Coaptic | coap-lite | aiocoap | coap-rs | plgd/go-coap | libcoap | Eclipse Californium | RIOT gcoap | Zephyr CoAP |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| S-OSCORE-KAT | PASS | NOT APPLICABLE | PASS | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+| S-PERSISTENCE | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+
+## Directed interoperability
+
+### I-GET — Client receives 2.05 with the same exact fixture bytes from each other implementation.
+
+| Client ↓ / Server → | Coaptic | coap-lite | aiocoap | coap-rs | plgd/go-coap | libcoap | Eclipse Californium | RIOT gcoap | Zephyr CoAP |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Coaptic | — | PASS | PASS | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| coap-lite | PASS | — | PASS | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| aiocoap | PASS | PASS | — | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| coap-rs | PASS | PASS | PASS | — | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| plgd/go-coap | PASS | PASS | PASS | PASS | — | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| libcoap | PASS | PASS | PASS | PASS | PASS | — | NOT TESTED | NOT TESTED | NOT TESTED |
+| Eclipse Californium | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | — | NOT TESTED | NOT TESTED |
+| RIOT gcoap | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | — | NOT TESTED |
+| Zephyr CoAP | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | — |
+
+
+### I-MISSING — Client receives 4.04 from each other implementation. A diagnostic payload is allowed.
+
+| Client ↓ / Server → | Coaptic | coap-lite | aiocoap | coap-rs | plgd/go-coap | libcoap | Eclipse Californium | RIOT gcoap | Zephyr CoAP |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Coaptic | — | PASS | PASS | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| coap-lite | PASS | — | PASS | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| aiocoap | PASS | PASS | — | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| coap-rs | PASS | PASS | PASS | — | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| plgd/go-coap | PASS | PASS | PASS | PASS | — | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| libcoap | PASS | PASS | PASS | PASS | PASS | — | NOT TESTED | NOT TESTED | NOT TESTED |
+| Eclipse Californium | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | — | NOT TESTED | NOT TESTED |
+| RIOT gcoap | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | — | NOT TESTED |
+| Zephyr CoAP | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | — |
+
+
+### I-PATH — The two-segment request reaches the right resource on each other implementation.
+
+| Client ↓ / Server → | Coaptic | coap-lite | aiocoap | coap-rs | plgd/go-coap | libcoap | Eclipse Californium | RIOT gcoap | Zephyr CoAP |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Coaptic | — | PASS | PASS | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| coap-lite | PASS | — | PASS | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| aiocoap | PASS | PASS | — | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| coap-rs | PASS | PASS | PASS | — | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| plgd/go-coap | PASS | PASS | PASS | PASS | — | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| libcoap | PASS | PASS | PASS | PASS | PASS | — | NOT TESTED | NOT TESTED | NOT TESTED |
+| Eclipse Californium | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | — | NOT TESTED | NOT TESTED |
+| RIOT gcoap | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | — | NOT TESTED |
+| Zephyr CoAP | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | — |
+
+
+### I-FIRST-LOSS — Drop the first CON at the relay. The peer accepts the same request after one to six seconds and the original client receives the expected response.
+
+| Client ↓ / Server → | Coaptic | coap-lite | aiocoap | coap-rs | plgd/go-coap | libcoap | Eclipse Californium | RIOT gcoap | Zephyr CoAP |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Coaptic | — | PASS | PASS | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| coap-lite | NOT APPLICABLE | — | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE | NOT APPLICABLE |
+| aiocoap | PASS | PASS | — | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| coap-rs | PASS | PASS | PASS | — | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| plgd/go-coap | PASS | PASS | PASS | PASS | — | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| libcoap | PASS | PASS | PASS | PASS | PASS | — | NOT TESTED | NOT TESTED | NOT TESTED |
+| Eclipse Californium | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | — | NOT TESTED | NOT TESTED |
+| RIOT gcoap | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | — | NOT TESTED |
+| Zephyr CoAP | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | — |
+
+
+### I-BLOCK2 — Verify the negotiated size, exact on-wire assembly and exact final client body in a directed transfer of the 1024-byte fixture.
+
+| Client ↓ / Server → | Coaptic | coap-lite | aiocoap | coap-rs | plgd/go-coap | libcoap | Eclipse Californium | RIOT gcoap | Zephyr CoAP |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Coaptic | — | NOT TESTED | PASS | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| coap-lite | NOT TESTED | — | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+| aiocoap | PASS | NOT TESTED | — | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| coap-rs | PASS | NOT TESTED | PASS | — | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| plgd/go-coap | FAIL | NOT TESTED | FAIL | FAIL | — | FAIL | NOT TESTED | NOT TESTED | NOT TESTED |
+| libcoap | PASS | NOT TESTED | PASS | PASS | PASS | — | NOT TESTED | NOT TESTED | NOT TESTED |
+| Eclipse Californium | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | — | NOT TESTED | NOT TESTED |
+| RIOT gcoap | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | — | NOT TESTED |
+| Zephyr CoAP | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | — |
+
+
+### I-BLOCK2-LOSS — Relay discards the second CON GET. Require identical bytes and client endpoint after one to six seconds, consistent representation and exact assembled result.
+
+| Client ↓ / Server → | Coaptic | coap-lite | aiocoap | coap-rs | plgd/go-coap | libcoap | Eclipse Californium | RIOT gcoap | Zephyr CoAP |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Coaptic | — | NOT TESTED | PASS | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| coap-lite | NOT TESTED | — | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+| aiocoap | PASS | NOT TESTED | — | PASS | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| coap-rs | PASS | NOT TESTED | PASS | — | PASS | PASS | NOT TESTED | NOT TESTED | NOT TESTED |
+| plgd/go-coap | FAIL | NOT TESTED | FAIL | FAIL | — | FAIL | NOT TESTED | NOT TESTED | NOT TESTED |
+| libcoap | PASS | NOT TESTED | PASS | PASS | PASS | — | NOT TESTED | NOT TESTED | NOT TESTED |
+| Eclipse Californium | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | — | NOT TESTED | NOT TESTED |
+| RIOT gcoap | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | — | NOT TESTED |
+| Zephyr CoAP | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | — |
+
+Planned pair campaigns are **NOT TESTED** for every distinct pair. S-OSCORE-INTEROP, S-EDHOC, S-EDHOC-COAP, S-EDHOC-COMBINED.
+
+## Failures and applicability
+
+| Case | Endpoint | Outcome | Observation |
+| --- | --- | --- | --- |
+| P-SEPARATE (coap-lite client) | 10 cell(s). See JSON for all affected endpoints. | NOT APPLICABLE | The bundled codec adapter does not implement an exchange engine. |
+| I-BLOCK2 (plgd/go-coap → Coaptic) | 10 cell(s). See JSON for all affected endpoints. | FAIL | Block2 request must clear M |
+| S-OSCORE-KAT (coap-lite client) | 2 cell(s). See JSON for all affected endpoints. | NOT APPLICABLE | The selected coap-lite codec profile excludes OSCORE. |
+
+## Measured evidence
+Indices refer to the zero-based results array in [results.json](results.json).
+
+| Index | Case | Endpoint | Verdict | Datagrams | Observation |
+| --- | --- | --- | --- | --- | --- |
+| 0 | P-GET | coaptic client | PASS | 2 | Observed the declared acceptance criteria. |
+| 1 | P-GET | coap-lite client | PASS | 2 | Observed the declared acceptance criteria. |
+| 2 | P-GET | aiocoap client | PASS | 2 | Observed the declared acceptance criteria. |
+| 3 | P-GET | coap-rs client | PASS | 2 | Observed the declared acceptance criteria. |
+| 4 | P-GET | go-coap client | PASS | 2 | Observed the declared acceptance criteria. |
+| 5 | P-GET | libcoap client | PASS | 2 | Observed the declared acceptance criteria. |
+| 9 | P-GET | coaptic server | PASS | 2 | Observed the declared acceptance criteria. |
+| 10 | P-GET | coap-lite server | PASS | 2 | Observed the declared acceptance criteria. |
+| 11 | P-GET | aiocoap server | PASS | 2 | Observed the declared acceptance criteria. |
+| 12 | P-GET | coap-rs server | PASS | 2 | Observed the declared acceptance criteria. |
+| 13 | P-GET | go-coap server | PASS | 2 | Observed the declared acceptance criteria. |
+| 14 | P-GET | libcoap server | PASS | 2 | Observed the declared acceptance criteria. |
+| 18 | P-MISSING | coaptic client | PASS | 2 | Observed the declared acceptance criteria. |
+| 19 | P-MISSING | coap-lite client | PASS | 2 | Observed the declared acceptance criteria. |
+| 20 | P-MISSING | aiocoap client | PASS | 2 | Observed the declared acceptance criteria. |
+| 21 | P-MISSING | coap-rs client | PASS | 2 | Observed the declared acceptance criteria. |
+| 22 | P-MISSING | go-coap client | PASS | 2 | Observed the declared acceptance criteria. |
+| 23 | P-MISSING | libcoap client | PASS | 2 | Observed the declared acceptance criteria. |
+| 27 | P-MISSING | coaptic server | PASS | 2 | Observed the declared acceptance criteria. |
+| 28 | P-MISSING | coap-lite server | PASS | 2 | Observed the declared acceptance criteria. |
+| 29 | P-MISSING | aiocoap server | PASS | 2 | Observed the declared acceptance criteria. |
+| 30 | P-MISSING | coap-rs server | PASS | 2 | Observed the declared acceptance criteria. |
+| 31 | P-MISSING | go-coap server | PASS | 2 | Observed the declared acceptance criteria. |
+| 32 | P-MISSING | libcoap server | PASS | 2 | Observed the declared acceptance criteria. |
+| 36 | P-PATH | coaptic client | PASS | 2 | Observed the declared acceptance criteria. |
+| 37 | P-PATH | coap-lite client | PASS | 2 | Observed the declared acceptance criteria. |
+| 38 | P-PATH | aiocoap client | PASS | 2 | Observed the declared acceptance criteria. |
+| 39 | P-PATH | coap-rs client | PASS | 2 | Observed the declared acceptance criteria. |
+| 40 | P-PATH | go-coap client | PASS | 2 | Observed the declared acceptance criteria. |
+| 41 | P-PATH | libcoap client | PASS | 2 | Observed the declared acceptance criteria. |
+| 45 | P-PATH | coaptic server | PASS | 2 | Observed the declared acceptance criteria. |
+| 46 | P-PATH | coap-lite server | PASS | 2 | Observed the declared acceptance criteria. |
+| 47 | P-PATH | aiocoap server | PASS | 2 | Observed the declared acceptance criteria. |
+| 48 | P-PATH | coap-rs server | PASS | 2 | Observed the declared acceptance criteria. |
+| 49 | P-PATH | go-coap server | PASS | 2 | Observed the declared acceptance criteria. |
+| 50 | P-PATH | libcoap server | PASS | 2 | Observed the declared acceptance criteria. |
+| 54 | P-NON | coaptic server | PASS | 2 | Observed the declared acceptance criteria. |
+| 55 | P-NON | coap-lite server | PASS | 2 | Observed the declared acceptance criteria. |
+| 56 | P-NON | aiocoap server | PASS | 2 | Observed the declared acceptance criteria. |
+| 57 | P-NON | coap-rs server | PASS | 2 | Observed the declared acceptance criteria. |
+| 58 | P-NON | go-coap server | PASS | 3 | Observed the declared acceptance criteria. |
+| 59 | P-NON | libcoap server | PASS | 2 | Observed the declared acceptance criteria. |
+| 63 | P-SEPARATE | coaptic client | PASS | 4 | Observed the declared acceptance criteria. |
+| 65 | P-SEPARATE | aiocoap client | PASS | 4 | Observed the declared acceptance criteria. |
+| 66 | P-SEPARATE | coap-rs client | PASS | 4 | Observed the declared acceptance criteria. |
+| 67 | P-SEPARATE | go-coap client | PASS | 4 | Observed the declared acceptance criteria. |
+| 68 | P-SEPARATE | libcoap client | PASS | 4 | Observed the declared acceptance criteria. |
+| 72 | R-FIRST-LOSS | coaptic client | PASS | 3 | Observed the declared acceptance criteria. |
+| 74 | R-FIRST-LOSS | aiocoap client | PASS | 3 | Observed the declared acceptance criteria. |
+| 75 | R-FIRST-LOSS | coap-rs client | PASS | 3 | Observed the declared acceptance criteria. |
+| 76 | R-FIRST-LOSS | go-coap client | PASS | 3 | Observed the declared acceptance criteria. |
+| 77 | R-FIRST-LOSS | libcoap client | PASS | 3 | Observed the declared acceptance criteria. |
+| 81 | R-DUPLICATE | coaptic server | PASS | 4 | Observed the declared acceptance criteria. |
+| 82 | R-DUPLICATE | coap-lite server | PASS | 4 | Observed the declared acceptance criteria. |
+| 83 | R-DUPLICATE | aiocoap server | PASS | 4 | Observed the declared acceptance criteria. |
+| 84 | R-DUPLICATE | coap-rs server | PASS | 4 | Observed the declared acceptance criteria. |
+| 85 | R-DUPLICATE | go-coap server | PASS | 4 | Observed the declared acceptance criteria. |
+| 86 | R-DUPLICATE | libcoap server | PASS | 4 | Observed the declared acceptance criteria. |
+| 90 | I-GET | coaptic -> coap-lite | PASS | 4 | Observed the declared acceptance criteria. |
+| 91 | I-GET | coaptic -> aiocoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 92 | I-GET | coaptic -> coap-rs | PASS | 4 | Observed the declared acceptance criteria. |
+| 93 | I-GET | coaptic -> go-coap | PASS | 4 | Observed the declared acceptance criteria. |
+| 94 | I-GET | coaptic -> libcoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 98 | I-GET | coap-lite -> coaptic | PASS | 4 | Observed the declared acceptance criteria. |
+| 99 | I-GET | coap-lite -> aiocoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 100 | I-GET | coap-lite -> coap-rs | PASS | 4 | Observed the declared acceptance criteria. |
+| 101 | I-GET | coap-lite -> go-coap | PASS | 4 | Observed the declared acceptance criteria. |
+| 102 | I-GET | coap-lite -> libcoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 106 | I-GET | aiocoap -> coaptic | PASS | 4 | Observed the declared acceptance criteria. |
+| 107 | I-GET | aiocoap -> coap-lite | PASS | 4 | Observed the declared acceptance criteria. |
+| 108 | I-GET | aiocoap -> coap-rs | PASS | 4 | Observed the declared acceptance criteria. |
+| 109 | I-GET | aiocoap -> go-coap | PASS | 4 | Observed the declared acceptance criteria. |
+| 110 | I-GET | aiocoap -> libcoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 114 | I-GET | coap-rs -> coaptic | PASS | 4 | Observed the declared acceptance criteria. |
+| 115 | I-GET | coap-rs -> coap-lite | PASS | 4 | Observed the declared acceptance criteria. |
+| 116 | I-GET | coap-rs -> aiocoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 117 | I-GET | coap-rs -> go-coap | PASS | 4 | Observed the declared acceptance criteria. |
+| 118 | I-GET | coap-rs -> libcoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 122 | I-GET | go-coap -> coaptic | PASS | 4 | Observed the declared acceptance criteria. |
+| 123 | I-GET | go-coap -> coap-lite | PASS | 4 | Observed the declared acceptance criteria. |
+| 124 | I-GET | go-coap -> aiocoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 125 | I-GET | go-coap -> coap-rs | PASS | 4 | Observed the declared acceptance criteria. |
+| 126 | I-GET | go-coap -> libcoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 130 | I-GET | libcoap -> coaptic | PASS | 4 | Observed the declared acceptance criteria. |
+| 131 | I-GET | libcoap -> coap-lite | PASS | 4 | Observed the declared acceptance criteria. |
+| 132 | I-GET | libcoap -> aiocoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 133 | I-GET | libcoap -> coap-rs | PASS | 4 | Observed the declared acceptance criteria. |
+| 134 | I-GET | libcoap -> go-coap | PASS | 4 | Observed the declared acceptance criteria. |
+| 162 | I-MISSING | coaptic -> coap-lite | PASS | 4 | Observed the declared acceptance criteria. |
+| 163 | I-MISSING | coaptic -> aiocoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 164 | I-MISSING | coaptic -> coap-rs | PASS | 4 | Observed the declared acceptance criteria. |
+| 165 | I-MISSING | coaptic -> go-coap | PASS | 4 | Observed the declared acceptance criteria. |
+| 166 | I-MISSING | coaptic -> libcoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 170 | I-MISSING | coap-lite -> coaptic | PASS | 4 | Observed the declared acceptance criteria. |
+| 171 | I-MISSING | coap-lite -> aiocoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 172 | I-MISSING | coap-lite -> coap-rs | PASS | 4 | Observed the declared acceptance criteria. |
+| 173 | I-MISSING | coap-lite -> go-coap | PASS | 4 | Observed the declared acceptance criteria. |
+| 174 | I-MISSING | coap-lite -> libcoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 178 | I-MISSING | aiocoap -> coaptic | PASS | 4 | Observed the declared acceptance criteria. |
+| 179 | I-MISSING | aiocoap -> coap-lite | PASS | 4 | Observed the declared acceptance criteria. |
+| 180 | I-MISSING | aiocoap -> coap-rs | PASS | 4 | Observed the declared acceptance criteria. |
+| 181 | I-MISSING | aiocoap -> go-coap | PASS | 4 | Observed the declared acceptance criteria. |
+| 182 | I-MISSING | aiocoap -> libcoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 186 | I-MISSING | coap-rs -> coaptic | PASS | 4 | Observed the declared acceptance criteria. |
+| 187 | I-MISSING | coap-rs -> coap-lite | PASS | 4 | Observed the declared acceptance criteria. |
+| 188 | I-MISSING | coap-rs -> aiocoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 189 | I-MISSING | coap-rs -> go-coap | PASS | 4 | Observed the declared acceptance criteria. |
+| 190 | I-MISSING | coap-rs -> libcoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 194 | I-MISSING | go-coap -> coaptic | PASS | 4 | Observed the declared acceptance criteria. |
+| 195 | I-MISSING | go-coap -> coap-lite | PASS | 4 | Observed the declared acceptance criteria. |
+| 196 | I-MISSING | go-coap -> aiocoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 197 | I-MISSING | go-coap -> coap-rs | PASS | 4 | Observed the declared acceptance criteria. |
+| 198 | I-MISSING | go-coap -> libcoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 202 | I-MISSING | libcoap -> coaptic | PASS | 4 | Observed the declared acceptance criteria. |
+| 203 | I-MISSING | libcoap -> coap-lite | PASS | 4 | Observed the declared acceptance criteria. |
+| 204 | I-MISSING | libcoap -> aiocoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 205 | I-MISSING | libcoap -> coap-rs | PASS | 4 | Observed the declared acceptance criteria. |
+| 206 | I-MISSING | libcoap -> go-coap | PASS | 4 | Observed the declared acceptance criteria. |
+| 234 | I-PATH | coaptic -> coap-lite | PASS | 4 | Observed the declared acceptance criteria. |
+| 235 | I-PATH | coaptic -> aiocoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 236 | I-PATH | coaptic -> coap-rs | PASS | 4 | Observed the declared acceptance criteria. |
+| 237 | I-PATH | coaptic -> go-coap | PASS | 4 | Observed the declared acceptance criteria. |
+| 238 | I-PATH | coaptic -> libcoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 242 | I-PATH | coap-lite -> coaptic | PASS | 4 | Observed the declared acceptance criteria. |
+| 243 | I-PATH | coap-lite -> aiocoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 244 | I-PATH | coap-lite -> coap-rs | PASS | 4 | Observed the declared acceptance criteria. |
+| 245 | I-PATH | coap-lite -> go-coap | PASS | 4 | Observed the declared acceptance criteria. |
+| 246 | I-PATH | coap-lite -> libcoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 250 | I-PATH | aiocoap -> coaptic | PASS | 4 | Observed the declared acceptance criteria. |
+| 251 | I-PATH | aiocoap -> coap-lite | PASS | 4 | Observed the declared acceptance criteria. |
+| 252 | I-PATH | aiocoap -> coap-rs | PASS | 4 | Observed the declared acceptance criteria. |
+| 253 | I-PATH | aiocoap -> go-coap | PASS | 4 | Observed the declared acceptance criteria. |
+| 254 | I-PATH | aiocoap -> libcoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 258 | I-PATH | coap-rs -> coaptic | PASS | 4 | Observed the declared acceptance criteria. |
+| 259 | I-PATH | coap-rs -> coap-lite | PASS | 4 | Observed the declared acceptance criteria. |
+| 260 | I-PATH | coap-rs -> aiocoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 261 | I-PATH | coap-rs -> go-coap | PASS | 4 | Observed the declared acceptance criteria. |
+| 262 | I-PATH | coap-rs -> libcoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 266 | I-PATH | go-coap -> coaptic | PASS | 4 | Observed the declared acceptance criteria. |
+| 267 | I-PATH | go-coap -> coap-lite | PASS | 4 | Observed the declared acceptance criteria. |
+| 268 | I-PATH | go-coap -> aiocoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 269 | I-PATH | go-coap -> coap-rs | PASS | 4 | Observed the declared acceptance criteria. |
+| 270 | I-PATH | go-coap -> libcoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 274 | I-PATH | libcoap -> coaptic | PASS | 4 | Observed the declared acceptance criteria. |
+| 275 | I-PATH | libcoap -> coap-lite | PASS | 4 | Observed the declared acceptance criteria. |
+| 276 | I-PATH | libcoap -> aiocoap | PASS | 4 | Observed the declared acceptance criteria. |
+| 277 | I-PATH | libcoap -> coap-rs | PASS | 4 | Observed the declared acceptance criteria. |
+| 278 | I-PATH | libcoap -> go-coap | PASS | 4 | Observed the declared acceptance criteria. |
+| 306 | I-FIRST-LOSS | coaptic -> coap-lite | PASS | 5 | Observed the declared acceptance criteria. |
+| 307 | I-FIRST-LOSS | coaptic -> aiocoap | PASS | 5 | Observed the declared acceptance criteria. |
+| 308 | I-FIRST-LOSS | coaptic -> coap-rs | PASS | 5 | Observed the declared acceptance criteria. |
+| 309 | I-FIRST-LOSS | coaptic -> go-coap | PASS | 5 | Observed the declared acceptance criteria. |
+| 310 | I-FIRST-LOSS | coaptic -> libcoap | PASS | 5 | Observed the declared acceptance criteria. |
+| 322 | I-FIRST-LOSS | aiocoap -> coaptic | PASS | 5 | Observed the declared acceptance criteria. |
+| 323 | I-FIRST-LOSS | aiocoap -> coap-lite | PASS | 5 | Observed the declared acceptance criteria. |
+| 324 | I-FIRST-LOSS | aiocoap -> coap-rs | PASS | 5 | Observed the declared acceptance criteria. |
+| 325 | I-FIRST-LOSS | aiocoap -> go-coap | PASS | 5 | Observed the declared acceptance criteria. |
+| 326 | I-FIRST-LOSS | aiocoap -> libcoap | PASS | 5 | Observed the declared acceptance criteria. |
+| 330 | I-FIRST-LOSS | coap-rs -> coaptic | PASS | 5 | Observed the declared acceptance criteria. |
+| 331 | I-FIRST-LOSS | coap-rs -> coap-lite | PASS | 5 | Observed the declared acceptance criteria. |
+| 332 | I-FIRST-LOSS | coap-rs -> aiocoap | PASS | 5 | Observed the declared acceptance criteria. |
+| 333 | I-FIRST-LOSS | coap-rs -> go-coap | PASS | 5 | Observed the declared acceptance criteria. |
+| 334 | I-FIRST-LOSS | coap-rs -> libcoap | PASS | 5 | Observed the declared acceptance criteria. |
+| 338 | I-FIRST-LOSS | go-coap -> coaptic | PASS | 5 | Observed the declared acceptance criteria. |
+| 339 | I-FIRST-LOSS | go-coap -> coap-lite | PASS | 5 | Observed the declared acceptance criteria. |
+| 340 | I-FIRST-LOSS | go-coap -> aiocoap | PASS | 5 | Observed the declared acceptance criteria. |
+| 341 | I-FIRST-LOSS | go-coap -> coap-rs | PASS | 5 | Observed the declared acceptance criteria. |
+| 342 | I-FIRST-LOSS | go-coap -> libcoap | PASS | 5 | Observed the declared acceptance criteria. |
+| 346 | I-FIRST-LOSS | libcoap -> coaptic | PASS | 5 | Observed the declared acceptance criteria. |
+| 347 | I-FIRST-LOSS | libcoap -> coap-lite | PASS | 5 | Observed the declared acceptance criteria. |
+| 348 | I-FIRST-LOSS | libcoap -> aiocoap | PASS | 5 | Observed the declared acceptance criteria. |
+| 349 | I-FIRST-LOSS | libcoap -> coap-rs | PASS | 5 | Observed the declared acceptance criteria. |
+| 350 | I-FIRST-LOSS | libcoap -> go-coap | PASS | 5 | Observed the declared acceptance criteria. |
+| 379 | I-BLOCK2 | coaptic -> aiocoap | PASS | 64 | Observed the declared acceptance criteria. |
+| 380 | I-BLOCK2 | coaptic -> coap-rs | PASS | 64 | Observed the declared acceptance criteria. |
+| 381 | I-BLOCK2 | coaptic -> go-coap | PASS | 64 | Observed the declared acceptance criteria. |
+| 382 | I-BLOCK2 | coaptic -> libcoap | PASS | 64 | Observed the declared acceptance criteria. |
+| 394 | I-BLOCK2 | aiocoap -> coaptic | PASS | 64 | Observed the declared acceptance criteria. |
+| 396 | I-BLOCK2 | aiocoap -> coap-rs | PASS | 64 | Observed the declared acceptance criteria. |
+| 397 | I-BLOCK2 | aiocoap -> go-coap | PASS | 64 | Observed the declared acceptance criteria. |
+| 398 | I-BLOCK2 | aiocoap -> libcoap | PASS | 64 | Observed the declared acceptance criteria. |
+| 402 | I-BLOCK2 | coap-rs -> coaptic | PASS | 64 | Observed the declared acceptance criteria. |
+| 404 | I-BLOCK2 | coap-rs -> aiocoap | PASS | 64 | Observed the declared acceptance criteria. |
+| 405 | I-BLOCK2 | coap-rs -> go-coap | PASS | 64 | Observed the declared acceptance criteria. |
+| 406 | I-BLOCK2 | coap-rs -> libcoap | PASS | 64 | Observed the declared acceptance criteria. |
+| 410 | I-BLOCK2 | go-coap -> coaptic | FAIL | 5 | Block2 request must clear M |
+| 412 | I-BLOCK2 | go-coap -> aiocoap | FAIL | 5 | Block2 request must clear M |
+| 413 | I-BLOCK2 | go-coap -> coap-rs | FAIL | 5 | Block2 request must clear M |
+| 414 | I-BLOCK2 | go-coap -> libcoap | FAIL | 5 | Block2 request must clear M |
+| 418 | I-BLOCK2 | libcoap -> coaptic | PASS | 64 | Observed the declared acceptance criteria. |
+| 420 | I-BLOCK2 | libcoap -> aiocoap | PASS | 64 | Observed the declared acceptance criteria. |
+| 421 | I-BLOCK2 | libcoap -> coap-rs | PASS | 64 | Observed the declared acceptance criteria. |
+| 422 | I-BLOCK2 | libcoap -> go-coap | PASS | 64 | Observed the declared acceptance criteria. |
+| 451 | I-BLOCK2-LOSS | coaptic -> aiocoap | PASS | 65 | Observed the declared acceptance criteria. |
+| 452 | I-BLOCK2-LOSS | coaptic -> coap-rs | PASS | 65 | Observed the declared acceptance criteria. |
+| 453 | I-BLOCK2-LOSS | coaptic -> go-coap | PASS | 65 | Observed the declared acceptance criteria. |
+| 454 | I-BLOCK2-LOSS | coaptic -> libcoap | PASS | 65 | Observed the declared acceptance criteria. |
+| 466 | I-BLOCK2-LOSS | aiocoap -> coaptic | PASS | 65 | Observed the declared acceptance criteria. |
+| 468 | I-BLOCK2-LOSS | aiocoap -> coap-rs | PASS | 65 | Observed the declared acceptance criteria. |
+| 469 | I-BLOCK2-LOSS | aiocoap -> go-coap | PASS | 65 | Observed the declared acceptance criteria. |
+| 470 | I-BLOCK2-LOSS | aiocoap -> libcoap | PASS | 65 | Observed the declared acceptance criteria. |
+| 474 | I-BLOCK2-LOSS | coap-rs -> coaptic | PASS | 65 | Observed the declared acceptance criteria. |
+| 476 | I-BLOCK2-LOSS | coap-rs -> aiocoap | PASS | 65 | Observed the declared acceptance criteria. |
+| 477 | I-BLOCK2-LOSS | coap-rs -> go-coap | PASS | 65 | Observed the declared acceptance criteria. |
+| 478 | I-BLOCK2-LOSS | coap-rs -> libcoap | PASS | 65 | Observed the declared acceptance criteria. |
+| 482 | I-BLOCK2-LOSS | go-coap -> coaptic | FAIL | 5 | Block2 request must clear M |
+| 484 | I-BLOCK2-LOSS | go-coap -> aiocoap | FAIL | 5 | Block2 request must clear M |
+| 485 | I-BLOCK2-LOSS | go-coap -> coap-rs | FAIL | 5 | Block2 request must clear M |
+| 486 | I-BLOCK2-LOSS | go-coap -> libcoap | FAIL | 5 | Block2 request must clear M |
+| 490 | I-BLOCK2-LOSS | libcoap -> coaptic | PASS | 65 | Observed the declared acceptance criteria. |
+| 492 | I-BLOCK2-LOSS | libcoap -> aiocoap | PASS | 65 | Observed the declared acceptance criteria. |
+| 493 | I-BLOCK2-LOSS | libcoap -> coap-rs | PASS | 65 | Observed the declared acceptance criteria. |
+| 494 | I-BLOCK2-LOSS | libcoap -> go-coap | PASS | 65 | Observed the declared acceptance criteria. |
+| 567 | P-BLOCK2 | coaptic client | PASS | 32 | Observed the declared acceptance criteria. |
+| 569 | P-BLOCK2 | aiocoap client | PASS | 32 | Observed the declared acceptance criteria. |
+| 570 | P-BLOCK2 | coap-rs client | PASS | 32 | Observed the declared acceptance criteria. |
+| 571 | P-BLOCK2 | go-coap client | FAIL | 3 | Block2 request must clear M |
+| 572 | P-BLOCK2 | libcoap client | PASS | 32 | Observed the declared acceptance criteria. |
+| 576 | P-BLOCK2 | coaptic server | PASS | 32 | Observed the declared acceptance criteria. |
+| 578 | P-BLOCK2 | aiocoap server | PASS | 32 | Observed the declared acceptance criteria. |
+| 579 | P-BLOCK2 | coap-rs server | PASS | 32 | Observed the declared acceptance criteria. |
+| 580 | P-BLOCK2 | go-coap server | PASS | 32 | Observed the declared acceptance criteria. |
+| 581 | P-BLOCK2 | libcoap server | PASS | 32 | Observed the declared acceptance criteria. |
+| 639 | S-OSCORE-KAT | coaptic client | PASS | 0 | Observed the declared acceptance criteria. |
+| 641 | S-OSCORE-KAT | aiocoap client | PASS | 0 | Observed the declared acceptance criteria. |
+| 648 | S-OSCORE-KAT | coaptic server | PASS | 0 | Observed the declared acceptance criteria. |
+| 650 | S-OSCORE-KAT | aiocoap server | PASS | 0 | Observed the declared acceptance criteria. |
+| 981 | R-BLOCK2-LOSS | coaptic client | PASS | 33 | Observed the declared acceptance criteria. |
+| 983 | R-BLOCK2-LOSS | aiocoap client | PASS | 33 | Observed the declared acceptance criteria. |
+| 984 | R-BLOCK2-LOSS | coap-rs client | PASS | 33 | Observed the declared acceptance criteria. |
+| 985 | R-BLOCK2-LOSS | go-coap client | FAIL | 3 | Block2 request must clear M |
+| 986 | R-BLOCK2-LOSS | libcoap client | PASS | 33 | Observed the declared acceptance criteria. |
+
+## Common matrix after the adapter change
+
+Validation `ec173dd6d39c8a850f7b07efe7476821f24ca3d8`, Coaptic `41ea693f0537f17447a6643aa45134d352d60d64`. See `common_recheck.results` for all repeated observations. The original common rows and host controls above retain their source identities.
+
+10 FAIL, 12 NOT APPLICABLE, 782 NOT TESTED, 222 PASS.
+0 verdicts changed across the same 1026 cells.
+
+## Full run with discovery
+
+Suite `4d57037546129332e0893217a3bcb2862dea4325`, Coaptic `5da2509db03142edbeb86e5794e8c32964163935`. See `discovery_run.results` for all cells including failures. The earlier tables retain their original pending case.
+
+10 FAIL, 13 NOT APPLICABLE, 776 NOT TESTED, 227 PASS.
+
+RFC 6690 Sections 2 and 4, GET /.well-known/core on ephemeral IPv4 loopback ports. Require 2.05, Content-Format 40, bare /test, /nested/test and /large links in any order and optionally the discovery link with ct=40. Default port support, filtering, arbitrary link attributes and multicast remain untested.
+
+
+| Endpoint | Directory | Status | Packets | Reason |
+| --- | --- | --- | --- | --- |
+| coaptic | native | PASS | 2 | Observed the declared acceptance criteria. |
+| coap-lite | - | NOT APPLICABLE | 0 | Codec fixture has no server resource directory. |
+| aiocoap | native | PASS | 2 | Observed the declared acceptance criteria. |
+| coap-rs | static application | PASS | 2 | Observed the declared acceptance criteria. |
+| go-coap | static application | PASS | 2 | Observed the declared acceptance criteria. |
+| libcoap | native | PASS | 2 | Observed the declared acceptance criteria. |
+| californium | - | NOT TESTED | 0 | Eclipse Californium: No benchmark adapter configured. |
+| riot | - | NOT TESTED | 0 | RIOT gcoap: No benchmark adapter configured. |
+| zephyr | - | NOT TESTED | 0 | Zephyr CoAP: No benchmark adapter configured. |
+
+
+| Case | Role | Endpoint | Server | Previous | Discovery run |
+| --- | --- | --- | --- | --- | --- |
+| P-DISCOVERY | server | coaptic | None | NOT TESTED | PASS |
+| P-DISCOVERY | server | coap-lite | None | NOT TESTED | NOT APPLICABLE |
+| P-DISCOVERY | server | aiocoap | None | NOT TESTED | PASS |
+| P-DISCOVERY | server | coap-rs | None | NOT TESTED | PASS |
+| P-DISCOVERY | server | go-coap | None | NOT TESTED | PASS |
+| P-DISCOVERY | server | libcoap | None | NOT TESTED | PASS |
+
+## OSCORE readbacks with the native aiocoap client
+
+OSCORE-STATE-AIO-02 / runner `d272ccb8663a` / process suite `03403bb63f8d` / core `41ea693f0537`. [RFC 8613, section 8.2](https://www.rfc-editor.org/rfc/rfc8613.html#section-8.2), [RFC 8613, section 8.4](https://www.rfc-editor.org/rfc/rfc8613.html#section-8.4), [RFC 8613, appendix B.1.2](https://www.rfc-editor.org/rfc/rfc8613.html#appendix-B.1.2), [RFC 8613, appendix C.1](https://www.rfc-editor.org/rfc/rfc8613.html#appendix-C.1).
+
+Reject failed decryption. Verify the protected readbacks. Answer the authenticated Echo challenge only where present. Windows IPv4 loopback, UDP CON, aiocoap 0.4.16 oscore and simple6 transports. Fresh volatile context per request, replay window 64.
+
+GET test, PUT alpha, wrong-key PUT poison, GET, unprotected PUT poison, GET. Sequence starts 0, 100, 200, 300 and 400. Budgets 5 s per success, 1.5 s for the negative request with up to 0.5 s timeout scheduling tolerance. Read alpha after each refusal. Match ciphertext, request binding, inner options, status and body. C challenges once. Coaptic silently drops the wrong-key request.
+
+aiocoap also decodes the trace. Readbacks cannot rule out transient writes. No restart, replay or persistence grade. See `aiocoap_client_state.rows` for datagrams and client events.
+
+| Server | Readbacks | Echo retries | Wrong-key client result | Elapsed ms |
+| --- | --- | --- | --- | --- |
+| coaptic | PASS | 0 | TimeoutError | 1508.958 |
+| libcoap | PASS | 1 | NotAProtectedMessage | 1.169 |
+
+Cancelling the outer future on timeout produced a shutdown callback error. Shielding still logged LibraryShutdown. The recorded run leaves the future attached, then consumes LibraryShutdown after the deadline.
+
+## OSCORE state preservation on aiocoap
+
+OSCORE-STATE-AIO-01 / runner `b1f6176e821c` / process suite `03403bb63f8d` / core `41ea693f0537`. [RFC 8613, section 8.2](https://www.rfc-editor.org/rfc/rfc8613.html#section-8.2), [RFC 8613, section 8.3](https://www.rfc-editor.org/rfc/rfc8613.html#section-8.3), [RFC 8613, appendix C.1](https://www.rfc-editor.org/rfc/rfc8613.html#appendix-C.1).
+
+Stop processing when decryption fails (MUST). Require OSCORE for writes by fixture policy. Windows IPv4 loopback, UDP CON, public fixed context, aiocoap 0.4.16 simplesocketserver. Fresh volatile context per client, replay window 64.
+
+GET test, PUT alpha, wrong-key PUT poison, GET, unprotected PUT poison, GET. Request sequences 0, 100, 200, 300 and 400. Wrong-key client budget 1500 ms. One application update. Both protected readbacks return alpha. The fixture returns 4.00 on decryption failure and 4.01 on unprotected PUT.
+
+aiocoap also decodes the trace. The client result for unprotected 4.00 is descriptive. No client security, restart, replay or persistence grade. See `aiocoap_state.rows` for datagrams and process events.
+
+| Client | Server state | Writes | Protected readbacks | Client saw after 4.00 |
+| --- | --- | --- | --- | --- |
+| coaptic | PASS | 1 | alpha, alpha | request timed out |
+| libcoap | PASS | 1 | alpha, alpha | 4.00 response |
+
+## Observe cancellation on process servers
+
+P-PROCESS-OBSERVE-COUNTER / runner `994349c47636` / process suite `03403bb63f8d` / core `41ea693f0537`. Unprotected loopback. [RFC 7641, section 3.4](https://www.rfc-editor.org/rfc/rfc7641.html#section-3.4), [RFC 7641, section 3.6](https://www.rfc-editor.org/rfc/rfc7641.html#section-3.6), [RFC 7641, section 4.2](https://www.rfc-editor.org/rfc/rfc7641.html#section-4.2), [RFC 7641, section 4.4](https://www.rfc-editor.org/rfc/rfc7641.html#section-4.4), [RFC 7641, section 4.5.1](https://www.rfc-editor.org/rfc/rfc7641.html#section-4.5.1).
+
+Register, increment twice, explicit cancel, increment, wait five seconds, register again, increment, reset, increment, wait five seconds and read. Values 0, 1, 2 then 3, 4. No post-cancel updates during either window. Final GET returns 5.
+
+Both live runs used NON notifications. Quiet windows bound observed silence only. They cannot prove internal state removal. Confirmable receipts were checked synthetically. See `process_observe.rows` for socket identities and packet timing. The coap-rs PUT fixture needs a separate procedure.
+
+| Server | Status | Initial serials | Quiet windows (ms) | Final GET |
+| --- | --- | --- | --- | --- |
+| coaptic UDP | PASS | [0, 1, 2] | [5008.8, 5002.97] | 5 |
+| libcoap 4.3.5b | PASS | [2, 3, 4] | [5013.11, 5010.56] | 5 |
+
+## Atomic Block1 POST on process servers
+
+P-PROCESS-ATOMIC-BLOCK1 / runner `2398e3562086` / process suite `03403bb63f8d` / core `41ea693f0537`. Unprotected loopback. [RFC 7959, section 2.3](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.3), [RFC 7959, section 2.5](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.5), [RFC 7959, section 2.9.1](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.9.1).
+
+Procedure. corrupt byte 1023, then valid i % 251, two 2000-byte POSTs, read counters before, before final and after each, same UDP socket, two seconds per exchange. 2.31 M=1 no payload, then 4.00 and 2.01 respectively. Accepted:calls 0:0 to 0:1 to 1:2.
+
+M clear on a non-final response signals per-block enactment. This fails the atomic profile even when the application counters show deferred processing. A smaller block preference can be valid outside this fixed-size fixture. The counter check tolerates M clear to observe recovery. See `process_upload.initial` for the stop-on-first-mismatch run and `process_upload.rows` for complete traces. No common client or pair grades change.
+
+| Server | Exchanges | Atomic profile | Application | Observation |
+| --- | --- | --- | --- | --- |
+| coaptic UDP | 22 | PASS | PASS | corrupt rejected, valid accepted, counts 1:2 |
+| coap 0.28.1 / webrtc-dtls 0.12.0 | 22 | FAIL | PASS | Block1 echo [4], expected 12 |
+| libcoap 4.3.5b | 22 | PASS | PASS | corrupt rejected, valid accepted, counts 1:2 |
+
+## Physical Ethernet GETs on one ESP32
+
+LAN-ESP32-GET-01 **PASS** / libcoap server `612d07920802` / socket client `a61dbdfb064f`. [RFC 7252, section 4.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.2), [RFC 7252, section 5.2.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.2.1), [RFC 7252, section 5.2.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.2.2), [RFC 7959, section 2.4](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.4).
+
+Correlate each CON GET and ACK by MID and token as applicable. Verify every 2.05 body, Block2 offset, M bit, SZX and fixture ETag. Windows 11 build 26300, CPython 3.14.4, aiocoap 0.4.16 codec and synchronous UDP socket to one Olimex ESP32-POE-ISO on the same IPv4 Ethernet LAN. No injected loss. Unprotected.
+
+ESPHome 2026.9.1, ESP-IDF 5.5.5, xtensa ESP GCC 14.2.0_20260121 -Os, espressif/coap 4.3.5~8, four active Bluetooth slots. Static borrowed representation per block. Four idle sessions, no total session or heap cap.
+
+One 30 s service window. Three groups spaced 8 s apart. Eight alternating rounds per group, each with both response modes and both body sizes. One outstanding read, 2 s receive timeout, no client retry. Identity GETs bracket each group. 96 verified reads of 7 or 2000 bytes, 1024-byte blocks. Identity checks excluded. Device terminal success and no refused peer.
+
+Client elapsed includes encoding, socket calls, verification and final ACK send. Datagram timestamps are relative perf_counter_ns. Device log receipt, group and health times are host wall ns relative to readiness. No synchronized device clock.
+
+| Path | Reply | Verified | Median ms | p95 ms | Max ms |
+| --- | --- | --- | --- | --- | --- |
+| test | piggyback | 24 | 3.301 | 4.357 | 5.047 |
+| test | separate-con | 24 | 4.803 | 6.071 | 6.833 |
+| large | piggyback | 24 | 5.907 | 8.414 | 9.752 |
+| large | separate-con | 24 | 11.356 | 14.15 | 16.581 |
+
+96 verified reads, 6 identity checks, 444 datagrams and 222 handler calls including async reentry. Platform minimum free heap 88540 B. Task stack low watermark 13952 B free of 16384 B. The stack is allocated from heap.
+
+Encrypted device-info RTT every 2.5 s. Scanner status every 20 s in A/B/C order records scanning, mode, last detection age in seconds, failure delta and unchanged scanner start. Limit 10 s age with no restart or failure increase per stable interval.
+
+| Proxy | Before ms | Trial idle ms | Service ms | After ms | OTA misses per 40 probes |
+| --- | --- | --- | --- | --- | --- |
+| A | 3.631 | 3.272 | 3.407 | 3.483 | 0 / 0 |
+| B | 3.686 | 3.317 | 3.379 | 3.478 | 0 / 0 |
+| C | 3.534 | 3.134 | 3.359 | 3.384 | 4 / 4 |
+
+Median management RTT, 24 / 16 / 12 / 40 samples per proxy. All scanner checks passed. Only C ran CoAP. No management sample overlapped a GET burst. Probe misses include timeouts during reboots.
+
+Encrypted app-only OTA. C changed from 2026.9.0 to a rebuilt 2026.9.1 proxy-only image after the trial. Trial action absent. A/B unchanged. Separate identity probe during first reboot failed. Three post-window GET timeouts provide bounded silence evidence.
+
+Single physical server and local host. No cloud, persistence, protected traffic, BLE throughput, Coaptic comparison or sustained qualification. Management samples do not isolate brief bursts. See `ethernet_trial.capture` for receipts, datagrams and anonymous samples.
+
+## Classic ESP32 compile checks
+
+Windows x86_64 / classic ESP32. Physical exchanges for these compile-only images **NOT TESTED**. Only the independent client was linked with Bluetooth forwarding. Artifact sizes cannot be compared as runtime memory.
+
+
+| Case | Suite / core | Build | Artifact | Bytes | Tools |
+| --- | --- | --- | --- | --- | --- |
+| B-ETH-LIBCOAP | 9d7d8e287437 | PASS | firmware.ota.bin | 1050640 | ESPHome 2026.9.1 / IDF 5.5.5 / esp-14.2.0_20260121 / espressif/coap 4.3.5~8 |
+| B-XTENSA-COAPTIC | c4b55f0f60b1 / 5da2509db031 | PASS | libcoaptic_esphome_probe.a | 2027886 | rustc 1.97.0-nightly 8ea53bcd7 / xtensa-esp32-none-elf / release network,standalone |
+
+Client linker image 1,050,527 of 1,835,008 bytes. Static RAM 64,184 of 124,580 bytes. Heap, task headroom and live scanner performance remain unverified. See `esp32_builds` for procedures, build inputs and output digests.
+
+## Same-binary grouped CON screen
+
+Driver `0ad0f1cd59e4c2dc4a73891ffb5cb8be8b37c00b`, suite build `f151f4079c41d4e2130b24fe928be875f6b90e51`, Coaptic `5da2509db03142edbeb86e5794e8c32964163935`. Windows IPv4 loopback, async server, one client App, independent UDP sockets, NSTART 1 per endpoint and one shared association for established OSCORE. Each window has 32 warmups, a one-second idle sample, then 800 complete reads at 400/s nominal with a 1 s operation timeout. The same release binaries run ABBA then BAAB. A starts one request per period and B starts two or four together at the same total rate. The client validates each body. The driver checks completion, overlap and packet counts. It has no external packet capture. Passing windows establish execution only. Service time excludes initial pacing delay. Missed starts are separate from failed operations. CPU time is quantized. Zero readings are unresolved. Client slot counts and start spacing vary with width. No cross-library ranking, stability or qualification follows.
+
+Scheduled completion counts are bounds over passing windows. A read is late here when dispatch delay plus verified service reaches the group period (width / 400 s). A missed start guarantees a late finish. Service samples and start delays are unpaired. The upper bound spends available delay on the longest services first. These are pacing diagnostics, distinct from the one-second operation timeout.
+
+Rate, latency, jitter and costs show median and [min, max] across passing windows. Start misses and verified operations are totals. See `group_control.rows` for both processes, idle and active CPU, cycle counters, latency samples, jitter, memory and phase durations.
+
+
+| Profile | Bytes | Security | Width | Pass | Fail | Verified | Missed starts | Finished at or after next dispatch | Reads/s | P99 us | P99-P50 us | Server CPU us/read | Client CPU us/read | Server cycles/read |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| device-fixed | 64 | unprotected | 1 | 4 | 0 | 3200 | 0 | 0 to 1 | 400.4 [400.4, 400.5] | 81.0 [79.7, 85.5] | 28.3 [25.1, 33.0] | 68.4 [0.0, 78.1] | 39.1 [39.1, 78.1] | 142547.3 [137010.6, 155817.8] |
+| device-fixed | 64 | unprotected | 2 | 4 | 0 | 3200 | 0 | 0 to 0 | 400.9 [400.9, 401.0] | 82.7 [76.0, 84.9] | 32.4 [24.2, 33.8] | 9.8 [0.0, 19.5] | 9.8 [0.0, 39.1] | 105967.2 [105583.6, 109146.4] |
+| device-fixed | 64 | oscore | 1 | 4 | 0 | 3200 | 0 | 0 to 0 | 400.4 [400.4, 400.5] | 84.3 [81.7, 96.8] | 22.0 [19.2, 38.4] | 48.8 [19.5, 78.1] | 58.6 [39.1, 117.2] | 168226.7 [152316.6, 168997.4] |
+| device-fixed | 64 | oscore | 2 | 4 | 0 | 3200 | 0 | 0 to 0 | 400.9 [400.9, 400.9] | 89.3 [82.6, 100.8] | 31.6 [26.4, 44.0] | 29.3 [0.0, 97.7] | 58.6 [0.0, 78.1] | 112478.4 [110148.1, 120323.9] |
+| device-fixed | 4096 | unprotected | 1 | 4 | 0 | 3200 | 0 | 0 to 0 | 400.4 [400.3, 400.4] | 247.4 [215.8, 326.3] | 93.2 [60.1, 177.1] | 156.2 [58.6, 234.4] | 205.1 [39.1, 273.4] | 446637.0 [424617.9, 455943.0] |
+| device-fixed | 4096 | unprotected | 2 | 4 | 0 | 3200 | 0 | 0 to 0 | 400.9 [400.9, 400.9] | 250.2 [224.2, 352.0] | 111.3 [88.5, 219.4] | 19.5 [0.0, 39.1] | 39.1 [0.0, 78.1] | 241335.8 [233011.8, 269291.0] |
+| device-fixed | 4096 | oscore | 1 | 4 | 0 | 3200 | 1 | 1 to 161 | 400.4 [400.4, 400.4] | 269.3 [264.0, 283.3] | 75.0 [54.3, 90.2] | 175.8 [117.2, 253.9] | 234.4 [136.7, 273.4] | 528959.9 [502989.6, 606823.1] |
+| device-fixed | 4096 | oscore | 2 | 4 | 0 | 3200 | 0 | 0 to 0 | 400.9 [400.9, 400.9] | 240.4 [232.4, 399.2] | 81.5 [47.9, 222.8] | 87.9 [0.0, 136.7] | 87.9 [0.0, 156.2] | 310757.9 [259957.2, 324453.1] |
+| service-fixed | 64 | unprotected | 1 | 4 | 0 | 3200 | 0 | 0 to 0 | 400.4 [400.4, 400.4] | 84.7 [78.4, 105.3] | 32.7 [21.4, 54.4] | 39.1 [0.0, 97.7] | 39.1 [19.5, 78.1] | 151576.7 [144476.2, 155677.1] |
+| service-fixed | 64 | unprotected | 4 | 4 | 0 | 3200 | 0 | 0 to 0 | 401.9 [401.9, 402.0] | 145.8 [121.9, 226.4] | 89.7 [67.9, 169.4] | 19.5 [0.0, 39.1] | 19.5 [0.0, 39.1] | 81031.4 [76587.6, 83806.6] |
+| service-fixed | 64 | oscore | 1 | 4 | 0 | 3200 | 0 | 0 to 1 | 400.4 [400.4, 400.5] | 95.1 [88.6, 100.9] | 38.6 [28.9, 47.8] | 29.3 [0.0, 78.1] | 58.6 [19.5, 117.2] | 170517.2 [137769.3, 171912.1] |
+| service-fixed | 64 | oscore | 4 | 4 | 0 | 3200 | 0 | 0 to 0 | 401.9 [401.9, 402.0] | 108.3 [105.0, 160.4] | 45.4 [39.8, 93.6] | 29.3 [0.0, 39.1] | 29.3 [19.5, 39.1] | 92998.5 [82135.9, 103889.6] |
+| service-fixed | 16384 | unprotected | 1 | 4 | 0 | 3200 | 0 | 0 to 1 | 400.4 [400.4, 400.4] | 704.2 [701.7, 706.7] | 157.2 [109.5, 216.8] | 537.1 [488.3, 546.9] | 546.9 [468.8, 605.5] | 1641298.8 [1573160.4, 1865259.1] |
+| service-fixed | 16384 | unprotected | 4 | 4 | 0 | 3200 | 0 | 0 to 0 | 401.8 [401.8, 401.8] | 1298.7 [1192.0, 1339.6] | 315.1 [120.2, 497.2] | 244.1 [156.2, 332.0] | 234.4 [175.8, 312.5] | 866076.3 [802126.7, 931852.9] |
+| service-fixed | 16384 | oscore | 1 | 4 | 0 | 3200 | 0 | 0 to 1 | 400.3 [400.3, 400.3] | 862.8 [812.6, 934.9] | 325.4 [233.1, 336.1] | 419.9 [390.6, 527.3] | 498.0 [429.7, 566.4] | 1761909.1 [1662951.5, 1856171.8] |
+| service-fixed | 16384 | oscore | 4 | 4 | 0 | 3200 | 0 | 0 to 0 | 401.7 [401.7, 401.8] | 1501.8 [1487.1, 1744.5] | 437.5 [162.7, 563.8] | 273.4 [195.3, 332.0] | 273.4 [234.4, 332.0] | 995188.1 [932871.2, 1158094.8] |
+
+The App includes its adapter and fixed pools. The borrowing loop future is separate. Do not add these values to process memory. Heap overhead, initialization stack, runtime and kernel storage remain incomplete.
+
+
+| Profile | Bytes | Security | Routes | Calls | Deferred | Security requests | RX bodies | TX bodies | RX bytes/body | TX bytes/body | App bytes | Future bytes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| device-fixed | 64 | oscore | 8 | 4 | 2 | 4 | 2 | 2 | 4096 | 4096 | 54216 | 11560 |
+| device-fixed | 64 | unprotected | 8 | 4 | 2 | 4 | 2 | 2 | 4096 | 4096 | 54216 | 11560 |
+| device-fixed | 4096 | oscore | 8 | 4 | 2 | 4 | 2 | 2 | 4096 | 4096 | 54216 | 11560 |
+| device-fixed | 4096 | unprotected | 8 | 4 | 2 | 4 | 2 | 2 | 4096 | 4096 | 54216 | 11560 |
+| service-fixed | 64 | oscore | 32 | 4 | 8 | 4 | 4 | 4 | 16384 | 16384 | 310720 | 12136 |
+| service-fixed | 64 | unprotected | 32 | 4 | 8 | 4 | 4 | 4 | 16384 | 16384 | 310720 | 12136 |
+| service-fixed | 16384 | oscore | 32 | 4 | 8 | 4 | 4 | 4 | 16384 | 16384 | 310720 | 12136 |
+| service-fixed | 16384 | unprotected | 32 | 4 | 8 | 4 | 4 | 4 | 16384 | 16384 | 310720 | 12136 |
+
+## Paired scheduled completions
+
+Runner and release client `ff4ca7b3941ef7bb01c4da429f1f16a18f47f835`. Same server binary, core, rotated plan and loopback topology as the preceding grouped diagnostic. The client now pairs service time and dispatch delay by Call. Timing storage rises from 6,400 to 19,200 bytes per window. No paired timing is imputed to older runs.
+
+Each p99 is the median [min, max] of the nearest-rank window p99 values. Late counts individual verified reads at or beyond the next nominal dispatch. The period is width / 400 seconds. Start and finish misses may overlap. See `paired_control.rows` for per-Call timings, CPU, cycles, idle and memory. This measures the instrumented driver. No peer ranking follows.
+
+
+| Profile | Bytes | Security | Width | Failed windows | Verified | Late starts | Late finishes | Service p99 us | Scheduled p99 us |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| device-fixed | 64 | unprotected | 1 | 0 | 3200 | 0 | 0 | 80.2 [79.5, 84.2] | 663.6 [655.3, 678.4] |
+| device-fixed | 64 | unprotected | 2 | 0 | 3200 | 0 | 0 | 80.2 [74.7, 86.3] | 723.5 [677.3, 787.5] |
+| device-fixed | 64 | oscore | 1 | 0 | 3200 | 0 | 0 | 90.8 [86.0, 95.1] | 669.3 [654.7, 688.1] |
+| device-fixed | 64 | oscore | 2 | 0 | 3200 | 0 | 0 | 93.8 [88.0, 157.9] | 694.0 [632.6, 961.1] |
+| device-fixed | 4096 | unprotected | 1 | 0 | 3200 | 0 | 0 | 265.4 [240.0, 279.8] | 984.7 [952.1, 1046.0] |
+| device-fixed | 4096 | unprotected | 2 | 0 | 3200 | 0 | 0 | 220.2 [188.6, 296.6] | 754.6 [707.3, 801.7] |
+| device-fixed | 4096 | oscore | 1 | 0 | 3200 | 0 | 0 | 279.0 [271.6, 332.2] | 1060.2 [1016.1, 1112.6] |
+| device-fixed | 4096 | oscore | 2 | 0 | 3200 | 1 | 2 | 280.5 [229.1, 287.4] | 900.4 [833.3, 1095.6] |
+| service-fixed | 64 | unprotected | 1 | 0 | 3200 | 0 | 0 | 81.1 [76.7, 92.8] | 658.5 [649.6, 667.1] |
+| service-fixed | 64 | unprotected | 4 | 0 | 3200 | 0 | 0 | 164.7 [101.8, 214.3] | 914.6 [734.0, 1004.5] |
+| service-fixed | 64 | oscore | 1 | 0 | 3200 | 0 | 0 | 92.2 [90.0, 103.1] | 666.6 [654.9, 700.6] |
+| service-fixed | 64 | oscore | 4 | 0 | 3200 | 0 | 1 | 214.6 [154.1, 355.7] | 1092.9 [883.3, 1112.3] |
+| service-fixed | 16384 | unprotected | 1 | 0 | 3200 | 0 | 0 | 664.2 [638.3, 738.1] | 1213.4 [1151.5, 1278.7] |
+| service-fixed | 16384 | unprotected | 4 | 0 | 3200 | 0 | 0 | 1205.2 [1171.6, 1226.9] | 1718.2 [1657.1, 1993.5] |
+| service-fixed | 16384 | oscore | 1 | 0 | 3200 | 0 | 0 | 894.9 [875.0, 903.8] | 1365.2 [1347.9, 1393.0] |
+| service-fixed | 16384 | oscore | 4 | 0 | 3200 | 0 | 0 | 1476.1 [1392.6, 1528.9] | 2025.8 [1936.2, 2146.2] |
+
+
+| Profile | Bytes | Security | Width | Order | Slot | Index | Start delay ns | Service ns | Over boundary ns |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| device-fixed | 4096 | oscore | 2 | BAAB | 0 | 706 | 4998200 | 210200 | 208400 |
+| device-fixed | 4096 | oscore | 2 | BAAB | 0 | 707 | 5035700 | 193400 | 229100 |
+| service-fixed | 64 | oscore | 4 | BAAB | 3 | 271 | 9913600 | 99500 | 13100 |
+
+## Paired Windows server comparison
+
+Suite `330e5f25dd834a05a0808b5e2d32d1c285c9cb76`, core `5da2509db03142edbeb86e5794e8c32964163935`, libcoap `851533c3cf63d16984d370ce39d586ecb3694971`. **PARTIAL**. One Coaptic client, one outstanding CON, 400 reads/s, 1,600 verified reads per window after 32 warmups. IPv4 loopback. ABBA then BAAB with A the async Coaptic server and B stock libcoap. Expected piggybacked unprotected and separate CON established volatile OSCORE. Only aggregate packet counts check exchange shape. A late read reaches the next nominal 2.5 ms dispatch. The timeout is 1 second.
+
+Signed median differences are (Coaptic / libcoap - 1) times 100. Positive means more cost for Coaptic. Overlapping ranges leave direction unresolved. Process CPU is quantized in 15.625 ms increments. Cycles are a separate diagnostic. No ranking follows without matched resource ceilings, independent traffic verification and strongest-peer selection.
+
+| Workload | Server CPU difference | Server cycle difference |
+| --- | --- | --- |
+| HOST-CON-4096-oscore | -43.96% disjoint | -37.57% disjoint |
+| HOST-CON-4096-unprotected | +25.00% overlap | +23.02% disjoint |
+| HOST-CON-64-oscore | -55.56% overlap | -26.93% disjoint |
+| HOST-CON-64-unprotected | +40.00% overlap | +32.21% disjoint |
+
+Each timing and cost shows median [min, max] across windows. Counts are totals. See `paired_host.rows` for per-request timing, verified rates, idle and active endpoint counters, memory and packet budgets. Idle client readings include a wait for the start command. Zero server ticks do not establish zero cost.
+
+| Workload | Server | Windows | Late starts | Late finishes | Service p99 us | Scheduled p99 us | Service p99-p50 us | Client CPU us/read | Server CPU us/read | Server cycles/read | Zero CPU windows |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| HOST-CON-4096-oscore | coaptic-async | 4 | 0 | 0 | 372.75 [339.80, 393.80] | 1138.35 [1114.80, 1188.00] | 84.90 [48.20, 110.40] | 268.55 [244.14, 341.80] | 249.02 [234.38, 322.27] | 958701.08 [858280.49, 969449.22] | 0 |
+| HOST-CON-4096-oscore | libcoap | 4 | 0 | 1 | 598.50 [595.60, 610.10] | 1180.25 [1133.60, 1236.00] | 59.88 [57.35, 64.00] | 517.58 [478.52, 576.17] | 444.34 [410.16, 488.28] | 1535710.30 [1486212.25, 1588182.29] | 0 |
+| HOST-CON-4096-unprotected | coaptic-async | 4 | 1 | 1 | 290.10 [225.90, 315.80] | 1003.55 [933.70, 1014.80] | 137.68 [73.50, 165.05] | 170.90 [126.95, 234.38] | 146.48 [126.95, 244.14] | 500968.01 [447583.01, 503956.29] | 0 |
+| HOST-CON-4096-unprotected | libcoap | 4 | 3 | 3 | 241.45 [235.00, 253.00] | 1023.30 [1016.10, 1067.70] | 71.30 [68.60, 84.20] | 175.78 [156.25, 185.55] | 117.19 [78.12, 146.48] | 407211.20 [389335.06, 424449.62] | 0 |
+| HOST-CON-64-oscore | coaptic-async | 4 | 3 | 6 | 124.20 [116.00, 275.30] | 841.30 [802.90, 1544.80] | 45.20 [36.45, 195.75] | 68.36 [9.77, 126.95] | 58.59 [0.00, 107.42] | 263557.69 [256558.05, 263992.58] | 1 |
+| HOST-CON-64-oscore | libcoap | 4 | 0 | 0 | 173.75 [167.20, 180.20] | 908.05 [861.60, 931.60] | 42.45 [41.60, 45.60] | 195.31 [146.48, 214.84] | 131.84 [107.42, 166.02] | 360672.64 [323747.79, 383213.58] | 0 |
+| HOST-CON-64-unprotected | coaptic-async | 4 | 0 | 0 | 82.00 [78.10, 84.20] | 657.05 [645.90, 679.10] | 34.48 [29.20, 36.40] | 53.71 [29.30, 87.89] | 34.18 [19.53, 58.59] | 146065.91 [140526.67, 152134.06] | 0 |
+| HOST-CON-64-unprotected | libcoap | 4 | 0 | 0 | 78.20 [77.00, 78.90] | 644.95 [642.20, 649.60] | 32.10 [30.25, 33.40] | 48.83 [9.77, 87.89] | 24.41 [9.77, 58.59] | 110476.84 [109828.29, 111712.10] | 0 |
+
+
+| Window | Case | Server | Dispatch | Delay ns | Service ns | Over boundary ns |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4 | HOST-CON-64-oscore | coaptic-async | 608 | 2082900 | 472700 | 55600 |
+| 4 | HOST-CON-64-oscore | coaptic-async | 614 | 3681500 | 94400 | 1275900 |
+| 4 | HOST-CON-64-oscore | coaptic-async | 616 | 2807200 | 112300 | 419500 |
+| 4 | HOST-CON-64-oscore | coaptic-async | 618 | 2133800 | 393000 | 26800 |
+| 4 | HOST-CON-64-oscore | coaptic-async | 633 | 1937400 | 687300 | 124700 |
+| 4 | HOST-CON-64-oscore | coaptic-async | 678 | 3679300 | 83800 | 1263100 |
+| 8 | HOST-CON-4096-unprotected | coaptic-async | 525 | 2501800 | 186400 | 188200 |
+| 9 | HOST-CON-4096-unprotected | libcoap | 760 | 2500200 | 175500 | 175700 |
+| 10 | HOST-CON-4096-unprotected | libcoap | 1474 | 2572800 | 183400 | 256200 |
+| 13 | HOST-CON-4096-oscore | libcoap | 291 | 2109000 | 560500 | 169500 |
+| 24 | HOST-CON-4096-unprotected | libcoap | 1255 | 2628900 | 211200 | 340100 |
+
+## Independent exchange checks
+
+Suite `45d0796734ab071ccabdd93cb5a29917438ef2a0`. Independent aiocoap 0.4.16 on the paired host binaries after timing. 32 verified reads per case plus four warmups. The driver authenticates protected responses and checks status, representation, format, validator and ACK pattern. These are live counters, not replayable packet captures. See `ack_control` for setup challenges and dependencies.
+
+
+| Case | Verified reads | Requests | Piggyback | Empty ACK | Separate CON | Response ACK |
+| --- | --- | --- | --- | --- | --- | --- |
+| coaptic-unprotected-64-piggyback | 32 | 32 | 32 | 0 | 0 | 0 |
+| libcoap-unprotected-64-piggyback | 32 | 32 | 32 | 0 | 0 | 0 |
+| coaptic-unprotected-64-separate-con | 32 | 32 | 0 | 32 | 32 | 32 |
+| libcoap-handler-unprotected-64-piggyback | 32 | 32 | 32 | 0 | 0 | 0 |
+| libcoap-handler-unprotected-64-separate-con | 32 | 32 | 0 | 32 | 32 | 32 |
+| coaptic-OSCORE-AES-CCM-16-64-128-64-separate-con | 32 | 32 | 0 | 32 | 32 | 32 |
+| libcoap-OSCORE-AES-CCM-16-64-128-64-separate-con | 32 | 32 | 0 | 32 | 32 | 32 |
+| coaptic-OSCORE-AES-CCM-16-64-128-64-piggyback | 32 | 32 | 32 | 0 | 0 | 0 |
+| coaptic-unprotected-4096-piggyback | 32 | 128 | 128 | 0 | 0 | 0 |
+| libcoap-unprotected-4096-piggyback | 32 | 128 | 128 | 0 | 0 | 0 |
+| coaptic-unprotected-4096-separate-con | 32 | 128 | 0 | 128 | 128 | 128 |
+| libcoap-handler-unprotected-4096-piggyback | 32 | 128 | 128 | 0 | 0 | 0 |
+| libcoap-handler-unprotected-4096-separate-con | 32 | 128 | 0 | 128 | 128 | 128 |
+| coaptic-OSCORE-AES-CCM-16-64-128-4096-separate-con | 32 | 128 | 0 | 128 | 128 | 128 |
+| libcoap-OSCORE-AES-CCM-16-64-128-4096-separate-con | 32 | 128 | 0 | 128 | 128 | 128 |
+| coaptic-OSCORE-AES-CCM-16-64-128-4096-piggyback | 32 | 128 | 128 | 0 | 0 | 0 |
+
+On a withheld final ACK, the unprotected C handler repeated the same 1,049-byte block 3 response, refused block 4 and then served blocks 0 through 3.
+
+## Runtime and handler control
+
+Runner `3c668e7af0b0015a7f45b59df5d6db2f668479b7`. Same paired host executable hashes. Unprotected piggyback CON, one outstanding GET, 400/s, 1,600 reads per window. Four orders balance positions and predecessors within each size. Independent 32-read checks on each arm and size preceded timing. See `dispatch_control.wire` and `dispatch_control.rows` for counts and per-window timing. Rust startup ledgers identify the runtime. C mode follows the launch arguments and lacks an independent startup receipt. The handler uses direct data at 64 bytes and explicit range selection for blockwise reads. The stock handler can retain large-transfer state. Neither C path matches bounded pool guarantees.
+
+Median [min, max] over four windows. Miss counts are totals. Compare cycle medians only for disjoint ranges. This is a diagnostic control.
+
+| Bytes | Server | Windows | Late starts | Late finishes | Service p99 us | Scheduled p99 us | Client CPU us/read | Server CPU us/read | Client cycles/read | Server cycles/read |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 64 | coaptic-async | 4 | 0 | 0 | 87.75 [81.70, 105.10] | 669.95 [657.30, 701.60] | 68.36 [9.77, 136.72] | 58.59 [9.77, 78.12] | 204524.88 [202804.69, 208392.38] | 150502.28 [149646.33, 152761.15] |
+| 64 | coaptic-mio | 4 | 0 | 0 | 72.95 [71.70, 75.10] | 645.45 [638.10, 654.00] | 92.77 [78.12, 146.48] | 53.71 [39.06, 107.42] | 178700.49 [177891.83, 181766.55] | 96871.63 [93607.31, 98104.66] |
+| 64 | libcoap | 4 | 1 | 2 | 77.30 [75.40, 84.40] | 653.70 [651.60, 659.80] | 34.18 [19.53, 78.12] | 19.53 [9.77, 39.06] | 197078.77 [193513.34, 197941.62] | 107357.12 [104479.66, 111204.86] |
+| 64 | libcoap-handler | 4 | 1 | 1 | 80.50 [76.60, 103.60] | 657.65 [650.60, 831.60] | 58.59 [19.53, 87.89] | 29.30 [9.77, 39.06] | 192133.15 [185992.11, 203915.00] | 106871.77 [101575.43, 107865.85] |
+| 4096 | coaptic-async | 4 | 0 | 1 | 236.90 [223.10, 335.60] | 973.75 [944.60, 981.10] | 190.43 [87.89, 205.08] | 161.13 [48.83, 195.31] | 567095.03 [554814.55, 572998.60] | 502370.93 [477067.81, 508239.86] |
+| 4096 | coaptic-mio | 4 | 0 | 1 | 212.70 [203.90, 224.00] | 937.35 [894.90, 971.60] | 190.43 [136.72, 224.61] | 107.42 [78.12, 166.02] | 529506.01 [510096.47, 542465.75] | 332534.88 [300830.51, 354571.12] |
+| 4096 | libcoap | 4 | 1 | 1 | 234.80 [229.60, 244.60] | 1047.60 [1003.10, 1061.20] | 136.72 [126.95, 263.67] | 97.66 [78.12, 195.31] | 613297.42 [583316.11, 622554.24] | 413033.81 [373720.78, 421193.06] |
+| 4096 | libcoap-handler | 4 | 0 | 1 | 232.90 [225.40, 247.60] | 1015.95 [977.90, 1043.40] | 161.13 [117.19, 166.02] | 102.54 [87.89, 146.48] | 599315.13 [583548.59, 608634.00] | 389809.89 [375291.36, 407122.59] |
+
+## C handler startup check
+
+New fixture `3bede4cdc40d337283825df0f2a71bf46526eaab`, separate from all prior comparisons. The registered callback determines the startup record before CPU sampling. Each run checks 32 complete reads after four warmups. This tests mode selection only. The allocation is the application body alone. See `c_mode_control` for build identity, selected modes and verified samples.
+
+| Handler | Representation bytes | Security | Expected shape | Reads | Sent | Received |
+| --- | --- | --- | --- | --- | --- | --- |
+| stock | 4096 | oscore | separate-con | 32 | 256 | 256 |
+| stock | 4096 | unprotected | piggyback | 32 | 128 | 128 |
+| stock | 64 | oscore | separate-con | 32 | 64 | 64 |
+| stock | 64 | unprotected | piggyback | 32 | 32 | 32 |
+| handler-piggyback | 4096 | unprotected | piggyback | 32 | 128 | 128 |
+| handler-separate | 4096 | unprotected | separate-con | 32 | 256 | 256 |
+| handler-piggyback | 64 | unprotected | piggyback | 32 | 32 | 32 |
+| handler-separate | 64 | unprotected | separate-con | 32 | 64 | 64 |
+
+## Paced host CPU and timing
+
+These server observations are **PARTIAL**. The common Coaptic client verifies content, status and packet totals. Individual exchange shape, capacity parity, the leading peer, device costs and stability remain unverified. Use the rows array under host_control in results.json for raw counters and latency samples.
+
+Suite `e8392ef7154c2c634fa1c39678d598d9ff5f2e5a`, core `41df7b75a38667ab0bb181267b3eb94d7104c0d2`, stock C binary `159e6a13e387896f32556429dba9beb8a3eb67d373b064d1789d8c7ad67a083f`. 1600 complete CON reads per window at 400/s. ABBA then BAAB per workload. A is Coaptic async and B is libcoap. CPU includes user and kernel process time. Windows clock ticks can obscure small differences.
+
+
+| Case | Server | Median CPU ns/read | Min to max | Service over period | Missed starts | Comparison |
+| --- | --- | --- | --- | --- | --- | --- |
+| HOST-CON-4096-oscore | coaptic-async | 249023 | 224609 to 292969 | 0 | 1 | PARTIAL |
+| HOST-CON-4096-oscore | libcoap | 395508 | 332031 to 458984 | 0 | 0 | PARTIAL |
+| HOST-CON-4096-unprotected | coaptic-async | 136719 | 107422 to 156250 | 0 | 0 | PARTIAL |
+| HOST-CON-4096-unprotected | libcoap | 97656 | 78125 to 185547 | 0 | 0 | PARTIAL |
+| HOST-CON-64-oscore | coaptic-async | 73242 | 58594 to 87891 | 0 | 0 | PARTIAL |
+| HOST-CON-64-oscore | libcoap | 97656 | 48828 to 146484 | 0 | 0 | PARTIAL |
+| HOST-CON-64-unprotected | coaptic-async | 43945 | 19531 to 68359 | 0 | 0 | PARTIAL |
+| HOST-CON-64-unprotected | libcoap | 39062 | 29297 to 48828 | 0 | 1 | PARTIAL |
+
+The client is gated on stdin during idle. Service time excludes pacing delay. Missed starts and long service times cannot establish scheduled completion lateness.
+
+| Index | Case | Server | Window | Client CPU ns/read | Server CPU ns/read | Server cycles/read | Idle server CPU % | Reads/s | p99 us | p99 minus p50 us |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | HOST-CON-64-unprotected | coaptic-async | PASS | 29297 | 19531 | 146575 | 0.0 | 400.2 | 79.3 | 32.0 |
+| 1 | HOST-CON-64-unprotected | libcoap | PASS | 48828 | 29297 | 111973 | 0.0 | 400.2 | 78.9 | 31.2 |
+| 2 | HOST-CON-64-unprotected | libcoap | PASS | 58594 | 48828 | 110903 | 0.0 | 400.2 | 78.6 | 32.7 |
+| 3 | HOST-CON-64-unprotected | coaptic-async | PASS | 97656 | 68359 | 138741 | 0.0 | 400.2 | 87.2 | 37.2 |
+| 4 | HOST-CON-64-oscore | coaptic-async | PASS | 87891 | 58594 | 266439 | 0.0 | 400.2 | 178.1 | 99.8 |
+| 5 | HOST-CON-64-oscore | libcoap | PASS | 68359 | 48828 | 337386 | 0.0 | 400.2 | 172.7 | 43.1 |
+| 6 | HOST-CON-64-oscore | libcoap | PASS | 126953 | 107422 | 388247 | 0.0 | 400.2 | 176.8 | 42.1 |
+| 7 | HOST-CON-64-oscore | coaptic-async | PASS | 107422 | 68359 | 265684 | 0.0 | 400.2 | 124.8 | 46.4 |
+| 8 | HOST-CON-4096-unprotected | coaptic-async | PASS | 156250 | 117188 | 495857 | 0.0 | 400.2 | 240.8 | 88.7 |
+| 9 | HOST-CON-4096-unprotected | libcoap | PASS | 273438 | 185547 | 417378 | 0.0 | 400.2 | 243.9 | 74.85 |
+| 10 | HOST-CON-4096-unprotected | libcoap | PASS | 146484 | 97656 | 346651 | 0.0 | 400.2 | 235.6 | 78.0 |
+| 11 | HOST-CON-4096-unprotected | coaptic-async | PASS | 146484 | 156250 | 501024 | 0.0 | 400.2 | 259.8 | 108.6 |
+| 12 | HOST-CON-4096-oscore | coaptic-async | PASS | 312500 | 292969 | 945268 | 0.0 | 400.2 | 361.3 | 74.55 |
+| 13 | HOST-CON-4096-oscore | libcoap | PASS | 576172 | 458984 | 1512388 | 0.0 | 400.2 | 600.3 | 63.7 |
+| 14 | HOST-CON-4096-oscore | libcoap | PASS | 458984 | 371094 | 1318644 | 0.0 | 400.2 | 589.4 | 88.4 |
+| 15 | HOST-CON-4096-oscore | coaptic-async | PASS | 283203 | 253906 | 949896 | 0.0 | 400.2 | 340.9 | 53.9 |
+| 16 | HOST-CON-64-unprotected | libcoap | PASS | 87891 | 48828 | 111444 | 0.0 | 400.2 | 77.7 | 32.0 |
+| 17 | HOST-CON-64-unprotected | coaptic-async | PASS | 39062 | 48828 | 150311 | 0.0 | 400.2 | 78.0 | 31.2 |
+| 18 | HOST-CON-64-unprotected | coaptic-async | PASS | 39062 | 39062 | 150493 | 0.0 | 400.2 | 80.0 | 32.5 |
+| 19 | HOST-CON-64-unprotected | libcoap | PASS | 48828 | 29297 | 103183 | 0.0 | 400.2 | 82.2 | 31.8 |
+| 20 | HOST-CON-64-oscore | libcoap | PASS | 126953 | 87891 | 387232 | 0.0 | 400.2 | 176.9 | 40.0 |
+| 21 | HOST-CON-64-oscore | coaptic-async | PASS | 58594 | 87891 | 264641 | 0.0 | 400.2 | 121.2 | 42.5 |
+| 22 | HOST-CON-64-oscore | coaptic-async | PASS | 87891 | 78125 | 262995 | 0.0 | 400.2 | 118.6 | 40.35 |
+| 23 | HOST-CON-64-oscore | libcoap | PASS | 185547 | 146484 | 345931 | 0.0 | 400.2 | 177.9 | 45.4 |
+| 24 | HOST-CON-4096-unprotected | libcoap | PASS | 126953 | 97656 | 417836 | 0.0 | 400.2 | 230.7 | 61.75 |
+| 25 | HOST-CON-4096-unprotected | coaptic-async | PASS | 126953 | 107422 | 475511 | 0.0 | 400.2 | 225.6 | 75.6 |
+| 26 | HOST-CON-4096-unprotected | coaptic-async | PASS | 166016 | 156250 | 500224 | 0.0 | 400.2 | 205.3 | 53.2 |
+| 27 | HOST-CON-4096-unprotected | libcoap | PASS | 146484 | 78125 | 363731 | 0.0 | 400.2 | 233.1 | 71.7 |
+| 28 | HOST-CON-4096-oscore | libcoap | PASS | 439453 | 332031 | 1462227 | 0.0 | 400.2 | 576.2 | 64.1 |
+| 29 | HOST-CON-4096-oscore | coaptic-async | PASS | 292969 | 244141 | 928635 | 0.0 | 400.2 | 393.5 | 107.0 |
+| 30 | HOST-CON-4096-oscore | coaptic-async | PASS | 273438 | 224609 | 908850 | 0.0 | 400.2 | 378.9 | 92.5 |
+| 31 | HOST-CON-4096-oscore | libcoap | PASS | 498047 | 419922 | 1256468 | 0.0 | 400.2 | 571.4 | 94.7 |
+
+## Paced host process memory
+
+Private bytes at the CPU gates bracket the loaded interval after warmup. Peak working set covers process lifetime through the last sample. Columns overlap and must not be added. All values are bytes. The server label names the pairing even on client rows. Matched retained body and replay capacities, stack depth and heap attribution remain open.
+
+
+| Case | Server | Measured endpoint | Repeats | Start median | End min | End median | End max | Max peak working set |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| HOST-CON-64-unprotected | coaptic-async | client | 4 | 843776 | 835584 | 843776 | 892928 | 5943296 |
+| HOST-CON-64-unprotected | coaptic-async | server | 4 | 1210368 | 1196032 | 1210368 | 1257472 | 15077376 |
+| HOST-CON-64-unprotected | libcoap | client | 4 | 843776 | 843776 | 843776 | 860160 | 5017600 |
+| HOST-CON-64-unprotected | libcoap | server | 4 | 968704 | 958464 | 968704 | 974848 | 5472256 |
+| HOST-CON-64-oscore | coaptic-async | client | 4 | 837632 | 831488 | 843776 | 856064 | 5115904 |
+| HOST-CON-64-oscore | coaptic-async | server | 4 | 1202176 | 1200128 | 1214464 | 1236992 | 6344704 |
+| HOST-CON-64-oscore | libcoap | client | 4 | 854016 | 843776 | 854016 | 868352 | 5120000 |
+| HOST-CON-64-oscore | libcoap | server | 4 | 962560 | 966656 | 974848 | 983040 | 5632000 |
+| HOST-CON-4096-unprotected | coaptic-async | client | 4 | 856064 | 851968 | 856064 | 860160 | 5046272 |
+| HOST-CON-4096-unprotected | coaptic-async | server | 4 | 1218560 | 1216512 | 1218560 | 1224704 | 6213632 |
+| HOST-CON-4096-unprotected | libcoap | client | 4 | 856064 | 856064 | 856064 | 860160 | 5042176 |
+| HOST-CON-4096-unprotected | libcoap | server | 4 | 964608 | 991232 | 995328 | 1007616 | 5509120 |
+| HOST-CON-4096-oscore | coaptic-async | client | 4 | 860160 | 856064 | 860160 | 864256 | 5152768 |
+| HOST-CON-4096-oscore | coaptic-async | server | 4 | 1224704 | 1232896 | 1236992 | 1245184 | 6389760 |
+| HOST-CON-4096-oscore | libcoap | client | 4 | 860160 | 860160 | 860160 | 864256 | 5148672 |
+| HOST-CON-4096-oscore | libcoap | server | 4 | 970752 | 1015808 | 1017856 | 1032192 | 5677056 |
+
+Coaptic server inline sizes in `host_control.rows[].raw.server_resources` include UDP scratch inside the adapter inside the App. The loop future borrows the App. These sizes do not describe the complete runtime. No equivalent C ledger was collected.
+
+## Five-minute unprotected server reuse
+
+Runner `34fc04e3dacb12c257195455615bb27422ea20ac`, Coaptic `41ea693f0537f17447a6643aa45134d352d60d64`. Ten 30-second epochs. One client serially rotates among five co-resident servers, using fresh sockets, 20 small reads, a burst of four 1024-byte reads in 64-byte blocks, an idle gap and two recovery reads per epoch. Results cover this short screen only. No link outage, CPU ranking, matched-memory or sustained qualification is inferred.
+
+See `reuse.policy` for frozen limits and `reuse.observations` for packets, clock samples, process CPU and private memory. Growth is the maximum sampled increase over the end of the first epoch. Drift compares steady p95 in the final two epochs with the first two. Times in ns and memory in bytes.
+
+
+| Server | Screen | Verified | Block2 | Errors | Over 100 ms | Late starts | Short gaps | Block2 p95 | Steady p95 drift | Private start | Peak growth | Peak working set |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| coaptic | PASS | 260 | 50 | 0 | 0 | 0 | 0 | 40862500 | -24300 | 1007616 | 0 | 5779456 |
+| coap-rs | PASS | 260 | 50 | 0 | 0 | 0 | 0 | 3533800 | 11800 | 937984 | 45056 | 5857280 |
+| go-coap | PASS | 260 | 50 | 0 | 0 | 0 | 0 | 2179100 | -40500 | 47804416 | 3710976 | 13352960 |
+| libcoap | PASS | 260 | 50 | 0 | 0 | 0 | 0 | 1346100 | -3200 | 921600 | 0 | 5275648 |
+| aiocoap | PASS | 260 | 50 | 0 | 0 | 0 | 0 | 5711200 | 8200 | 21073920 | 3026944 | 32448512 |
+
+## Coaptic adapter wait control
+
+Windows loopback at validation `23d2105aebdd1df17f9e5eb0169478ff0f74e49d`, Coaptic `41ea693f0537f17447a6643aa45134d352d60d64`. One debug executable, two wait strategies. Each window contains two warmups, an idle interval and twelve verified 1024-byte reads of sixteen 64-byte blocks. Nearest-rank p95 is the maximum of twelve. It includes Python request construction, UDP, logging and response validation. Each measured interval covers a complete read. The idle counter is quantized. This comparison establishes no library CPU advantage.
+
+The frozen adapter criterion passed. See `wait_control.policy`, `wait_control.preflight` and `wait_control.windows`.
+
+| Window | Strategy | Worst read (ns) | Idle (ns) | Idle CPU (seconds) |
+| --- | --- | --- | --- | --- |
+| 0 | benchmark-serve-sleep | 41522300 | 1000428200 | 0.015625 |
+| 1 | benchmark-serve | 2000800 | 1000176000 | 0.0 |
+| 2 | benchmark-serve | 1934100 | 1000308500 | 0.0 |
+| 3 | benchmark-serve-sleep | 41402300 | 1000443900 | 0.0 |
+| 4 | benchmark-serve | 2036600 | 1000745100 | 0.0 |
+| 5 | benchmark-serve-sleep | 41379900 | 1000141500 | 0.0 |
+| 6 | benchmark-serve-sleep | 41453600 | 1000123400 | 0.0 |
+| 7 | benchmark-serve | 1965200 | 1000496200 | 0.0 |
+
+## Independent EDHOC method 3
+
+Windows host, Coaptic debug fixtures and libedhoc 0363bd3. Suites 2 and 3 are raw API profiles with ordered EAD and exporter comparisons. Suite 3 uses the fixture backend. UDP is IPv4 loopback suite 2 with aiocoap OSCORE. See RFC 9528 Sections 3.8, 5, 6 and Appendix A.2, RFC 8613 Section 8.2, and RFC 7252 Sections 4.2 and 5.4.1. These are selected probes. The report validates the case inventory and summary integrity. Rechecking authentication requires new live runs because the public summaries omit keys, credentials and plaintext. Times include startup and negative waits. See `edhoc.<group>.rows` for packet digests, elapsed times, checks and counters.
+
+### profiles / core `41ea693f0537` / suite `d3d9aa7a3973`
+
+
+| ID | Inputs | Packets | Wall ns | Result |
+| --- | --- | --- | --- | --- |
+| EDHOC-profiles-01 | role=initiator, suite=2, ead=False, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-02 | role=initiator, suite=2, ead=True, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-03 | role=responder, suite=2, ead=False, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-04 | role=responder, suite=2, ead=True, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-05 | role=responder, suite=2, ead=True, critical_stage=1 | 0 | - | PASS |
+| EDHOC-profiles-06 | role=responder, suite=2, ead=True, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-07 | role=initiator, suite=2, ead=True, critical_stage=2 | 0 | - | PASS |
+| EDHOC-profiles-08 | role=initiator, suite=2, ead=True, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-09 | role=responder, suite=2, ead=True, critical_stage=3 | 0 | - | PASS |
+| EDHOC-profiles-10 | role=responder, suite=2, ead=True, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-11 | role=initiator, suite=2, ead=True, critical_stage=4 | 0 | - | PASS |
+| EDHOC-profiles-12 | role=initiator, suite=2, ead=True, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-13 | role=initiator, suite=3, ead=False, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-14 | role=initiator, suite=3, ead=True, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-15 | role=responder, suite=3, ead=False, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-16 | role=responder, suite=3, ead=True, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-17 | role=responder, suite=3, ead=True, critical_stage=1 | 0 | - | PASS |
+| EDHOC-profiles-18 | role=responder, suite=3, ead=True, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-19 | role=initiator, suite=3, ead=True, critical_stage=2 | 0 | - | PASS |
+| EDHOC-profiles-20 | role=initiator, suite=3, ead=True, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-21 | role=responder, suite=3, ead=True, critical_stage=3 | 0 | - | PASS |
+| EDHOC-profiles-22 | role=responder, suite=3, ead=True, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-23 | role=initiator, suite=3, ead=True, critical_stage=4 | 0 | - | PASS |
+| EDHOC-profiles-24 | role=initiator, suite=3, ead=True, critical_stage=0 | 0 | - | PASS |
+
+### udp / core `41ea693f0537` / suite `f593015a9720`
+
+
+| ID | Inputs | Packets | Wall ns | Result |
+| --- | --- | --- | --- | --- |
+| EDHOC-udp-01 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=initiator, repetition=1 | 28 | 2379322500 | PASS |
+| EDHOC-udp-02 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=responder, repetition=1 | 28 | 2380152400 | PASS |
+| EDHOC-udp-03 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=responder, repetition=2 | 28 | 2388559300 | PASS |
+| EDHOC-udp-04 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=initiator, repetition=2 | 28 | 2384185500 | PASS |
+| EDHOC-udp-05 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=initiator, repetition=3 | 28 | 2367715600 | PASS |
+| EDHOC-udp-06 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=responder, repetition=3 | 28 | 2361322400 | PASS |
+| EDHOC-udp-07 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=responder, repetition=4 | 28 | 2371726600 | PASS |
+| EDHOC-udp-08 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=initiator, repetition=4 | 28 | 2364518200 | PASS |
+| EDHOC-udp-09 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=initiator, repetition=5 | 28 | 2379828100 | PASS |
+| EDHOC-udp-10 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=responder, repetition=5 | 28 | 2355811500 | PASS |
+| EDHOC-udp-11 | name=lost-M4, coaptic_role=initiator | 29 | 4994900400 | PASS |
+| EDHOC-udp-12 | name=lost-M4, coaptic_role=responder | 30 | 5077586100 | PASS |
+| EDHOC-udp-13 | name=duplicate-M3, coaptic_role=responder | 30 | 2391619100 | PASS |
+| EDHOC-udp-14 | name=restart, coaptic_role=initiator | 58 | 5069981200 | PASS |
+| EDHOC-udp-15 | name=restart, coaptic_role=responder | 58 | 5088181600 | PASS |
+| EDHOC-udp-16 | name=wrong-static-pin-same-kid, coaptic_role=initiator | 3 | 239875200 | PASS |
+| EDHOC-udp-17 | name=wrong-static-pin-same-kid, coaptic_role=responder | 4 | 226195100 | PASS |
+
+### options / core `41ea693f0537` / suite `efd9a6102974`
+
+
+| ID | Inputs | Packets | Wall ns | Result |
+| --- | --- | --- | --- | --- |
+| EDHOC-options-01 | coaptic_role=responder, group=elective-request, response_type=2 | 12 | - | PASS |
+| EDHOC-options-02 | coaptic_role=responder, group=critical-initial, response_type=2 | 10 | - | PASS |
+| EDHOC-options-03 | coaptic_role=initiator, group=elective-response, response_type=2 | 8 | - | PASS |
+| EDHOC-options-04 | coaptic_role=initiator, group=elective-response, response_type=0 | 10 | - | PASS |
+| EDHOC-options-05 | coaptic_role=initiator, group=elective-response, response_type=1 | 8 | - | PASS |
+| EDHOC-options-06 | coaptic_role=initiator, group=critical-response, critical_stage=2, response_type=2 | 9 | - | PASS |
+| EDHOC-options-07 | coaptic_role=initiator, group=critical-response, critical_stage=2, response_type=0 | 12 | - | PASS |
+| EDHOC-options-08 | coaptic_role=initiator, group=critical-response, critical_stage=2, response_type=1 | 9 | - | PASS |
+| EDHOC-options-09 | coaptic_role=initiator, group=critical-response, critical_stage=4, response_type=2 | 9 | - | PASS |
+| EDHOC-options-10 | coaptic_role=initiator, group=critical-response, critical_stage=4, response_type=0 | 12 | - | PASS |
+| EDHOC-options-11 | coaptic_role=initiator, group=critical-response, critical_stage=4, response_type=1 | 9 | - | PASS |
+
+### wire / core `41ea693f0537` / suite `efd9a6102974`
+
+
+| ID | Inputs | Packets | Wall ns | Result |
+| --- | --- | --- | --- | --- |
+| EDHOC-wire-01 | direction=to-coaptic, code=1 | 2 | - | PASS |
+| EDHOC-wire-02 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=initiator | 28 | 2358748200 | PASS |
+| EDHOC-wire-03 | direction=to-coaptic, code=2 | 2 | - | PASS |
+| EDHOC-wire-04 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=initiator | 28 | 2364499600 | PASS |
+| EDHOC-wire-05 | direction=to-coaptic, code=3 | 4 | - | PASS |
+| EDHOC-wire-06 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=initiator | 28 | 2386554600 | PASS |
+| EDHOC-wire-07 | direction=from-coaptic, code=1 | 2 | - | PASS |
+| EDHOC-wire-08 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=responder | 28 | 2388165600 | PASS |
+| EDHOC-wire-09 | direction=from-coaptic, code=2 | 2 | - | PASS |
+| EDHOC-wire-10 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=responder | 28 | 2399344000 | PASS |
+| EDHOC-wire-11 | direction=from-coaptic, code=3 | 4 | - | PASS |
+| EDHOC-wire-12 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=responder | 28 | 2369806300 | PASS |
+
+### recovery / core `5da2509db031` / suite `23e6ff02e92d`
+
+
+| ID | Inputs | Packets | Wall ns | Result |
+| --- | --- | --- | --- | --- |
+| EDHOC-recovery-01 | name=one-sided-independent-peer-restart, coaptic_role=initiator, repetition=0 | 29 | 1771506900 | PASS |
+| EDHOC-recovery-02 | name=one-sided-independent-peer-restart, coaptic_role=responder, repetition=0 | 27 | 1343379800 | PASS |
+| EDHOC-recovery-03 | name=one-sided-independent-peer-restart, coaptic_role=responder, repetition=1 | 27 | 1350517800 | PASS |
+| EDHOC-recovery-04 | name=one-sided-independent-peer-restart, coaptic_role=initiator, repetition=1 | 29 | 1638854000 | PASS |
+| EDHOC-recovery-05 | name=one-sided-independent-peer-restart, coaptic_role=initiator, repetition=2 | 29 | 1668897700 | PASS |
+| EDHOC-recovery-06 | name=one-sided-independent-peer-restart, coaptic_role=responder, repetition=2 | 27 | 1344527500 | PASS |
+| EDHOC-recovery-07 | name=one-sided-independent-peer-restart, coaptic_role=responder, repetition=3 | 27 | 1346374000 | PASS |
+| EDHOC-recovery-08 | name=one-sided-independent-peer-restart, coaptic_role=initiator, repetition=3 | 29 | 1674297500 | PASS |
+| EDHOC-recovery-09 | name=one-sided-independent-peer-restart, coaptic_role=initiator, repetition=4 | 29 | 1684395400 | PASS |
+| EDHOC-recovery-10 | name=one-sided-independent-peer-restart, coaptic_role=responder, repetition=4 | 27 | 1356830600 | PASS |
+| EDHOC-recovery-11 | name=one-sided-independent-peer-restart, coaptic_role=initiator, fault=lost-M4 | 30 | 4530832400 | PASS |
+| EDHOC-recovery-12 | name=one-sided-independent-peer-restart, coaptic_role=initiator, fault=wrong-pin | 40 | 4860894900 | PASS |
+| EDHOC-recovery-13 | name=one-sided-Coaptic-process-restart, coaptic_role=initiator | 23 | 919388000 | PASS |
+| EDHOC-recovery-14 | name=one-sided-independent-peer-restart, coaptic_role=responder, fault=lost-M4 | 29 | 3398445500 | PASS |
+| EDHOC-recovery-15 | name=one-sided-independent-peer-restart, coaptic_role=responder, fault=wrong-pin | 37 | 1874437000 | PASS |
+| EDHOC-recovery-16 | name=one-sided-Coaptic-process-restart, coaptic_role=responder | 19 | 894797700 | PASS |
+
+### Retained earlier attempts
+
+
+| Capture | Core | Suite | Passed | Failed | Observation |
+| --- | --- | --- | --- | --- | --- |
+| udp | 41ea693f0537 | efd9a6102974 | 16 | 1 | Harness rejected the initiator error POST. |
+| recovery | 41ea693f0537 | efd9a6102974 | 15 | 1 | Harness rejected the initiator error POST. |
+| udp-2 | 41ea693f0537 | a9813b83588b | 17 | 0 | Checked initiator error. Responder oracle still allowed silence. |
+| recovery-2 | 41ea693f0537 | a9813b83588b | 15 | 1 | Harness omitted receipt. Outstanding CON prevented fresh recovery. |
+| recovery-3 | 41ea693f0537 | f593015a9720 | 15 | 1 | Receipt misrouted by example. One handler admission, candidate still pending. |
+| recovery-4 | 7ac9bf5c0438 | f593015a9720 | 16 | 0 | Same harness after routing fix, before wrong-token control. |
+
+## Block2 interruption
+
+Runner `d3d9aa7a3973406e65e1a9dc41caa6e03f29458e`, binaries from the common recheck. The reference paused for at least 16 seconds after block zero before fetching the other fifteen immutable ranges from the same server socket. The separate client probe discarded requests for block one, checked the first retry and required bounded unsuccessful exit followed by a new process reading all bytes. Exit status alone does not identify a timeout. This tests neither resumption by the original client nor server retention of partial state. See `interruption.rows` and `interruption.policy`.
+
+
+| Endpoint | Server | Resume ns | Client | Discarded | Restart ns | Observation |
+| --- | --- | --- | --- | --- | --- | --- |
+| coaptic | PASS | 2112600 | PASS | 3 | 95231900 |  |
+| coap-rs | PASS | 2912100 | PASS | 2 | 13047200 |  |
+| aiocoap | PASS | 4821900 | PASS | 2 | 225586900 |  |
+| libcoap | PASS | 1423300 | PASS | 3 | 13976400 |  |
+| go-coap | PASS | 2006200 | FAIL | 1 | 12919600 | Block2 request must clear M |
+
+## Independent process fixtures
+
+Windows loopback at suite `03403bb63f8d9ba563e955c634c0b77ecec79781` and Coaptic `41ea693f0537f17447a6643aa45134d352d60d64`. These endpoints use coap-rs 0.28.1 and stock libcoap 4.3.5b with mbedTLS 3.6.7. The common adapter grades above retain their original versions and coverage.
+
+Indices select `process_campaign.capture.cases` in [results.json](results.json). Find procedures, expected outcomes and gaps in `process_campaign.manifest`. Each row uses the process runner's live verdict. Only the two independent oscore-state rows also have offline authentication by aiocoap 0.4.16 under [RFC 8613 section 8](https://www.rfc-editor.org/rfc/rfc8613#section-8) and [Appendix C.1](https://www.rfc-editor.org/rfc/rfc8613#appendix-C.1). The unprotected refusal is process evidence only. No physical restart or CPU ranking follows.
+
+
+| Index | Case | Client | Server | Link | Security | Live verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | oscore-state:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS |
+| 1 | oscore-state:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | oscore | PASS |
+| 2 | oscore-state:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | oscore | PASS |
+| 3 | oscore-faults:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS |
+| 4 | oscore-block2:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS |
+| 5 | oscore-faults:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | oscore | PASS |
+| 6 | oscore-block2:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | oscore | PASS |
+| 7 | oscore-faults:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | oscore | PASS |
+| 8 | oscore-block2:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | oscore | PASS |
+| 9 | udp:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 10 | udp:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS |
+| 11 | udp:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | none | PASS |
+| 12 | udp:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
+| 13 | udp:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
+| 14 | dtls:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | psk-dtls | PASS |
+| 15 | dtls:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | psk-dtls | PASS |
+| 16 | dtls:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | psk-dtls | PASS |
+| 17 | dtls:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | psk-dtls | PASS |
+| 18 | dtls:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | psk-dtls | PASS |
+| 19 | methods-udp:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 20 | methods-udp:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS |
+| 21 | methods-udp:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | none | PASS |
+| 22 | methods-udp:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
+| 23 | methods-udp:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
+| 24 | methods-dtls:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | psk-dtls | PASS |
+| 25 | methods-dtls:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | psk-dtls | PASS |
+| 26 | methods-dtls:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | psk-dtls | PASS |
+| 27 | methods-dtls:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | psk-dtls | PASS |
+| 28 | methods-dtls:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | psk-dtls | PASS |
+| 29 | methods-ipv6-udp:coaptic->coaptic | coaptic | coaptic | ipv6-loopback | none | PASS |
+| 30 | methods-ipv6-udp:coaptic->coap-rs | coaptic | coap-rs | ipv6-loopback | none | PASS |
+| 31 | methods-ipv6-udp:coap-rs->coaptic | coap-rs | coaptic | ipv6-loopback | none | PASS |
+| 32 | methods-ipv6-udp:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | none | PASS |
+| 33 | methods-ipv6-udp:libcoap->coaptic | libcoap | coaptic | ipv6-loopback | none | PASS |
+| 34 | methods-ipv6-dtls:coaptic->coaptic | coaptic | coaptic | ipv6-loopback | psk-dtls | PASS |
+| 35 | methods-ipv6-dtls:coaptic->coap-rs | coaptic | coap-rs | ipv6-loopback | psk-dtls | PASS |
+| 36 | methods-ipv6-dtls:coap-rs->coaptic | coap-rs | coaptic | ipv6-loopback | psk-dtls | PASS |
+| 37 | methods-ipv6-dtls:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | psk-dtls | PASS |
+| 38 | methods-ipv6-dtls:libcoap->coaptic | libcoap | coaptic | ipv6-loopback | psk-dtls | PASS |
+| 39 | ipv6-udp:coaptic->coaptic | coaptic | coaptic | ipv6-loopback | none | PASS |
+| 40 | ipv6-udp:coaptic->coap-rs | coaptic | coap-rs | ipv6-loopback | none | PASS |
+| 41 | ipv6-udp:coap-rs->coaptic | coap-rs | coaptic | ipv6-loopback | none | PASS |
+| 42 | ipv6-udp:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | none | PASS |
+| 43 | ipv6-udp:libcoap->coaptic | libcoap | coaptic | ipv6-loopback | none | PASS |
+| 44 | ipv6-dtls:coaptic->coaptic | coaptic | coaptic | ipv6-loopback | psk-dtls | PASS |
+| 45 | ipv6-dtls:coaptic->coap-rs | coaptic | coap-rs | ipv6-loopback | psk-dtls | PASS |
+| 46 | ipv6-dtls:coap-rs->coaptic | coap-rs | coaptic | ipv6-loopback | psk-dtls | PASS |
+| 47 | ipv6-dtls:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | psk-dtls | PASS |
+| 48 | ipv6-dtls:libcoap->coaptic | libcoap | coaptic | ipv6-loopback | psk-dtls | PASS |
+| 49 | upload-udp:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 50 | upload-udp:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS |
+| 51 | upload-udp:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | none | PASS |
+| 52 | upload-udp:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
+| 53 | upload-udp:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
+| 54 | upload-dtls:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | psk-dtls | PASS |
+| 55 | upload-dtls:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | psk-dtls | PASS |
+| 56 | upload-dtls:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | psk-dtls | PASS |
+| 57 | upload-dtls:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | psk-dtls | PASS |
+| 58 | upload-dtls:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | psk-dtls | PASS |
+| 59 | upload-ipv6-udp:coaptic->coaptic | coaptic | coaptic | ipv6-loopback | none | PASS |
+| 60 | upload-ipv6-udp:coaptic->coap-rs | coaptic | coap-rs | ipv6-loopback | none | PASS |
+| 61 | upload-ipv6-udp:coap-rs->coaptic | coap-rs | coaptic | ipv6-loopback | none | PASS |
+| 62 | upload-ipv6-udp:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | none | PASS |
+| 63 | upload-ipv6-udp:libcoap->coaptic | libcoap | coaptic | ipv6-loopback | none | PASS |
+| 64 | upload-ipv6-dtls:coaptic->coaptic | coaptic | coaptic | ipv6-loopback | psk-dtls | PASS |
+| 65 | upload-ipv6-dtls:coaptic->coap-rs | coaptic | coap-rs | ipv6-loopback | psk-dtls | PASS |
+| 66 | upload-ipv6-dtls:coap-rs->coaptic | coap-rs | coaptic | ipv6-loopback | psk-dtls | PASS |
+| 67 | upload-ipv6-dtls:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | psk-dtls | PASS |
+| 68 | upload-ipv6-dtls:libcoap->coaptic | libcoap | coaptic | ipv6-loopback | psk-dtls | PASS |
+| 69 | block1-faults:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 70 | block1-scaled:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 71 | qblock1-upload:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 72 | qblock1-missing:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 73 | qblock1-window:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 74 | oscore-qblock1:coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS |
+| 75 | oscore-qblock1-faults:coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS |
+| 76 | oscore-qblock1-recovery:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | oscore | PASS |
+| 77 | no-response:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 78 | no-response-4:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 79 | discovery:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 80 | separate:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 81 | separate:coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS |
+| 82 | separate-client:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS |
+| 83 | separate-loss:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS |
+| 84 | ipv6-separate-loss:coaptic->coap-rs | coaptic | coap-rs | ipv6-loopback | none | PASS |
+| 85 | separate-loss:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 86 | separate-loss:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | none | PASS |
+| 87 | no-response-5:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 88 | observe:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 89 | conditional:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 90 | conditional:libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
+| 91 | merge-patch:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 92 | merge-patch:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
+| 93 | merge-patch:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
+| 94 | merge-patch:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS |
+| 95 | json-patch:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 96 | json-patch:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
+| 97 | json-patch:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
+| 98 | json-patch:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS |
+| 99 | separate-client:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 100 | separate-client:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | none | PASS |
+| 101 | separate-client:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
+| 102 | separate-client:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
+| 103 | con-qblock1-loss:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
+| 104 | relay-cap-256:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
+| 105 | ipv6-relay-cap-256:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | none | PASS |
+| 106 | ipv6-con-qblock1-loss:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | none | PASS |
+| 107 | qblock1-interop:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 108 | qblock1-interop:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
+| 109 | qblock1-interop:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
+| 110 | qblock2-interop:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 111 | qblock2-interop:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
+| 112 | qblock2-interop:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
+| 113 | qblock2-missing:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 114 | qblock2-missing:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
+| 115 | qblock2-missing:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
+| 116 | ipv6-qblock2-loss:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | none | PASS |
+| 117 | ipv6-con-qblock2-loss:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | none | PASS |
+| 118 | con-qblock2-loss:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
+| 119 | qblock2-reorder:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 120 | qblock2-window:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 121 | qblock2-window:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
+| 122 | qblock2-window:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
+| 123 | observe-client:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 124 | observe-client:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
+| 125 | observe-client:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
+| 126 | observe-client:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS |
+| 127 | observe-oscore:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS |
+| 128 | observe-oscore:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | oscore | PASS |
+| 129 | observe-oscore:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | oscore | PASS |
+| 130 | observe-dtls:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | psk-dtls | PASS |
+| 131 | observe-dtls:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | psk-dtls | PASS |
+| 132 | observe-dtls:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | psk-dtls | PASS |
+| 133 | oscore-echo:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS |
+| 134 | oscore-replay-restore:coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS |
+| 135 | concurrent-oscore:coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS |
+| 136 | empty-request-tag:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 137 | problem-details:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 138 | concurrent-counter:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 139 | concurrent-counter:coap-rs | coap-rs | coap-rs | ipv4-loopback | none | PASS |
+| 140 | block1-szx:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 141 | block1-szx:coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS |
+| 142 | block1-szx:libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
+| 143 | oscore-upload:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS |
+| 144 | oscore-upload-faults:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS |
+| 145 | oscore-upload:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | oscore | PASS |
+| 146 | oscore-upload-faults:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | oscore | PASS |
+| 147 | oscore-upload:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | oscore | PASS |
+| 148 | oscore-upload-faults:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | oscore | PASS |
+| 149 | dtls-reconnect:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | psk-dtls | PASS |
+| 150 | dtls-reconnect:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | psk-dtls | PASS |
+| 151 | dtls-reconnect:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | psk-dtls | PASS |
+| 152 | dtls-churn:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | psk-dtls | PASS |
+| 153 | dtls-reconnect:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | psk-dtls | PASS |
+| 154 | dtls-reconnect:coap-rs->coap-rs | coap-rs | coap-rs | ipv4-loopback | psk-dtls | PASS |
+| 155 | dtls-reconnect:libcoap->coap-rs | libcoap | coap-rs | ipv4-loopback | psk-dtls | PASS |
+| 156 | dtls-churn:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | psk-dtls | PASS |
+| 157 | dtls-clean-reconnect:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | psk-dtls | PASS |
+| 158 | reliability:coaptic->drop-reply | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 159 | reliability:coaptic->duplicate-request | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 160 | reliability:coaptic->blackhole | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 161 | reliability:coaptic->restart | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 162 | reliability:coap-rs->drop-reply | coap-rs | coaptic | ipv4-loopback | none | PASS |
+| 163 | reliability:coap-rs->duplicate-request | coap-rs | coaptic | ipv4-loopback | none | PASS |
+| 164 | reliability:coap-rs->blackhole | coap-rs | coaptic | ipv4-loopback | none | PASS |
+| 165 | reliability:coap-rs->restart | coap-rs | coaptic | ipv4-loopback | none | PASS |
+| 166 | reliability:libcoap->drop-reply | libcoap | coaptic | ipv4-loopback | none | PASS |
+| 167 | reliability:libcoap->duplicate-request | libcoap | coaptic | ipv4-loopback | none | PASS |
+| 168 | reliability:libcoap->blackhole | libcoap | coaptic | ipv4-loopback | none | PASS |
+| 169 | reliability:libcoap->restart | libcoap | coaptic | ipv4-loopback | none | PASS |
+| 170 | reliability:coaptic->coap-rs->drop-reply | coaptic | coap-rs | ipv4-loopback | none | PASS |
+| 171 | reliability:coaptic->coap-rs->duplicate-request | coaptic | coap-rs | ipv4-loopback | none | PASS |
+| 172 | reliability:coaptic->coap-rs->blackhole | coaptic | coap-rs | ipv4-loopback | none | PASS |
+| 173 | reliability:coaptic->coap-rs->restart | coaptic | coap-rs | ipv4-loopback | none | PASS |
+| 174 | reliability:coaptic->libcoap->drop-reply | coaptic | libcoap | ipv4-loopback | none | PASS |
+| 175 | reliability:coaptic->libcoap->duplicate-request | coaptic | libcoap | ipv4-loopback | none | PASS |
+| 176 | reliability:coaptic->libcoap->blackhole | coaptic | libcoap | ipv4-loopback | none | PASS |
+| 177 | reliability:coaptic->libcoap->restart | coaptic | libcoap | ipv4-loopback | none | PASS |
+| 178 | delay-reply:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
+| 179 | delay-reply:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | none | PASS |
+| 180 | delay-reply:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
+
+## Cases and acceptance criteria
+
+| Case | Role | Standard | Requirement | Acceptance criteria | Open work |
+| --- | --- | --- | --- | --- | --- |
+| P-GET | both | [RFC 7252, section 5.8.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.8.1), [RFC 7252, section 5.3.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.3.1) | Fixture requires 2.05 and body. Server token echo is MUST. | GET /test produces 2.05 with the exact fixture body and the request token. |  |
+| P-MISSING | both | [RFC 7252, section 5.9.2.5](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.9.2.5) | Fixture contract | GET /missing produces 4.04. A diagnostic payload is allowed. |  |
+| P-PATH | both | [RFC 7252, section 5.10.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.10.1) | Option semantics | Two Uri-Path options route to /nested/test. The client emits one option per segment. |  |
+| P-NON | server | [RFC 7252, section 5.2.3](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.2.3) | Conditional response rules and fixture contract | The mapped resource replies to a NON GET with separate NON or CON 2.05 and the request token. |  |
+| P-SEPARATE | client | [RFC 7252, section 5.2.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.2.2) | Conditional MUST | After Empty ACK, the client accepts a separate CON response and sends an Empty ACK for its new MID. |  |
+| R-FIRST-LOSS | client | [RFC 7252, section 4.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.2) | Single-drop profile recovery | With the first CON request dropped, the client sends the same request after one to six seconds and completes. |  |
+| R-DUPLICATE | server | [RFC 7252, section 4.5](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.5) | SHOULD with idempotent relaxation | A second identical CON GET from the same endpoint yields the same ACK. This observes wire behavior only. |  |
+| I-GET | pair | [RFC 7252, section 5.8.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.8.1) | Fixture contract | Client receives 2.05 with the same exact fixture bytes from each other implementation. |  |
+| I-MISSING | pair | [RFC 7252, section 5.9.2.5](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.9.2.5) | Fixture contract | Client receives 4.04 from each other implementation. A diagnostic payload is allowed. |  |
+| I-PATH | pair | [RFC 7252, section 5.10.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.10.1) | Fixture contract | The two-segment request reaches the right resource on each other implementation. |  |
+| I-FIRST-LOSS | pair | [RFC 7252, section 4.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.2) | Single-drop profile recovery | Drop the first CON at the relay. The peer accepts the same request after one to six seconds and the original client receives the expected response. |  |
+| I-BLOCK2 | pair | [RFC 7959, section 2.4](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.4), [RFC 7959, section 2.2](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.2), [RFC 7959, section 2.3](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.3) | Conditional. Block2 request sender MUST clear M. | Verify the negotiated size, exact on-wire assembly and exact final client body in a directed transfer of the 1024-byte fixture. |  |
+| I-BLOCK2-LOSS | pair | [RFC 7959, section 2.4](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.4), [RFC 7959, section 2.2](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.2), [RFC 7959, section 2.3](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.3), [RFC 7252, section 4.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.2) | Conditional. Block2 request sender MUST clear M. | Relay discards the second CON GET. Require identical bytes and client endpoint after one to six seconds, consistent representation and exact assembled result. |  |
+| P-DISCOVERY | server | [RFC 6690, section 4](https://www.rfc-editor.org/rfc/rfc6690.html#section-4) | Conditional | Discovery returns the configured resources in CoRE Link Format. | Discovery fixture and independent parser are pending. |
+| P-OBSERVE | both | [RFC 7641, section 3](https://www.rfc-editor.org/rfc/rfc7641.html#section-3) | Conditional | Register, receive updates in order and cancel an observation. | Shared observable resource and clock are pending. |
+| P-BLOCK1 | both | [RFC 7959, section 2.5](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.5) | Conditional | Apply a multi-block upload once and assemble the exact bytes. | Shared write fixture is pending. |
+| P-BLOCK2 | both | [RFC 7959, section 2.4](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.4), [RFC 7959, section 2.2](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.2), [RFC 7959, section 2.3](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.3) | Conditional. Block2 request sender MUST clear M. | Retrieve the 1024-byte fixture with CON GETs, negotiate blocks of 64 bytes or less, and match offsets, more flags and exact body. |  |
+| P-EXT-TOKEN | both | [RFC 8974, section 2](https://www.rfc-editor.org/rfc/rfc8974.html#section-2) | Conditional | Exchange a request with an extended token when configured. | Extended-token adapters are pending. |
+| P-REQUEST-TAG | both | [RFC 9175, section 3](https://www.rfc-editor.org/rfc/rfc9175.html#section-3) | Conditional | Support the selected Request-Tag profile during independent block-wise operations. | Request-Tag adapters are pending. |
+| P-QBLOCK | both | [RFC 9177, section 4](https://www.rfc-editor.org/rfc/rfc9177.html#section-4) | Conditional | Complete a Q-Block transfer under the selected profile. | Q-Block transfer fixture is pending. |
+| S-OSCORE-KAT | both | [RFC 8613, appendix C.1](https://www.rfc-editor.org/rfc/rfc8613.html#appendix-C.1) | Published reference vector | Using the C.1 public master secret, salt and IDs, derive exactly the published sender key, recipient key and common IV for the role. |  |
+| S-OSCORE-INTEROP | pair | [RFC 8613, section 8](https://www.rfc-editor.org/rfc/rfc8613.html#section-8) | Conditional | Complete a protected request and response using matching test contexts. | Independent protected adapters and fixture contexts are pending. |
+| S-EDHOC | pair | [RFC 9528, section 5](https://www.rfc-editor.org/rfc/rfc9528.html#section-5) | Conditional | Establish equal application key material with the negotiated test profile. | Independent method- and suite-matched EDHOC adapters are pending. |
+| S-EDHOC-COAP | pair | [RFC 9668, section 2](https://www.rfc-editor.org/rfc/rfc9668.html#section-2) | Conditional | Complete the sequential EDHOC-over-CoAP operation and use the resulting OSCORE context. | Sequential flow adapters are pending. |
+| S-EDHOC-COMBINED | pair | [RFC 9668, section 3](https://www.rfc-editor.org/rfc/rfc9668.html#section-3) | Optional | Complete the optional combined EDHOC and OSCORE request flow. | Combined flow adapters are pending. |
+| S-PERSISTENCE | both | [RFC 8613, section 7.5](https://www.rfc-editor.org/rfc/rfc8613.html#section-7.5) | Conditional | Verify the declared nonce and replay guarantees after actual power loss. | Requires a power controller, storage configuration and device-specific evidence. |
+| R-CAPACITY | both | Benchmark profile | Configured resource contract | Measure capacity and documented behavior at the configured ceiling. | Comparable capacity profiles and instrumentation are pending. |
+| R-BLOCK2-LOSS | client | [RFC 7959, section 2.4](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.4), [RFC 7252, section 4.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.2), [RFC 7959, section 2.2](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.2), [RFC 7959, section 2.3](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.3) | Single-drop profile recovery | Drop the request for the second Block2 segment. The same request is sent again after one to six seconds and the assembled body matches. |  |
+| R-INTERRUPTION | both | [RFC 7959, section 2.4](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.4) | Benchmark scenario | Resume or restart a block-wise transfer after an extended link outage and verify the completed body. | Needs a common outage duration, restart policy and recovery budget. |
+| R-SOAK | both | Benchmark profile | Configured resource contract | Complete a timed workload within declared error and resource budgets. | Common workload and independent memory measurement are pending. |
+
+## Capabilities reported in sources
+
+Documented and partial cells describe capabilities reported for a version or candidate. Unverified means no matching claim was recorded. See [sources and limitations](#sources-and-limitations).
+
+| Specification | Coaptic | coap-lite | aiocoap | coap-rs | plgd/go-coap | libcoap | Eclipse Californium | RIOT gcoap | Zephyr CoAP |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [RFC 7252](https://www.rfc-editor.org/rfc/rfc7252.html) | partial | partial | partial | documented | documented | documented | documented | partial | partial |
+| [RFC 6690](https://www.rfc-editor.org/rfc/rfc6690.html) | documented | documented | documented | unverified | unverified | documented | unverified | documented | partial |
+| [RFC 7641](https://www.rfc-editor.org/rfc/rfc7641.html) | partial | partial | partial | unverified | unverified | documented | documented | partial | partial |
+| [RFC 7959](https://www.rfc-editor.org/rfc/rfc7959.html) | documented | documented | documented | unverified | unverified | documented | documented | partial | partial |
+| [RFC 7967](https://www.rfc-editor.org/rfc/rfc7967.html) | partial | unverified | documented | unverified | unverified | documented | unverified | unverified | unverified |
+| [RFC 8132](https://www.rfc-editor.org/rfc/rfc8132.html) | partial | unverified | partial | unverified | unverified | documented | unverified | unverified | unverified |
+| [RFC 8323](https://www.rfc-editor.org/rfc/rfc8323.html) | out-of-scope | unverified | partial | unverified | unverified | documented | unverified | unverified | partial |
+| [RFC 8516](https://www.rfc-editor.org/rfc/rfc8516.html) | documented | partial | unverified | unverified | unverified | documented | unverified | unverified | unverified |
+| [RFC 8613](https://www.rfc-editor.org/rfc/rfc8613.html) | partial | unverified | partial | unverified | unverified | documented | documented | unverified | partial |
+| [RFC 8768](https://www.rfc-editor.org/rfc/rfc8768.html) | partial | unverified | unverified | unverified | unverified | documented | unverified | unverified | unverified |
+| [RFC 8949](https://www.rfc-editor.org/rfc/rfc8949.html) | partial | unverified | unverified | unverified | unverified | unverified | unverified | unverified | unverified |
+| [RFC 8974](https://www.rfc-editor.org/rfc/rfc8974.html) | partial | unverified | unverified | unverified | unverified | documented | unverified | unverified | unverified |
+| [RFC 9175](https://www.rfc-editor.org/rfc/rfc9175.html) | partial | unverified | unverified | unverified | unverified | documented | unverified | unverified | unverified |
+| [RFC 9176](https://www.rfc-editor.org/rfc/rfc9176.html) | out-of-scope | unverified | partial | unverified | unverified | unverified | unverified | unverified | unverified |
+| [RFC 9177](https://www.rfc-editor.org/rfc/rfc9177.html) | partial | unverified | unverified | unverified | unverified | documented | unverified | unverified | unverified |
+| [RFC 9290](https://www.rfc-editor.org/rfc/rfc9290.html) | partial | unverified | unverified | unverified | unverified | unverified | unverified | unverified | unverified |
+| [RFC 9528](https://www.rfc-editor.org/rfc/rfc9528.html) | partial | unverified | partial | unverified | unverified | unverified | unverified | unverified | unverified |
+| [RFC 9668](https://www.rfc-editor.org/rfc/rfc9668.html) | partial | unverified | unverified | unverified | unverified | unverified | unverified | unverified | unverified |
+| [RFC 10020](https://www.rfc-editor.org/rfc/rfc10020.html) | out-of-scope | unverified | unverified | unverified | unverified | unverified | unverified | unverified | unverified |
+| [RFC 10021](https://www.rfc-editor.org/rfc/rfc10021.html) | out-of-scope | unverified | unverified | unverified | unverified | unverified | unverified | unverified | unverified |
+
+## Sources and limitations
+
+### Coaptic
+
+[Implementation source](https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md)
+
+- RFC 7252 · partial · Unicast UDP origin client and server. DTLS, proxy, cache and multicast roles are outside the declared profile. [Source](https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/CORE-PROFILES.md)
+- RFC 6690 · documented · Direct resource discovery and link metadata. [Source](https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/RFC6690.md)
+- RFC 7641 · partial · Selected unicast GET and FETCH Observe profiles with bounded state. [Source](https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/OBSERVE-TRANSFERS.md)
+- RFC 7959 · documented · Classic Block1 and Block2 in direct endpoint roles. [Source](https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/OBSERVE-TRANSFERS.md)
+- RFC 7967 · partial · Selected masks and interactions. [Source](https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/OBSERVE-TRANSFERS.md)
+- RFC 8132 · partial · Method dispatch and selected FETCH observation. Patch document semantics are application contracts. [Source](https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md)
+- RFC 8323 · out-of-scope · BERT codecs exist. Reliable-session transports are outside the declared profile. [Source](https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md)
+- RFC 8516 · documented · 4.29 and 5.03 handling for bounded overload. [Source](https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/CORE-PROFILES.md)
+- RFC 8613 · partial · Pairwise AES-CCM-16-64-128 and HKDF-SHA-256 with the oscore feature. [Source](https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/SECURITY-PROFILES.md)
+- RFC 8768 · partial · Option codec and 5.08 code. Proxy forwarding is outside the declared profile. [Source](https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md)
+- RFC 8949 · partial · Selected encodings for the security profiles and bounded problem details. [Source](https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md)
+- RFC 8974 · partial · Extended UDP tokens, probing and capacity refusal for bounded token storage. [Source](https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/CORE-PROFILES.md)
+- RFC 9175 · partial · Selected Echo and Request-Tag behavior. Deployment authentication policy belongs to the caller. [Source](https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/CORE-PROFILES.md)
+- RFC 9176 · out-of-scope · Resource Directory excluded from the declared profile. [Source](https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md)
+- RFC 9177 · partial · Unicast Q-Block with bounded receive and send state. [Source](https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/OBSERVE-TRANSFERS.md)
+- RFC 9290 · partial · Bounded CBOR problem details. [Source](https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/CORE-PROFILES.md)
+- RFC 9528 · partial · Feature edhoc enables method 3, suites 2 and 3, pinned CCS/kid credentials and required message_4. [Source](https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/SECURITY-PROFILES.md)
+- RFC 9668 · partial · Sequential profile with the edhoc feature. Combined EDHOC and OSCORE request is excluded. [Source](https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/RFC7252-EDHOC-OPTIONS.md)
+- RFC 10020 · out-of-scope · Group and multicast roles excluded from the declared profile. [Source](https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md)
+- RFC 10021 · out-of-scope · Group security excluded from the declared profile. [Source](https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md)
+
+### coap-lite
+
+[Implementation source](https://docs.rs/coap-lite/0.13.3/coap_lite/)
+
+- RFC 7252 · partial · Low-level message library. The application supplies the UDP socket and exchange engine. [Source](https://docs.rs/coap-lite/0.13.3/coap_lite/)
+- RFC 6690 · documented · Versioned crate documentation lists CoRE Link Format support. [Source](https://docs.rs/coap-lite/0.13.3/coap_lite/)
+- RFC 7641 · partial · Versioned documentation lists the Observe option. Application-driver behavior requires its own evidence. [Source](https://docs.rs/coap-lite/0.13.3/coap_lite/)
+- RFC 7959 · documented · Versioned crate documentation lists block-wise transfers. [Source](https://docs.rs/coap-lite/0.13.3/coap_lite/)
+- RFC 8516 · partial · The crate lists the response code. Overload policy depends on the application. [Source](https://docs.rs/coap-lite/0.13.3/coap_lite/)
+
+### aiocoap
+
+[Implementation source](https://aiocoap.readthedocs.io/en/0.4.16/)
+
+- RFC 7252 · partial · Client and server. Documentation identifies partial client multicast, experimental DTLS and no library cache. [Source](https://aiocoap.readthedocs.io/en/0.4.16/#features-standards)
+- RFC 6690 · documented · WKCResource can serve application/link-format discovery from application resources. [Source](https://aiocoap.readthedocs.io/en/0.4.16/module/aiocoap.resource.html#aiocoap.resource.WKCResource)
+- RFC 7641 · partial · Basic client and server roles. Reordering, reregistration and active cancellation are listed as missing. [Source](https://aiocoap.readthedocs.io/en/0.4.16/#features-standards)
+- RFC 7959 · documented · Atomic and random-access blockwise. [Source](https://aiocoap.readthedocs.io/en/0.4.16/#features-standards)
+- RFC 7967 · documented · No-Response option listed. [Source](https://aiocoap.readthedocs.io/en/0.4.16/#features-standards)
+- RFC 8132 · partial · Types and codes, with FETCH observation. [Source](https://aiocoap.readthedocs.io/en/0.4.16/#features-standards)
+- RFC 8323 · partial · TCP, TLS and WebSockets. TLS is limited to server certificates. [Source](https://aiocoap.readthedocs.io/en/0.4.16/#features-standards)
+- RFC 8613 · partial · Client support with optional dependencies. Protected servers require application integration. [Source](https://aiocoap.readthedocs.io/en/0.4.16/#features-standards)
+- RFC 9176 · partial · Directory server and registration helper. Group and security support are limited. [Source](https://aiocoap.readthedocs.io/en/0.4.16/#features-standards)
+- RFC 9528 · partial · Experimental EDHOC for configured peers using lakers. [Source](https://aiocoap.readthedocs.io/en/0.4.16/#features-standards)
+- RFC 10021 · unverified · The 0.4.16 notes identify an earlier draft profile. Conformance to the published RFC is unverified. [Source](https://aiocoap.readthedocs.io/en/0.4.16/#features-standards)
+
+### coap-rs
+
+[Implementation source](https://docs.rs/coap/0.29.0/coap/)
+
+- RFC 7252 · documented · UDP client and server APIs. Individual protocol obligations require observed cases. [Source](https://docs.rs/coap/0.29.0/coap/)
+
+### plgd/go-coap
+
+[Implementation source](https://pkg.go.dev/github.com/plgd-dev/go-coap/v3@v3.6.0/udp)
+
+- RFC 7252 · documented · UDP client and server APIs. Individual protocol obligations require observed cases. [Source](https://pkg.go.dev/github.com/plgd-dev/go-coap/v3@v3.6.0/udp)
+
+### libcoap
+
+[Implementation source](https://www.libcoap.net/doc/reference/4.3.5/)
+
+- RFC 7252 · documented · C implementation with client and server APIs. Transport modes depend on the build. [Source](https://www.libcoap.net/doc/reference/4.3.5/)
+- RFC 6690 · documented · Built-in discovery resource with server attribute and query support. [Source](https://libcoap.net/doc/reference/4.3.5/man_coap_print_wellknown.html)
+- RFC 7641 · documented · Observe listed in the 4.3.5 documentation. [Source](https://www.libcoap.net/doc/reference/4.3.5/)
+- RFC 7959 · documented · Block transfer API and configuration for library-managed transfers. [Source](https://www.libcoap.net/doc/reference/4.3.5/group__block.html)
+- RFC 7967 · documented · No-Response option listed. [Source](https://www.libcoap.net/doc/reference/4.3.5/)
+- RFC 8132 · documented · PATCH and FETCH listed. Application payload semantics need their own evidence. [Source](https://www.libcoap.net/doc/reference/4.3.5/)
+- RFC 8323 · documented · TCP, TLS and WebSockets listed. Backend and transport build settings apply. [Source](https://www.libcoap.net/doc/reference/4.3.5/)
+- RFC 8516 · documented · 4.29 listed. [Source](https://www.libcoap.net/doc/reference/4.3.5/)
+- RFC 8613 · documented · Client and server APIs for OSCORE. Builds must report OSCORE support and actual crypto backend. [Source](https://www.libcoap.net/doc/reference/4.3.5/man_coap_oscore.html)
+- RFC 8768 · documented · Hop-Limit listed. [Source](https://www.libcoap.net/doc/reference/4.3.5/)
+- RFC 8974 · documented · Extended token handling and configurable limits. [Source](https://www.libcoap.net/doc/reference/4.3.5/coap__net_8c_source.html)
+- RFC 9175 · documented · Echo and Request-Tag are in the versioned profile. [Source](https://www.libcoap.net/doc/reference/4.3.5/)
+- RFC 9177 · documented · Configurable Q-Block mode for builds with support. [Source](https://www.libcoap.net/doc/reference/4.3.5/group__block.html)
+- RFC 10020 · unverified · 4.3.5 lists RFC 7390. Conformance to its successor is unverified. [Source](https://www.libcoap.net/doc/reference/4.3.5/)
+
+### Eclipse Californium
+
+[Implementation source](https://github.com/eclipse-californium/californium/tree/3.14.0)
+
+- RFC 7252 · documented · Java client and server framework. [Source](https://github.com/eclipse-californium/californium/tree/3.14.0#californium-cf---coap-for-java)
+- RFC 7641 · documented · Californium Core lists Observe. Conformance must be measured per version and configuration. [Source](https://eclipse.dev/californium/#californium-cf-core)
+- RFC 7959 · documented · The tagged Core stack handles classic Block1 and Block2 via its blockwise layer. [Source](https://raw.githubusercontent.com/eclipse-californium/californium/3.14.0/californium-core/src/main/java/org/eclipse/californium/core/network/stack/BlockwiseLayer.java)
+- RFC 8613 · documented · The tagged repository lists cf-oscore and documents pairwise OSCORE algorithms. [Source](https://github.com/eclipse-californium/californium/tree/3.14.0#interop-server---oscore-support)
+
+### RIOT gcoap
+
+[Implementation source](https://api.riot-os.org/group__net__gcoap.html)
+
+- RFC 7252 · partial · Rolling API docs describe a UDP client and server built on nanocoap. Select a release and target before running. [Source](https://api.riot-os.org/group__net__gcoap.html)
+- RFC 6690 · documented · Rolling gcoap docs describe built-in resource discovery at /.well-known/core. [Source](https://api.riot-os.org/group__net__gcoap.html)
+- RFC 7641 · partial · Rolling gcoap notes document server registration and notification plus client support. Exact release behavior remains open. [Source](https://api.riot-os.org/group__net__gcoap.html)
+- RFC 7959 · partial · Rolling gcoap docs describe block-specific options and application helpers. [Source](https://api.riot-os.org/group__net__gcoap.html)
+
+### Zephyr CoAP
+
+[Implementation source](https://docs.zephyrproject.org/latest/services/connectivity/networking/api/coap.html)
+
+- RFC 7252 · partial · Rolling documentation describes client and server support with CONFIG_COAP and application-managed sockets. [Source](https://docs.zephyrproject.org/latest/services/connectivity/networking/api/coap.html)
+- RFC 6690 · partial · Listed in rolling CoAP documentation. Choose a release and confirm the implemented subset. [Source](https://docs.zephyrproject.org/latest/services/connectivity/networking/api/coap.html)
+- RFC 7641 · partial · Listed in rolling CoAP documentation. Choose a release and confirm the implemented subset. [Source](https://docs.zephyrproject.org/latest/services/connectivity/networking/api/coap.html)
+- RFC 7959 · partial · Listed in rolling CoAP documentation. Choose a release and confirm the implemented subset. [Source](https://docs.zephyrproject.org/latest/services/connectivity/networking/api/coap.html)
+- RFC 8323 · partial · TCP and TLS client support described in rolling documentation. Availability depends on release and configuration. [Source](https://docs.zephyrproject.org/latest/services/connectivity/networking/api/coap_client.html#coap-over-tcp)
+- RFC 8613 · partial · Rolling documentation covers the OSCORE server integration via uoscore and PSA Crypto. Confirm release, role and provider. [Source](https://docs.zephyrproject.org/latest/services/connectivity/networking/api/coap_oscore.html)

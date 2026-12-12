@@ -1,0 +1,9 @@
+[package]
+name = "coap-lite-peer"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "UDP CoAP peer built only on coap-lite. No Coaptic types."
+
+[dependencies]
+coap-lite = "=0.13.3"

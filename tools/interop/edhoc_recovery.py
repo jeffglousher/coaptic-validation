@@ -15,7 +15,7 @@ from aiocoap.message import Direction
 
 from edhoc import Peer, binary_field, require, validate_completion
 from edhoc_udp import (
-    Fixture, Wire, VolatileContext, bootstrap_request, bootstrap_response,
+    Fixture, Wire, VolatileContext, bootstrap_request, bootstrap_response, initiator_refusal, responder_refusal,
     endpoint_parse, endpoint_text, independent_message, incoming_application,
     metadata, outgoing_application, plain_request, protect,
     validate_bootstrap_request, validate_bootstrap_response,
@@ -69,8 +69,10 @@ async def handshake(arguments, wire, fixture, role, ids, generation, phase, stat
         if role == "initiator":
             require(await independent.read() == {"ready": True}, "independent responder not ready")
             if generation > 1:
+                offset = len(fixture.record["records"])
                 await command(fixture, "recover")
-                await fixture.event(lambda value: value.get("recover_started") is True)
+                await fixture.event(lambda value: value.get("recover_started") is True
+                                    and any(value is item for item in fixture.record["records"][offset:]))
             for number in (1, 3):
                 request_packet, request = await wire.receive(remote, f"generation-{generation}-M{number}", arguments.timeout)
                 bare = validate_bootstrap_request(request, number, *ids)
@@ -132,7 +134,7 @@ async def handshake(arguments, wire, fixture, role, ids, generation, phase, stat
         await independent.stop()
 
 
-async def wrong_pin(arguments, wire, fixture, role, previous, context, state, phase):
+async def wrong_pin(arguments, wire, fixture, role, previous, context, state, phase, old_packet):
     ids = (1, 3) if role == "initiator" else (0, 2)
     independent_role = "responder" if role == "initiator" else "initiator"
     independent = Peer(arguments.libedhoc, "libedhoc", independent_role, arguments.timeout,
@@ -159,7 +161,20 @@ async def wrong_pin(arguments, wire, fixture, role, previous, context, state, ph
         failed = await fixture.event(lambda value: value.get("candidate_failed") is True)
         require(failed.get("sessions") == 1 and "Authentication" in failed.get("error", ""), "wrong pin did not fail authentication before handoff")
         phase["failure"] = failed
-        await wire.quiet(remote, "wrong-pin-refusal")
+        if role == "initiator":
+            await initiator_refusal(arguments, wire, remote, request, ids[1], phase, acknowledge=True)
+        else:
+            await responder_refusal(arguments, wire, remote, request, phase)
+        replay = aiocoap.Message.decode(old_packet)
+        replay.direction = Direction.OUTGOING
+        replay.mtype, replay.mid, replay.token = aiocoap.NON, 58004, b"active"
+        await wire.send(replay, remote, "active-context-replay-after-wrong-pin")
+        await wire.quiet(remote, "active-context-replay-refusal")
+        await command(fixture, "stats")
+        stats = await fixture.event(lambda value: value.get("stats") is True and value.get("sessions") == 1)
+        phase["after_replay"] = stats
+        require(stats.get("handled") == 1, "accepted replay in surviving context")
+        require(stats["candidate"] is False, "refusal outstanding after receipt")
         await incoming_application(arguments, wire, fixture, context, remote, previous, 57002, 2)
         await cached_control(arguments, wire, fixture, remote, previous, phase)
         phase["checks"] = phase.get("checks", []) + ["wrong_pin_preserves_live_App_and_replay_state"]
@@ -198,7 +213,7 @@ async def scenario(arguments, role, repetition=None, fault=None):
         if fault == "wrong-pin":
             failed = {"wrong_pin": True}
             record["phases"].append(failed)
-            await wrong_pin(arguments, wire, fixture, role, first, old_context, state, failed)
+            await wrong_pin(arguments, wire, fixture, role, first, old_context, state, failed, old_packet)
             ids, old_count, final_count = ((2, 3) if role == "initiator" else (0, 3)), 3, 4
         else:
             ids, old_count, final_count = ((1, 3) if role == "initiator" else (0, 2)), 2, 3
@@ -232,7 +247,7 @@ async def scenario(arguments, role, repetition=None, fault=None):
     finally:
         await fixture.stop()
         wire.close()
-    if record.get("status") == "passed" and (fixture.record.get("exit_code") != 0 or fixture.record.get("stderr")):
+    if record.get("status") == "passed" and (fixture.record.get("cleanup_error") or fixture.record.get("exit_code") != 0 or fixture.record.get("stderr")):
         record["status"], record["error"] = "failed", "surviving Coaptic process did not exit cleanly"
     record["wall_ns"] = time.perf_counter_ns() - started
     return record
@@ -285,23 +300,27 @@ async def restarted_scenario(arguments, role):
         if fixture is not None:
             await fixture.stop()
         wire.close()
-    if record.get("status") == "passed" and any(process.get("exit_code") != 0 or process.get("stderr") for process in record["coaptic_processes"]):
+    if record.get("status") == "passed" and any(process.get("cleanup_error") or process.get("exit_code") != 0 or process.get("stderr") for process in record["coaptic_processes"]):
         record["status"], record["error"] = "failed", "Coaptic process restart cleanup failed"
     record["wall_ns"] = time.perf_counter_ns() - started
     return record
 
 
 async def run(arguments):
+    from edhoc_profiles import source_identity
+    roots = {"core": arguments.core, "companion": Path(__file__).resolve().parents[2]}
+    sources = {name: source_identity(path) for name, path in roots.items()}
     report = {"schema": "coaptic-independent-edhoc-recovery/1", "scope": "real IPv4 UDP; surviving Coaptic process and old secured App; independent libedhoc fresh peer sessions and aiocoap OSCORE; public test identities; explicit caller liveness trigger; no production monotonic storage, device or throughput qualification",
               "python": sys.version, "python_executable": sys.executable, "python_search_path": sys.path,
               "platform": platform.platform(), "cases": [],
               "versions": {name: importlib.metadata.version(name) for name in ("aiocoap", "blake3")},
               "binaries": {name: {"path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()} for name, path in (("coaptic", arguments.coaptic), ("libedhoc", arguments.libedhoc))},
               "resource_profile": {"packet_bytes": 1280, "bootstrap_bytes": 384, "completion_or_retired_slots": 4, "compact_connection_ids": 24, "local_mid_slots": 16, "nstart": 1, "app": "profiles::Constrained, block_wise=false"}}
+    report["sources"] = sources
     def save():
         report["passed"] = sum(case["status"] == "passed" for case in report["cases"])
         report["failed"] = sum(case["status"] == "failed" for case in report["cases"])
-        report["result"] = "passed" if report["cases"] and not report["failed"] else "failed"
+        report["result"] = "passed" if report.get("source_check_complete") and report["passed"] == 2 * arguments.repetitions + 6 and not report["failed"] else ("failed" if report["failed"] else "incomplete")
         arguments.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     for repetition in range(arguments.repetitions):
         roles = ("initiator", "responder") if repetition % 2 == 0 else ("responder", "initiator")
@@ -314,12 +333,16 @@ async def run(arguments):
             save()
         report["cases"].append(await restarted_scenario(arguments, role))
         save()
+    require(sources == {name: source_identity(path) for name, path in roots.items()}, "sources changed")
+    report["source_check_complete"] = True
+    save()
     print(json.dumps({"result": report["result"], "passed": report["passed"], "failed": report["failed"], "output": str(arguments.output)}))
     return 0 if report["result"] == "passed" else 1
 
 
 def main():
     parser = argparse.ArgumentParser(description="Qualify bounded one-sided EDHOC recovery against independent libedhoc and aiocoap over real UDP.")
+    parser.add_argument("--core", required=True, type=Path)
     parser.add_argument("--coaptic", required=True, type=Path)
     parser.add_argument("--libedhoc", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
