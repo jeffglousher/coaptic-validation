@@ -554,6 +554,145 @@ The frozen adapter criterion passed. See `wait_control.policy`, `wait_control.pr
 | 6 | benchmark-serve-sleep | 41453600 | 1000123400 | 0.0 |
 | 7 | benchmark-serve | 1965200 | 1000496200 | 0.0 |
 
+## Independent EDHOC method 3
+
+Windows host, Coaptic debug fixtures and libedhoc 0363bd3. Suites 2 and 3 are raw API profiles with ordered EAD and exporter comparisons. Suite 3 uses the fixture backend. UDP is IPv4 loopback suite 2 with aiocoap OSCORE. See RFC 9528 Sections 3.8, 5, 6 and Appendix A.2, RFC 8613 Section 8.2, and RFC 7252 Sections 4.2 and 5.4.1. These are selected probes. The report validates the case inventory and summary integrity. Rechecking authentication requires new live runs because the public summaries omit keys, credentials and plaintext. Times include startup and negative waits. See `edhoc.<group>.rows` for packet digests, elapsed times, checks and counters.
+
+### profiles / core `41ea693f0537` / suite `d3d9aa7a3973`
+
+
+| ID | Inputs | Packets | Wall ns | Result |
+| --- | --- | --- | --- | --- |
+| EDHOC-profiles-01 | role=initiator, suite=2, ead=False, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-02 | role=initiator, suite=2, ead=True, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-03 | role=responder, suite=2, ead=False, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-04 | role=responder, suite=2, ead=True, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-05 | role=responder, suite=2, ead=True, critical_stage=1 | 0 | - | PASS |
+| EDHOC-profiles-06 | role=responder, suite=2, ead=True, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-07 | role=initiator, suite=2, ead=True, critical_stage=2 | 0 | - | PASS |
+| EDHOC-profiles-08 | role=initiator, suite=2, ead=True, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-09 | role=responder, suite=2, ead=True, critical_stage=3 | 0 | - | PASS |
+| EDHOC-profiles-10 | role=responder, suite=2, ead=True, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-11 | role=initiator, suite=2, ead=True, critical_stage=4 | 0 | - | PASS |
+| EDHOC-profiles-12 | role=initiator, suite=2, ead=True, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-13 | role=initiator, suite=3, ead=False, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-14 | role=initiator, suite=3, ead=True, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-15 | role=responder, suite=3, ead=False, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-16 | role=responder, suite=3, ead=True, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-17 | role=responder, suite=3, ead=True, critical_stage=1 | 0 | - | PASS |
+| EDHOC-profiles-18 | role=responder, suite=3, ead=True, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-19 | role=initiator, suite=3, ead=True, critical_stage=2 | 0 | - | PASS |
+| EDHOC-profiles-20 | role=initiator, suite=3, ead=True, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-21 | role=responder, suite=3, ead=True, critical_stage=3 | 0 | - | PASS |
+| EDHOC-profiles-22 | role=responder, suite=3, ead=True, critical_stage=0 | 0 | - | PASS |
+| EDHOC-profiles-23 | role=initiator, suite=3, ead=True, critical_stage=4 | 0 | - | PASS |
+| EDHOC-profiles-24 | role=initiator, suite=3, ead=True, critical_stage=0 | 0 | - | PASS |
+
+### udp / core `41ea693f0537` / suite `f593015a9720`
+
+
+| ID | Inputs | Packets | Wall ns | Result |
+| --- | --- | --- | --- | --- |
+| EDHOC-udp-01 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=initiator, repetition=1 | 28 | 2379322500 | PASS |
+| EDHOC-udp-02 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=responder, repetition=1 | 28 | 2380152400 | PASS |
+| EDHOC-udp-03 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=responder, repetition=2 | 28 | 2388559300 | PASS |
+| EDHOC-udp-04 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=initiator, repetition=2 | 28 | 2384185500 | PASS |
+| EDHOC-udp-05 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=initiator, repetition=3 | 28 | 2367715600 | PASS |
+| EDHOC-udp-06 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=responder, repetition=3 | 28 | 2361322400 | PASS |
+| EDHOC-udp-07 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=responder, repetition=4 | 28 | 2371726600 | PASS |
+| EDHOC-udp-08 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=initiator, repetition=4 | 28 | 2364518200 | PASS |
+| EDHOC-udp-09 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=initiator, repetition=5 | 28 | 2379828100 | PASS |
+| EDHOC-udp-10 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=responder, repetition=5 | 28 | 2355811500 | PASS |
+| EDHOC-udp-11 | name=lost-M4, coaptic_role=initiator | 29 | 4994900400 | PASS |
+| EDHOC-udp-12 | name=lost-M4, coaptic_role=responder | 30 | 5077586100 | PASS |
+| EDHOC-udp-13 | name=duplicate-M3, coaptic_role=responder | 30 | 2391619100 | PASS |
+| EDHOC-udp-14 | name=restart, coaptic_role=initiator | 58 | 5069981200 | PASS |
+| EDHOC-udp-15 | name=restart, coaptic_role=responder | 58 | 5088181600 | PASS |
+| EDHOC-udp-16 | name=wrong-static-pin-same-kid, coaptic_role=initiator | 3 | 239875200 | PASS |
+| EDHOC-udp-17 | name=wrong-static-pin-same-kid, coaptic_role=responder | 4 | 226195100 | PASS |
+
+### options / core `41ea693f0537` / suite `efd9a6102974`
+
+
+| ID | Inputs | Packets | Wall ns | Result |
+| --- | --- | --- | --- | --- |
+| EDHOC-options-01 | coaptic_role=responder, group=elective-request, response_type=2 | 12 | - | PASS |
+| EDHOC-options-02 | coaptic_role=responder, group=critical-initial, response_type=2 | 10 | - | PASS |
+| EDHOC-options-03 | coaptic_role=initiator, group=elective-response, response_type=2 | 8 | - | PASS |
+| EDHOC-options-04 | coaptic_role=initiator, group=elective-response, response_type=0 | 10 | - | PASS |
+| EDHOC-options-05 | coaptic_role=initiator, group=elective-response, response_type=1 | 8 | - | PASS |
+| EDHOC-options-06 | coaptic_role=initiator, group=critical-response, critical_stage=2, response_type=2 | 9 | - | PASS |
+| EDHOC-options-07 | coaptic_role=initiator, group=critical-response, critical_stage=2, response_type=0 | 12 | - | PASS |
+| EDHOC-options-08 | coaptic_role=initiator, group=critical-response, critical_stage=2, response_type=1 | 9 | - | PASS |
+| EDHOC-options-09 | coaptic_role=initiator, group=critical-response, critical_stage=4, response_type=2 | 9 | - | PASS |
+| EDHOC-options-10 | coaptic_role=initiator, group=critical-response, critical_stage=4, response_type=0 | 12 | - | PASS |
+| EDHOC-options-11 | coaptic_role=initiator, group=critical-response, critical_stage=4, response_type=1 | 9 | - | PASS |
+
+### wire / core `41ea693f0537` / suite `efd9a6102974`
+
+
+| ID | Inputs | Packets | Wall ns | Result |
+| --- | --- | --- | --- | --- |
+| EDHOC-wire-01 | direction=to-coaptic, code=1 | 2 | - | PASS |
+| EDHOC-wire-02 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=initiator | 28 | 2358748200 | PASS |
+| EDHOC-wire-03 | direction=to-coaptic, code=2 | 2 | - | PASS |
+| EDHOC-wire-04 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=initiator | 28 | 2364499600 | PASS |
+| EDHOC-wire-05 | direction=to-coaptic, code=3 | 4 | - | PASS |
+| EDHOC-wire-06 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=initiator | 28 | 2386554600 | PASS |
+| EDHOC-wire-07 | direction=from-coaptic, code=1 | 2 | - | PASS |
+| EDHOC-wire-08 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=responder | 28 | 2388165600 | PASS |
+| EDHOC-wire-09 | direction=from-coaptic, code=2 | 2 | - | PASS |
+| EDHOC-wire-10 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=responder | 28 | 2399344000 | PASS |
+| EDHOC-wire-11 | direction=from-coaptic, code=3 | 4 | - | PASS |
+| EDHOC-wire-12 | name=complete-UDP-provisioning-and-protected-App, coaptic_role=responder | 28 | 2369806300 | PASS |
+
+### recovery / core `5da2509db031` / suite `23e6ff02e92d`
+
+
+| ID | Inputs | Packets | Wall ns | Result |
+| --- | --- | --- | --- | --- |
+| EDHOC-recovery-01 | name=one-sided-independent-peer-restart, coaptic_role=initiator, repetition=0 | 29 | 1771506900 | PASS |
+| EDHOC-recovery-02 | name=one-sided-independent-peer-restart, coaptic_role=responder, repetition=0 | 27 | 1343379800 | PASS |
+| EDHOC-recovery-03 | name=one-sided-independent-peer-restart, coaptic_role=responder, repetition=1 | 27 | 1350517800 | PASS |
+| EDHOC-recovery-04 | name=one-sided-independent-peer-restart, coaptic_role=initiator, repetition=1 | 29 | 1638854000 | PASS |
+| EDHOC-recovery-05 | name=one-sided-independent-peer-restart, coaptic_role=initiator, repetition=2 | 29 | 1668897700 | PASS |
+| EDHOC-recovery-06 | name=one-sided-independent-peer-restart, coaptic_role=responder, repetition=2 | 27 | 1344527500 | PASS |
+| EDHOC-recovery-07 | name=one-sided-independent-peer-restart, coaptic_role=responder, repetition=3 | 27 | 1346374000 | PASS |
+| EDHOC-recovery-08 | name=one-sided-independent-peer-restart, coaptic_role=initiator, repetition=3 | 29 | 1674297500 | PASS |
+| EDHOC-recovery-09 | name=one-sided-independent-peer-restart, coaptic_role=initiator, repetition=4 | 29 | 1684395400 | PASS |
+| EDHOC-recovery-10 | name=one-sided-independent-peer-restart, coaptic_role=responder, repetition=4 | 27 | 1356830600 | PASS |
+| EDHOC-recovery-11 | name=one-sided-independent-peer-restart, coaptic_role=initiator, fault=lost-M4 | 30 | 4530832400 | PASS |
+| EDHOC-recovery-12 | name=one-sided-independent-peer-restart, coaptic_role=initiator, fault=wrong-pin | 40 | 4860894900 | PASS |
+| EDHOC-recovery-13 | name=one-sided-Coaptic-process-restart, coaptic_role=initiator | 23 | 919388000 | PASS |
+| EDHOC-recovery-14 | name=one-sided-independent-peer-restart, coaptic_role=responder, fault=lost-M4 | 29 | 3398445500 | PASS |
+| EDHOC-recovery-15 | name=one-sided-independent-peer-restart, coaptic_role=responder, fault=wrong-pin | 37 | 1874437000 | PASS |
+| EDHOC-recovery-16 | name=one-sided-Coaptic-process-restart, coaptic_role=responder | 19 | 894797700 | PASS |
+
+### Retained earlier attempts
+
+
+| Capture | Core | Suite | Passed | Failed | Observation |
+| --- | --- | --- | --- | --- | --- |
+| udp | 41ea693f0537 | efd9a6102974 | 16 | 1 | Harness rejected the initiator error POST. |
+| recovery | 41ea693f0537 | efd9a6102974 | 15 | 1 | Harness rejected the initiator error POST. |
+| udp-2 | 41ea693f0537 | a9813b83588b | 17 | 0 | Checked initiator error. Responder oracle still allowed silence. |
+| recovery-2 | 41ea693f0537 | a9813b83588b | 15 | 1 | Harness omitted receipt. Outstanding CON prevented fresh recovery. |
+| recovery-3 | 41ea693f0537 | f593015a9720 | 15 | 1 | Receipt misrouted by example. One handler admission, candidate still pending. |
+| recovery-4 | 7ac9bf5c0438 | f593015a9720 | 16 | 0 | Same harness after routing fix, before wrong-token control. |
+
+## Block2 interruption
+
+Runner `d3d9aa7a3973406e65e1a9dc41caa6e03f29458e`, binaries from the common recheck. The reference paused for at least 16 seconds after block zero before fetching the other fifteen immutable ranges from the same server socket. The separate client probe discarded requests for block one, checked the first retry and required bounded unsuccessful exit followed by a new process reading all bytes. Exit status alone does not identify a timeout. This tests neither resumption by the original client nor server retention of partial state. See `interruption.rows` and `interruption.policy`.
+
+
+| Endpoint | Server | Resume ns | Client | Discarded | Restart ns | Observation |
+| --- | --- | --- | --- | --- | --- | --- |
+| coaptic | PASS | 2112600 | PASS | 3 | 95231900 |  |
+| coap-rs | PASS | 2912100 | PASS | 2 | 13047200 |  |
+| aiocoap | PASS | 4821900 | PASS | 2 | 225586900 |  |
+| libcoap | PASS | 1423300 | PASS | 3 | 13976400 |  |
+| go-coap | PASS | 2006200 | FAIL | 1 | 12919600 | Block2 request must clear M |
+
 ## Independent process fixtures
 
 Windows loopback at suite `03403bb63f8d9ba563e955c634c0b77ecec79781` and Coaptic `41ea693f0537f17447a6643aa45134d352d60d64`. These endpoints use coap-rs 0.28.1 and stock libcoap 4.3.5b with mbedTLS 3.6.7. The common adapter grades above retain their original versions and coverage.

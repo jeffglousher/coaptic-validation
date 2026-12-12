@@ -214,6 +214,33 @@ def render(report):
              window["idle_ns"], window["after_idle"]["cpu_seconds"] - window["before_idle"]["cpu_seconds"])
             for i, window in enumerate(trial["windows"])
         ))
+    if "edhoc" in report:
+        import edhoc_evidence
+        edhoc_evidence.verify(report["edhoc"])
+        edhoc_evidence.verify_history(report["edhoc_history"], report["edhoc_history_sha256"])
+        lines.extend(["## Independent EDHOC method 3", "",
+                      "Windows host, Coaptic debug fixtures and libedhoc 0363bd3. "
+                      "Suites 2 and 3 are raw API profiles with ordered EAD and exporter comparisons. "
+                      "Suite 3 uses the fixture backend. UDP is IPv4 loopback suite 2 with aiocoap OSCORE. "
+                      "See RFC 9528 Sections 3.8, 5, 6 and Appendix A.2, RFC 8613 Section 8.2, "
+                      "and RFC 7252 Sections 4.2 and 5.4.1. These are selected probes. "
+                      "The report validates the case inventory and summary integrity. "
+                      "Rechecking authentication requires new live runs because the public summaries "
+                      "omit keys, credentials and plaintext. Times include startup and negative waits. "
+                      "See `edhoc.<group>.rows` for packet digests, elapsed times, checks and counters.", ""])
+        for group, run in report["edhoc"].items():
+            lines.extend([f"### {group} / core `{run['sources']['core']['commit'][:12]}` / "
+                          f"suite `{run['sources']['companion']['commit'][:12]}`", ""])
+            table(lines, ["ID", "Inputs", "Packets", "Wall ns", "Result"], (
+                (row["id"], ", ".join(f"{k}={v}" for k, v in row["inputs"].items() if v is not None),
+                 len(row["packets"]), row.get("wall_ns", "-"), row["status"])
+                for row in run["rows"]
+            ))
+        lines.extend(["### Retained earlier attempts", ""])
+        table(lines, ["Capture", "Core", "Suite", "Passed", "Failed", "Observation"], (
+            (name, trial["core"][:12], trial["companion"][:12], trial["passed"], trial["failed"],
+             trial["observation"]) for name, trial in report["edhoc_history"].items()
+        ))
     if "interruption" in report:
         from interruption import verify
         campaign = report["interruption"]

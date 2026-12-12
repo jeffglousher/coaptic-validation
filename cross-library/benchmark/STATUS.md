@@ -28,11 +28,19 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
   The strict rerun at ec173dd changed no common verdict. The native server
   uses another runtime and its CPU deficit remains open.
 
+- Interruption d3d9aa7 passed five server continuations and four client
+  restarts. Go again set M. Selected independent method-3 checks passed
+  24 raw profiles, 17 UDP, 11 option, 12 wire-error and 16 recovery rows.
+  Compare each campaign at its recorded source. A misrouted receipt changed
+  15/16 to 16/16 with unchanged f593015. Coaptic #875 merged as 293fbcd
+  with tree matching 5da2509. Wrong-token retry passed at suite 23e6ff0.
+  The active fixture worktree and private captures remain in this session.
+
 Next isolate native per-datagram work with a fixed client, rotated binaries
 and matched service guarantees. Expand protected pair replay,
 Block1 and Observe in the common adapters. Reconcile the process catalog and
 its open gaps with exact RFC sections, conditional applicability and errata.
-Finish independent EDHOC profiles, concurrent load and disruption sweeps,
+Expand EDHOC profiles, concurrent load and disruption sweeps,
 matched body and replay storage accounting, long-duration recovery and fresh
 release rehearsal before declaring any release profile qualified.
 

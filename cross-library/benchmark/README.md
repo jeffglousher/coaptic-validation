@@ -299,3 +299,46 @@ a UDP packet alone identifies a process's scheduling strategy.
 The second strict run at ec173dd is in `common_recheck`. The separate
 source and build receipts are intentional. Every common status matched
 the first run. Use [STATUS.md](STATUS.md) for remaining qualification work.
+
+## Interruption and selected EDHOC campaigns
+
+From this directory run `python interruption.py COMMON/results.json BIN NEW_DIR`
+using the same five endpoint builds, interpreter and adapter sources as the
+common run. RFC 7959 section 2.4 and RFC 7252 section 4.2 supply the transfer
+and retry semantics. The 16-second gap and five-second completion budget are
+local policy. The first pilot mistakenly compared the first fragment with the
+whole representation and produced no verdict. The corrected run verified all
+five servers and four restarted clients. Go sent M in the second request.
+A new client process proves fresh assembly only. The immutable server resource
+does not establish partial-state retention.
+
+For EDHOC use [the native build and profiles](../../tools/interop/EDHOC-PROFILES.md)
+and a clean Coaptic build with
+`cargo build --locked --features std,edhoc --example edhoc_peer --example edhoc_udp_peer --example edhoc_recovery_peer`.
+The following variables denote absolute paths for the core and companion roots,
+debug examples directory, native executable and an empty private output directory.
+Use Python with aiocoap, cryptography, cbor2 and blake3 as pinned in the record.
+
+```sh
+cd "$SUITE/tools/interop"
+python edhoc_profiles.py --coaptic "$EX/edhoc_peer" --libedhoc "$NATIVE" --core "$CORE" --companion "$SUITE" --output "$PRIVATE/profiles.json"
+python edhoc_udp.py --coaptic "$EX/edhoc_udp_peer" --libedhoc "$NATIVE" --core "$CORE" --coaptic-build-profile debug --output "$PRIVATE/udp.json"
+python edhoc_options.py --coaptic "$EX/edhoc_udp_peer" --recovery "$EX/edhoc_recovery_peer" --libedhoc "$NATIVE" --core "$CORE" --companion "$SUITE" --output "$PRIVATE/options.json"
+python edhoc_wire_errors.py --coaptic "$EX/edhoc_udp_peer" --libedhoc "$NATIVE" --core "$CORE" --companion "$SUITE" --output "$PRIVATE/wire.json"
+python edhoc_recovery.py --coaptic "$EX/edhoc_recovery_peer" --libedhoc "$NATIVE" --core "$CORE" --output "$PRIVATE/recovery.json"
+cd "$SUITE/cross-library/benchmark"
+python edhoc_evidence.py "$PRIVATE" > "$PRIVATE/summary.json"
+python check_recovery.py evidence/windows-20261211/results.json
+```
+
+Append .exe on Windows. Keep raw captures private. They contain session secrets.
+The public projection binds packet and case hashes, selected counters, timing,
+build IDs and checks. Review before sharing. Hashes detect edits relative to
+the saved record. They do not authenticate the recorder. A new native binary
+requires independent review of its manifest and an explicit change to the
+recorded binary pin. The live oracle compares both exporters and credentials,
+uses the native error parser, requires the expected wrong-pin denial and tests
+protected handler counts. The offline reader checks the inventory, selected
+wire encodings and summaries. It cannot repeat cryptography on redacted data.
+No power-loss, long-term replay-store or device claim follows. Historical
+attempts retain separate suite, candidate, artifact hashes and counts.
