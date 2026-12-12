@@ -275,6 +275,27 @@ Median [min, max] across windows. Positive differences mean higher cost for the 
 | 4096 | oscore | C | 6400 | 0 | 582100.00 [570100.00, 611200.00] | 512695.31 [458984.38, 537109.38] | 1770680.90 [1508888.98, 1794611.38] | 400.19 [400.18, 400.20] |
 | 4096 | oscore | D | 6400 | 1 | 364350.00 [345400.00, 386300.00] | 312500.00 [234375.00, 341796.88] | 972522.82 [879108.04, 1002734.59] | 400.18 [400.14, 400.18] |
 
+## Reverse protected writes and recovery
+
+Runner `8a99c0ef2600e4180d3879461b2b2ef1658a575e`. IPv4 loopback, volatile public C.1 fixture, CON. Coaptic client, unpatched libcoap OSCORE server. One server process, fresh clients.
+
+Full token and request binding, authenticated POST and compact GET of counter. Alter one authentication tag on the fifth POST. Require no increment and fresh success.
+
+Token correlation is separate from OSCORE authentication. No reboot or throughput claim.
+
+[RFC 8974, section 2.1](https://www.rfc-editor.org/rfc/rfc8974.html#section-2.1), [RFC 8974, section 2.2.2](https://www.rfc-editor.org/rfc/rfc8974.html#section-2.2.2), [RFC 8613, section 8.2](https://www.rfc-editor.org/rfc/rfc8613.html#section-8.2), [RFC 8613, section 8.4](https://www.rfc-editor.org/rfc/rfc8613.html#section-8.4)
+
+See `reverse_tokens.cases` for the authenticated Echo retry, separate replies, tag change and independent counter reads. The authenticated counter read establishes the observed effect after the unprotected 4.00.
+
+| Token B | Initial sequence | Echo retries | Write | Reply | Counter | Grade |
+| --- | --- | --- | --- | --- | --- | --- |
+| 9 | 0 | 1 | intact | 2.04 protected | 1 | PASS |
+| 12 | 100 | 0 | intact | 2.04 protected | 2 | PASS |
+| 13 | 200 | 0 | intact | 2.04 protected | 3 | PASS |
+| 32 | 300 | 0 | intact | 2.04 protected | 4 | PASS |
+| 32 | 400 | 0 | tag changed | 4.00 unprotected, timeout | 4 | PASS |
+| 32 | 500 | 0 | intact | 2.04 protected | 5 | PASS |
+
 ## Current candidate common UDP run
 
 Suite e074b504b86b, Coaptic 09e83572a908. 10 FAIL, 13 NOT APPLICABLE, 776 NOT TESTED, 227 PASS.

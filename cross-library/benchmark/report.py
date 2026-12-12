@@ -135,6 +135,18 @@ def render(report):
                 *(paired.band([s[k] for s in stats]) for k in
                   ("p99_ns", "client_cpu_ns", "client_cycles", "useful_per_second")))
                for (size, security), arms in groups.items() for arm, stats in sorted(arms.items())))
+    if "reverse_tokens" in report:
+        import check_reverse
+        proof = report["reverse_tokens"]
+        policy = proof["policy"]
+        lines.extend(["## Reverse protected writes and recovery", "",
+                      f"Runner `{proof['runner']}`. " + policy["scope"], "",
+                      policy["expected"], "", policy["limits"], "",
+                      ", ".join(map(rfc_link, policy["rfc"])), "",
+                      "See `reverse_tokens.cases` for the authenticated Echo retry, separate replies, "
+                      "tag change and independent counter reads. The authenticated counter read establishes the observed effect after the unprotected 4.00."])
+        table(lines, ["Token B", "Initial sequence", "Echo retries", "Write", "Reply", "Counter", "Grade"],
+              check_reverse.verify(proof, report))
     if "candidate_common" in report:
         from hashlib import sha256
         import check_current

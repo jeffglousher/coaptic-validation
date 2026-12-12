@@ -10,15 +10,15 @@ from check_soak import alias, reject
 from replay import require
 from soak_audit import COUNT, PEERS, PERIOD, POLICY, grade, source_hashes, unpack
 
-RUNNER = "75af47bc672efe7200c851cd189854da4699b8da"
+RUNNER = "51d74b30f9d97229b51622523e9fd1c60c2ab935"
 BUILD = "e074b504b86b38beed4323993f4ebdb1a90405a0"
 CORE = "09e83572a908938a4053e76baca90761962c8c9f"
 COMMON = "bf70a4e521410af6e6222d455ea4648ae112c1948d22da62ec77e3f5953afabd"
 SOURCES = "481472857d28768488b0a141a757828611ca7b7b6fca61cee7a8d1cc64540e3c"
-PLAN = "4e589f7e4e5a1ab49434cecd2b3e95eddb4e1887d05348deb715ad96d77abc3b"
+PLAN = "e2cb708927e6de8fa72f3f5005ded65a599d3b7740fa741f35b8807a5ce21cf5"
 # Captured before completion. Replacing the data with the older successful
 # run must fail even when both campaigns used exactly the same policy.
-FIRST = "447ec176c961e8a340e732df7e4bf751d414f6baf0d3d49596d74913affdd706"
+FIRST = "d0f4180a4ebd740a29fb9bc94734e7aac3272178ef11991e19db1247b1eb5a41"
 
 
 def digest(value):
@@ -70,6 +70,14 @@ def preflight(plan, common, sources):
             matches = [r for r in common["results"] if r["case"] == case and r["role"] == "server"
                        and r["implementation"] == key]
             require(len(matches) == 1 and matches[0]["status"] == "PASS", "missing server preflight")
+
+
+def verify_interruption(section, common):
+    require(section["status"] == "PARTIAL" and len(section["epochs"]) == 43
+            and section["plan"]["source"] == "75af47bc672efe7200c851cd189854da4699b8da",
+            "wrong interrupted campaign")
+    preflight(dict(section["plan"], source=RUNNER), common, section["sources"])
+    grade([unpack(data) for data in section["epochs"]], 44*PERIOD, interrupted_epochs=43)
 
 
 def verify(section, common):

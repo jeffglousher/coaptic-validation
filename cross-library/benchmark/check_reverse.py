@@ -91,7 +91,7 @@ def verify(section, record):
             token = request(req, size, seq, 2)
             require(refusal == b"\x6d\x80" + req[2:4] + token + b"\xd0\x01\xffDecryption failed",
                     "unprotected refusal changed")
-            require(case["result"] == dict(schema="coaptic-peer/2", event="error",
+            require(type(case["result"]["exit_code"]) is int and case["result"] == dict(schema="coaptic-peer/2", event="error",
                     message="request timed out", exit_code=1)
                     and 600_000_000 <= case["compact"][0]["time_ns"] - traffic[0]["time_ns"]
                     <= 4_700_000_000, "missing bounded refusal")
@@ -100,6 +100,8 @@ def verify(section, record):
             event = case["result"]
             require(type(event["echo_retries"]) is int and event["echo_retries"] == int(bool(echo)),
                     "wrong Echo retries")
+            require(event["elapsed_ns"] <= min(6_000_000_000, case["compact"][0]["time_ns"] -
+                    traffic[0]["time_ns"]), "impossible client duration")
             response(dict(event, echo_retries=0), traffic, False, False, 68, b"")
             count += 1
         read, previous = packets(case["compact"], "qrrq", port, previous)
@@ -118,7 +120,9 @@ def controls(record):
         raw = bytearray.fromhex(row["hex"])
         raw[offset] ^= 1
         row.update(hex=raw.hex(), forwarded_hex=raw.hex())
-    for change in (lambda s: s["cases"].pop(), lambda s: s.update(runner="0"*40),
+    for change in (lambda s: s["cases"][4]["result"].update(exit_code=True),
+                   lambda s: s["cases"][1]["result"].update(elapsed_ns=500_000_000, elapsed_us=500_000),
+                   lambda s: s["cases"].pop(), lambda s: s.update(runner="0"*40),
                    lambda s: s["cases"][0]["result"].update(echo_retries=0),
                    lambda s: flip(s["cases"][0]["trace"][1], -1),
                    lambda s: flip(s["cases"][3]["trace"][2], 36),
@@ -135,7 +139,7 @@ def controls(record):
         except (ValueError, AssertionError, ProtectionInvalid):
             continue
         raise AssertionError("accepted altered evidence")
-    print("Six reverse OSCORE writes checked. Eleven altered receipts rejected.")
+    print("Six reverse OSCORE writes checked. Thirteen altered receipts rejected.")
 
 
 if __name__ == "__main__":

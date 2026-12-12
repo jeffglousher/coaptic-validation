@@ -62,7 +62,7 @@ def sample(row, previous):
                 "process counter regression")
 
 
-def grade(epochs, duration, *, interrupted=False):
+def grade(epochs, duration, *, interrupted_epochs=None):
     counters = {k: dict(verified=0, blocks=0, abandoned=0, recovered=0, failures=0, late=0,
                         slow=0, short_gaps=0, elapsed=[], first=[], last=[], large=[], samples=[])
                 for k in PEERS}
@@ -121,8 +121,8 @@ def grade(epochs, duration, *, interrupted=False):
         for recovery in (False, True):
             ports = [*servers.values(), *(v for (_, stage), v in clients.items() if stage == recovery)]
             require(len(set(ports)) == len(ports), "concurrent socket alias")
-    if interrupted:
-        require(len(epochs) == 12, "unexpected partial run")
+    if interrupted_epochs is not None:
+        require(len(epochs) == interrupted_epochs < COUNT, "unexpected partial run")
         return
     require(len(epochs) == COUNT and duration >= COUNT * PERIOD, "incomplete run")
     for stats in counters.values():
@@ -202,7 +202,7 @@ def partial(record, common):
             "wrong interrupted attempt")
     require(plan["hashes"] == {k: common["implementations"][k]["executable_sha256"] for k in PEERS},
             "wrong interrupted peers")
-    grade([unpack(data) for data in prior["epochs"]], PERIOD*13, interrupted=True)
+    grade([unpack(data) for data in prior["epochs"]], PERIOD*13, interrupted_epochs=12)
 
 
 def verify(record, common):
