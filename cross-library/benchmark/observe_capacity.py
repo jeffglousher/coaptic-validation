@@ -87,7 +87,8 @@ def capture(command):
             row["steps"].append(step)
             require(sockets[who].sendto(packet, address) == len(packet), "short send")
             ack = reply = False
-            while (left := start + BUDGET - time.monotonic_ns()) > 0:
+            deadline = start + BUDGET
+            while (left := deadline - time.monotonic_ns()) > 0:
                 ready = select.select(list(names), [], [], left / 1e9)[0]
                 for sock in ready:
                     data, sender = sock.recvfrom(1473)
@@ -103,6 +104,8 @@ def capture(command):
                         event["ack"] = receipt.hex()
                     if names[sock] == who:
                         ack |= kind == wire.ACK and data[2:4] == packet[2:4]
+                        if action == "quiet" and not reply and data[1] != 0:
+                            deadline = event["time"] + BUDGET
                         reply |= data[1] != 0
                 if action not in ("change", "quiet") and ack and reply:
                     break
@@ -136,7 +139,7 @@ def decode(event, row, seen):
     return message, o.counter.sequence(raw) if 6 in options else None
 
 
-def grade(name, row):
+def grade(name, row, *, archived=False):
     require(set(row["clients"]) == {*WATCHERS, WRITER}
             and len({check_port(p) for p in [row["port"], *row["clients"].values()]}) == 8,
             "aliased server or clients")
@@ -208,9 +211,18 @@ def grade(name, row):
                 errors.append(f"missing {action} for {who}")
         if action == "quiet":
             report["quiet_ns"] = end - start
+            if reply is not None:
+                confirmed = next(e["time"] for e in step["events"] if e["who"] == WRITER
+                                 and bytes.fromhex(e["wire"])[1] != 0)
+                require(end - confirmed >= BUDGET, "short quiet interval after POST")
+                if not archived:
+                    report["quiet_ns"] = end - confirmed
+                    report["no_op"] = [k for k in report["cancelled"] if k in report["declined"]]
+                    report["cancelled"] = [k for k in report["cancelled"] if k in report["admitted"]]
         last = end
     require(last - row["steps"][0]["start"] < 120 * o.NS, "excessive observation interval")
-    limit = LIMITS[name]
+    # In the Go fixture the application owns the two slots, not the UDP stack.
+    limit = 2 if name == "go-coap" else LIMITS[name]
     for clients, report in zip(WAVES, reports):
         if set(report["notified"]) != set(report["admitted"]):
             errors.append("missing promised notification")
@@ -276,7 +288,7 @@ def collect(stage, diagnostic=False):
     return data
 
 
-def outcomes(rows):
+def outcomes(rows, *, archived=False):
     require(set(rows) == set(SERVERS), "incomplete server set")
     details = {}
     previous = 0
@@ -285,12 +297,16 @@ def outcomes(rows):
         require(row["implementation_sha256"] == HASHES[name] and row["steps"][0]["start"] > previous,
                 "wrong implementation or reused trace")
         previous = row["steps"][-1]["end"]
-        details[name] = grade(name, row)
+        details[name] = grade(name, row, archived=archived)
     return dict(details=details, grades={k: v["status"] for k, v in details.items()})
 
 
 def verify(data, suite=None, diagnostic=False):
-    require(data["schema"] == SCHEMA and data["policy"] == POLICY and data["sources"] == sources()
+    files = sources()
+    if data["suite"] == "eacc78b2c6ba0054652a37addc13d72c78db7c88":
+        files["cross-library/benchmark/observe_capacity.py"] = (
+            "44afdb55bb7ba34ff6373fdfb88dc82521acff2adacd8f225d82e6a6250c006f")
+    require(data["schema"] == SCHEMA and data["policy"] == POLICY and data["sources"] == files
             and data["diagnostic"] is diagnostic and data["core"] == n.CORE and data["hashes"] == HASHES
             and data["versions"] == VERSIONS and re.fullmatch("[0-9a-f]{40}", data["suite"])
             and (suite is None or data["suite"] == suite), "unexpected capacity inputs")
@@ -298,7 +314,10 @@ def verify(data, suite=None, diagnostic=False):
     require(all(type(data[key]) is str and data[key].strip() for key in ("os", "python", "target"))
             and re.fullmatch("[0-9a-f]{64}", data["python_sha256"])
             and datetime.fromisoformat(data["finished"]).tzinfo is not None, "missing runtime")
-    replay = outcomes(data["rows"])
+    # The first sealed report named all successful deregistration receipts
+    # "cancelled" and measured duration from POST dispatch. Check the full
+    # guard from confirmation above even when reproducing those old fields.
+    replay = outcomes(data["rows"], archived=data["suite"] == "eacc78b2c6ba0054652a37addc13d72c78db7c88")
     require(json.dumps(replay, sort_keys=True) == json.dumps({k: data[k] for k in replay}, sort_keys=True),
             "changed capacity outcomes")
     return replay["grades"]

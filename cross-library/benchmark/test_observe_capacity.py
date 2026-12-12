@@ -11,7 +11,7 @@ def sample(count=2, no_ack=False):
     for index, (wave, action, who, request) in enumerate(c.plan()):
         start = 1 + index * 3_000_000_000
         step = dict(who=who, action=action, request=request.hex(), start=start,
-                    end=start + 2_000_000_000, events=[])
+                    end=start + 2_000_000_000 + (100 if action == 'quiet' else 0), events=[])
         row["steps"].append(step)
 
         def receive(name, data):
@@ -42,6 +42,10 @@ class CapacityTests(unittest.TestCase):
         self.assertEqual(bounded["demonstrated"], 2)
         self.assertEqual([w["admitted"] for w in bounded["waves"]], [["a", "b"], ["d", "e"]])
         self.assertEqual(bounded["waves"][0]["declined"], {"c": "2.05 without Observe"})
+        self.assertEqual(bounded["waves"][0]["cancelled"], ["a","b"])
+        self.assertEqual(bounded["waves"][0]["no_op"], ["c"])
+        self.assertEqual(bounded["waves"][0]["quiet_ns"], c.BUDGET)
+        self.assertEqual(bounded, c.grade("go-coap", sample()))
         for name in ("libcoap", "coap-rs", "aiocoap"):
             free = c.grade(name, sample(3))
             self.assertEqual(free["status"], "PARTIAL")
