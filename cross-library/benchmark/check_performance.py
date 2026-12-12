@@ -13,6 +13,32 @@ from check_dispatch import check_ack, verify as dispatch_verify
 from check_paired_host import verify as paired_verify, margins
 from replay import require
 import development_suite as dev
+from native_diagnostic import validate_profile_resources
+
+
+def validate_ledger(raw, build, kind, exchange):
+    host = build["host"]
+    expected = {k: dict(revision=s["commit"], tree=s["tree"], status="")
+                for k, s in build["sources"].items()}
+    require(raw["observed_sources"] == expected and raw["platform"] == host["platform"]
+            and raw["python"] == host["python"] and raw["psutil_version"] == host["psutil"]
+            and raw["server_kind"] == kind and raw["expected_exchange"] == exchange,
+            "timing environment or mode mismatch")
+    ledger = raw["server_resources"]
+    require(isinstance(ledger, dict), "missing ledger")
+    if kind.startswith("coaptic-"):
+        asynchronous = kind == "coaptic-async"
+        schema = "coaptic-native-server-resources/2" if asynchronous else "coaptic-native-mio-resources/1"
+        require(ledger["schema"] == schema and ledger["server_kind"] == kind
+                and ledger.get("response_exchange", None if asynchronous else "piggyback") == exchange,
+                "server mode mismatch")
+        validate_size(ledger)
+
+
+def validate_size(ledger):
+    size = ledger["app_including_adapter_bytes"]
+    require(type(size) is int and size > 0, "invalid App size")
+
 
 CORE = "09e83572a908938a4053e76baca90761962c8c9f"
 RUNNER = "f601feb24ad80bc8f131ea407909b6f3ab40e376"
@@ -65,6 +91,10 @@ def verify_development(run):
             require(actual["revision"] == source["commit"] and actual["tree"] == source["tree"]
                     and actual["status"] == "", "changed development source")
         dev.validate_socket(raw, profile, security, kind)
+        ledger = raw["server_resources"]
+        validate_size(ledger)
+        validate_profile_resources(ledger, kind, profile, dict(dev.PROFILES)[profile], security,
+                                   ledger["rx_datagram_bytes"])
         core = cell["core"]
         if profile in dev.CORE_PROFILES and kind == "coaptic-mio":
             require(core["status"] == "passed" and core["concurrency"] == 1
@@ -95,9 +125,12 @@ def verify(trial, control):
     check_ack(trial)
     paired_verify(host, dict(build=trial["development"]["preparation"]))
     dispatch_verify(dispatch, host)
+    require(host["platform"] == build["host"]["platform"], "changed platform")
     signatures = set()
     for window in host["rows"] + dispatch["rows"]:
         if window["status"] == "PASS":
+            validate_ledger(window["raw"], build, window.get("spec", window)["server"],
+                            window.get("exchange", "piggyback"))
             signature = tuple(window["raw"]["report"]["latencies_ns"])
             require(signature not in signatures, "same sample in two windows")
             signatures.add(signature)
@@ -122,6 +155,13 @@ def tests(data):
     record = unpack(data["current_performance"]["payload"])
     verify(record, control)
     mutations = (
+        lambda d: d["paired_host"].update(platform="unverified"),
+        lambda d: d["paired_host"]["rows"][0]["raw"].update(server_resources=None),
+        lambda d: d["paired_host"]["rows"][0]["raw"]["server_resources"].update(response_exchange="invalid"),
+        lambda d: d["dispatch_control"]["rows"][0]["raw"]["observed_sources"]["core"].update(tree="0"*40),
+        lambda d: d["development"]["cells"][0]["socket"]["server_resources"].update(app_including_adapter_bytes=-1),
+        lambda d: d["development"]["cells"][-1]["socket"]["server_resources"].update(security="unprotected"),
+        lambda d: d["development"]["cells"][-1]["socket"]["server_resources"].update(app_requested_heap_bytes=0),
         lambda d: d["development"]["cells"].pop(),
         lambda d: d["development"]["reliability"][0].update(output="PASS"),
         lambda d: d["development"]["observe"][1]["report"].update(fresh_gets=0),
@@ -143,7 +183,7 @@ def tests(data):
         except (AssertionError, ValueError):
             continue
         raise AssertionError(f"accepted changed performance input {i}")
-    print("Checked development, ACK, paired and dispatch receipts. Rejected 12 changes.")
+    print("Checked development, ACK, paired and dispatch receipts. Rejected 19 changes.")
 
 
 if __name__ == "__main__":

@@ -20,7 +20,7 @@ import time
 
 import benchmark as b
 from release_inventory import STACKS, replay_m_failure
-from replay import replay_udp, require
+from replay import Trace, check_block, replay_udp, request_for, require
 import wire
 
 REQUEST, RESPONSE, STALE = "NET-PC-OUTAGE", "NET-PC-ACK-LOSS", "NET-PC-STALE-BLOCK2"
@@ -81,6 +81,79 @@ def commands(directory, receipt):
     return result
 
 
+EARLY_EXIT = "client exited before current reply"
+ORIGINAL = "75af47bc672efe7200c851cd189854da4699b8da"
+ORIGINAL_DRIVER = "03def2428fbab9b270b7db5cd1c5d83babac80ebaad27f42cb053809035e97d6"
+ORIGINAL_PARTIAL = dict(status="PARTIAL", reason="failure needs a matching replay oracle")
+DIAGNOSTICS = {"none", "block-number-mismatch-2-0", "block-number-mismatch",
+               "etag-mismatch", "panic", "other", "over-limit"}
+
+
+def diagnostic(stderr):
+    # Called only after the child has exited. Never archive free-form errors.
+    if len(stderr) > 4096:
+        return "over-limit"
+    if "Block number mismatch: expected 2, got 0" in stderr:
+        return "block-number-mismatch-2-0"
+    if "Block number mismatch" in stderr:
+        return "block-number-mismatch"
+    if "ETag mismatch" in stderr:
+        return "etag-mismatch"
+    if "panicked at" in stderr:
+        return "panic"
+    return "other" if stderr else "none"
+
+
+def check_stop(proc, row, start, before):
+    # Observation time is an upper bound on exit, not a kernel exit timestamp.
+    exit_code = proc.poll()
+    if exit_code is None:
+        return
+    stopped = time.monotonic_ns() - start
+    stdout, stderr = proc.stdout.read(4097), proc.stderr.read(4097)
+    row.update(alive_before_ns=before, exit_observed_ns=stopped,
+               client_exit=exit_code, client_diagnostic=diagnostic(stderr),
+               stdout_class="over-limit" if len(stdout) > 4096 else "present" if stdout else "none")
+    raise ValueError(EARLY_EXIT)
+
+
+def check_prefix(row, historical):
+    packets = row["datagrams"]
+    require(len(packets) == 12 and same_packet(packets[3], packets[11]),
+            "missing or changed stale response")
+    # Two full exchanges, followed by a third upstream response held by
+    # the relay. Only the stale copy is delivered on the last hop.
+    trace = Trace("pair", packets)
+    mids, metadata, body = set(), {}, bytearray()
+    for index in range(3):
+        _, req = request_for(trace, LARGE, index, 2, False)
+        require(req.mid not in mids, "prefix reused MID")
+        mids.add(req.mid)
+        raw = trace.transfer("server") if index < 2 else trace.packet("server-to-relay")
+        check_ack(req, raw, True)
+        check_block(req, wire.decode(raw), index, 2, body, metadata)
+    trace.packet("relay-to-client")
+    require(not list(trace.events), "extra prefix datagram")
+    lo, hi = POLICY["quiet_ns"]
+    injected = packets[11]["ns"]
+    common = {"datagrams", "start_ns", "end_ns", "error"}
+    if historical:
+        require(set(row) == common and injected + lo <= row["end_ns"] <= injected + hi,
+                "invalid archived stop window")
+        return "PARTIAL"
+    require(set(row) == common | {"alive_before_ns", "quiet_end_ns", "exit_observed_ns",
+                                  "client_exit", "client_diagnostic", "stdout_class"},
+            "incomplete stop receipt")
+    before, quiet, stopped = row["alive_before_ns"], row["quiet_end_ns"], row["exit_observed_ns"]
+    require(type(before) is type(quiet) is type(stopped) is int
+            and packets[10]["ns"] <= before <= injected and injected + lo <= quiet <= stopped
+            <= min(injected + hi, row["end_ns"]), "stop clock")
+    require(type(row["client_exit"]) is int and -2**31 <= row["client_exit"] < 2**32
+            and row["stdout_class"] in ("none", "present", "over-limit")
+            and row["client_diagnostic"] in DIAGNOSTICS, "invalid client stop evidence")
+    return "FAIL"
+
+
 def run_leg(command, port, schedule, row, start, down, up):
     case = LARGE if schedule == STALE else GET
     server = b.LOOPBACK, port
@@ -121,14 +194,16 @@ def run_leg(command, port, schedule, row, start, down, up):
             if index == 0:
                 first_ack = reply
             if index == 2:
+                before = time.monotonic_ns() - start
+                require(proc.poll() is None, "client stopped before injection")
                 send(down, "relay-to-client", first_ack, client)
                 deadline = packets[-1]["ns"] + POLICY["quiet_ns"][0] + start
                 while (left := deadline - time.monotonic_ns()) > 0:
                     if select.select([down], [], [], left / 1e9)[0]:
                         read(down, 1, "client-to-relay", client)
                         raise ValueError("client advanced before current reply")
-                require(proc.poll() is None, "client exited before current reply")
                 row["quiet_end_ns"] = time.monotonic_ns() - start
+                check_stop(proc, row, start, before)
             send(down, "relay-to-client", reply, client)
         b.client_result(proc, case, row)
         require(not select.select([down, up], [], [], 0)[0], "unexpected trailing traffic")
@@ -173,7 +248,7 @@ def same_packet(first, second):
     return all(first[k] == second[k] for k in ("direction", "local_port", "peer_port", "hex"))
 
 
-def audit_leg(row, schedule, port):
+def audit_leg(row, schedule, port, historical=False):
     packets = row["datagrams"]
     start, end = row["start_ns"], row["end_ns"]
     require(type(start) is type(end) is int and 0 <= start < end <= start + POLICY["max_exchange_ns"],
@@ -189,6 +264,8 @@ def audit_leg(row, schedule, port):
         if "server" in packet["direction"]:
             require(packet["peer_port"] == port, "wrong server")
     ports = packets[0]["local_port"], packets[1]["local_port"] if schedule != REQUEST else packets[2]["local_port"]
+    if schedule == STALE and row.get("error") == EARLY_EXIT:
+        return ports, check_prefix(row, historical), True
     if "error" in row:
         # Confirm an invalid request from bytes. Never infer a disruption
         # outcome when the protocol failure preceded the scheduled fault.
@@ -234,10 +311,10 @@ def audit_leg(row, schedule, port):
     return ports, "PASS", schedule is not None
 
 
-def grade(row):
+def grade(row, historical=False):
     port = row["port"]
     require(type(port) is int and 0 < port <= 65535, "server port")
-    old, result, reached = audit_leg(row["trial"], row["case"], port)
+    old, result, reached = audit_leg(row["trial"], row["case"], port, historical)
     new, recovery, _ = audit_leg(row["fresh"], None, port)
     require(len(set(old + new)) == 4 and row["trial"]["end_ns"] <= row["fresh"]["start_ns"],
             "overlap or reused relay")
@@ -260,7 +337,11 @@ def signature(leg):
 
 
 def verify(data, common):
-    require(data["policy"] == POLICY and data["sources"] == sources()
+    historical = data["runner"] == ORIGINAL
+    expected = sources()
+    if historical:
+        expected["link_schedule.py"] = ORIGINAL_DRIVER
+    require(data["policy"] == POLICY and data["sources"] == expected
             and data["identity"] == identity(common) and data["post"] == data["identity"]
             and data["environment"] == common["environment"], "changed inputs")
     runner = data["runner"]
@@ -272,12 +353,15 @@ def verify(data, common):
     totals = {k: Counter() for k in POLICY["cases"]}
     seen = set()
     for row in data["rows"]:
-        outcome = grade(row)
+        outcome = grade(row, historical)
+        partial = historical and row["case"] == STALE and row["client"] == "coap-rs"
+        require((outcome["status"] == "PARTIAL") == partial, "changed stop coverage")
+        expected_outcome = ORIGINAL_PARTIAL if partial else outcome
         for leg in ("trial", "fresh"):
             trace = signature(row[leg])
             require(trace not in seen, "reused timed datagram trace")
             seen.add(trace)
-        require(json.dumps(row["outcome"], sort_keys=True) == json.dumps(outcome, sort_keys=True),
+        require(json.dumps(row["outcome"], sort_keys=True) == json.dumps(expected_outcome, sort_keys=True),
                 "contradictory grade")
         counts = totals[row["case"]]
         counts[outcome["status"]] += 1

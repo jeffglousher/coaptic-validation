@@ -66,6 +66,90 @@ def campaign():
     return data, common
 
 
+def stop_row(historical=False):
+    row = fixture(ls.STALE)
+    leg = row["trial"]
+    leg["datagrams"] = leg["datagrams"][:12]
+    leg.pop("client_exit")
+    leg.pop("client_stdout")
+    leg["error"] = ls.EARLY_EXIT
+    if historical:
+        leg.pop("quiet_end_ns")
+    else:
+        leg.update(alive_before_ns=22, client_exit=1, exit_observed_ns=25_000_025,
+                   client_diagnostic="block-number-mismatch-2-0", stdout_class="none")
+    return row
+
+
+class StopReceipt(unittest.TestCase):
+    def test_old_prefix_kept_partial(self):
+        row = stop_row(True)
+        self.assertEqual(ls.grade(row, True),
+                         dict(status="PARTIAL", fault_reached=True, recovery="PASS", useful=1))
+        with self.assertRaises(ValueError):
+            ls.grade(row)
+        with self.assertRaises(ValueError):
+            ls.grade(stop_row(), True)
+
+    def test_stop_and_fresh_receipt(self):
+        self.assertEqual(ls.grade(stop_row()),
+                         dict(status="FAIL", fault_reached=True, recovery="PASS", useful=1))
+
+    def test_stop_diagnostics_are_bounded(self):
+        import io
+        from unittest.mock import Mock
+        private = "synthetic-private-path"
+        child = Mock(stdout=io.StringIO(""), stderr=io.StringIO(
+            private + " Block number mismatch: expected 2, got 0"))
+        child.poll.return_value = 1
+        trial = {}
+        with self.assertRaisesRegex(ValueError, ls.EARLY_EXIT):
+            ls.check_stop(child, trial, 0, 22)
+        self.assertEqual(trial["client_exit"], 1)
+        self.assertEqual(trial["client_diagnostic"], "block-number-mismatch-2-0")
+        self.assertNotIn(private, str(trial))
+        self.assertEqual(ls.diagnostic("a"*4097), "over-limit")
+        self.assertEqual(ls.diagnostic(private), "other")
+        child.poll.return_value = None
+        alive = {}
+        ls.check_stop(child, alive, 0, 22)
+        self.assertFalse(alive)
+
+    def test_stop_mutations(self):
+        for edit in (
+            lambda leg: leg.update(client_exit=True),
+            lambda leg: leg.update(client_exit=2**32),
+            lambda leg: leg.update(alive_before_ns=21),
+            lambda leg: leg.update(exit_observed_ns=25_000_022),
+            lambda leg: leg.update(quiet_end_ns=24),
+            lambda leg: leg.update(client_diagnostic="synthetic text"),
+            lambda leg: leg.update(stdout_class="unexpected"),
+            lambda leg: leg.update(client_stdout="RESULT 69 00"),
+            lambda leg: leg.pop("exit_observed_ns"),
+        ):
+            row = stop_row()
+            edit(row["trial"])
+            with self.assertRaises(ValueError):
+                ls.grade(row)
+
+    def test_changed_prefix(self):
+        for old in (False, True):
+            for edit in (
+                lambda packets: packets.pop(),
+                lambda packets: packets[0].update(local_port=4444),
+                lambda packets: packets[2].update(hex=packets[6]["hex"]),
+                lambda packets: packets[9].update(hex=packets[1]["hex"]),
+                lambda packets: packets[10].update(hex=packets[6]["hex"]),
+                lambda packets: packets[10].update(hex=packets[10]["hex"][:-2]+"00"),
+                lambda packets: packets[11].update(hex=packets[7]["hex"]),
+                lambda packets: packets[11].update(direction="server-to-relay"),
+            ):
+                row = stop_row(old)
+                edit(row["trial"]["datagrams"])
+                with self.assertRaises((ValueError, wire.Mismatch)):
+                    ls.grade(row, old)
+
+
 class LinkSchedule(unittest.TestCase):
     def test_unique_timed_traces_allow_repeated_wire_bytes(self):
         data, common = campaign()
