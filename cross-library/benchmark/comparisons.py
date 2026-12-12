@@ -151,7 +151,8 @@ def model(record):
             pair = k+" → aiocoap" if key == "aiocoap_state" else "aiocoap → "+k
             extras.append(["OSCORE state", pair, status, key])
     extras.append(["Extended tokens", "C ↔ Coaptic", record["process_tokens"]["status"], "process_tokens"])
-    return compact(dict(matched=check_udp_replay.verify(record["udp_matched"], record["five_server"]["inputs"], matched=True),
+    return compact(dict(combined=check_udp_replay.verify(record['udp_features'], record['five_server']['inputs'], combined=True),
+                matched=check_udp_replay.verify(record["udp_matched"], record["five_server"]["inputs"], matched=True),
                 udp=check_udp_replay.verify(record["udp_replay"], record["five_server"]["inputs"]),
                 rerun=check_replay_plug.verify(record), scale=check_scale.verify(record['replay_scale']), existing=existing.summary(record["existing"]), peers=peers, names=NAMES, claims=claims, cases=cases, common=observations,
                 standards=common["standards"], native=native(record), faults=faults, faultPolicy=schedule["policy"],

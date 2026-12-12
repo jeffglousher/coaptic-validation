@@ -7,6 +7,8 @@ from unittest.mock import patch
 
 import comparisons
 import five
+import check_udp_replay
+import udp_replay
 
 
 class MethodTests(unittest.TestCase):
@@ -59,6 +61,18 @@ class MethodTests(unittest.TestCase):
                 staged.write_bytes(b"untested")
                 with self.assertRaises(ValueError):
                     read(good)
+
+    def test_graph_comparison(self):
+        unit = dict(reason="compiler-artifact", target=dict(name="dep", kind=["lib"]),
+                    package_id="registry#dep@1", features=["std"], profile=dict(opt_level="3"))
+        other = dict(unit, package_id="registry#other@1", features=[])
+        original = udp_replay.graph([unit, other])
+        self.assertEqual(original, udp_replay.graph([other, unit]))
+        for changes in (dict(features=["std", "visit"]), dict(profile=dict(opt_level="0")),
+                        dict(package_id="registry#dep@2")):
+            self.assertNotEqual(original, udp_replay.graph([dict(unit, **changes), other]))
+        with self.assertRaisesRegex(ValueError, "wrong build graph"):
+            check_udp_replay.verify({}, {}, combined=True)
 
     def test_partial_error(self):
         sent = five.packet("P-MISSING", 0, 0, 0)

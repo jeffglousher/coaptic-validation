@@ -6,6 +6,26 @@ then source-matched correctness, predictable timing, CPU, memory and sustained
 stability against the strongest eligible peer per profile. See [the recorded
 matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
+### Reviewed measurement changes
+
+The [methodology](METHODOLOGY.md) and [matched replay experiment](SCALE.md)
+explain CPU resolution, repeatability and where the costs come from. Local
+Coaptic da69b49 retains the 256-byte inline reply limit and saves 8 bytes
+per duplicate slot on x64. The prepared App and Engine rechecks match the
+previous 88-ID inventory. Unprepared App --locked still required lock
+selection. That failed prerequisite stays visible under replay_plug.
+
+The latest matched UDP run at 555810d measured a median +0.41% server CPU
+per pair relative to 72ef786, range −9.84% to +13.46%. Relative to the
+retained coap-rs 0.29.0 fixture the change was −47.08% [−48.60%, −40.21%].
+These are diagnostic results. No overall CPU improvement established.
+The earlier compiler and dependency mismatches remain separate. The
+84c11a4 CPU and tail risk remains visible. Recheck under paced load with
+matched peer guarantees before drawing conclusions about scheduling.
+All campaigns finished. The validation session retains the private build
+receipts and scratch checkout under a 1 GiB budget pending review and
+settlement. Nothing has been published.
+
 ### Integrated host suites
 
 Validation d438814 against Coaptic 72ef786 exercised six feature builds

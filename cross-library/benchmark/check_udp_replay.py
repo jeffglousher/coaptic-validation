@@ -15,6 +15,7 @@ from replay import require
 import udp_replay as trial
 
 RUNNER = "c57ba8f40e9b16f5300b2b1d82bf4d96f95fbe18"
+GRAPH = "555810dcaae87a395858907526547abf0c2640ee"
 MATCHED = "84c11a467a8166718f2a4977fc62e00c9cecc2f5"
 RUST_1990 = "b940084d7eb6a299eb4bfeb8e34901bc051e7ac4"
 RUST_1991 = "58cf8f9c35b355199727627d07ae34a4e2846d67"
@@ -80,7 +81,12 @@ def window(row, spec, executable, transcript):
     return result, sha256(raw).digest()
 
 
-def verify(data, old, *, matched=False):
+def verify(data, old, *, matched=False, combined=False):
+    matched = matched or combined
+    runner = GRAPH if combined else MATCHED if matched else RUNNER
+    if combined:
+        expected_graph = "b089e2fbe0e6838c6ff5781283e7b26172b14bbe214c427a6abbad31a6a1de62"
+        require(data.get("graph") == dict(count=107, sha256=expected_graph), "wrong build graph")
     version = "1.99.0" if matched else "1.99.1"
     compiler = RUST_1990 if matched else RUST_1991
     require(data["rust"].startswith("rustc "+version+" ") and "commit-hash: "+compiler in data["rust"]
@@ -88,9 +94,10 @@ def verify(data, old, *, matched=False):
     require(data["cpus"] == 16 and data["system"] == old["os"], "host mismatch")
     hashes = data["hashes"]
     receipt = data["build"]
-    require(data["versions"] == dict(suite=MATCHED if matched else RUNNER, core=trial.CORE)
+    require(data["versions"] == dict(suite=runner, core=trial.CORE)
             and data["policy"] == trial.POLICY and data["plan"] == list(trial.plan())
-            and data["collector"] == "2c5bf89382cf8163dda3f22865d9c6b6cc52379b0820ad447fb897a01665f529"
+            and data["collector"] == (sha256(Path(trial.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+                                       if combined else "2c5bf89382cf8163dda3f22865d9c6b6cc52379b0820ad447fb897a01665f529")
             and data["lock"] == old["lock"] and data["sources"] == trial.five.sources()
             and hashes["baseline"] == hashes["control"] == old["hashes"]["coaptic"]
             and hashes["coap-rs"] == old["hashes"]["coap-rs"]
@@ -119,13 +126,15 @@ def verify(data, old, *, matched=False):
                 if key != "ticks":
                     compare = valid and (key != "us" or min(x[role]["ticks"] for x in groups["baseline"]) >= 20)
                     item[role+"_"+key+"_change"] = span(delta(values, base)) if compare else None
+        item["p95_change"] = span(delta([x["p95"] for x in rows], [x["p95"] for x in groups["baseline"]]))
         peer = groups["coap-rs"]
         item["versus_peer"] = None
         if min(x["server"]["ticks"] for x in rows+peer) >= 20:
             item["versus_peer"] = span(delta([x["server"]["us"] for x in rows],
                                              [x["server"]["us"] for x in peer]))
         summary.append(item)
-    digest = ("013c48bade1b4699a486611eed57569909275619528fa4b2fa8ba1a48e434818" if matched else
+    digest = ("66e9d9036741bd5ba77805fff5b8e68ce75cd80a19aea2073fa97f1e7514f985" if combined else
+              "013c48bade1b4699a486611eed57569909275619528fa4b2fa8ba1a48e434818" if matched else
               "a80a74abfc753c14cf58ff84961ab1a914fd1dd392bdd77eb7d8f2cb7c4e0ae5")
     require(sha256(json.dumps(data, sort_keys=True, allow_nan=False).encode()).hexdigest() == digest,
             "changed UDP receipt")
@@ -133,9 +142,10 @@ def verify(data, old, *, matched=False):
 
 
 def markdown(record, lines, table):
-    for key, description in (("udp_matched", "Matched Rust 1.99.0 · 84c11a4"),
+    for key, description in (("udp_features", "Matched compiler and dependency features · 555810d"),
+                             ("udp_matched", "Matched Rust 1.99.0, two feature differences · 84c11a4"),
                              ("udp_replay", "Mixed compiler diagnostic · candidate on Rust 1.99.1 · c57ba8f")):
-        summary = verify(record[key], record["five_server"]["inputs"], matched=key == "udp_matched")
+        summary = verify(record[key], record["five_server"]["inputs"], matched=key == "udp_matched", combined=key == "udp_features")
         render(key, description, summary, lines, table)
 
 
@@ -151,8 +161,8 @@ def render(key, description, summary, lines, table):
                   "Report median [min, max], paired by turn for changes.", ""])
     table(lines, ["Arm", "Verified/s", "Pair p95 µs", "Pair p99 µs", "First p95 µs", "Repeated p95 µs"],
           ([r["name"], *[band(r[k]) for k in ("hz", "p95", "p99", "first", "repeat")]] for r in summary))
-    table(lines, ["Arm", "Server cycles Δ vs baseline %", "Pair jitter µs", "Max pair µs", "Clock residual ns"],
-          ([r["name"], *[band(r[k]) for k in ("server_cycles_change", "jitter", "maximum", "residual_ns")]]
+    table(lines, ["Arm", "Server cycles Δ vs baseline %", "Pair p95 Δ vs baseline %", "Pair jitter µs", "Max pair µs", "Clock residual ns"],
+          ([r["name"], *[band(r[k]) for k in ("server_cycles_change", "p95_change", "jitter", "maximum", "residual_ns")]]
            for r in summary))
     table(lines, ["Arm", "Server ticks", "Server CPU µs/pair", "Δ vs baseline %", "Δ vs coap-rs %", "Server cycles/pair",
                   "Driver CPU µs/pair", "Driver cycles/pair"],
@@ -163,8 +173,9 @@ def render(key, description, summary, lines, table):
 if __name__ == "__main__":
     record = json.loads(Path(sys.argv[1]).read_bytes())
     verify(record["udp_replay"], record["five_server"]["inputs"])
-    data = record["udp_matched"]
-    verify(data, record["five_server"]["inputs"], matched=True)
+    verify(record["udp_matched"], record["five_server"]["inputs"], matched=True)
+    data = record["udp_features"]
+    verify(data, record["five_server"]["inputs"], combined=True)
     spec = data["plan"][0]
     transcript = expected_transcript()
     for change in (dict(completed_including_warmup=N), dict(transcript="1"*64), dict(status="incomplete"),
@@ -175,4 +186,4 @@ if __name__ == "__main__":
         except (ValueError, EOFError, OSError):
             continue
         raise ValueError("false pass on altered UDP observations")
-    print("32 UDP windows across two separate runs, 1,048,576 pairs. Rejected seven alterations.")
+    print("48 UDP windows across three separate runs, 1,572,864 pairs. Rejected seven alterations.")

@@ -287,32 +287,33 @@ function suites(){
  }
  });
 }
-function udp(matched){
- const rows=matched?d.matched:d.udp;
- top(matched?'UDP replay / Rust 1.99.0':'Mixed compiler diagnostic / Candidate 1.99.1 · controls 1.99.0','Immediate duplicate requests over loopback','Each completion requires two byte-verified ACKs from the same server. Four fresh processes per arm. One active socket. The baseline and control use the same executable.');
+function udp(key){
+ const matched=key==='udp',combined=key==='features';
+ const rows=combined?d.combined:matched?d.matched:d.udp;
+ top(combined?'UDP replay / Rust 1.99.0 · all 107 Cargo units matched':matched?'UDP replay / Rust 1.99.0 · dependency features differ':'Mixed compiler diagnostic / Candidate 1.99.1 · controls 1.99.0','Immediate duplicate requests over loopback','Each completion requires two byte-verified ACKs from the same server. Four fresh processes per arm. One active socket. The baseline and control use the same executable.');
  const format=a=>a?band(a,2):'Unresolved';
  function detail(r){
  show('<h3>'+esc(r.name)+' · 32,768 pairs per window</h3>'+
  table(['Window','Server ticks','Driver ticks','p95 µs','p99 µs','Max µs','Pairs/s'],r.windows.map(w=>[w.index,w.server.ticks,w.driver.ticks,num(w.p95),num(w.p99),num(w.maximum),num(w.hz,0)]))+
- '<p>Unprotected CON GET /test. Identical 13-byte bodies. This observes matching replies and does not prove handler suppression. CPU includes the stack and adapter. The driver also builds and verifies the messages.</p>'+proof((matched?'udp_matched':'udp_replay')+'.rows · '+r.windows.map(w=>w.index).join(', ')))
+ '<p>Unprotected CON GET /test. Identical 13-byte bodies. This observes matching replies and does not prove handler suppression. CPU includes the stack and adapter. The driver also builds and verifies the messages.</p>'+proof((combined?'udp_features':matched?'udp_matched':'udp_replay')+'.rows · '+r.windows.map(w=>w.index).join(', ')))
  }
  display(stats([['524,288','verified pairs'],['1,048,576','ACKs'],['200 ms','pair timeout']])+
  '<h3>CPU per pair · median [min, max]</h3>'+
  table(['Arm','Server µs','Δ vs base %','Δ vs Rust peer %','Driver µs'],rows.map(r=>[cell(esc(r.name),()=>detail(r)),format(r.server_us),format(r.server_us_change),format(r.versus_peer),format(r.driver_us)]))+
  sm('CPU remains unresolved if any window has fewer than 20 ticks. Changes compare the same rotation against the baseline or coap-rs. Percentages use paired ratios. A negative value means lower cost.')+
- '<h3>Server cycles per pair · change versus baseline</h3>'+
- table(['Arm','Cycles / pair','Paired Δ %'],rows.map(r=>[esc(r.name),format(r.server_cycles),format(r.server_cycles_change)]))+
- (matched?'<p class="warn">The candidate used more cycles in all four turns. Changes were smaller than the largest shift between identical binaries. CPU improvement remains unproven.</p>':'<p>Toolchains differ. Keep this initial run separate from the matched rerun.</p>')+
+ '<h3>Server cycles and pair p95 · change versus baseline</h3>'+
+ table(['Arm','Cycles / pair','Cycle Δ %','Pair p95 Δ %'],rows.map(r=>[esc(r.name),format(r.server_cycles),format(r.server_cycles_change),format(r.p95_change)]))+
+ (combined?'<p class="warn">Candidate CPU, cycles and p95 changes versus baseline all span zero. The earlier run with two different dependency features remains visible. No demonstrated speedup.</p>':matched?'<p class="warn">The candidate used more cycles and had a higher pair p95 in all four turns. Two dependency feature sets differ. Changes were smaller than the largest shift between identical binaries. CPU improvement remains unproven.</p>':'<p>Toolchains differ. Keep this initial run separate from the matched rerun.</p>')+
  '<h3>Closed-loop service · median of four windows</h3>'+
  table(['Arm','Pairs/s','First p95 µs','Repeat p95 µs','Pair p99 µs','Jitter µs'],rows.map(r=>[cell(esc(r.name),()=>detail(r)),num(r.hz[0],0),num(r.first[0]),num(r.repeat[0]),num(r.p99[0]),num(r.jitter[0])]))+
- '<p>72ef786 baseline · da69b49 candidate · coap-rs 0.29.0. The candidate’s CPU change versus the baseline spans zero. Jitter is p99 minus median. Same wire bytes, different runtime and retention guarantees. Closed-loop rates cannot establish a saturation point or predict scheduled traffic. Select an arm for its raw windows.</p>');
+ '<p>72ef786 baseline · da69b49 candidate · coap-rs 0.29.0. Jitter is p99 minus median. Same wire bytes, different runtime and retention guarantees. Closed-loop rates cannot establish a saturation point or predict scheduled traffic. Select an arm for its raw windows.</p>');
  detail(rows[2])
 }
 function scale(){
- content(pick('measure',[['udp','UDP pairs · matched compiler'],['mixed','UDP pairs · mixed compiler'],['wall','Elapsed ns / ACK'],['cycles','Process cycles / ACK'],['cpu','Process CPU ns / ACK']],'wall'));
+ content(pick('measure',[['features','UDP pairs · matched build'],['udp','UDP pairs · matched compiler only'],['mixed','UDP pairs · mixed compiler'],['wall','Elapsed ns / ACK'],['cycles','Process cycles / ACK'],['cpu','Process CPU ns / ACK']],'wall'));
  watch(()=>{
  const key=$('measure').value;
- if(key==='udp'||key==='mixed'){udp(key==='udp');return}
+ if(['features','udp','mixed'].includes(key)){udp(key);return}
  top('Coaptic / fixed storage','Duplicate replay as history grows','72ef786 → da69b49 · Windows x64 · optimized Rust · unprotected in-memory POST. One request at a time. This measures warm replay and verification, without sockets.');
  const label=x=>x.live+' of '+x.capacity;
  const amount=n=>num(n,0);
