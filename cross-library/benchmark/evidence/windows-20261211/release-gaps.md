@@ -135,6 +135,19 @@ Only the client emitted the offending Block2 option. A scheduled loss that did n
 | P-BLOCK2 | go-coap | reference | unscheduled | `/candidate_common/results/571` |
 | R-BLOCK2-LOSS | go-coap | reference | no | `/candidate_common/results/985` |
 
+## Separate Block2 receiver experiment
+
+Suite `1712206bf2f58e6ff58f2bbb0f9af6a9d7ca5a60`. [Receiver evidence](receiver.json) uses the five older server binaries plus the newer Coaptic build. Each server received a normal download, then a second download on a fresh instance with M set on the request for block 1. This receiver check leaves the sender grades unchanged.
+
+| Server | Control | Probe | Byte-identical reply pairs | Receiver | Pointer |
+|---|---|---|---:|---|---|
+| coaptic 72ef786 | PASS | PASS | 16 | PASS | `/rows/0` |
+| libcoap 4.3.5 | PASS | PASS | 16 | PASS | `/rows/1` |
+| go-coap 3.6.0 | PASS | PASS | 16 | PASS | `/rows/2` |
+| coap-rs 0.29.0 | PASS | PASS | 16 | PASS | `/rows/3` |
+| aiocoap 0.4.16 | PASS | PASS | 16 | PASS | `/rows/4` |
+| coaptic da69b49 | PASS | PASS | 16 | PASS | `/rows/5` |
+
 ## CoAP#4 harness gaps
 
 Plugtest suite `f5314ec3b9ac9aa43a30d04d57320c34fb3979da`, core `da69b4973f02807067f0b7eb7ea4aca2ad68c89e`. One row per skipped App direction. The in-memory Engine excludes DTLS. The two peer directions and one self-control stay separate.

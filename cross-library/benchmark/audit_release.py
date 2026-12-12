@@ -56,6 +56,7 @@ def main():
         raise ValueError("review failed to suppress dependency diagnostics")
     print("Local-only aggregate and private rejection verified.")
     run(HERE, CAPTURE / "classic/check_trial.py")
+    print(run(HERE, "check_receiver.py").stdout.strip())
     print(run(HERE, "readiness.py").stdout.strip())
     run(HERE, "comparisons.py", source, "--check")
     print("Reproduced the interactive matrix and its evidence pointers.")

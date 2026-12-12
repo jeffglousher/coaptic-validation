@@ -4,7 +4,8 @@ from collections import Counter
 import csv
 from io import StringIO
 
-from audit_release import CAPTURE, load_archive
+from audit_release import CAPTURE
+from check_receiver import load_release
 import check_current
 import check_replay_plug
 import existing
@@ -133,6 +134,24 @@ def markdown(record, rows):
         if r["status"] == "FAIL":
             lines.append(f"| {r['case']} | {r['actor']} | {r['server_if_pair'] or 'reference'} "
                          f"| {r['loss_injected'] or 'unscheduled'} | `{r['result_pointer']}` |")
+    extra = record["block2_receiver"]
+    inputs = extra["inputs"]
+    lines += ["", "## Separate Block2 receiver experiment", "",
+              f"Suite `{extra['suite']}`. [Receiver evidence](receiver.json) "
+              "uses the five older server binaries plus the newer Coaptic build. "
+              "Each server received a normal download, then a second download on a fresh instance "
+              "with M set on the request for block 1. This receiver check leaves the sender grades unchanged.",
+              "", "| Server | Control | Probe | Byte-identical reply pairs | Receiver | Pointer |",
+              "|---|---|---|---:|---|---|"]
+    for i, row in enumerate(extra["rows"]):
+        k = row["name"]
+        label = ("coaptic " + inputs["baseline"][:7] if k == "coaptic" else
+                 "coaptic " + inputs["candidate"][:7] if k == "candidate" else
+                 k + " " + inputs["versions"][k].removeprefix(k+" "))
+        a, b = row["arms"]
+        same = sum(x["rx"] == y["rx"] for x, y in zip(a["events"], b["events"], strict=True))
+        lines.append(f"| {label} | {a['status']} | {b['status']} | {same} "
+                     f"| {row['status']} | `/rows/{i}` |")
     plug = record["replay_plug"]
     lines += ["", "## CoAP#4 harness gaps", "",
               f"Plugtest suite `{plug['suite']}`, core `{plug['core']}`. "
@@ -183,7 +202,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true", help="regenerate the two derived indexes")
     args = parser.parse_args()
-    record = load_archive()
+    record = load_release()
     for name, content in views(record).items():
         path = CAPTURE / name
         if args.write:

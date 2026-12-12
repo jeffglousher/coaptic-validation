@@ -29,7 +29,8 @@ python -m pip check
 python -B audit_release.py
 ```
 
-The audit verifies the normalized December record digest, replays wire,
+The audit verifies the normalized December record and [Block2 receiver
+supplement](READINESS.md#independent-check-of-server-behavior) digests, replays wire,
 resource and timing checks, challenges the oracles with altered observations,
 checks the rejected encoder trial, reproduces the Markdown and runs the
 selected regression suites. It does not start a live endpoint campaign,

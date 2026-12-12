@@ -12,7 +12,7 @@ import readiness
 class Coverage(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.record = readiness.load_archive()
+        cls.record = readiness.load_release()
         cls.views = readiness.views(cls.record)
         cls.rows = list(csv.DictReader(StringIO(cls.views["release-cells.csv"])))
 

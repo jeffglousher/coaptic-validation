@@ -134,6 +134,43 @@ Use the [standards and errata review](standards.md) before assigning grades.
    All 60 fresh requests succeeded. Fresh work proves subsequent reachability
    only. The earlier incomplete receipts remain separate.
 
+## Independent check of server behavior
+
+[The receiver experiment](evidence/windows-20261211/release-gaps.md#separate-block2-receiver-experiment)
+used the five retained server builds from `five_server` and the candidate
+from `udp_features`. Collector 1712206 ran one control and one probe per
+build. A fresh process and loopback socket served each arm. Only the M
+bit on the second request changed. All 12 complete downloads matched the
+fixture. All 96 corresponding response pairs were byte-identical. This
+supports receiver tolerance on this resource, including both Coaptic
+revisions. The control generated no missing or delayed packets intentionally.
+The original Go sender verdicts and five loss objectives are unchanged.
+
+[check_receiver.py](check_receiver.py) binds a [supplement](evidence/windows-20261211/receiver.json)
+to the pinned archive in memory as `block2_receiver`. It checks collector
+revision, policy, binary and input digests, send schedule, sender-oracle
+rejection of the one changed request, immutable payloads, reply identities
+and cross-arm byte equality. It rejects 12 altered copies, including a
+copied timing series and a late last block. Byte equality across server
+restarts describes this capture. Other implementations may legitimately
+change ETags. Source port matching happens live. The record contains
+synthetic payloads and monotonic durations, with no independent sniffer or
+general performance claim. Hashes bind receipts to files and cannot
+authenticate the collector.
+
+For a fresh capture use a clean local validation checkout at 1712206,
+Windows x64, the original CPython 3.14.4 executable and aiocoap 0.4.16.
+Use the artifact directories from [the five-way procedure](COMPARISON.md)
+and [matched candidate](SCALE.md). The collector checks the retained
+hashes before and after. A rebuild with different bytes needs a new
+source-bound configuration. Write outside the checkout. The command
+runs loopback only. Later run the second command in the audit checkout.
+
+```text
+python -B block2_receiver.py NEW_JSON --capture RUST_DIR NATIVE_DIR CANDIDATE_DIR
+python -B check_receiver.py
+```
+
 ## Benchmark and deployment gaps against the mission
 
 Apply [Coaptic #650](https://github.com/jeffglousher/coaptic/issues/650)

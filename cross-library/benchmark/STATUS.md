@@ -15,8 +15,14 @@ The older five-server timings overlap six of 30 case IDs. The local release
 replay now checks an index of every row and rejects changed prerequisites,
 erased measurements and invented drop claims. Exact readiness and product
 qualification remain distinct. Retain private evidence through review.
-Next exercise server tolerance of the Block2 M bit separately, then map
-the applicable independent Observe and protected roles to the current build.
+Collector 1712206 verified 12 complete downloads on the five retained
+servers and the newer Coaptic build. All 96 control and probe reply pairs
+matched byte for byte. The 12 altered receiver records were rejected. No
+server process remains. No change to Go client grades. Next map applicable
+independent Observe and protected roles to the current source, including
+which transport and cancellation semantics each adapter supplies. The
+validation session retains the small receiver supplement with the archive
+pending security review. No device or build-lane change.
 
 ### Reviewed measurement changes
 
