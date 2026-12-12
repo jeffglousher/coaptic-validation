@@ -637,6 +637,45 @@ One sample per combination. Clock and scheduling noise can move observed arrival
 
 Inspect `selected_observe.{base,fixed}.rows` with `check_selected.verify`.
 
+## Thirty-minute server stability
+
+R-SERVER-1800 / suite c9ebb5b17ac4 / Coaptic 5da2509db031. [RFC 7252, section 5.8.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.8.1), [RFC 7959, section 2.4](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.4).
+
+Release diagnostic for unprotected UDP servers with 64-byte Block2 and a deterministic serial client.
+
+Windows IPv4 loopback, UDP CON, one outstanding read, unprotected. 20 steady reads/singletons 1 Hz, four back-to-back downloads at +20 s, abandon a new download after block zero at +21 s, close client socket, download at +28 s then control at +29 s on replacement socket. Rotate first server by epoch plus slot modulo five.
+
+All useful reads and abandoned first blocks verified, no server exits, last 10 epochs steady p95 within 5 ms of first 10. At least 6 s quiet before recovery. Private growth above first end sample <=8 MiB at every sample. Service <=100 ms, dispatch slip <=1 s. No compensation across servers.
+
+Interrupted attempt **PARTIAL**. psutil.NoSuchProcess at about 360 seconds. No final sample, separate Python adapter hash or exit attribution. Both Rust adapters had a 360 s lifetime. Extended to 1860 s for the repeat.
+
+Repeat duration 1800.000 s. Recovery reads are included in useful reads. Abandoned downloads earn no useful credit.
+
+
+| Server | Grade | Useful | Downloads | Abandoned | Recovery | Errors | Over 100 ms | Late | Short gaps |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| coaptic | PASS | 1560 | 300 | 60 | 120 | 0 | 0 | 0 | 0 |
+| coap-rs | PASS | 1560 | 300 | 60 | 120 | 0 | 0 | 0 | 0 |
+| go-coap | PASS | 1560 | 300 | 60 | 120 | 0 | 0 | 0 | 0 |
+| libcoap | PASS | 1560 | 300 | 60 | 120 | 0 | 0 | 0 | 0 |
+| aiocoap | PASS | 1560 | 300 | 60 | 120 | 0 | 0 | 0 | 0 |
+
+
+| Server | First p95 ms | Last p95 ms | Drift ms | Block p95 ms | Max ms | Peak private growth B | Peak working set B | CPU delta s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| coaptic | 0.2439 | 0.2211 | -0.0228 | 2.1118 | 2.3472 | 0 | 5849088 | 2.4844 |
+| coap-rs | 0.3729 | 0.3478 | -0.0251 | 3.3382 | 3.7234 | 4096 | 5914624 | 4.0938 |
+| go-coap | 0.2855 | 0.2548 | -0.0307 | 2.234 | 6.8628 | 4820992 | 14127104 | 3.0312 |
+| libcoap | 0.1857 | 0.1694 | -0.0163 | 1.5661 | 1.865 | 0 | 5312512 | 1.0781 |
+| aiocoap | 0.5237 | 0.5447 | 0.021 | 6.3631 | 18.555 | 6447104 | 35811328 | 9.0156 |
+
+Windows x86_64, shared host with concurrent development, including Rust tests, compiles, two-client token and selector checks. Co-resident processes, debug Rust adapters. Memory is process scope. CPU samples have coarse resolution. No cross-library cost ranking.
+
+The suite checkout at the earlier rebuild was dirty. The subsequent clean preflight reused both matching Rust artifacts. All ten server preflights passed. The separate Go client M-bit failure remains visible. Captured relative monotonic intervals and process observations cannot independently attest wall time.
+
+No impairment injection, client library grading, Observe cancellation, capacity parity, OSCORE, CPU ranking or long-term qualification.
+See `server_soak`, including the original compressed epoch files under `interrupted.epochs` and the repeat in `epochs`. Replay with `check_soak.py`.
+
 ## Coaptic client to physical libcoap server
 
 LAN-COAPTIC-GET-02 **PASS** / suite `1b6df8ef4e5c` / core `5da2509db031` / relay `ee5d7ae9113a`. [RFC 7252, section 5.2.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.2.1), [RFC 7252, section 5.3.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.3.2), [RFC 7959, section 2.4](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.4).

@@ -306,6 +306,36 @@ def render(report):
                for name, peer, mode, code, first, after in rows])
         lines.extend([run["build"], "", run["limits"], "",
                       "Inspect `selected_observe.{base,fixed}.rows` with `check_selected.verify`.", ""])
+    if "server_soak" in report:
+        from hashlib import sha256
+        import soak_audit
+        run = report["server_soak"]
+        if sha256(json.dumps(run, sort_keys=True).encode()).hexdigest() != "bad76cfd940e43aba9d7065eb5676ad2471f3d49ab080e5c8f71c7a0d30e4ed9":
+            raise ValueError("unexpected server soak")
+        result = soak_audit.verify(run, report["discovery_run"])
+        policy = run["plan"]["policy"]
+        lines.extend(["## Thirty-minute server stability", "",
+                      f"{policy['id']} / suite {run['plan']['source'][:12]} / "
+                      f"Coaptic {run['plan']['core']['candidate_commit'][:12]}. "
+                      + ", ".join(map(rfc_link, run["rfc"])) + ".", "",
+                      run["obligation"], "", policy["profile"] + ". " + policy["schedule"], "",
+                      policy["expected"], "", "Interrupted attempt **PARTIAL**. "
+                      + run["interrupted"]["reason"], "",
+                      f"Repeat duration {run['finish']['duration_ns']/1e9:.3f} s. "
+                      "Recovery reads are included in useful reads. Abandoned downloads earn no useful credit.", ""])
+        table(lines, ["Server", "Grade", "Useful", "Downloads", "Abandoned", "Recovery", "Errors",
+                      "Over 100 ms", "Late", "Short gaps"],
+              [(key, row["status"], *(row[k] for k in ("verified", "blocks", "abandoned",
+                 "recovered", "failures", "slow", "late", "short_gaps"))) for key, row in result.items()])
+        table(lines, ["Server", "First p95 ms", "Last p95 ms", "Drift ms", "Block p95 ms",
+                      "Max ms", "Peak private growth B", "Peak working set B", "CPU delta s"],
+              [(key, *(round(row[k]/1e6, 4) if row[k] is not None else "n/a" for k in
+                ("first_p95_ns", "last_p95_ns", "drift_ns", "block_p95_ns", "max_ns")),
+                row["peak_private_growth"], row["peak_rss"], round(row["cpu_seconds"], 4))
+               for key, row in result.items()])
+        lines.extend([run["context"], "", run["limits"], "", policy["limitations"],
+                      "See `server_soak`, including the original compressed epoch files under "
+                      "`interrupted.epochs` and the repeat in `epochs`. Replay with `check_soak.py`.", ""])
     if "lan_client" in report:
         from hashlib import sha256
         from statistics import median

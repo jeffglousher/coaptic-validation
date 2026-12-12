@@ -11,6 +11,13 @@ See [device review](DEVICE_REVIEW.md). Keep private branch history local.
 Use the PC as the first LAN endpoint. A separate private route and off-site
 service remain untested. No paid resources or public listeners.
 
+- R-SERVER-1800 at c9ebb5b / 5da2509 passed on five servers with
+  7,800 useful reads including 1,500 downloads and 600 recovery reads.
+  Another 300 transfers were abandoned deliberately after block zero.
+  All 61,200 datagrams are retained. Zero late or slow operations. Each
+  peer met its own private-growth and drift limits. The interrupted first
+  attempt remains PARTIAL. Debug Rust adapters and concurrent host activity
+  preclude CPU ranking. This run predates the Observe fix.
 - R-SELECT-CANCEL at 24e0c97 verified eight selected GET and FETCH
   lifecycles. Deterministic cancellation failed on 293fbcd and passed
   on 09e8357. Gaps after cancellation rose from 4.63 ms to about 3000 ms.
