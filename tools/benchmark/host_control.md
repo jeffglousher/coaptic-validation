@@ -30,7 +30,15 @@ idle measurement. Offer 1,600 reads at 400/s. Require all verified, no drops,
 the expected packet totals, no client timeout (1 s) and a complete positive
 latency series. Report missed starts separately from service over 2.5 ms.
 A late start plus service can exceed one period even when both are individually
-below it. Scheduled completion lateness is unknown. Preserve every failed
+below it. New runs pair delay with verified service time. Count a scheduled miss
+at or beyond the next nominal dispatch, including the period after the last
+start. Retain the p99 and maximum with each window. Older runs without paired
+records cannot supply this count. On Windows retain unadjusted per-process
+CPU, zero ticks and cycle counts separately. Report median and full range
+across four repeats per cell. For comparison show the signed difference
+between server medians divided by the C median, undefined for zero. A range
+overlap leaves direction unresolved. Separate each size and security mode.
+Matched capacity and independent delivery remain prerequisites for ranking. Preserve every failed
 window. Never rank by quantized zero CPU. Inspect per-process Windows cycle
 counts, timing samples and ranges across identical binaries. Treat all
 comparisons as partial, including results with nonoverlapping ranges.

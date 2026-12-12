@@ -61,7 +61,15 @@ def summarize(raw, spec):
         raise ValueError("incomplete or invalid latency series")
     median = statistics.median(samples)
     tail = samples[math.ceil(.99 * OPS) - 1]
-    return dict(**idle_cpu, p50_ns=median, p99_ns=tail, jitter_p99_minus_p50_ns=tail - median,
+    scheduled = {}
+    if "start_delays_ns" in report:
+        totals = sorted(d + t for d, t in zip(report["start_delays_ns"], report["latencies_ns"], strict=True))
+        if samples[-1] >= report["operation_deadline_ms"] * 10**6:
+            raise ValueError("service outside the operation deadline")
+        scheduled = dict(scheduled_p99_ns=totals[math.ceil(.99 * OPS) - 1],
+                         scheduled_max_ns=totals[-1],
+                         scheduled_misses=sum(t >= PERIOD_NS for t in totals))
+    return dict(**idle_cpu, **scheduled, p50_ns=median, p99_ns=tail, jitter_p99_minus_p50_ns=tail - median,
                 service_over_period=sum(n > PERIOD_NS for n in samples),
                 missed_starts=report["pacing_missed_period_operations"],
                 useful_per_second=OPS * 1e9 / report["elapsed_ns"],
@@ -152,8 +160,8 @@ def main():
                   rate=RATE, operations=OPS, warmup=WARMUP, period_ns=PERIOD_NS,
                   limits="Partial diagnostic. Supplied C binary needs separate build evidence. "
                          "The Coaptic client checks results and packet totals, not individual exchange shape. "
-                         "Service over period excludes scheduling delay. Scheduled completion lateness "
-                         "is unknown. CPU time may be below clock resolution. No ranking or qualification.")
+                         "Service excludes scheduling delay. Scheduled misses include delay. "
+                         "CPU time may be below clock resolution. No ranking or qualification.")
     args.output.mkdir(parents=True, exist_ok=False)
     (args.output / "plan.json").write_text(json.dumps(record, allow_nan=False))
     for index, spec in enumerate(record["planned"]):
@@ -171,7 +179,10 @@ def main():
             row["raw"] = raw
             if raw["server_sha256"] != hashes[kind] or raw["client_sha256"] != record["client_hash"]:
                 raise ValueError("artifact changed during measurement")
-            row.update(summary=summarize(raw, spec), status="PASS")
+            summary = summarize(raw, spec)
+            if "scheduled_misses" not in summary:
+                raise ValueError("new host controls require paired scheduling samples")
+            row.update(summary=summary, status="PASS")
         except Exception as error:
             row.update(status="FAIL", reason=str(error), diagnostic=getattr(error, "diagnostic", None))
         print(index, spec["case"], kind, row["status"], row.get("reason", ""), flush=True)
