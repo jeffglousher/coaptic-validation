@@ -97,8 +97,11 @@ def measure(exe, expected):
 
 def verify(rows, hashes):
     check(set(rows) == set(PEERS), "server set")
+    traces = {json.dumps(row["events"], sort_keys=True) for row in rows.values()}
+    check(len(traces) == len(rows), "reused trace including timings")
     for peer, row in rows.items():
         ready = row["ready"]
+        check(type(ready["port"]) is int and 1 <= ready["port"] <= 65535, "server port")
         check(ready["peer"] == peer and ready["transport"] == "udp"
               and ready["schema"] == "coaptic-peer/2" and ready["event"] == "ready",
               "wrong server")

@@ -398,3 +398,25 @@ digest with the run. Paths and build metadata can change output bytes.
 This checks compilation only. The Coaptic Ethernet entropy source and final
 link remain open. A device run also needs verified rollback, service monitoring
 and an independent completion trace.
+
+## Atomic Block1 process trace
+
+Use the independent process binaries matching the selected record's
+`process_campaign.build.binary_hashes`. The local Windows example assumes
+the three paths are supplied in environment variables. Run from this directory
+with the same Python dependencies as process_audit. For a new binary set use
+the corresponding freshly built process campaign record.
+
+```sh
+record=evidence/windows-20261211/results.json
+python -B check_upload.py "$record"
+python -B upload_trace.py "$record" new-upload.json --coaptic "$COAPTIC" --coap-rs "$COAP_RS" --libcoap "$LIBCOAP"
+```
+
+The live command saves a new file and exits nonzero on any atomic profile
+failure. The saved record includes such a failure. Each server receives two
+POSTs with distinct Request-Tags and six interleaved counter reads.
+The second capture continues through M-clear responses to measure observed
+application effects. The first capture stops at the first mismatch.
+Repeated tokens within each transfer do not establish tag-based isolation.
+The process server fixture is distinct from the full common endpoint matrix.

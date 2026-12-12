@@ -156,6 +156,31 @@ def render(report):
         ))
         table(lines, ["Case", "Role", "Endpoint", "Server", "Previous", "Discovery run"],
               ((*key, old, new) for key, old, new in changes))
+    if "process_upload" in report:
+        from hashlib import sha256
+        import upload_trace
+        run = report["process_upload"]
+        process = report["process_campaign"]
+        upload_trace.verify(run["rows"], process["build"]["binary_hashes"])
+        if sha256(json.dumps(run, sort_keys=True).encode()).hexdigest() != (
+            "57bf4e5915ae8b05f8aff0c8ddb60ed450a49d8049d569f2f514416a5101e2c9"
+        ):
+            raise ValueError("unexpected upload capture")
+        lines.extend(["## Atomic Block1 POST on process servers", "",
+                      f"{run['id']} / runner `{run['runner'][:12]}` / process suite "
+                      f"`{process['capture']['suite_source'][:12]}` / core `{process['capture']['source'][:12]}`. "
+                      "Unprotected loopback. " + ", ".join(map(rfc_link, run["rfc"])) + ".", "",
+                      "Procedure ? " + run["procedure"] + ". " + run["expected"], "",
+                      "M clear on a non-final response signals per-block enactment. This fails the "
+                      "atomic profile even when the application counters show deferred processing. "
+                      "A smaller block preference can be valid outside this fixed-size fixture. "
+                      "The counter check tolerates M clear to observe recovery. "
+                      "See `process_upload.initial` for the stop-on-first-mismatch run and "
+                      "`process_upload.rows` for complete traces. No common client or pair grades change."])
+        table(lines, ["Server", "Exchanges", "Atomic profile", "Application", "Observation"], (
+            (row["ready"]["stack"], len(row["events"]), row["verdict"][0],
+             row["counters"][0], row["verdict"][1]) for row in run["rows"].values()
+        ))
     if "esp32_builds" in report:
         from hashlib import sha256
         builds = report["esp32_builds"]

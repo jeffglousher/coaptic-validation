@@ -472,6 +472,20 @@ RFC 6690 Sections 2 and 4, GET /.well-known/core on ephemeral IPv4 loopback port
 | P-DISCOVERY | server | go-coap | None | NOT TESTED | PASS |
 | P-DISCOVERY | server | libcoap | None | NOT TESTED | PASS |
 
+## Atomic Block1 POST on process servers
+
+P-PROCESS-ATOMIC-BLOCK1 / runner `2398e3562086` / process suite `03403bb63f8d` / core `41ea693f0537`. Unprotected loopback. [RFC 7959, section 2.3](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.3), [RFC 7959, section 2.5](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.5), [RFC 7959, section 2.9.1](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.9.1).
+
+Procedure ? corrupt byte 1023, then valid i % 251, two 2000-byte POSTs, read counters before, before final and after each, same UDP socket, two seconds per exchange. 2.31 M=1 no payload, then 4.00 and 2.01 respectively. Accepted:calls 0:0 to 0:1 to 1:2.
+
+M clear on a non-final response signals per-block enactment. This fails the atomic profile even when the application counters show deferred processing. A smaller block preference can be valid outside this fixed-size fixture. The counter check tolerates M clear to observe recovery. See `process_upload.initial` for the stop-on-first-mismatch run and `process_upload.rows` for complete traces. No common client or pair grades change.
+
+| Server | Exchanges | Atomic profile | Application | Observation |
+| --- | --- | --- | --- | --- |
+| coaptic UDP | 22 | PASS | PASS | corrupt rejected, valid accepted, counts 1:2 |
+| coap 0.28.1 / webrtc-dtls 0.12.0 | 22 | FAIL | PASS | Block1 echo [4], expected 12 |
+| libcoap 4.3.5b | 22 | PASS | PASS | corrupt rejected, valid accepted, counts 1:2 |
+
 ## Classic ESP32 compile checks
 
 Windows x86_64 / classic ESP32. Physical exchanges **NOT TESTED**. Only the independent client was linked with Bluetooth forwarding. Artifact sizes cannot be compared as runtime memory.

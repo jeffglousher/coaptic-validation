@@ -51,6 +51,12 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
   The original manifest conflicted with current blake3. The staged selection
   leaves both historical files intact. No physical or memory grade follows.
 
+- Independent atomic Block1 process trace 2398e35 with retained binaries
+  from suite 03403bb and core 41ea693. Three servers rejected a corrupt body
+  and recovered on one socket. coap-rs 0.28.1 cleared M on all 14 Continue
+  responses and failed the atomic signaling case. Keep this separate from
+  the common 0.29.0 client and server cells.
+
 Next isolate native per-datagram work with a fixed client, rotated binaries
 and matched service guarantees. Expand protected pair replay,
 Block1 and Observe in the common adapters. Reconcile the process catalog and
