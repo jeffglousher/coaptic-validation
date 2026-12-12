@@ -74,24 +74,29 @@ def capture(exe, cycles, row):
             transcript.update(reply)
             return sent, clock()
 
-        for index in range(1, WARM+COUNT+1):
-            if index == WARM+1:
-                row.update(before=snapshot())
-                last = base = clock()
-            tag = index.to_bytes(2, "big")
-            request = wire.request("test", mid=tag, token=tag)
-            expected = b"\x62\x45"+tag+tag+b"\xffqualification"
-            a, b1 = exchange(request, expected)
-            c, end = exchange(request, expected)
-            require(end-a <= TIMEOUT, "late pair")
-            if index > WARM:
-                samples.extend(struct.pack("<4I", a-last, b1-a, c-b1, end-c))
-                last = end
-            row["completed_including_warmup"] = index
-        row.update(elapsed_ns=clock()-base, after=snapshot(), transcript=transcript.hexdigest())
-        require(not select.select([sock], [], [], 0)[0] and processes[0].is_running(), "extra packet or exit")
+        try:
+            for index in range(1, WARM+COUNT+1):
+                if index == WARM+1:
+                    row.update(before=snapshot())
+                    last = base = clock()
+                tag = index.to_bytes(2, "big")
+                request = wire.request("test", mid=tag, token=tag)
+                expected = b"\x62\x45"+tag+tag+b"\xffqualification"
+                a, b1 = exchange(request, expected)
+                c, end = exchange(request, expected)
+                require(end-a <= TIMEOUT, "late pair")
+                if index > WARM:
+                    samples.extend(struct.pack("<4I", a-last, b1-a, c-b1, end-c))
+                    last = end
+                row["completed_including_warmup"] = index
+            row.update(elapsed_ns=clock()-base, after=snapshot(), transcript=transcript.hexdigest())
+            require(not select.select([sock], [], [], 0)[0] and processes[0].is_running(), "extra packet or exit")
+        finally:
+            # Preserve every complete pair even when a later response or check fails.
+            row.update(samples=base64.b64encode(gzip.compress(samples, mtime=0)).decode(),
+                       transcript=transcript.hexdigest())
     require(not diagnostic, "server diagnostic")
-    row.update(samples=base64.b64encode(gzip.compress(samples, mtime=0)).decode(), status="complete")
+    row.update(status="complete")
 
 
 def main():
@@ -140,8 +145,11 @@ def main():
         try:
             require(b.digest(binaries[arm]) == hashes[arm], "changed executable")
             capture(binaries[arm], cycles, row)
-        except (ValueError, OSError, psutil.Error, b.Blocked) as exc:
-            row.update(error=type(exc).__name__)
+        except (ValueError, OSError, psutil.Error, b.Blocked, struct.error) as exc:
+            row.update(error=type(exc).__name__, completed=row.get("completed_including_warmup", 0),
+                       reason=str(exc) if type(exc) is ValueError and str(exc) in {
+                           "short send", "late pair", "wrong endpoint or ACK bytes", "extra packet or exit",
+                           "changed executable", "server diagnostic"} else "collection error")
         info["rows"].append(row)
         (out/f"{i:02}.json").write_text(json.dumps(row))
         print(i, arm, row["status"], flush=True)
