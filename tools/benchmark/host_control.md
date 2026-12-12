@@ -47,3 +47,23 @@ The client waits for a command on stdin during the idle sample. Its CPU
 cost is only a gated-process baseline. The server is still servicing its
 socket. A zero tick count constrains the measurement resolution. It does
 not establish zero CPU cost.
+
+## Unprotected runtime and handler comparison
+
+Use dispatch_control.py with the canonical record, the paired host binary
+directory, its stock C executable and a fresh output directory. This test
+requires the recorded artifacts and core. Run on Windows. Use the same rate,
+timeout, client, warmup, idle gate, operation budget and sizes. First verify
+32 complete reads per arm and size with the independent Python driver.
+Rotate four orders ABDC, BCAD, CDBA, DACB for both sizes. Each arm occupies
+every slot once and precedes each other arm once within an order across rounds.
+
+A and B serve the same representation through the Coaptic async and Mio
+paths of one binary. Compare service p99, scheduled misses, CPU per completion
+and process cycles. C and D use one libcoap executable with its stock
+large-body handler and the application-managed Block2 handler. Compare C and D
+separately. Use the lower median server cycle count to identify a stronger
+diagnostic control only if ranges are disjoint. Report all arms. If the
+faster Coaptic path still costs more than either C path, keep the gap open.
+A runtime change cannot qualify the other runtime. Do not infer cache or
+executor causality from a server comparison.

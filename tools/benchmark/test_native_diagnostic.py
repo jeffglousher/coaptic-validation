@@ -24,7 +24,10 @@ class WindowsProcessCycleTests(unittest.TestCase):
         self.assertEqual(matched_packets("libcoap-handler", "unprotected", "piggyback", 4096, 128, 4, **dims), 512)
         with self.assertRaisesRegex(ValueError, "wire-qualified"):
             matched_packets("coaptic-async", "oscore", "separate-con", 1025, 20, 0, **dims)
-        for peer, security, shape, count in (("libcoap", "oscore", "piggyback", 20),
+        self.assertEqual(matched_packets("coaptic-mio", "unprotected", "piggyback", 4096, 128, 4, **dims), 512)
+        for peer, security, shape, count in (("coaptic-mio", "unprotected", "separate-con", 20),
+                                              ("coaptic-mio", "oscore", "piggyback", 20),
+                                              ("libcoap", "oscore", "piggyback", 20),
                                               ("libcoap", "unprotected", "separate-con", 20),
                                               ("libcoap", "oscore", None, 20),
                                               ("libcoap-handler", "oscore", "separate-con", 20),

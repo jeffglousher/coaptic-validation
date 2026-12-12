@@ -654,8 +654,10 @@ def matched_packets(server_kind, security, shape, size, operations, warmup, *,
     if shape is None:
         return None
     if (profile != "host-control" or message_type != "con" or concurrency != 1
-            or server_kind not in ("libcoap", "libcoap-handler", "coaptic-async") or shape not in ("piggyback", "separate-con")):
+            or server_kind not in ("libcoap", "libcoap-handler", "coaptic-async", "coaptic-mio") or shape not in ("piggyback", "separate-con")):
         raise ValueError("matched exchange requires host-control, one CON client and a peer fixture")
+    if server_kind == "coaptic-mio" and (shape != "piggyback" or security != "unprotected"):
+        raise ValueError("matched Mio requires unprotected piggyback")
     if server_kind == "libcoap" and shape != ("separate-con" if security == "oscore" else "piggyback"):
         raise ValueError("expected exchange does not match the libcoap fixture")
     if server_kind == "libcoap-handler" and security != "unprotected":
