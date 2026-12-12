@@ -214,6 +214,22 @@ def _source_inputs(suite, core, expected_core):
     return major, source, native
 
 
+def candidate_root(suite, core, name, major, original):
+    """Apply only the already reviewed process-peer lock for the same core pins."""
+    if name != "Cargo.lock" or major != "3":
+        return original
+    deps = parse(checked(core, "Cargo.toml")[0]).get("dependencies", {})
+    if (deps.get("blake3", {}).get("version"), deps.get("uuid", {}).get("version")) != (
+            "=1.8.9", "=1.29.3"):
+        return original
+    checked(suite, "tools/interop/prepare_current.py")
+    from interop.prepare_current import selected_lock
+    result = selected_lock(original)
+    if digest(result) != "fd1fd2e52adbb36a9423fa40a0dea4c4cecbd71c43bd1e415933a1988dcc854b":
+        raise ValueError("unexpected candidate root lock")
+    return result
+
+
 def select(suite, core, expected_core):
     """Return checked buffers and provenance. This function never writes a file."""
     suite, core = Path(suite).resolve(), Path(core).resolve()
@@ -226,6 +242,7 @@ def select(suite, core, expected_core):
             raise ValueError("frozen lock hash/LF bytes differ")
         validate_graph(base, alt, native)
         data = base if major == "2" else alt
+        data = candidate_root(suite, core, name, major, data)
         selected[name] = data
         locks.append(dict(path=name, alternate=alternate, canonical_sha256=base_hash,
                           alternate_sha256=alternate_hash, incoming_sha256=digest(incoming),
@@ -266,6 +283,7 @@ def _expected_prepared(suite, core, expected_core, expected_suite):
             raise ValueError("frozen checkpoint lock hash/LF bytes differ")
         validate_graph(base, alt, native)
         selected = base if major == "2" else alt
+        selected = candidate_root(suite, core, name, major, selected)
         expected[name] = _align(selected, version)
         records.append(dict(path=name, alternate=alternate, canonical_sha256=base_hash,
                             alternate_sha256=alternate_hash, selected_sha256=digest(selected),
