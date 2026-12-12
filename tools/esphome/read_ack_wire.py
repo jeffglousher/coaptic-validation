@@ -61,9 +61,8 @@ def read(sock, path, expected, separate, token, mid):
                 blocks=rows), mid
 
 
-def campaign(sock, run_id, rounds):
-    mid = secrets.randbits(16)
-    prefix = secrets.token_bytes(4)
+def campaign(sock, run_id, rounds, *, seed=None):
+    mid, prefix = seed if seed is not None else (secrets.randbits(16), secrets.token_bytes(4))
     sequence = 0
     operations = []
 
@@ -82,6 +81,78 @@ def campaign(sock, run_id, rounds):
     get("identity", run_id.encode("ascii"), False)
     return dict(run_id=run_id, security="unprotected", verified=len(operations),
                 identity_checks=2, operations=operations)
+
+
+class Capture:
+    """Application datagrams only. Socket addresses stay outside public evidence."""
+    def __init__(self, sock):
+        self.sock = sock
+        self.trace = []
+
+    def send(self, wire):
+        self.trace.append([time.perf_counter_ns(), "send", wire.hex()])
+        return self.sock.send(wire)
+
+    def recv(self, limit):
+        wire = self.sock.recv(limit)
+        self.trace.append([time.perf_counter_ns(), "recv", wire.hex()])
+        return wire
+
+
+class Replay:
+    def __init__(self, trace):
+        self.trace = trace
+        self.index = 0
+        self.last = 0
+        self.intervals = []
+
+    def packet(self, expected):
+        if self.index >= len(self.trace):
+            raise ValueError("missing datagram")
+        stamp, direction, data = self.trace[self.index]
+        if type(stamp) is not int or stamp <= self.last or direction != expected:
+            raise ValueError("wrong datagram order")
+        self.last = stamp
+        self.index += 1
+        return bytes.fromhex(data)
+
+    def send(self, wire):
+        if self.packet("send") != wire:
+            raise ValueError("wrong request or ACK")
+        if wire[1] == 1:
+            message = coap.Message.decode(wire)
+            if not message.opt.block2 or not message.opt.block2.block_number:
+                self.intervals.append([self.last, self.index])
+
+    def recv(self, limit):
+        wire = self.packet("recv")
+        if len(wire) > limit:
+            raise ValueError("oversized reply")
+        return wire
+
+
+def replay(trace, result, run_id, rounds):
+    """Replay endpoint bytes with the recorded first MID and token prefix."""
+    if not trace or not 1 <= rounds <= 32 or not re.fullmatch("[a-f0-9]{32}", run_id):
+        raise ValueError("invalid capture profile")
+    first = coap.Message.decode(bytes.fromhex(trace[0][2]))
+    sock = Replay(trace)
+    expected = campaign(sock, run_id, rounds, seed=(first.mid, first.token[:4]))
+    if sock.index != len(trace) or len(sock.intervals) != 4 * rounds + 2:
+        raise ValueError("unexpected datagrams")
+    for i, op in enumerate(expected["operations"], start=1):
+        start, _ = sock.intervals[i]
+        following, after = sock.intervals[i + 1]
+        last = trace[after - 2][0]
+        elapsed = result["operations"][i-1]["elapsed_ns"]
+        # Timestamps bracket application socket calls. Decoding and ACK
+        # construction are included in elapsed. The next GET starts later.
+        previous = trace[sock.intervals[i][1] - 2][0]
+        if type(elapsed) is not int or not last - start <= elapsed <= following - previous:
+            raise ValueError("elapsed outside socket bounds")
+        op["elapsed_ns"] = elapsed
+    if json.dumps(expected, sort_keys=True) != json.dumps(result, sort_keys=True):
+        raise ValueError("result does not match datagrams")
 
 
 def match_wire(reference, result):
@@ -106,6 +177,7 @@ def main():
     parser.add_argument("run_id", help="32 lowercase hexadecimal firmware identity bytes")
     parser.add_argument("--port", type=int, default=5683)
     parser.add_argument("--rounds", type=int, default=4)
+    parser.add_argument("--capture", action="store_true", help="retain ordered application datagrams")
     parser.add_argument("--match", type=Path, help="require the wire shapes and lengths in an earlier peer report")
     args = parser.parse_args()
     if (not any(args.address in ipaddress.IPv4Network(net) for net in
@@ -117,7 +189,11 @@ def main():
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         sock.connect((str(args.address), args.port))
         sock.settimeout(2)
-        result = campaign(sock, args.run_id, args.rounds)
+        transport = Capture(sock) if args.capture else sock
+        result = campaign(transport, args.run_id, args.rounds)
+        if args.capture:
+            replay(transport.trace, result, args.run_id, args.rounds)
+            result["trace"] = transport.trace
     if args.match:
         match_wire(reference, result)
         result["matched_peer_run_id"] = reference["run_id"]
