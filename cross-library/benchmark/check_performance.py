@@ -5,6 +5,7 @@ import gzip
 from hashlib import sha256
 import io
 import json
+import math
 from pathlib import Path
 import statistics
 import sys
@@ -16,8 +17,61 @@ import development_suite as dev
 from native_diagnostic import validate_profile_resources
 
 
+def validate_gates(raw, host):
+    # Idle precedes measurement. The post-warmup resource gate is nested
+    # inside measurement_and_report and must not be added a second time.
+    phases = raw["phase_durations_seconds"]
+    idle = raw["idle"]
+    times = ("server_startup_bind", "client_startup_and_warmup",
+             "resource_window", "measurement_and_report", "cleanup", "total")
+    require(all(type(phases.get(k)) in (int, float) and math.isfinite(phases[k])
+                and phases[k] >= 0 for k in times), "invalid process clock")
+    require(type(idle["elapsed_ns"]) is int and idle["elapsed_ns"] >= 1_000_000_000
+            and type(raw["resource_window_ns"]) is int
+            and raw["resource_window_ns"] >= raw["report"]["elapsed_ns"] > 0
+            and raw["resource_window_ns"]/1e9 == phases["resource_window"]
+            <= phases["measurement_and_report"], "invalid nested CPU gate")
+    idle_seconds = idle["elapsed_ns"]/1e9
+    occupied = sum(phases[k] for k in ("server_startup_bind", "client_startup_and_warmup",
+                                       "measurement_and_report", "cleanup"))
+    require(occupied + idle_seconds <= phases["total"] + 1e-9
+            and idle["after"] == raw["before"], "contradictory phase durations")
+    cpus = host["logical_cpus"]
+    require(type(cpus) is int and cpus > 0, "invalid logical processor count")
+    for endpoint in ("client", "server"):
+        for interval, seconds in ((idle, idle_seconds), (raw, phases["resource_window"])):
+            start, end = (interval[k][endpoint] for k in ("before", "after"))
+            delta = 0
+            for key in ("cpu_user_seconds", "cpu_system_seconds"):
+                require(all(type(x[key]) in (int, float) and math.isfinite(x[key])
+                            for x in (start, end)) and 0 <= start[key] <= end[key],
+                        "invalid cumulative process CPU")
+                delta += end[key] - start[key]
+            # Conservatively allow one Windows sample tick per CPU counter.
+            require(delta <= cpus*seconds + 2*0.015625, "CPU exceeds available processor time")
+            for snapshot in (start, end):
+                memory = snapshot["memory"]
+                require(all(type(memory.get(k)) is int and memory[k] > 0
+                            for k in ("private", "rss", "peak_wset"))
+                        and memory["peak_wset"] >= memory["rss"], "invalid process memory")
+            require(start["memory"]["peak_wset"] <= end["memory"]["peak_wset"],
+                    "process high water regressed")
+
+
+def validate_client_storage(report):
+    # bench-native-client.rs client_capacities() and Vec allocations, one
+    # outstanding CON. This lower bound excludes pool and allocator metadata.
+    size = report["bytes"]
+    bodies = 1024 * (1 + (size+1023)//1024)
+    require(report["core_heap_limit_bytes"] >= 8*1472 + bodies
+            and report["app_inline_bytes"] >= report["udp_scratch_bytes"] == 1473
+            and report["verification_heap_bytes"] >= 2*size, "invalid client storage")
+
+
 def validate_ledger(raw, build, kind, exchange):
     host = build["host"]
+    validate_gates(raw, host)
+    validate_client_storage(raw["report"])
     expected = {k: dict(revision=s["commit"], tree=s["tree"], status="")
                 for k, s in build["sources"].items()}
     require(raw["observed_sources"] == expected and raw["platform"] == host["platform"]
@@ -37,7 +91,16 @@ def validate_ledger(raw, build, kind, exchange):
         require(ledger["schema"] == schema and ledger["server_kind"] == kind
                 and ledger.get("response_exchange", None if asynchronous else "piggyback") == exchange,
                 "server mode mismatch")
-        validate_size(ledger)
+        fields = ["udp_scratch_bytes", "adapter_inline_bytes", "app_including_adapter_bytes"]
+        if asynchronous:
+            fields.append("loop_future_borrowing_app_bytes")
+            require("loop_future_including_app_bytes" not in ledger, "contradictory App ownership")
+        require(all(type(ledger.get(k)) is int and 0 < ledger[k] < 2**64 for k in fields)
+                and 2049 == ledger["udp_scratch_bytes"] <= ledger["adapter_inline_bytes"]
+                <= ledger["app_including_adapter_bytes"]
+                and all(k in ledger and ledger[k] is None
+                        for k in ("runtime_heap_bytes", "runtime_stack_bytes")),
+                "invalid server storage")
 
 
 def validate_size(ledger):
@@ -159,6 +222,47 @@ def contrasts(dispatch):
                 yield [size, runtime, peer, *values]
 
 
+def ledger_controls(record):
+    # Check raw boundaries directly so stale summaries cannot mask false passes.
+    host = record["paired_host"]
+    sample = host["rows"][0]
+    def extended_window(raw):
+        raw["resource_window_ns"] *= 100
+        raw["phase_durations_seconds"]["resource_window"] = raw["resource_window_ns"]/1e9
+
+    def inflated_peak(raw):
+        for sample in (raw["before"], raw["idle"]["after"]):
+            sample["client"]["memory"]["peak_wset"] = 10**12
+
+    changes = (
+        extended_window,
+        lambda x: x["phase_durations_seconds"].update(total=0),
+        lambda x: x["phase_durations_seconds"].update(measurement_and_report=0),
+        lambda x: x["phase_durations_seconds"].update(total=float("inf")),
+        lambda x: x["idle"].update(elapsed_ns=10**16),
+        lambda x: x["idle"]["before"]["server"].update(cpu_system_seconds=-1),
+        lambda x: x["after"]["server"].update(cpu_system_seconds=10**6),
+        lambda x: x["after"]["client"].update(cpu_user_seconds=float("nan")),
+        lambda x: x["after"]["server"]["memory"].update(rss=-1),
+        inflated_peak,
+        lambda x: x["report"].update(core_heap_limit_bytes=1),
+        lambda x: x["report"].update(verification_heap_bytes=1),
+        lambda x: x["report"].update(app_inline_bytes=1),
+        lambda x: x["server_resources"].update(loop_future_borrowing_app_bytes=-1),
+        lambda x: x["server_resources"].update(adapter_inline_bytes=1024),
+        lambda x: x["server_resources"].update(runtime_heap_bytes=0),
+    )
+    for i, change in enumerate(changes):
+        raw = deepcopy(sample["raw"])
+        change(raw)
+        try:
+            validate_ledger(raw, host["build"], sample["server"], sample["exchange"])
+        except (AssertionError, ValueError):
+            continue
+        raise AssertionError(f"accepted changed gate or storage input {i}")
+    return len(changes)
+
+
 def tests(data):
     control = data["c_mode_control"]
     record = unpack(data["current_performance"]["payload"])
@@ -194,7 +298,8 @@ def tests(data):
         except (AssertionError, ValueError):
             continue
         raise AssertionError(f"accepted changed performance input {i}")
-    print("Checked development, ACK, paired and dispatch receipts. Rejected 21 changes.")
+    total = len(mutations) + ledger_controls(record)
+    print(f"Checked development, ACK, paired and dispatch receipts. Rejected {total} changes.")
 
 
 if __name__ == "__main__":

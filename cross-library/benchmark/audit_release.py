@@ -10,7 +10,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parents[1] / "tools"
 CAPTURE = HERE / "evidence/windows-20261211"
-CHECKS = ('check_long', 'check_reverse', 'check_deadline', "check_link", "check_performance", "check_current", "check_candidate", "check_soak", "check_selected", "check_tokens", "check_lan_client", "check_ethernet", "process_audit", "check_aiocoap_state", "check_aiocoap_client_state", "check_dispatch", "check_c_mode", "check_inventory",
+CHECKS = ("common_gate", "audit_five", 'check_long', 'check_reverse', 'check_deadline', "check_link", "check_performance", "check_current", "check_candidate", "check_soak", "check_selected", "check_tokens", "check_lan_client", "check_ethernet", "process_audit", "check_aiocoap_state", "check_aiocoap_client_state", "check_dispatch", "check_c_mode", "check_inventory",
           "check_paired_host", "check_observe", "check_upload", "check_group",
           "check_discovery", "check_recovery", "check_wait", "check_bundle",
           "check_process", "check_stability")
@@ -34,7 +34,7 @@ def main():
     args = parser.parse_args()
     source = CAPTURE / "results.json"
     raw = source.read_bytes().replace(b"\r\n", b"\n")
-    if sha256(raw).hexdigest() != "cfc224269398e24832f423c8d0b7536ccc3adf6ceea4b6a170f9a63e38447cbd":
+    if sha256(raw).hexdigest() != "c5c519512bc1ac17d32b0db932c34fe8ff728c008acb84b0704be037a806e2db":
         raise ValueError("unexpected archived record for this release rehearsal")
     evidence = json.loads(raw)
     for check in CHECKS:
@@ -48,6 +48,8 @@ def main():
         raise ValueError("review failed to suppress dependency diagnostics")
     print("Local-only aggregate and private rejection verified.")
     run(HERE, CAPTURE / "classic/check_trial.py")
+    run(HERE, "comparisons.py", source, "--check")
+    print("Reproduced the interactive matrix and its evidence pointers.")
     rendered = run(HERE, "report.py", source).stdout
     if rendered != (CAPTURE / "matrix.md").read_text(encoding="utf8"):
         raise ValueError("rendered matrix differs from the archive")

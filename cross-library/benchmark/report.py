@@ -53,6 +53,9 @@ def render(report):
     else:
         lines.append("This run does not verify a clean checkout for the bundled build. See the recorded executable hashes and build data.")
     lines.append("")
+    if "five_server" in report:
+        import comparisons
+        comparisons.markdown(report, lines, table)
     if any(key in report for key in ("link_schedule", "atomic_server", "current_performance")):
         import check_link
         import check_performance as perf

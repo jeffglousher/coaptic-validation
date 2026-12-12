@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CoAP · Cross-library results</title>
+<style>
+:root{color-scheme:light dark;--fg:var(--foreground,light-dark(#192c38,#e6eff5));--dim:light-dark(#566977,#b3c2ce);--line:var(--border,light-dark(#d9e2e6,#394851));--sheet:var(--card,light-dark(#fff,#18252f));--tint:light-dark(#f0f5f7,#22323c);--ink:light-dark(#006a68,#78e4d0);--teal:light-dark(#067871,#5dc9bd);--fill:light-dark(#d8efee,#193e40);--bad:light-dark(#ab3528,#ffab97);--note:light-dark(#915106,#ffd698)}
+*{box-sizing:border-box}body{margin:0 auto;max-width:1360px;color:var(--fg);font:14px/1.46 var(--font-sans,system-ui,sans-serif);font-variant-numeric:tabular-nums}
+h2,h3,p{margin:0}h2{font-size:18px;letter-spacing:-.025em}h3{font-size:14px;margin:14px 0 5px}p{color:var(--dim);margin:5px 0 9px}strong{color:var(--fg)}small,.small{font-size:11.5px;line-height:1.4;color:var(--dim)}small{display:block}button,select,input{font:inherit;color:inherit;background:transparent;cursor:pointer;border:1px solid var(--line);padding:6px 9px;border-radius:7px}select,input,option{background:var(--sheet);max-width:100%}input{cursor:text;min-width:130px}
+button:hover,button:focus-visible,button.chosen{background:var(--fill);color:var(--ink)}:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+nav,.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}nav{border-bottom:1px solid var(--line);gap:3px;margin-bottom:12px;padding:0 0 6px}nav button{font-size:13px;padding:6px 9px;border-color:transparent;font-weight:590}nav button[aria-current=true]{background:var(--ink);color:var(--sheet)}
+.row{justify-content:space-between;margin:6px 0}.filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0;font-size:12px}.tag{font-size:10.5px;font-weight:660;letter-spacing:.065em;text-transform:uppercase;color:var(--ink)}
+.wrap{overflow:auto;max-height:515px;border-block:1px solid var(--line);margin:6px 0;scrollbar-width:thin}table{width:100%;border-spacing:0;font-size:12.5px;text-align:right;line-height:1.35}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}tr:last-child td{border-bottom:none}th{font-size:11.5px;color:var(--dim);position:sticky;z-index:2;top:0;background:var(--tint);font-weight:630}th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--sheet);z-index:1}th:first-child{background:var(--tint);z-index:3}td:first-child{font-weight:550}td button{font-size:inherit;border:0;padding:3px 5px;border-radius:4px;width:100%;text-align:inherit}td:has(button){padding:3px 2px}tr:hover td{background:var(--tint)}
+.bench{table-layout:fixed;min-width:594px}.bench th:first-child{width:21%}.bench td:first-child{padding:6px}.bench button{padding:6px}.bench b{font-size:14px;font-weight:615}.bench small{font-size:10.5px}
+.bar{display:block;height:4px;border-radius:5px;background:var(--tint);overflow:hidden;margin:5px 0 2px}.bar i{display:block;height:100%;margin-left:auto;border-radius:4px;background:var(--teal)}
+.box{padding:16px;border-radius:var(--radius,10px);background:var(--tint);margin-top:10px;font-size:12.5px;overflow-wrap:anywhere}.box h3{margin-top:0}.box p:last-child{margin-bottom:0}.box .wrap{max-height:235px}.box table{font-size:12px}.box td:first-child{background:var(--tint)}
+.pass{color:var(--ink);font-weight:630}.fail{color:var(--bad);font-weight:680}.warn{color:var(--note);font-weight:630}.muted{color:var(--dim);font-size:11px}.stats{display:flex;flex-wrap:wrap;margin:8px 0;gap:8px 22px;font-size:12px;color:var(--dim)}.stats b{font-size:15px;color:var(--fg);margin-right:3px}code{font:11px/1.5 var(--font-mono,monospace);overflow-wrap:anywhere;white-space:normal}
+a{color:var(--ink)}details{margin:7px 0}summary{cursor:pointer;font-weight:600}.bullet{border-top:1px solid var(--line);padding:9px 0 5px}.bullet p{margin:2px 0 6px}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:10px;font-size:11px;color:var(--dim)}
+@media(max-width:500px){nav button{font-size:12px;padding:5px 6px}.bench{min-width:550px}body{font-size:13px}th,td{font-size:11.5px}.bench b{font-size:13px}.box{padding:12px}.stats{gap:6px 12px}}
+@media(min-width:950px){body{font-size:15px}table{font-size:14px}.bench b{font-size:16px}.bench small,small{font-size:12px}.wrap{max-height:700px}.bar{height:5px}}
+</style></head><body>
+<nav id="nav" aria-label="Comparison"></nav>
+<main><div id="head"></div><div id="filters" class="filters"></div><div id="view"></div><div id="detail" aria-live="polite"></div></main>
+<footer><span id="status"></span><span>Local evidence · Windows x64 · Dec 2026</span></footer>
+<script type="application/json" id="data">__EVIDENCE__</script>
+<script>
+(()=>{
+"use strict";
+const d=JSON.parse(document.getElementById('data').textContent),$=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=(n,p=1)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:p}), sm=t=>'<small>'+esc(t)+'</small>';
+const peer=k=>d.names[d.peers.indexOf(k)]||d.claims[k]?.name||k, five=d.peers.slice(0,5);
+const link=(url,s)=>/^https:\/\//.test(url)?'<a rel="noopener noreferrer" target="_blank" href="'+esc(url)+'">'+esc(s)+'</a>':esc(s);
+const state=s=>'<span class="'+(s==='PASS'?'pass':s==='FAIL'?'fail':s==='PARTIAL'||s==='BLOCKED'?'warn':'muted')+'">'+esc(s==='NOT TESTED'?'Open':s==='NOT APPLICABLE'?'N/A':s)+'</span>';
+const table=(h,r,cls='')=>'<div class="wrap" tabindex="0"><table class="'+cls+'"><thead><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+r.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+const box=s=>'<section class="box">'+s+'</section>', proof=t=>'<code>'+esc(t)+'</code>';
+const text=(t,v)=>'<div class="bullet"><strong>'+esc(t)+'</strong><p>'+esc(v)+'</p></div>';
+const pick=(id,pairs,selected)=>'<select id="'+id+'" aria-label="'+id+'">'+pairs.map(([k,v])=>'<option value="'+esc(k)+'" '+(k===selected?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>';
+const top=(tag,title,desc)=>{$('head').innerHTML='<span class="tag">'+tag+'</span><h2>'+title+'</h2><p>'+desc+'</p>'};
+const actions=[];function cell(label,callback){return '<button data-action="'+(actions.push(callback)-1)+'">'+label+'</button>'}
+function show(html){$('detail').innerHTML=box(html)}
+function display(html){$('view').innerHTML=html;$('detail').innerHTML=''}
+function content(html){$('filters').innerHTML=html}
+const search='<input type="search" id="search" placeholder="Filter cases" aria-label="Filter cases">';
+const watch=fn=>{for(const f of $('filters').querySelectorAll('input,select'))f.oninput=()=>{actions.length=0;fn()};fn()};
+const matches=s=>s.toLowerCase().includes($('search').value.toLowerCase());
+function band(a,p=1){return num(a[0],p)+(a.length===3?' ['+num(a[1],p)+'–'+num(a[2],p)+']':'')}
+function stats(rows){return '<div class="stats">'+rows.map(([a,b])=>'<span><b>'+esc(a)+'</b> '+esc(b)+'</span>').join('')+'</div>'}
+function bench(){
+ top('01 / Paced UDP servers','Eight workloads across five endpoint stacks','Unprotected loopback · five fresh windows per cell. Select a metric, then a cell for its case, range and counters.');
+ content(pick('metric',Object.entries(d.metrics),'p95')+'<label><input type="checkbox" id="ranges" style="min-width:0"> Show ranges</label>');
+ watch(()=>{
+ const key=$('metric').value,isTotal=d.workloads[0].cells[0][key].length===1;
+ const rows=d.workloads.map((w,j)=>{
+ const max=Math.max(...w.cells.map(c=>c[key][0]),0.00001);
+ return [esc(w.name)+sm(w.width+' socket'+(w.width>1?'s':'')+' · '+w.rate*w.width+'/s'),...w.cells.map((c,i)=>{
+ const a=c[key],v=a[0],bar='<span class="bar"><i style="width:'+100*v/max+'%"></i></span>';
+ return cell('<b class="'+(v>0&&['misses','late','group_misses'].includes(key)?'fail':'')+'">'+num(v,key==='private'||key==='rss'?2:1)+'</b>'+bar+($('ranges').checked&&a.length===3?sm(num(a[1])+'–'+num(a[2])):''),()=>inspect(j,i,key))})
+ ]});
+ const total=k=>d.workloads.flatMap(w=>w.cells.map(c=>c[k][0])).reduce((a,b)=>a+b,0);
+ display(stats([[num(total('n')),'verified'],[total('misses'),'late finishes'],[total('late'),'late start'],[total('zeros')+'/200','zero CPU windows']])+
+ table(['Workload',...d.names],rows,'bench')+'<p class="small">'+(isTotal?'Total across five windows.':'Median of five window values.')+' Bars scale within each row. Rates are offered loads. CPU ticks last 15.625 ms. Zero ticks leave cost unresolved. See Audit for limits.</p>');
+ inspect(0,0,key)
+ })
+}
+function inspect(j,i,key){
+ const w=d.workloads[j],c=w.cells[i],k=five[i],wins=w.windows[i],a=d.common.find(x=>x[0]===w.case&&x[1]==='server'&&x[2]===k),rc=d.cases.find(x=>x.id===w.case);
+
+ show('<div class="row"><strong>'+esc(w.name)+' · '+esc(d.names[i])+' '+esc(d.claims[k].version)+'</strong><span>'+esc(w.case)+' server '+state(a[4])+'</span></div>'+
+ '<p>'+esc(w.note)+' '+esc(rc.expect)+' '+esc(rc.rfc)+'</p>'+
+ '<strong>'+esc(d.metrics[key])+' &nbsp; '+band(c[key],2)+'</strong>'+
+ table(['Window','p95 µs','CPU µs/op','Cycles/op','Reply B/op','Late'],wins.map(x=>['#'+x.index,num(x.p95),num(x.server_cpu,2),num(x.server_cycles,0),num(x.wire,1),x.misses]))+
+ '<p>Common server grade at 09e8357. Optimized timing uses 72ef786 and the aligned coap-rs adapter. Each completion has a validated reply. '+num(c.n[0])+' operations. One Windows process CPU tick is '+num(15625/(w.rate*w.width),3)+' µs/op.</p>'+
+ '<details><summary>All measured costs and timing ranges</summary>'+table(['Metric','Median [range] or total'],Object.entries(d.metrics).map(([m,n])=>[esc(n),band(c[m],3)]))+'</details>'+
+ proof('candidate_common.results['+a[7]+'] · audit_five.load(five_server) '+wins.map(v=>'['+v.index+']').join(' ')))
+}
+function coverage(){
+ top('02 / Coverage by feature','Which workloads have measurements?','Choose a cell for matching trials, timing scope and evidence. Native counts show passed / exercised process cases for the selected role. A feature tag describes the trial, not an assertion of complete RFC support.');
+ content(pick('role',[['server','Server role'],['client','Client role']])+pick('security',[['all','All modes'],['none','Unprotected'],['oscore','OSCORE'],['psk-dtls','PSK-DTLS']])+search);
+ watch(()=>{
+ const role=$('role').value,sec=$('security').value;
+ const eligible=d.native.filter(x=>sec==='all'||x.security===sec);
+ const features=[...new Set(eligible.flatMap(x=>x.features))].sort().filter(matches);
+ const rows=features.map(f=>[esc(f),...five.map((k,i)=>{
+ const trials=eligible.filter(x=>x[role]===k&&x.features.includes(f));
+ const timed=f==='get'?trials.filter(x=>x.timing):[];
+ const work=role==='server'&&['all','none'].includes(sec)?d.workloads.filter(w=>({get:['control','nested','burst'],'not-found':['missing'],discovery:['directory'],'duplicate-request':['duplicate'],block2:['download','parallel']})[f]?.includes(w.key)):[];
+ const label=trials.length?trials.filter(x=>x.status==='PASS').length+' / '+trials.length:'—';
+ const timedlabel=work.map(w=>sm(num(w.cells[i].p95[0])+' µs · '+w.width+'×)).join('')+(timed.length?sm(timed.length+' timed pairs'):'');
+ if(!trials.length&&!work.length)return sm('—');
+ return cell('<span class="'+(trials.some(x=>x.status!=='PASS')?'fail':'')+'">'+label+'</span>'+timedlabel,()=>{
+ show('<h3>'+esc(f)+' · '+peer(k)+' '+role+'</h3>'+
+ (work.length?table(['Common server','p95 µs','Cycles/op','Private MiB'],work.map(w=>[w.name,band(w.cells[i].p95),band(w.cells[i].server_cycles,0),band(w.cells[i].private,2)])):'')+
+ (trials.length?table(['Native case','Mode','Status','GET ms'],trials.map(x=>[esc(x.name),esc(x.security),state(x.status),f==='get'&&x.timing?num([...x.timing.request].sort((a,b)=>a-b)[1]/1e6,3):'—'])):'')+
+ sm('Native self-pairs included. Paired GET timing includes only the fresh GET sample. Common p95 uses separate server windows. Subtests overlap and must not be added.'))})
+ })]);
+ display('<p class="small">— means no native case for this role. Times are separate common-server p95 values by socket count. Timed pairs use fresh GETs. Other features have no comparable per-feature timing here.</p>'+table(['Feature',...d.names],rows))
+ })
+}
+function cases(){
+ top('03 / Common protocol','Client and server results','Select a cell for the requirement, evidence and any matching server benchmark. Open means NOT TESTED in this harness. Supplementary trials have separate profiles.');
+ content(search+pick('role',[['all','Both roles'],['server','Servers'],['client','Clients']])+pick('scope',[['five','Five endpoints'],['all','All nine entries']])+pick('grade',[['all','All results'],['fail','Has failure'],['open','Has open cells'],['bench','Timed workload']]));
+ watch(()=>{
+ const peers=$('scope').value==='all'?d.peers:five,rows=[];
+ for(const q of d.cases)for(const role of ['server','client']){
+ if(q.role!=='both'&&q.role!==role||!['all',role].includes($('role').value)||!matches(q.id+' '+q.expect+' '+q.rfc))continue;
+ const obs=peers.map(k=>d.common.find(x=>x[0]===q.id&&x[1]===role&&x[2]===k)),w=d.workloads.filter(x=>x.case===q.id&&role==='server');
+ const g=$('grade').value;if(g==='bench'&&!w.length||g==='fail'&&!obs.some(x=>x[4]==='FAIL')||g==='open'&&!obs.some(x=>x[4]==='NOT TESTED'))continue;
+ rows.push([esc(q.id)+sm(role),...obs.map((x,i)=>cell(state(x[4])+(i<5?w.map(z=>sm(num(z.cells[i].p95[0])+' µs · '+z.width+'×')).join(''):''),()=>detail(q,x)))])
+ }
+ display(table(['Case · role',...peers.map(peer)],rows)+'<p class="small">Numbers show median window p95 at the indicated socket count. Blank performance fields have no matched measurement. coap-lite is a codec fixture. See Native for Observe, OSCORE and other separately tested profiles.</p>')
+ })
+}
+function detail(q,x){show('<h3>'+esc(q.id)+' · '+esc(x[1]==='pair'?peer(x[2])+' → '+peer(x[3]):peer(x[2])+' '+x[1])+' · '+state(x[4])+'</h3><p>'+esc(q.expect)+' '+esc(q.level)+'</p><p>'+esc(x[5])+'</p>'+proof([q.rfc,...(q.also||[])].filter(Boolean).join(' · ')+' / candidate_common.results['+x[7]+'] · '+x[6]+' recorded datagrams'))}
+function pairs(){
+ top('04 / Directed interoperability','Client ↓ &nbsp; Server →','Each direction is a separate trial. A Go client set M on a Block2 request. The relay stopped those transfers before a server verdict could be established.');
+ const qs=d.cases.filter(x=>x.role==='pair');
+ content(pick('scenario',[...qs.map(x=>[x.id,x.id]),...Object.keys(d.faultPolicy.cases).map(k=>[k,k])],'I-BLOCK2')+pick('scope',[['five','Five endpoints'],['all','All entries']]));
+ watch(()=>{
+ const id=$('scenario').value,q=qs.find(x=>x.id===id),peers=$('scope').value==='all'?d.peers:five;
+ let rows=peers.map(k=>[peer(k),...peers.map(s=>{
+ if(s===k)return sm('Self');
+ if(q){const x=d.common.find(x=>x[0]===id&&x[2]===k&&x[3]===s);return x?cell(state(x[4]),()=>detail(q,x)):sm('Outside')}
+ const x=d.faults.find(x=>x[0]===id&&x[1]===k&&x[2]===s);
+ return x?cell(state(x[3])+sm(x[4]?'injected':'before fault'),()=>show('<h3>'+peer(k)+' → '+peer(s)+'</h3>Trial '+state(x[3])+' · Fresh request '+state(x[5])+'<p>'+esc(d.faultPolicy.limits)+'</p>'+proof('link_schedule.rows['+x[6]+']'))):sm('Outside')
+ })]);
+ const scenario=q?q.expect:d.faultPolicy.cases[id].procedure;
+ display('<p>'+esc(scenario)+'</p>'+table(['Client',...peers.map(peer)],rows)+
+ '<h3>Directed outcomes · five full endpoints</h3>'+table(['Workload','PASS','FAIL','Open','Fresh PASS'],[...qs,...Object.keys(d.faultPolicy.cases).map(id=>({id}))].map(z=>{
+ const obs=d.common.filter(x=>x[0]===z.id&&five.includes(x[2])&&five.includes(x[3])),f=d.faults.filter(x=>x[0]===z.id);
+ const grades=obs.length?obs.map(x=>x[4]):f.map(x=>x[3]);
+ return [z.id,...['PASS','FAIL','NOT TESTED'].map(g=>grades.filter(t=>t===g).length),f.length?f.filter(x=>x[5]==='PASS').length:'—']
+ }))+sm('Request loss tests retry before forwarding. ACK loss reaches the server. Outside means outside the specific five-stack run. Self-pairs are separate controls.'))
+ })
+}
+function claims(){
+ top('05 / Sourced capabilities','Documentation and observed scope','Claims follow the archived source versions. Select a claim to see its citation and matching common tests. Missing documentation says nothing about implementation support.');
+ content(search+pick('scope',[['five','Five endpoints'],['all','All nine entries']]));
+ watch(()=>{
+ const peers=$('scope').value==='all'?d.peers:five;
+ display(table(['Standard',...peers.map(peer)],d.standards.filter(q=>matches(q.id+' '+q.title)).map(q=>[esc(q.id)+sm(q.title),...peers.map(k=>{
+ const a=d.claims[k].coverage[q.id];const cases=d.cases.filter(c=>[c.rfc,...(c.also||[])].some(v=>v?.startsWith(q.id.slice(4)+'#')));
+ return cell(esc(a?.state||'Unknown'),()=>show('<h3>'+esc(peer(k))+' · '+link(q.source,q.id)+'</h3><p>'+esc(a?.note||'No claim in the source catalog.')+'</p>'+link(a?.source||d.claims[k].source,'Archived source reference')+'<p>'+esc(d.claims[k].configuration)+'</p>'+cases.map(t=>esc(t.id)+' '+d.common.filter(x=>x[0]===t.id&&x[1]!=='pair'&&x[2]===k).map(x=>x[1]+' '+state(x[4])).join(' · ')).join('<br>')+sm('Directed trials appear in Pairs. No whole-RFC verdict.')))
+ })]))+'<h3>Adapter inventory</h3>'+table(['Entry','Reference','Observed','Role'],peers.map(k=>[esc(peer(k)),esc(d.claims[k].version),esc(d.claims[k].observed_version||'—'),k==='coap-lite'?'Codec':five.includes(k)?'Endpoint':'No adapter'])))
+ })
+}
+function native(){
+ top('06 / Native processes','181 process cases and security profiles','Coaptic 09e8357 · coap-rs 0.28.1 · libcoap 4.3.5b. These adapters differ from the five-way run. Self-pairs are controls. Select a case for positive and negative checks.');
+ content(pick('family',[['all','All native cases'],['timed','Timed pairs'],['sec','OSCORE'],['dtls','DTLS'],['block','Blockwise'],['obs','Observe'],['more','Supplementary trials'],['ed','EDHOC history']])+search);
+ watch(()=>{
+ const f=$('family').value;
+ if(f==='ed'){display('<p>Historical Coaptic 41ea693 and libedhoc 0363bd3. Per-trial wall clocks include fixture work. No comparison with an established session.</p>'+table(['Case','Role or input','Packets','Wall ms','Grade'],d.edhoc.filter(x=>matches(JSON.stringify(x))).map(x=>[cell(esc(x[1]),()=>show(proof(JSON.stringify(x[2])))),esc(x[2].coaptic_role||x[2].role||x[0]),x[5],x[4]?num(x[4]/1e6,3):'—',state(x[3])])));return}
+ if(f==='more'){display('<h3>Atomic upload · 2,000 B · 2 s budget</h3>'+table(['Server','Missing prefix','Smaller block'],five.map(k=>[peer(k),...['gap','reduce'].map(m=>{
+ const a=d.blocks[k]?.[m];return a?cell(state(a.status)+sm(a.timeouts+' timeout'),()=>show('<h3>'+peer(k)+' · '+m+'</h3><p>Accepted : called &nbsp; '+esc(a.counts.join(' → '))+'</p>'+esc([...new Set(a.issues.map(x=>x[1]))].join(', '))+' '+proof('atomic_server.rows.'+k+'.'+m))):state('NOT TESTED')
+ })]))+sm('The gap requires 4.08 without dispatch and a successful fresh upload. Reduction switches from 256 B to 128 B blocks. An empty ACK is insufficient.')+
+ '<h3>Coaptic → libcoap · protected counter</h3>'+table(['Token B','Sequence','Echo','Tag','Response','Count','Grade'],d.reverse.map(x=>[...x.slice(0,6).map(esc),state(x[6])]))+
+ '<h3>Additional evidence · distinct builds</h3>'+table(['Fixture','Peer or role','Status','Evidence'],d.extras.map(x=>[esc(x[0]),esc(x[1]),state(x[2]),proof(x[3])]))+sm('OSCORE state and original extended-token receipts use the historical 41ea693 campaign. The reverse protected counter uses the 09e8357 candidate.'));return}
+ const a=d.native.filter(x=>matches(x.name+' '+x.security+' '+x.features.join(' '))&&({all:true,timed:!!x.timing,sec:/oscore/i.test(x.security+x.name),dtls:/dtls/i.test(x.security+x.name),block:/block|upload/i.test(x.name+x.features),obs:/observe/i.test(x.name)})[f]);
+ display(stats([[a.length,'cases'],[a.filter(x=>x.timing).length,'timed'],[a.filter(x=>x.client!==x.server).length,'cross-library']])+table(['Case','Client → server','Grade','Request ms','Host ms'],a.map(x=>{
+ const t=x.timing,mid=k=>t?num([...t[k]].sort((a,b)=>a-b)[1]/1e6,3):'—';
+ return [cell(esc(x.name.split(':')[0])+sm(x.protocol+' · '+x.security),()=>show('<h3>'+esc(x.name)+'</h3><p>'+esc(x.family)+' · '+esc(x.features.join(', '))+'</p>'+text('Required observations',x.proof.join(' · '))+text('Failure checks',x.failure.join(' · '))+(t?proof(JSON.stringify(t)+' ns')+'<br>':'')+proof('candidate_process.capture.cases['+x.index+']'))),peer(x.client)+' → '+peer(x.server),state(x.status),mid('request'),mid('host_total')]
+ }))+sm('Median of three fresh-client GET trials where available. Host time includes startup. Clocks and transport setup differ. Most process rows retain the live verdict. No times inferred for untimed rows.'))
+ })
+}
+function more(){
+ top('07 / Additional benchmarks','Security, runtime, stability and hardware','Each dataset retains its own roles, workload, revisions and units. Ranges span separate windows.');
+ content(pick('which',[['soak','30-minute stability'],['host','Paired host · OSCORE and unprotected'],['dispatch','Unprotected runtime controls'],['storage','Coaptic storage by profile'],['lan','Physical Ethernet and proxy monitoring']]));
+ watch(()=>{
+ let k=$('which').value;
+ if(k==='soak'){
+ const s=five.map(k=>d.soak[k]);
+ const metrics=[['Verified reads','verified'],['Block2 reads','blocks'],['Abandoned','abandoned'],['Recovered','recovered'],['Failures','failures'],['Late starts','late'],['Slow reads','slow'],['Block2 p95 µs','block_p95_ns',1000],['First p95 µs','first_p95_ns',1000],['Last p95 µs','last_p95_ns',1000],['Drift µs','drift_ns',1000],['Max µs','max_ns',1000],['Private growth B','peak_private_growth'],['Peak RSS MiB','peak_rss',1048576],['Mixed CPU s','cpu_seconds']];
+ display(table(['R-SERVER-1800',...d.names],[['Result',...s.map(x=>state(x.status))],...metrics.map(([name,metric,div])=>[name,...s.map(x=>num(x[metric]/(div||1),4))])])+
+ '<p>Five co-resident servers · 60 intervals · 30 seconds each. The Python driver interleaves servers and includes validation. Peak private growth is sampled against the first interval’s end. Limits were 8 MiB growth, 5 ms drift, 100 ms service and 1 s dispatch slip.</p>'+sm('Debug Rust builds. Mixed CPU includes idle and discarded transfers. The interrupted 43 intervals are excluded. No CPU or per-transfer memory ranking.'));return}
+ if(k==='host'||k==='dispatch'){
+ const host=k==='host';
+ display('<p>IPv4 loopback · Coaptic native client · one outstanding CON · 400/s · 1,600 verified reads per window. Four windows per arm. Medians [min, max].</p>'+
+ (host?table(['Async vs stock C','Server CPU','Server cycles'],d.margins.map(x=>x.map(esc)))+'<p class="small">Positive means higher Coaptic cost. Unprotected uses piggybacked responses. Established OSCORE uses separate CON. Setup excluded. Range separation is descriptive.</p>':'')+
+ table(['Profile','Server','Late finishes','p99 µs','Scheduled p99 µs','CPU µs/op','Cycles/op'],(host?d.host:d.dispatch).map(x=>[x[0],x[1],x[4],x[5],x[6],x[host?9:8],x[10]].map(esc)))+
+ '<p>Unprotected runtime controls separate async, synchronous Mio and the C handler variant. Both drivers and block sizes differ from the five-way benchmark. Scroll across for ranges.</p>');return}
+ if(k==='storage'){display(table(['Profile','Security','Mode','Width','Peak pending','Verified','Median µs','p95 µs','App B','Heap B','Future B'],d.storage.map(x=>x.map(esc)))+'<p>Coaptic development probes only. The app includes the adapter. Heap shows requests, and the future borrows the app. Do not add nested owners or infer stack peaks. Equivalent peer ledgers are still missing.</p>');return}
+ display('<h3>Windows Coaptic client → Ethernet ESP32 libcoap</h3>'+table(['Path','Verified','Median ms','p95 ms','Max ms'],d.lan.map(x=>[x[0],x[1],...x.slice(2).map(v=>num(v,3))]))+
+ '<h3>Socket reference client → same device image</h3>'+table(['Path','Reply','Verified','Median ms','p95 ms','Max ms'],d.ethernet)+
+ '<h3>Encrypted management probes during the Coaptic trial</h3>'+table(['Proxy','Inside n','Median ms','Outside n','Median ms','Max ms'],d.probes)+
+ '<p>Only C ran libcoap. A and B remained controls. Six probes inside each device’s burst windows cannot isolate scheduling, API or link effects. The device returned to its proxy application. This is a local LAN. No routed or cloud measurement.</p>')
+ })
+}
+function audit(){
+ top('08 / Fairness review','What the evidence can establish','Diagnostic comparisons are useful within a workload. No CPU, memory or overall winner is certified.');
+ const windows=d.workloads.flatMap(w=>w.windows.flat()),n=windows.reduce((s,x)=>s+x.n,0);
+ display(stats([[windows.length,'windows'],[num(n),'completions'],[windows.filter(x=>x.server_cpu===0).length,'zero CPU samples']])+
+ text('01   Same requests and roles','Each of five peers appears once in each position per workload. Five fresh processes per peer and workload. One external Python client, 250 ms idle, five warm-up groups, then one second at the stated rate. The native process and codec fixtures stay separate.')+
+ text('02   Verified work and deadlines','The replay checks response identity, payload, metadata and timing. Duplicate pairs count once. Each Block2 completion requires all 16 blocks. Two aiocoap operations finished late. One control request was already late before sending. A late finish alone does not identify the cause.')+
+ text('03   CPU cannot decide a winner','All 200 idle readings and 77 active server readings showed no change in CPU ticks. One tick is 78.125 µs per 200 completions. Process cycles are diagnostic. Two identical binaries differed by 10.14% in a protected control despite disjoint ranges. All 200 measured windows are included.')+
+ text('04   Unequal service costs','The same 13-byte body produced 20 to 22 reply bytes. ETag lengths and Size2 vary on downloads. Error bodies and directory construction differ. The coap-rs adapter now uses a precomputed representation and retains its owned copy. We measure complete adapters, including each runtime.')+
+ text('05   Memory and concurrency','Grouped requests use distinct source ports with a barrier between block numbers. They do not establish simultaneous server admission. Private memory and working set include runtime costs. Equal pool, retained body and security budgets have not been demonstrated.')+
+ text('06   Adversarial checks','The suite rejects substituted binaries, dropped windows, wrong endpoints, inconsistent counters, partial errors, changed bodies, unsolicited Observe and false exit codes. Captures establish internal consistency. They are not signed independent attestations.')+
+ text('07   Remaining coverage','No five-way protected CPU, full client CPU, full upload or Observe performance comparison, routed device trial, physical persistence or matched stack/heap qualification. Throughput here measures delivery at a fixed offered rate. Setup and saturation need separate trials.')+
+ '<h3>Reproduction inputs</h3>'+table(['Endpoint','Version','SHA-256 prefix'],five.map(k=>[peer(k),esc(d.inputs.versions[k]),proof(d.inputs.hashes[k].slice(0,16))]))+
+ '<p>'+esc(d.inputs.os)+' · '+esc(d.inputs.processor)+' · '+d.inputs.cpus+' logical CPUs. Rust 1.99.0 release opt-level 3, MSVC 19.44 Release, Go 1.26.9 and CPython 3.14.4. Python hash identifies the interpreter. See five_server.inputs.sources for the adapter.</p>'+
+ proof('Runner '+d.inputs.suite+' · core '+d.inputs.core+' · raw SHA-256 '+d.digest))
+}
+const tabs={'Benchmarks':bench,'Coverage':coverage,'Cases':cases,'Pairs':pairs,'Capabilities':claims,'Native':native,'Resources':more,'Audit':audit};
+function openTab(t){actions.length=0;for(const b of $('nav').children)b.setAttribute('aria-current',b.textContent===t);tabs[t]()}
+for(const t of Object.keys(tabs)){const el=document.createElement('button');el.textContent=t;el.onclick=()=>openTab(t);$('nav').append(el)}
+$('view').onclick=e=>{const b=e.target.closest('[data-action]');if(!b)return;document.querySelectorAll('.chosen').forEach(x=>x.classList.remove('chosen'));b.classList.add('chosen');actions[+b.dataset.action]()};
+$('status').textContent='Suite '+d.readiness+' · Qualification '+d.qualification;
+openTab('Benchmarks');
+})();
+</script></body></html>

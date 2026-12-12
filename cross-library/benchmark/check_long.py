@@ -96,12 +96,30 @@ def verify(section, common):
     require(isinstance(epochs[0], str) and len(epochs[0]) <= 262144
             and sha256(base64.b64decode(epochs[0], validate=True)).hexdigest() == FIRST,
             "wrong candidate epochs")
-    return grade([unpack(data) for data in epochs], duration)
+    decoded = [unpack(data) for data in epochs]
+    result = grade(decoded, duration)
+    for epoch in decoded:
+        for peer in PEERS:
+            reads = epoch[peer]["reads"]
+            require(reads[0]["datagrams"][0]["local_port"] != reads[-1]["datagrams"][0]["local_port"],
+                    "archive no longer demonstrates a changed client port")
+    return result
+
+
+def alias_recovery(section):
+    import gzip
+    epoch = unpack(section["epochs"][1])
+    reads = epoch["coaptic"]["reads"]
+    for read in reads[-2:]:
+        for packet in read["datagrams"]:
+            packet["local_port"] = reads[0]["datagrams"][0]["local_port"]
+    section["epochs"][1] = base64.b64encode(gzip.compress(json.dumps(epoch).encode())).decode()
 
 
 def controls(section, common):
     result = verify(section, common)
     mutations = (
+        alias_recovery,
         lambda s: s.pop("finish"),
         lambda s: s.update(failure=True),
         lambda s: s["plan"].update(source=BUILD),

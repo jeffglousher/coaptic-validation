@@ -1,5 +1,7 @@
 # CoAP cross-library benchmark
 
+[Open the cross-library comparison](evidence/windows-20261211/comparison.html) or read the [fairness audit and reproduction steps](COMPARISON.md).
+
 Use this suite to compare CoAP implementations against the same test cases,
 including Coaptic in the client and server roles. The benchmark measures a
 host-based unicast UDP profile. It records evidence by case, version, role and

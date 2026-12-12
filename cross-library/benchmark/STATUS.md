@@ -6,6 +6,17 @@ then source-matched correctness, predictable timing, CPU, memory and sustained
 stability against the strongest eligible peer per profile. See [the recorded
 matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
+**Five-way comparison.** [Interactive results](evidence/windows-20261211/comparison.html)
+and [fairness audit](COMPARISON.md). Runner 6527df9 with core 72ef786 used
+five fresh windows per workload and server. All 27,000 useful operations
+verified. Two aiocoap operations missed the next dispatch, one already
+late at send time. All 200 idle and 77 active server readings showed
+zero CPU ticks. No CPU ranking. The next independent performance gap is
+a longer CPU window with matched protected server service guarantees.
+No benchmark job remains. Keep local evidence private through security
+review and settlement. The validation session owns the five-release and
+five-run outputs under the existing 2 GiB private stage budget.
+
 **09e8357 additional local evidence.** Runner 75af47b tested six atomic
 uploads (Coaptic 2 PASS, C and coap-rs 2 FAIL each). Its 60 link cases
 had four missing exit receipts. At 8f8b49e all 40 retry trials passed,
