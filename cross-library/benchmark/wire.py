@@ -115,7 +115,7 @@ def check_option(number, size, repeated, is_request):
         check(is_request and number in (4, 11, 15, 292), f"repeated option {number}")
 
 
-def decode(data):
+def decode(data, *, block1_response=False):
     """Decode a datagram under the common unprotected UDP GET profile."""
     check(len(data) >= 4 and data[0] >> 6 == 1, "invalid base CoAP header")
     length = data[0] & 15
@@ -144,7 +144,10 @@ def decode(data):
         delta, cursor = extended(data, cursor, option >> 4)
         size, cursor = extended(data, cursor, option & 15)
         number += delta
-        check_option(number, size, bool(options) and delta == 0, code == 1)
+        if number == 27 and block1_response and code >> 5 in (2, 4, 5):
+            check(delta != 0 and size <= 3, "invalid or repeated Block1")
+        else:
+            check_option(number, size, bool(options) and delta == 0, code == 1)
         check(cursor + size <= len(data), "truncated option")
         value = data[cursor:cursor + size]
         if number == 23:
