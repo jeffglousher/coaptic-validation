@@ -14,32 +14,37 @@ from check_dispatch import check_ack, verify as dispatch_verify
 from check_paired_host import verify as paired_verify, margins
 from replay import require
 import development_suite as dev
-from native_diagnostic import validate_profile_resources
+from native_diagnostic import cpu_cost, validate_profile_resources
 
 
-def validate_gates(raw, host):
-    # Idle precedes measurement. The post-warmup resource gate is nested
-    # inside measurement_and_report and must not be added a second time.
+def validate_gates(raw, host, *, sample_idle=True):
+    # The resource gate is nested inside measurement_and_report.
+    # Only the paired trials sample a separate post-warmup idle period.
     phases = raw["phase_durations_seconds"]
-    idle = raw["idle"]
     times = ("server_startup_bind", "client_startup_and_warmup",
              "resource_window", "measurement_and_report", "cleanup", "total")
     require(all(type(phases.get(k)) in (int, float) and math.isfinite(phases[k])
                 and phases[k] >= 0 for k in times), "invalid process clock")
-    require(type(idle["elapsed_ns"]) is int and idle["elapsed_ns"] >= 1_000_000_000
-            and type(raw["resource_window_ns"]) is int
+    require(type(raw["resource_window_ns"]) is int
             and raw["resource_window_ns"] >= raw["report"]["elapsed_ns"] > 0
             and raw["resource_window_ns"]/1e9 == phases["resource_window"]
             <= phases["measurement_and_report"], "invalid nested CPU gate")
-    idle_seconds = idle["elapsed_ns"]/1e9
+    intervals = [(raw, phases["resource_window"])]
     occupied = sum(phases[k] for k in ("server_startup_bind", "client_startup_and_warmup",
                                        "measurement_and_report", "cleanup"))
-    require(occupied + idle_seconds <= phases["total"] + 1e-9
-            and idle["after"] == raw["before"], "contradictory phase durations")
+    require(("idle" in raw) == sample_idle, "wrong idle sampling mode")
+    if sample_idle:
+        idle = raw["idle"]
+        require(type(idle["elapsed_ns"]) is int and idle["elapsed_ns"] >= 1_000_000_000
+                and idle["after"] == raw["before"], "invalid idle gate")
+        idle_seconds = idle["elapsed_ns"]/1e9
+        occupied += idle_seconds
+        intervals.append((idle, idle_seconds))
+    require(occupied <= phases["total"] + 1e-9, "contradictory phase durations")
     cpus = host["logical_cpus"]
     require(type(cpus) is int and cpus > 0, "invalid logical processor count")
     for endpoint in ("client", "server"):
-        for interval, seconds in ((idle, idle_seconds), (raw, phases["resource_window"])):
+        for interval, seconds in intervals:
             start, end = (interval[k][endpoint] for k in ("before", "after"))
             delta = 0
             for key in ("cpu_user_seconds", "cpu_system_seconds"):
@@ -59,11 +64,14 @@ def validate_gates(raw, host):
 
 
 def validate_client_storage(report):
-    # bench-native-client.rs client_capacities() and Vec allocations, one
-    # outstanding CON. This lower bound excludes pool and allocator metadata.
+    # bench-native-client.rs client_capacities() reserves one TX body and
+    # an RX body per Call. Independent endpoints add a datagram in each
+    # direction. These lower bounds exclude pool and allocator metadata.
     size = report["bytes"]
-    bodies = 1024 * (1 + (size+1023)//1024)
-    require(report["core_heap_limit_bytes"] >= 8*1472 + bodies
+    slots = report["concurrency"]
+    datagrams = 10 if slots > 1 else 8
+    bodies = 1024 * (1 + slots * ((size+1023)//1024))
+    require(report["core_heap_limit_bytes"] >= datagrams*1472 + bodies
             and report["app_inline_bytes"] >= report["udp_scratch_bytes"] == 1473
             and report["verification_heap_bytes"] >= 2*size, "invalid client storage")
 
@@ -86,26 +94,60 @@ def validate_ledger(raw, build, kind, exchange):
     ledger = raw["server_resources"]
     require(isinstance(ledger, dict), "missing ledger")
     if kind.startswith("coaptic-"):
-        asynchronous = kind == "coaptic-async"
-        schema = "coaptic-native-server-resources/2" if asynchronous else "coaptic-native-mio-resources/1"
-        require(ledger["schema"] == schema and ledger["server_kind"] == kind
-                and ledger.get("response_exchange", None if asynchronous else "piggyback") == exchange,
-                "server mode mismatch")
-        fields = ["udp_scratch_bytes", "adapter_inline_bytes", "app_including_adapter_bytes"]
-        if asynchronous:
-            fields.append("loop_future_borrowing_app_bytes")
-            require("loop_future_including_app_bytes" not in ledger, "contradictory App ownership")
-        require(all(type(ledger.get(k)) is int and 0 < ledger[k] < 2**64 for k in fields)
-                and 2049 == ledger["udp_scratch_bytes"] <= ledger["adapter_inline_bytes"]
-                <= ledger["app_including_adapter_bytes"]
-                and all(k in ledger and ledger[k] is None
-                        for k in ("runtime_heap_bytes", "runtime_stack_bytes")),
-                "invalid server storage")
+        validate_server_storage(ledger, kind)
+        require(ledger.get("response_exchange", None if kind == "coaptic-async" else "piggyback")
+                == exchange, "server exchange mismatch")
 
 
-def validate_size(ledger):
-    size = ledger["app_including_adapter_bytes"]
-    require(type(size) is int and size > 0, "invalid App size")
+def validate_server_storage(ledger, kind):
+    asynchronous = kind == "coaptic-async"
+    schema = "coaptic-native-server-resources/2" if asynchronous else "coaptic-native-mio-resources/1"
+    require(ledger["schema"] == schema and ledger["server_kind"] == kind, "server mode mismatch")
+    fields = ["udp_scratch_bytes", "adapter_inline_bytes", "app_including_adapter_bytes"]
+    if asynchronous:
+        fields.append("loop_future_borrowing_app_bytes")
+        require("loop_future_including_app_bytes" not in ledger, "contradictory App ownership")
+    require(all(type(ledger.get(k)) is int and 0 < ledger[k] < 2**64 for k in fields)
+            and 2049 == ledger["udp_scratch_bytes"] <= ledger["adapter_inline_bytes"]
+            <= ledger["app_including_adapter_bytes"]
+            and all(k in ledger and ledger[k] is None
+                    for k in ("runtime_heap_bytes", "runtime_stack_bytes")),
+            "invalid server storage")
+
+
+def validate_development_window(raw, host, timeout_ms, signatures):
+    # Development uses the ungated client. Its process measurements include
+    # JSON formatting and cannot be substituted for the paired CPU trials.
+    report = raw["report"]
+    require(raw["schema"] == "coaptic-native-cost/1"
+            and raw["cpu_boundary"] == "ready/run through JSON formatting"
+            and raw["requested_operations_per_second"] is None and raw["expected_exchange"] is None
+            and raw["admission_diagnostics"] is False
+            and type(raw["concurrency"]) is int and raw["concurrency"] == report["concurrency"]
+            and raw["independent_endpoints"] is (report["concurrency"] > 1)
+            and "windows_process_cycles" not in raw
+            and all("process_cycles" not in raw[when][role]
+                    for when in ("before", "after") for role in ("client", "server")),
+            "wrong development measurement mode")
+    validate_gates(raw, host, sample_idle=False)
+    require(raw["cpu_cost"] == cpu_cost(raw["before"], raw["after"], report["completed"]),
+            "development CPU disagrees with process counters")
+    validate_client_storage(report)
+    validate_server_storage(raw["server_resources"], raw["server_kind"])
+    # validate_socket already checks the permutation and unpaced delays if
+    # present. At completion i only i earlier Calls could have freed a slot.
+    # This reduces to dispatch order for a serial client.
+    require("start_delays_ns" in report and "dispatch_indices" in report
+            and all(dispatch < i + report["concurrency"]
+                    for i, dispatch in enumerate(report["dispatch_indices"])),
+            "missing or impossible development dispatch")
+    samples = tuple(report["latencies_ns"])
+    require(type(report["operation_deadline_ms"]) is int and report["operation_deadline_ms"] == timeout_ms
+            and all(0 < t < timeout_ms * 1_000_000 for t in samples)
+            and report["timing_heap_bytes"] >= 24 * max(report["completed"], report["warmup"]),
+            "invalid development timing or sample storage")
+    require(samples not in signatures, "reused development latency window")
+    signatures.add(samples)
 
 
 CORE = "09e83572a908938a4053e76baca90761962c8c9f"
@@ -147,7 +189,7 @@ def verify_development(run, core_commit=CORE, runner_commit=RUNNER):
                 and item["passed"] is True, "wrong Observe lifecycle")
         dev.validate_observe(item["report"], security)
     order = [(p, s, k) for p, _ in dev.PROFILES for s in dev.SECURITY for k in dev.SERVER_KINDS]
-    rows = []
+    rows, signatures = [], set()
     for (profile, security, kind), cell in zip(order, run["cells"], strict=True):
         require(cell["status"] == "passed" and (cell["profile"], cell["security"], cell["server_kind"])
                 == (profile, security, kind), "wrong development schedule")
@@ -164,9 +206,17 @@ def verify_development(run, core_commit=CORE, runner_commit=RUNNER):
                 and raw["server_kind"] == kind, "wrong development runtime")
         dev.validate_socket(raw, profile, security, kind)
         ledger = raw["server_resources"]
-        validate_size(ledger)
+        validate_development_window(raw, host, run["configuration"]["client_timeout_ms"], signatures)
         validate_profile_resources(ledger, kind, profile, dict(dev.PROFILES)[profile], security,
                                    ledger["rx_datagram_bytes"])
+        if ledger["storage"] == "fixed":
+            # Pool payloads and the adapter live inside the App. This is a
+            # lower bound on the one owner, not a sum added to its size.
+            payloads = sum(ledger[k + "_slots"] * ledger[k + "_datagram_bytes"]
+                           + ledger[k + "_body_slots"] * ledger[k + "_body_bytes"]
+                           for k in ("rx", "tx"))
+            require(ledger["app_including_adapter_bytes"] >= ledger["adapter_inline_bytes"] + payloads,
+                    "fixed payloads cannot fit inside App")
         core = cell["core"]
         if profile in dev.CORE_PROFILES and kind == "coaptic-mio":
             require(core["status"] == "passed" and core["concurrency"] == 1
@@ -177,8 +227,6 @@ def verify_development(run, core_commit=CORE, runner_commit=RUNNER):
             require(core["status"] == "unsupported", "unmeasured core probe")
         server, report = raw["server_resources"], raw["report"]
         times = sorted(report["latencies_ns"])
-        require(len(times) == report["completed"] == dev.OPERATIONS and
-                all(type(t) is int and t > 0 for t in times), "invalid elapsed times")
         rows.append([profile, security, kind, report["concurrency"], report["peak_pending"],
                      report["completed"], round(statistics.median(times)/1000, 2),
                      round(times[-2]/1000, 2), server["app_including_adapter_bytes"],
@@ -263,6 +311,61 @@ def ledger_controls(record):
     return len(changes)
 
 
+def development_controls(run):
+    def omit_timing(raw):
+        del raw["report"]["dispatch_indices"], raw["report"]["start_delays_ns"]
+
+    def swap_dispatch(raw):
+        raw["report"]["dispatch_indices"][:2] = [1, 0]
+
+    def impossible_cpu(raw):
+        raw["after"]["server"]["cpu_user_seconds"] = 10**18
+        raw["cpu_cost"] = cpu_cost(raw["before"], raw["after"], dev.OPERATIONS)
+
+    def impossible_parallel_dispatch(raw):
+        indices = raw["report"]["dispatch_indices"]
+        index = indices.index(raw["concurrency"])
+        indices[0], indices[index] = indices[index], indices[0]
+
+    def omit_pools(raw):
+        ledger = raw["server_resources"]
+        ledger["app_including_adapter_bytes"] = ledger["adapter_inline_bytes"]
+
+    changes = (
+        omit_timing,
+        swap_dispatch,
+        impossible_cpu,
+        lambda x: x["after"]["server"].update(process_cycles=1),
+        lambda x: x["after"]["client"]["memory"].update(peak_wset=1),
+        lambda x: x["cpu_cost"]["server"].update(total_seconds=-1),
+        lambda x: x.update(cpu_boundary="excludes formatting"),
+        lambda x: x.update(resource_window_ns=1),
+        lambda x: x.update(independent_endpoints=True),
+        lambda x: x["report"].update(operation_deadline_ms=0),
+        lambda x: x["report"].update(timing_heap_bytes=dev.OPERATIONS*20),
+        lambda x: x["report"].update(core_heap_limit_bytes=1),
+        lambda x: x["report"].update(verification_heap_bytes=1),
+        lambda x: x["report"].update(app_inline_bytes=1),
+        lambda x: x["server_resources"].update(adapter_inline_bytes=1),
+        omit_pools,
+    )
+    cases = [(0, change) for change in changes] + [
+        (1, lambda x: x.update(report=run["cells"][0]["socket"]["report"])),
+        (-1, impossible_parallel_dispatch),
+        # One body's storage cannot support all four outstanding Calls.
+        (-1, lambda x: x["report"].update(core_heap_limit_bytes=32768)),
+    ]
+    for i, (index, change) in enumerate(cases):
+        altered = deepcopy(run)
+        change(altered["cells"][index]["socket"])
+        try:
+            verify_development(altered)
+        except ValueError:
+            continue
+        raise AssertionError(f"accepted changed development input {i}")
+    return len(cases)
+
+
 def tests(data):
     control = data["c_mode_control"]
     record = unpack(data["current_performance"]["payload"])
@@ -298,7 +401,7 @@ def tests(data):
         except (AssertionError, ValueError):
             continue
         raise AssertionError(f"accepted changed performance input {i}")
-    total = len(mutations) + ledger_controls(record)
+    total = len(mutations) + ledger_controls(record) + development_controls(record["development"])
     print(f"Checked development, ACK, paired and dispatch receipts. Rejected {total} changes.")
 
 

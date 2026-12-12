@@ -4,6 +4,8 @@
 [Full report](evidence/windows-20261211/matrix.md) ·
 [Evidence](evidence/windows-20261211/results.json)
 
+See [measurement rules and research](METHODOLOGY.md) for the resolution screen, timing boundaries, and reading the ranges.
+
 **Verdict.** The new five-way run supports descriptive comparisons of delivered
 work at fixed offered loads. All 27,000 logical operations were verified. Two
 aiocoap finishes crossed a dispatch boundary, one with a late start already
@@ -113,14 +115,20 @@ cross-library, use the registered Cargo lane on managed hosts. On other hosts
 run Cargo directly. Retain the compiler output and executable from each build.
 
 ```text
-cargo build --locked --release --message-format=json-render-diagnostics -p coaptic-udp -p coap-rs-peer
+cargo build --locked --release --message-format=json-render-diagnostics -p coaptic-udp
 cargo build --locked --release --message-format=json-render-diagnostics -p coap-rs-peer
 ```
 
 Save stdout as build.log and rs.log in a new RUST directory. Copy the first
 coaptic-udp.exe there and copy the second coap-rs-peer.exe as fixed-rs.exe.
 Use source-matched rebuilds. The collector requires fresh library and fixture
-artifacts for each recorded build. Run from the benchmark directory:
+artifacts for each recorded build. Retain the original Cargo output paths
+until collection ends. Use an unchanged clean source tree throughout and
+retain build-time source identities separately. The collector rejects stale
+or ambiguous Cargo events and different executable bytes. A matching log
+alone cannot prove the checkout revision at build time. Fresh output does
+not inherit the historical preparation revisions. Run from the benchmark
+directory:
 
 ```text
 python -B five.py evidence/windows-20261211/results.json RUST COMMON_BINARY_DIRECTORY NEW_OUTPUT

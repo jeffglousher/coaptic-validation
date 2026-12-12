@@ -244,6 +244,49 @@ Two iterations. Metric floors gate these runs. Wall times are diagnostics. Only 
 [Open the interactive capability, endpoint, performance and audit matrices](comparison.html). Windows loopback, unprotected CON. Five separate one-second windows per server and workload. Times run from request submission through independent Python validation. Group barriers include time waiting for other replies. Width counts sockets. The rate is offered groups per second. Duplicate requests count once. Only verified completions enter cost calculations. No ranking or saturation inference.
 
 Coaptic 72ef786, suite 6527df9. Optimized Rust, stock MSVC Release C, optimized Go and CPython. See `five_server.inputs`, `discovery_run.peer_builds` and `audit_five.load`. Different option bytes, runtime services and retention guarantees remain. Totals are summed across windows. Other values are medians [minimum, maximum].
+
+Scheduled time starts at the intended send. Service time starts at submission. Dispatch delay is measured separately. Percentiles use nearest rank per window. Below 100 samples per window p99 equals the maximum, including 40 completions per Block2 window. These ranges are observations, not confidence intervals.
+
+CPU is unresolved if any window has fewer than 20 ticks (one tick exceeds 5% of the counted time). Brackets on unresolved cells list raw ticks by turn. This retrospective reporting screen does not qualify any comparison.
+### Scheduled p95 · µs
+
+| Workload | Sockets | Groups/s | Coaptic | libcoap | Go | coap-rs | aiocoap |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| GET /test | 1 | 200 | 577.00 [560.30, 599.70] | 574.40 [562.20, 584.70] | 615.70 [604.30, 624.10] | 599.20 [585.20, 745.20] | 776.90 [759.10, 789.50] |
+| Nested GET | 1 | 200 | 560.70 [548.90, 576.20] | 577.80 [576.40, 622.30] | 606.40 [604.60, 618.30] | 610.00 [593.60, 617.20] | 800.90 [788.50, 809.00] |
+| 4.04 reply | 1 | 200 | 574.80 [568.80, 582.30] | 568.90 [551.80, 591.30] | 598.70 [596.10, 602.40] | 598.10 [578.60, 607.90] | 746.40 [710.20, 776.90] |
+| Discovery | 1 | 100 | 848.90 [603.30, 933.70] | 843.90 [592.20, 995.10] | 634.20 [621.80, 694.10] | 918.30 [633.20, 937.70] | 964.80 [849.60, 1375.30] |
+| Duplicate | 1 | 100 | 818.90 [626.20, 1087.60] | 662.70 [636.60, 1025.00] | 730.80 [697.50, 746.80] | 686.80 [670.50, 1069.80] | 1046.90 [878.80, 1381.50] |
+| GET burst | 4 | 50 | 733.90 [664.40, 991.00] | 810.60 [594.40, 1063.70] | 998.70 [787.00, 1133.90] | 1033.10 [617.90, 1128.60] | 1728.60 [1335.80, 1833.90] |
+| Block2 | 1 | 40 | 1849.10 [1604.10, 2091.30] | 1817.50 [1711.80, 2116.60] | 2585.50 [2359.10, 2940.90] | 1843.70 [1768.40, 2241.70] | 5214.10 [4891.30, 5377.40] |
+| Block2 pair | 2 | 20 | 2086.10 [1699.20, 2178.30] | 2386.10 [2042.70, 2576.90] | 3386.80 [2976.40, 3486.40] | 2705.90 [2526.10, 2814.90] | 8576.30 [8147.60, 10365.30] |
+
+### Dispatch delay p95 · µs
+
+| Workload | Sockets | Groups/s | Coaptic | libcoap | Go | coap-rs | aiocoap |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| GET /test | 1 | 200 | 497.50 [494.40, 520.70] | 496.90 [481.60, 502.50] | 509.20 [490.80, 511.20] | 510.00 [494.90, 542.60] | 500.80 [494.10, 504.70] |
+| Nested GET | 1 | 200 | 492.70 [477.80, 499.50] | 496.70 [494.40, 534.70] | 498.90 [484.10, 505.60] | 498.90 [489.60, 515.70] | 501.60 [489.00, 503.60] |
+| 4.04 reply | 1 | 200 | 502.60 [497.20, 511.00] | 502.00 [481.80, 503.10] | 501.00 [492.00, 503.20] | 503.60 [494.30, 510.70] | 499.50 [492.80, 506.70] |
+| Discovery | 1 | 100 | 657.20 [509.80, 745.20] | 648.90 [507.80, 802.40] | 507.70 [482.20, 526.00] | 676.40 [507.40, 708.00] | 524.60 [493.60, 790.80] |
+| Duplicate | 1 | 100 | 560.00 [510.20, 826.50] | 510.20 [495.20, 755.50] | 517.30 [492.70, 528.90] | 513.80 [499.70, 777.60] | 519.30 [486.50, 679.50] |
+| GET burst | 4 | 50 | 647.00 [593.60, 870.30] | 705.90 [516.30, 887.00] | 802.30 [562.90, 869.60] | 824.70 [498.90, 903.30] | 825.30 [536.70, 970.20] |
+| Block2 | 1 | 40 | 549.00 [521.70, 825.40] | 690.00 [504.70, 799.60] | 533.70 [504.70, 851.10] | 523.10 [483.50, 849.70] | 507.90 [487.80, 553.40] |
+| Block2 pair | 2 | 20 | 722.30 [541.20, 947.30] | 709.20 [563.80, 921.20] | 862.50 [675.30, 920.60] | 744.20 [525.80, 748.60] | 517.60 [445.60, 550.90] |
+
+### Scheduled max · µs
+
+| Workload | Sockets | Groups/s | Coaptic | libcoap | Go | coap-rs | aiocoap |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| GET /test | 1 | 200 | 644.70 [615.30, 1070.00] | 621.50 [610.70, 655.50] | 658.00 [638.20, 663.60] | 646.50 [640.40, 1805.60] | 1317.20 [896.60, 5455.50] |
+| Nested GET | 1 | 200 | 745.80 [608.80, 2946.40] | 737.60 [623.20, 4166.50] | 663.50 [646.70, 3849.80] | 728.00 [625.00, 1521.50] | 1071.20 [1013.60, 1229.40] |
+| 4.04 reply | 1 | 200 | 656.00 [624.60, 1003.20] | 622.60 [595.00, 636.00] | 969.80 [625.10, 3848.10] | 705.00 [645.70, 3388.30] | 1196.90 [968.20, 5053.30] |
+| Discovery | 1 | 100 | 1065.90 [678.60, 1138.20] | 1080.00 [624.90, 1215.80] | 690.80 [649.10, 1004.10] | 1113.70 [673.40, 7274.80] | 1268.50 [1068.60, 1621.50] |
+| Duplicate | 1 | 100 | 1096.90 [670.90, 1211.20] | 1149.80 [675.70, 8110.00] | 980.00 [738.90, 4700.40] | 889.00 [738.20, 2336.20] | 1552.90 [1145.70, 1687.90] |
+| GET burst | 4 | 50 | 1083.10 [787.80, 7272.50] | 1083.30 [745.80, 1140.90] | 1264.00 [899.40, 1562.20] | 1173.60 [691.40, 1228.80] | 2025.20 [1676.80, 3060.60] |
+| Block2 | 1 | 40 | 2174.70 [1649.50, 2361.10] | 2163.40 [2017.20, 2193.80] | 3030.50 [2737.00, 3206.50] | 2190.90 [1967.20, 2813.00] | 6512.80 [5915.20, 7231.80] |
+| Block2 pair | 2 | 20 | 2100.70 [1718.50, 2206.50] | 2434.00 [2166.50, 2718.10] | 3427.30 [3408.10, 3805.30] | 3010.60 [2544.80, 3360.50] | 9771.80 [9514.80, 12277.20] |
+
 ### Service p95 · µs
 
 | Workload | Sockets | Groups/s | Coaptic | libcoap | Go | coap-rs | aiocoap |
@@ -257,6 +300,32 @@ Coaptic 72ef786, suite 6527df9. Optimized Rust, stock MSVC Release C, optimized 
 | Block2 | 1 | 40 | 1265.90 [1060.20, 1372.50] | 1309.30 [1235.50, 1383.10] | 2191.10 [1955.10, 2266.00] | 1482.60 [1437.60, 1528.90] | 4763.60 [4575.60, 5081.40] |
 | Block2 pair | 2 | 20 | 1328.20 [1290.00, 1350.40] | 1658.00 [1578.00, 1757.10] | 2619.40 [2553.80, 2972.00] | 2279.90 [1907.90, 2447.20] | 8080.90 [8005.60, 9884.30] |
 
+### Service median · µs
+
+| Workload | Sockets | Groups/s | Coaptic | libcoap | Go | coap-rs | aiocoap |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| GET /test | 1 | 200 | 70.30 [66.70, 73.90] | 74.50 [72.75, 80.10] | 106.25 [101.70, 111.50] | 94.50 [89.15, 107.75] | 260.05 [248.55, 284.15] |
+| Nested GET | 1 | 200 | 70.60 [69.65, 71.45] | 78.60 [75.45, 81.10] | 106.70 [101.05, 114.30] | 100.95 [92.70, 105.75] | 291.75 [273.15, 296.85] |
+| 4.04 reply | 1 | 200 | 74.35 [71.85, 78.05] | 71.40 [64.30, 75.50] | 93.15 [88.80, 98.90] | 87.45 [85.75, 94.90] | 233.30 [210.85, 243.00] |
+| Discovery | 1 | 100 | 97.10 [88.55, 104.30] | 101.15 [89.60, 105.60] | 126.75 [121.00, 137.75] | 123.05 [115.25, 129.50] | 326.90 [309.25, 345.05] |
+| Duplicate | 1 | 100 | 139.05 [127.10, 146.70] | 153.75 [136.40, 159.10] | 211.20 [205.55, 214.65] | 177.40 [167.20, 194.45] | 392.00 [377.05, 407.50] |
+| GET burst | 4 | 50 | 75.95 [69.30, 108.30] | 84.00 [79.10, 96.50] | 167.20 [123.75, 194.90] | 172.50 [116.95, 199.10] | 670.10 [597.70, 725.80] |
+| Block2 | 1 | 40 | 1007.65 [990.90, 1083.35] | 1075.75 [1032.45, 1128.30] | 1810.70 [1775.05, 1902.30] | 1290.15 [1226.35, 1368.40] | 4270.10 [4120.25, 4498.60] |
+| Block2 pair | 2 | 20 | 1209.30 [1150.65, 1242.45] | 1389.10 [1359.35, 1495.90] | 2264.70 [2234.40, 2338.60] | 1713.90 [1668.15, 1907.15] | 7435.70 [7403.95, 7749.35] |
+
+### Service p99 · µs
+
+| Workload | Sockets | Groups/s | Coaptic | libcoap | Go | coap-rs | aiocoap |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| GET /test | 1 | 200 | 98.80 [92.70, 166.70] | 103.10 [95.10, 117.00] | 135.40 [134.50, 141.20] | 128.70 [118.10, 220.40] | 459.30 [420.30, 551.40] |
+| Nested GET | 1 | 200 | 93.10 [87.20, 98.00] | 107.00 [101.60, 177.30] | 141.80 [140.60, 148.10] | 204.00 [133.30, 307.20] | 514.60 [408.50, 591.00] |
+| 4.04 reply | 1 | 200 | 104.20 [96.60, 150.90] | 100.40 [89.20, 114.50] | 124.90 [120.80, 146.90] | 136.90 [115.00, 186.40] | 470.40 [437.00, 603.20] |
+| Discovery | 1 | 100 | 193.20 [109.80, 197.10] | 199.10 [119.20, 203.10] | 159.10 [147.10, 265.00] | 304.30 [142.50, 340.80] | 603.90 [360.00, 871.90] |
+| Duplicate | 1 | 100 | 254.60 [182.50, 266.60] | 256.40 [182.80, 296.40] | 258.00 [247.80, 288.20] | 245.80 [229.00, 341.20] | 725.20 [648.60, 856.50] |
+| GET burst | 4 | 50 | 173.40 [156.10, 323.90] | 181.90 [101.30, 333.00] | 431.20 [307.00, 529.00] | 293.80 [157.60, 315.00] | 1276.60 [1055.70, 1360.40] |
+| Block2 | 1 | 40 | 1345.30 [1123.70, 1527.30] | 1466.80 [1315.70, 1581.60] | 2455.00 [2274.20, 2591.00] | 1561.70 [1498.70, 2436.40] | 6154.00 [5623.70, 6913.00] |
+| Block2 pair | 2 | 20 | 1467.20 [1335.90, 1553.30] | 1816.40 [1670.10, 1869.30] | 2895.50 [2644.60, 3073.40] | 2459.60 [2074.00, 2607.80] | 9454.50 [9158.70, 11993.50] |
+
 ### Scheduled p99 · µs
 
 | Workload | Sockets | Groups/s | Coaptic | libcoap | Go | coap-rs | aiocoap |
@@ -267,6 +336,19 @@ Coaptic 72ef786, suite 6527df9. Optimized Rust, stock MSVC Release C, optimized 
 | Discovery | 1 | 100 | 1051.40 [621.00, 1127.60] | 1002.40 [618.20, 1081.40] | 664.10 [640.70, 969.10] | 1044.20 [654.60, 1105.70] | 1069.70 [972.50, 1478.90] |
 | Duplicate | 1 | 100 | 1089.00 [649.50, 1150.80] | 758.40 [654.50, 1144.60] | 757.30 [733.10, 846.70] | 722.60 [705.00, 1161.10] | 1292.30 [934.00, 1530.20] |
 | GET burst | 4 | 50 | 1071.60 [769.60, 7258.80] | 1064.70 [721.40, 1116.80] | 1236.40 [880.20, 1537.80] | 1160.20 [660.80, 1214.30] | 1905.70 [1546.80, 2793.20] |
+| Block2 | 1 | 40 | 2174.70 [1649.50, 2361.10] | 2163.40 [2017.20, 2193.80] | 3030.50 [2737.00, 3206.50] | 2190.90 [1967.20, 2813.00] | 6512.80 [5915.20, 7231.80] |
+| Block2 pair | 2 | 20 | 2100.70 [1718.50, 2206.50] | 2434.00 [2166.50, 2718.10] | 3427.30 [3408.10, 3805.30] | 3010.60 [2544.80, 3360.50] | 9771.80 [9514.80, 12277.20] |
+
+### Group p99 · µs
+
+| Workload | Sockets | Groups/s | Coaptic | libcoap | Go | coap-rs | aiocoap |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| GET /test | 1 | 200 | 617.50 [596.60, 845.10] | 606.70 [605.20, 618.60] | 635.10 [630.10, 647.30] | 630.00 [611.90, 1047.20] | 897.20 [809.60, 995.20] |
+| Nested GET | 1 | 200 | 589.40 [583.80, 629.10] | 620.90 [603.70, 1057.90] | 640.50 [637.50, 655.00] | 653.70 [617.90, 897.00] | 859.70 [831.30, 1047.10] |
+| 4.04 reply | 1 | 200 | 621.50 [606.40, 634.30] | 598.80 [577.40, 618.30] | 625.20 [614.20, 652.00] | 629.60 [617.30, 726.00] | 842.50 [772.90, 1005.80] |
+| Discovery | 1 | 100 | 1051.40 [621.00, 1127.60] | 1002.40 [618.20, 1081.40] | 664.10 [640.70, 969.10] | 1044.20 [654.60, 1105.70] | 1069.70 [972.50, 1478.90] |
+| Duplicate | 1 | 100 | 1089.00 [649.50, 1150.80] | 758.40 [654.50, 1144.60] | 757.30 [733.10, 846.70] | 722.60 [705.00, 1161.10] | 1292.30 [934.00, 1530.20] |
+| GET burst | 4 | 50 | 1083.10 [787.80, 7272.50] | 1083.30 [745.80, 1140.90] | 1264.00 [899.40, 1562.20] | 1173.60 [691.40, 1228.80] | 2025.20 [1676.80, 3060.60] |
 | Block2 | 1 | 40 | 2174.70 [1649.50, 2361.10] | 2163.40 [2017.20, 2193.80] | 3030.50 [2737.00, 3206.50] | 2190.90 [1967.20, 2813.00] | 6512.80 [5915.20, 7231.80] |
 | Block2 pair | 2 | 20 | 2100.70 [1718.50, 2206.50] | 2434.00 [2166.50, 2718.10] | 3427.30 [3408.10, 3805.30] | 3010.60 [2544.80, 3360.50] | 9771.80 [9514.80, 12277.20] |
 
@@ -282,6 +364,84 @@ Coaptic 72ef786, suite 6527df9. Optimized Rust, stock MSVC Release C, optimized 
 | GET burst | 4 | 50 | 84.65 [64.90, 254.60] | 90.05 [22.20, 249.50] | 264.00 [113.40, 393.90] | 105.55 [40.65, 168.60] | 633.80 [329.90, 690.30] |
 | Block2 | 1 | 40 | 342.65 [132.80, 483.00] | 400.15 [239.95, 549.15] | 629.10 [486.50, 758.80] | 290.35 [130.30, 1141.85] | 2019.40 [1503.45, 2414.40] |
 | Block2 pair | 2 | 20 | 269.90 [118.40, 378.15] | 416.60 [301.85, 457.05] | 636.15 [410.20, 796.90] | 751.40 [267.25, 882.90] | 2039.35 [1723.00, 4244.15] |
+
+### Server cycles / completion
+
+| Workload | Sockets | Groups/s | Coaptic | libcoap | Go | coap-rs | aiocoap |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| GET /test | 1 | 200 | 97170.30 [91035.00, 101071.80] | 100497.20 [96441.00, 108641.90] | 279466.40 [267104.00, 285647.60] | 181910.20 [178802.60, 223903.60] | 859203.80 [844442.70, 926153.20] |
+| Nested GET | 1 | 200 | 94625.40 [92301.50, 116179.70] | 103725.50 [98744.50, 117539.70] | 277225.80 [272331.50, 288758.60] | 215043.20 [182335.20, 231971.80] | 933760.70 [900816.40, 960678.50] |
+| 4.04 reply | 1 | 200 | 96546.40 [93517.00, 105126.30] | 96136.70 [94149.40, 99786.60] | 259076.60 [248808.60, 260032.00] | 175880.30 [171431.40, 205479.00] | 749837.70 [721559.90, 786897.70] |
+| Discovery | 1 | 100 | 132124.00 [117456.40, 153078.20] | 146438.00 [120060.80, 162945.00] | 318668.40 [299628.40, 329715.00] | 275610.80 [254806.20, 300787.80] | 1025195.20 [1005896.80, 1194872.20] |
+| Duplicate | 1 | 100 | 185201.40 [178792.40, 224859.00] | 197788.20 [190542.80, 221615.40] | 488209.40 [483979.80, 493989.40] | 346589.20 [329378.40, 451486.00] | 1267679.80 [1195929.60, 1365786.80] |
+| GET burst | 4 | 50 | 66181.00 [58956.00, 83895.00] | 65720.30 [63593.60, 79985.00] | 205705.10 [181488.60, 241015.80] | 138521.10 [117245.60, 142274.70] | 755170.60 [705209.30, 798422.00] |
+| Block2 | 1 | 40 | 1078743.50 [1050005.00, 1148409.50] | 1204229.00 [1172711.00, 1222563.50] | 3949907.50 [3836126.50, 4113889.50] | 2496110.00 [2098607.50, 2596274.00] | 13874779.50 [13398533.00, 14408707.00] |
+| Block2 pair | 2 | 20 | 842316.00 [809880.00, 879699.00] | 1017144.00 [973709.00, 1067234.50] | 3232108.00 [3176220.50, 3274412.50] | 1834827.00 [1788774.00, 1904255.00] | 12275275.00 [12212851.00, 13259133.00] |
+
+### Server CPU µs / completion
+
+| Workload | Sockets | Groups/s | Coaptic | libcoap | Go | coap-rs | aiocoap |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| GET /test | 1 | 200 | Unresolved [1, 0, 1, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 1, 0, 1] | Unresolved [0, 0, 3, 1, 2] | Unresolved [2, 5, 2, 3, 5] |
+| Nested GET | 1 | 200 | Unresolved [0, 0, 1, 0, 0] | Unresolved [0, 0, 1, 0, 1] | Unresolved [1, 1, 2, 3, 0] | Unresolved [0, 1, 0, 1, 0] | Unresolved [2, 3, 0, 2, 4] |
+| 4.04 reply | 1 | 200 | Unresolved [1, 0, 0, 1, 0] | Unresolved [1, 0, 1, 1, 1] | Unresolved [0, 3, 0, 0, 1] | Unresolved [1, 0, 1, 1, 2] | Unresolved [2, 1, 2, 4, 2] |
+| Discovery | 1 | 100 | Unresolved [1, 0, 1, 1, 0] | Unresolved [1, 1, 0, 0, 1] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 2, 1, 2, 0] | Unresolved [2, 1, 2, 1, 2] |
+| Duplicate | 1 | 100 | Unresolved [1, 1, 0, 0, 0] | Unresolved [0, 0, 1, 0, 2] | Unresolved [1, 1, 3, 1, 3] | Unresolved [1, 2, 1, 0, 1] | Unresolved [2, 2, 2, 1, 3] |
+| GET burst | 4 | 50 | Unresolved [0, 1, 0, 0, 0] | Unresolved [0, 0, 1, 0, 1] | Unresolved [1, 2, 0, 0, 2] | Unresolved [0, 0, 0, 2, 1] | Unresolved [2, 2, 2, 3, 3] |
+| Block2 | 1 | 40 | Unresolved [2, 1, 0, 0, 0] | Unresolved [0, 2, 0, 0, 0] | Unresolved [1, 7, 1, 5, 0] | Unresolved [1, 4, 1, 0, 4] | Unresolved [8, 10, 8, 12, 6] |
+| Block2 pair | 2 | 20 | Unresolved [3, 0, 3, 2, 3] | Unresolved [0, 1, 1, 0, 0] | Unresolved [5, 4, 3, 2, 0] | Unresolved [2, 1, 1, 2, 1] | Unresolved [11, 8, 10, 8, 7] |
+
+### Zero server CPU windows / 5
+
+| Workload | Sockets | Groups/s | Coaptic | libcoap | Go | coap-rs | aiocoap |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| GET /test | 1 | 200 | 3 | 5 | 3 | 2 | 0 |
+| Nested GET | 1 | 200 | 4 | 3 | 1 | 3 | 1 |
+| 4.04 reply | 1 | 200 | 3 | 1 | 3 | 1 | 0 |
+| Discovery | 1 | 100 | 2 | 2 | 5 | 2 | 0 |
+| Duplicate | 1 | 100 | 3 | 3 | 0 | 1 | 0 |
+| GET burst | 4 | 50 | 4 | 3 | 2 | 3 | 0 |
+| Block2 | 1 | 40 | 3 | 4 | 1 | 1 | 0 |
+| Block2 pair | 2 | 20 | 1 | 3 | 1 | 0 | 0 |
+
+### Driver cycles / completion
+
+| Workload | Sockets | Groups/s | Coaptic | libcoap | Go | coap-rs | aiocoap |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| GET /test | 1 | 200 | 243479.10 [235773.00, 263309.60] | 255054.40 [252784.90, 261786.40] | 266157.10 [260448.50, 273914.20] | 237564.80 [232532.80, 274257.60] | 237954.10 [232629.70, 252297.00] |
+| Nested GET | 1 | 200 | 240905.30 [239288.60, 249786.10] | 260706.90 [255855.10, 280085.20] | 265026.60 [260110.20, 273603.10] | 236578.80 [233455.90, 241561.50] | 243118.70 [234243.00, 245638.10] |
+| 4.04 reply | 1 | 200 | 255256.70 [252883.50, 259396.20] | 239679.60 [232602.50, 256881.90] | 241417.00 [236124.90, 244441.30] | 234603.40 [228434.10, 237354.00] | 236861.00 [230341.50, 248245.90] |
+| Discovery | 1 | 100 | 382809.40 [304888.20, 427886.60] | 376509.20 [299733.80, 436101.00] | 320031.80 [305439.00, 351692.60] | 360903.20 [287378.20, 369022.40] | 302698.60 [299778.00, 400924.60] |
+| Duplicate | 1 | 100 | 461271.20 [392247.80, 564780.80] | 470526.00 [432806.40, 554727.00] | 500636.40 [481423.00, 513787.60] | 409659.20 [405824.00, 523977.40] | 431065.60 [410152.20, 509942.20] |
+| GET burst | 4 | 50 | 129446.50 [119219.30, 190668.60] | 139201.10 [127564.60, 176602.80] | 160140.00 [147009.20, 188188.30] | 171462.00 [128999.40, 188929.50] | 190930.40 [152250.30, 223429.30] |
+| Block2 | 1 | 40 | 2869787.00 [2781446.50, 3242359.00] | 3083919.00 [2975246.50, 3338477.00] | 3543293.00 [3446673.50, 3650316.50] | 2862995.50 [2747310.50, 2920200.50] | 2851393.00 [2744607.50, 3041461.50] |
+| Block2 pair | 2 | 20 | 2046757.50 [2027003.50, 2143368.50] | 2309501.00 [2259436.00, 2334372.00] | 2971744.50 [2929899.00, 3056234.50] | 2300244.50 [2250077.50, 2389171.50] | 2491341.50 [2454154.00, 2728075.00] |
+
+### Driver CPU µs / completion
+
+| Workload | Sockets | Groups/s | Coaptic | libcoap | Go | coap-rs | aiocoap |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| GET /test | 1 | 200 | Unresolved [2, 1, 2, 0, 1] | Unresolved [0, 0, 2, 1, 1] | Unresolved [0, 1, 3, 1, 0] | Unresolved [1, 0, 2, 2, 0] | Unresolved [2, 0, 2, 2, 0] |
+| Nested GET | 1 | 200 | Unresolved [1, 0, 2, 1, 1] | Unresolved [0, 2, 0, 1, 0] | Unresolved [1, 2, 1, 1, 2] | Unresolved [2, 0, 0, 0, 1] | Unresolved [2, 0, 2, 1, 1] |
+| 4.04 reply | 1 | 200 | Unresolved [2, 1, 0, 0, 0] | Unresolved [1, 2, 0, 0, 0] | Unresolved [0, 1, 0, 0, 1] | Unresolved [0, 3, 1, 1, 2] | Unresolved [1, 1, 1, 0, 0] |
+| Discovery | 1 | 100 | Unresolved [0, 0, 0, 2, 1] | Unresolved [0, 0, 0, 1, 0] | Unresolved [0, 1, 0, 1, 0] | Unresolved [0, 1, 1, 1, 1] | Unresolved [1, 0, 3, 1, 2] |
+| Duplicate | 1 | 100 | Unresolved [1, 2, 0, 0, 0] | Unresolved [0, 2, 1, 1, 2] | Unresolved [0, 1, 2, 2, 0] | Unresolved [1, 1, 0, 0, 3] | Unresolved [1, 0, 0, 1, 0] |
+| GET burst | 4 | 50 | Unresolved [0, 1, 1, 0, 0] | Unresolved [0, 0, 1, 0, 1] | Unresolved [1, 1, 1, 1, 1] | Unresolved [0, 0, 0, 0, 3] | Unresolved [0, 1, 0, 2, 0] |
+| Block2 | 1 | 40 | Unresolved [2, 7, 0, 0, 1] | Unresolved [0, 6, 0, 1, 0] | Unresolved [0, 3, 1, 4, 1] | Unresolved [5, 4, 2, 0, 6] | Unresolved [1, 0, 1, 4, 3] |
+| Block2 pair | 2 | 20 | Unresolved [4, 0, 4, 3, 4] | Unresolved [0, 4, 4, 3, 0] | Unresolved [1, 3, 1, 2, 3] | Unresolved [1, 3, 2, 2, 2] | Unresolved [3, 4, 3, 0, 1] |
+
+### Useful completions / s
+
+| Workload | Sockets | Groups/s | Coaptic | libcoap | Go | coap-rs | aiocoap |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| GET /test | 1 | 200 | 199.95 [199.90, 199.99] | 199.96 [199.92, 199.99] | 199.97 [199.95, 199.98] | 199.94 [199.90, 199.96] | 199.96 [199.93, 199.97] |
+| Nested GET | 1 | 200 | 199.95 [199.93, 199.96] | 199.95 [199.85, 199.97] | 199.97 [199.91, 199.99] | 199.95 [199.94, 199.98] | 199.95 [199.91, 199.99] |
+| 4.04 reply | 1 | 200 | 199.92 [199.90, 199.97] | 199.92 [199.90, 199.98] | 199.96 [199.94, 199.98] | 199.95 [199.93, 199.99] | 199.94 [199.91, 199.97] |
+| Discovery | 1 | 100 | 99.97 [99.93, 99.99] | 99.98 [99.94, 99.99] | 99.99 [99.96, 99.99] | 99.96 [99.95, 99.97] | 99.97 [99.96, 99.98] |
+| Duplicate | 1 | 100 | 99.96 [99.95, 99.98] | 99.98 [99.96, 100.00] | 99.97 [99.95, 99.98] | 99.98 [99.96, 99.99] | 99.98 [99.96, 100.00] |
+| GET burst | 4 | 50 | 199.93 [199.92, 199.99] | 199.95 [199.90, 199.99] | 199.97 [199.93, 199.98] | 199.91 [199.85, 199.99] | 199.94 [199.93, 199.99] |
+| Block2 | 1 | 40 | 39.98 [39.97, 40.00] | 39.99 [39.98, 40.00] | 39.99 [39.98, 40.00] | 39.99 [39.99, 40.00] | 39.98 [39.97, 39.99] |
+| Block2 pair | 2 | 20 | 39.99 [39.97, 40.00] | 39.99 [39.97, 39.99] | 39.99 [39.97, 39.99] | 39.99 [39.98, 40.00] | 39.99 [39.98, 40.00] |
 
 ### Verified completions
 
@@ -309,70 +469,31 @@ Coaptic 72ef786, suite 6527df9. Optimized Rust, stock MSVC Release C, optimized 
 | Block2 | 1 | 40 | 0 | 0 | 0 | 0 | 0 |
 | Block2 pair | 2 | 20 | 0 | 0 | 0 | 0 | 0 |
 
-### Server cycles / completion
+### Late groups
 
 | Workload | Sockets | Groups/s | Coaptic | libcoap | Go | coap-rs | aiocoap |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| GET /test | 1 | 200 | 97170.30 [91035.00, 101071.80] | 100497.20 [96441.00, 108641.90] | 279466.40 [267104.00, 285647.60] | 181910.20 [178802.60, 223903.60] | 859203.80 [844442.70, 926153.20] |
-| Nested GET | 1 | 200 | 94625.40 [92301.50, 116179.70] | 103725.50 [98744.50, 117539.70] | 277225.80 [272331.50, 288758.60] | 215043.20 [182335.20, 231971.80] | 933760.70 [900816.40, 960678.50] |
-| 4.04 reply | 1 | 200 | 96546.40 [93517.00, 105126.30] | 96136.70 [94149.40, 99786.60] | 259076.60 [248808.60, 260032.00] | 175880.30 [171431.40, 205479.00] | 749837.70 [721559.90, 786897.70] |
-| Discovery | 1 | 100 | 132124.00 [117456.40, 153078.20] | 146438.00 [120060.80, 162945.00] | 318668.40 [299628.40, 329715.00] | 275610.80 [254806.20, 300787.80] | 1025195.20 [1005896.80, 1194872.20] |
-| Duplicate | 1 | 100 | 185201.40 [178792.40, 224859.00] | 197788.20 [190542.80, 221615.40] | 488209.40 [483979.80, 493989.40] | 346589.20 [329378.40, 451486.00] | 1267679.80 [1195929.60, 1365786.80] |
-| GET burst | 4 | 50 | 66181.00 [58956.00, 83895.00] | 65720.30 [63593.60, 79985.00] | 205705.10 [181488.60, 241015.80] | 138521.10 [117245.60, 142274.70] | 755170.60 [705209.30, 798422.00] |
-| Block2 | 1 | 40 | 1078743.50 [1050005.00, 1148409.50] | 1204229.00 [1172711.00, 1222563.50] | 3949907.50 [3836126.50, 4113889.50] | 2496110.00 [2098607.50, 2596274.00] | 13874779.50 [13398533.00, 14408707.00] |
-| Block2 pair | 2 | 20 | 842316.00 [809880.00, 879699.00] | 1017144.00 [973709.00, 1067234.50] | 3232108.00 [3176220.50, 3274412.50] | 1834827.00 [1788774.00, 1904255.00] | 12275275.00 [12212851.00, 13259133.00] |
+| GET /test | 1 | 200 | 0 | 0 | 0 | 0 | 1 |
+| Nested GET | 1 | 200 | 0 | 0 | 0 | 0 | 0 |
+| 4.04 reply | 1 | 200 | 0 | 0 | 0 | 0 | 1 |
+| Discovery | 1 | 100 | 0 | 0 | 0 | 0 | 0 |
+| Duplicate | 1 | 100 | 0 | 0 | 0 | 0 | 0 |
+| GET burst | 4 | 50 | 0 | 0 | 0 | 0 | 0 |
+| Block2 | 1 | 40 | 0 | 0 | 0 | 0 | 0 |
+| Block2 pair | 2 | 20 | 0 | 0 | 0 | 0 | 0 |
 
-### Server CPU µs / completion
-
-| Workload | Sockets | Groups/s | Coaptic | libcoap | Go | coap-rs | aiocoap |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| GET /test | 1 | 200 | 0.00 [0.00, 78.12] | 0.00 [0.00, 0.00] | 0.00 [0.00, 78.12] | 78.12 [0.00, 234.38] | 234.38 [156.25, 390.62] |
-| Nested GET | 1 | 200 | 0.00 [0.00, 78.12] | 0.00 [0.00, 78.12] | 78.12 [0.00, 234.38] | 0.00 [0.00, 78.12] | 156.25 [0.00, 312.50] |
-| 4.04 reply | 1 | 200 | 0.00 [0.00, 78.12] | 78.12 [0.00, 78.12] | 0.00 [0.00, 234.38] | 78.12 [0.00, 156.25] | 156.25 [78.12, 312.50] |
-| Discovery | 1 | 100 | 156.25 [0.00, 156.25] | 156.25 [0.00, 156.25] | 0.00 [0.00, 0.00] | 156.25 [0.00, 312.50] | 312.50 [156.25, 312.50] |
-| Duplicate | 1 | 100 | 0.00 [0.00, 156.25] | 0.00 [0.00, 312.50] | 156.25 [156.25, 468.75] | 156.25 [0.00, 312.50] | 312.50 [156.25, 468.75] |
-| GET burst | 4 | 50 | 0.00 [0.00, 78.12] | 0.00 [0.00, 78.12] | 78.12 [0.00, 156.25] | 0.00 [0.00, 156.25] | 156.25 [156.25, 234.38] |
-| Block2 | 1 | 40 | 0.00 [0.00, 781.25] | 0.00 [0.00, 781.25] | 390.62 [0.00, 2734.38] | 390.62 [0.00, 1562.50] | 3125.00 [2343.75, 4687.50] |
-| Block2 pair | 2 | 20 | 1171.88 [0.00, 1171.88] | 0.00 [0.00, 390.62] | 1171.88 [0.00, 1953.12] | 390.62 [390.62, 781.25] | 3125.00 [2734.38, 4296.88] |
-
-### Zero server CPU windows / 5
+### Late starts
 
 | Workload | Sockets | Groups/s | Coaptic | libcoap | Go | coap-rs | aiocoap |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| GET /test | 1 | 200 | 3 | 5 | 3 | 2 | 0 |
-| Nested GET | 1 | 200 | 4 | 3 | 1 | 3 | 1 |
-| 4.04 reply | 1 | 200 | 3 | 1 | 3 | 1 | 0 |
-| Discovery | 1 | 100 | 2 | 2 | 5 | 2 | 0 |
-| Duplicate | 1 | 100 | 3 | 3 | 0 | 1 | 0 |
-| GET burst | 4 | 50 | 4 | 3 | 2 | 3 | 0 |
-| Block2 | 1 | 40 | 3 | 4 | 1 | 1 | 0 |
-| Block2 pair | 2 | 20 | 1 | 3 | 1 | 0 | 0 |
-
-### Driver CPU µs / completion
-
-| Workload | Sockets | Groups/s | Coaptic | libcoap | Go | coap-rs | aiocoap |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| GET /test | 1 | 200 | 78.12 [0.00, 156.25] | 78.12 [0.00, 156.25] | 78.12 [0.00, 234.38] | 78.12 [0.00, 156.25] | 156.25 [0.00, 156.25] |
-| Nested GET | 1 | 200 | 78.12 [0.00, 156.25] | 0.00 [0.00, 156.25] | 78.12 [78.12, 156.25] | 0.00 [0.00, 156.25] | 78.12 [0.00, 156.25] |
-| 4.04 reply | 1 | 200 | 0.00 [0.00, 156.25] | 0.00 [0.00, 156.25] | 0.00 [0.00, 78.12] | 78.12 [0.00, 234.38] | 78.12 [0.00, 78.12] |
-| Discovery | 1 | 100 | 0.00 [0.00, 312.50] | 0.00 [0.00, 156.25] | 0.00 [0.00, 156.25] | 156.25 [0.00, 156.25] | 156.25 [0.00, 468.75] |
-| Duplicate | 1 | 100 | 0.00 [0.00, 312.50] | 156.25 [0.00, 312.50] | 156.25 [0.00, 312.50] | 156.25 [0.00, 468.75] | 0.00 [0.00, 156.25] |
-| GET burst | 4 | 50 | 0.00 [0.00, 78.12] | 0.00 [0.00, 78.12] | 78.12 [78.12, 78.12] | 0.00 [0.00, 234.38] | 0.00 [0.00, 156.25] |
-| Block2 | 1 | 40 | 390.62 [0.00, 2734.38] | 0.00 [0.00, 2343.75] | 390.62 [0.00, 1562.50] | 1562.50 [0.00, 2343.75] | 390.62 [0.00, 1562.50] |
-| Block2 pair | 2 | 20 | 1562.50 [0.00, 1562.50] | 1171.88 [0.00, 1562.50] | 781.25 [390.62, 1171.88] | 781.25 [390.62, 1171.88] | 1171.88 [0.00, 1562.50] |
-
-### Useful completions / s
-
-| Workload | Sockets | Groups/s | Coaptic | libcoap | Go | coap-rs | aiocoap |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| GET /test | 1 | 200 | 199.95 [199.90, 199.99] | 199.96 [199.92, 199.99] | 199.97 [199.95, 199.98] | 199.94 [199.90, 199.96] | 199.96 [199.93, 199.97] |
-| Nested GET | 1 | 200 | 199.95 [199.93, 199.96] | 199.95 [199.85, 199.97] | 199.97 [199.91, 199.99] | 199.95 [199.94, 199.98] | 199.95 [199.91, 199.99] |
-| 4.04 reply | 1 | 200 | 199.92 [199.90, 199.97] | 199.92 [199.90, 199.98] | 199.96 [199.94, 199.98] | 199.95 [199.93, 199.99] | 199.94 [199.91, 199.97] |
-| Discovery | 1 | 100 | 99.97 [99.93, 99.99] | 99.98 [99.94, 99.99] | 99.99 [99.96, 99.99] | 99.96 [99.95, 99.97] | 99.97 [99.96, 99.98] |
-| Duplicate | 1 | 100 | 99.96 [99.95, 99.98] | 99.98 [99.96, 100.00] | 99.97 [99.95, 99.98] | 99.98 [99.96, 99.99] | 99.98 [99.96, 100.00] |
-| GET burst | 4 | 50 | 199.93 [199.92, 199.99] | 199.95 [199.90, 199.99] | 199.97 [199.93, 199.98] | 199.91 [199.85, 199.99] | 199.94 [199.93, 199.99] |
-| Block2 | 1 | 40 | 39.98 [39.97, 40.00] | 39.99 [39.98, 40.00] | 39.99 [39.98, 40.00] | 39.99 [39.99, 40.00] | 39.98 [39.97, 39.99] |
-| Block2 pair | 2 | 20 | 39.99 [39.97, 40.00] | 39.99 [39.97, 39.99] | 39.99 [39.97, 39.99] | 39.99 [39.98, 40.00] | 39.99 [39.98, 40.00] |
+| GET /test | 1 | 200 | 0 | 0 | 0 | 0 | 1 |
+| Nested GET | 1 | 200 | 0 | 0 | 0 | 0 | 0 |
+| 4.04 reply | 1 | 200 | 0 | 0 | 0 | 0 | 0 |
+| Discovery | 1 | 100 | 0 | 0 | 0 | 0 | 0 |
+| Duplicate | 1 | 100 | 0 | 0 | 0 | 0 | 0 |
+| GET burst | 4 | 50 | 0 | 0 | 0 | 0 | 0 |
+| Block2 | 1 | 40 | 0 | 0 | 0 | 0 | 0 |
+| Block2 pair | 2 | 20 | 0 | 0 | 0 | 0 | 0 |
 
 ### Reply bytes / completion
 
@@ -412,6 +533,19 @@ Coaptic 72ef786, suite 6527df9. Optimized Rust, stock MSVC Release C, optimized 
 | GET burst | 4 | 50 | 4.81 [4.81, 4.82] | 5.21 [5.21, 5.22] | 9.52 [9.48, 9.74] | 5.09 [5.08, 5.09] | 28.25 [28.09, 28.41] |
 | Block2 | 1 | 40 | 4.82 [4.82, 4.82] | 5.21 [5.21, 5.22] | 12.68 [12.52, 12.76] | 5.08 [5.08, 5.09] | 30.49 [30.16, 30.82] |
 | Block2 pair | 2 | 20 | 4.82 [4.82, 4.83] | 5.22 [5.21, 5.23] | 13.03 [12.89, 13.13] | 5.11 [5.10, 5.11] | 30.75 [30.71, 31.11] |
+
+### Idle server CPU · ms/s
+
+| Workload | Sockets | Groups/s | Coaptic | libcoap | Go | coap-rs | aiocoap |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| GET /test | 1 | 200 | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] |
+| Nested GET | 1 | 200 | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] |
+| 4.04 reply | 1 | 200 | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] |
+| Discovery | 1 | 100 | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] |
+| Duplicate | 1 | 100 | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] |
+| GET burst | 4 | 50 | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] |
+| Block2 | 1 | 40 | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] |
+| Block2 pair | 2 | 20 | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] | Unresolved [0, 0, 0, 0, 0] |
 
 The CPU tick is 15.625 ms. Zero ticks leave CPU cost unresolved. Process cycles are a separate diagnostic. Process memory includes runtime and allocator costs. See the interactive audit for the timing controls, evidence locations and excluded comparisons.
 
@@ -535,13 +669,15 @@ Verify every read within 1 s and finish before the next 2.5 ms dispatch. Signed 
 Windows process CPU ticks are 15.625 ms. Zero ticks can hide work. Overlap leaves direction unresolved. Cycles are diagnostic. ACK counters and aggregate packet counts do not prove every timed exchange. Async timing receipts lack a capacity profile. No ranking or memory parity claim.
 
 Decode `current_performance.payload` with `check_performance.unpack` for per-request timings, verified rates, failures, idle cost and process memory.
+Every paired workload includes at least one server window below 20 ticks. Treat all paired and dispatch CPU readings as unresolved raw diagnostics. Cycle differences are separate measurements.
+
 
 | Workload | Server CPU difference | Server cycle difference |
 | --- | --- | --- |
-| HOST-CON-4096-oscore | -48.24% disjoint | -41.05% disjoint |
-| HOST-CON-4096-unprotected | +45.00% overlap | +11.49% disjoint |
-| HOST-CON-64-oscore | -10.53% overlap | -21.39% disjoint |
-| HOST-CON-64-unprotected | -42.86% overlap | +42.96% disjoint |
+| HOST-CON-4096-oscore | Unresolved | -41.05% disjoint |
+| HOST-CON-4096-unprotected | Unresolved | +11.49% disjoint |
+| HOST-CON-64-oscore | Unresolved | -21.39% disjoint |
+| HOST-CON-64-unprotected | Unresolved | +42.96% disjoint |
 
 
 | Workload | Server | Windows | Late starts | Late finishes | Service p99 us | Scheduled p99 us | Service p99-p50 us | Client CPU us/read | Server CPU us/read | Server cycles/read | Zero CPU windows |
@@ -561,14 +697,14 @@ Four windows per arm and size, rotating order. C handler uses explicit block ran
 
 | Bytes | Server | C peer | CPU difference | Cycle difference | Scheduled p99 difference |
 | --- | --- | --- | --- | --- | --- |
-| 64 | coaptic-mio | libcoap | +50.00% overlap | -6.43% overlap | -0.77% overlap |
-| 64 | coaptic-mio | libcoap-handler | +28.57% overlap | -6.94% disjoint | -0.45% overlap |
-| 64 | coaptic-async | libcoap | -16.67% overlap | +42.06% disjoint | -1.27% overlap |
-| 64 | coaptic-async | libcoap-handler | -28.57% overlap | +41.29% disjoint | -0.94% overlap |
-| 4096 | coaptic-mio | libcoap | -15.38% overlap | -5.74% disjoint | -5.62% overlap |
-| 4096 | coaptic-mio | libcoap-handler | -12.00% overlap | -7.27% overlap | -4.28% overlap |
-| 4096 | coaptic-async | libcoap | +7.69% overlap | +23.73% disjoint | -2.33% overlap |
-| 4096 | coaptic-async | libcoap-handler | +12.00% overlap | +21.73% disjoint | -0.93% overlap |
+| 64 | coaptic-mio | libcoap | Unresolved | -6.43% overlap | -0.77% overlap |
+| 64 | coaptic-mio | libcoap-handler | Unresolved | -6.94% disjoint | -0.45% overlap |
+| 64 | coaptic-async | libcoap | Unresolved | +42.06% disjoint | -1.27% overlap |
+| 64 | coaptic-async | libcoap-handler | Unresolved | +41.29% disjoint | -0.94% overlap |
+| 4096 | coaptic-mio | libcoap | Unresolved | -5.74% disjoint | -5.62% overlap |
+| 4096 | coaptic-mio | libcoap-handler | Unresolved | -7.27% overlap | -4.28% overlap |
+| 4096 | coaptic-async | libcoap | Unresolved | +23.73% disjoint | -2.33% overlap |
+| 4096 | coaptic-async | libcoap-handler | Unresolved | +21.73% disjoint | -0.93% overlap |
 
 
 | Bytes | Server | Windows | Late starts | Late finishes | Service p99 us | Scheduled p99 us | Client CPU us/read | Server CPU us/read | Client cycles/read | Server cycles/read |
@@ -1522,8 +1658,10 @@ Each p99 is the median [min, max] of the nearest-rank window p99 values. Late co
 Suite `330e5f25dd834a05a0808b5e2d32d1c285c9cb76`, core `5da2509db03142edbeb86e5794e8c32964163935`, libcoap `851533c3cf63d16984d370ce39d586ecb3694971`. **PARTIAL**. One Coaptic client, one outstanding CON, 400 reads/s, 1,600 verified reads per window after 32 warmups. IPv4 loopback. ABBA then BAAB with A the async Coaptic server and B stock libcoap. Expected piggybacked unprotected and separate CON established volatile OSCORE. Only aggregate packet counts check exchange shape. A late read reaches the next nominal 2.5 ms dispatch. The timeout is 1 second.
 
 Signed median differences are (Coaptic / libcoap - 1) times 100. Positive means more cost for Coaptic. Overlapping ranges leave direction unresolved. Process CPU is quantized in 15.625 ms increments. Cycles are a separate diagnostic. No ranking follows without matched resource ceilings, independent traffic verification and strongest-peer selection.
+Historical CPU margins below are raw diagnostics. Sub-20-tick windows leave the CPU comparisons unresolved.
 
-| Workload | Server CPU difference | Server cycle difference |
+
+| Workload | Raw CPU difference (unresolved) | Server cycle difference |
 | --- | --- | --- |
 | HOST-CON-4096-oscore | -43.96% disjoint | -37.57% disjoint |
 | HOST-CON-4096-unprotected | +25.00% overlap | +23.02% disjoint |

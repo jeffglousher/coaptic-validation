@@ -59,7 +59,7 @@ def main():
     print("Classic trial verified. Matrix reproduced with normalized line endings.")
     for cwd, modules in (
         (TOOLS / "esphome", ("test_read_ack_wire",)),
-        (HERE, ("test_existing", "test_link_schedule", "test_block1_server", "test_wire", "test_benchmark", "test_discovery")),
+        (HERE, ("test_method", "test_existing", "test_link_schedule", "test_block1_server", "test_wire", "test_benchmark", "test_discovery")),
         (TOOLS / "interop", ("test_prepare_current", "test_runner", "test_observe_profiles")),
         (TOOLS / "benchmark", ("test_native_diagnostic", "test_paired_timing", "test_host_control")),
     ):

@@ -18,6 +18,13 @@ a{color:var(--ink)}details{margin:7px 0}summary{cursor:pointer;font-weight:600}.
 footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:10px;font-size:11px;color:var(--dim)}
 @media(max-width:500px){nav button{font-size:12px;padding:5px 6px}.bench{min-width:550px}body{font-size:13px}th,td{font-size:11.5px}.bench b{font-size:13px}.box{padding:12px}.stats{gap:6px 12px}}
 @media(min-width:950px){body{font-size:15px}table{font-size:14px}.bench b{font-size:16px}.bench small,small{font-size:12px}.wrap{max-height:700px}.bar{height:5px}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+tbody th{top:auto;font-size:inherit}tbody th:first-child{background:var(--sheet);z-index:1;font-weight:550;color:var(--fg)}
+tbody th button{font:inherit;text-align:left;border:0;padding:3px 5px}thead th:first-child{z-index:4}
+.track{position:relative;display:block;background:var(--line);height:2px;margin:8px 4px}
+.track i,.track em{position:absolute;top:50%;transform:translateY(-50%);background:var(--teal);border-radius:3px;height:4px}
+.track em{border-radius:50%;height:8px;width:8px;margin-left:-4px;border:1px solid var(--sheet)}
+.bench button{padding:4px}.bench .warn{font-size:11px}
 </style></head><body>
 <nav id="nav" aria-label="Comparison"></nav>
 <main><div id="head"></div><div id="filters" class="filters"></div><div id="view"></div><div id="detail" aria-live="polite"></div></main>
@@ -32,7 +39,7 @@ const num=(n,p=1)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:p}), 
 const peer=k=>d.names[d.peers.indexOf(k)]||d.claims[k]?.name||k, five=d.peers.slice(0,5);
 const link=(url,s)=>/^https:\/\//.test(url)?'<a rel="noopener noreferrer" target="_blank" href="'+esc(url)+'">'+esc(s)+'</a>':esc(s);
 const state=s=>'<span class="'+(s==='PASS'?'pass':s==='FAIL'?'fail':s==='PARTIAL'||s==='BLOCKED'?'warn':'muted')+'">'+esc(s==='NOT TESTED'?'Open':s==='NOT APPLICABLE'?'N/A':s)+'</span>';
-const table=(h,r,cls='')=>'<div class="wrap" tabindex="0"><table class="'+cls+'"><thead><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+r.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+const table=(h,r,cls='',title=h.join(' / '))=>'<div class="wrap" tabindex="0"><table class="'+cls+'"><caption class="sr">'+esc(title)+'</caption><thead><tr>'+h.map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>'+r.map(([x,...row])=>'<tr><th scope="row">'+x+'</th>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 const box=s=>'<section class="box">'+s+'</section>', proof=t=>'<code>'+esc(t)+'</code>';
 const text=(t,v)=>'<div class="bullet"><strong>'+esc(t)+'</strong><p>'+esc(v)+'</p></div>';
 const pick=(id,pairs,selected)=>'<select id="'+id+'" aria-label="'+id+'">'+pairs.map(([k,v])=>'<option value="'+esc(k)+'" '+(k===selected?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>';
@@ -46,32 +53,53 @@ const watch=fn=>{for(const f of $('filters').querySelectorAll('input,select'))f.
 const matches=s=>s.toLowerCase().includes($('search').value.toLowerCase());
 function band(a,p=1){return num(a[0],p)+(a.length===3?' ['+num(a[1],p)+'–'+num(a[2],p)+']':'')}
 function stats(rows){return '<div class="stats">'+rows.map(([a,b])=>'<span><b>'+esc(a)+'</b> '+esc(b)+'</span>').join('')+'</div>'}
+function low(c,key){return c.ticks[key]&&Math.min(...c.ticks[key])<d.minTicks}
+function readout(c,key){
+ return low(c,key)?'Unresolved · '+c.ticks[key].join(', ')+' ticks':band(c[key],2)
+}
 function bench(){
- top('01 / Paced UDP servers','Eight workloads across five endpoint stacks','Unprotected loopback · five fresh windows per cell. Select a metric, then a cell for its case, range and counters.');
- content(pick('metric',Object.entries(d.metrics),'p95')+'<label><input type="checkbox" id="ranges" style="min-width:0"> Show ranges</label>');
+ top('01 / Paced UDP servers','Eight workloads across five endpoint stacks','Unprotected Windows loopback. Select a number for its five trials, deadlines and comparison with a reference server.');
+ content(pick('metric',Object.entries(d.metrics),'planned')+'<label>Reference '+pick('reference',d.names.map((n,i)=>[String(i),n]),'0')+'</label>');
+ let selected=[0,0];
  watch(()=>{
- const key=$('metric').value,isTotal=d.workloads[0].cells[0][key].length===1;
+ const key=$('metric').value,isTotal=d.workloads[0].cells[0][key].length===1,cpu=key in d.workloads[0].cells[0].ticks;
  const rows=d.workloads.map((w,j)=>{
- const max=Math.max(...w.cells.map(c=>c[key][0]),0.00001);
+ const max=Math.max(...w.cells.filter(c=>!low(c,key)).map(c=>Math.max(...c[key])),0.00001);
+ const p=key==='private'||key==='rss'?2:1;
  return [esc(w.name)+sm(w.width+' socket'+(w.width>1?'s':'')+' · '+w.rate*w.width+'/s'),...w.cells.map((c,i)=>{
- const a=c[key],v=a[0],bar='<span class="bar"><i style="width:'+100*v/max+'%"></i></span>';
- return cell('<b class="'+(v>0&&['misses','late','group_misses'].includes(key)?'fail':'')+'">'+num(v,key==='private'||key==='rss'?2:1)+'</b>'+bar+($('ranges').checked&&a.length===3?sm(num(a[1])+'–'+num(a[2])):''),()=>inspect(j,i,key))})
+ const a=c[key],v=a[0],click=()=>{selected=[j,i];inspect(j,i,key)};
+ if(low(c,key))return cell('<span class="warn">Unresolved</span>'+sm(c.ticks[key].join(' · ')),click);
+ const range=isTotal?'':'<span aria-hidden="true" class="track"><i style="left:'+100*a[1]/max+'%;width:'+100*(a[2]-a[1])/max+'%"></i><em style="left:'+100*v/max+'%"></em></span>'+sm(num(a[1],p)+'–'+num(a[2],p));
+ return cell('<b class="'+(v>0&&['misses','late','group_misses'].includes(key)?'fail':'')+'">'+num(v,p)+'</b>'+range,click)})
  ]});
  const total=k=>d.workloads.flatMap(w=>w.cells.map(c=>c[k][0])).reduce((a,b)=>a+b,0);
- display(stats([[num(total('n')),'verified'],[total('misses'),'late finishes'],[total('late'),'late start'],[total('zeros')+'/200','zero CPU windows']])+
- table(['Workload',...d.names],rows,'bench')+'<p class="small">'+(isTotal?'Total across five windows.':'Median of five window values.')+' Bars scale within each row. Rates are offered loads. CPU ticks last 15.625 ms. Zero ticks leave cost unresolved. See Audit for limits.</p>');
- inspect(0,0,key)
+ const note=cpu?'Unresolved cells show raw ticks by turn. One tick is 15.625 ms. Any window below '+d.minTicks+' ticks fails the resolution screen.':isTotal?'Totals across five one-second windows.':'Dot = median of five windows. Line = min to max. Each row runs from zero to its largest value. Ranges show variation across runs.';
+ display(stats([[num(total('n')),'verified'],[total('misses'),'late finishes'],[total('late'),'late start'],[total('zeros')+'/200','zero server CPU readings']])+
+ '<p class="small">'+note+' Rates are offered loads. No ranking.</p>'+
+ table(['Workload',...d.names],rows,'bench',d.metrics[key]+' by server and workload'));
+ const [j,i]=selected;
+ $('view').querySelectorAll('.bench tbody tr')[j].querySelectorAll('button')[i].classList.add('chosen');
+ inspect(j,i,key)
  })
 }
 function inspect(j,i,key){
  const w=d.workloads[j],c=w.cells[i],k=five[i],wins=w.windows[i],a=d.common.find(x=>x[0]===w.case&&x[1]==='server'&&x[2]===k),rc=d.cases.find(x=>x.id===w.case);
-
+ const ref=Number($('reference').value),n=key==='group_p99'?wins[0].groups:wins[0].n;
+ const percentile=['group_p99','scheduled','p99','jitter'].includes(key)?99:['planned','p95','slip'].includes(key)?95:0;
+ const rank=Math.ceil(n*percentile/100);
+ const tail=percentile?' Rank '+rank+' of '+n+' per window'+(rank===n?' (maximum)':'')+'.':'';
+ const delta=['planned','p95','p99','scheduled','group_p99','p50','worst'].includes(key)?'<details open><summary>Time relative to '+esc(d.names[ref])+' · same rotation</summary>'+
+ table(['Server','Median Δ','Min Δ','Max Δ','Lower / 5'],w.windows.map((xs,j)=>{
+ const ds=xs.map((x,t)=>100*(x[key]/w.windows[ref][t][key]-1)).sort((a,b)=>a-b);
+ const pct=x=>(x>0?'+':'')+num(x,1)+'%';
+ return [esc(d.names[j]),...([ds[2],ds[0],ds[4]].map(pct)),j===ref?'ref':ds.filter(x=>x<0).length]
+ }))+sm('Negative means less time. Five ratios of window statistics, collected sequentially. Metadata and runtime services differ. No confidence interval or winner.')+'</details>':'';
  show('<div class="row"><strong>'+esc(w.name)+' · '+esc(d.names[i])+' '+esc(d.claims[k].version)+'</strong><span>'+esc(w.case)+' server '+state(a[4])+'</span></div>'+
  '<p>'+esc(w.note)+' '+esc(rc.expect)+' '+esc(rc.rfc)+'</p>'+
- '<strong>'+esc(d.metrics[key])+' &nbsp; '+band(c[key],2)+'</strong>'+
- table(['Window','p95 µs','CPU µs/op','Cycles/op','Reply B/op','Late'],wins.map(x=>['#'+x.index,num(x.p95),num(x.server_cpu,2),num(x.server_cycles,0),num(x.wire,1),x.misses]))+
- '<p>Common server grade at 09e8357. Optimized timing uses 72ef786 and the aligned coap-rs adapter. Each completion has a validated reply. '+num(c.n[0])+' operations. One Windows process CPU tick is '+num(15625/(w.rate*w.width),3)+' µs/op.</p>'+
- '<details><summary>All measured costs and timing ranges</summary>'+table(['Metric','Median [range] or total'],Object.entries(d.metrics).map(([m,n])=>[esc(n),band(c[m],3)]))+'</details>'+
+ '<strong>'+esc(d.metrics[key])+' &nbsp; '+readout(c,key)+'</strong>'+sm(wins[0].n+' verified completions in '+wins[0].groups+' groups per window.'+tail+' Scheduled time includes dispatch delay. Service starts at submission.')+delta+
+ table(['Window','Sched p95 µs','Delay p95 µs','Service p95 µs','CPU ticks','Cycles/op','Late'],wins.map(x=>['#'+x.index,num(x.planned),num(x.slip),num(x.p95),x.server_ticks,num(x.server_cycles,0),x.misses]))+
+ '<p>Common server grade at 09e8357. Optimized timing uses 72ef786 and the aligned coap-rs adapter. '+num(c.n[0])+' verified operations. One server CPU tick is '+num(15625/(w.rate*w.width),3)+' µs/op.</p>'+
+ '<details><summary>All costs and timing ranges</summary>'+table(['Metric','Median [range] or total'],Object.entries(d.metrics).map(([m,n])=>[esc(n),readout(c,m)]))+'</details>'+
  proof('candidate_common.results['+a[7]+'] · audit_five.load(five_server) '+wins.map(v=>'['+v.index+']').join(' ')))
 }
 function coverage(){
@@ -83,7 +111,7 @@ function coverage(){
  const features=[...new Set(eligible.flatMap(x=>x.features))].sort().filter(matches);
  const rows=features.map(f=>[esc(f),...five.map((k,i)=>{
  const trials=eligible.filter(x=>x[role]===k&&x.features.includes(f));
- const timed=f==='get'?trials.filter(x=>x.timing):[];
+ const timed=f==='get'?trials.filter(x=>x.timing&&!x.failures.length):[];
  const work=role==='server'&&['all','none'].includes(sec)?d.workloads.filter(w=>({get:['control','nested','burst'],'not-found':['missing'],discovery:['directory'],'duplicate-request':['duplicate'],block2:['download','parallel']})[f]?.includes(w.key)):[];
  const label=trials.length?trials.filter(x=>x.status==='PASS').length+' / '+trials.length:'—';
  const timedlabel=work.map(w=>sm(num(w.cells[i].p95[0])+' µs · '+w.width+'×')).join('')+(timed.length?sm(timed.length+' timed pairs'):'');
@@ -91,7 +119,7 @@ function coverage(){
  return cell('<span class="'+(trials.some(x=>x.status!=='PASS')?'fail':'')+'">'+label+'</span>'+timedlabel,()=>{
  show('<h3>'+esc(f)+' · '+peer(k)+' '+role+'</h3>'+
  (work.length?table(['Common server','p95 µs','Cycles/op','Private MiB'],work.map(w=>[w.name,band(w.cells[i].p95),band(w.cells[i].server_cycles,0),band(w.cells[i].private,2)])):'')+
- (trials.length?table(['Native case','Mode','Status','GET ms'],trials.map(x=>[esc(x.name),esc(x.security),state(x.status),f==='get'&&x.timing?num([...x.timing.request].sort((a,b)=>a-b)[1]/1e6,3):'—'])):'')+
+ (trials.length?table(['Native case','Mode','Status','GET ms'],trials.map(x=>[esc(x.name),esc(x.security),state(x.status),f==='get'&&x.failures.length?'Incomplete':f==='get'&&x.timing?num([...x.timing.request].sort((a,b)=>a-b)[1]/1e6,3):'—'])):'')+
  sm('Native self-pairs included. Paired GET timing includes only the fresh GET sample. Common p95 uses separate server windows. Subtests overlap and must not be added.'))})
  })]);
  display('<p class="small">— means no native case for this role. Times are separate common-server p95 values by socket count. Timed pairs use fresh GETs. Other features have no comparable per-feature timing here.</p>'+table(['Feature',...d.names],rows))
@@ -155,11 +183,11 @@ function native(){
  })]))+sm('The gap requires 4.08 without dispatch and a successful fresh upload. Reduction switches from 256 B to 128 B blocks. An empty ACK is insufficient.')+
  '<h3>Coaptic → libcoap · protected counter</h3>'+table(['Token B','Sequence','Echo','Tag','Response','Count','Grade'],d.reverse.map(x=>[...x.slice(0,6).map(esc),state(x[6])]))+
  '<h3>Additional evidence · distinct builds</h3>'+table(['Fixture','Peer or role','Status','Evidence'],d.extras.map(x=>[esc(x[0]),esc(x[1]),state(x[2]),proof(x[3])]))+sm('OSCORE state and original extended-token receipts use the historical 41ea693 campaign. The reverse protected counter uses the 09e8357 candidate.'));return}
- const a=d.native.filter(x=>matches(x.name+' '+x.security+' '+x.features.join(' '))&&({all:true,timed:!!x.timing,sec:/oscore/i.test(x.security+x.name),dtls:/dtls/i.test(x.security+x.name),block:/block|upload/i.test(x.name+x.features),obs:/observe/i.test(x.name)})[f]);
- display(stats([[a.length,'cases'],[a.filter(x=>x.timing).length,'timed'],[a.filter(x=>x.client!==x.server).length,'cross-library']])+table(['Case','Client → server','Grade','Request ms','Host ms'],a.map(x=>{
- const t=x.timing,mid=k=>t?num([...t[k]].sort((a,b)=>a-b)[1]/1e6,3):'—';
- return [cell(esc(x.name.split(':')[0])+sm(x.protocol+' · '+x.security),()=>show('<h3>'+esc(x.name)+'</h3><p>'+esc(x.family)+' · '+esc(x.features.join(', '))+'</p>'+text('Required observations',x.proof.join(' · '))+text('Failure checks',x.failure.join(' · '))+(t?proof(JSON.stringify(t)+' ns')+'<br>':'')+proof('candidate_process.capture.cases['+x.index+']'))),peer(x.client)+' → '+peer(x.server),state(x.status),mid('request'),mid('host_total')]
- }))+sm('Median of three fresh-client GET trials where available. Host time includes startup. Clocks and transport setup differ. Most process rows retain the live verdict. No times inferred for untimed rows.'))
+ const a=d.native.filter(x=>matches(x.name+' '+x.security+' '+x.features.join(' '))&&({all:true,timed:!!x.timing&&!x.failures.length,sec:/oscore/i.test(x.security+x.name),dtls:/dtls/i.test(x.security+x.name),block:/block|upload/i.test(x.name+x.features),obs:/observe/i.test(x.name)})[f]);
+ display(stats([[a.length,'cases'],[a.filter(x=>x.timing&&!x.failures.length).length,'timed'],[a.filter(x=>x.client!==x.server).length,'cross-library']])+table(['Case','Client → server','Grade','Request ms','Host ms'],a.map(x=>{
+ const t=x.timing,mid=k=>x.failures.length?'Incomplete':t?num([...t[k]].sort((a,b)=>a-b)[1]/1e6,3):'—';
+ return [cell(esc(x.name.split(':')[0])+sm(x.protocol+' · '+x.security),()=>show('<h3>'+esc(x.name)+'</h3><p>'+esc(x.family)+' · '+esc(x.features.join(', '))+'</p>'+text('Required observations',x.proof.join(' · '))+text('Failure checks',x.failure.join(' · '))+(t?proof(JSON.stringify(t)+' ns '+(x.failures.length?' · '+x.failures.length+' failed trial':''))+'<br>':'')+proof('candidate_process.capture.cases['+x.index+']'))),peer(x.client)+' → '+peer(x.server),state(x.status),mid('request'),mid('host_total')]
+ }))+sm('Median of three fresh-client GET trials where available. Host time includes startup. Clocks and transport setup differ. Most grades come from the runner. A server readiness record alone cannot independently prove a reply. No times inferred for untimed rows.'))
  })
 }
 function more(){
@@ -175,8 +203,8 @@ function more(){
  if(k==='host'||k==='dispatch'){
  const host=k==='host';
  display('<p>IPv4 loopback · Coaptic native client · one outstanding CON · 400/s · 1,600 verified reads per window. Four windows per arm. Medians [min, max].</p>'+
- (host?table(['Async vs stock C','Server CPU','Server cycles'],d.margins.map(x=>x.map(esc)))+'<p class="small">Positive means higher Coaptic cost. Unprotected uses piggybacked responses. Established OSCORE uses separate CON. Setup excluded. Range separation is descriptive.</p>':'')+
- table(['Profile','Server','Late finishes','p99 µs','Scheduled p99 µs','CPU µs/op','Cycles/op'],(host?d.host:d.dispatch).map(x=>[x[0],x[1],x[4],x[5],x[6],x[host?9:8],x[10]].map(esc)))+
+ (host?table(['Async vs stock C','Server CPU','Server cycles'],d.margins.map(x=>[esc(x[0]),'Unresolved',esc(x[2])]))+'<p class="small">Positive means higher Coaptic cost. Unprotected uses piggybacked responses. Established OSCORE uses separate CON. Setup excluded. Range separation is descriptive.</p>':'')+
+ sm('Each comparison includes a server window below 20 ticks. Raw CPU times are unresolved. Cycles are diagnostic.')+table(['Profile','Server','Late finishes','p99 µs','Scheduled p99 µs','Raw CPU µs/op','Cycles/op'],(host?d.host:d.dispatch).map(x=>[x[0],x[1],x[4],x[5],x[6],x[host?9:8],x[10]].map(esc)))+
  '<p>Unprotected runtime controls separate async, synchronous Mio and the C handler variant. Both drivers and block sizes differ from the five-way benchmark. Scroll across for ranges.</p>');return}
  if(k==='storage'){display(table(['Profile','Security','Mode','Width','Peak pending','Verified','Median µs','p95 µs','App B','Heap B','Future B'],d.storage.map(x=>x.map(esc)))+'<p>Coaptic development probes only. The app includes the adapter. Heap shows requests, and the future borrows the app. Do not add nested owners or infer stack peaks. Equivalent peer ledgers are still missing.</p>');return}
  display('<h3>Windows Coaptic client → Ethernet ESP32 libcoap</h3>'+table(['Path','Verified','Median ms','p95 ms','Max ms'],d.lan.map(x=>[x[0],x[1],...x.slice(2).map(v=>num(v,3))]))+

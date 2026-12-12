@@ -34,7 +34,8 @@ NOTES = dict(control="13-byte representation. Content-Format varies.",
              burst="Four client sockets per group. The server may process them serially.",
              download="One complete 1 KiB body. 16 sequential 64-byte blocks.",
              parallel="Two 1 KiB bodies per group. A barrier separates successive block numbers.")
-METRICS = dict(p95="Service p95 · µs", p50="Service median · µs", p99="Service p99 · µs",
+METRICS = dict(planned="Scheduled p95 · µs", slip="Dispatch delay p95 · µs", worst="Scheduled max · µs",
+               p95="Service p95 · µs", p50="Service median · µs", p99="Service p99 · µs",
                scheduled="Scheduled p99 · µs", group_p99="Group p99 · µs",
                jitter="Service p99 minus median · µs", server_cycles="Server cycles / completion",
                server_cpu="Server CPU µs / completion", zeros="Zero server CPU windows / 5",
@@ -43,6 +44,9 @@ METRICS = dict(p95="Service p95 · µs", p50="Service median · µs", p99="Servi
                group_misses="Late groups", late="Late starts", wire="Reply bytes / completion",
                private="Server private memory · MiB", rss="Server peak working set · MiB",
                idle="Idle server CPU · ms/s")
+# Screening rule only. The minimum across windows matters even if the median is high.
+CPU_KEYS = {"server_cpu": "server_ticks", "driver_cpu": "driver_ticks", "idle": "idle_ticks"}
+MIN_TICKS = 20
 TOTAL = {"n", "late", "misses", "group_misses", "zeros"}
 
 
@@ -52,6 +56,7 @@ def short(series):
 
 def aggregate(windows):
     result = {}
+    result["ticks"] = {k: [w[field] for w in windows] for k, field in CPU_KEYS.items()}
     for key in METRICS:
         series = [int(w["server_cpu"] == 0) if key == "zeros" else w[key] for w in windows]
         result[key] = [sum(series)] if key in TOTAL else short(series)
@@ -93,7 +98,8 @@ def native(record):
                          protocol=profile["transport"], security=profile["security"],
                          family=profile["address_family"], features=profile["features"],
                          proof=profile["positive_proof"], failure=profile["failure_proof"],
-                         status=grades[name], timing=sample["samples_ns"] if sample else None))
+                         status=grades[name], timing=sample["samples_ns"] if sample else None,
+                         failures=sample["sample_failures"] if sample else []))
     return rows
 
 
@@ -146,7 +152,7 @@ def model(record):
                 standards=common["standards"], native=native(record), faults=faults, faultPolicy=schedule["policy"],
                 blocks=blocks, soak=soak, host=host, dispatch=dispatch, margins=margin, storage=storage,
                 extras=extras, reverse=challenge, lan=lan, ethernet=ethernet, probes=probes, edhoc=edhoc,
-                metrics=METRICS, workloads=profile_groups(record), inputs=record["five_server"]["inputs"],
+                metrics=METRICS, minTicks=MIN_TICKS, workloads=profile_groups(record), inputs=record["five_server"]["inputs"],
                 digest=record["five_server"]["sha256"], readiness=record["suite_readiness"],
                 qualification=record["coaptic_qualification"]))
 
@@ -176,16 +182,25 @@ def markdown(record, lines, table):
                   "Coaptic 72ef786, suite 6527df9. Optimized Rust, stock MSVC Release C, optimized Go and "
                   "CPython. See `five_server.inputs`, `discovery_run.peer_builds` and `audit_five.load`. "
                   "Different option bytes, runtime services and retention guarantees remain. "
-                  "Totals are summed across windows. Other values are medians [minimum, maximum]."])
-    for key in ("p95", "scheduled", "jitter", "n", "misses", "server_cycles", "server_cpu", "zeros",
-                "driver_cpu", "hz", "wire", "private", "rss"):
-        def fmt(xs):
+                  "Totals are summed across windows. Other values are medians [minimum, maximum].", "",
+                  "Scheduled time starts at the intended send. Service time starts at submission. "
+                  "Dispatch delay is measured separately. Percentiles use nearest rank per window. "
+                  "Below 100 samples per window p99 equals the maximum, including 40 completions per "
+                  "Block2 window. These ranges are observations, not confidence intervals.", "",
+                  f"CPU is unresolved if any window has fewer than {MIN_TICKS} ticks (one tick exceeds "
+                  "5% of the counted time). Brackets on unresolved cells list raw ticks by turn. "
+                  "This retrospective reporting screen does not qualify any comparison."])
+    for key in METRICS:
+        def fmt(cell):
+            if key in CPU_KEYS and min(cell["ticks"][key]) < MIN_TICKS:
+                return "Unresolved " + str(cell["ticks"][key])
+            xs = cell[key]
             if len(xs) == 1:
                 return str(xs[0])
             return f"{xs[0]:.2f} [{xs[1]:.2f}, {xs[2]:.2f}]"
         lines.append("### "+METRICS[key])
         table(lines, ["Workload", "Sockets", "Groups/s", *NAMES],
-              ([x["name"], x["width"], x["rate"], *(fmt(cell[key]) for cell in x["cells"])] for x in rows))
+              ([x["name"], x["width"], x["rate"], *(fmt(cell) for cell in x["cells"])] for x in rows))
     lines.extend(["The CPU tick is 15.625 ms. Zero ticks leave CPU cost unresolved. Process cycles are "
                   "a separate diagnostic. Process memory includes runtime and allocator costs. See the "
                   "interactive audit for the timing controls, evidence locations and excluded comparisons.", ""])

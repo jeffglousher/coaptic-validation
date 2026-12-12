@@ -63,17 +63,56 @@ def sources():
     return {k: hashlib.sha256((here/k).read_bytes().replace(b"\r\n", b"\n")).hexdigest() for k in files}
 
 
-def artifact_receipt(log, targets):
+def artifact_receipt(log, targets, staged):
+    """Bind both compilation units and the executable copied for this run."""
+    binary, library = targets
     result = {}
+    finished = False
     for line in log.read_text(encoding="utf-8-sig").splitlines():
         if not line.startswith("{"):
             continue
         item = json.loads(line)
+        require(not finished, "extra event after Cargo finished")
+        if item.get("reason") == "build-finished":
+            require(item["success"] is True, "failed build")
+            finished = True
+            continue
         if item.get("reason") != "compiler-artifact" or item["target"]["name"] not in targets:
             continue
-        result[item["target"]["name"]] = {k: item[k] for k in ("profile", "features", "fresh")}
-    require(set(result) == set(targets) and all(not v["fresh"] and v["profile"]["opt_level"] == "3"
-            for v in result.values()), "missing release rebuild")
+        name = item["target"]["name"]
+        profile = item["profile"]
+        require(name not in result and item["fresh"] is False and profile["opt_level"] == "3"
+                and profile["test"] is False and profile["debug_assertions"] is False,
+                "ambiguous or non-release rebuild")
+        manifest = Path(item["manifest_path"]).resolve(strict=True)
+        package = item["package_id"]
+        expected = "main.rs" if name == binary else "lib.rs"
+        require(Path(item["target"]["src_path"]).resolve(strict=True) == manifest.parent/"src"/expected
+                and item["features"] == (["oscore", "std"] if name == "coaptic" else [])
+                and item["filenames"], "wrong target source or feature set")
+        if name == "coap":
+            require(package == "registry+https://github.com/rust-lang/crates.io-index#coap@0.29.0"
+                    and manifest.parent.name == "coap-0.29.0", "unexpected coap-rs dependency")
+        else:
+            root = b.SUITE.parent/"coaptic-benchmark-source" if name == library else b.PEERS/name
+            fragment = "#coaptic@0.0.10" if name == "coaptic" else "#0.1.0"
+            require(manifest == (root/"Cargo.toml").resolve(strict=True)
+                    and package in {"path+" + p.as_uri() + fragment for p in (root.absolute(), root.resolve())},
+                    "wrong source tree")
+        receipt = {k: item[k] for k in ("profile", "features", "fresh")}
+        receipt["manifest_sha256"] = b.digest(manifest)
+        receipt["package"] = package.split("#")[-1]
+        if name == binary:
+            require(item["target"]["kind"] == ["bin"] and item["executable"]
+                    and item["executable"] in item["filenames"], "missing executable")
+            exe = Path(item["executable"])
+            require(exe.name == binary+".exe" and b.digest(exe) == b.digest(staged),
+                    "staged binary differs from Cargo output")
+            receipt["sha256"] = b.digest(staged)
+        else:
+            require("lib" in item["target"]["kind"] and item["executable"] is None, "expected library")
+        result[name] = receipt
+    require(finished and set(result) == set(targets), "missing release rebuild")
     return result
 
 
@@ -94,8 +133,8 @@ def inputs(record, rust, native):
         core=b.git(core, "rev-parse", "HEAD"), sources=sources(), os=platform.platform(),
         python=sys.version, psutil=psutil.__version__, cpus=psutil.cpu_count(), processor=platform.processor(),
         versions={k: common["implementations"][k]["observed_version"] for k in PEERS},
-        rust=dict(coaptic=artifact_receipt(rust/"build.log", ("coaptic-udp", "coaptic")),
-                  peer=artifact_receipt(rust/"rs.log", ("coap-rs-peer", "coap"))),
+        rust=dict(coaptic=artifact_receipt(rust/"build.log", ("coaptic-udp", "coaptic"), rust/"coaptic-udp.exe"),
+                  peer=artifact_receipt(rust/"rs.log", ("coap-rs-peer", "coap"), rust/"fixed-rs.exe")),
         lock=b.digest(b.SUITE/"Cargo.lock"))
 
 
@@ -124,7 +163,11 @@ def check(case, sent, raw, block, prior):
         return signature
     if case == "P-DISCOVERY":
         check_discovery(msg)
-    elif case != "P-MISSING":
+    elif case == "P-MISSING":
+        info = wire.block2(msg, required=False)
+        require(info is None or (info[:2] == (0, False) and len(msg.body) <= 16 << info[2]),
+                "fragmented 4.04")
+    else:
         metadata(msg, False)
         require(msg.body == (b"nested" if case == "P-PATH" else b"qualification"), "wrong payload")
         require(msg.block2_fields is None, "unexpected block")

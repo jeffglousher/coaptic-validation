@@ -98,7 +98,11 @@ def render(report):
                       "Decode `current_performance.payload` with `check_performance.unpack` "
                       "for per-request timings, verified rates, failures, idle cost and process memory."])
         rows, margins = paired.tables(trial["paired_host"])
-        table(lines, ["Workload", "Server CPU difference", "Server cycle difference"], margins)
+        lines.extend(["Every paired workload includes at least one server window below 20 ticks. "
+                      "Treat all paired and dispatch CPU readings as unresolved raw diagnostics. "
+                      "Cycle differences are separate measurements.", ""])
+        table(lines, ["Workload", "Server CPU difference", "Server cycle difference"],
+              ((case, "Unresolved", cycles) for case, _, cycles in margins))
         table(lines, ["Workload", "Server", "Windows", "Late starts", "Late finishes", "Service p99 us",
                       "Scheduled p99 us", "Service p99-p50 us", "Client CPU us/read", "Server CPU us/read",
                       "Server cycles/read", "Zero CPU windows"], rows)
@@ -106,7 +110,7 @@ def render(report):
                       "Four windows per arm and size, rotating order. C handler uses explicit block ranges. "
                       "The stock path can retain transfer state."])
         table(lines, ["Bytes", "Server", "C peer", "CPU difference", "Cycle difference", "Scheduled p99 difference"],
-              perf.contrasts(trial["dispatch_control"]))
+              ((*row[:3], "Unresolved", *row[4:]) for row in perf.contrasts(trial["dispatch_control"])))
         table(lines, ["Bytes", "Server", "Windows", "Late starts", "Late finishes", "Service p99 us",
                       "Scheduled p99 us", "Client CPU us/read", "Server CPU us/read", "Client cycles/read",
                       "Server cycles/read"], dispatch.rows(trial["dispatch_control"]))
@@ -704,7 +708,9 @@ def render(report):
                       "Process CPU is quantized in 15.625 ms increments. Cycles are a separate diagnostic. "
                       "No ranking follows without matched resource ceilings, independent traffic verification "
                       "and strongest-peer selection."])
-        table(lines, ["Workload", "Server CPU difference", "Server cycle difference"], margins)
+        lines.extend(["Historical CPU margins below are raw diagnostics. Sub-20-tick windows "
+                      "leave the CPU comparisons unresolved.", ""])
+        table(lines, ["Workload", "Raw CPU difference (unresolved)", "Server cycle difference"], margins)
         lines.extend(["Each timing and cost shows median [min, max] across windows. "
                       "Counts are totals. See `paired_host.rows` for per-request timing, verified rates, "
                       "idle and active endpoint counters, memory and packet budgets. "

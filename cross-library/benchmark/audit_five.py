@@ -20,7 +20,11 @@ RUNNER = "6527df9c87dfbe10876e4ad4138dcb0b336ee958"
 CORE = "72ef786a9b5ef310c33806b33c8f20236cb66834"
 PREP = {"coaptic": "9b7d515de424f2378034113e9bf15a8610a6ec32",
         "coap-rs": "e6f7e4b2c97432c18802cf2018add89550cafaf2"}
+# This release used the original collector. Never attribute a new build check to it.
+ARCHIVED_COLLECTOR = "962f1aaa8989cc8b0364f321c0dc97d5df5e7f0acb3d820d30cf0b901285d876"
 CLOCK = 1_000_000_000
+TICK = 1 / 64  # Empirical grid of this Windows capture only.
+PAGE = 4096
 PEERS = five.PEERS
 
 
@@ -38,7 +42,7 @@ def collect(root):
     files = sorted(root.glob("[0-9]*.json"))
     require([f.name for f in files] == [f"{i:03}.json" for i in range(len(plan["plan"]))], "file coverage")
     raw = b"[" + b",".join(f.read_bytes() for f in files) + b"]"
-    return dict(**plan, preparation=PREP, encoding="base64+gzip", sha256=sha256(raw).hexdigest(),
+    return dict(**plan, encoding="base64+gzip", sha256=sha256(raw).hexdigest(),
                 windows=base64.b64encode(gzip.compress(raw, mtime=0)).decode())
 
 
@@ -54,7 +58,9 @@ def counters(row, cpus):
         for phase in ("idle_start", "idle_end", "before", "after"):
             cpu, cycles, private, peak = row[phase][role]
             require(type(cpu) in (int, float) and math.isfinite(cpu) and cpu >= 0
-                    and all(type(x) is int and x > 0 for x in (cycles, private, peak)), "invalid counter")
+                    and (cpu / TICK).is_integer()
+                    and all(type(x) is int and 0 < x < (1 << 64) for x in (cycles, private, peak))
+                    and private % PAGE == peak % PAGE == 0, "invalid counter")
             if prev:
                 require(cpu >= prev[0] and cycles >= prev[1] and peak >= prev[2], "counter regression")
             prev = cpu, cycles, peak
@@ -145,7 +151,10 @@ def window(row, spec, inputs):
     require(time <= row["elapsed_ns"] <= max(time, CLOCK)+100_000_000, "wrong gate duration")
     usage = counters(row, inputs["cpus"])
     n = len(service)
-    result = dict(n=n, group_misses=sum(t >= period for t in ends), group_p99=pct(ends, 99)/1000, hz=n*CLOCK/row["elapsed_ns"], p50=stats.median(service)/1000,
+    result = dict(n=n, groups=len(ends), planned=pct(scheduled, 95)/1000,
+                  slip=pct(slip, 95)/1000, worst=max(scheduled)/1000,
+                  idle_ticks=round((row["idle_end"]["server"][0]-row["idle_start"]["server"][0])/TICK),
+                  group_misses=sum(t >= period for t in ends), group_p99=pct(ends, 99)/1000, hz=n*CLOCK/row["elapsed_ns"], p50=stats.median(service)/1000,
                   p95=pct(service, 95)/1000, p99=pct(service, 99)/1000,
                   jitter=(pct(service, 99)-stats.median(service))/1000,
                   scheduled=pct(scheduled, 99)/1000, misses=sum(t >= period for t in scheduled),
@@ -153,6 +162,7 @@ def window(row, spec, inputs):
                   idle=(row["idle_end"]["server"][0]-row["idle_start"]["server"][0])*1e3*CLOCK/row["idle_ns"],
                   rss=row["after"]["server"][3]/1048576, private=row["after"]["server"][2]/1048576)
     for role, (cpu, cycles) in usage.items():
+        result[role+"_ticks"] = round(cpu/TICK)
         result[role+"_cpu"] = cpu*1e6/n
         result[role+"_cycles"] = cycles/n
     return result
@@ -164,7 +174,7 @@ def verify(record):
             "5d9bfd13567da23c5962c70857bcd8655dd1f28ac263180514a3ad9a252a3f39", "changed five-server acquisition")
     common = record["candidate_common"]["implementations"]
     inputs = section["inputs"]
-    require(inputs == section["finish"] and inputs["sources"] == five.sources()
+    require(inputs == section["finish"] and inputs["sources"] == {**five.sources(), "five.py": ARCHIVED_COLLECTOR}
             and inputs["core"] == CORE and inputs["suite"] == RUNNER and section["preparation"] == PREP
             and inputs["versions"] == {k: common[k]["observed_version"] for k in PEERS}
             and len(set(inputs["hashes"].values())) == len(PEERS)
@@ -212,6 +222,9 @@ def controls(record):
                    lambda r: r["after"]["driver"].__setitem__(1, r["before"]["driver"][1]),
                    lambda r: r["groups"][1][0].__setitem__(1, 0),
                    lambda r: r.update(elapsed_ns=99*CLOCK),
+                   lambda r: r["after"]["server"].__setitem__(1, 10**70),
+                   lambda r: r["after"]["driver"].__setitem__(2, 1),
+                   lambda r: r["after"]["server"].__setitem__(0, r["before"]["server"][0]+1e-7),
                    flip(lambda v: v[:4]+"ffff"+v[8:]), flip(lambda v: v[:8]+"ffff"+v[12:])):
         reject(0, mutate)
     reject(10, flip(lambda v: v[:12]+"d10a10"))
@@ -220,7 +233,7 @@ def controls(record):
     reject(25, lambda r: r["groups"][0][1].__setitem__(0, r["groups"][0][0][0]))
     reject(30, flip(lambda v: v[:-2]+"ab"))
     reject(35, lambda r: r["ports"].__setitem__(1, r["ports"][0]))
-    print("Reconstructed 200 windows. Rejected 16 mutations.")
+    print("Reconstructed 200 windows. Rejected 19 mutations.")
     return result
 
 
