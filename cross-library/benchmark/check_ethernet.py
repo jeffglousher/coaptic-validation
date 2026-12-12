@@ -85,6 +85,11 @@ def verify(run):
                 require(samples[0][0] > stop and snapshots[0][0] > stop, "premature recovery")
             else:
                 require(samples[-1][0] < 0 and snapshots[-1][0] < 0, "late baseline")
+    check_transitions(run, bounds)
+    return ops
+
+
+def check_transitions(run, bounds):
     for phase in ("deploy", "restore"):
         windows = run["transitions"][phase]
         require(len(windows) == 3, "transition coverage")
@@ -100,7 +105,7 @@ def verify(run):
             require(len(samples) == 40 and all((x == "TimeoutError" if index == 2 and 4 <= j <= 7
                     else type(x) is int and 0 < x <= 2e9) for j, (_, x) in enumerate(samples)),
                     "transition losses")
-    return ops
+
 
 
 def metrics(ops):

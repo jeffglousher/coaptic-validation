@@ -566,3 +566,31 @@ catch-up. Keep the deployment and restoration gaps separate from service
 timing. Local keys, firmware, names, addresses and raw platform diagnostics
 remain private. A single proxy served these requests. No spatial orientation
 or BLE payload rate can be inferred.
+
+## LAN-COAPTIC-GET-02
+
+Reuse the same ESP32 server image and the physical precautions above.
+Build the host process from the suite and library commits in
+`lan_client.stage` in the canonical record, with the recorded toolchain.
+From the validation root, use a fresh stage and an authorized local device.
+
+```sh
+python -B tools/interop/prepare_current.py --esphome --core coaptic --output lan-stage
+cargo build --locked --release --manifest-path lan-stage/tools/esphome/rust/Cargo.toml --features network,host,oscore --bin waveshare-peer
+python -B cross-library/benchmark/lan_client.py EXE SHA256 DEVICE_IPV4 RUN_ID GROUP.json
+```
+
+Repeat the last command at readiness +8 s and +16 s using new output paths.
+Supply the digest of the rebuilt executable, retaining its compilation receipt.
+The archived comparison uses the original digest. Check the independent relay
+before counting any client completion. The relay adds a loopback hop and runs
+one child at a time. Do not rank these timings against a direct socket.
+
+For the accompanying diagnostics, time encrypted native DeviceInfo calls on
+one open connection per proxy. Wait for each response, then sleep for the
+remaining part of 50 ms. Retain the wall-clock completion timestamp and the
+monotonic RTT. Record 400 baseline and 1,000 service-period samples per device
+with scanner snapshots every 10 seconds, plus the slower commissioning and
+recovery checks. These are scheduled counts. Actual median spacing in the
+service run was about 64 ms. Keep host clock and sampling effects visible.
+No physical device is needed for offline replay.

@@ -271,6 +271,33 @@ def render(report):
             (row["ready"]["stack"], len(row["events"]), row["verdict"][0],
              row["counters"][0], row["verdict"][1]) for row in run["rows"].values()
         ))
+    if "lan_client" in report:
+        from hashlib import sha256
+        from statistics import median
+        import check_lan_client
+        run = report["lan_client"]
+        identity = report["ethernet_trial"]["capture"]["events"][3][2]["run_id"]
+        ops, samples = check_lan_client.verify(run, identity)
+        if sha256(json.dumps(run, sort_keys=True).encode()).hexdigest() != (
+            "f0f2646bbc1199f5a67e557d57e0eca00079ddf3ee26c394401c00529c9615a5"
+        ):
+            raise ValueError("unexpected Coaptic LAN record")
+        lines.extend(["## Coaptic client to physical libcoap server", "",
+                      f"{run['id']} **{run['status']}** / suite `{run['stage']['suite']['commit'][:12]}` / "
+                      f"core `{run['stage']['core']['commit'][:12]}` / relay `{run['runner'][:12]}`. "
+                      + ", ".join(map(rfc_link, run["rfc"])) + ".", "", run["requirement"] + " "
+                      + run["applicability"], "", run["build"], "", run["procedure"] + " "
+                      + run["expected"], "", run["timing"]])
+        timings = []
+        for path in ("identity", "test", "large"):
+            values = sorted(op["elapsed_ns"]/1e6 for op in ops if op["path"] == path)
+            timings.append((path, len(values), round(median(values), 3), round(values[-2], 3), round(values[-1], 3)))
+        table(lines, ["Path", "Verified", "Median ms", "p95 ms", "Max ms"], timings)
+        lines.extend([f"Proxy performance **{run['proxy_performance']}**. Encrypted management RTT "
+                      "over 1,000 replies per device. Median probe spacing was 63.8 ms. Only C served CoAP. The slower C probes "
+                      "during the three bursts merit a larger controlled comparison."])
+        table(lines, ["Proxy", "Inside n", "Inside median ms", "Outside n", "Outside median ms", "Overall max ms"], samples)
+        lines.extend([run["recovery"], "", run["limits"] + " See `lan_client.capture` for all traces.", ""])
     if "ethernet_trial" in report:
         from hashlib import sha256
         from statistics import median

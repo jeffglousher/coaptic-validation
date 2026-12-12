@@ -111,7 +111,12 @@ release rehearsal before declaring any release profile qualified.
 LAN-ESP32-GET-01 used one authorized Ethernet proxy running libcoap 4.3.5~8
 and the host socket fixture at a61dbdf. All 96 reads verified. Each proxy
 answered 12 API probes in the 30 s window, none inside the three brief bursts.
-Only C changed firmware, returning to a rebuilt proxy-only ESPHome 2026.9.1
+The next run LAN-COAPTIC-GET-02 verified 72 Coaptic host reads including
+24 identity checks against the same physical libcoap server image. C median
+management RTT was 7.135 ms for six probes in bursts and 3.155 ms for 994
+outside. A and B stayed near 3.3 ms. The 50 ms target yielded about 64 ms
+spacing. Isolate API load, server task scheduling and transport cost before
+attributing the difference. Only C changed firmware, returning to a rebuilt proxy-only ESPHome 2026.9.1
 application after the test. All three scanners and encrypted APIs recovered.
 Manual reinstall by the operator is the fallback. No live trial remains.
 Coaptic Ethernet integration, protected exchanges, a named cloud endpoint,

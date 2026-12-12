@@ -585,6 +585,36 @@ M clear on a non-final response signals per-block enactment. This fails the atom
 | coap 0.28.1 / webrtc-dtls 0.12.0 | 22 | FAIL | PASS | Block1 echo [4], expected 12 |
 | libcoap 4.3.5b | 22 | PASS | PASS | corrupt rejected, valid accepted, counts 1:2 |
 
+## Coaptic client to physical libcoap server
+
+LAN-COAPTIC-GET-02 **PASS** / suite `1b6df8ef4e5c` / core `5da2509db031` / relay `ee5d7ae9113a`. [RFC 7252, section 5.2.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.2.1), [RFC 7252, section 5.3.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.3.2), [RFC 7959, section 2.4](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.4).
+
+Match each client completion to the independent relay, including both Block2 payloads and the matching token, ACK and MID. Coaptic synchronous host client via a Python loopback UDP relay to the same physical libcoap server image as LAN-ESP32-GET-01. Same Ethernet LAN. Unprotected, one outstanding read.
+
+rustc 1.99.1 x86_64-pc-windows-msvc. Locked release waveshare-peer with network,host,oscore. Opt 3, thin LTO, one codegen unit, abort. 4096 B output and 1153 B socket scratch. No protected state.
+
+Three fresh client launches 8 s apart. Each requests identity, test and large eight times. Piggybacked replies without ETag, SZX 6 for large. Each operation has 5 s and the relay caps each group at 6 s and 128 datagrams. 72 exact reads, including 24 identity checks. No retransmission or refusal. Maintain scanner activity and encrypted API access during the sample.
+
+Operation times include a requested 1 ms synchronous wait and relay. The 50 ms probe target is subject to host scheduling. Each burst spans its first and last relay packet. Only whole probe intervals inside count as overlapping.
+
+| Path | Verified | Median ms | p95 ms | Max ms |
+| --- | --- | --- | --- | --- |
+| identity | 24 | 4.079 | 5.648 | 5.804 |
+| test | 24 | 3.068 | 5.607 | 6.113 |
+| large | 24 | 8.634 | 10.635 | 10.702 |
+
+Proxy performance **PARTIAL**. Encrypted management RTT over 1,000 replies per device. Median probe spacing was 63.8 ms. Only C served CoAP. The slower C probes during the three bursts merit a larger controlled comparison.
+
+| Proxy | Inside n | Inside median ms | Outside n | Outside median ms | Overall max ms |
+| --- | --- | --- | --- | --- | --- |
+| A | 6 | 3.44 | 994 | 3.354 | 5.646 |
+| B | 6 | 3.218 | 994 | 3.273 | 5.374 |
+| C | 6 | 7.135 | 994 | 3.155 | 30.434 |
+
+C missed four of 40 probes on each reboot. A and B missed none. A separate deployment identity check failed during reboot. Proxy-only 2026.9.1 build and absence of the trial action verified after restoration.
+
+Six overlapping probes per device. No causal attribution, BLE throughput, acceptance threshold for RTT, CPU or cloud qualification. The two LAN trials use different clients, metadata, ACK schedules and sampling rates. See `lan_client.capture` for all traces.
+
 ## Physical Ethernet GETs on one ESP32
 
 LAN-ESP32-GET-01 **PASS** / libcoap server `612d07920802` / socket client `a61dbdfb064f`. [RFC 7252, section 4.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.2), [RFC 7252, section 5.2.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.2.1), [RFC 7252, section 5.2.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.2.2), [RFC 7959, section 2.4](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.4).
