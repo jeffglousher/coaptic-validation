@@ -15,7 +15,8 @@ MODES = (("libcoap", "unprotected", "piggyback"),
 
 
 def verify(run, host):
-    require(run["source"] == host["c_build"]["commit"] and run["client"] == host["client_hash"],
+    require(run["server"] != host["server_hashes"]["libcoap"]
+            and run["source"] == host["c_build"]["commit"] and run["client"] == host["client_hash"],
             "unmatched C control source")
     expected = {(size, *mode) for size in (64, 4096) for mode in MODES}
     for raw in run["rows"]:

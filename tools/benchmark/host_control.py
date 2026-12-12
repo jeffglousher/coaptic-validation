@@ -44,8 +44,8 @@ def check_handler(raw, spec):
     if spec["server"] not in ("libcoap", "libcoap-handler"):
         return
     runner = raw.get("observed_sources", {}).get("suite", {}).get("revision")
-    if raw.get("server_sha256") == LEGACY_C and runner in LEGACY_RUNNERS:
-        if raw.get("server_resources") is not None:
+    if raw.get("server_sha256") == LEGACY_C:
+        if runner not in LEGACY_RUNNERS or raw.get("server_resources") is not None:
             raise ValueError("historical binary cannot report a C ledger")
         return
     validate_c_handler(raw.get("server_resources"), spec["server"], spec["bytes"],

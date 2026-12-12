@@ -23,6 +23,11 @@ class HandlerReceiptTests(unittest.TestCase):
                 server_resources(path, "libcoap", deadline=0, server=None, size=64,
                                  security="unprotected", exchange="piggyback")
         spec = dict(server="libcoap", security="unprotected", bytes=64, exchange="piggyback")
+        ledger = dict(schema="libcoap-bench/1", handler="stock", security="unprotected",
+                      representation_bytes=64, representation_heap_bytes=64, validator="fixture")
+        with self.assertRaises(ValueError):
+            check_handler(dict(server_sha256=LEGACY_C, server_resources=ledger,
+                               observed_sources={"suite": {"revision": "0"*40}}), spec)
         for digest, revision in ((LEGACY_C, "0"*40), ("0"*64, next(iter(LEGACY_RUNNERS)))):
             with self.assertRaises(ValueError):
                 check_handler(dict(server_sha256=digest, server_resources=None,
