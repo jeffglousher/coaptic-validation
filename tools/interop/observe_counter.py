@@ -65,6 +65,9 @@ def lifecycle(exchange):
     seq = [register(b"\xb1", b"0")]
     for body in (b"1", b"2"):
         seq.append(update(b"\xb1", seq[-1], body))
+    # RFC 7641 section 4.4 also bounds the cumulative advance.
+    require(sum((b - a) % (1 << 24) for a, b in zip(seq, seq[1:])) <= 1 << 23,
+            "Observe serial rate")
     leave = request("watch", 1, b"\xb1", 69, 1)
     require(coap_payload(leave) == b"2", "cancellation value")
     post()
@@ -116,7 +119,15 @@ def validate(row, who, action, arg):
     elif action == "quiet":
         require(not packet and elapsed >= arg * 10**9, "short quiet window or stray datagram")
     else:
-        require(4 <= len(packet) <= 1472 and elapsed <= arg * 10**9, "response deadline or length")
+        require(5 <= len(packet) <= 1472 and elapsed <= arg * 10**9, "response deadline or length")
+        # This compact counter profile omits Content-Format throughout and
+        # permits only a single Observe option followed by an optional body.
+        require(packet[0] & 15 == 1, "counter token length")
+        pos = 5
+        if packet[pos:pos+1] and 0x60 <= packet[pos] <= 0x63:
+            pos += 1 + (packet[pos] & 15)
+        require(pos == len(packet) or (pos + 1 < len(packet) and packet[pos] == 255),
+                "unexpected counter option or empty payload marker")
     return packet
 
 
@@ -137,7 +148,7 @@ def replay(trace):
         return validate(row, who, action, arg)
 
     result = lifecycle(exchange)
-    require(next(events, None) is None and len(set(ports.values())) == 2, "trailing or shared socket")
+    require(not list(events) and len(set(ports.values())) == 2, "trailing or shared socket")
     require(end - trace[0]["start"] < 128 * 10**9, "outside serial comparison window")
     return result
 
