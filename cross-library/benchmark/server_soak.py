@@ -58,7 +58,7 @@ def launch(capture, binaries, output):
     if hashes() != expected:
         raise ValueError("peer changed")
     output.mkdir(exist_ok=False)
-    receipt = dict(source=b.git(b.SUITE, "rev-parse", "HEAD"), policy=POLICY,
+    receipt = dict(adapter=b.digest(script), source=b.git(b.SUITE, "rev-parse", "HEAD"), policy=POLICY,
                    script=sha256(Path(__file__).read_bytes()).hexdigest(), psutil=psutil.__version__,
                    hashes=expected, suite=common["suite_checkout"], core=common["coaptic_checkout"])
     (output / "plan.json").write_text(json.dumps(receipt, indent=2))
@@ -67,11 +67,20 @@ def launch(capture, binaries, output):
         for key in PEERS:
             port, pid = stack.enter_context(b.server(commands[key], {}, include_pid=True))
             active[key] = (b.LOOPBACK, port), psutil.Process(pid)
+        def snapshot(k):
+            try:
+                return sample(active[k][1])
+            except psutil.Error as exc:
+                (output / "failure.json").write_text(json.dumps(dict(
+                    peer=k, error=type(exc).__name__, elapsed_ns=time.monotonic_ns()-start,
+                    alive={key: proc.is_running() for key, (_, proc) in active.items()})))
+                raise
+
         start = time.monotonic_ns()
         for epoch in range(COUNT):
             base = start + epoch * PERIOD
             pause(base)
-            rows = {k: dict(before=sample(p), reads=[]) for k, (_, p) in active.items()}
+            rows = {k: dict(before=snapshot(k), reads=[]) for k in active}
             with ExitStack() as sockets:
                 conns = {k: sockets.enter_context(b.datagram_socket()) for k in PEERS}
                 for slot, (second, phase, large) in enumerate(slots()):
@@ -101,13 +110,13 @@ def launch(capture, binaries, output):
                         rows[k]["reads"].append(row)
                         if phase == "abandon":
                             conns[k].close()
-                for k, (_, proc) in active.items():
-                    rows[k]["after"] = sample(proc)
+                for k in active:
+                    rows[k]["after"] = snapshot(k)
             with gzip.open(output / f"{epoch:02}.json.gz", "xt", encoding="utf8") as fp:
                 json.dump(rows, fp, separators=(",", ":"))
             print(epoch + 1, sum("error" in r for s in rows.values() for r in s["reads"]), flush=True)
         pause(start + PERIOD * COUNT)
-        finish = dict(duration_ns=time.monotonic_ns() - start, hashes=hashes(),
+        finish = dict(adapter=b.digest(script), duration_ns=time.monotonic_ns() - start, hashes=hashes(),
                       alive={k: p.is_running() for k, (_,p) in active.items()})
     (output / "finish.json").write_text(json.dumps(finish))
 

@@ -35,8 +35,8 @@ async fn serve() -> io::Result<()> {
     let server = Server::from_listeners(vec![Box::new(UdpCoapListener::from_socket(socket))]);
     println!("READY {port}");
     io::stdout().flush()?;
-    // Parent normally stops us. Leave a bounded margin for the 300 s screen.
-    timeout(Duration::from_secs(360), server.run(resource)).await?
+    // Parent normally stops us. Leave a bounded margin for the 30-minute soak.
+    timeout(Duration::from_secs(1860), server.run(resource)).await?
 }
 
 async fn resource(mut request: Box<CoapRequest<SocketAddr>>) -> Box<CoapRequest<SocketAddr>> {

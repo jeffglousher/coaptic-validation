@@ -149,14 +149,15 @@ where
     println!("READY {port}");
     io::stdout().flush().expect("ready output");
     let started = Instant::now();
-    // The benchmark parent owns cleanup, including during the 300 s screen.
-    let deadline = started + Duration::from_secs(if BLOCK_WISE { 360 } else { 30 });
+    // Parent stops the process. Bound its lifetime if the 30-minute soak loses its owner.
+    let lifetime_ms = if BLOCK_WISE { 1_860_000 } else { 30_000 };
+    let deadline = started + Duration::from_millis(lifetime_ms);
     while Instant::now() < deadline {
         let now = elapsed_ms(started);
         app.poll(now).expect("poll");
         #[cfg(any(unix, windows))]
         if readiness {
-            let due = app.next_poll_at(now).unwrap_or(360_000).min(360_000);
+            let due = app.next_poll_at(now).unwrap_or(lifetime_ms).min(lifetime_ms);
             udp_wait::wait([app.transport().socket()], started, Some(due)).expect("UDP wait");
             continue;
         }
