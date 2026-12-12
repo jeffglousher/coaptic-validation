@@ -308,10 +308,24 @@ def collect(directory, prepared):
     checkpoint = receipt["source"]["suite"]["prepared_checkpoint"]
     need(checkpoint["report_sha256"] == sha256(data).hexdigest(), "prepared report digest")
     report = json.loads(data)
-    receipt["fixtures"] = {k.replace("\\", "/").rsplit("/", 1)[-1]: v for k,v in report["fixtures"].items()}
-    need(len(receipt["fixtures"]) == len(report["fixtures"]), "duplicate fixtures")
+    receipt["fixtures"] = prepared_fixtures(report["fixtures"])
     verify(receipt)
     return receipt
+
+
+def prepared_fixtures(report):
+    """Match prepare.py's raw checkout hashes before normalizing for offline replay."""
+    reported = {k.replace("\\", "/"): v for k, v in report.items()}
+    paths = list(FIXTURES.glob("*.yml"))
+    need(len(reported) == len(report) == len(paths), "prepared fixture census")
+    result = {}
+    for path in paths:
+        lf = path.read_bytes().replace(b"\r\n", b"\n")
+        expected = reported.get(path.relative_to(SUITE).as_posix())
+        need(expected in (sha256(lf).hexdigest(), sha256(lf.replace(b"\n", b"\r\n")).hexdigest()),
+             "unexpected prepared fixture bytes "+path.name)
+        result[path.name] = sha256(lf).hexdigest()
+    return result
 
 
 def fixture_hashes():

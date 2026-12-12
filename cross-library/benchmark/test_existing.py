@@ -67,6 +67,16 @@ class ExistingTests(unittest.TestCase):
         self.record["source"]["core"]["revision"] = "1"*40
         self.reject()
 
+    def test_raw_hash_before_line_ending_normalization(self):
+        hashes = {}
+        for path in g.FIXTURES.glob("*.yml"):
+            raw = path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+            hashes[path.relative_to(g.SUITE).as_posix().replace("/", "\\")] = g.sha256(raw).hexdigest()
+        self.assertEqual(g.prepared_fixtures(hashes), g.fixture_hashes())
+        hashes[next(iter(hashes))] = g.sha256(raw+b"# changed\n").hexdigest()
+        with self.assertRaises(ValueError):
+            g.prepared_fixtures(hashes)
+
     def test_unknown_fixture(self):
         self.record["fixtures"].pop("block.yml")
         self.reject()
