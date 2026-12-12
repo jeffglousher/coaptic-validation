@@ -2802,6 +2802,11 @@
       "suite": "0fe1cbbfafa58ee8bbfd5f041e0555f7cb767128",
       "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
     },
+    "edhoc-current.json": {
+      "sha256": "d45c1efd05d8b2034431f99de0c546374a29e649730504df4a6c305ecb55fcd0",
+      "suite": "f912b2b103f212ea030227c6731211d482e458b3",
+      "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a"
+    },
     "qblock-1.json": {
       "sha256": "31e4e81d94b04e0403114b524df3a7d9bd32740069693ea3c6548771e28c0bdf",
       "suite": "d812fe975d5b55f0bf314a8be03de965409d0dee",
@@ -12775,7 +12780,1110 @@
   "libedhoc": [
     {
       "id": "EDHOC-profiles-01",
-      "campaign": "profiles",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 2,
+        "ead": false,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/0"
+    },
+    {
+      "id": "EDHOC-profiles-02",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 2,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/1"
+    },
+    {
+      "id": "EDHOC-profiles-03",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 2,
+        "ead": false,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/2"
+    },
+    {
+      "id": "EDHOC-profiles-04",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 2,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/3"
+    },
+    {
+      "id": "EDHOC-profiles-05",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 2,
+        "ead": true,
+        "critical_stage": 1
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/4"
+    },
+    {
+      "id": "EDHOC-profiles-06",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 2,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/5"
+    },
+    {
+      "id": "EDHOC-profiles-07",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 2,
+        "ead": true,
+        "critical_stage": 2
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/6"
+    },
+    {
+      "id": "EDHOC-profiles-08",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 2,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/7"
+    },
+    {
+      "id": "EDHOC-profiles-09",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 2,
+        "ead": true,
+        "critical_stage": 3
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/8"
+    },
+    {
+      "id": "EDHOC-profiles-10",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 2,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/9"
+    },
+    {
+      "id": "EDHOC-profiles-11",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 2,
+        "ead": true,
+        "critical_stage": 4
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/10"
+    },
+    {
+      "id": "EDHOC-profiles-12",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 2,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/11"
+    },
+    {
+      "id": "EDHOC-profiles-13",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 3,
+        "ead": false,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/12"
+    },
+    {
+      "id": "EDHOC-profiles-14",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 3,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/13"
+    },
+    {
+      "id": "EDHOC-profiles-15",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 3,
+        "ead": false,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/14"
+    },
+    {
+      "id": "EDHOC-profiles-16",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 3,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/15"
+    },
+    {
+      "id": "EDHOC-profiles-17",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 3,
+        "ead": true,
+        "critical_stage": 1
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/16"
+    },
+    {
+      "id": "EDHOC-profiles-18",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 3,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/17"
+    },
+    {
+      "id": "EDHOC-profiles-19",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 3,
+        "ead": true,
+        "critical_stage": 2
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/18"
+    },
+    {
+      "id": "EDHOC-profiles-20",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 3,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/19"
+    },
+    {
+      "id": "EDHOC-profiles-21",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 3,
+        "ead": true,
+        "critical_stage": 3
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/20"
+    },
+    {
+      "id": "EDHOC-profiles-22",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 3,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/21"
+    },
+    {
+      "id": "EDHOC-profiles-23",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 3,
+        "ead": true,
+        "critical_stage": 4
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/22"
+    },
+    {
+      "id": "EDHOC-profiles-24",
+      "campaign": "Candidate profiles",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 3,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/profiles/rows/23"
+    },
+    {
+      "id": "EDHOC-udp-01",
+      "campaign": "Candidate udp",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "initiator",
+        "repetition": 1
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/udp/rows/0"
+    },
+    {
+      "id": "EDHOC-udp-02",
+      "campaign": "Candidate udp",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "responder",
+        "repetition": 1
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/udp/rows/1"
+    },
+    {
+      "id": "EDHOC-udp-03",
+      "campaign": "Candidate udp",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "responder",
+        "repetition": 2
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/udp/rows/2"
+    },
+    {
+      "id": "EDHOC-udp-04",
+      "campaign": "Candidate udp",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "initiator",
+        "repetition": 2
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/udp/rows/3"
+    },
+    {
+      "id": "EDHOC-udp-05",
+      "campaign": "Candidate udp",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "initiator",
+        "repetition": 3
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/udp/rows/4"
+    },
+    {
+      "id": "EDHOC-udp-06",
+      "campaign": "Candidate udp",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "responder",
+        "repetition": 3
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/udp/rows/5"
+    },
+    {
+      "id": "EDHOC-udp-07",
+      "campaign": "Candidate udp",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "responder",
+        "repetition": 4
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/udp/rows/6"
+    },
+    {
+      "id": "EDHOC-udp-08",
+      "campaign": "Candidate udp",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "initiator",
+        "repetition": 4
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/udp/rows/7"
+    },
+    {
+      "id": "EDHOC-udp-09",
+      "campaign": "Candidate udp",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "initiator",
+        "repetition": 5
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/udp/rows/8"
+    },
+    {
+      "id": "EDHOC-udp-10",
+      "campaign": "Candidate udp",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "responder",
+        "repetition": 5
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/udp/rows/9"
+    },
+    {
+      "id": "EDHOC-udp-11",
+      "campaign": "Candidate udp",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "lost-M4",
+        "coaptic_role": "initiator",
+        "repetition": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/udp/rows/10"
+    },
+    {
+      "id": "EDHOC-udp-12",
+      "campaign": "Candidate udp",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "lost-M4",
+        "coaptic_role": "responder",
+        "repetition": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/udp/rows/11"
+    },
+    {
+      "id": "EDHOC-udp-13",
+      "campaign": "Candidate udp",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "duplicate-M3",
+        "coaptic_role": "responder",
+        "repetition": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/udp/rows/12"
+    },
+    {
+      "id": "EDHOC-udp-14",
+      "campaign": "Candidate udp",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "restart",
+        "coaptic_role": "initiator",
+        "repetition": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/udp/rows/13"
+    },
+    {
+      "id": "EDHOC-udp-15",
+      "campaign": "Candidate udp",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "restart",
+        "coaptic_role": "responder",
+        "repetition": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/udp/rows/14"
+    },
+    {
+      "id": "EDHOC-udp-16",
+      "campaign": "Candidate udp",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "wrong-static-pin-same-kid",
+        "coaptic_role": "initiator",
+        "repetition": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/udp/rows/15"
+    },
+    {
+      "id": "EDHOC-udp-17",
+      "campaign": "Candidate udp",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "wrong-static-pin-same-kid",
+        "coaptic_role": "responder",
+        "repetition": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/udp/rows/16"
+    },
+    {
+      "id": "EDHOC-options-01",
+      "campaign": "Candidate options",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "coaptic_role": "responder",
+        "group": "elective-request",
+        "critical_stage": null,
+        "response_type": 2
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/options/rows/0"
+    },
+    {
+      "id": "EDHOC-options-02",
+      "campaign": "Candidate options",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "coaptic_role": "responder",
+        "group": "critical-initial",
+        "critical_stage": null,
+        "response_type": 2
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/options/rows/1"
+    },
+    {
+      "id": "EDHOC-options-03",
+      "campaign": "Candidate options",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "coaptic_role": "initiator",
+        "group": "elective-response",
+        "critical_stage": null,
+        "response_type": 2
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/options/rows/2"
+    },
+    {
+      "id": "EDHOC-options-04",
+      "campaign": "Candidate options",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "coaptic_role": "initiator",
+        "group": "elective-response",
+        "critical_stage": null,
+        "response_type": 0
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/options/rows/3"
+    },
+    {
+      "id": "EDHOC-options-05",
+      "campaign": "Candidate options",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "coaptic_role": "initiator",
+        "group": "elective-response",
+        "critical_stage": null,
+        "response_type": 1
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/options/rows/4"
+    },
+    {
+      "id": "EDHOC-options-06",
+      "campaign": "Candidate options",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "coaptic_role": "initiator",
+        "group": "critical-response",
+        "critical_stage": 2,
+        "response_type": 2
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/options/rows/5"
+    },
+    {
+      "id": "EDHOC-options-07",
+      "campaign": "Candidate options",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "coaptic_role": "initiator",
+        "group": "critical-response",
+        "critical_stage": 2,
+        "response_type": 0
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/options/rows/6"
+    },
+    {
+      "id": "EDHOC-options-08",
+      "campaign": "Candidate options",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "coaptic_role": "initiator",
+        "group": "critical-response",
+        "critical_stage": 2,
+        "response_type": 1
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/options/rows/7"
+    },
+    {
+      "id": "EDHOC-options-09",
+      "campaign": "Candidate options",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "coaptic_role": "initiator",
+        "group": "critical-response",
+        "critical_stage": 4,
+        "response_type": 2
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/options/rows/8"
+    },
+    {
+      "id": "EDHOC-options-10",
+      "campaign": "Candidate options",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "coaptic_role": "initiator",
+        "group": "critical-response",
+        "critical_stage": 4,
+        "response_type": 0
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/options/rows/9"
+    },
+    {
+      "id": "EDHOC-options-11",
+      "campaign": "Candidate options",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "coaptic_role": "initiator",
+        "group": "critical-response",
+        "critical_stage": 4,
+        "response_type": 1
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/options/rows/10"
+    },
+    {
+      "id": "EDHOC-wire-01",
+      "campaign": "Candidate wire",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": "to-coaptic",
+        "code": 1,
+        "name": null,
+        "coaptic_role": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/wire/rows/0"
+    },
+    {
+      "id": "EDHOC-wire-02",
+      "campaign": "Candidate wire",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": null,
+        "code": null,
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "initiator"
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/wire/rows/1"
+    },
+    {
+      "id": "EDHOC-wire-03",
+      "campaign": "Candidate wire",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": "to-coaptic",
+        "code": 2,
+        "name": null,
+        "coaptic_role": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/wire/rows/2"
+    },
+    {
+      "id": "EDHOC-wire-04",
+      "campaign": "Candidate wire",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": null,
+        "code": null,
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "initiator"
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/wire/rows/3"
+    },
+    {
+      "id": "EDHOC-wire-05",
+      "campaign": "Candidate wire",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": "to-coaptic",
+        "code": 3,
+        "name": null,
+        "coaptic_role": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/wire/rows/4"
+    },
+    {
+      "id": "EDHOC-wire-06",
+      "campaign": "Candidate wire",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": null,
+        "code": null,
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "initiator"
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/wire/rows/5"
+    },
+    {
+      "id": "EDHOC-wire-07",
+      "campaign": "Candidate wire",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": "from-coaptic",
+        "code": 1,
+        "name": null,
+        "coaptic_role": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/wire/rows/6"
+    },
+    {
+      "id": "EDHOC-wire-08",
+      "campaign": "Candidate wire",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": null,
+        "code": null,
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "responder"
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/wire/rows/7"
+    },
+    {
+      "id": "EDHOC-wire-09",
+      "campaign": "Candidate wire",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": "from-coaptic",
+        "code": 2,
+        "name": null,
+        "coaptic_role": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/wire/rows/8"
+    },
+    {
+      "id": "EDHOC-wire-10",
+      "campaign": "Candidate wire",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": null,
+        "code": null,
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "responder"
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/wire/rows/9"
+    },
+    {
+      "id": "EDHOC-wire-11",
+      "campaign": "Candidate wire",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": "from-coaptic",
+        "code": 3,
+        "name": null,
+        "coaptic_role": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/wire/rows/10"
+    },
+    {
+      "id": "EDHOC-wire-12",
+      "campaign": "Candidate wire",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": null,
+        "code": null,
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "responder"
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/wire/rows/11"
+    },
+    {
+      "id": "EDHOC-recovery-01",
+      "campaign": "Candidate recovery",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "initiator",
+        "repetition": 0,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/recovery/rows/0"
+    },
+    {
+      "id": "EDHOC-recovery-02",
+      "campaign": "Candidate recovery",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "responder",
+        "repetition": 0,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/recovery/rows/1"
+    },
+    {
+      "id": "EDHOC-recovery-03",
+      "campaign": "Candidate recovery",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "responder",
+        "repetition": 1,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/recovery/rows/2"
+    },
+    {
+      "id": "EDHOC-recovery-04",
+      "campaign": "Candidate recovery",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "initiator",
+        "repetition": 1,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/recovery/rows/3"
+    },
+    {
+      "id": "EDHOC-recovery-05",
+      "campaign": "Candidate recovery",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "initiator",
+        "repetition": 2,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/recovery/rows/4"
+    },
+    {
+      "id": "EDHOC-recovery-06",
+      "campaign": "Candidate recovery",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "responder",
+        "repetition": 2,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/recovery/rows/5"
+    },
+    {
+      "id": "EDHOC-recovery-07",
+      "campaign": "Candidate recovery",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "responder",
+        "repetition": 3,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/recovery/rows/6"
+    },
+    {
+      "id": "EDHOC-recovery-08",
+      "campaign": "Candidate recovery",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "initiator",
+        "repetition": 3,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/recovery/rows/7"
+    },
+    {
+      "id": "EDHOC-recovery-09",
+      "campaign": "Candidate recovery",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "initiator",
+        "repetition": 4,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/recovery/rows/8"
+    },
+    {
+      "id": "EDHOC-recovery-10",
+      "campaign": "Candidate recovery",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "responder",
+        "repetition": 4,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/recovery/rows/9"
+    },
+    {
+      "id": "EDHOC-recovery-11",
+      "campaign": "Candidate recovery",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "initiator",
+        "repetition": null,
+        "fault": "lost-M4"
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/recovery/rows/10"
+    },
+    {
+      "id": "EDHOC-recovery-12",
+      "campaign": "Candidate recovery",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "initiator",
+        "repetition": null,
+        "fault": "wrong-pin"
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/recovery/rows/11"
+    },
+    {
+      "id": "EDHOC-recovery-13",
+      "campaign": "Candidate recovery",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-Coaptic-process-restart",
+        "coaptic_role": "initiator",
+        "repetition": null,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/recovery/rows/12"
+    },
+    {
+      "id": "EDHOC-recovery-14",
+      "campaign": "Candidate recovery",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "responder",
+        "repetition": null,
+        "fault": "lost-M4"
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/recovery/rows/13"
+    },
+    {
+      "id": "EDHOC-recovery-15",
+      "campaign": "Candidate recovery",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "responder",
+        "repetition": null,
+        "fault": "wrong-pin"
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/recovery/rows/14"
+    },
+    {
+      "id": "EDHOC-recovery-16",
+      "campaign": "Candidate recovery",
+      "source": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-Coaptic-process-restart",
+        "coaptic_role": "responder",
+        "repetition": null,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "edhoc-current.json#/campaigns/recovery/rows/15"
+    },
+    {
+      "id": "EDHOC-profiles-01",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -12789,7 +13897,7 @@
     },
     {
       "id": "EDHOC-profiles-02",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -12803,7 +13911,7 @@
     },
     {
       "id": "EDHOC-profiles-03",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -12817,7 +13925,7 @@
     },
     {
       "id": "EDHOC-profiles-04",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -12831,7 +13939,7 @@
     },
     {
       "id": "EDHOC-profiles-05",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -12845,7 +13953,7 @@
     },
     {
       "id": "EDHOC-profiles-06",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -12859,7 +13967,7 @@
     },
     {
       "id": "EDHOC-profiles-07",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -12873,7 +13981,7 @@
     },
     {
       "id": "EDHOC-profiles-08",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -12887,7 +13995,7 @@
     },
     {
       "id": "EDHOC-profiles-09",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -12901,7 +14009,7 @@
     },
     {
       "id": "EDHOC-profiles-10",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -12915,7 +14023,7 @@
     },
     {
       "id": "EDHOC-profiles-11",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -12929,7 +14037,7 @@
     },
     {
       "id": "EDHOC-profiles-12",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -12943,7 +14051,7 @@
     },
     {
       "id": "EDHOC-profiles-13",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -12957,7 +14065,7 @@
     },
     {
       "id": "EDHOC-profiles-14",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -12971,7 +14079,7 @@
     },
     {
       "id": "EDHOC-profiles-15",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -12985,7 +14093,7 @@
     },
     {
       "id": "EDHOC-profiles-16",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -12999,7 +14107,7 @@
     },
     {
       "id": "EDHOC-profiles-17",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13013,7 +14121,7 @@
     },
     {
       "id": "EDHOC-profiles-18",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13027,7 +14135,7 @@
     },
     {
       "id": "EDHOC-profiles-19",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13041,7 +14149,7 @@
     },
     {
       "id": "EDHOC-profiles-20",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13055,7 +14163,7 @@
     },
     {
       "id": "EDHOC-profiles-21",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13069,7 +14177,7 @@
     },
     {
       "id": "EDHOC-profiles-22",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13083,7 +14191,7 @@
     },
     {
       "id": "EDHOC-profiles-23",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13097,7 +14205,7 @@
     },
     {
       "id": "EDHOC-profiles-24",
-      "campaign": "profiles",
+      "campaign": "Earlier profiles",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13111,7 +14219,7 @@
     },
     {
       "id": "EDHOC-udp-01",
-      "campaign": "udp",
+      "campaign": "Earlier udp",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13124,7 +14232,7 @@
     },
     {
       "id": "EDHOC-udp-02",
-      "campaign": "udp",
+      "campaign": "Earlier udp",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13137,7 +14245,7 @@
     },
     {
       "id": "EDHOC-udp-03",
-      "campaign": "udp",
+      "campaign": "Earlier udp",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13150,7 +14258,7 @@
     },
     {
       "id": "EDHOC-udp-04",
-      "campaign": "udp",
+      "campaign": "Earlier udp",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13163,7 +14271,7 @@
     },
     {
       "id": "EDHOC-udp-05",
-      "campaign": "udp",
+      "campaign": "Earlier udp",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13176,7 +14284,7 @@
     },
     {
       "id": "EDHOC-udp-06",
-      "campaign": "udp",
+      "campaign": "Earlier udp",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13189,7 +14297,7 @@
     },
     {
       "id": "EDHOC-udp-07",
-      "campaign": "udp",
+      "campaign": "Earlier udp",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13202,7 +14310,7 @@
     },
     {
       "id": "EDHOC-udp-08",
-      "campaign": "udp",
+      "campaign": "Earlier udp",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13215,7 +14323,7 @@
     },
     {
       "id": "EDHOC-udp-09",
-      "campaign": "udp",
+      "campaign": "Earlier udp",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13228,7 +14336,7 @@
     },
     {
       "id": "EDHOC-udp-10",
-      "campaign": "udp",
+      "campaign": "Earlier udp",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13241,7 +14349,7 @@
     },
     {
       "id": "EDHOC-udp-11",
-      "campaign": "udp",
+      "campaign": "Earlier udp",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13254,7 +14362,7 @@
     },
     {
       "id": "EDHOC-udp-12",
-      "campaign": "udp",
+      "campaign": "Earlier udp",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13267,7 +14375,7 @@
     },
     {
       "id": "EDHOC-udp-13",
-      "campaign": "udp",
+      "campaign": "Earlier udp",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13280,7 +14388,7 @@
     },
     {
       "id": "EDHOC-udp-14",
-      "campaign": "udp",
+      "campaign": "Earlier udp",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13293,7 +14401,7 @@
     },
     {
       "id": "EDHOC-udp-15",
-      "campaign": "udp",
+      "campaign": "Earlier udp",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13306,7 +14414,7 @@
     },
     {
       "id": "EDHOC-udp-16",
-      "campaign": "udp",
+      "campaign": "Earlier udp",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13319,7 +14427,7 @@
     },
     {
       "id": "EDHOC-udp-17",
-      "campaign": "udp",
+      "campaign": "Earlier udp",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13332,7 +14440,7 @@
     },
     {
       "id": "EDHOC-options-01",
-      "campaign": "options",
+      "campaign": "Earlier options",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13346,7 +14454,7 @@
     },
     {
       "id": "EDHOC-options-02",
-      "campaign": "options",
+      "campaign": "Earlier options",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13360,7 +14468,7 @@
     },
     {
       "id": "EDHOC-options-03",
-      "campaign": "options",
+      "campaign": "Earlier options",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13374,7 +14482,7 @@
     },
     {
       "id": "EDHOC-options-04",
-      "campaign": "options",
+      "campaign": "Earlier options",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13388,7 +14496,7 @@
     },
     {
       "id": "EDHOC-options-05",
-      "campaign": "options",
+      "campaign": "Earlier options",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13402,7 +14510,7 @@
     },
     {
       "id": "EDHOC-options-06",
-      "campaign": "options",
+      "campaign": "Earlier options",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13416,7 +14524,7 @@
     },
     {
       "id": "EDHOC-options-07",
-      "campaign": "options",
+      "campaign": "Earlier options",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13430,7 +14538,7 @@
     },
     {
       "id": "EDHOC-options-08",
-      "campaign": "options",
+      "campaign": "Earlier options",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13444,7 +14552,7 @@
     },
     {
       "id": "EDHOC-options-09",
-      "campaign": "options",
+      "campaign": "Earlier options",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13458,7 +14566,7 @@
     },
     {
       "id": "EDHOC-options-10",
-      "campaign": "options",
+      "campaign": "Earlier options",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13472,7 +14580,7 @@
     },
     {
       "id": "EDHOC-options-11",
-      "campaign": "options",
+      "campaign": "Earlier options",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13486,7 +14594,7 @@
     },
     {
       "id": "EDHOC-wire-01",
-      "campaign": "wire",
+      "campaign": "Earlier wire",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13500,7 +14608,7 @@
     },
     {
       "id": "EDHOC-wire-02",
-      "campaign": "wire",
+      "campaign": "Earlier wire",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13514,7 +14622,7 @@
     },
     {
       "id": "EDHOC-wire-03",
-      "campaign": "wire",
+      "campaign": "Earlier wire",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13528,7 +14636,7 @@
     },
     {
       "id": "EDHOC-wire-04",
-      "campaign": "wire",
+      "campaign": "Earlier wire",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13542,7 +14650,7 @@
     },
     {
       "id": "EDHOC-wire-05",
-      "campaign": "wire",
+      "campaign": "Earlier wire",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13556,7 +14664,7 @@
     },
     {
       "id": "EDHOC-wire-06",
-      "campaign": "wire",
+      "campaign": "Earlier wire",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13570,7 +14678,7 @@
     },
     {
       "id": "EDHOC-wire-07",
-      "campaign": "wire",
+      "campaign": "Earlier wire",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13584,7 +14692,7 @@
     },
     {
       "id": "EDHOC-wire-08",
-      "campaign": "wire",
+      "campaign": "Earlier wire",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13598,7 +14706,7 @@
     },
     {
       "id": "EDHOC-wire-09",
-      "campaign": "wire",
+      "campaign": "Earlier wire",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13612,7 +14720,7 @@
     },
     {
       "id": "EDHOC-wire-10",
-      "campaign": "wire",
+      "campaign": "Earlier wire",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13626,7 +14734,7 @@
     },
     {
       "id": "EDHOC-wire-11",
-      "campaign": "wire",
+      "campaign": "Earlier wire",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13640,7 +14748,7 @@
     },
     {
       "id": "EDHOC-wire-12",
-      "campaign": "wire",
+      "campaign": "Earlier wire",
       "source": "41ea693f0537f17447a6643aa45134d352d60d64",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13654,7 +14762,7 @@
     },
     {
       "id": "EDHOC-recovery-01",
-      "campaign": "recovery",
+      "campaign": "Earlier recovery",
       "source": "5da2509db03142edbeb86e5794e8c32964163935",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13668,7 +14776,7 @@
     },
     {
       "id": "EDHOC-recovery-02",
-      "campaign": "recovery",
+      "campaign": "Earlier recovery",
       "source": "5da2509db03142edbeb86e5794e8c32964163935",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13682,7 +14790,7 @@
     },
     {
       "id": "EDHOC-recovery-03",
-      "campaign": "recovery",
+      "campaign": "Earlier recovery",
       "source": "5da2509db03142edbeb86e5794e8c32964163935",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13696,7 +14804,7 @@
     },
     {
       "id": "EDHOC-recovery-04",
-      "campaign": "recovery",
+      "campaign": "Earlier recovery",
       "source": "5da2509db03142edbeb86e5794e8c32964163935",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13710,7 +14818,7 @@
     },
     {
       "id": "EDHOC-recovery-05",
-      "campaign": "recovery",
+      "campaign": "Earlier recovery",
       "source": "5da2509db03142edbeb86e5794e8c32964163935",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13724,7 +14832,7 @@
     },
     {
       "id": "EDHOC-recovery-06",
-      "campaign": "recovery",
+      "campaign": "Earlier recovery",
       "source": "5da2509db03142edbeb86e5794e8c32964163935",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13738,7 +14846,7 @@
     },
     {
       "id": "EDHOC-recovery-07",
-      "campaign": "recovery",
+      "campaign": "Earlier recovery",
       "source": "5da2509db03142edbeb86e5794e8c32964163935",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13752,7 +14860,7 @@
     },
     {
       "id": "EDHOC-recovery-08",
-      "campaign": "recovery",
+      "campaign": "Earlier recovery",
       "source": "5da2509db03142edbeb86e5794e8c32964163935",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13766,7 +14874,7 @@
     },
     {
       "id": "EDHOC-recovery-09",
-      "campaign": "recovery",
+      "campaign": "Earlier recovery",
       "source": "5da2509db03142edbeb86e5794e8c32964163935",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13780,7 +14888,7 @@
     },
     {
       "id": "EDHOC-recovery-10",
-      "campaign": "recovery",
+      "campaign": "Earlier recovery",
       "source": "5da2509db03142edbeb86e5794e8c32964163935",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13794,7 +14902,7 @@
     },
     {
       "id": "EDHOC-recovery-11",
-      "campaign": "recovery",
+      "campaign": "Earlier recovery",
       "source": "5da2509db03142edbeb86e5794e8c32964163935",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13808,7 +14916,7 @@
     },
     {
       "id": "EDHOC-recovery-12",
-      "campaign": "recovery",
+      "campaign": "Earlier recovery",
       "source": "5da2509db03142edbeb86e5794e8c32964163935",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13822,7 +14930,7 @@
     },
     {
       "id": "EDHOC-recovery-13",
-      "campaign": "recovery",
+      "campaign": "Earlier recovery",
       "source": "5da2509db03142edbeb86e5794e8c32964163935",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13836,7 +14944,7 @@
     },
     {
       "id": "EDHOC-recovery-14",
-      "campaign": "recovery",
+      "campaign": "Earlier recovery",
       "source": "5da2509db03142edbeb86e5794e8c32964163935",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13850,7 +14958,7 @@
     },
     {
       "id": "EDHOC-recovery-15",
-      "campaign": "recovery",
+      "campaign": "Earlier recovery",
       "source": "5da2509db03142edbeb86e5794e8c32964163935",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {
@@ -13864,7 +14972,7 @@
     },
     {
       "id": "EDHOC-recovery-16",
-      "campaign": "recovery",
+      "campaign": "Earlier recovery",
       "source": "5da2509db03142edbeb86e5794e8c32964163935",
       "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
       "inputs": {

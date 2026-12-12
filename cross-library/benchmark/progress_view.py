@@ -128,10 +128,10 @@ function draw(){
    }
   }
  }else if(page===7){
-  by("intro").textContent="Historical method 3 with libedhoc. Separate builds and recovery profiles. These do not qualify the current candidate.";
-  header(["ID","Coaptic","libedhoc","Inputs","Grade","Evidence"]);
-  for(const r of data.libedhoc){if(!match(r.id+" "+JSON.stringify(r.inputs)))continue;n++;
-   const tr=el(by("rows"),"tr","");[r.id,r.source.slice(0,9),r.peer.slice(0,9),JSON.stringify(r.inputs),r.status].forEach(v=>el(tr,"td",v));
+  by("intro").textContent="Independent method 3 with libedhoc. Search Candidate or Earlier to separate builds. Host restarts cover process recovery only.";
+  header(["Campaign","ID","Coaptic","libedhoc","Inputs","Grade","Evidence"]);
+  for(const r of data.libedhoc){if(!match([r.campaign,r.id,r.source,r.peer,r.status,JSON.stringify(r.inputs)].join(" ")))continue;n++;
+   const tr=el(by("rows"),"tr","");[r.campaign,r.id,r.source.slice(0,9),r.peer.slice(0,9),JSON.stringify(r.inputs),r.status].forEach(v=>el(tr,"td",v));
    link(el(tr,"td",""),r.evidence)}
  }else if(page===8){
   by("intro").textContent="Duplicate cache experiment · whole App bytes on Windows x64, "+data.memory_builds.base.slice(0,9)+" to "+data.memory_builds.candidate.slice(0,9)+". Two occupancy settings share the same 256-entry capacity. This does not measure blockwise memory parity.";

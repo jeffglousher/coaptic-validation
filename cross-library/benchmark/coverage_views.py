@@ -27,7 +27,7 @@ BUILD_NOTES = {
 }
 
 
-def supplement(doc,base):
+def supplement(doc, base, current):
     gaps = Counter(r["case"] for r in doc["rows"] if r["scheduled"] and r["status"]=="NOT TESTED")
     require(gaps.keys() <= GAPS.keys(),"unexplained open obligation")
     doc["open"] = [dict(case=k, count=v, reason=GAPS[k]) for k,v in gaps.items()]
@@ -38,12 +38,18 @@ def supplement(doc,base):
                      for sample in check_scale.verify(base["replay_scale"])]
     doc["memory_builds"] = {k:v["revision"] for k,v in base["replay_scale"]["builds"].items()}
     edhoc_evidence.verify(base["edhoc"])
-    revisions = {r["binaries"]["libedhoc"]:r["native"]["source_revisions"]["libedhoc"]
-                 for r in base["edhoc"].values() if "native" in r}
-    doc["libedhoc"] = [dict(id=row["id"],campaign=k,source=run["sources"]["core"]["commit"],
-                             peer=revisions[run["binaries"]["libedhoc"]],inputs=row["inputs"],
-                             status=row["status"],evidence=f"../results.json#/edhoc/{k}/rows/{i}")
-                       for k,run in base["edhoc"].items() for i,row in enumerate(run["rows"])]
+    doc["libedhoc"] = []
+    for label, runs, pointer in (
+            ("Candidate", current, "edhoc-current.json#/campaigns"),
+            ("Earlier", base["edhoc"], "../results.json#/edhoc")):
+        revisions = {r["binaries"]["libedhoc"]: r["native"]["source_revisions"]["libedhoc"]
+                     for r in runs.values() if "native" in r}
+        for kind, run in runs.items():
+            for index, row in enumerate(run["rows"]):
+                doc["libedhoc"].append(dict(
+                    id=row["id"], campaign=f"{label} {kind}", source=run["sources"]["core"]["commit"],
+                    peer=revisions[run["binaries"]["libedhoc"]], inputs=row["inputs"],
+                    status=row["status"], evidence=f"{pointer}/{kind}/rows/{index}"))
     doc["lan"] = [dict(id=base[k]["id"], status=base[k]["status"], expected=base[k]["expected"],
                        limits=base[k]["limits"], evidence="../results.json#/"+k)
                   for k in ("ethernet_trial","lan_client")]
@@ -65,7 +71,7 @@ def sections(doc):
               "", "| Capacity | Live | Baseline B | Candidate B | Saved B |","|---:|---:|---:|---:|---:|"]
     for r in doc["memory"]:
         lines.append("| "+" | ".join(map(str,r.values()))+" |")
-    lines += ["","## Historical independent method 3", "",
+    lines += ["","## Independent EDHOC method 3 by source revision", "",
               "Coaptic and libedhoc. These checks do not fill five-stack pair cells. "
               "The interactive view includes the pinned peer, inputs and pointers. "
               "See /edhoc_history in the base file for earlier failures.", "",

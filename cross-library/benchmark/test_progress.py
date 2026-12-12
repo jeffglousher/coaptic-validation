@@ -3,7 +3,11 @@ from copy import deepcopy
 import gzip
 import json
 import unittest
+import shutil
+import subprocess
 
+import edhoc_current
+import edhoc_evidence
 import paced_blocks as pace
 import release_progress as progress
 import upload_matrix as uploads
@@ -16,6 +20,57 @@ def get(key):
 
 
 class Protocol(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "Node required to exercise the HTML controls")
+    def test_interactive_matrix(self):
+        subprocess.run([shutil.which("node"), "test_view.js", progress.ROOT/"index.html"],
+                       check=True, timeout=20)
+
+    def test_independent_campaign(self):
+        receipt = get("edhoc-current")
+        edhoc_current.verify(receipt)
+        for change in ("core", "donor", "stale", "role", "recovery", "source"):
+            doc = deepcopy(receipt)
+            run = doc["campaigns"]["options"]
+            if change == "core":
+                run["sources"]["core"]["commit"] = "a"*40
+            if change == "donor":
+                run["binaries"]["coaptic"] = doc["campaigns"]["profiles"]["binaries"]["coaptic"]
+            if change == "stale":
+                doc["units"]["coaptic"]["fresh"] = True
+            if change == "role":
+                run["rows"][0]["inputs"]["coaptic_role"] = "initiator"
+            if change == "recovery":
+                run["binaries"]["recovery"] = run["binaries"]["coaptic"]
+            if change == "source":
+                run["sources"]["companion"]["commit"] = "b"*40
+            del run["checksum"]
+            run["checksum"] = edhoc_evidence.checksum(run)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                edhoc_current.verify(doc)
+
+    def test_edhoc_substitution_before_export(self):
+        receipt = get("edhoc-current")
+        for field, value in (("rustc", "different"), ("target", "other"), ("extra", "private")):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                edhoc_current.verify(dict(receipt, **{field:value}))
+        for kind, edit in (
+                ("udp", lambda run: run.update(platform="private")),
+                ("profiles", lambda run: run["native"]["configuration"].update(CONFIG_X="private")),
+                ("profiles", lambda run: run["rows"][0].update(messages=["?"]*4)),
+                ("wire", lambda run: run["rows"][0].update(raw_sha256="")),
+                ("options", lambda run: run.update(method=0)),
+                ("recovery", lambda run: run["rows"][0]["counts"].update(handled=-1)),
+                ("udp", lambda run: run["rows"][0]["packets"][0].update(hex="00")),
+                *((k, lambda run: run["rows"][0]["packets"].__delitem__(slice(1,None)))
+                  for k in ("wire", "options", "udp"))):
+            doc = deepcopy(receipt)
+            run = doc["campaigns"][kind]
+            edit(run)
+            del run["checksum"]
+            run["checksum"] = edhoc_evidence.checksum(run)
+            with self.subTest(kind=kind), self.assertRaises(ValueError):
+                edhoc_current.verify(doc)
+
     def test_sealed(self):
         for key in progress.PINS:
             data = get(key)

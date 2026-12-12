@@ -98,17 +98,22 @@ Source 72ef786a9 to da69b4973. These are whole App bytes from [replay_scale](../
 | 256 | 1 | 105824 | 103776 | 2048 |
 | 256 | 256 | 105824 | 103776 | 2048 |
 
-## Historical independent method 3
+## Independent EDHOC method 3 by source revision
 
 Coaptic and libedhoc. These checks do not fill five-stack pair cells. The interactive view includes the pinned peer, inputs and pointers. See /edhoc_history in the base file for earlier failures.
 
 | Fixture | Core | Passed | Total |
 |---|---|---:|---:|
-| profiles | 41ea693f0 | 24 | 24 |
-| udp | 41ea693f0 | 17 | 17 |
-| options | 41ea693f0 | 11 | 11 |
-| wire | 41ea693f0 | 12 | 12 |
-| recovery | 5da2509db | 16 | 16 |
+| Candidate profiles | e07fcaddd | 24 | 24 |
+| Candidate udp | e07fcaddd | 17 | 17 |
+| Candidate options | e07fcaddd | 11 | 11 |
+| Candidate wire | e07fcaddd | 12 | 12 |
+| Candidate recovery | e07fcaddd | 16 | 16 |
+| Earlier profiles | 41ea693f0 | 24 | 24 |
+| Earlier udp | 41ea693f0 | 17 | 17 |
+| Earlier options | 41ea693f0 | 11 | 11 |
+| Earlier wire | 41ea693f0 | 12 | 12 |
+| Earlier recovery | 5da2509db | 16 | 16 |
 
 ## Physical LAN evidence
 

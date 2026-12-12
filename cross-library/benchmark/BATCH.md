@@ -143,9 +143,35 @@ to an unmeasured cell. Option numbers alone do not establish transfer support.
 coap-rs src/edhoc/mod.rs and Cargo.toml.orig select optional Lakers 0.8,
 method 3 and suite 2. Coaptic uses a vendored Lakers 0.8 fork. aiocoap
 edhoc.py can use lakers-python 0.6.2. Pairing those bindings cannot
-establish independent transcript implementations. The earlier libedhoc
-fixtures stay separate. The [standards register](capabilities.json) and
-conditional obligations require rechecking with each new profile.
+establish independent transcript implementations. The [standards register](capabilities.json)
+and conditional obligations require rechecking with each new profile.
+
+### Independent method 3 with libedhoc
+
+The [new redacted campaign](evidence/windows-20261211/extended/edhoc-current.json)
+binds clean core e07fcad and validation f912b2b to the same independent
+libedhoc 0363bd3 executable across 24 profiles, 17 UDP cases, 11 option
+cases, 12 error controls and 16 recovery cases. All 80 passed. These cover
+method 3, including suites 2 and 3 in the profile driver. The UDP, option,
+error and recovery drivers have their own inputs. See the EDHOC tab for
+each role, fault and evidence pointer. Prior results and failed attempts
+remain separate. Neither host process restart nor a second user of the
+same cryptographic implementation proves physical recovery or independent
+interoperability. No combined EDHOC request or CPU ranking follows.
+
+Use the [five driver commands](README.md#replay-the-archived-evidence)
+under EDHOC with clean sources. This run added
+`--config profile.dev.package.coaptic.codegen-units=15 --message-format=json-render-diagnostics`
+to the offline locked Rust 1.99.0 debug build. Save stdout as build.log
+beside the three staged executables. All four relevant units rebuilt.
+The capture environment included Python 3.14.4, aiocoap 0.4.16, blake3
+1.0.8, cbor2 5.8.0 and cryptography 49.0.0. Keep the outputs private.
+Use `python edhoc_current.py RAW STAGE CORE/Cargo.lock OUT` for this
+exact retained build. A different build needs its own receipt and review.
+Offline verification checks the pinned summary and packet commitments.
+Full cryptographic revalidation requires the private inputs or a fresh run.
+With Node installed the replay tests also exercise every matrix tab,
+filter and detail dialog in a simulated DOM.
 
 ## Performance interpretation
 

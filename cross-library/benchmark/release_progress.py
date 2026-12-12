@@ -8,6 +8,7 @@ from audit_release import CAPTURE
 from check_receiver import load_release
 import check_long
 import coverage_views
+import edhoc_current
 import extended_profile as wide
 import observe_peer
 import observe_native
@@ -31,6 +32,8 @@ ROOT = CAPTURE / "extended"
 # SHA-256 after newline normalization and the commit of each collecting program.
 PINS = {
     **state_controls.PINS,
+    "edhoc-current": ("d45c1efd05d8b2034431f99de0c546374a29e649730504df4a6c305ecb55fcd0",
+                      edhoc_current.SUITE),
     "qblock-1": ("31e4e81d94b04e0403114b524df3a7d9bd32740069693ea3c6548771e28c0bdf",
                  "d812fe975d5b55f0bf314a8be03de965409d0dee"),
     "retained-gap-1": ("18f97e762de6fe009870514124830c153eeed912ef8288a2b09a5f4abdff7c6b",
@@ -104,6 +107,7 @@ def check_get_ids(row):
 
 
 def verify(base, docs):
+    edhoc_current.verify(docs["edhoc-current"])
     g, u, o, w, v, f, s, n = (docs[key] for key in (
         "retained-gap-1","upload-1","observe-python","wide-1","vectors-1",
         "upload-closure","protected-1","observe-native"))
@@ -391,7 +395,7 @@ def main():
     docs = {k: pinned(k, (ROOT/(k+".json")).read_bytes()) for k in PINS}
     verify(base, docs)
     doc = build(base, docs)
-    coverage_views.supplement(doc,base)
+    coverage_views.supplement(doc, base, docs["edhoc-current"]["campaigns"])
     doc["timing"] = [performance_view.comparison(ROOT, base, archive) for archive in (True,False)]
     publish(ROOT/"index.html", progress_view.render(doc), args.write)
     publish(ROOT/"TIMING.md", performance_view.render(doc["timing"]), args.write)

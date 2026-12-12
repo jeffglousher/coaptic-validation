@@ -1,0 +1,68 @@
+// Minimal DOM contract for the offline readout. No server or browser needed.
+const assert = require("node:assert/strict");
+const {readFileSync} = require("node:fs");
+const vm = require("node:vm");
+const html = readFileSync(process.argv[2], "utf8");
+const script = html.split("<script>")[1].split("</script>")[0];
+const record = html.split('type="application/json">')[1].split("</script>")[0];
+const data = JSON.parse(record);
+
+function node(tag) {
+  return {
+    tag, children: [], value: "", textContent: "",
+    append(n) {
+      if (n.tag === "option" && this.children.length === 0) this.value = n.textContent;
+      this.children.push(n);
+    },
+    replaceChildren() {this.children = [];},
+    setAttribute(k, v) {this[k] = v;},
+    showModal() {this.open = true;},
+    close() {this.open = false;}
+  };
+}
+const ids = Object.fromEntries([...html.matchAll(/<(\w+) [^<>]*?\bid="(\w+)"/g)]
+    .map(([, tag, id]) => [id, node(tag)]));
+ids.record.textContent = record;
+vm.runInNewContext(script, {
+  document: {getElementById: id => ids[id], createElement: node}
+}, {timeout: 5000});
+const rows = () => Number(ids.count.textContent.split(" ")[0]);
+const filter = q => {ids.query.value = q; ids.query.oninput();};
+const all = n => [n, ...n.children.flatMap(all)];
+assert.equal(rows(), 370);
+for (const item of ids.status.children) {
+  ids.status.value = item.textContent;
+  ids.status.onchange();
+  assert.equal(rows(), data.rows.filter(r => r.scheduled &&
+    (item.textContent === "All" || r.status === item.textContent)).length);
+}
+assert.equal(ids.nav.children.length, 11);
+for (const tab of ids.nav.children) {
+  tab.onclick();
+  assert.equal(ids.title.textContent, tab.textContent);
+  assert.ok(rows() > 0, tab.textContent);
+  if (tab.textContent === "Release" || tab.textContent === "Additional checks") {
+    const buttons = all(ids.rows).filter(n => n.tag === "button");
+    assert.equal(buttons.length, rows());
+    for (const button of buttons) {
+      button.onclick();
+      assert.ok(ids.detail.open);
+      const links = all(ids.info).filter(n => n.tag === "a");
+      assert.ok(links.length > 0 && links.every(n => n.href.endsWith(".json")));
+      ids.close.onclick();
+      assert.ok(!ids.detail.open);
+    }
+  }
+  if (tab.textContent === "EDHOC") {
+    assert.equal(rows(), 160);
+    for (const term of ["Candidate", "Earlier"]) {
+      filter(term);
+      assert.equal(rows(), 80);
+      for (const n of all(ids.rows).filter(e => e.tag === "a")) {
+        assert.equal(n.href, term === "Candidate" ? "edhoc-current.json" : "../results.json");
+      }
+    }
+  }
+  filter("zero-match-1234567890");
+  assert.equal(rows(), 0);
+}
