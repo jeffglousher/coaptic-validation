@@ -53,6 +53,13 @@ def validate_profile_resources(record, server_kind, profile, size, security, rx_
         raise ValueError("invalid profile owner ledger")
 
 
+def unique_startup_fields(pairs):
+    value = dict(pairs)
+    if len(value) != len(pairs):
+        raise ValueError("duplicate server startup field")
+    return value
+
+
 def validate_c_handler(record, kind, size, security, exchange):
     if kind == "libcoap":
         if (security, exchange) not in (("unprotected", "piggyback"), ("oscore", "separate-con")):
@@ -96,7 +103,7 @@ def server_resources(log_path, server_kind, *, deadline, server,
             if remaining <= 0:
                 raise TimeoutError("server startup ledger deadline")
             time.sleep(min(.01, remaining))
-    record = json.loads(raw)
+    record = json.loads(raw, object_pairs_hook=unique_startup_fields)
     if not isinstance(record, dict):
         raise ValueError("invalid server startup ledger")
     if server_kind in ("libcoap", "libcoap-handler"):

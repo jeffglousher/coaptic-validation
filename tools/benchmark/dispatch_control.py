@@ -85,7 +85,15 @@ def main():
     for arg in ("record", "prepared", "libcoap", "output"):
         parser.add_argument(arg, type=Path)
     args = parser.parse_args()
-    host = json.loads(args.record.read_bytes())["paired_host"]
+    # A fresh host_control results.json binds a rebuilt C fixture. Archives
+    # without the startup ledger are replay-only with the current driver.
+    from host_control import LEGACY_C, regrade
+    source = json.loads(args.record.read_bytes())
+    host = source.get("paired_host", source)
+    require(host["server_hashes"]["libcoap"] != LEGACY_C,
+            "run host_control.py with a rebuilt C adapter before live dispatch")
+    require(host["comparison"] == regrade(host)
+            and all(row["status"] == "PASS" for row in host["rows"]), "invalid host receipt")
     build = host["build"]
     runner = identity(SUITE)
     require(identity(SUITE / "coaptic")["commit"] == build["sources"]["core"]["commit"], "core changed")

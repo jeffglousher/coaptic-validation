@@ -31,10 +31,29 @@ def plan():
             for slot, arm in enumerate(order)]
 
 
+LEGACY_C = "159e6a13e387896f32556429dba9beb8a3eb67d373b064d1789d8c7ad67a083f"
+LEGACY_RUNNERS = {
+    "e8392ef7154c2c634fa1c39678d598d9ff5f2e5a",
+    "330e5f25dd834a05a0808b5e2d32d1c285c9cb76",
+    "3c668e7af0b0015a7f45b59df5d6db2f668479b7",
+}
+
+
+def check_handler(raw, spec):
+    if spec["server"] not in ("libcoap", "libcoap-handler"):
+        return
+    runner = raw.get("observed_sources", {}).get("suite", {}).get("revision")
+    if raw.get("server_sha256") == LEGACY_C and runner in LEGACY_RUNNERS:
+        if raw.get("server_resources") is not None:
+            raise ValueError("historical binary cannot report a C ledger")
+        return
+    validate_c_handler(raw.get("server_resources"), spec["server"], spec["bytes"],
+                       spec["security"], spec["exchange"])
+
+
 def summarize(raw, spec):
     report = raw["report"]
-    if spec["server"] in ("libcoap", "libcoap-handler") and raw.get("server_resources") is not None:
-        validate_c_handler(raw["server_resources"], spec["server"], spec["bytes"], spec["security"], spec["exchange"])
+    check_handler(raw, spec)
     validate_report(report, spec["bytes"], OPS, "spin", spec["security"], RATE)
     packets = matched_packets(spec["server"], spec["security"], spec["exchange"], spec["bytes"],
                               OPS, WARMUP, concurrency=1, message_type="con", profile="host-control")

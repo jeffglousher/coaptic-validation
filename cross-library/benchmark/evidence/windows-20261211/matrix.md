@@ -724,6 +724,21 @@ Median [min, max] over four windows. Miss counts are totals. Compare cycle media
 | 4096 | libcoap | 4 | 1 | 1 | 234.80 [229.60, 244.60] | 1047.60 [1003.10, 1061.20] | 136.72 [126.95, 263.67] | 97.66 [78.12, 195.31] | 613297.42 [583316.11, 622554.24] | 413033.81 [373720.78, 421193.06] |
 | 4096 | libcoap-handler | 4 | 0 | 1 | 232.90 [225.40, 247.60] | 1015.95 [977.90, 1043.40] | 161.13 [117.19, 166.02] | 102.54 [87.89, 146.48] | 599315.13 [583548.59, 608634.00] | 389809.89 [375291.36, 407122.59] |
 
+## C handler startup check
+
+New fixture `3bede4cdc40d337283825df0f2a71bf46526eaab`, separate from all prior comparisons. The registered callback determines the startup record before CPU sampling. Each run checks 32 complete reads after four warmups. This tests mode selection only. The allocation is the application body alone. See `c_mode_control` for build identity, selected modes and verified samples.
+
+| Handler | Representation bytes | Security | Expected shape | Reads | Sent | Received |
+| --- | --- | --- | --- | --- | --- | --- |
+| stock | 4096 | oscore | separate-con | 32 | 256 | 256 |
+| stock | 4096 | unprotected | piggyback | 32 | 128 | 128 |
+| stock | 64 | oscore | separate-con | 32 | 64 | 64 |
+| stock | 64 | unprotected | piggyback | 32 | 32 | 32 |
+| handler-piggyback | 4096 | unprotected | piggyback | 32 | 128 | 128 |
+| handler-separate | 4096 | unprotected | separate-con | 32 | 256 | 256 |
+| handler-piggyback | 64 | unprotected | piggyback | 32 | 32 | 32 |
+| handler-separate | 64 | unprotected | separate-con | 32 | 64 | 64 |
+
 ## Paced host CPU and timing
 
 These server observations are **PARTIAL**. The common Coaptic client verifies content, status and packet totals. Individual exchange shape, capacity parity, the leading peer, device costs and stability remain unverified. Use the rows array under host_control in results.json for raw counters and latency samples.

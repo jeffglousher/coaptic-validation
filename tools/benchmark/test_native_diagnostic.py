@@ -14,6 +14,20 @@ from native_profiles import dimensions, PROFILE_SIZES
 
 
 class HandlerReceiptTests(unittest.TestCase):
+    def test_duplicate_keys_or_missing_live_receipt(self):
+        from host_control import check_handler, LEGACY_C, LEGACY_RUNNERS
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "log"
+            path.write_text('{"handler":"stock","handler":"stock"}\n')
+            with self.assertRaisesRegex(ValueError, "duplicate server"):
+                server_resources(path, "libcoap", deadline=0, server=None, size=64,
+                                 security="unprotected", exchange="piggyback")
+        spec = dict(server="libcoap", security="unprotected", bytes=64, exchange="piggyback")
+        for digest, revision in ((LEGACY_C, "0"*40), ("0"*64, next(iter(LEGACY_RUNNERS)))):
+            with self.assertRaises(ValueError):
+                check_handler(dict(server_sha256=digest, server_resources=None,
+                                   observed_sources={"suite": {"revision": revision}}), spec)
+
     def test_selection_is_measured_before_sampling(self):
         for name, security, exchange, handler in (
             ("libcoap", "unprotected", "piggyback", "stock"),

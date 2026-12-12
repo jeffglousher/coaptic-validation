@@ -448,6 +448,23 @@ def render(report):
         table(lines, ["Bytes", "Server", "Windows", "Late starts", "Late finishes", "Service p99 us",
                       "Scheduled p99 us", "Client CPU us/read", "Server CPU us/read",
                       "Client cycles/read", "Server cycles/read"], check_dispatch.rows(run))
+    if "c_mode_control" in report:
+        import check_c_mode
+        from hashlib import sha256
+        run = report["c_mode_control"]
+        check_c_mode.verify(run, report["paired_host"])
+        if sha256(json.dumps(run, sort_keys=True).encode()).hexdigest() != "01c962a88247d067eaa5f81194d9d1c990bb0f337323c921e8558267d38ba83d":
+            raise ValueError("changed C mode receipts")
+        lines.extend(["## C handler startup check", "",
+                      f"New fixture `{run['runner']}`, separate from all prior comparisons. "
+                      "The registered callback determines the startup record before CPU sampling. "
+                      "Each run checks 32 complete reads after four warmups. "
+                      "This tests mode selection only. The allocation is the application body alone. "
+                      "See `c_mode_control` for build identity, selected modes and verified samples."])
+        table(lines, ["Handler", "Representation bytes", "Security", "Expected shape", "Reads", "Sent", "Received"],
+              ((r["server_resources"]["handler"], r["report"]["bytes"], r["report"]["security"],
+                r["expected_exchange"], r["report"]["completed"], r["report"]["sent_datagrams"],
+                r["report"]["received_datagrams"]) for r in run["rows"]))
     if "host_control" in report:
         host = report["host_control"]
         lines.extend(["## Paced host CPU and timing", "",

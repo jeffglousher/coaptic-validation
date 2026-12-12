@@ -87,7 +87,13 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
   stayed above both. C ranges overlapped. The original C executable
   lacked a startup mode receipt. Keep handler attribution launch-only.
 
-Next verify C mode receipts before the CPU gate and isolate the async
+- Rebuilt the C fixture separately at 3bede4c. Eight mode checks validated
+  the selected handler, representation heap, security and packet counts
+  across 256 reads. Duplicate startup fields and missing receipts now fail.
+  Older binaries keep their historical scope. Use a fresh host receipt to
+  rerun the four-arm trial with the new C fixture.
+
+Next isolate the async
 runtime cost without weakening cooperative scheduling or timer semantics. Expand protected pair replay,
 Block1 and Observe in the common adapters. Reconcile the process catalog and
 its open gaps with exact RFC sections, conditional applicability and errata.

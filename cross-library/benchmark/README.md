@@ -484,3 +484,10 @@ with `--coaptic` and `--libcoap` pointing to the two host server binaries,
 wire preflight preceded the timed windows. The original C adapter did
 not report the handler it registered. Use `check_dispatch.py` with the
 canonical record to audit the recorded controls.
+
+For `c_mode_control`, build the C fixture at the recorded commit. Use
+`native_diagnostic.py` with `--cpu-gated --windows-process-cycles --policy spin
+--rate 400 --operations 32 --warmup 4 --timeout-ms 1000` and each size and
+mode from `check_c_mode.MODES` (64 and 4096 bytes). Use the paired client.
+Pass --server-kind, --security and --expect-exchange from each tuple.
+Audit the saved observations with `python check_c_mode.py` and the record.

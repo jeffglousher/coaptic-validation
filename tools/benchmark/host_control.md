@@ -50,7 +50,7 @@ not establish zero CPU cost.
 
 ## Unprotected runtime and handler comparison
 
-Use dispatch_control.py with the canonical record, the paired host binary
+Use dispatch_control.py with a fresh host_control.py results.json, its prepared binary
 directory, its stock C executable and a fresh output directory. This test
 requires the recorded artifacts and core. Run on Windows. Use the same rate,
 timeout, client, warmup, idle gate, operation budget and sizes. First verify
