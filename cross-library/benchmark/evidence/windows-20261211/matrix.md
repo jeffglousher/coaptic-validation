@@ -526,6 +526,23 @@ RFC 6690 Sections 2 and 4, GET /.well-known/core on ephemeral IPv4 loopback port
 | P-DISCOVERY | server | go-coap | None | NOT TESTED | PASS |
 | P-DISCOVERY | server | libcoap | None | NOT TESTED | PASS |
 
+## OSCORE readbacks with the native aiocoap client
+
+OSCORE-STATE-AIO-02 / runner `d272ccb8663a` / process suite `03403bb63f8d` / core `41ea693f0537`. [RFC 8613, section 8.2](https://www.rfc-editor.org/rfc/rfc8613.html#section-8.2), [RFC 8613, section 8.4](https://www.rfc-editor.org/rfc/rfc8613.html#section-8.4), [RFC 8613, appendix B.1.2](https://www.rfc-editor.org/rfc/rfc8613.html#appendix-B.1.2), [RFC 8613, appendix C.1](https://www.rfc-editor.org/rfc/rfc8613.html#appendix-C.1).
+
+Reject failed decryption. Verify the protected readbacks. Answer the authenticated Echo challenge only where present. Windows IPv4 loopback, UDP CON, aiocoap 0.4.16 oscore and simple6 transports. Fresh volatile context per request, replay window 64.
+
+GET test, PUT alpha, wrong-key PUT poison, GET, unprotected PUT poison, GET. Sequence starts 0, 100, 200, 300 and 400. Budgets 5 s per success, 1.5 s for the negative request with up to 0.5 s timeout scheduling tolerance. Read alpha after each refusal. Match ciphertext, request binding, inner options, status and body. C challenges once. Coaptic silently drops the wrong-key request.
+
+aiocoap also decodes the trace. Readbacks cannot rule out transient writes. No restart, replay or persistence grade. See `aiocoap_client_state.rows` for datagrams and client events.
+
+| Server | Readbacks | Echo retries | Wrong-key client result | Elapsed ms |
+| --- | --- | --- | --- | --- |
+| coaptic | PASS | 0 | TimeoutError | 1508.958 |
+| libcoap | PASS | 1 | NotAProtectedMessage | 1.169 |
+
+Cancelling the outer future on timeout produced a shutdown callback error. Shielding still logged LibraryShutdown. The recorded run leaves the future attached, then consumes LibraryShutdown after the deadline.
+
 ## OSCORE state preservation on aiocoap
 
 OSCORE-STATE-AIO-01 / runner `b1f6176e821c` / process suite `03403bb63f8d` / core `41ea693f0537`. [RFC 8613, section 8.2](https://www.rfc-editor.org/rfc/rfc8613.html#section-8.2), [RFC 8613, section 8.3](https://www.rfc-editor.org/rfc/rfc8613.html#section-8.3), [RFC 8613, appendix C.1](https://www.rfc-editor.org/rfc/rfc8613.html#appendix-C.1).

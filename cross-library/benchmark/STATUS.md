@@ -13,6 +13,9 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 - Common bfa243b against 41df7b7 recorded 222 PASS, 10 FAIL, 12 NOT APPLICABLE
   and 782 NOT TESTED. All ten failures involve the go-coap client setting M in
   a Block2 follow-up. Retain them until the same cases pass on a new revision.
+- Reverse d272ccb native aiocoap client readbacks passed for both process
+  servers. C exercised Echo and an unprotected 4.00. Coaptic dropped the
+  wrong-key write. See aiocoap_client_state, including the cleanup experiment.
 - Separate b1f6176 state run with the same Coaptic and stock C process
   clients against aiocoap 0.4.16 passed both volatile server checks.
   Each produced one write and two protected readbacks after refusals.

@@ -177,6 +177,29 @@ def render(report):
         ))
         table(lines, ["Case", "Role", "Endpoint", "Server", "Previous", "Discovery run"],
               ((*key, old, new) for key, old, new in changes))
+    if "aiocoap_client_state" in report:
+        from hashlib import sha256
+        import check_aiocoap_client_state
+        run = report["aiocoap_client_state"]
+        process = report["process_campaign"]
+        check_aiocoap_client_state.verify(run["rows"], process["build"]["binary_hashes"])
+        if sha256(json.dumps(run, sort_keys=True).encode()).hexdigest() != (
+            "9ef8eb47ae3fcb01b9da4ce0e9b602bc05fbd02ecc40054a338341a4b3bd7268"
+        ):
+            raise ValueError("unexpected native client capture")
+        lines.extend(["## OSCORE readbacks with the native aiocoap client", "",
+                      f"{run['id']} / runner `{run['runner'][:12]}` / process suite "
+                      f"`{process['capture']['suite_source'][:12]}` / core `{process['capture']['source'][:12]}`. "
+                      + ", ".join(map(rfc_link, run["rfc"])) + ".", "",
+                      run["requirement"] + " " + run["applicability"], "",
+                      run["procedure"] + " " + run["expected"], "",
+                      run["limitations"] + " See `aiocoap_client_state.rows` for datagrams and client events."])
+        table(lines, ["Server", "Readbacks", "Echo retries", "Wrong-key client result", "Elapsed ms"],
+              ((name, run["verdict"][name], sum(packet["direction"] == "request" and bytes.fromhex(packet["hex"])[1] == 2
+                    for packet in row["traces"][0]) - 1,
+                row["results"][2]["message"], round(row["results"][2]["elapsed_ns"] / 1e6, 3))
+               for name, row in run["rows"].items()))
+        lines.extend([run["development"], ""])
     if "aiocoap_state" in report:
         from hashlib import sha256
         import check_aiocoap_state

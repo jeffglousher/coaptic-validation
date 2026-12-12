@@ -528,3 +528,11 @@ verification. The second checks the archived rows and rejects 23 mutations.
 Use only the public RFC 8613 C.1 fixture here. Reusing its sequence numbers
 across isolated process runs is unsuitable for any deployment. The measured
 server policy, limits and distinct client outcomes appear in the matrix.
+
+Reverse the roles with the same arguments and `aiocoap_client_state.py`.
+Run `python -B check_aiocoap_client_state.py evidence/windows-20261211/results.json`
+to check both archived client cases and 18 alterations, including authenticated
+replies with the correct body at the wrong Block2 offset. The client observes
+a 1.5 second deadline without cancelling the native transport's pending future.
+After timeout it requires the explicit library shutdown event within one second
+of closing the context. Each subsequent request uses a new client.
