@@ -30,6 +30,42 @@ def require(ok, reason):
         raise ValueError(reason)
 
 
+def completion_bounds(report, period):
+    """Conservative counts at or beyond the next scheduled dispatch.
+
+    Start delays and service samples are unpaired. Max delay bounds each
+    candidate. Total delay bounds how many candidates can coexist.
+    """
+    times = report["latencies_ns"]
+    late = report["pacing_late_operations"]
+    missed = report["pacing_missed_period_operations"]
+    total = report["pacing_total_lateness_ns"]
+    peak = report["pacing_max_lateness_ns"]
+    require(0 <= missed <= late <= len(times) and period > 0
+            and (peak > 0) == (late > 0) and (peak >= period) == (missed > 0)
+            and peak <= report["elapsed_ns"], "impossible dispatch delay")
+    minimum = peak + max(0, missed - 1) * period + max(0, late - max(1, missed))
+    maximum = missed * peak + (late - missed) * min(peak, period - 1)
+    require(minimum <= total <= maximum, "impossible total dispatch delay")
+    already = sum(t >= period for t in times)
+    lower = max(missed, already, int(peak + min(times) >= period))
+    ordered = sorted(times, reverse=True)
+    # Missing starts require at least a full period. For an upper bound,
+    # pair them with the shortest services, leaving the cheapest other misses.
+    budget = total - (peak + (missed - 1) * period if missed else 0)
+    upper = missed
+    for t in ordered[:len(times) - missed]:
+        cost = max(0, period - t)
+        if cost > min(peak, period - 1) or cost > budget:
+            break
+        if cost and upper >= late + already:
+            break
+        budget -= cost
+        upper += 1
+    require(lower <= upper, "inconsistent scheduled completions")
+    return lower, upper
+
+
 def summary(raw, spec, build):
     n, size, security = spec["width"], spec["size"], spec["security"]
     report = raw["report"]
@@ -52,6 +88,7 @@ def summary(raw, spec, build):
     idle_cost = cpu_cost(idle["before"], before, 1)
     cycles = process_cycle_cost(before, after, OPS)
     require(cycles == raw["windows_process_cycles"]["cost"], "cycle counters disagree")
+    completion_bounds(report, n * 10**9 // RATE)
     times = sorted(report["latencies_ns"])
     require(times[0] > 0, "zero service time")
     require(times[-1] < 1_000_000_000, "completion at or past deadline")
@@ -111,6 +148,8 @@ def run(prepared, output):
                           resource_profile=spec["profile"], windows_process_cycles=True, group_starts=n > 1,
                           build_sources=build["sources"], sample_idle=True)
             row["raw"] = raw
+            require("dispatch_indices" in raw["report"] and "start_delays_ns" in raw["report"],
+                    "new measurements require paired timing samples")
             row.update(summary=summary(raw, spec, build), status="PASS")
         except Exception as exc:
             row.update(reason=str(exc), diagnostic=getattr(exc, "diagnostic", None))

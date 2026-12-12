@@ -514,6 +514,46 @@ def validate_group_report(report, operations, concurrency, selected):
         raise ValueError("incomplete group overlap or per-endpoint service")
 
 
+def paired_completions(report, rate, concurrency, grouped):
+    """Reconstruct scheduled times in completion order from bounded client samples."""
+    indices = report.get("dispatch_indices")
+    delays = report.get("start_delays_ns")
+    services = report["latencies_ns"]
+    count = len(services)
+    if (not isinstance(indices, list) or not isinstance(delays, list)
+            or len(indices) != count or len(delays) != count
+            or any(type(i) is not int for i in indices)
+            or sorted(indices) != list(range(count))
+            or any(type(d) is not int or d < 0 for d in delays)
+            or report["timing_heap_bytes"] < 20 * max(count, report["warmup"])):
+        raise ValueError("missing or invalid paired timing samples")
+    step = concurrency if grouped else 1
+    starts = [0] * count
+    finishes = []
+    missed = 0
+    for index, delay, service in zip(indices, delays, services, strict=True):
+        slot = index - index % step
+        due = slot * 10**9 // rate if rate else 0
+        if rate:
+            limit = ((slot + step) * 10**9 // rate - due) if grouped else 10**9 // rate
+            missed += delay >= limit
+        elif delay:
+            raise ValueError("unpaced dispatch has a scheduling delay")
+        starts[index] = due + delay
+        finishes.append(due + delay + service)
+    if (sum(delays) != report["pacing_total_lateness_ns"] or max(delays) != report["pacing_max_lateness_ns"]
+            or sum(d > 0 for d in delays) != report["pacing_late_operations"]
+            or missed != report["pacing_missed_period_operations"]):
+        raise ValueError("paired delays disagree with pacing counters")
+    if rate:
+        if (starts != sorted(starts) or finishes != sorted(finishes)
+                or finishes[-1] > report["elapsed_ns"]
+                or any(starts[i] < finishes[i - concurrency] for i in range(concurrency, count))
+                or (grouped and any(starts[i] < finishes[i-1] for i in range(step, count, step)))):
+            raise ValueError("impossible dispatch, overlap or completion order")
+    return [a + b for a, b in zip(delays, services, strict=True)]
+
+
 def validate_report(report, size, operations, policy, security, rate=None,
                     concurrency=1, message_type="con", admission_diagnostics=False, independent_endpoints=False,
                     group_starts=False):
@@ -592,6 +632,8 @@ def validate_report(report, size, operations, policy, security, rate=None,
             raise ValueError("missing or inconsistent socket readability accounting")
         if waits == 0:
             raise ValueError("readable campaign recorded no socket waits")
+    if "dispatch_indices" in report or "start_delays_ns" in report:
+        paired_completions(report, rate, concurrency, group_starts)
     validate_admission_diagnostics(report, admission_diagnostics)
 
 

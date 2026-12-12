@@ -515,27 +515,29 @@ Client linker image 1,050,527 of 1,835,008 bytes. Static RAM 64,184 of 124,580 b
 
 Driver `0ad0f1cd59e4c2dc4a73891ffb5cb8be8b37c00b`, suite build `f151f4079c41d4e2130b24fe928be875f6b90e51`, Coaptic `5da2509db03142edbeb86e5794e8c32964163935`. Windows IPv4 loopback, async server, one client App, independent UDP sockets, NSTART 1 per endpoint and one shared association for established OSCORE. Each window has 32 warmups, a one-second idle sample, then 800 complete reads at 400/s nominal with a 1 s operation timeout. The same release binaries run ABBA then BAAB. A starts one request per period and B starts two or four together at the same total rate. The client validates each body. The driver checks completion, overlap and packet counts. It has no external packet capture. Passing windows establish execution only. Service time excludes initial pacing delay. Missed starts are separate from failed operations. CPU time is quantized. Zero readings are unresolved. Client slot counts and start spacing vary with width. No cross-library ranking, stability or qualification follows.
 
-Each cell shows the median and [min, max] across passing windows. Start misses and verified operations are totals. See `group_control.rows` for both processes, idle and active CPU, cycle counters, latency samples, jitter, memory and phase durations.
+Scheduled completion counts are bounds over passing windows. A read is late here when dispatch delay plus verified service reaches the group period (width / 400 s). A missed start guarantees a late finish. Service samples and start delays are unpaired. The upper bound spends available delay on the longest services first. These are pacing diagnostics, distinct from the one-second operation timeout.
+
+Rate, latency, jitter and costs show median and [min, max] across passing windows. Start misses and verified operations are totals. See `group_control.rows` for both processes, idle and active CPU, cycle counters, latency samples, jitter, memory and phase durations.
 
 
-| Profile | Bytes | Security | Width | Pass | Fail | Verified | Missed starts | Reads/s | P99 us | P99-P50 us | Server CPU us/read | Client CPU us/read | Server cycles/read |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| device-fixed | 64 | unprotected | 1 | 4 | 0 | 3200 | 0 | 400.4 [400.4, 400.5] | 81.0 [79.7, 85.5] | 28.3 [25.1, 33.0] | 68.4 [0.0, 78.1] | 39.1 [39.1, 78.1] | 142547.3 [137010.6, 155817.8] |
-| device-fixed | 64 | unprotected | 2 | 4 | 0 | 3200 | 0 | 400.9 [400.9, 401.0] | 82.7 [76.0, 84.9] | 32.4 [24.2, 33.8] | 9.8 [0.0, 19.5] | 9.8 [0.0, 39.1] | 105967.2 [105583.6, 109146.4] |
-| device-fixed | 64 | oscore | 1 | 4 | 0 | 3200 | 0 | 400.4 [400.4, 400.5] | 84.3 [81.7, 96.8] | 22.0 [19.2, 38.4] | 48.8 [19.5, 78.1] | 58.6 [39.1, 117.2] | 168226.7 [152316.6, 168997.4] |
-| device-fixed | 64 | oscore | 2 | 4 | 0 | 3200 | 0 | 400.9 [400.9, 400.9] | 89.3 [82.6, 100.8] | 31.6 [26.4, 44.0] | 29.3 [0.0, 97.7] | 58.6 [0.0, 78.1] | 112478.4 [110148.1, 120323.9] |
-| device-fixed | 4096 | unprotected | 1 | 4 | 0 | 3200 | 0 | 400.4 [400.3, 400.4] | 247.4 [215.8, 326.3] | 93.2 [60.1, 177.1] | 156.2 [58.6, 234.4] | 205.1 [39.1, 273.4] | 446637.0 [424617.9, 455943.0] |
-| device-fixed | 4096 | unprotected | 2 | 4 | 0 | 3200 | 0 | 400.9 [400.9, 400.9] | 250.2 [224.2, 352.0] | 111.3 [88.5, 219.4] | 19.5 [0.0, 39.1] | 39.1 [0.0, 78.1] | 241335.8 [233011.8, 269291.0] |
-| device-fixed | 4096 | oscore | 1 | 4 | 0 | 3200 | 1 | 400.4 [400.4, 400.4] | 269.3 [264.0, 283.3] | 75.0 [54.3, 90.2] | 175.8 [117.2, 253.9] | 234.4 [136.7, 273.4] | 528959.9 [502989.6, 606823.1] |
-| device-fixed | 4096 | oscore | 2 | 4 | 0 | 3200 | 0 | 400.9 [400.9, 400.9] | 240.4 [232.4, 399.2] | 81.5 [47.9, 222.8] | 87.9 [0.0, 136.7] | 87.9 [0.0, 156.2] | 310757.9 [259957.2, 324453.1] |
-| service-fixed | 64 | unprotected | 1 | 4 | 0 | 3200 | 0 | 400.4 [400.4, 400.4] | 84.7 [78.4, 105.3] | 32.7 [21.4, 54.4] | 39.1 [0.0, 97.7] | 39.1 [19.5, 78.1] | 151576.7 [144476.2, 155677.1] |
-| service-fixed | 64 | unprotected | 4 | 4 | 0 | 3200 | 0 | 401.9 [401.9, 402.0] | 145.8 [121.9, 226.4] | 89.7 [67.9, 169.4] | 19.5 [0.0, 39.1] | 19.5 [0.0, 39.1] | 81031.4 [76587.6, 83806.6] |
-| service-fixed | 64 | oscore | 1 | 4 | 0 | 3200 | 0 | 400.4 [400.4, 400.5] | 95.1 [88.6, 100.9] | 38.6 [28.9, 47.8] | 29.3 [0.0, 78.1] | 58.6 [19.5, 117.2] | 170517.2 [137769.3, 171912.1] |
-| service-fixed | 64 | oscore | 4 | 4 | 0 | 3200 | 0 | 401.9 [401.9, 402.0] | 108.3 [105.0, 160.4] | 45.4 [39.8, 93.6] | 29.3 [0.0, 39.1] | 29.3 [19.5, 39.1] | 92998.5 [82135.9, 103889.6] |
-| service-fixed | 16384 | unprotected | 1 | 4 | 0 | 3200 | 0 | 400.4 [400.4, 400.4] | 704.2 [701.7, 706.7] | 157.2 [109.5, 216.8] | 537.1 [488.3, 546.9] | 546.9 [468.8, 605.5] | 1641298.8 [1573160.4, 1865259.1] |
-| service-fixed | 16384 | unprotected | 4 | 4 | 0 | 3200 | 0 | 401.8 [401.8, 401.8] | 1298.7 [1192.0, 1339.6] | 315.1 [120.2, 497.2] | 244.1 [156.2, 332.0] | 234.4 [175.8, 312.5] | 866076.3 [802126.7, 931852.9] |
-| service-fixed | 16384 | oscore | 1 | 4 | 0 | 3200 | 0 | 400.3 [400.3, 400.3] | 862.8 [812.6, 934.9] | 325.4 [233.1, 336.1] | 419.9 [390.6, 527.3] | 498.0 [429.7, 566.4] | 1761909.1 [1662951.5, 1856171.8] |
-| service-fixed | 16384 | oscore | 4 | 4 | 0 | 3200 | 0 | 401.7 [401.7, 401.8] | 1501.8 [1487.1, 1744.5] | 437.5 [162.7, 563.8] | 273.4 [195.3, 332.0] | 273.4 [234.4, 332.0] | 995188.1 [932871.2, 1158094.8] |
+| Profile | Bytes | Security | Width | Pass | Fail | Verified | Missed starts | Finished at or after next dispatch | Reads/s | P99 us | P99-P50 us | Server CPU us/read | Client CPU us/read | Server cycles/read |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| device-fixed | 64 | unprotected | 1 | 4 | 0 | 3200 | 0 | 0 to 1 | 400.4 [400.4, 400.5] | 81.0 [79.7, 85.5] | 28.3 [25.1, 33.0] | 68.4 [0.0, 78.1] | 39.1 [39.1, 78.1] | 142547.3 [137010.6, 155817.8] |
+| device-fixed | 64 | unprotected | 2 | 4 | 0 | 3200 | 0 | 0 to 0 | 400.9 [400.9, 401.0] | 82.7 [76.0, 84.9] | 32.4 [24.2, 33.8] | 9.8 [0.0, 19.5] | 9.8 [0.0, 39.1] | 105967.2 [105583.6, 109146.4] |
+| device-fixed | 64 | oscore | 1 | 4 | 0 | 3200 | 0 | 0 to 0 | 400.4 [400.4, 400.5] | 84.3 [81.7, 96.8] | 22.0 [19.2, 38.4] | 48.8 [19.5, 78.1] | 58.6 [39.1, 117.2] | 168226.7 [152316.6, 168997.4] |
+| device-fixed | 64 | oscore | 2 | 4 | 0 | 3200 | 0 | 0 to 0 | 400.9 [400.9, 400.9] | 89.3 [82.6, 100.8] | 31.6 [26.4, 44.0] | 29.3 [0.0, 97.7] | 58.6 [0.0, 78.1] | 112478.4 [110148.1, 120323.9] |
+| device-fixed | 4096 | unprotected | 1 | 4 | 0 | 3200 | 0 | 0 to 0 | 400.4 [400.3, 400.4] | 247.4 [215.8, 326.3] | 93.2 [60.1, 177.1] | 156.2 [58.6, 234.4] | 205.1 [39.1, 273.4] | 446637.0 [424617.9, 455943.0] |
+| device-fixed | 4096 | unprotected | 2 | 4 | 0 | 3200 | 0 | 0 to 0 | 400.9 [400.9, 400.9] | 250.2 [224.2, 352.0] | 111.3 [88.5, 219.4] | 19.5 [0.0, 39.1] | 39.1 [0.0, 78.1] | 241335.8 [233011.8, 269291.0] |
+| device-fixed | 4096 | oscore | 1 | 4 | 0 | 3200 | 1 | 1 to 161 | 400.4 [400.4, 400.4] | 269.3 [264.0, 283.3] | 75.0 [54.3, 90.2] | 175.8 [117.2, 253.9] | 234.4 [136.7, 273.4] | 528959.9 [502989.6, 606823.1] |
+| device-fixed | 4096 | oscore | 2 | 4 | 0 | 3200 | 0 | 0 to 0 | 400.9 [400.9, 400.9] | 240.4 [232.4, 399.2] | 81.5 [47.9, 222.8] | 87.9 [0.0, 136.7] | 87.9 [0.0, 156.2] | 310757.9 [259957.2, 324453.1] |
+| service-fixed | 64 | unprotected | 1 | 4 | 0 | 3200 | 0 | 0 to 0 | 400.4 [400.4, 400.4] | 84.7 [78.4, 105.3] | 32.7 [21.4, 54.4] | 39.1 [0.0, 97.7] | 39.1 [19.5, 78.1] | 151576.7 [144476.2, 155677.1] |
+| service-fixed | 64 | unprotected | 4 | 4 | 0 | 3200 | 0 | 0 to 0 | 401.9 [401.9, 402.0] | 145.8 [121.9, 226.4] | 89.7 [67.9, 169.4] | 19.5 [0.0, 39.1] | 19.5 [0.0, 39.1] | 81031.4 [76587.6, 83806.6] |
+| service-fixed | 64 | oscore | 1 | 4 | 0 | 3200 | 0 | 0 to 1 | 400.4 [400.4, 400.5] | 95.1 [88.6, 100.9] | 38.6 [28.9, 47.8] | 29.3 [0.0, 78.1] | 58.6 [19.5, 117.2] | 170517.2 [137769.3, 171912.1] |
+| service-fixed | 64 | oscore | 4 | 4 | 0 | 3200 | 0 | 0 to 0 | 401.9 [401.9, 402.0] | 108.3 [105.0, 160.4] | 45.4 [39.8, 93.6] | 29.3 [0.0, 39.1] | 29.3 [19.5, 39.1] | 92998.5 [82135.9, 103889.6] |
+| service-fixed | 16384 | unprotected | 1 | 4 | 0 | 3200 | 0 | 0 to 1 | 400.4 [400.4, 400.4] | 704.2 [701.7, 706.7] | 157.2 [109.5, 216.8] | 537.1 [488.3, 546.9] | 546.9 [468.8, 605.5] | 1641298.8 [1573160.4, 1865259.1] |
+| service-fixed | 16384 | unprotected | 4 | 4 | 0 | 3200 | 0 | 0 to 0 | 401.8 [401.8, 401.8] | 1298.7 [1192.0, 1339.6] | 315.1 [120.2, 497.2] | 244.1 [156.2, 332.0] | 234.4 [175.8, 312.5] | 866076.3 [802126.7, 931852.9] |
+| service-fixed | 16384 | oscore | 1 | 4 | 0 | 3200 | 0 | 0 to 1 | 400.3 [400.3, 400.3] | 862.8 [812.6, 934.9] | 325.4 [233.1, 336.1] | 419.9 [390.6, 527.3] | 498.0 [429.7, 566.4] | 1761909.1 [1662951.5, 1856171.8] |
+| service-fixed | 16384 | oscore | 4 | 4 | 0 | 3200 | 0 | 0 to 0 | 401.7 [401.7, 401.8] | 1501.8 [1487.1, 1744.5] | 437.5 [162.7, 563.8] | 273.4 [195.3, 332.0] | 273.4 [234.4, 332.0] | 995188.1 [932871.2, 1158094.8] |
 
 The App includes its adapter and fixed pools. The borrowing loop future is separate. Do not add these values to process memory. Heap overhead, initialization stack, runtime and kernel storage remain incomplete.
 

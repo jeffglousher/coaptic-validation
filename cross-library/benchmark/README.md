@@ -437,3 +437,21 @@ It requires piggybacked replies within two seconds, notifications within
 five seconds and five seconds of silence after each cancellation and write.
 These are fixture limits. A silent watcher cannot independently establish
 server-side deallocation. The common endpoint cases remain separate.
+
+### Scheduled completions
+
+For a grouped read, the screening boundary is the next nominal group start,
+including the period following the last group. A finish exactly at the
+boundary counts as late. This retrospective diagnostic does not change any
+historical grade. Without paired delays, the lower bound counts at least
+the missed starts or services reaching the period. The upper bound assigns
+missed starts to short services and uses remaining delay on the longest
+services first, limited by peak delay and late starts.
+
+Fresh grouped runs require completion-order dispatch indices, start delays
+and verified service times from one preallocated record per operation.
+Count delay plus service at or beyond width / 400 seconds. Reconcile the
+index permutation, pacing totals, dispatch and completion order, concurrency
+and entire measured interval. Report counts and scheduled p99 separately
+for each width, size, security mode and profile. Use identical group_control
+rotation, operation budget and timeout. No ranking or qualification follows.

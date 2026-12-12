@@ -234,7 +234,7 @@ def render(report):
         peer_tools = str(Path(__file__).resolve().parents[2] / "tools/benchmark")
         if peer_tools not in sys.path:
             sys.path.insert(0, peer_tools)
-        from group_control import verify
+        from group_control import verify, completion_bounds, RATE
         from statistics import median
         run = report["group_control"]
         if "seal" not in run:
@@ -252,7 +252,12 @@ def render(report):
                       "It has no external packet capture. Passing windows establish execution only. "
                       "Service time excludes initial pacing delay. Missed starts are separate from failed operations. "
                       "CPU time is quantized. Zero readings are unresolved. Client slot counts and start spacing vary with width. No cross-library ranking, stability or qualification follows.", "",
-                      "Each cell shows the median and [min, max] across passing windows. "
+                      "Scheduled completion counts are bounds over passing windows. A read is late here "
+                      "when dispatch delay plus verified service reaches the group period (width / 400 s). "
+                      "A missed start guarantees a late finish. Service samples and start delays are unpaired. "
+                      "The upper bound spends available delay on the longest services first. "
+                      "These are pacing diagnostics, distinct from the one-second operation timeout.", "",
+                      "Rate, latency, jitter and costs show median and [min, max] across passing windows. "
                       "Start misses and verified operations are totals. See `group_control.rows` for both processes, "
                       "idle and active CPU, cycle counters, latency samples, jitter, memory and phase durations.", ""])
         groups = {}
@@ -270,13 +275,15 @@ def render(report):
         rows = []
         for key, trials in groups.items():
             passed = [r for r in trials if r["status"] == "PASS"]
+            bounds = [completion_bounds(r["raw"]["report"], key[-1] * 10**9 // RATE) for r in passed]
+            interval = f"{sum(a for a, _ in bounds)} to {sum(b for _, b in bounds)}" if passed else "-"
             rows.append((*key, len(passed), len(trials) - len(passed),
                          sum(r["raw"]["report"]["completed"] for r in passed),
-                         sum(r["summary"]["missed_starts"] for r in passed),
+                         sum(r["summary"]["missed_starts"] for r in passed), interval,
                          spread(passed, "useful_per_second"), spread(passed, "p99_ns", 1000),
                          spread(passed, "jitter_ns", 1000), spread(passed, "server_cpu_ns", 1000),
                          spread(passed, "client_cpu_ns", 1000), spread(passed, "server_cycles")))
-        table(lines, ["Profile", "Bytes", "Security", "Width", "Pass", "Fail", "Verified", "Missed starts",
+        table(lines, ["Profile", "Bytes", "Security", "Width", "Pass", "Fail", "Verified", "Missed starts", "Finished at or after next dispatch",
                       "Reads/s", "P99 us", "P99-P50 us", "Server CPU us/read", "Client CPU us/read",
                       "Server cycles/read"], rows)
         lines.extend(["The App includes its adapter and fixed pools. The borrowing loop future is separate. "
