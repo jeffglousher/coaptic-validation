@@ -67,3 +67,11 @@ diagnostic control only if ranges are disjoint. Report all arms. If the
 faster Coaptic path still costs more than either C path, keep the gap open.
 A runtime change cannot qualify the other runtime. Do not infer cache or
 executor causality from a server comparison.
+
+For new native C measurements rebuild bench-libcoap with the updated
+fixture. With --fixture-etag it reports the selected handler, security,
+validator and allocated body size after handler registration. The driver
+requires this record before sampling CPU. The body is one heap allocation.
+It excludes libcoap contexts, retained transfers and process overhead.
+Older C binaries have no startup receipt. Reproduce the archived launch-only
+results using the corresponding runner revision. Do not relabel those runs.

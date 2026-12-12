@@ -13,6 +13,32 @@ from native_diagnostic import (ADMISSION_DIAGNOSTIC_LIMIT, control_line, cpu_cos
 from native_profiles import dimensions, PROFILE_SIZES
 
 
+class HandlerReceiptTests(unittest.TestCase):
+    def test_selection_is_measured_before_sampling(self):
+        for name, security, exchange, handler in (
+            ("libcoap", "unprotected", "piggyback", "stock"),
+            ("libcoap", "oscore", "separate-con", "stock"),
+            ("libcoap-handler", "unprotected", "piggyback", "handler-piggyback"),
+            ("libcoap-handler", "unprotected", "separate-con", "handler-separate"),
+        ):
+            with self.subTest(handler=handler), tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "log"
+                record = dict(schema="libcoap-bench/1", handler=handler, security=security,
+                              representation_bytes=4096, representation_heap_bytes=4096, validator="fixture")
+
+                def read(data):
+                    path.write_text(json.dumps(data) + "\n")
+                    return server_resources(path, name, deadline=0, server=None,
+                                            size=4096, security=security, exchange=exchange)
+
+                self.assertEqual(read(record), record)
+                for changed in (dict(handler="stock" if name.endswith("handler") else "handler-piggyback"),
+                                dict(validator="size"), dict(security="dtls"), dict(representation_bytes=64),
+                                dict(representation_heap_bytes=4096.0), dict(extra=0)):
+                    with self.assertRaises(ValueError):
+                        read(dict(record, **changed))
+
+
 class WindowsProcessCycleTests(unittest.TestCase):
     def test_matched_wire_budget_includes_both_acks_bootstrap_and_every_block(self):
         from native_diagnostic import matched_packets

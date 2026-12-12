@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from development_suite import verify_prepared, identity
-from native_diagnostic import measure, digest, cpu_cost, validate_report, matched_packets, process_cycle_cost
+from native_diagnostic import validate_c_handler, measure, digest, cpu_cost, validate_report, matched_packets, process_cycle_cost
 
 ROOT = Path(__file__).resolve().parents[2]
 SERVERS = {"A": "coaptic-async", "B": "libcoap"}
@@ -33,6 +33,8 @@ def plan():
 
 def summarize(raw, spec):
     report = raw["report"]
+    if spec["server"] in ("libcoap", "libcoap-handler") and raw.get("server_resources") is not None:
+        validate_c_handler(raw["server_resources"], spec["server"], spec["bytes"], spec["security"], spec["exchange"])
     validate_report(report, spec["bytes"], OPS, "spin", spec["security"], RATE)
     packets = matched_packets(spec["server"], spec["security"], spec["exchange"], spec["bytes"],
                               OPS, WARMUP, concurrency=1, message_type="con", profile="host-control")

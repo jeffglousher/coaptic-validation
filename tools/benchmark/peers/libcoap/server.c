@@ -186,6 +186,18 @@ int main(int argc, char **argv) {
     if (!resource) return 2;
     coap_register_handler(resource, COAP_REQUEST_GET, handler);
     coap_add_resource(context, resource);
+    /* Report the actual callback selection before entering the event loop.
+     * Keep benchmark credentials and addresses out of this startup record. */
+    if (fixture_etag) {
+        const char *mode = handler == representation ? "stock" :
+            handler == separate_representation ? "handler-separate" : "handler-piggyback";
+        if (printf("{\"schema\":\"libcoap-bench/1\",\"handler\":\"%s\","
+                   "\"security\":\"%s\",\"representation_bytes\":%lu,"
+                   "\"representation_heap_bytes\":%zu,\"validator\":\"fixture\"}\n",
+                   mode, oscore ? "oscore" : dtls ? "dtls" : "unprotected",
+                   size, body_size) < 0 || fflush(stdout) != 0)
+            return 2;
+    }
     while (coap_io_process(context, COAP_IO_WAIT) >= 0) {}
     coap_free_context(context);
     memset(material, 0, sizeof(material));
