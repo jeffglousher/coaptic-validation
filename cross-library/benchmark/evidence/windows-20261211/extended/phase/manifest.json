@@ -1,0 +1,1815 @@
+{
+  "policy": {
+    "id": "WIN-BLOCK2-2X127",
+    "case": "P-BLOCK2",
+    "rfc": "7959#section-2.4",
+    "topology": "Windows IPv4 loopback UDP. Two independent client sockets. Unprotected origin.",
+    "procedure": "Seven rotations of seven processes. 500 ms idle, eight warm-up groups, 512 paced groups of two 1024-byte GETs at 127 groups/s. Lockstep 64-byte blocks. Token is MID XOR 0xa5a5. Separates the two ACK fields and walks CPU clock phases.",
+    "expected": "Exact body, stable validator, ACK correlation, no trailing data. 200 ms hard timeout per group. Flag each verification at or after next scheduled group.",
+    "budget": "20 process CPU ticks per active window minimum. Require all rotations. Identical EXE control defines observed noise. Ranges crossing zero inconclusive. Diagnostic only even above floor. Never pool 127 and 128 Hz.",
+    "limits": "NSTART one per socket. Barriers limit pressure. No setup or client library ranking. Driver includes verification and logging. Memory is sampled private bytes and peak working set, not matched transfer memory. No service-equivalence inference.",
+    "oracle": "paced_blocks.replay",
+    "step_ns": 7874016,
+    "groups": 512,
+    "warmup": 8,
+    "rounds": 7,
+    "idle_ns": 500000000,
+    "group_timeout_ns": 200000000,
+    "cpu_floor_ticks": 20
+  },
+  "plan": [
+    [
+      0,
+      "coaptic"
+    ],
+    [
+      0,
+      "go-coap"
+    ],
+    [
+      0,
+      "baseline"
+    ],
+    [
+      0,
+      "aiocoap"
+    ],
+    [
+      0,
+      "repeat"
+    ],
+    [
+      0,
+      "libcoap"
+    ],
+    [
+      0,
+      "coap-rs"
+    ],
+    [
+      1,
+      "aiocoap"
+    ],
+    [
+      1,
+      "repeat"
+    ],
+    [
+      1,
+      "libcoap"
+    ],
+    [
+      1,
+      "coap-rs"
+    ],
+    [
+      1,
+      "coaptic"
+    ],
+    [
+      1,
+      "go-coap"
+    ],
+    [
+      1,
+      "baseline"
+    ],
+    [
+      2,
+      "coap-rs"
+    ],
+    [
+      2,
+      "coaptic"
+    ],
+    [
+      2,
+      "go-coap"
+    ],
+    [
+      2,
+      "baseline"
+    ],
+    [
+      2,
+      "aiocoap"
+    ],
+    [
+      2,
+      "repeat"
+    ],
+    [
+      2,
+      "libcoap"
+    ],
+    [
+      3,
+      "baseline"
+    ],
+    [
+      3,
+      "aiocoap"
+    ],
+    [
+      3,
+      "repeat"
+    ],
+    [
+      3,
+      "libcoap"
+    ],
+    [
+      3,
+      "coap-rs"
+    ],
+    [
+      3,
+      "coaptic"
+    ],
+    [
+      3,
+      "go-coap"
+    ],
+    [
+      4,
+      "libcoap"
+    ],
+    [
+      4,
+      "coap-rs"
+    ],
+    [
+      4,
+      "coaptic"
+    ],
+    [
+      4,
+      "go-coap"
+    ],
+    [
+      4,
+      "baseline"
+    ],
+    [
+      4,
+      "aiocoap"
+    ],
+    [
+      4,
+      "repeat"
+    ],
+    [
+      5,
+      "go-coap"
+    ],
+    [
+      5,
+      "baseline"
+    ],
+    [
+      5,
+      "aiocoap"
+    ],
+    [
+      5,
+      "repeat"
+    ],
+    [
+      5,
+      "libcoap"
+    ],
+    [
+      5,
+      "coap-rs"
+    ],
+    [
+      5,
+      "coaptic"
+    ],
+    [
+      6,
+      "repeat"
+    ],
+    [
+      6,
+      "libcoap"
+    ],
+    [
+      6,
+      "coap-rs"
+    ],
+    [
+      6,
+      "coaptic"
+    ],
+    [
+      6,
+      "go-coap"
+    ],
+    [
+      6,
+      "baseline"
+    ],
+    [
+      6,
+      "aiocoap"
+    ]
+  ],
+  "sources": {
+    "paced_blocks.py": "dcb3d884758cbc57fba7ee4d6a3dcf1069c3ddb5aa983227ef1b61d68f5b7915",
+    "five.py": "45fdf21d80f2d94b3e1de46c1122daebc10cb649e969a75c60d44d611b2065b7",
+    "benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+    "audit_five.py": "d126271e0fea7f41c3023fe74878ff3279d9e953248c5f068a1af0f77c6ec4fe",
+    "native_diagnostic.py": "a74eb232670033b9bab8fc413abeea34c22452c6b481e2cd0e9fd83c0de9d197",
+    "soak_audit.py": "7f19948c5376d9f1ea1a230cba1a1dbdcb0c7154b905b9ef919221a9003d6c4f"
+  },
+  "suite": "54ab776c007485cc8ffc3ff316576b6235e35ba3",
+  "cpus": 16,
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "system": "Windows-11-10.0.26300-SP0",
+  "processor": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+  "psutil": "7.2.2",
+  "hashes": {
+    "coaptic": "a6385082c13de898004957b3e05f8a62873dcc28d60b2fd3810796b5b61525ee",
+    "libcoap": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+    "go-coap": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+    "coap-rs": "92b4cb576d84bbd9c175537c7d81ab366212cd5002d8c12688ad724e83ce652d",
+    "aiocoap": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+    "repeat": "a6385082c13de898004957b3e05f8a62873dcc28d60b2fd3810796b5b61525ee",
+    "baseline": "dcf82568a0c2c44bbf12488054c129f12c5d06157b05a91209465409bfc16c48"
+  },
+  "windows": [
+    {
+      "digest": "d672c27dbe5aadcdd5c8f7dfa599dac77963671c4a83cd3980e6971892efe058",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.97848995650247,
+        "p50_us": 2097.636,
+        "p99_us": 3143.372,
+        "jitter_us": 1045.7359999999999,
+        "late_starts": 0,
+        "missed": 2,
+        "elapsed_ns": 4031837500,
+        "dispatch_p99_us": 575.472,
+        "service_p99_us": 2645.1,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 274.658203125,
+          "ticks": 18,
+          "cycles": 1267181.9921875,
+          "idle_ticks": 0,
+          "private": 872448,
+          "peak": 5066752
+        },
+        "driver": {
+          "cpu_us": 930.7861328125,
+          "ticks": 61,
+          "cycles": 3091709.31640625,
+          "idle_ticks": 0,
+          "private": 118452224,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "b9884e7363df3b20a1097e89ca880f248960831306f05047af1f8297e01024b4",
+      "result": {
+        "useful": 1024,
+        "throughput": 230.37453612658558,
+        "p50_us": 8093.112,
+        "p99_us": 402921.604,
+        "jitter_us": 394828.49199999997,
+        "late_starts": 452,
+        "missed": 530,
+        "elapsed_ns": 4444935700,
+        "dispatch_p99_us": 392022.304,
+        "service_p99_us": 12357.7,
+        "beyond_200ms": 170,
+        "server": {
+          "cpu_us": 3585.8154296875,
+          "ticks": 235,
+          "cycles": 12047530.78125,
+          "idle_ticks": 0,
+          "private": 59355136,
+          "peak": 20701184
+        },
+        "driver": {
+          "cpu_us": 1159.66796875,
+          "ticks": 76,
+          "cycles": 4278699.453125,
+          "idle_ticks": 0,
+          "private": 119103488,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "5c4fbd4639b4fb21faca089fac74ea28e924644cc7c97abff6d137df8b7b5eb7",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.98228850542634,
+        "p50_us": 2116.88,
+        "p99_us": 2765.712,
+        "jitter_us": 648.8319999999999,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4031777200,
+        "dispatch_p99_us": 569.268,
+        "service_p99_us": 2367.6,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 427.24609375,
+          "ticks": 28,
+          "cycles": 1268689.08203125,
+          "idle_ticks": 0,
+          "private": 876544,
+          "peak": 5058560
+        },
+        "driver": {
+          "cpu_us": 946.044921875,
+          "ticks": 62,
+          "cycles": 3073045.5078125,
+          "idle_ticks": 0,
+          "private": 119103488,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "ab822c83ce7ed6187ec5afd6a3c607482d74a3c8688efb021e9fec699ad1bef8",
+      "result": {
+        "useful": 1024,
+        "throughput": 170.92668603902544,
+        "p50_us": 972121.62,
+        "p99_us": 1950244.404,
+        "jitter_us": 978122.7840000001,
+        "late_starts": 1020,
+        "missed": 1024,
+        "elapsed_ns": 5990872600,
+        "dispatch_p99_us": 1938861.304,
+        "service_p99_us": 25372.6,
+        "beyond_200ms": 918,
+        "server": {
+          "cpu_us": 5340.576171875,
+          "ticks": 350,
+          "cycles": 18441359.27734375,
+          "idle_ticks": 0,
+          "private": 83976192,
+          "peak": 92778496
+        },
+        "driver": {
+          "cpu_us": 1296.9970703125,
+          "ticks": 85,
+          "cycles": 4244277.109375,
+          "idle_ticks": 0,
+          "private": 119803904,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "c461b3034deab6198b427364f7815dc7addb88d7b86d46044aa2042c6861a4c0",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.96706349764384,
+        "p50_us": 2094.208,
+        "p99_us": 2767.652,
+        "jitter_us": 673.444,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4032018900,
+        "dispatch_p99_us": 580.132,
+        "service_p99_us": 2392.5,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 396.728515625,
+          "ticks": 26,
+          "cycles": 1260281.38671875,
+          "idle_ticks": 0,
+          "private": 856064,
+          "peak": 5050368
+        },
+        "driver": {
+          "cpu_us": 839.2333984375,
+          "ticks": 55,
+          "cycles": 3003787.109375,
+          "idle_ticks": 0,
+          "private": 119808000,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "45f5b97b94844744a6839e9519b7477c10308e496be4988911d779b4b7fa48e4",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.96768077730778,
+        "p50_us": 2744.96,
+        "p99_us": 83619.44,
+        "jitter_us": 80874.48,
+        "late_starts": 211,
+        "missed": 272,
+        "elapsed_ns": 4032009100,
+        "dispatch_p99_us": 75783.724,
+        "service_p99_us": 33658.6,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 457.763671875,
+          "ticks": 30,
+          "cycles": 1477204.04296875,
+          "idle_ticks": 0,
+          "private": 929792,
+          "peak": 5480448
+        },
+        "driver": {
+          "cpu_us": 1235.9619140625,
+          "ticks": 81,
+          "cycles": 3524524.00390625,
+          "idle_ticks": 0,
+          "private": 119808000,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "a5869a30418deacd9026561d54e91df1adf99ee7a036d8d8f9bf747a9a4131aa",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.99616078849934,
+        "p50_us": 2715.884,
+        "p99_us": 4453.32,
+        "jitter_us": 1737.4359999999997,
+        "late_starts": 0,
+        "missed": 2,
+        "elapsed_ns": 4031557000,
+        "dispatch_p99_us": 808.096,
+        "service_p99_us": 3830.4,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 656.1279296875,
+          "ticks": 43,
+          "cycles": 2510743.61328125,
+          "idle_ticks": 0,
+          "private": 1159168,
+          "peak": 5394432
+        },
+        "driver": {
+          "cpu_us": 1174.9267578125,
+          "ticks": 77,
+          "cycles": 3534568.9453125,
+          "idle_ticks": 0,
+          "private": 119746560,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "abea26c168512df9b6e9ee0b53d502c3e1d3759b8bf2a6f158e9ef5faf0ec907",
+      "result": {
+        "useful": 1024,
+        "throughput": 174.5769398933301,
+        "p50_us": 999428.42,
+        "p99_us": 1827384.104,
+        "jitter_us": 827955.684,
+        "late_starts": 1018,
+        "missed": 1024,
+        "elapsed_ns": 5865608600,
+        "dispatch_p99_us": 1816347.804,
+        "service_p99_us": 26365.6,
+        "beyond_200ms": 932,
+        "server": {
+          "cpu_us": 5279.541015625,
+          "ticks": 346,
+          "cycles": 18038217.890625,
+          "idle_ticks": 0,
+          "private": 84140032,
+          "peak": 92876800
+        },
+        "driver": {
+          "cpu_us": 1312.255859375,
+          "ticks": 86,
+          "cycles": 4144938.33984375,
+          "idle_ticks": 0,
+          "private": 119746560,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "1bd58a34264de7d48d0615f0bd937b424f84f81ee73af57dd6b0f81056ab9821",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.98701952706278,
+        "p50_us": 2145.192,
+        "p99_us": 2907.02,
+        "jitter_us": 761.828,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4031702100,
+        "dispatch_p99_us": 770.68,
+        "service_p99_us": 2478.5,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 457.763671875,
+          "ticks": 30,
+          "cycles": 1264584.84375,
+          "idle_ticks": 0,
+          "private": 860160,
+          "peak": 5058560
+        },
+        "driver": {
+          "cpu_us": 991.8212890625,
+          "ticks": 65,
+          "cycles": 3068851.2890625,
+          "idle_ticks": 0,
+          "private": 119746560,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "347e9adff44e552e1c67744771e6356fc06aa2e7884f282f64539a46e8fefe0a",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.97277029951152,
+        "p50_us": 2353.648,
+        "p99_us": 3264.456,
+        "jitter_us": 910.808,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4031928300,
+        "dispatch_p99_us": 789.52,
+        "service_p99_us": 2683.2,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 305.17578125,
+          "ticks": 20,
+          "cycles": 1404645.25390625,
+          "idle_ticks": 0,
+          "private": 946176,
+          "peak": 5488640
+        },
+        "driver": {
+          "cpu_us": 976.5625,
+          "ticks": 64,
+          "cycles": 3357568.73046875,
+          "idle_ticks": 0,
+          "private": 119746560,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "036f434fe5b0ec78db7658044b56b89a91d74a9599bbb43ec72df393852a9552",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.9915995254921,
+        "p50_us": 2736.436,
+        "p99_us": 3600.036,
+        "jitter_us": 863.5999999999999,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4031629400,
+        "dispatch_p99_us": 814.772,
+        "service_p99_us": 3161.7,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 823.974609375,
+          "ticks": 54,
+          "cycles": 2542064.78515625,
+          "idle_ticks": 0,
+          "private": 1064960,
+          "peak": 5373952
+        },
+        "driver": {
+          "cpu_us": 1083.3740234375,
+          "ticks": 71,
+          "cycles": 3570803.84765625,
+          "idle_ticks": 0,
+          "private": 118689792,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "5546733d37719ab034a3fc6173426633bfb461e19b7c478a13d5177966bd0100",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.9834413213548,
+        "p50_us": 2181.592,
+        "p99_us": 3021.484,
+        "jitter_us": 839.8919999999998,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4031758900,
+        "dispatch_p99_us": 795.62,
+        "service_p99_us": 2546.3,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 366.2109375,
+          "ticks": 24,
+          "cycles": 1315838.515625,
+          "idle_ticks": 0,
+          "private": 880640,
+          "peak": 5074944
+        },
+        "driver": {
+          "cpu_us": 900.2685546875,
+          "ticks": 59,
+          "cycles": 3114867.16796875,
+          "idle_ticks": 0,
+          "private": 118988800,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "ef2fb55096c460663b1718628ec9053aa4924b51e0b5ac1af031270ab551422e",
+      "result": {
+        "useful": 1024,
+        "throughput": 232.2397539800825,
+        "p50_us": 7659.648,
+        "p99_us": 364389.704,
+        "jitter_us": 356730.05600000004,
+        "late_starts": 432,
+        "missed": 498,
+        "elapsed_ns": 4409236500,
+        "dispatch_p99_us": 351094.704,
+        "service_p99_us": 12258.6,
+        "beyond_200ms": 178,
+        "server": {
+          "cpu_us": 3738.4033203125,
+          "ticks": 245,
+          "cycles": 12023707.20703125,
+          "idle_ticks": 0,
+          "private": 60686336,
+          "peak": 21176320
+        },
+        "driver": {
+          "cpu_us": 1159.66796875,
+          "ticks": 76,
+          "cycles": 4402938.57421875,
+          "idle_ticks": 0,
+          "private": 119246848,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "a4cb0026603dadb07075d271d09be9c6d817de088614eeeb6a5ac02bcf13b475",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.97762065282518,
+        "p50_us": 2272.8,
+        "p99_us": 2946.324,
+        "jitter_us": 673.5239999999999,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4031851300,
+        "dispatch_p99_us": 776.98,
+        "service_p99_us": 2502.0,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 564.5751953125,
+          "ticks": 37,
+          "cycles": 1386654.140625,
+          "idle_ticks": 0,
+          "private": 888832,
+          "peak": 5074944
+        },
+        "driver": {
+          "cpu_us": 961.3037109375,
+          "ticks": 63,
+          "cycles": 3236588.828125,
+          "idle_ticks": 0,
+          "private": 119246848,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "b0d34947193fedba7506da36d3755e7592e36b39454c3f7ce83d3e00990ec5c6",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.97570568600761,
+        "p50_us": 2650.876,
+        "p99_us": 3463.944,
+        "jitter_us": 813.0679999999998,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4031881700,
+        "dispatch_p99_us": 768.456,
+        "service_p99_us": 2939.8,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 762.939453125,
+          "ticks": 50,
+          "cycles": 2490591.97265625,
+          "idle_ticks": 0,
+          "private": 1105920,
+          "peak": 5378048
+        },
+        "driver": {
+          "cpu_us": 1037.59765625,
+          "ticks": 68,
+          "cycles": 3437146.328125,
+          "idle_ticks": 0,
+          "private": 119246848,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "38a2f5bf9068f23028c3560300b1256b9facf25f77ffee2775907fadb66297a6",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.99206572441562,
+        "p50_us": 2274.564,
+        "p99_us": 2998.564,
+        "jitter_us": 724.0,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4031622000,
+        "dispatch_p99_us": 813.792,
+        "service_p99_us": 2534.3,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 427.24609375,
+          "ticks": 28,
+          "cycles": 1422176.171875,
+          "idle_ticks": 0,
+          "private": 880640,
+          "peak": 5070848
+        },
+        "driver": {
+          "cpu_us": 991.8212890625,
+          "ticks": 65,
+          "cycles": 3239838.41796875,
+          "idle_ticks": 0,
+          "private": 119246848,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "2628f69f9e0c645a5cff73f5f53a5c002cb5a209a9a2819c474378717ea6e93b",
+      "result": {
+        "useful": 1024,
+        "throughput": 237.78386551947716,
+        "p50_us": 6521.488,
+        "p99_us": 263976.304,
+        "jitter_us": 257454.816,
+        "late_starts": 276,
+        "missed": 408,
+        "elapsed_ns": 4306431800,
+        "dispatch_p99_us": 254818.804,
+        "service_p99_us": 11652.2,
+        "beyond_200ms": 52,
+        "server": {
+          "cpu_us": 3280.6396484375,
+          "ticks": 215,
+          "cycles": 11302013.046875,
+          "idle_ticks": 0,
+          "private": 60669952,
+          "peak": 20910080
+        },
+        "driver": {
+          "cpu_us": 1296.9970703125,
+          "ticks": 85,
+          "cycles": 3998890.41015625,
+          "idle_ticks": 0,
+          "private": 119246848,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "366bde1a4526117bb92bedcaa40d798af3bc094fbbdd47eaf3b85c61903d94c4",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.95131758201939,
+        "p50_us": 2073.996,
+        "p99_us": 2799.62,
+        "jitter_us": 725.6239999999998,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4032268900,
+        "dispatch_p99_us": 779.456,
+        "service_p99_us": 2281.5,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 366.2109375,
+          "ticks": 24,
+          "cycles": 1266713.828125,
+          "idle_ticks": 0,
+          "private": 868352,
+          "peak": 5062656
+        },
+        "driver": {
+          "cpu_us": 885.009765625,
+          "ticks": 58,
+          "cycles": 2942050.21484375,
+          "idle_ticks": 0,
+          "private": 119246848,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "919ca4f563645065f0ac7b6017499f9dd6b4aa143d3e58a90003149d273ae11a",
+      "result": {
+        "useful": 1024,
+        "throughput": 183.89267865241075,
+        "p50_us": 785812.12,
+        "p99_us": 1528906.804,
+        "jitter_us": 743094.684,
+        "late_starts": 1020,
+        "missed": 1024,
+        "elapsed_ns": 5568465300,
+        "dispatch_p99_us": 1519549.704,
+        "service_p99_us": 21273.9,
+        "beyond_200ms": 902,
+        "server": {
+          "cpu_us": 5035.400390625,
+          "ticks": 330,
+          "cycles": 17181319.94140625,
+          "idle_ticks": 0,
+          "private": 83972096,
+          "peak": 92778496
+        },
+        "driver": {
+          "cpu_us": 1129.150390625,
+          "ticks": 74,
+          "cycles": 4037958.8671875,
+          "idle_ticks": 0,
+          "private": 119246848,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "8714e24caf62037e68c3f55c8867c2a11804827093cb8218e64f22f916742350",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.96754220406078,
+        "p50_us": 2158.68,
+        "p99_us": 2902.088,
+        "jitter_us": 743.4080000000004,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4032011300,
+        "dispatch_p99_us": 787.628,
+        "service_p99_us": 2482.7,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 381.4697265625,
+          "ticks": 25,
+          "cycles": 1309099.609375,
+          "idle_ticks": 0,
+          "private": 868352,
+          "peak": 5066752
+        },
+        "driver": {
+          "cpu_us": 946.044921875,
+          "ticks": 62,
+          "cycles": 3095967.94921875,
+          "idle_ticks": 0,
+          "private": 119246848,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "d451c4381f1c057e7f7799bec38d45c7122a98ffccc6d9c310c65b1cfe2f90fa",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.95645053600435,
+        "p50_us": 2347.272,
+        "p99_us": 3220.732,
+        "jitter_us": 873.46,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4032187400,
+        "dispatch_p99_us": 772.468,
+        "service_p99_us": 2753.7,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 427.24609375,
+          "ticks": 28,
+          "cycles": 1377261.30859375,
+          "idle_ticks": 0,
+          "private": 942080,
+          "peak": 5488640
+        },
+        "driver": {
+          "cpu_us": 991.8212890625,
+          "ticks": 65,
+          "cycles": 3356078.2421875,
+          "idle_ticks": 0,
+          "private": 119246848,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "8312b347089ba66aab1d6ac1571ad0b47587311d04f8bd70456a1809bce848a5",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.96524316998423,
+        "p50_us": 2232.08,
+        "p99_us": 2984.796,
+        "jitter_us": 752.7159999999999,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4032047800,
+        "dispatch_p99_us": 783.86,
+        "service_p99_us": 2647.3,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 396.728515625,
+          "ticks": 26,
+          "cycles": 1333360.46875,
+          "idle_ticks": 0,
+          "private": 876544,
+          "peak": 5070848
+        },
+        "driver": {
+          "cpu_us": 991.8212890625,
+          "ticks": 65,
+          "cycles": 3198768.14453125,
+          "idle_ticks": 0,
+          "private": 119627776,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "c962bf3744133a10e045a3f5059499101e80fc623c9d070231a975a4ab8190fc",
+      "result": {
+        "useful": 1024,
+        "throughput": 180.65157742611055,
+        "p50_us": 907574.82,
+        "p99_us": 1635121.204,
+        "jitter_us": 727546.384,
+        "late_starts": 1020,
+        "missed": 1024,
+        "elapsed_ns": 5668370100,
+        "dispatch_p99_us": 1625271.904,
+        "service_p99_us": 23401.0,
+        "beyond_200ms": 886,
+        "server": {
+          "cpu_us": 5126.953125,
+          "ticks": 336,
+          "cycles": 17485769.35546875,
+          "idle_ticks": 0,
+          "private": 84295680,
+          "peak": 92950528
+        },
+        "driver": {
+          "cpu_us": 1251.220703125,
+          "ticks": 82,
+          "cycles": 4178916.42578125,
+          "idle_ticks": 0,
+          "private": 119595008,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "03695d1c1557858c215a42f8de87f2b8414b2a9c425c1bdd2b0a6e0047dd21f5",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.9734002050587,
+        "p50_us": 2226.432,
+        "p99_us": 3143.808,
+        "jitter_us": 917.3760000000002,
+        "late_starts": 2,
+        "missed": 6,
+        "elapsed_ns": 4031918300,
+        "dispatch_p99_us": 827.704,
+        "service_p99_us": 2543.5,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 335.693359375,
+          "ticks": 22,
+          "cycles": 1297766.0546875,
+          "idle_ticks": 0,
+          "private": 876544,
+          "peak": 5066752
+        },
+        "driver": {
+          "cpu_us": 946.044921875,
+          "ticks": 62,
+          "cycles": 3264342.32421875,
+          "idle_ticks": 0,
+          "private": 119595008,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "b895c6afaf34bc1379a868fec3528b32a16993cbc8f46765ec793f99a93daf19",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.9931052281777,
+        "p50_us": 2276.176,
+        "p99_us": 2900.392,
+        "jitter_us": 624.2159999999999,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4031605500,
+        "dispatch_p99_us": 786.94,
+        "service_p99_us": 2426.8,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 503.5400390625,
+          "ticks": 33,
+          "cycles": 1423094.90234375,
+          "idle_ticks": 0,
+          "private": 937984,
+          "peak": 5488640
+        },
+        "driver": {
+          "cpu_us": 1052.8564453125,
+          "ticks": 69,
+          "cycles": 3262005.8203125,
+          "idle_ticks": 0,
+          "private": 119529472,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "e88c8f18adb7ed83eb1f26e3d1983499e857ca3ec135bd7aa1b877b2b564eb99",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.9856587890683,
+        "p50_us": 2793.232,
+        "p99_us": 4013.412,
+        "jitter_us": 1220.1799999999998,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4031723700,
+        "dispatch_p99_us": 784.868,
+        "service_p99_us": 3653.6,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 762.939453125,
+          "ticks": 50,
+          "cycles": 2599153.2421875,
+          "idle_ticks": 0,
+          "private": 1134592,
+          "peak": 5390336
+        },
+        "driver": {
+          "cpu_us": 1190.185546875,
+          "ticks": 78,
+          "cycles": 3642493.046875,
+          "idle_ticks": 0,
+          "private": 119529472,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "0d626b9c516378826c664846e3d44a577c9489f7327486c13a4a80c1b4cfdd31",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.9693814612917,
+        "p50_us": 2140.56,
+        "p99_us": 2769.884,
+        "jitter_us": 629.3240000000001,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4031982100,
+        "dispatch_p99_us": 752.98,
+        "service_p99_us": 2288.3,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 473.0224609375,
+          "ticks": 31,
+          "cycles": 1312261.2109375,
+          "idle_ticks": 0,
+          "private": 864256,
+          "peak": 5058560
+        },
+        "driver": {
+          "cpu_us": 885.009765625,
+          "ticks": 58,
+          "cycles": 3051945.5859375,
+          "idle_ticks": 0,
+          "private": 119529472,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "b32e0018ff1ac5861e31be708ca0acdf6e0abefa2164c2faa5c354f4446159fc",
+      "result": {
+        "useful": 1024,
+        "throughput": 190.28536002789167,
+        "p50_us": 6798.832,
+        "p99_us": 1329655.904,
+        "jitter_us": 1322857.0720000002,
+        "late_starts": 440,
+        "missed": 461,
+        "elapsed_ns": 5381391400,
+        "dispatch_p99_us": 1313996.704,
+        "service_p99_us": 31946.4,
+        "beyond_200ms": 388,
+        "server": {
+          "cpu_us": 3631.591796875,
+          "ticks": 238,
+          "cycles": 12896931.46484375,
+          "idle_ticks": 0,
+          "private": 60628992,
+          "peak": 21098496
+        },
+        "driver": {
+          "cpu_us": 1159.66796875,
+          "ticks": 76,
+          "cycles": 4396228.88671875,
+          "idle_ticks": 0,
+          "private": 119529472,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "7918c5210811f9eb5d7413396d07739918f3bd24c032067e872d359de97b1edd",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.9894197532334,
+        "p50_us": 2434.904,
+        "p99_us": 3271.404,
+        "jitter_us": 836.5,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4031664000,
+        "dispatch_p99_us": 813.136,
+        "service_p99_us": 2768.9,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 488.28125,
+          "ticks": 32,
+          "cycles": 1502628.671875,
+          "idle_ticks": 0,
+          "private": 942080,
+          "peak": 5492736
+        },
+        "driver": {
+          "cpu_us": 1144.4091796875,
+          "ticks": 75,
+          "cycles": 3537103.33984375,
+          "idle_ticks": 0,
+          "private": 119529472,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "2d5c96cc0193790d119d42b764718ed834ea9aa2928b8e3c8f7fde5aad2eb4bb",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.9805813491493,
+        "p50_us": 2737.596,
+        "p99_us": 3563.056,
+        "jitter_us": 825.46,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4031804300,
+        "dispatch_p99_us": 759.456,
+        "service_p99_us": 3124.8,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 869.7509765625,
+          "ticks": 57,
+          "cycles": 2538457.59765625,
+          "idle_ticks": 0,
+          "private": 1069056,
+          "peak": 5386240
+        },
+        "driver": {
+          "cpu_us": 1052.8564453125,
+          "ticks": 69,
+          "cycles": 3582487.03125,
+          "idle_ticks": 0,
+          "private": 119529472,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "a5e77022c192aeff96cfb56d6e06317d7e17c8384c14f9b2a77c3bb9d4b06a53",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.97302226135545,
+        "p50_us": 2143.024,
+        "p99_us": 2924.956,
+        "jitter_us": 781.9320000000002,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4031924300,
+        "dispatch_p99_us": 791.952,
+        "service_p99_us": 2428.5,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 335.693359375,
+          "ticks": 22,
+          "cycles": 1282491.62109375,
+          "idle_ticks": 0,
+          "private": 868352,
+          "peak": 5066752
+        },
+        "driver": {
+          "cpu_us": 839.2333984375,
+          "ticks": 55,
+          "cycles": 3060993.76953125,
+          "idle_ticks": 0,
+          "private": 119529472,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "7ee79e80720b918b8d930d6e11f1076ce8ac99d88acd564677474e62d506482d",
+      "result": {
+        "useful": 1024,
+        "throughput": 244.91792905435562,
+        "p50_us": 6727.724,
+        "p99_us": 146008.404,
+        "jitter_us": 139280.68000000002,
+        "late_starts": 230,
+        "missed": 298,
+        "elapsed_ns": 4180992400,
+        "dispatch_p99_us": 135194.004,
+        "service_p99_us": 10614.5,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 2975.4638671875,
+          "ticks": 195,
+          "cycles": 10720314.21875,
+          "idle_ticks": 0,
+          "private": 61194240,
+          "peak": 21684224
+        },
+        "driver": {
+          "cpu_us": 1449.5849609375,
+          "ticks": 95,
+          "cycles": 4151181.19140625,
+          "idle_ticks": 0,
+          "private": 119529472,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "3c4d439bf1f4e038196739f6403b93e7c95b4dec30c1c5a22a6e5c029a031b14",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.96293787897892,
+        "p50_us": 2256.676,
+        "p99_us": 2991.916,
+        "jitter_us": 735.2400000000002,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4032084400,
+        "dispatch_p99_us": 801.804,
+        "service_p99_us": 2471.2,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 488.28125,
+          "ticks": 32,
+          "cycles": 1357669.8046875,
+          "idle_ticks": 0,
+          "private": 888832,
+          "peak": 5079040
+        },
+        "driver": {
+          "cpu_us": 961.3037109375,
+          "ticks": 63,
+          "cycles": 3226998.76953125,
+          "idle_ticks": 0,
+          "private": 119529472,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "42d10082ff1c6b044b203abcb86ab2487f91c360a6719b9fd52bc89c69257c4d",
+      "result": {
+        "useful": 1024,
+        "throughput": 177.4490841565105,
+        "p50_us": 844963.92,
+        "p99_us": 1734053.204,
+        "jitter_us": 889089.2839999999,
+        "late_starts": 1018,
+        "missed": 1024,
+        "elapsed_ns": 5770669400,
+        "dispatch_p99_us": 1723014.104,
+        "service_p99_us": 25902.5,
+        "beyond_200ms": 896,
+        "server": {
+          "cpu_us": 5279.541015625,
+          "ticks": 346,
+          "cycles": 17814787.75390625,
+          "idle_ticks": 0,
+          "private": 83505152,
+          "peak": 92307456
+        },
+        "driver": {
+          "cpu_us": 1159.66796875,
+          "ticks": 76,
+          "cycles": 4211230.0390625,
+          "idle_ticks": 0,
+          "private": 119529472,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "ed9558f574dbd4d05929763065c793b9137b8bd9f4e664dc78cc271346b1413f",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.97755136075915,
+        "p50_us": 2129.52,
+        "p99_us": 3121.952,
+        "jitter_us": 992.4320000000002,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4031852400,
+        "dispatch_p99_us": 794.48,
+        "service_p99_us": 2589.6,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 457.763671875,
+          "ticks": 30,
+          "cycles": 1284915.78125,
+          "idle_ticks": 0,
+          "private": 868352,
+          "peak": 5062656
+        },
+        "driver": {
+          "cpu_us": 961.3037109375,
+          "ticks": 63,
+          "cycles": 3064450.21484375,
+          "idle_ticks": 0,
+          "private": 119529472,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "ec9f510943734726a51b0d22041f1d0b56297e0e25752d5862db42306d7213f9",
+      "result": {
+        "useful": 1024,
+        "throughput": 237.1731260983733,
+        "p50_us": 7236.688,
+        "p99_us": 277191.204,
+        "jitter_us": 269954.516,
+        "late_starts": 238,
+        "missed": 423,
+        "elapsed_ns": 4317521200,
+        "dispatch_p99_us": 264992.204,
+        "service_p99_us": 12364.8,
+        "beyond_200ms": 58,
+        "server": {
+          "cpu_us": 3402.7099609375,
+          "ticks": 223,
+          "cycles": 11660734.296875,
+          "idle_ticks": 0,
+          "private": 60813312,
+          "peak": 21581824
+        },
+        "driver": {
+          "cpu_us": 1296.9970703125,
+          "ticks": 85,
+          "cycles": 4174236.11328125,
+          "idle_ticks": 0,
+          "private": 118403072,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "703f7f1dbc635af18e5cebe9d822be068ce106dd32536fa280bad5c995534081",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.97931517057143,
+        "p50_us": 2240.616,
+        "p99_us": 3162.492,
+        "jitter_us": 921.8760000000002,
+        "late_starts": 2,
+        "missed": 4,
+        "elapsed_ns": 4031824400,
+        "dispatch_p99_us": 820.664,
+        "service_p99_us": 2514.1,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 335.693359375,
+          "ticks": 22,
+          "cycles": 1308048.73046875,
+          "idle_ticks": 0,
+          "private": 884736,
+          "peak": 5074944
+        },
+        "driver": {
+          "cpu_us": 961.3037109375,
+          "ticks": 63,
+          "cycles": 3228806.34765625,
+          "idle_ticks": 0,
+          "private": 119939072,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "c9fea607dff98b62ce38f4db7b2f6dc5ba31f00062f6438f7deb36d1bb10e3cc",
+      "result": {
+        "useful": 1024,
+        "throughput": 175.03407310014316,
+        "p50_us": 834970.52,
+        "p99_us": 1810032.304,
+        "jitter_us": 975061.784,
+        "late_starts": 1020,
+        "missed": 1024,
+        "elapsed_ns": 5850289500,
+        "dispatch_p99_us": 1799526.104,
+        "service_p99_us": 22709.8,
+        "beyond_200ms": 925,
+        "server": {
+          "cpu_us": 5340.576171875,
+          "ticks": 350,
+          "cycles": 18082317.94921875,
+          "idle_ticks": 0,
+          "private": 84029440,
+          "peak": 92700672
+        },
+        "driver": {
+          "cpu_us": 1235.9619140625,
+          "ticks": 81,
+          "cycles": 4196863.7109375,
+          "idle_ticks": 1,
+          "private": 119939072,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "31b12502d76e0b337b084cd398c514f40a50f44fdd97ae4f05212b2dd40a96b0",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.98930635570042,
+        "p50_us": 1991.792,
+        "p99_us": 2751.396,
+        "jitter_us": 759.6040000000003,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4031665800,
+        "dispatch_p99_us": 780.216,
+        "service_p99_us": 2302.3,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 320.4345703125,
+          "ticks": 21,
+          "cycles": 1233498.0859375,
+          "idle_ticks": 0,
+          "private": 864256,
+          "peak": 5062656
+        },
+        "driver": {
+          "cpu_us": 808.7158203125,
+          "ticks": 53,
+          "cycles": 2827587.08984375,
+          "idle_ticks": 0,
+          "private": 119939072,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "7b6a5373fc50d0a6634b09fe4826d9dff2dcf7366ce9a3194ed3030a3696df8b",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.98688723245124,
+        "p50_us": 2164.8,
+        "p99_us": 2896.196,
+        "jitter_us": 731.3959999999997,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4031704200,
+        "dispatch_p99_us": 790.516,
+        "service_p99_us": 2429.0,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 488.28125,
+          "ticks": 32,
+          "cycles": 1293878.96484375,
+          "idle_ticks": 0,
+          "private": 937984,
+          "peak": 5484544
+        },
+        "driver": {
+          "cpu_us": 1022.3388671875,
+          "ticks": 67,
+          "cycles": 3145213.1640625,
+          "idle_ticks": 0,
+          "private": 119939072,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "f720ede5cc13022d3bbec29f01cf2b6a0b8ea5072eed24fc65be64debed4e44f",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.98314524194822,
+        "p50_us": 2677.008,
+        "p99_us": 3564.504,
+        "jitter_us": 887.4960000000001,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4031763600,
+        "dispatch_p99_us": 800.376,
+        "service_p99_us": 3120.0,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 808.7158203125,
+          "ticks": 53,
+          "cycles": 2521193.6328125,
+          "idle_ticks": 0,
+          "private": 1101824,
+          "peak": 5365760
+        },
+        "driver": {
+          "cpu_us": 961.3037109375,
+          "ticks": 63,
+          "cycles": 3468916.40625,
+          "idle_ticks": 0,
+          "private": 120578048,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "5f99ae76849de88dff53e3e828fa42c61e51e693789e11917e880963854c71cd",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.9921539244045,
+        "p50_us": 1980.64,
+        "p99_us": 2644.816,
+        "jitter_us": 664.1759999999997,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4031620600,
+        "dispatch_p99_us": 784.916,
+        "service_p99_us": 2163.2,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 335.693359375,
+          "ticks": 22,
+          "cycles": 1241256.66015625,
+          "idle_ticks": 0,
+          "private": 868352,
+          "peak": 5066752
+        },
+        "driver": {
+          "cpu_us": 762.939453125,
+          "ticks": 50,
+          "cycles": 2808443.828125,
+          "idle_ticks": 0,
+          "private": 120578048,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "de37df5c6f064408d2d6af03accd8a888253e91f14a52140e88a5eeb9d5a4f2f",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.986603744462,
+        "p50_us": 2007.872,
+        "p99_us": 2673.724,
+        "jitter_us": 665.8520000000001,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4031708700,
+        "dispatch_p99_us": 790.508,
+        "service_p99_us": 2212.5,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 335.693359375,
+          "ticks": 22,
+          "cycles": 1177835.703125,
+          "idle_ticks": 0,
+          "private": 872448,
+          "peak": 5062656
+        },
+        "driver": {
+          "cpu_us": 885.009765625,
+          "ticks": 58,
+          "cycles": 2825690.52734375,
+          "idle_ticks": 0,
+          "private": 120578048,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "b3dad0bdc93b6dac16f9d59638f085c43bd6325e89fef1d909ecd6bdbe095ddf",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.9767450558615,
+        "p50_us": 2355.672,
+        "p99_us": 3041.34,
+        "jitter_us": 685.6680000000001,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4031865200,
+        "dispatch_p99_us": 799.576,
+        "service_p99_us": 2622.5,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 518.798828125,
+          "ticks": 34,
+          "cycles": 1416844.08203125,
+          "idle_ticks": 0,
+          "private": 925696,
+          "peak": 5476352
+        },
+        "driver": {
+          "cpu_us": 1098.6328125,
+          "ticks": 72,
+          "cycles": 3320991.50390625,
+          "idle_ticks": 0,
+          "private": 120578048,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "2c6fb0d0b5521fbaeb1cc5fbc63717a6f7278b7486de73baa34328e1944f2fba",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.9840334822389,
+        "p50_us": 2593.188,
+        "p99_us": 3475.184,
+        "jitter_us": 881.9960000000001,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4031749500,
+        "dispatch_p99_us": 792.488,
+        "service_p99_us": 2984.6,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 854.4921875,
+          "ticks": 56,
+          "cycles": 2403278.046875,
+          "idle_ticks": 0,
+          "private": 1097728,
+          "peak": 5369856
+        },
+        "driver": {
+          "cpu_us": 1037.59765625,
+          "ticks": 68,
+          "cycles": 3358830.1171875,
+          "idle_ticks": 0,
+          "private": 119451648,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "82be07b1c5ad6baa3e0a14c7df8834926ee88f6ea9ceade52b33d6539727ef5b",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.9632465084084,
+        "p50_us": 2076.52,
+        "p99_us": 2784.64,
+        "jitter_us": 708.1199999999999,
+        "late_starts": 0,
+        "missed": 0,
+        "elapsed_ns": 4032079500,
+        "dispatch_p99_us": 799.784,
+        "service_p99_us": 2337.3,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 411.9873046875,
+          "ticks": 27,
+          "cycles": 1253169.94140625,
+          "idle_ticks": 0,
+          "private": 876544,
+          "peak": 5066752
+        },
+        "driver": {
+          "cpu_us": 823.974609375,
+          "ticks": 54,
+          "cycles": 2956059.27734375,
+          "idle_ticks": 0,
+          "private": 119939072,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "404586883a0e2583cd7f880900d9542d7ef51ea724ccdc2f1658128ec15f616f",
+      "result": {
+        "useful": 1024,
+        "throughput": 243.38699818574483,
+        "p50_us": 6334.1,
+        "p99_us": 174328.004,
+        "jitter_us": 167993.90399999998,
+        "late_starts": 144,
+        "missed": 311,
+        "elapsed_ns": 4207291300,
+        "dispatch_p99_us": 164580.504,
+        "service_p99_us": 11481.5,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 3250.1220703125,
+          "ticks": 213,
+          "cycles": 10742518.80859375,
+          "idle_ticks": 0,
+          "private": 59695104,
+          "peak": 20791296
+        },
+        "driver": {
+          "cpu_us": 1022.3388671875,
+          "ticks": 67,
+          "cycles": 3882736.9140625,
+          "idle_ticks": 0,
+          "private": 119939072,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "d4fb02624df5e883f40e663b0f3d1f1f7ddcf8daaf69aae459cee79cab19fcc3",
+      "result": {
+        "useful": 1024,
+        "throughput": 253.986502948885,
+        "p50_us": 2093.892,
+        "p99_us": 2946.896,
+        "jitter_us": 853.0040000000004,
+        "late_starts": 0,
+        "missed": 2,
+        "elapsed_ns": 4031710300,
+        "dispatch_p99_us": 819.476,
+        "service_p99_us": 2380.5,
+        "beyond_200ms": 0,
+        "server": {
+          "cpu_us": 350.9521484375,
+          "ticks": 23,
+          "cycles": 1228719.4921875,
+          "idle_ticks": 0,
+          "private": 868352,
+          "peak": 5058560
+        },
+        "driver": {
+          "cpu_us": 946.044921875,
+          "ticks": 62,
+          "cycles": 3000677.63671875,
+          "idle_ticks": 0,
+          "private": 119939072,
+          "peak": 192348160
+        }
+      }
+    },
+    {
+      "digest": "758595e4b3db86dc05fddeee421920dbc4eb7818a178293f7d58fec122dc70d0",
+      "result": {
+        "useful": 1024,
+        "throughput": 211.74712240520083,
+        "p50_us": 387325.72,
+        "p99_us": 806204.804,
+        "jitter_us": 418879.08400000003,
+        "late_starts": 1010,
+        "missed": 1024,
+        "elapsed_ns": 4835957100,
+        "dispatch_p99_us": 796936.104,
+        "service_p99_us": 19993.5,
+        "beyond_200ms": 784,
+        "server": {
+          "cpu_us": 4470.8251953125,
+          "ticks": 293,
+          "cycles": 14944250.76171875,
+          "idle_ticks": 0,
+          "private": 84078592,
+          "peak": 92418048
+        },
+        "driver": {
+          "cpu_us": 1037.59765625,
+          "ticks": 68,
+          "cycles": 3881377.578125,
+          "idle_ticks": 0,
+          "private": 119939072,
+          "peak": 192348160
+        }
+      }
+    }
+  ],
+  "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e",
+  "previous": "72ef786a9b5ef310c33806b33c8f20236cb66834",
+  "finished": "2026-12-12T22:59:33.233151+00:00"
+}

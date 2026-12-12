@@ -1,5 +1,7 @@
 # Why the CoAP release suite is partial
 
+See the [updated, replayed register](evidence/windows-20261211/extended/PROGRESS.md) and [new experiments](BATCH.md). The counts and open items below describe the original common run before these additions.
+
 The five endpoint stacks have **194 observed outcomes out of 370 scheduled
 cells** in the last common run. The 184 passes and 10 failures both count as
 observations. Another 176 cells have no result. Five of the failures stop

@@ -1,0 +1,1102 @@
+{
+  "suite": "eac58f0e85623ead3d07d38be91717f9902b4a14",
+  "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+  "sources": {
+    "cross-library/benchmark/observe_native.py": "e587a54983af173624b78c79de9f6c953cf06293c71745406559bead7cd63c65",
+    "cross-library/benchmark/observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+    "cross-library/benchmark/benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "cross-library/benchmark/wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+    "cross-library/benchmark/replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+    "cross-library/benchmark/cases.json": "933f7bd6be5e8d1683a2cfc263c7a8bbc8eb86252e8e4c9d6cbbc71a3401b2a8",
+    "cross-library/peers/coaptic-udp/examples/coaptic-observe.rs": "048e96d429d4a3c36e1759940b01898ccdb68d7ed5d912da338a70115341cd65",
+    "cross-library/peers/coap-rs-peer/examples/rs-observe.rs": "7c53906ac1b7062d059e88d9fd8e5e66ba3d89b7663e257d4ff7e7c512dba689",
+    "cross-library/peers/coaptic-udp/Cargo.toml": "e6cd6a96d1335557be0a15dcdba68ef96a14cc0e1ff1eac449bcfdab0ff660d3",
+    "cross-library/peers/coap-rs-peer/Cargo.toml": "03b86ad32e3cef3c73bfa1bf600b67b396b3fdda2a7434cc04e8852f9a309a3d",
+    "cross-library/Cargo.lock": "d2b89d22fe04192d5a08c6cc0e518c822fe172a522defb03dc31d3408c1bdbe6",
+    "cross-library/Cargo.toml": "f6acefae91169819484b3e5857b1b6a31378a07d714b3ae2b71351d3ccdb19fb",
+    "cross-library/peers/observe-libcoap.c": "00db531738c078bfb763c5b0f010a89944dd4c9476cc76e54745a93ace14542f",
+    "cross-library/peers/observe-c/CMakeLists.txt": "f63c7815774c2856b4687f7de07890b34ff7d08a35adf7fb8928a6f4bb59d829",
+    "tools/benchmark/peers/libcoap/CMakeLists.txt": "8d52bf8350d1230986d1e4f7fbd590591bf26f17492d88eaad84153e6b9afadd",
+    "tools/benchmark/peers/libcoap/win32_compat.h": "23e0fd301def754d48a874bb4b47bf2b9dae6c79f4e193006fa96b448eaeff9d",
+    "tools/benchmark/peers/go/cmd/observe-coap/main.go": "6a8d6f77cf2529e633c83de4b470ae82e2027fa80252625172ed80bf12d70ceb",
+    "tools/benchmark/peers/go/go.mod": "f00529632e3f74ac8e63033c84877f615a1df4ef437176b3268802c9bc870543",
+    "tools/benchmark/peers/go/go.sum": "e7c06b188d8fa4cba3d9541ca561d907ed7aa7b80ec040b3005d6e0b75a5620b",
+    "tools/interop/observe_controls.py": "92511ceac2f7e5938651d77db9342487b585d2416a12e0b827c9d663babed5b9",
+    "tools/interop/observe_counter.py": "cb2fe6b135b7ff4c2198a4bdb3ae159d5e180568b2f156c4b5a96d252364838e",
+    "tools/interop/run.py": "2e63601c122cc2f270f91d7ac7b90a209c186e4c3166817937132f25df7997ad"
+  },
+  "hashes": {
+    "coaptic": "e4d2761ea01c5513a3ede206055b73e43ec4529db7e7e6233d54fe0d6b36e252",
+    "coap-rs": "9a0330763c8c71058394561c158459439334caf9a8766432e8863ec12a14109e",
+    "libcoap": "849e135b202bf5b550c6c500b93b317920a70560f0d18c1a36940cb4d11f675f",
+    "go-coap": "816db5e2c21ab0e8b9b9df6b83cb0ee1972b5e442c3b0c60450d1df6c6e2f80f"
+  },
+  "versions": {
+    "coaptic": "0.0.10",
+    "coap-rs": "0.29.0",
+    "libcoap": "libcoap 4.3.5",
+    "go-coap": "3.6.0"
+  },
+  "rust": {
+    "coap": {
+      "fresh": false,
+      "features": [],
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 0,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "package": "coap@0.29.0"
+    },
+    "rs-observe": {
+      "fresh": false,
+      "features": [],
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 0,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "package": "0.1.0",
+      "sha256": "9a0330763c8c71058394561c158459439334caf9a8766432e8863ec12a14109e"
+    },
+    "coaptic": {
+      "fresh": false,
+      "features": [
+        "oscore",
+        "std"
+      ],
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 0,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "package": "coaptic@0.0.10"
+    },
+    "coaptic-observe": {
+      "fresh": false,
+      "features": [],
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 0,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "package": "0.1.0",
+      "sha256": "e4d2761ea01c5513a3ede206055b73e43ec4529db7e7e6233d54fe0d6b36e252"
+    }
+  },
+  "diagnostic": false,
+  "policy": {
+    "toolchains": {
+      "coaptic": "Constrained, std+oscore compiled, block_wise false, unprotected",
+      "rust": "1.99.0 MSVC --locked --offline --release. coaptic and coap codegen-units=10",
+      "libcoap": "851533c3cf63d16984d370ce39d586ecb3694971, CMake 4.4.3, MSVC 19.44.35228.0 Release /O2 /Ob2 /DNDEBUG, static x64, DTLS and OSCORE disabled, Q-Block compiled",
+      "go": "go1.26.9 windows/amd64 v1 build -mod=readonly -trimpath CGO_ENABLED=1"
+    },
+    "case": "P-OBSERVE",
+    "obligation": "Conditional on observable counter support.",
+    "topology": "IPv4 UDP loopback. Unprotected. Fresh process per native role and independent wire peer.",
+    "server": {
+      "rfc": [
+        "7641#section-4.1",
+        "7641#section-4.2",
+        "7641#section-4.4",
+        "7641#section-4.5",
+        "7252#section-4.2",
+        "7252#section-5.2.2",
+        "7252#section-5.2.3"
+      ],
+      "procedure": "Register, change twice, explicit cancellation, change, quiet, register again, change, RST, change, quiet, read back.",
+      "expected": "Ordered values 0 to 2, 3 to 4, two silent five-second intervals, final GET body 5.",
+      "oracle": "observe_native.server_lifecycle",
+      "transport": "Native UDP",
+      "acknowledgment": "Registration ACK or separate CON/NON plus Empty ACK in either order. Two seconds per receipt, a local budget. Other requests expect piggybacked ACKs."
+    },
+    "client": {
+      "rfc": [
+        "7641#section-3.1",
+        "7641#section-3.4",
+        "7641#section-3.5",
+        "7641#section-3.6"
+      ],
+      "oracle": "observe_native.explicit_client",
+      "procedure": "Observe through wrap with one stale CON. Deregister explicitly. Inject two changed CONs after a 250\u2013500 ms guard. Wait five seconds. GET.",
+      "expected": "Ordered delivery 0,1,2. Same-token Observe=1 completed. No stale or late application delivery. GET result 4. Report reset behavior separately.",
+      "limits": "After a completed explicit cancellation extra CONs are diagnostic probes. Their ACK/RST classification does not determine whether deregistration completed."
+    },
+    "limits": "One lifecycle per role. The coap-rs counter uses an extra internal PUT per change. No performance or directed application pair result. No Go server or C/Rust client here.",
+    "seed": "Fixed reference MIDs and payloads. Native IDs recorded in each trace."
+  },
+  "rows": {
+    "coaptic": {
+      "trace": [
+        {
+          "who": "watch",
+          "action": "send",
+          "wire": "41010040b16057636f756e746572",
+          "port": 64735,
+          "start": 138061502975400,
+          "elapsed": 169300
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "61450040b160ff30",
+          "port": 64735,
+          "start": 138061503149200,
+          "elapsed": 4028500
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41020041b0b7636f756e746572",
+          "port": 64736,
+          "start": 138061507248200,
+          "elapsed": 106300
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61440041b0",
+          "port": 64736,
+          "start": 138061507357100,
+          "elapsed": 11163300
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "51450001b16101ff31",
+          "port": 64735,
+          "start": 138061518550100,
+          "elapsed": 7545500
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41020042b0b7636f756e746572",
+          "port": 64736,
+          "start": 138061526159300,
+          "elapsed": 49700
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61440042b0",
+          "port": 64736,
+          "start": 138061526211100,
+          "elapsed": 6218300
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "51450002b16102ff32",
+          "port": 64735,
+          "start": 138061532449600,
+          "elapsed": 2998924600
+        },
+        {
+          "who": "watch",
+          "action": "send",
+          "wire": "41010043b1610157636f756e746572",
+          "port": 64735,
+          "start": 138064531450700,
+          "elapsed": 46300
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "61450043b1ff32",
+          "port": 64735,
+          "start": 138064531499400,
+          "elapsed": 5909700
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41020044b0b7636f756e746572",
+          "port": 64736,
+          "start": 138064537439900,
+          "elapsed": 40400
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61440044b0",
+          "port": 64736,
+          "start": 138064537482300,
+          "elapsed": 13452200
+        },
+        {
+          "who": "watch",
+          "action": "quiet",
+          "wire": "",
+          "port": 64735,
+          "start": 138064550955600,
+          "elapsed": 5004028600
+        },
+        {
+          "who": "watch",
+          "action": "send",
+          "wire": "41010045b26057636f756e746572",
+          "port": 64735,
+          "start": 138069555012100,
+          "elapsed": 232200
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "61450045b260ff33",
+          "port": 64735,
+          "start": 138069555246600,
+          "elapsed": 16555900
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41020046b0b7636f756e746572",
+          "port": 64736,
+          "start": 138069571867000,
+          "elapsed": 43600
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61440046b0",
+          "port": 64736,
+          "start": 138069571912500,
+          "elapsed": 16615600
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "51450003b26101ff34",
+          "port": 64735,
+          "start": 138069588554500,
+          "elapsed": 21591800
+        },
+        {
+          "who": "watch",
+          "action": "send",
+          "wire": "70000003",
+          "port": 64735,
+          "start": 138069610193600,
+          "elapsed": 34400
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41020047b0b7636f756e746572",
+          "port": 64736,
+          "start": 138069610243800,
+          "elapsed": 24200
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61440047b0",
+          "port": 64736,
+          "start": 138069610269100,
+          "elapsed": 26172500
+        },
+        {
+          "who": "watch",
+          "action": "quiet",
+          "wire": "",
+          "port": 64735,
+          "start": 138069636471900,
+          "elapsed": 5004258900
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41010048b3b7636f756e746572",
+          "port": 64736,
+          "start": 138074640760000,
+          "elapsed": 59100
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61450048b3ff35",
+          "port": 64736,
+          "start": 138074640820900,
+          "elapsed": 237900
+        }
+      ],
+      "port": 64734,
+      "verdict": {
+        "status": "PASS",
+        "registrations": [
+          "ACK",
+          "ACK"
+        ],
+        "missing_ack_mids": [],
+        "notifications": [
+          "NON",
+          "NON",
+          "NON"
+        ],
+        "serials": [
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "explicit": true,
+        "reset": true,
+        "final": "5",
+        "reason": "Counter lifecycle completed",
+        "quiet_ns": [
+          5004028600,
+          5004258900
+        ]
+      },
+      "role": "server",
+      "binary": "e4d2761ea01c5513a3ede206055b73e43ec4529db7e7e6233d54fe0d6b36e252"
+    },
+    "libcoap": {
+      "trace": [
+        {
+          "who": "watch",
+          "action": "send",
+          "wire": "41010040b16057636f756e746572",
+          "port": 60564,
+          "start": 138074679529500,
+          "elapsed": 154900
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "61450040b16102ff30",
+          "port": 60564,
+          "start": 138074679689600,
+          "elapsed": 2184300
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41020041b0b7636f756e746572",
+          "port": 60565,
+          "start": 138074681927400,
+          "elapsed": 97300
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61440041b0",
+          "port": 60565,
+          "start": 138074682026900,
+          "elapsed": 50100
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "4145d812b16103ff31",
+          "port": 60564,
+          "start": 138074682092100,
+          "elapsed": 21000
+        },
+        {
+          "who": "watch",
+          "action": "send",
+          "wire": "6000d812",
+          "port": 60564,
+          "start": 138074682137800,
+          "elapsed": 33000
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41020042b0b7636f756e746572",
+          "port": 60565,
+          "start": 138074682182100,
+          "elapsed": 30600
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61440042b0",
+          "port": 60565,
+          "start": 138074682214300,
+          "elapsed": 28400
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "4145d813b16104ff32",
+          "port": 60564,
+          "start": 138074682257300,
+          "elapsed": 20200
+        },
+        {
+          "who": "watch",
+          "action": "send",
+          "wire": "6000d813",
+          "port": 60564,
+          "start": 138074682298400,
+          "elapsed": 34400
+        },
+        {
+          "who": "watch",
+          "action": "send",
+          "wire": "41010043b1610157636f756e746572",
+          "port": 60564,
+          "start": 138074682350200,
+          "elapsed": 30200
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "61450043b1ff32",
+          "port": 60564,
+          "start": 138074682382100,
+          "elapsed": 31000
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41020044b0b7636f756e746572",
+          "port": 60565,
+          "start": 138074682436900,
+          "elapsed": 43600
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61440044b0",
+          "port": 60565,
+          "start": 138074682482500,
+          "elapsed": 34300
+        },
+        {
+          "who": "watch",
+          "action": "quiet",
+          "wire": "",
+          "port": 60564,
+          "start": 138074682529300,
+          "elapsed": 5004538200
+        },
+        {
+          "who": "watch",
+          "action": "send",
+          "wire": "41010045b26057636f756e746572",
+          "port": 60564,
+          "start": 138079687095800,
+          "elapsed": 66800
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "61450045b26104ff33",
+          "port": 60564,
+          "start": 138079687165100,
+          "elapsed": 194200
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41020046b0b7636f756e746572",
+          "port": 60565,
+          "start": 138079687411000,
+          "elapsed": 45600
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61440046b0",
+          "port": 60565,
+          "start": 138079687458300,
+          "elapsed": 46800
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "4145d815b26105ff34",
+          "port": 60564,
+          "start": 138079687519900,
+          "elapsed": 16600
+        },
+        {
+          "who": "watch",
+          "action": "send",
+          "wire": "7000d815",
+          "port": 60564,
+          "start": 138079687558100,
+          "elapsed": 32500
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41020047b0b7636f756e746572",
+          "port": 60565,
+          "start": 138079687599600,
+          "elapsed": 19600
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61440047b0",
+          "port": 60565,
+          "start": 138079687620400,
+          "elapsed": 1238200
+        },
+        {
+          "who": "watch",
+          "action": "quiet",
+          "wire": "",
+          "port": 60564,
+          "start": 138079688870700,
+          "elapsed": 5005210700
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41010048b3b7636f756e746572",
+          "port": 60565,
+          "start": 138084694109400,
+          "elapsed": 58700
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61450048b3ff35",
+          "port": 60565,
+          "start": 138084694170000,
+          "elapsed": 60400
+        }
+      ],
+      "port": 60563,
+      "verdict": {
+        "status": "PASS",
+        "registrations": [
+          "ACK",
+          "ACK"
+        ],
+        "missing_ack_mids": [],
+        "notifications": [
+          "CON",
+          "CON",
+          "CON"
+        ],
+        "serials": [
+          [
+            2,
+            3,
+            4
+          ],
+          [
+            4,
+            5
+          ]
+        ],
+        "explicit": true,
+        "reset": true,
+        "final": "5",
+        "reason": "Counter lifecycle completed",
+        "quiet_ns": [
+          5004538200,
+          5005210700
+        ]
+      },
+      "role": "server",
+      "binary": "849e135b202bf5b550c6c500b93b317920a70560f0d18c1a36940cb4d11f675f"
+    },
+    "coap-rs": {
+      "trace": [
+        {
+          "who": "watch",
+          "action": "send",
+          "wire": "41010040b16057636f756e746572",
+          "port": 53004,
+          "start": 138084730163000,
+          "elapsed": 95100
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "51450040b144af63ad4c20d10901ff30",
+          "port": 53004,
+          "start": 138084730261300,
+          "elapsed": 78300
+        },
+        {
+          "who": "watch",
+          "action": "ack_wait",
+          "wire": "",
+          "port": 53004,
+          "start": 138084730386900,
+          "elapsed": 2005472700
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41020041b0b7636f756e746572",
+          "port": 53005,
+          "start": 138086735915700,
+          "elapsed": 181300
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61440041b0",
+          "port": 53005,
+          "start": 138086736099500,
+          "elapsed": 506300
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "41450001b144af63ac4c2101d10901ff31",
+          "port": 53004,
+          "start": 138086736630100,
+          "elapsed": 21700
+        },
+        {
+          "who": "watch",
+          "action": "send",
+          "wire": "60000001",
+          "port": 53004,
+          "start": 138086736694800,
+          "elapsed": 47000
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41020042b0b7636f756e746572",
+          "port": 53005,
+          "start": 138086736753800,
+          "elapsed": 37300
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61440042b0",
+          "port": 53005,
+          "start": 138086736793000,
+          "elapsed": 430000
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "41450002b144af63af4c2102d10901ff32",
+          "port": 53004,
+          "start": 138086737239600,
+          "elapsed": 23900
+        },
+        {
+          "who": "watch",
+          "action": "send",
+          "wire": "60000002",
+          "port": 53004,
+          "start": 138086737299900,
+          "elapsed": 45200
+        },
+        {
+          "who": "watch",
+          "action": "send",
+          "wire": "41010043b1610157636f756e746572",
+          "port": 53004,
+          "start": 138086737362700,
+          "elapsed": 39400
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "61450043b1ff32",
+          "port": 53004,
+          "start": 138086737404000,
+          "elapsed": 66500
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41020044b0b7636f756e746572",
+          "port": 53005,
+          "start": 138086737493400,
+          "elapsed": 39300
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61440044b0",
+          "port": 53005,
+          "start": 138086737534700,
+          "elapsed": 341900
+        },
+        {
+          "who": "watch",
+          "action": "quiet",
+          "wire": "",
+          "port": 53004,
+          "start": 138086737892400,
+          "elapsed": 5011873200
+        },
+        {
+          "who": "watch",
+          "action": "send",
+          "wire": "41010045b26057636f756e746572",
+          "port": 53004,
+          "start": 138091749800800,
+          "elapsed": 59100
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "51450045b244af63ae4c2103d10901ff33",
+          "port": 53004,
+          "start": 138091749862300,
+          "elapsed": 111900
+        },
+        {
+          "who": "watch",
+          "action": "ack_wait",
+          "wire": "",
+          "port": 53004,
+          "start": 138091750028000,
+          "elapsed": 2006692600
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41020046b0b7636f756e746572",
+          "port": 53005,
+          "start": 138093756754900,
+          "elapsed": 58900
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61440046b0",
+          "port": 53005,
+          "start": 138093756815600,
+          "elapsed": 467700
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "41450003b244af63a94c2104d10901ff34",
+          "port": 53004,
+          "start": 138093757303000,
+          "elapsed": 15300
+        },
+        {
+          "who": "watch",
+          "action": "send",
+          "wire": "70000003",
+          "port": 53004,
+          "start": 138093757349900,
+          "elapsed": 28700
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41020047b0b7636f756e746572",
+          "port": 53005,
+          "start": 138093757386400,
+          "elapsed": 14800
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61440047b0",
+          "port": 53005,
+          "start": 138093757402200,
+          "elapsed": 314400
+        },
+        {
+          "who": "watch",
+          "action": "quiet",
+          "wire": "",
+          "port": 53004,
+          "start": 138093757729900,
+          "elapsed": 5001397100
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41010048b3b7636f756e746572",
+          "port": 53005,
+          "start": 138098759156500,
+          "elapsed": 65900
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61450048b3ff35",
+          "port": 53005,
+          "start": 138098759224200,
+          "elapsed": 96900
+        }
+      ],
+      "port": 53002,
+      "verdict": {
+        "status": "FAIL",
+        "registrations": [
+          "NON without ACK",
+          "NON without ACK"
+        ],
+        "missing_ack_mids": [
+          64,
+          69
+        ],
+        "notifications": [
+          "CON",
+          "CON",
+          "CON"
+        ],
+        "serials": [
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ]
+        ],
+        "explicit": true,
+        "reset": true,
+        "final": "5",
+        "reason": "No ACK for CON registration within budget",
+        "quiet_ns": [
+          5011873200,
+          5001397100
+        ]
+      },
+      "role": "server",
+      "binary": "9a0330763c8c71058394561c158459439334caf9a8766432e8863ec12a14109e"
+    },
+    "go-coap": {
+      "trace": [
+        {
+          "action": "rx",
+          "peer": 53436,
+          "value": "4801613bd86f0cdf66b2b87a6057636f756e746572",
+          "start": 138098770900800,
+          "elapsed": 8133900
+        },
+        {
+          "action": "tx",
+          "peer": 53436,
+          "value": "6845613bd86f0cdf66b2b87a63fffffeff30",
+          "start": 138098779081600,
+          "elapsed": 46000
+        },
+        {
+          "action": "app",
+          "peer": 53436,
+          "value": "INITIAL 69 d86f0cdf66b2b87a 16777214 30",
+          "start": 138098779134700,
+          "elapsed": 242100
+        },
+        {
+          "action": "tx",
+          "peer": 53436,
+          "value": "48452e01d86f0cdf66b2b87a63ffffffff31",
+          "start": 138098779391800,
+          "elapsed": 35200
+        },
+        {
+          "action": "rx",
+          "peer": 53436,
+          "value": "60002e01",
+          "start": 138098779430800,
+          "elapsed": 122300
+        },
+        {
+          "action": "app",
+          "peer": 53436,
+          "value": "UPDATE 69 d86f0cdf66b2b87a 16777215 31",
+          "start": 138098779563900,
+          "elapsed": 6500
+        },
+        {
+          "action": "tx",
+          "peer": 53436,
+          "value": "48452e02d86f0cdf66b2b87a63fffffdff39",
+          "start": 138098779582500,
+          "elapsed": 38000
+        },
+        {
+          "action": "rx",
+          "peer": 53436,
+          "value": "60002e02",
+          "start": 138098779624300,
+          "elapsed": 44800
+        },
+        {
+          "action": "quiet",
+          "peer": 53436,
+          "value": "",
+          "start": 138098779674400,
+          "elapsed": 254933500
+        },
+        {
+          "action": "tx",
+          "peer": 53436,
+          "value": "48452e03d86f0cdf66b2b87a60ff32",
+          "start": 138099034640800,
+          "elapsed": 270400
+        },
+        {
+          "action": "rx",
+          "peer": 53436,
+          "value": "60002e03",
+          "start": 138099034916300,
+          "elapsed": 26600
+        },
+        {
+          "action": "app",
+          "peer": 53436,
+          "value": "UPDATE 69 d86f0cdf66b2b87a 0 32",
+          "start": 138099034954600,
+          "elapsed": 7800
+        },
+        {
+          "action": "rx",
+          "peer": 53436,
+          "value": "4801613fd86f0cdf66b2b87a610157636f756e746572",
+          "start": 138099034966000,
+          "elapsed": 13100
+        },
+        {
+          "action": "tx",
+          "peer": 53436,
+          "value": "6845613fd86f0cdf66b2b87aff32",
+          "start": 138099035063100,
+          "elapsed": 35400
+        },
+        {
+          "action": "app",
+          "peer": 53436,
+          "value": "CANCEL 2",
+          "start": 138099035103100,
+          "elapsed": 137800
+        },
+        {
+          "action": "quiet",
+          "peer": 53436,
+          "value": "",
+          "start": 138099035246000,
+          "elapsed": 256329100
+        },
+        {
+          "action": "tx",
+          "peer": 53436,
+          "value": "48452e04d86f0cdf66b2b87a6101ff33",
+          "start": 138099291612600,
+          "elapsed": 69500
+        },
+        {
+          "action": "rx",
+          "peer": 53436,
+          "value": "60002e04",
+          "start": 138099291687700,
+          "elapsed": 164200
+        },
+        {
+          "action": "tx",
+          "peer": 53436,
+          "value": "48452e05d86f0cdf66b2b87a6102ff34",
+          "start": 138099291877500,
+          "elapsed": 37500
+        },
+        {
+          "action": "rx",
+          "peer": 53436,
+          "value": "60002e05",
+          "start": 138099291919900,
+          "elapsed": 87200
+        },
+        {
+          "action": "quiet",
+          "peer": 53436,
+          "value": "",
+          "start": 138099292019000,
+          "elapsed": 5006560800
+        },
+        {
+          "action": "command",
+          "peer": 53436,
+          "value": "READ",
+          "start": 138104298590400,
+          "elapsed": 28500
+        },
+        {
+          "action": "rx",
+          "peer": 53436,
+          "value": "480161426ed4daead69c8e5eb7636f756e746572",
+          "start": 138104298622900,
+          "elapsed": 141500
+        },
+        {
+          "action": "tx",
+          "peer": 53436,
+          "value": "684561426ed4daead69c8e5eff34",
+          "start": 138104298799200,
+          "elapsed": 37100
+        },
+        {
+          "action": "app",
+          "peer": 53436,
+          "value": "FINAL 69 6ed4daead69c8e5e None 34",
+          "start": 138104298842500,
+          "elapsed": 107400
+        },
+        {
+          "action": "app",
+          "peer": 53436,
+          "value": "COUNT 2",
+          "start": 138104298954600,
+          "elapsed": 61000
+        },
+        {
+          "action": "exit",
+          "peer": 53436,
+          "value": "0",
+          "start": 138104299021100,
+          "elapsed": 1561200
+        }
+      ],
+      "port": 53434,
+      "peer": 53436,
+      "verdict": {
+        "status": "PASS",
+        "reason": "Explicit cancellation confirmed, no further application deliveries",
+        "deregistration_mid": 24895,
+        "immediate_reset": "FAIL",
+        "post_cancel": [
+          "ACK",
+          "ACK"
+        ],
+        "received": [
+          "0",
+          "1",
+          "2"
+        ],
+        "final": "4"
+      },
+      "role": "client",
+      "binary": "816db5e2c21ab0e8b9b9df6b83cb0ee1972b5e442c3b0c60450d1df6c6e2f80f"
+    }
+  },
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "schema": "observe-native/1",
+  "python_sha256": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+  "target": "AMD64",
+  "os": "Windows-11-10.0.26300-SP0",
+  "finished": "2026-12-12T22:52:07.242593+00:00"
+}

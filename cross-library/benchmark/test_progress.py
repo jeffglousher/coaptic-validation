@@ -1,0 +1,154 @@
+"""Adversarial tests on the retained release inputs. Never issue network requests."""
+from copy import deepcopy
+import gzip
+import json
+import unittest
+
+import paced_blocks as pace
+import release_progress as progress
+import upload_matrix as uploads
+import wire
+
+
+def get(key):
+    raw = (progress.ROOT/(key+".json")).read_bytes()
+    return progress.pinned(key, raw)
+
+
+class Protocol(unittest.TestCase):
+    def test_sealed(self):
+        for key in progress.PINS:
+            data = get(key)
+            data["suite"] = "1"*40
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                progress.pinned(key, json.dumps(data).encode())
+
+    def test_donor(self):
+        for key in ("tokens","interruption"):
+            doc = get("retained-gap-1")
+            peers = doc[key] if key=="tokens" else doc[key]["rows"]
+            peers["libcoap"] = deepcopy(peers["coaptic"])
+            with self.assertRaises(ValueError):
+                progress.distinct(doc)
+
+    def test_tag(self):
+        for i, key, value in ((0,"rx","61455100b0d10ef2ff30"),
+                              (18,"rx","6244001fca11d10eeaff73746f726564"),
+                              (16,"ack","6000001e")):
+            events = get("upload-1")["isolation"]["coaptic"]["stable"]["events"]
+            events[i][key] = value
+            with self.assertRaises((ValueError, wire.Mismatch)):
+                progress.tag_control(events)
+        events = get("upload-1")["isolation"]["libcoap"]["rotating"]["events"]
+        events[16]["ns"] = 100_000
+        with self.assertRaises(ValueError):
+            progress.tag_control(events)
+
+    def test_serial(self):
+        row = get("upload-1")["uploads"][1]
+        row["elapsed_ns"] = 1
+        with self.assertRaises(ValueError):
+            uploads.grade(row)
+        row = get("upload-1")["uploads"][1]
+        row["checks"][0]["at"] = False
+        with self.assertRaises(ValueError):
+            uploads.grade(row)
+
+    def test_format(self):
+        row = get("upload-1")["uploads"][1]
+        block = row["blocks"][0]
+        self.assertIn("112ad102",block["tx"])
+        block["tx"] = block["tx"].replace("112ad102","112bd102",1)
+        self.assertEqual(uploads.grade(row)["status"],"FAIL")
+
+    def test_wide(self):
+        row = next(r for r in get("wide-1")["rows"] if r["status"]=="PARTIAL")
+        row["events"][-1]["wrong"] = row["events"][-1]["rx"]
+        with self.assertRaises(ValueError):
+            progress.partial_control(row)
+
+    def test_discovery(self):
+        row = get("vectors-1")["gets"][-1]
+        a,b = row["events"]
+        for key in ("tx","rx"):
+            b[key] = b[key][:4]+a[key][4:8]+b[key][8:]
+        with self.assertRaises(ValueError):
+            progress.check_get_ids(row)
+
+    def test_population(self):
+        docs = {k:get(k) for k in progress.PINS}
+        base = progress.load_release()
+        data = progress.build(base,docs)
+        index = {(r["case"],r["role"],r["actor"],r["server"]):r for r in data["rows"]}
+        self.assertEqual(len(index),len(data["rows"]))
+        self.assertEqual(sum(r["scheduled"] for r in index.values()),370)
+        for key, verdict in (
+            (("P-EXT-TOKEN","server","coaptic",""),"PARTIAL"),
+            (("P-OBSERVE","client","go-coap",""),"PASS"),
+            (("P-OBSERVE-RESET","client","go-coap",""),"FAIL"),
+            (("I-BLOCK1","pair","coap-rs","libcoap"),"FAIL"),
+            (("I-BLOCK1","pair","coaptic","libcoap"),"PASS"),
+        ):
+            self.assertEqual(index[key]["status"],verdict)
+        seen=set()
+        for key, row in index.items():
+            for trial in row["trials"]:
+                path = trial["evidence"]
+                self.assertNotIn(path,seen)
+                seen.add(path)
+                file,pointer = path.split("#/")
+                obj = base if file=="../results.json" else docs[file[:-5]]
+                for part in pointer.split("/"):
+                    obj=obj[int(part)] if isinstance(obj,list) else obj[part]
+                self.assertIsNotNone(obj)
+        for case in ("P-EXT-TOKEN","P-BLOCK1-FINAL-ECHO"):
+            rows=index[case,"client","coaptic",""]["trials"]
+            self.assertEqual(rows[-1]["coaptic_core"],docs["wide-1"]["core"])
+
+
+class Timing(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        path = progress.ROOT/"paced"
+        cls.row=json.loads(gzip.decompress((path/"00.json.gz").read_bytes()))
+        cls.partial=json.loads(gzip.decompress((path/"31.json.gz").read_bytes()))
+
+    def test_percentiles(self):
+        self.assertEqual(pace.quantiles_us(range(1000,101_000,1000)),[50,99])
+        metrics=pace.grade(self.row,128,archived=True)
+        self.assertEqual(metrics["useful"],1024)
+        self.assertEqual(metrics["missed"],4)
+
+    def test_gate(self):
+        for field,value in (("error","timeout"),("elapsed_ns",7200*10**9),
+                            ("elapsed_ns",self.row["elapsed_ns"]+.5)):
+            with self.assertRaises(ValueError):
+                pace.grade(dict(self.row,**{field:value}),128,archived=True)
+
+    def test_cpu(self):
+        for k,amount in ((0,60),(1,2**63)):
+            after=deepcopy(self.row["after"])
+            after["server"][k]+=amount
+            with self.assertRaises(ValueError):
+                pace.grade(dict(self.row,after=after),128,archived=True)
+
+    def test_timeout(self):
+        self.assertEqual(pace.incomplete(self.partial)["useful"],26)
+        groups=self.partial["groups"][:-1]
+        with self.assertRaises(ValueError):
+            pace.incomplete(dict(self.partial,groups=groups))
+
+    def test_identifiers(self):
+        row=self.row["warm"][0][0]
+        lane,start,end,response=row
+        mid=int(response[4:8],16)
+        good=response[:8]+f"{mid^0xa5a5:04x}"+response[12:]
+        self.assertEqual(pace.checked_trace([[lane,start,end,good]],0),[row])
+        bad=good[:4]+good[8:12]+good[4:8]+good[12:]
+        for reply in (response,bad):
+            with self.assertRaises(ValueError):
+                pace.checked_trace([[lane,start,end,reply]],0)
+
+
+if __name__=="__main__":
+    unittest.main()

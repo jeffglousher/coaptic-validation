@@ -1,0 +1,393 @@
+"""Build one searchable record of observed profiles without rewriting prior trials."""
+import argparse
+from collections import Counter
+from hashlib import sha256
+import json
+
+from audit_release import CAPTURE
+from check_receiver import load_release
+import check_long
+import extended_profile as wide
+import observe_peer
+import observe_native
+import qblock_campaign
+import protected_pairs
+import performance_view
+import existing
+import check_replay_plug
+import progress_view
+import readiness
+from replay import require
+import retained_cases
+import upload_campaign
+import upload_closure
+import upload_matrix
+import vector_cases
+
+
+ROOT = CAPTURE / "extended"
+# SHA-256 after newline normalization and the commit of each collecting program.
+PINS = {
+    "qblock-1": ("31e4e81d94b04e0403114b524df3a7d9bd32740069693ea3c6548771e28c0bdf",
+                 "d812fe975d5b55f0bf314a8be03de965409d0dee"),
+    "retained-gap-1": ("18f97e762de6fe009870514124830c153eeed912ef8288a2b09a5f4abdff7c6b",
+                       "f67bb67e0186a7211fc02ae3de10156eda5c13c1"),
+    "upload-1": ("8caf22ba1b854c97e54788533fac5d5a467ac3544a8c6d22aa93f2e17abac5be",
+                 "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df"),
+    "observe-python": ("22eee9386332e7a24f0276f810f95eddaadfcfd7fe686be71fd7146b09bb7966",
+                       "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df"),
+    "wide-1": ("46f4fc47e46f509af0c5287cd6df97318e2c763539592bcb9d39945edbb62f3e",
+               "2481db450d65932d72e2b5e6338a5312cb4acac9"),
+    "vectors-1": ("63a02cef18e6ff2187c8d30e21701609891cf4af2fcbb58ce946214641fb4fe3",
+                  "fa27c7d7310f7ca19dbede10b5859955966aea93"),
+    "upload-closure": ("519b2212bea21b47eb0097bd36e0b6cfa6342aec6673da54ac4a9008423a3384",
+                       "a1dea5dbd08706a4136bb8e064d30d78075f2240"),
+    "protected-1": ("eda036d14d5830f5d261038ff74f731cb27507f9d543e29235759ced43c752fc",
+                    "1fbcbe5e6e9546517328fbd3a0ea1b76ba8da091"),
+    "observe-native": ("f0452d7a16572b702a4e607e584d156929969e831b1f0a8c3e7999dbd23d3999", "eac58f0e85623ead3d07d38be91717f9902b4a14"),
+}
+
+
+def pinned(name, raw):
+    digest, revision = PINS[name]
+    require(sha256(raw.replace(b"\r\n", b"\n")).hexdigest() == digest, "unknown evidence " + name)
+    doc = json.loads(raw)
+    require((doc["identity"] if name == "observe-python" else doc)["suite"] == revision,
+            "wrong collecting revision")
+    return doc
+
+
+def distinct(record):
+    signals = record["interruption"]["rows"]
+    for signatures in (
+        [tuple(e["ns"] for e in r["events"]) for r in record["tokens"].values()],
+        [tuple(r["client"]["discard_ns"]) for r in signals.values()],
+        [(r["server"]["gap_ns"], r["server"]["recovery_ns"]) for r in signals.values()],
+    ):
+        require(len(set(signatures)) == len(readiness.STACKS), "reused timing evidence")
+
+
+def tag_control(events):
+    # Constrain this archived schedule. All PUTs requesting the final segment
+    # use NUM=15, M=0, SZX=2. No server sent a separate response in this run.
+    for i, event in enumerate(events):
+        if event["rx"] is None:
+            require(i == 16 and set(event) == {"ns", "tx", "rx", "empty"}
+                    and event["ns"] >= upload_matrix.POLICY["deadline_ms"] * 1_000_000,
+                    "premature or unrecorded timeout")
+            continue
+        require(set(event) == {"tx", "rx", "ns"}, "unexplained reply")
+        reply = upload_matrix.reply(event, bytes.fromhex(event["tx"]))
+        block = [v for k, v in reply.options if k == 27]
+        if i in (0, 17, 19, 36):
+            require(not block, "Block1 on counter reply")
+        elif i in (16, 18, 35):
+            require(block in ([], [b"\xf2"]), "wrong final option")
+
+
+def partial_control(row):
+    if row["status"] == "PARTIAL":
+        require(row["client"] == "libcoap" and row["server"] == "reference"
+                and row["stop"] == "incomplete exchange" and row["exit"] == 1 and row["stdout"] == ""
+                and row["ns"] >= 2_000_000_000, "wrong incomplete control")
+        # Replay even when the collector could not obtain a receipt.
+        status, reason = wide.result(dict(row, stop="complete"))
+        require((status, reason) == ("FAIL", "receipt or deadline"), "bad control transcript")
+
+
+def check_get_ids(row):
+    mids = [e["tx"][4:8] for e in row["events"]]
+    require(len(set(mids)) == len(mids), "reused discovery MID")
+
+
+def verify(base, docs):
+    g, u, o, w, v, f, s, n = (docs[key] for key in (
+        "retained-gap-1","upload-1","observe-python","wide-1","vectors-1",
+        "upload-closure","protected-1","observe-native"))
+    qblock_campaign.verify(docs["qblock-1"], suite=PINS["qblock-1"][1])
+    retained_cases.verify(g, base)
+    distinct(g)
+    upload_campaign.verify(u)
+    for server in u["isolation"].values():
+        for row in server.values():
+            tag_control(row["events"])
+    observe_peer.verify(o, suite=PINS["observe-python"][1])
+    wide.verify(w)
+    for row in w["rows"]:
+        partial_control(row)
+    vector_cases.verify(v, base)
+    for row in v["gets"]:
+        check_get_ids(row)
+    require(v["client_hashes"] == w["hashes"] and u["hashes"] == f["hashes"]
+            and f["original"]["record_sha256"] == PINS["upload-1"][0], "different binaries")
+    upload_closure.verify(f, suite=PINS["upload-closure"][1])
+    upload_closure.controls(f)
+    protected_pairs.verify(s, base)
+    observe_native.verify(n, suite=PINS["observe-native"][1])
+
+
+def cell(case, role, actor, other=""):
+    return (case, role, actor, other)
+
+
+def observe(docs):
+    g, u, o, w, v, f, s, n = (docs[key] for key in (
+        "retained-gap-1","upload-1","observe-python","wide-1","vectors-1",
+        "upload-closure","protected-1","observe-native"))
+    def hit(key, name, path, status, profile, reason=""):
+        core = docs[name].get("core", docs[name].get("identity", {}).get("core"))
+        if name == "vectors-1" and path.startswith("gets/"):
+            core = w["core"]
+        if name == "upload-closure":
+            core = f["original"]["core"]
+        return key, dict(evidence=name+".json#/"+path, status=status, profile=profile, reason=reason,
+                         suite=PINS[name][1], coaptic_core=core if "coaptic" in key[2:] else None)
+
+    for direction, status in docs["qblock-1"]["grades"].items():
+        client, server = direction.split("->")
+        for role, key, field in (("client", client, "rows"), ("server", server, "details")):
+            yield hit(cell("P-QBLOCK", role, key), "qblock-1", field+"/"+direction, status,
+                      direction.replace("->", " → "), "Shared exchange. Both Q1 and Q2, 1024 + 976 B, one effect.")
+    for actor, row in g["interruption"]["rows"].items():
+        for role, verdict in row["grades"].items():
+            yield hit(cell("R-INTERRUPTION", role, actor), "retained-gap-1",
+                      f"interruption/rows/{actor}/{role}", verdict["status"],
+                      "Fresh client process after outage" if role == "client" else "16 s gap, then continuation",
+                      verdict.get("reason", "Body verified"))
+        result = g["tokens"][actor]["result"]
+        yield hit(cell("P-EXT-TOKEN", "server", actor), "retained-gap-1", "tokens/"+actor,
+                  result["status"], "Default configuration", ", ".join(result["observations"]))
+    for i, row in enumerate(u["uploads"]):
+        a, b = row["client"], row["server"]
+        if a == "reference":
+            key = cell("P-BLOCK1", "server", b)
+        elif b == "reference":
+            key = cell("P-BLOCK1", "client", a)
+        else:
+            key = cell("I-BLOCK1", "pair", a, b)
+        yield hit(key, "upload-1", f"uploads/{i}", row["result"]["status"],
+                  "Atomic PUT, 16 × 64 B", row["result"]["reason"])
+    for actor, modes in u["isolation"].items():
+        for mode, trial in modes.items():
+            result = trial["result"]
+            yield hit(cell("P-REQUEST-TAG", "server", actor), "upload-1", f"isolation/{actor}/{mode}",
+                      result["status"], f"Distinct tags, {mode} tokens",
+                      "Effects " + ", ".join(bytes.fromhex(x).decode() for x in result["counts_hex"])
+                      + "".join(f". {name} {reason}" for _, name, reason in result["issues"]))
+    for role, row in o["rows"].items():
+        result = row["verdict"]
+        yield hit(cell("P-OBSERVE", role, "aiocoap"), "observe-python", "rows/"+role,
+                  result["status"], "Passive client cancellation" if role == "client" else "Explicit and RST",
+                  result.get("reason", "Two quiet windows"))
+    for actor, row in n["rows"].items():
+        result = row["verdict"]
+        yield hit(cell("P-OBSERVE", row["role"], actor), "observe-native", "rows/"+actor,
+                  result["status"], "Explicit client cancellation" if actor == "go-coap" else "Explicit and RST",
+                  result.get("reason", str(result)))
+    for name, actor, path, verdict in (
+        ("observe-native", "go-coap", "rows/go-coap/verdict", n["rows"]["go-coap"]["verdict"]),
+        ("observe-python", "aiocoap", "rows/client/verdict", o["rows"]["client"]["verdict"]),
+    ):
+        yield hit(cell("P-OBSERVE-RESET", "client", actor), name, path+"/post_cancel",
+                  verdict.get("immediate_reset", verdict["status"]),
+                  "After explicit cancellation" if actor == "go-coap" else "After passive cancellation",
+                  ", ".join(verdict["post_cancel"]))
+    for actor, row in w["servers"].items():
+        yield hit(cell("P-EXT-TOKEN", "server", actor), "wide-1", "servers/"+actor,
+                  row["result"]["status"], "32-byte configuration", ", ".join(row["result"]["observations"]))
+    for i, row in enumerate(w["rows"]):
+        a, b = row["client"], row["server"]
+        key = (cell("P-EXT-TOKEN-SUFFIX", "client", a) if b == "reference"
+               else cell("I-EXT-TOKEN", "pair", a, b))
+        yield hit(key, "wide-1", f"rows/{i}", row["status"], f"Wide, {row['length']} B", row["reason"])
+    for i, row in enumerate(v["gets"]):
+        yield hit(cell("P-EXT-TOKEN", "client", row["client"]), "vectors-1", f"gets/{i}",
+                  row["status"], f"Wide, clean GET, {row['length']} B")
+    for i, row in enumerate(v["kat"]):
+        yield hit(cell("S-OSCORE-KAT", row["role"], row["key"]), "vectors-1", f"kat/{i}",
+                  row["status"], "RFC 8613 C.1 keys and IV")
+    for i, row in enumerate(f["rows"]):
+        yield hit(cell("P-BLOCK1-FINAL-ECHO", "client", row["client"]), "upload-closure",
+                  f"rows/{i}", row["result"]["status"],
+                  ("A, echoed" if row["arm"] == "A" else "B, omitted")
+                  + (" with stored" if row["round"] == 0 else " with digest"),
+                  row["result"]["reason"] + (" " + row["receipt"]["diagnostic"] if row["receipt"]["exit"] else ""))
+    for direction, verdict in s["grades"].items():
+        yield hit(cell("S-OSCORE-INTEROP", "pair", *direction.split("->")), "protected-1",
+                  "rows/"+direction, verdict, "Established context, volatile protected PUT and GET",
+                  "Authenticated readbacks after wrong-key and unprotected writes")
+
+EXTRA = {
+    "P-OBSERVE-RESET": ("client", "P-OBSERVE"),
+    "I-BLOCK1": ("pair", "P-BLOCK1"),
+    "I-EXT-TOKEN": ("pair", "P-EXT-TOKEN"),
+    "P-EXT-TOKEN-SUFFIX": ("client", "P-EXT-TOKEN"),
+    "P-BLOCK1-FINAL-ECHO": ("client", "P-BLOCK1"),
+}
+
+
+def summarize(trials):
+    states = {t["status"] for t in trials} - {"NOT TESTED"}
+    if not states:
+        return "NOT TESTED"
+    if "FAIL" in states:
+        return "FAIL"
+    if len(states) == 1:
+        return states.pop()
+    return "PARTIAL"
+
+
+def build(base, docs):
+    common = base["candidate_common"]
+    cells = {}
+    cases = {c["id"]: c for c in common["cases"]}
+    for old in readiness.index(common, base["five_server"]):
+        if old["scope"] != readiness.SCOPE[0]:
+            continue
+        key = cell(old["case"], old["role"], old["actor"], old["server_if_pair"])
+        require(key not in cells, "duplicate obligation")
+        cells[key] = [dict(profile="Common archive", reason=old["reason"], status=old["status"],
+                           loss_injected=old["loss_injected"],
+                           evidence="../results.json#"+old["result_pointer"])]
+    require(len(cells) == 370, "common schedule drift")
+    soak = check_long.verify(base["candidate_soak"], common)
+    for actor,result in soak.items():
+        cells[cell("R-SOAK","server",actor)].append(dict(
+            status=result["status"], suite=check_long.RUNNER, coaptic_core=check_long.CORE if actor=="coaptic" else None,
+            profile="R-SERVER-1800, 30 min. Older candidate", metrics=result,
+            reason=f"{result['verified']} verified, {result['failures']} failed, peak private growth "
+                   f"{result['peak_private_growth']} B. No client or long-term guarantee.",
+            evidence="../results.json#/candidate_soak/plan/hashes/"+actor,
+            observations="../results.json#/candidate_soak/epochs", oracle="check_long.verify"))
+    process = base["candidate_process"]["capture"]
+    for index, a, b in ((124,"coaptic","libcoap"),(125,"libcoap","coaptic"),(126,"coaptic","coap-rs")):
+        record = process["cases"][index]
+        require(record["name"] == f"observe-client:{a}->{b}" and record["passed"] is True
+                and record["evidence"]["bodies"] == "0,1,2", "wrong prior notifications")
+        cells[cell("P-OBSERVE","client",a)].append(dict(
+            status="PARTIAL", suite=process["suite_source"], coaptic_core=process["source"],
+            profile="Prior delivery from "+b, reason="0, 1, 2. No replayable cancellation trace.",
+            evidence=f"../results.json#/candidate_process/capture/cases/{index}"))
+    for key, trial in observe(docs):
+        if key[0] in EXTRA:
+            require(EXTRA[key[0]][0] == key[1], "wrong role")
+            cells.setdefault(key, [])
+        cells[key].append(trial)
+    rows = []
+    for (case, role, actor, other), trials in cells.items():
+        origin = cases[EXTRA[case][1] if case in EXTRA else case]
+        if case == "P-QBLOCK":
+            origin = dict(origin,rfc=qblock_campaign.POLICY["rfc"],expect=qblock_campaign.POLICY["requirement"])
+        if case == "P-BLOCK1-FINAL-ECHO":
+            origin = dict(rfc=upload_closure.POLICY["rfc"], level="Differential client control",
+                          expect=upload_closure.POLICY["requirement"])
+        if case == "P-EXT-TOKEN-SUFFIX":
+            origin = dict(rfc=wide.POLICY["rfc"], level="Token matching control",
+                          expect="Ignore the wrong suffix and complete only with the correct response.")
+        if case == "P-OBSERVE-RESET":
+            origin = dict(rfc="7641#section-3.6", level="Strict fixture diagnostic",
+                          expect="Reset both post-cancellation CON probes. Cancellation modes differ.")
+        if case == "P-OBSERVE":
+            refs = (["7641#section-3.4", "7641#section-3.5", "7641#section-3.6"] if role == "client"
+                    else ["7641#section-4","7252#section-5.2.2","7252#section-5.2.3"])
+            origin = dict(origin, rfc=refs)
+        rows.append(dict(case=case, role=role, actor=actor, server=other,
+                         scheduled=case not in EXTRA, rfc=origin["rfc"], obligation=origin["level"],
+                         requirement=origin["expect"], status=summarize(trials), trials=trials))
+    legacy = {name: dict(evidence="../results.json#/"+name, cases=len(section["jobs"]))
+              for name in ("existing","replay_plug") for section in (base[name],)}
+    legacy["process"] = dict(evidence="../results.json#/candidate_process/capture/cases",
+                             cases=len(process["cases"]), core=process["source"])
+    return dict(existing=legacy, host_jobs=existing.summary(base["existing"])["jobs"],
+                plugtest=dict(pairs=existing.PAIRS, rows=existing.td_matrix(base["replay_plug"]),
+                              core=base["replay_plug"]["core"], counts=check_replay_plug.verify(base)),
+                schema="progress/1", readiness="PARTIAL", qualification=base["coaptic_qualification"],
+                archive="../results.json", archive_suite=common["suite_checkout"]["commit"],
+                archive_core=common["coaptic_checkout"]["candidate_commit"],
+                versions={k: common["implementations"][k]["version"] for k in readiness.STACKS},
+                files={key+".json":dict(sha256=digest, suite=revision,
+                       core=docs[key].get("core", docs[key].get("identity", docs[key].get("original", {})).get("core")))
+                       for key, (digest, revision) in PINS.items()}, rows=rows)
+
+
+def render(doc):
+    rows = doc["rows"]
+    actors = doc["versions"]
+    totals = Counter(r["status"] for r in rows if r["scheduled"])
+    lines = ["# Release coverage across five endpoint stacks", "",
+             "Suite **PARTIAL**. Coaptic qualification **"+doc["qualification"]+"**. "
+             "These are observations across pinned profiles and revisions. "
+             "No single candidate has run all of them. "
+             "See [all trial pointers and revisions](progress.json), [timing](TIMING.md), "
+             "[Plugtest and original cells](../release-gaps.md), [reproduction and limits](../../../BATCH.md).", "",
+             "Of the 370 original obligations, " + ", ".join(f"{totals[k]} {k}" for k in
+             ("PASS","FAIL","PARTIAL","NOT TESTED")) + ". A failure remains in view if any trial failed. "
+             "Mixed incomplete and passing configurations stay partial. "
+             "A dash means no trial for that configuration. Pair counts belong to the initiating client.", "",
+             "Observe client cancellation modes differ. Go explicitly deregistered and passed that exchange. "
+             "aiocoap used passive cancellation and missed its immediate reset target. Both missed the extra "
+             "two-reset control. This does not establish a general RFC violation.", "",
+             "All five failing Go Block2 loss trials stopped before the drop. "
+             "Server soak rows use the archived 09e8357 core and its 1,800 s policy. "
+             "Each hash links to its campaign. All samples are under /candidate_soak/epochs.", ""]
+    for planned in (True, False):
+        subset = [r for r in rows if r["scheduled"] == planned]
+        lines += ["## " + ("Original schedule" if planned else "Additional directed trials and controls"), "",
+                  "| Case | Role | " + " | ".join(f"{k} {v}" for k,v in actors.items()) + " |",
+                  "|---|---|" + "---|"*len(actors)]
+        for case, role in dict.fromkeys((r["case"], r["role"]) for r in subset):
+            cells = []
+            for k in actors:
+                counts = Counter(r["status"] for r in subset if (r["case"],r["role"],r["actor"]) == (case,role,k))
+                cells.append(" · ".join((str(n)+" " if role=="pair" else "")+
+                             ("—" if status=="NOT TESTED" else status) for status,n in counts.items()) or "—")
+            lines.append(f"| {case} | {role} | " + " | ".join(cells) + " |")
+        lines.append("")
+    lines += ["## Native transfer support from pinned source", "",
+              "These are source findings. The corresponding unmeasured transfer cells stay open. "
+              "See [source paths, build features and limits](../../../BATCH.md).", "",
+              "| Profile | Coaptic | libcoap | go-coap | coap-rs | aiocoap |","|---|---|---|---|---|---|",
+              "| Q-Block transfer | Enabled peer | Enabled peer | NOT IMPLEMENTED | NOT IMPLEMENTED | NOT IMPLEMENTED |",
+              "| Tokens beyond 8 | Wide build | Context max 32 | NOT IMPLEMENTED | NOT IMPLEMENTED | Direct nibble only |",
+              "| EDHOC | Lakers fork | No matched build | No matched build | Optional Lakers | Optional Lakers |",
+              "", "## Supplementary trials by configuration", "",
+              "Paths after # are JSON Pointers. Read the configuration before comparing results. "
+              "The separate suffix and final-option controls do not change a clean exchange grade.", "",
+              "| Case | Actor | Profile | Result | Observation | Evidence |", "|---|---|---|---|---|---|"]
+    for r in rows:
+        for t in r["trials"]:
+            if t["profile"] == "Common archive":
+                continue
+            who = r["actor"]+(" → "+r["server"] if r["server"] else " "+r["role"])
+            path, ptr = t["evidence"].split("#")
+            reason = t["reason"].replace("|", "/").replace("\n", " ")
+            lines.append(f"| {r['case']} | {who} | {t['profile']} | {t['status']} | {reason} | [{ptr}]({path}) |")
+    return "\n".join(lines)+"\n"
+
+
+def publish(path, text, write):
+    if write:
+        path.write_text(text, encoding="utf8", newline="\n")
+    else:
+        require(path.read_text(encoding="utf8") == text, "stale view " + path.name)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--write", action="store_true")
+    args = parser.parse_args()
+    base = load_release()
+    docs = {k: pinned(k, (ROOT/(k+".json")).read_bytes()) for k in PINS}
+    verify(base, docs)
+    doc = build(base, docs)
+    doc["timing"] = [performance_view.comparison(ROOT, base, archive) for archive in (True,False)]
+    publish(ROOT/"index.html", progress_view.render(doc), args.write)
+    publish(ROOT/"TIMING.md", performance_view.render(doc["timing"]), args.write)
+    publish(ROOT/"progress.json", json.dumps(doc, indent=2, ensure_ascii=False)+"\n", args.write)
+    publish(ROOT/"PROGRESS.md", render(doc), args.write)
+    print("Original obligations", dict(Counter(r["status"] for r in doc["rows"] if r["scheduled"])))
+    print("Additional profiles", dict(Counter(r["status"] for r in doc["rows"] if not r["scheduled"])))
+
+
+if __name__ == "__main__":
+    main()

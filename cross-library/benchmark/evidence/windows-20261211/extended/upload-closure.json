@@ -1,0 +1,2414 @@
+{
+  "suite": "a1dea5dbd08706a4136bb8e064d30d78075f2240",
+  "sources": {
+    "cross-library/benchmark/upload_matrix.py": "2b152a348c34e6b1c242eed87204ffd16ddbfa464618a7560f945ed06ab6ce40",
+    "cross-library/benchmark/upload_campaign.py": "e868dc523d1d53e71a30dcdf9a375f46c24ca0078dd927c8f44c27b339e9bbaf",
+    "cross-library/benchmark/upload_trace.py": "bca037ff0793e82b468d025a0ef77f933b59b372a2e3f33741faeea5950aa3d2",
+    "cross-library/benchmark/wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+    "cross-library/benchmark/benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "cross-library/peers/upload-libcoap.c": "5344d3b7e5cb1ca3b5fe515effef16a334f7eecf4506f1c35f9098a8acb1f1ce",
+    "cross-library/peers/upload-c/CMakeLists.txt": "c03160a5613982fdf70a08e443d6c7a7e0e5b3601803fd1b651a38800961a084",
+    "cross-library/peers/upload_aiocoap.py": "e3481631c98c2f7c5e47995e85de54b52290e36423a228ac590636dee74c97c1",
+    "cross-library/peers/coaptic-udp/examples/coaptic-upload.rs": "a31869eefc606f0a994b5759b47fa5a054bb681493752ce095bc5bf35ea51041",
+    "cross-library/peers/coap-rs-peer/examples/rs-upload.rs": "fe3d83dd8e3af1d364c9a99fd935a6e724e720bb289303f34469a4419f3cbf55",
+    "cross-library/peers/coaptic-udp/Cargo.toml": "e6cd6a96d1335557be0a15dcdba68ef96a14cc0e1ff1eac449bcfdab0ff660d3",
+    "cross-library/peers/coap-rs-peer/Cargo.toml": "03b86ad32e3cef3c73bfa1bf600b67b396b3fdda2a7434cc04e8852f9a309a3d",
+    "cross-library/Cargo.lock": "d2b89d22fe04192d5a08c6cc0e518c822fe172a522defb03dc31d3408c1bdbe6",
+    "cross-library/Cargo.toml": "f6acefae91169819484b3e5857b1b6a31378a07d714b3ae2b71351d3ccdb19fb",
+    "tools/interop/run.py": "2e63601c122cc2f270f91d7ac7b90a209c186e4c3166817937132f25df7997ad",
+    "tools/benchmark/peers/go/cmd/upload-coap/main.go": "f6d0ea636995722e90a2620defb76e076f170355200106ba17db063aa2c36490",
+    "tools/benchmark/peers/go/go.mod": "f00529632e3f74ac8e63033c84877f615a1df4ef437176b3268802c9bc870543",
+    "tools/benchmark/peers/go/go.sum": "e7c06b188d8fa4cba3d9541ca561d907ed7aa7b80ec040b3005d6e0b75a5620b",
+    "tools/benchmark/peers/libcoap/CMakeLists.txt": "8d52bf8350d1230986d1e4f7fbd590591bf26f17492d88eaad84153e6b9afadd",
+    "upload_closure.py": "aace4c48a8f8bdeb593f15514456cdf5f627a3005e1c8fd7427bc2d412478b46",
+    "release_inventory.py": "273ea72490ffa26a7e7fb81f186d7b378403e6ad9ff75ee2e55b51f972094a7a",
+    "replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826"
+  },
+  "hashes": {
+    "coaptic": "87a140a985bf878cf39c791e5c2061d375443050cab4e7a492956580f2542efa",
+    "coap-rs": "32aeff54469a2491ffc4f582cc85ac9a988d76e674aa37b0f19a7f05691055d5",
+    "go-coap": "7a7a202a125128a78aff844442ae4e5f4c78a74d17e7f0518d853939b76d3c9e",
+    "libcoap": "6efbc083f1a110665e205bb5767107a260c211879a62ad6780ce5bc3aeab0f57",
+    "aiocoap": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262"
+  },
+  "versions": {
+    "coaptic": "0.0.10",
+    "coap-rs": "0.29.0",
+    "go-coap": "3.6.0",
+    "libcoap": "libcoap 4.3.5",
+    "aiocoap": "0.4.16"
+  },
+  "policy": {
+    "case": "P-BLOCK1-FINAL-ECHO",
+    "role": "client",
+    "requirement": "Deliver final 2.04 and payload to the caller.",
+    "rfc": [
+      "7959#section-2.3",
+      "7959#section-2.5",
+      "7959#section-3.2",
+      "7252#section-5.8.3"
+    ],
+    "obligation": "Differential interoperability objective. Section 3.2 illustrates a final Block1 echo. No verdict on whether an origin must include the option.",
+    "applicability": "Native clients transmitting an atomic CON PUT /sink in sixteen 64-byte requests.",
+    "procedure": "Fresh processes on Windows IPv4 UDP loopback. A echoes final Block1, B omits it. AB with stored, BA with a per-client digest. Acknowledge each non-final block with 2.31.",
+    "expected": "16 exact blocks, identical final ACK policy except Block1, exact 2.04 receipt, exit zero.",
+    "oracle": "upload_closure.grade",
+    "deadline_ms": 10000,
+    "body_sha256": "b944b552ffc5447036cf26032de5573852f71299090e4a5fed948e6663b44d27",
+    "limits": "Normalize native tokens and MIDs per request. No live origin, counter, timing rank or paired-server grade."
+  },
+  "original": {
+    "suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+    "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+    "record_sha256": "8caf22ba1b854c97e54788533fac5d5a467ac3544a8c6d22aa93f2e17abac5be",
+    "executables": "5ea134201e781e414e5eae1c1042adf2d22e3208fe91cf0e244690ea6974a9ed",
+    "sources": "80972aa78170d7a9b8050137b6f126295ec4a3d63400afbff14f8b6c0478d53c",
+    "aiocoap": "bf920ac18e26fc0a4353feb695839db0fea2574f6434fc497916668fccc205bc"
+  },
+  "rows": [
+    {
+      "round": 0,
+      "client": "coaptic",
+      "arm": "A",
+      "events": [
+        {
+          "request": "4403000100000001b473696e6b112ad1020ad2140400ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "reply": "645f000100000001d10e0a",
+          "receive_ns": 12334000,
+          "send_ns": 12430400
+        },
+        {
+          "request": "4403000200000001b473696e6b112ad1021ad2140400ff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "reply": "645f000200000001d10e1a",
+          "receive_ns": 13434100,
+          "send_ns": 13489800
+        },
+        {
+          "request": "4403000300000001b473696e6b112ad1022ad2140400ff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "reply": "645f000300000001d10e2a",
+          "receive_ns": 14491100,
+          "send_ns": 14560400
+        },
+        {
+          "request": "4403000400000001b473696e6b112ad1023ad2140400ffc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "reply": "645f000400000001d10e3a",
+          "receive_ns": 15664100,
+          "send_ns": 15714200
+        },
+        {
+          "request": "4403000500000001b473696e6b112ad1024ad2140400ff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "reply": "645f000500000001d10e4a",
+          "receive_ns": 17214400,
+          "send_ns": 17263000
+        },
+        {
+          "request": "4403000600000001b473696e6b112ad1025ad2140400ff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "reply": "645f000600000001d10e5a",
+          "receive_ns": 18752900,
+          "send_ns": 18804400
+        },
+        {
+          "request": "4403000700000001b473696e6b112ad1026ad2140400ffb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "reply": "645f000700000001d10e6a",
+          "receive_ns": 20292400,
+          "send_ns": 20338100
+        },
+        {
+          "request": "4403000800000001b473696e6b112ad1027ad2140400fff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "reply": "645f000800000001d10e7a",
+          "receive_ns": 21349500,
+          "send_ns": 21417900
+        },
+        {
+          "request": "4403000900000001b473696e6b112ad1028ad2140400ff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "reply": "645f000900000001d10e8a",
+          "receive_ns": 22473800,
+          "send_ns": 22523800
+        },
+        {
+          "request": "4403000a00000001b473696e6b112ad1029ad2140400ffaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "reply": "645f000a00000001d10e9a",
+          "receive_ns": 24055300,
+          "send_ns": 24120400
+        },
+        {
+          "request": "4403000b00000001b473696e6b112ad102aad2140400ffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "reply": "645f000b00000001d10eaa",
+          "receive_ns": 25596600,
+          "send_ns": 25636700
+        },
+        {
+          "request": "4403000c00000001b473696e6b112ad102bad2140400ff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "reply": "645f000c00000001d10eba",
+          "receive_ns": 27141600,
+          "send_ns": 27184300
+        },
+        {
+          "request": "4403000d00000001b473696e6b112ad102cad2140400ff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "reply": "645f000d00000001d10eca",
+          "receive_ns": 28312800,
+          "send_ns": 28376800
+        },
+        {
+          "request": "4403000e00000001b473696e6b112ad102dad2140400ffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "reply": "645f000e00000001d10eda",
+          "receive_ns": 29435600,
+          "send_ns": 29484600
+        },
+        {
+          "request": "4403000f00000001b473696e6b112ad102ead2140400ff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "reply": "645f000f00000001d10eea",
+          "receive_ns": 30978500,
+          "send_ns": 31015400
+        },
+        {
+          "request": "4403001000000001b473696e6b112ad102f2d2140400ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "reply": "6444001000000001d10ef2ff73746f726564",
+          "receive_ns": 32526000,
+          "send_ns": 32561100
+        }
+      ],
+      "local_port": 53257,
+      "peer_port": 53258,
+      "elapsed_ns": 35907300,
+      "receipt": {
+        "exit": 0,
+        "stdout": "RESULT 68 73746f726564",
+        "diagnostic": "none"
+      },
+      "result": {
+        "status": "PASS",
+        "completed": 1,
+        "reason": "Exact final receipt",
+        "body_hex": "73746f726564"
+      }
+    },
+    {
+      "round": 0,
+      "client": "coaptic",
+      "arm": "B",
+      "events": [
+        {
+          "request": "4403000100000001b473696e6b112ad1020ad2140400ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "reply": "645f000100000001d10e0a",
+          "receive_ns": 10375700,
+          "send_ns": 10433000
+        },
+        {
+          "request": "4403000200000001b473696e6b112ad1021ad2140400ff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "reply": "645f000200000001d10e1a",
+          "receive_ns": 11481600,
+          "send_ns": 11531300
+        },
+        {
+          "request": "4403000300000001b473696e6b112ad1022ad2140400ff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "reply": "645f000300000001d10e2a",
+          "receive_ns": 12757700,
+          "send_ns": 12818700
+        },
+        {
+          "request": "4403000400000001b473696e6b112ad1023ad2140400ffc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "reply": "645f000400000001d10e3a",
+          "receive_ns": 13885200,
+          "send_ns": 13932300
+        },
+        {
+          "request": "4403000500000001b473696e6b112ad1024ad2140400ff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "reply": "645f000500000001d10e4a",
+          "receive_ns": 15440300,
+          "send_ns": 15489300
+        },
+        {
+          "request": "4403000600000001b473696e6b112ad1025ad2140400ff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "reply": "645f000600000001d10e5a",
+          "receive_ns": 16988500,
+          "send_ns": 17034900
+        },
+        {
+          "request": "4403000700000001b473696e6b112ad1026ad2140400ffb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "reply": "645f000700000001d10e6a",
+          "receive_ns": 18538900,
+          "send_ns": 18581400
+        },
+        {
+          "request": "4403000800000001b473696e6b112ad1027ad2140400fff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "reply": "645f000800000001d10e7a",
+          "receive_ns": 20082800,
+          "send_ns": 20152000
+        },
+        {
+          "request": "4403000900000001b473696e6b112ad1028ad2140400ff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "reply": "645f000900000001d10e8a",
+          "receive_ns": 21700800,
+          "send_ns": 21768700
+        },
+        {
+          "request": "4403000a00000001b473696e6b112ad1029ad2140400ffaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "reply": "645f000a00000001d10e9a",
+          "receive_ns": 23252900,
+          "send_ns": 23310600
+        },
+        {
+          "request": "4403000b00000001b473696e6b112ad102aad2140400ffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "reply": "645f000b00000001d10eaa",
+          "receive_ns": 24798900,
+          "send_ns": 24844400
+        },
+        {
+          "request": "4403000c00000001b473696e6b112ad102bad2140400ff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "reply": "645f000c00000001d10eba",
+          "receive_ns": 26350800,
+          "send_ns": 26393100
+        },
+        {
+          "request": "4403000d00000001b473696e6b112ad102cad2140400ff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "reply": "645f000d00000001d10eca",
+          "receive_ns": 27621000,
+          "send_ns": 27678400
+        },
+        {
+          "request": "4403000e00000001b473696e6b112ad102dad2140400ffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "reply": "645f000e00000001d10eda",
+          "receive_ns": 29164300,
+          "send_ns": 29200000
+        },
+        {
+          "request": "4403000f00000001b473696e6b112ad102ead2140400ff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "reply": "645f000f00000001d10eea",
+          "receive_ns": 30708600,
+          "send_ns": 30748400
+        },
+        {
+          "request": "4403001000000001b473696e6b112ad102f2d2140400ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "reply": "6444001000000001ff73746f726564",
+          "receive_ns": 32245800,
+          "send_ns": 32278200
+        }
+      ],
+      "local_port": 53259,
+      "peer_port": 53260,
+      "elapsed_ns": 35085100,
+      "receipt": {
+        "exit": 0,
+        "stdout": "RESULT 68 73746f726564",
+        "diagnostic": "none"
+      },
+      "result": {
+        "status": "PASS",
+        "completed": 1,
+        "reason": "Exact final receipt",
+        "body_hex": "73746f726564"
+      }
+    },
+    {
+      "round": 0,
+      "client": "libcoap",
+      "arm": "A",
+      "events": [
+        {
+          "request": "4103a3c401b473696e6b112ad1020ad2140400d4db6aaca344ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "reply": "615fa3c401d10e0a",
+          "receive_ns": 11218600,
+          "send_ns": 11275900
+        },
+        {
+          "request": "4703a3c502000000000003b473696e6b112ad1021ad2140400d4db6aaca344ff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "reply": "675fa3c502000000000003d10e1a",
+          "receive_ns": 11317200,
+          "send_ns": 11357600
+        },
+        {
+          "request": "4703a3c603000000000003b473696e6b112ad1022ad2140400d4db6aaca344ff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "reply": "675fa3c603000000000003d10e2a",
+          "receive_ns": 11388100,
+          "send_ns": 11425700
+        },
+        {
+          "request": "4703a3c704000000000003b473696e6b112ad1023ad2140400d4db6aaca344ffc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "reply": "675fa3c704000000000003d10e3a",
+          "receive_ns": 11450400,
+          "send_ns": 11485500
+        },
+        {
+          "request": "4703a3c805000000000003b473696e6b112ad1024ad2140400d4db6aaca344ff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "reply": "675fa3c805000000000003d10e4a",
+          "receive_ns": 11509000,
+          "send_ns": 11543400
+        },
+        {
+          "request": "4703a3c906000000000003b473696e6b112ad1025ad2140400d4db6aaca344ff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "reply": "675fa3c906000000000003d10e5a",
+          "receive_ns": 11572400,
+          "send_ns": 11608000
+        },
+        {
+          "request": "4703a3ca07000000000003b473696e6b112ad1026ad2140400d4db6aaca344ffb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "reply": "675fa3ca07000000000003d10e6a",
+          "receive_ns": 11632100,
+          "send_ns": 11666800
+        },
+        {
+          "request": "4703a3cb08000000000003b473696e6b112ad1027ad2140400d4db6aaca344fff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "reply": "675fa3cb08000000000003d10e7a",
+          "receive_ns": 11690700,
+          "send_ns": 11724300
+        },
+        {
+          "request": "4703a3cc09000000000003b473696e6b112ad1028ad2140400d4db6aaca344ff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "reply": "675fa3cc09000000000003d10e8a",
+          "receive_ns": 11754300,
+          "send_ns": 11787500
+        },
+        {
+          "request": "4703a3cd0a000000000003b473696e6b112ad1029ad2140400d4db6aaca344ffaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "reply": "675fa3cd0a000000000003d10e9a",
+          "receive_ns": 11815600,
+          "send_ns": 11852600
+        },
+        {
+          "request": "4703a3ce0b000000000003b473696e6b112ad102aad2140400d4db6aaca344ffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "reply": "675fa3ce0b000000000003d10eaa",
+          "receive_ns": 11881400,
+          "send_ns": 11915800
+        },
+        {
+          "request": "4703a3cf0c000000000003b473696e6b112ad102bad2140400d4db6aaca344ff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "reply": "675fa3cf0c000000000003d10eba",
+          "receive_ns": 11945700,
+          "send_ns": 11978200
+        },
+        {
+          "request": "4703a3d00d000000000003b473696e6b112ad102cad2140400d4db6aaca344ff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "reply": "675fa3d00d000000000003d10eca",
+          "receive_ns": 12008000,
+          "send_ns": 12041900
+        },
+        {
+          "request": "4703a3d10e000000000003b473696e6b112ad102dad2140400d4db6aaca344ffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "reply": "675fa3d10e000000000003d10eda",
+          "receive_ns": 12070600,
+          "send_ns": 12105100
+        },
+        {
+          "request": "4703a3d20f000000000003b473696e6b112ad102ead2140400d4db6aaca344ff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "reply": "675fa3d20f000000000003d10eea",
+          "receive_ns": 12130700,
+          "send_ns": 12163800
+        },
+        {
+          "request": "4703a3d310000000000003b473696e6b112ad102f2d2140400d4db6aaca344ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "reply": "6744a3d310000000000003d10ef2ff73746f726564",
+          "receive_ns": 12193100,
+          "send_ns": 12219600
+        }
+      ],
+      "local_port": 53261,
+      "peer_port": 53262,
+      "elapsed_ns": 13741500,
+      "receipt": {
+        "exit": 0,
+        "stdout": "RESULT 68 73746f726564",
+        "diagnostic": "none"
+      },
+      "result": {
+        "status": "PASS",
+        "completed": 1,
+        "reason": "Exact final receipt",
+        "body_hex": "73746f726564"
+      }
+    },
+    {
+      "round": 0,
+      "client": "libcoap",
+      "arm": "B",
+      "events": [
+        {
+          "request": "4103aee801b473696e6b112ad1020ad2140400d4dbe6e8f90bff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "reply": "615faee801d10e0a",
+          "receive_ns": 10464700,
+          "send_ns": 10520400
+        },
+        {
+          "request": "4703aee902000000000003b473696e6b112ad1021ad2140400d4dbe6e8f90bff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "reply": "675faee902000000000003d10e1a",
+          "receive_ns": 10560100,
+          "send_ns": 10600400
+        },
+        {
+          "request": "4703aeea03000000000003b473696e6b112ad1022ad2140400d4dbe6e8f90bff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "reply": "675faeea03000000000003d10e2a",
+          "receive_ns": 10634600,
+          "send_ns": 10672500
+        },
+        {
+          "request": "4703aeeb04000000000003b473696e6b112ad1023ad2140400d4dbe6e8f90bffc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "reply": "675faeeb04000000000003d10e3a",
+          "receive_ns": 10703600,
+          "send_ns": 10739000
+        },
+        {
+          "request": "4703aeec05000000000003b473696e6b112ad1024ad2140400d4dbe6e8f90bff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "reply": "675faeec05000000000003d10e4a",
+          "receive_ns": 10770500,
+          "send_ns": 10804500
+        },
+        {
+          "request": "4703aeed06000000000003b473696e6b112ad1025ad2140400d4dbe6e8f90bff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "reply": "675faeed06000000000003d10e5a",
+          "receive_ns": 10835400,
+          "send_ns": 10869100
+        },
+        {
+          "request": "4703aeee07000000000003b473696e6b112ad1026ad2140400d4dbe6e8f90bffb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "reply": "675faeee07000000000003d10e6a",
+          "receive_ns": 10900900,
+          "send_ns": 10934400
+        },
+        {
+          "request": "4703aeef08000000000003b473696e6b112ad1027ad2140400d4dbe6e8f90bfff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "reply": "675faeef08000000000003d10e7a",
+          "receive_ns": 10966500,
+          "send_ns": 10999500
+        },
+        {
+          "request": "4703aef009000000000003b473696e6b112ad1028ad2140400d4dbe6e8f90bff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "reply": "675faef009000000000003d10e8a",
+          "receive_ns": 11031100,
+          "send_ns": 11066000
+        },
+        {
+          "request": "4703aef10a000000000003b473696e6b112ad1029ad2140400d4dbe6e8f90bffaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "reply": "675faef10a000000000003d10e9a",
+          "receive_ns": 11093200,
+          "send_ns": 11128900
+        },
+        {
+          "request": "4703aef20b000000000003b473696e6b112ad102aad2140400d4dbe6e8f90bffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "reply": "675faef20b000000000003d10eaa",
+          "receive_ns": 11159200,
+          "send_ns": 11193100
+        },
+        {
+          "request": "4703aef30c000000000003b473696e6b112ad102bad2140400d4dbe6e8f90bff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "reply": "675faef30c000000000003d10eba",
+          "receive_ns": 11224900,
+          "send_ns": 11260400
+        },
+        {
+          "request": "4703aef40d000000000003b473696e6b112ad102cad2140400d4dbe6e8f90bff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "reply": "675faef40d000000000003d10eca",
+          "receive_ns": 11289100,
+          "send_ns": 11323500
+        },
+        {
+          "request": "4703aef50e000000000003b473696e6b112ad102dad2140400d4dbe6e8f90bffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "reply": "675faef50e000000000003d10eda",
+          "receive_ns": 11354000,
+          "send_ns": 11387500
+        },
+        {
+          "request": "4703aef60f000000000003b473696e6b112ad102ead2140400d4dbe6e8f90bff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "reply": "675faef60f000000000003d10eea",
+          "receive_ns": 11418000,
+          "send_ns": 11454900
+        },
+        {
+          "request": "4703aef710000000000003b473696e6b112ad102f2d2140400d4dbe6e8f90bff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "reply": "6744aef710000000000003ff73746f726564",
+          "receive_ns": 11486100,
+          "send_ns": 11513400
+        }
+      ],
+      "local_port": 53263,
+      "peer_port": 53264,
+      "elapsed_ns": 13008300,
+      "receipt": {
+        "exit": 0,
+        "stdout": "RESULT 68 73746f726564",
+        "diagnostic": "none"
+      },
+      "result": {
+        "status": "PASS",
+        "completed": 1,
+        "reason": "Exact final receipt",
+        "body_hex": "73746f726564"
+      }
+    },
+    {
+      "round": 0,
+      "client": "go-coap",
+      "arm": "A",
+      "events": [
+        {
+          "request": "4803e2867fa0c6cdbd62f1f9b473696e6b112ad1020ad2140400ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "reply": "685fe2867fa0c6cdbd62f1f9d10e0a",
+          "receive_ns": 14138800,
+          "send_ns": 14196800
+        },
+        {
+          "request": "4803e2887fa0c6cdbd62f1f9b473696e6b112ad1021ad2140400ff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "reply": "685fe2887fa0c6cdbd62f1f9d10e1a",
+          "receive_ns": 14322500,
+          "send_ns": 14368400
+        },
+        {
+          "request": "4803e28a7fa0c6cdbd62f1f9b473696e6b112ad1022ad2140400ff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "reply": "685fe28a7fa0c6cdbd62f1f9d10e2a",
+          "receive_ns": 14448700,
+          "send_ns": 14495700
+        },
+        {
+          "request": "4803e28c7fa0c6cdbd62f1f9b473696e6b112ad1023ad2140400ffc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "reply": "685fe28c7fa0c6cdbd62f1f9d10e3a",
+          "receive_ns": 14541300,
+          "send_ns": 14585000
+        },
+        {
+          "request": "4803e28e7fa0c6cdbd62f1f9b473696e6b112ad1024ad2140400ff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "reply": "685fe28e7fa0c6cdbd62f1f9d10e4a",
+          "receive_ns": 14630700,
+          "send_ns": 14671300
+        },
+        {
+          "request": "4803e2907fa0c6cdbd62f1f9b473696e6b112ad1025ad2140400ff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "reply": "685fe2907fa0c6cdbd62f1f9d10e5a",
+          "receive_ns": 14714700,
+          "send_ns": 14755500
+        },
+        {
+          "request": "4803e2927fa0c6cdbd62f1f9b473696e6b112ad1026ad2140400ffb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "reply": "685fe2927fa0c6cdbd62f1f9d10e6a",
+          "receive_ns": 14854700,
+          "send_ns": 14902000
+        },
+        {
+          "request": "4803e2947fa0c6cdbd62f1f9b473696e6b112ad1027ad2140400fff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "reply": "685fe2947fa0c6cdbd62f1f9d10e7a",
+          "receive_ns": 14957000,
+          "send_ns": 15000300
+        },
+        {
+          "request": "4803e2967fa0c6cdbd62f1f9b473696e6b112ad1028ad2140400ff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "reply": "685fe2967fa0c6cdbd62f1f9d10e8a",
+          "receive_ns": 15058600,
+          "send_ns": 15101600
+        },
+        {
+          "request": "4803e2987fa0c6cdbd62f1f9b473696e6b112ad1029ad2140400ffaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "reply": "685fe2987fa0c6cdbd62f1f9d10e9a",
+          "receive_ns": 15148500,
+          "send_ns": 15191900
+        },
+        {
+          "request": "4803e29a7fa0c6cdbd62f1f9b473696e6b112ad102aad2140400ffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "reply": "685fe29a7fa0c6cdbd62f1f9d10eaa",
+          "receive_ns": 15236100,
+          "send_ns": 15288500
+        },
+        {
+          "request": "4803e29c7fa0c6cdbd62f1f9b473696e6b112ad102bad2140400ff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "reply": "685fe29c7fa0c6cdbd62f1f9d10eba",
+          "receive_ns": 15342000,
+          "send_ns": 15384800
+        },
+        {
+          "request": "4803e29e7fa0c6cdbd62f1f9b473696e6b112ad102cad2140400ff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "reply": "685fe29e7fa0c6cdbd62f1f9d10eca",
+          "receive_ns": 15433800,
+          "send_ns": 15475900
+        },
+        {
+          "request": "4803e2a07fa0c6cdbd62f1f9b473696e6b112ad102dad2140400ffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "reply": "685fe2a07fa0c6cdbd62f1f9d10eda",
+          "receive_ns": 15522800,
+          "send_ns": 15562800
+        },
+        {
+          "request": "4803e2a27fa0c6cdbd62f1f9b473696e6b112ad102ead2140400ff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "reply": "685fe2a27fa0c6cdbd62f1f9d10eea",
+          "receive_ns": 15619800,
+          "send_ns": 15663500
+        },
+        {
+          "request": "4803e2a47fa0c6cdbd62f1f9b473696e6b112ad102f2d2140400ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "reply": "6844e2a47fa0c6cdbd62f1f9d10ef2ff73746f726564",
+          "receive_ns": 15711700,
+          "send_ns": 15746700
+        }
+      ],
+      "local_port": 53265,
+      "peer_port": 53266,
+      "elapsed_ns": 16998500,
+      "receipt": {
+        "exit": 0,
+        "stdout": "RESULT 68 73746f726564",
+        "diagnostic": "none"
+      },
+      "result": {
+        "status": "PASS",
+        "completed": 1,
+        "reason": "Exact final receipt",
+        "body_hex": "73746f726564"
+      }
+    },
+    {
+      "round": 0,
+      "client": "go-coap",
+      "arm": "B",
+      "events": [
+        {
+          "request": "48034c2f97d20a62a930ad21b473696e6b112ad1020ad2140400ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "reply": "685f4c2f97d20a62a930ad21d10e0a",
+          "receive_ns": 14603600,
+          "send_ns": 14654400
+        },
+        {
+          "request": "48034c3197d20a62a930ad21b473696e6b112ad1021ad2140400ff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "reply": "685f4c3197d20a62a930ad21d10e1a",
+          "receive_ns": 14815900,
+          "send_ns": 14864100
+        },
+        {
+          "request": "48034c3397d20a62a930ad21b473696e6b112ad1022ad2140400ff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "reply": "685f4c3397d20a62a930ad21d10e2a",
+          "receive_ns": 14976300,
+          "send_ns": 15021400
+        },
+        {
+          "request": "48034c3597d20a62a930ad21b473696e6b112ad1023ad2140400ffc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "reply": "685f4c3597d20a62a930ad21d10e3a",
+          "receive_ns": 15074300,
+          "send_ns": 15118800
+        },
+        {
+          "request": "48034c3797d20a62a930ad21b473696e6b112ad1024ad2140400ff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "reply": "685f4c3797d20a62a930ad21d10e4a",
+          "receive_ns": 15165000,
+          "send_ns": 15208200
+        },
+        {
+          "request": "48034c3997d20a62a930ad21b473696e6b112ad1025ad2140400ff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "reply": "685f4c3997d20a62a930ad21d10e5a",
+          "receive_ns": 15254300,
+          "send_ns": 15294800
+        },
+        {
+          "request": "48034c3b97d20a62a930ad21b473696e6b112ad1026ad2140400ffb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "reply": "685f4c3b97d20a62a930ad21d10e6a",
+          "receive_ns": 15338700,
+          "send_ns": 15389500
+        },
+        {
+          "request": "48034c3d97d20a62a930ad21b473696e6b112ad1027ad2140400fff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "reply": "685f4c3d97d20a62a930ad21d10e7a",
+          "receive_ns": 15458400,
+          "send_ns": 15507300
+        },
+        {
+          "request": "48034c3f97d20a62a930ad21b473696e6b112ad1028ad2140400ff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "reply": "685f4c3f97d20a62a930ad21d10e8a",
+          "receive_ns": 15557900,
+          "send_ns": 15601900
+        },
+        {
+          "request": "48034c4197d20a62a930ad21b473696e6b112ad1029ad2140400ffaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "reply": "685f4c4197d20a62a930ad21d10e9a",
+          "receive_ns": 15649500,
+          "send_ns": 15691200
+        },
+        {
+          "request": "48034c4397d20a62a930ad21b473696e6b112ad102aad2140400ffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "reply": "685f4c4397d20a62a930ad21d10eaa",
+          "receive_ns": 15752700,
+          "send_ns": 15796800
+        },
+        {
+          "request": "48034c4597d20a62a930ad21b473696e6b112ad102bad2140400ff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "reply": "685f4c4597d20a62a930ad21d10eba",
+          "receive_ns": 15846500,
+          "send_ns": 15889100
+        },
+        {
+          "request": "48034c4797d20a62a930ad21b473696e6b112ad102cad2140400ff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "reply": "685f4c4797d20a62a930ad21d10eca",
+          "receive_ns": 15957800,
+          "send_ns": 16001800
+        },
+        {
+          "request": "48034c4997d20a62a930ad21b473696e6b112ad102dad2140400ffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "reply": "685f4c4997d20a62a930ad21d10eda",
+          "receive_ns": 16071500,
+          "send_ns": 16128100
+        },
+        {
+          "request": "48034c4b97d20a62a930ad21b473696e6b112ad102ead2140400ff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "reply": "685f4c4b97d20a62a930ad21d10eea",
+          "receive_ns": 16191500,
+          "send_ns": 16263500
+        },
+        {
+          "request": "48034c4d97d20a62a930ad21b473696e6b112ad102f2d2140400ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "reply": "68444c4d97d20a62a930ad21ff73746f726564",
+          "receive_ns": 16323700,
+          "send_ns": 16368300
+        }
+      ],
+      "local_port": 53267,
+      "peer_port": 53268,
+      "elapsed_ns": 17607200,
+      "receipt": {
+        "exit": 0,
+        "stdout": "RESULT 68 73746f726564",
+        "diagnostic": "none"
+      },
+      "result": {
+        "status": "PASS",
+        "completed": 1,
+        "reason": "Exact final receipt",
+        "body_hex": "73746f726564"
+      }
+    },
+    {
+      "round": 0,
+      "client": "coap-rs",
+      "arm": "A",
+      "events": [
+        {
+          "request": "420309e73192b473696e6b112ad1020aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "reply": "625f09e73192d10e0a",
+          "receive_ns": 11859700,
+          "send_ns": 11921100
+        },
+        {
+          "request": "420309e83192b473696e6b112ad1021aff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "reply": "625f09e83192d10e1a",
+          "receive_ns": 12008400,
+          "send_ns": 12067100
+        },
+        {
+          "request": "420309e93192b473696e6b112ad1022aff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "reply": "625f09e93192d10e2a",
+          "receive_ns": 12134800,
+          "send_ns": 12200300
+        },
+        {
+          "request": "420309ea3192b473696e6b112ad1023affc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "reply": "625f09ea3192d10e3a",
+          "receive_ns": 12257300,
+          "send_ns": 12307300
+        },
+        {
+          "request": "420309eb3192b473696e6b112ad1024aff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "reply": "625f09eb3192d10e4a",
+          "receive_ns": 12352900,
+          "send_ns": 12391200
+        },
+        {
+          "request": "420309ec3192b473696e6b112ad1025aff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "reply": "625f09ec3192d10e5a",
+          "receive_ns": 12433700,
+          "send_ns": 12469700
+        },
+        {
+          "request": "420309ed3192b473696e6b112ad1026affb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "reply": "625f09ed3192d10e6a",
+          "receive_ns": 12511100,
+          "send_ns": 12546900
+        },
+        {
+          "request": "420309ee3192b473696e6b112ad1027afff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "reply": "625f09ee3192d10e7a",
+          "receive_ns": 12588600,
+          "send_ns": 12622200
+        },
+        {
+          "request": "420309ef3192b473696e6b112ad1028aff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "reply": "625f09ef3192d10e8a",
+          "receive_ns": 12662400,
+          "send_ns": 12697300
+        },
+        {
+          "request": "420309f03192b473696e6b112ad1029affaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "reply": "625f09f03192d10e9a",
+          "receive_ns": 12739000,
+          "send_ns": 12774800
+        },
+        {
+          "request": "420309f13192b473696e6b112ad102aaffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "reply": "625f09f13192d10eaa",
+          "receive_ns": 12815900,
+          "send_ns": 12850400
+        },
+        {
+          "request": "420309f23192b473696e6b112ad102baff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "reply": "625f09f23192d10eba",
+          "receive_ns": 12890400,
+          "send_ns": 12924900
+        },
+        {
+          "request": "420309f33192b473696e6b112ad102caff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "reply": "625f09f33192d10eca",
+          "receive_ns": 12965400,
+          "send_ns": 12999900
+        },
+        {
+          "request": "420309f43192b473696e6b112ad102daffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "reply": "625f09f43192d10eda",
+          "receive_ns": 13039600,
+          "send_ns": 13072700
+        },
+        {
+          "request": "420309f53192b473696e6b112ad102eaff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "reply": "625f09f53192d10eea",
+          "receive_ns": 13112800,
+          "send_ns": 13146000
+        },
+        {
+          "request": "420309f63192b473696e6b112ad102f2ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "reply": "624409f63192d10ef2ff73746f726564",
+          "receive_ns": 13186600,
+          "send_ns": 13216300
+        }
+      ],
+      "local_port": 53269,
+      "peer_port": 53271,
+      "elapsed_ns": 14494400,
+      "receipt": {
+        "exit": 0,
+        "stdout": "RESULT 68 73746f726564",
+        "diagnostic": "none"
+      },
+      "result": {
+        "status": "PASS",
+        "completed": 1,
+        "reason": "Exact final receipt",
+        "body_hex": "73746f726564"
+      }
+    },
+    {
+      "round": 0,
+      "client": "coap-rs",
+      "arm": "B",
+      "events": [
+        {
+          "request": "420336b83192b473696e6b112ad1020aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "reply": "625f36b83192d10e0a",
+          "receive_ns": 12530600,
+          "send_ns": 12580400
+        },
+        {
+          "request": "420336b93192b473696e6b112ad1021aff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "reply": "625f36b93192d10e1a",
+          "receive_ns": 12659300,
+          "send_ns": 12694000
+        },
+        {
+          "request": "420336ba3192b473696e6b112ad1022aff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "reply": "625f36ba3192d10e2a",
+          "receive_ns": 12749800,
+          "send_ns": 12781000
+        },
+        {
+          "request": "420336bb3192b473696e6b112ad1023affc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "reply": "625f36bb3192d10e3a",
+          "receive_ns": 12831800,
+          "send_ns": 12867700
+        },
+        {
+          "request": "420336bc3192b473696e6b112ad1024aff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "reply": "625f36bc3192d10e4a",
+          "receive_ns": 12918700,
+          "send_ns": 12953100
+        },
+        {
+          "request": "420336bd3192b473696e6b112ad1025aff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "reply": "625f36bd3192d10e5a",
+          "receive_ns": 13005100,
+          "send_ns": 13041600
+        },
+        {
+          "request": "420336be3192b473696e6b112ad1026affb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "reply": "625f36be3192d10e6a",
+          "receive_ns": 13091500,
+          "send_ns": 13126200
+        },
+        {
+          "request": "420336bf3192b473696e6b112ad1027afff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "reply": "625f36bf3192d10e7a",
+          "receive_ns": 13175100,
+          "send_ns": 13209100
+        },
+        {
+          "request": "420336c03192b473696e6b112ad1028aff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "reply": "625f36c03192d10e8a",
+          "receive_ns": 13259200,
+          "send_ns": 13293600
+        },
+        {
+          "request": "420336c13192b473696e6b112ad1029affaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "reply": "625f36c13192d10e9a",
+          "receive_ns": 13345700,
+          "send_ns": 13379300
+        },
+        {
+          "request": "420336c23192b473696e6b112ad102aaffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "reply": "625f36c23192d10eaa",
+          "receive_ns": 13429900,
+          "send_ns": 13462800
+        },
+        {
+          "request": "420336c33192b473696e6b112ad102baff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "reply": "625f36c33192d10eba",
+          "receive_ns": 13514400,
+          "send_ns": 13548300
+        },
+        {
+          "request": "420336c43192b473696e6b112ad102caff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "reply": "625f36c43192d10eca",
+          "receive_ns": 13597200,
+          "send_ns": 13631200
+        },
+        {
+          "request": "420336c53192b473696e6b112ad102daffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "reply": "625f36c53192d10eda",
+          "receive_ns": 13680900,
+          "send_ns": 13714600
+        },
+        {
+          "request": "420336c63192b473696e6b112ad102eaff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "reply": "625f36c63192d10eea",
+          "receive_ns": 13766000,
+          "send_ns": 13812600
+        },
+        {
+          "request": "420336c73192b473696e6b112ad102f2ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "reply": "624436c73192ff73746f726564",
+          "receive_ns": 13861700,
+          "send_ns": 13884900
+        }
+      ],
+      "local_port": 53272,
+      "peer_port": 53274,
+      "elapsed_ns": 15558100,
+      "receipt": {
+        "exit": 1,
+        "stdout": "",
+        "diagnostic": "Unsupported: endpoint does not support blockwise transfers. Try setting block1_size to a larger value"
+      },
+      "result": {
+        "status": "FAIL",
+        "completed": 0,
+        "reason": "Client failed final receipt or exit",
+        "body_hex": "73746f726564"
+      }
+    },
+    {
+      "round": 0,
+      "client": "aiocoap",
+      "arm": "A",
+      "events": [
+        {
+          "request": "4203ceea2264b473696e6b112ad1020ad2140400ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "reply": "625fceea2264d10e0a",
+          "receive_ns": 256986000,
+          "send_ns": 257069600
+        },
+        {
+          "request": "4203ceeb2265b473696e6b112ad1021aff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "reply": "625fceeb2265d10e1a",
+          "receive_ns": 257396800,
+          "send_ns": 257462100
+        },
+        {
+          "request": "4203ceec2266b473696e6b112ad1022aff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "reply": "625fceec2266d10e2a",
+          "receive_ns": 257723800,
+          "send_ns": 257783500
+        },
+        {
+          "request": "4203ceed2267b473696e6b112ad1023affc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "reply": "625fceed2267d10e3a",
+          "receive_ns": 258015300,
+          "send_ns": 258062000
+        },
+        {
+          "request": "4203ceee2268b473696e6b112ad1024aff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "reply": "625fceee2268d10e4a",
+          "receive_ns": 258271200,
+          "send_ns": 258321300
+        },
+        {
+          "request": "4203ceef2269b473696e6b112ad1025aff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "reply": "625fceef2269d10e5a",
+          "receive_ns": 258519000,
+          "send_ns": 258571900
+        },
+        {
+          "request": "4203cef0226ab473696e6b112ad1026affb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "reply": "625fcef0226ad10e6a",
+          "receive_ns": 258855400,
+          "send_ns": 258921400
+        },
+        {
+          "request": "4203cef1226bb473696e6b112ad1027afff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "reply": "625fcef1226bd10e7a",
+          "receive_ns": 259168500,
+          "send_ns": 259220800
+        },
+        {
+          "request": "4203cef2226cb473696e6b112ad1028aff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "reply": "625fcef2226cd10e8a",
+          "receive_ns": 259425900,
+          "send_ns": 259477800
+        },
+        {
+          "request": "4203cef3226db473696e6b112ad1029affaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "reply": "625fcef3226dd10e9a",
+          "receive_ns": 259667800,
+          "send_ns": 259721100
+        },
+        {
+          "request": "4203cef4226eb473696e6b112ad102aaffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "reply": "625fcef4226ed10eaa",
+          "receive_ns": 259911000,
+          "send_ns": 259959600
+        },
+        {
+          "request": "4203cef5226fb473696e6b112ad102baff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "reply": "625fcef5226fd10eba",
+          "receive_ns": 260145600,
+          "send_ns": 260194700
+        },
+        {
+          "request": "4203cef62270b473696e6b112ad102caff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "reply": "625fcef62270d10eca",
+          "receive_ns": 260377700,
+          "send_ns": 260425600
+        },
+        {
+          "request": "4203cef72271b473696e6b112ad102daffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "reply": "625fcef72271d10eda",
+          "receive_ns": 260601600,
+          "send_ns": 260649800
+        },
+        {
+          "request": "4203cef82272b473696e6b112ad102eaff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "reply": "625fcef82272d10eea",
+          "receive_ns": 260825300,
+          "send_ns": 260872600
+        },
+        {
+          "request": "4203cef92273b473696e6b112ad102f2ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "reply": "6244cef92273d10ef2ff73746f726564",
+          "receive_ns": 261052700,
+          "send_ns": 261095300
+        }
+      ],
+      "local_port": 53275,
+      "peer_port": 53276,
+      "elapsed_ns": 277469000,
+      "receipt": {
+        "exit": 0,
+        "stdout": "RESULT 68 73746f726564",
+        "diagnostic": "none"
+      },
+      "result": {
+        "status": "PASS",
+        "completed": 1,
+        "reason": "Exact final receipt",
+        "body_hex": "73746f726564"
+      }
+    },
+    {
+      "round": 0,
+      "client": "aiocoap",
+      "arm": "B",
+      "events": [
+        {
+          "request": "42037fd7eaefb473696e6b112ad1020ad2140400ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "reply": "625f7fd7eaefd10e0a",
+          "receive_ns": 257323400,
+          "send_ns": 257395800
+        },
+        {
+          "request": "42037fd8eaf0b473696e6b112ad1021aff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "reply": "625f7fd8eaf0d10e1a",
+          "receive_ns": 257665100,
+          "send_ns": 257719900
+        },
+        {
+          "request": "42037fd9eaf1b473696e6b112ad1022aff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "reply": "625f7fd9eaf1d10e2a",
+          "receive_ns": 258053900,
+          "send_ns": 258107400
+        },
+        {
+          "request": "42037fdaeaf2b473696e6b112ad1023affc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "reply": "625f7fdaeaf2d10e3a",
+          "receive_ns": 258373100,
+          "send_ns": 258451900
+        },
+        {
+          "request": "42037fdbeaf3b473696e6b112ad1024aff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "reply": "625f7fdbeaf3d10e4a",
+          "receive_ns": 258716600,
+          "send_ns": 258774700
+        },
+        {
+          "request": "42037fdceaf4b473696e6b112ad1025aff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "reply": "625f7fdceaf4d10e5a",
+          "receive_ns": 259071300,
+          "send_ns": 259133500
+        },
+        {
+          "request": "42037fddeaf5b473696e6b112ad1026affb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "reply": "625f7fddeaf5d10e6a",
+          "receive_ns": 259386700,
+          "send_ns": 259435400
+        },
+        {
+          "request": "42037fdeeaf6b473696e6b112ad1027afff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "reply": "625f7fdeeaf6d10e7a",
+          "receive_ns": 259664100,
+          "send_ns": 259708400
+        },
+        {
+          "request": "42037fdfeaf7b473696e6b112ad1028aff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "reply": "625f7fdfeaf7d10e8a",
+          "receive_ns": 259914000,
+          "send_ns": 259966400
+        },
+        {
+          "request": "42037fe0eaf8b473696e6b112ad1029affaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "reply": "625f7fe0eaf8d10e9a",
+          "receive_ns": 260159500,
+          "send_ns": 260208900
+        },
+        {
+          "request": "42037fe1eaf9b473696e6b112ad102aaffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "reply": "625f7fe1eaf9d10eaa",
+          "receive_ns": 260405700,
+          "send_ns": 260454500
+        },
+        {
+          "request": "42037fe2eafab473696e6b112ad102baff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "reply": "625f7fe2eafad10eba",
+          "receive_ns": 260643100,
+          "send_ns": 260692100
+        },
+        {
+          "request": "42037fe3eafbb473696e6b112ad102caff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "reply": "625f7fe3eafbd10eca",
+          "receive_ns": 260873300,
+          "send_ns": 260921200
+        },
+        {
+          "request": "42037fe4eafcb473696e6b112ad102daffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "reply": "625f7fe4eafcd10eda",
+          "receive_ns": 261099900,
+          "send_ns": 261148500
+        },
+        {
+          "request": "42037fe5eafdb473696e6b112ad102eaff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "reply": "625f7fe5eafdd10eea",
+          "receive_ns": 261322700,
+          "send_ns": 261370300
+        },
+        {
+          "request": "42037fe6eafeb473696e6b112ad102f2ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "reply": "62447fe6eafeff73746f726564",
+          "receive_ns": 261547500,
+          "send_ns": 261589300
+        }
+      ],
+      "local_port": 53277,
+      "peer_port": 53278,
+      "elapsed_ns": 281438400,
+      "receipt": {
+        "exit": 0,
+        "stdout": "RESULT 68 73746f726564",
+        "diagnostic": "Block1 option completely ignored"
+      },
+      "result": {
+        "status": "PASS",
+        "completed": 1,
+        "reason": "Exact final receipt",
+        "body_hex": "73746f726564"
+      }
+    },
+    {
+      "round": 1,
+      "client": "coaptic",
+      "arm": "B",
+      "events": [
+        {
+          "request": "4403000100000001b473696e6b112ad1020ad2140400ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "reply": "645f000100000001d10e0a",
+          "receive_ns": 10569900,
+          "send_ns": 10626100
+        },
+        {
+          "request": "4403000200000001b473696e6b112ad1021ad2140400ff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "reply": "645f000200000001d10e1a",
+          "receive_ns": 11852900,
+          "send_ns": 11901500
+        },
+        {
+          "request": "4403000300000001b473696e6b112ad1022ad2140400ff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "reply": "645f000300000001d10e2a",
+          "receive_ns": 13399500,
+          "send_ns": 13442200
+        },
+        {
+          "request": "4403000400000001b473696e6b112ad1023ad2140400ffc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "reply": "645f000400000001d10e3a",
+          "receive_ns": 14948900,
+          "send_ns": 14999100
+        },
+        {
+          "request": "4403000500000001b473696e6b112ad1024ad2140400ff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "reply": "645f000500000001d10e4a",
+          "receive_ns": 16503400,
+          "send_ns": 16545100
+        },
+        {
+          "request": "4403000600000001b473696e6b112ad1025ad2140400ff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "reply": "645f000600000001d10e5a",
+          "receive_ns": 17626100,
+          "send_ns": 17690800
+        },
+        {
+          "request": "4403000700000001b473696e6b112ad1026ad2140400ffb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "reply": "645f000700000001d10e6a",
+          "receive_ns": 18740700,
+          "send_ns": 18798500
+        },
+        {
+          "request": "4403000800000001b473696e6b112ad1027ad2140400fff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "reply": "645f000800000001d10e7a",
+          "receive_ns": 20289000,
+          "send_ns": 20346700
+        },
+        {
+          "request": "4403000900000001b473696e6b112ad1028ad2140400ff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "reply": "645f000900000001d10e8a",
+          "receive_ns": 21830800,
+          "send_ns": 21870400
+        },
+        {
+          "request": "4403000a00000001b473696e6b112ad1029ad2140400ffaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "reply": "645f000a00000001d10e9a",
+          "receive_ns": 23382700,
+          "send_ns": 23428000
+        },
+        {
+          "request": "4403000b00000001b473696e6b112ad102aad2140400ffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "reply": "645f000b00000001d10eaa",
+          "receive_ns": 24552500,
+          "send_ns": 24621100
+        },
+        {
+          "request": "4403000c00000001b473696e6b112ad102bad2140400ff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "reply": "645f000c00000001d10eba",
+          "receive_ns": 25646500,
+          "send_ns": 25693500
+        },
+        {
+          "request": "4403000d00000001b473696e6b112ad102cad2140400ff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "reply": "645f000d00000001d10eca",
+          "receive_ns": 27226600,
+          "send_ns": 27288300
+        },
+        {
+          "request": "4403000e00000001b473696e6b112ad102dad2140400ffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "reply": "645f000e00000001d10eda",
+          "receive_ns": 28780200,
+          "send_ns": 28835600
+        },
+        {
+          "request": "4403000f00000001b473696e6b112ad102ead2140400ff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "reply": "645f000f00000001d10eea",
+          "receive_ns": 30332400,
+          "send_ns": 30371300
+        },
+        {
+          "request": "4403001000000001b473696e6b112ad102f2d2140400ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "reply": "6444001000000001ff9819aa96f0634bd8",
+          "receive_ns": 31515600,
+          "send_ns": 31567000
+        }
+      ],
+      "local_port": 53279,
+      "peer_port": 53280,
+      "elapsed_ns": 34218100,
+      "receipt": {
+        "exit": 0,
+        "stdout": "RESULT 68 9819aa96f0634bd8",
+        "diagnostic": "none"
+      },
+      "result": {
+        "status": "PASS",
+        "completed": 1,
+        "reason": "Exact final receipt",
+        "body_hex": "9819aa96f0634bd8"
+      }
+    },
+    {
+      "round": 1,
+      "client": "coaptic",
+      "arm": "A",
+      "events": [
+        {
+          "request": "4403000100000001b473696e6b112ad1020ad2140400ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "reply": "645f000100000001d10e0a",
+          "receive_ns": 10828200,
+          "send_ns": 10911200
+        },
+        {
+          "request": "4403000200000001b473696e6b112ad1021ad2140400ff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "reply": "645f000200000001d10e1a",
+          "receive_ns": 12433200,
+          "send_ns": 12620200
+        },
+        {
+          "request": "4403000300000001b473696e6b112ad1022ad2140400ff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "reply": "645f000300000001d10e2a",
+          "receive_ns": 13972700,
+          "send_ns": 14024000
+        },
+        {
+          "request": "4403000400000001b473696e6b112ad1023ad2140400ffc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "reply": "645f000400000001d10e3a",
+          "receive_ns": 15512100,
+          "send_ns": 15573200
+        },
+        {
+          "request": "4403000500000001b473696e6b112ad1024ad2140400ff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "reply": "645f000500000001d10e4a",
+          "receive_ns": 17047000,
+          "send_ns": 17089800
+        },
+        {
+          "request": "4403000600000001b473696e6b112ad1025ad2140400ff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "reply": "645f000600000001d10e5a",
+          "receive_ns": 18307700,
+          "send_ns": 18368700
+        },
+        {
+          "request": "4403000700000001b473696e6b112ad1026ad2140400ffb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "reply": "645f000700000001d10e6a",
+          "receive_ns": 19907800,
+          "send_ns": 19956300
+        },
+        {
+          "request": "4403000800000001b473696e6b112ad1027ad2140400fff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "reply": "645f000800000001d10e7a",
+          "receive_ns": 21455800,
+          "send_ns": 21505200
+        },
+        {
+          "request": "4403000900000001b473696e6b112ad1028ad2140400ff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "reply": "645f000900000001d10e8a",
+          "receive_ns": 23007000,
+          "send_ns": 23066600
+        },
+        {
+          "request": "4403000a00000001b473696e6b112ad1029ad2140400ffaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "reply": "645f000a00000001d10e9a",
+          "receive_ns": 24549300,
+          "send_ns": 24598100
+        },
+        {
+          "request": "4403000b00000001b473696e6b112ad102aad2140400ffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "reply": "645f000b00000001d10eaa",
+          "receive_ns": 25767200,
+          "send_ns": 25814700
+        },
+        {
+          "request": "4403000c00000001b473696e6b112ad102bad2140400ff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "reply": "645f000c00000001d10eba",
+          "receive_ns": 27312700,
+          "send_ns": 27347800
+        },
+        {
+          "request": "4403000d00000001b473696e6b112ad102cad2140400ff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "reply": "645f000d00000001d10eca",
+          "receive_ns": 28861800,
+          "send_ns": 28900300
+        },
+        {
+          "request": "4403000e00000001b473696e6b112ad102dad2140400ffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "reply": "645f000e00000001d10eda",
+          "receive_ns": 30410900,
+          "send_ns": 30448000
+        },
+        {
+          "request": "4403000f00000001b473696e6b112ad102ead2140400ff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "reply": "645f000f00000001d10eea",
+          "receive_ns": 31494600,
+          "send_ns": 31560300
+        },
+        {
+          "request": "4403001000000001b473696e6b112ad102f2d2140400ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "reply": "6444001000000001d10ef2ff9819aa96f0634bd8",
+          "receive_ns": 32614100,
+          "send_ns": 32654100
+        }
+      ],
+      "local_port": 53281,
+      "peer_port": 53282,
+      "elapsed_ns": 35737900,
+      "receipt": {
+        "exit": 0,
+        "stdout": "RESULT 68 9819aa96f0634bd8",
+        "diagnostic": "none"
+      },
+      "result": {
+        "status": "PASS",
+        "completed": 1,
+        "reason": "Exact final receipt",
+        "body_hex": "9819aa96f0634bd8"
+      }
+    },
+    {
+      "round": 1,
+      "client": "libcoap",
+      "arm": "B",
+      "events": [
+        {
+          "request": "4103fc4c01b473696e6b112ad1020ad2140400d4db23ec3f75ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "reply": "615ffc4c01d10e0a",
+          "receive_ns": 10288100,
+          "send_ns": 10348300
+        },
+        {
+          "request": "4703fc4d02000000000003b473696e6b112ad1021ad2140400d4db23ec3f75ff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "reply": "675ffc4d02000000000003d10e1a",
+          "receive_ns": 10383400,
+          "send_ns": 10425800
+        },
+        {
+          "request": "4703fc4e03000000000003b473696e6b112ad1022ad2140400d4db23ec3f75ff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "reply": "675ffc4e03000000000003d10e2a",
+          "receive_ns": 10473200,
+          "send_ns": 10539800
+        },
+        {
+          "request": "4703fc4f04000000000003b473696e6b112ad1023ad2140400d4db23ec3f75ffc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "reply": "675ffc4f04000000000003d10e3a",
+          "receive_ns": 10573500,
+          "send_ns": 10622900
+        },
+        {
+          "request": "4703fc5005000000000003b473696e6b112ad1024ad2140400d4db23ec3f75ff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "reply": "675ffc5005000000000003d10e4a",
+          "receive_ns": 10658400,
+          "send_ns": 10712600
+        },
+        {
+          "request": "4703fc5106000000000003b473696e6b112ad1025ad2140400d4db23ec3f75ff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "reply": "675ffc5106000000000003d10e5a",
+          "receive_ns": 10742500,
+          "send_ns": 10781300
+        },
+        {
+          "request": "4703fc5207000000000003b473696e6b112ad1026ad2140400d4db23ec3f75ffb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "reply": "675ffc5207000000000003d10e6a",
+          "receive_ns": 10811600,
+          "send_ns": 10849400
+        },
+        {
+          "request": "4703fc5308000000000003b473696e6b112ad1027ad2140400d4db23ec3f75fff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "reply": "675ffc5308000000000003d10e7a",
+          "receive_ns": 10878200,
+          "send_ns": 10912900
+        },
+        {
+          "request": "4703fc5409000000000003b473696e6b112ad1028ad2140400d4db23ec3f75ff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "reply": "675ffc5409000000000003d10e8a",
+          "receive_ns": 10941500,
+          "send_ns": 10975200
+        },
+        {
+          "request": "4703fc550a000000000003b473696e6b112ad1029ad2140400d4db23ec3f75ffaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "reply": "675ffc550a000000000003d10e9a",
+          "receive_ns": 11004300,
+          "send_ns": 11036900
+        },
+        {
+          "request": "4703fc560b000000000003b473696e6b112ad102aad2140400d4db23ec3f75ffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "reply": "675ffc560b000000000003d10eaa",
+          "receive_ns": 11065300,
+          "send_ns": 11097600
+        },
+        {
+          "request": "4703fc570c000000000003b473696e6b112ad102bad2140400d4db23ec3f75ff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "reply": "675ffc570c000000000003d10eba",
+          "receive_ns": 11126400,
+          "send_ns": 11159200
+        },
+        {
+          "request": "4703fc580d000000000003b473696e6b112ad102cad2140400d4db23ec3f75ff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "reply": "675ffc580d000000000003d10eca",
+          "receive_ns": 11188900,
+          "send_ns": 11220800
+        },
+        {
+          "request": "4703fc590e000000000003b473696e6b112ad102dad2140400d4db23ec3f75ffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "reply": "675ffc590e000000000003d10eda",
+          "receive_ns": 11250000,
+          "send_ns": 11285000
+        },
+        {
+          "request": "4703fc5a0f000000000003b473696e6b112ad102ead2140400d4db23ec3f75ff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "reply": "675ffc5a0f000000000003d10eea",
+          "receive_ns": 11311300,
+          "send_ns": 11344200
+        },
+        {
+          "request": "4703fc5b10000000000003b473696e6b112ad102f2d2140400d4db23ec3f75ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "reply": "6744fc5b10000000000003ffa92835c3e5895dcd",
+          "receive_ns": 11372100,
+          "send_ns": 11398400
+        }
+      ],
+      "local_port": 53283,
+      "peer_port": 53284,
+      "elapsed_ns": 12898800,
+      "receipt": {
+        "exit": 0,
+        "stdout": "RESULT 68 a92835c3e5895dcd",
+        "diagnostic": "none"
+      },
+      "result": {
+        "status": "PASS",
+        "completed": 1,
+        "reason": "Exact final receipt",
+        "body_hex": "a92835c3e5895dcd"
+      }
+    },
+    {
+      "round": 1,
+      "client": "libcoap",
+      "arm": "A",
+      "events": [
+        {
+          "request": "4103d18901b473696e6b112ad1020ad2140400d4db40c5f445ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "reply": "615fd18901d10e0a",
+          "receive_ns": 9589000,
+          "send_ns": 9660500
+        },
+        {
+          "request": "4703d18a02000000000003b473696e6b112ad1021ad2140400d4db40c5f445ff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "reply": "675fd18a02000000000003d10e1a",
+          "receive_ns": 9690700,
+          "send_ns": 9748900
+        },
+        {
+          "request": "4703d18b03000000000003b473696e6b112ad1022ad2140400d4db40c5f445ff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "reply": "675fd18b03000000000003d10e2a",
+          "receive_ns": 9770500,
+          "send_ns": 9830000
+        },
+        {
+          "request": "4703d18c04000000000003b473696e6b112ad1023ad2140400d4db40c5f445ffc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "reply": "675fd18c04000000000003d10e3a",
+          "receive_ns": 9851100,
+          "send_ns": 9909700
+        },
+        {
+          "request": "4703d18d05000000000003b473696e6b112ad1024ad2140400d4db40c5f445ff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "reply": "675fd18d05000000000003d10e4a",
+          "receive_ns": 9931400,
+          "send_ns": 10029400
+        },
+        {
+          "request": "4703d18e06000000000003b473696e6b112ad1025ad2140400d4db40c5f445ff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "reply": "675fd18e06000000000003d10e5a",
+          "receive_ns": 10042600,
+          "send_ns": 10101600
+        },
+        {
+          "request": "4703d18f07000000000003b473696e6b112ad1026ad2140400d4db40c5f445ffb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "reply": "675fd18f07000000000003d10e6a",
+          "receive_ns": 10134000,
+          "send_ns": 10186500
+        },
+        {
+          "request": "4703d19008000000000003b473696e6b112ad1027ad2140400d4db40c5f445fff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "reply": "675fd19008000000000003d10e7a",
+          "receive_ns": 10212400,
+          "send_ns": 10252900
+        },
+        {
+          "request": "4703d19109000000000003b473696e6b112ad1028ad2140400d4db40c5f445ff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "reply": "675fd19109000000000003d10e8a",
+          "receive_ns": 10278400,
+          "send_ns": 10315700
+        },
+        {
+          "request": "4703d1920a000000000003b473696e6b112ad1029ad2140400d4db40c5f445ffaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "reply": "675fd1920a000000000003d10e9a",
+          "receive_ns": 10341300,
+          "send_ns": 10376600
+        },
+        {
+          "request": "4703d1930b000000000003b473696e6b112ad102aad2140400d4db40c5f445ffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "reply": "675fd1930b000000000003d10eaa",
+          "receive_ns": 10401400,
+          "send_ns": 10435400
+        },
+        {
+          "request": "4703d1940c000000000003b473696e6b112ad102bad2140400d4db40c5f445ff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "reply": "675fd1940c000000000003d10eba",
+          "receive_ns": 10461300,
+          "send_ns": 10496800
+        },
+        {
+          "request": "4703d1950d000000000003b473696e6b112ad102cad2140400d4db40c5f445ff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "reply": "675fd1950d000000000003d10eca",
+          "receive_ns": 10522400,
+          "send_ns": 10557200
+        },
+        {
+          "request": "4703d1960e000000000003b473696e6b112ad102dad2140400d4db40c5f445ffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "reply": "675fd1960e000000000003d10eda",
+          "receive_ns": 10587000,
+          "send_ns": 10644200
+        },
+        {
+          "request": "4703d1970f000000000003b473696e6b112ad102ead2140400d4db40c5f445ff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "reply": "675fd1970f000000000003d10eea",
+          "receive_ns": 10689600,
+          "send_ns": 10744800
+        },
+        {
+          "request": "4703d19810000000000003b473696e6b112ad102f2d2140400d4db40c5f445ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "reply": "6744d19810000000000003d10ef2ffa92835c3e5895dcd",
+          "receive_ns": 10772100,
+          "send_ns": 10806500
+        }
+      ],
+      "local_port": 53285,
+      "peer_port": 53286,
+      "elapsed_ns": 12201300,
+      "receipt": {
+        "exit": 0,
+        "stdout": "RESULT 68 a92835c3e5895dcd",
+        "diagnostic": "none"
+      },
+      "result": {
+        "status": "PASS",
+        "completed": 1,
+        "reason": "Exact final receipt",
+        "body_hex": "a92835c3e5895dcd"
+      }
+    },
+    {
+      "round": 1,
+      "client": "go-coap",
+      "arm": "B",
+      "events": [
+        {
+          "request": "48036eb30c875de805455b93b473696e6b112ad1020ad2140400ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "reply": "685f6eb30c875de805455b93d10e0a",
+          "receive_ns": 14432100,
+          "send_ns": 14503100
+        },
+        {
+          "request": "48036eb50c875de805455b93b473696e6b112ad1021ad2140400ff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "reply": "685f6eb50c875de805455b93d10e1a",
+          "receive_ns": 14653700,
+          "send_ns": 14711500
+        },
+        {
+          "request": "48036eb70c875de805455b93b473696e6b112ad1022ad2140400ff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "reply": "685f6eb70c875de805455b93d10e2a",
+          "receive_ns": 14859000,
+          "send_ns": 14930400
+        },
+        {
+          "request": "48036eb90c875de805455b93b473696e6b112ad1023ad2140400ffc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "reply": "685f6eb90c875de805455b93d10e3a",
+          "receive_ns": 15030200,
+          "send_ns": 15091200
+        },
+        {
+          "request": "48036ebb0c875de805455b93b473696e6b112ad1024ad2140400ff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "reply": "685f6ebb0c875de805455b93d10e4a",
+          "receive_ns": 15138400,
+          "send_ns": 15196700
+        },
+        {
+          "request": "48036ebd0c875de805455b93b473696e6b112ad1025ad2140400ff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "reply": "685f6ebd0c875de805455b93d10e5a",
+          "receive_ns": 15241800,
+          "send_ns": 15299200
+        },
+        {
+          "request": "48036ebf0c875de805455b93b473696e6b112ad1026ad2140400ffb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "reply": "685f6ebf0c875de805455b93d10e6a",
+          "receive_ns": 15341200,
+          "send_ns": 15399200
+        },
+        {
+          "request": "48036ec10c875de805455b93b473696e6b112ad1027ad2140400fff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "reply": "685f6ec10c875de805455b93d10e7a",
+          "receive_ns": 15445800,
+          "send_ns": 15514300
+        },
+        {
+          "request": "48036ec30c875de805455b93b473696e6b112ad1028ad2140400ff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "reply": "685f6ec30c875de805455b93d10e8a",
+          "receive_ns": 15559000,
+          "send_ns": 15617800
+        },
+        {
+          "request": "48036ec50c875de805455b93b473696e6b112ad1029ad2140400ffaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "reply": "685f6ec50c875de805455b93d10e9a",
+          "receive_ns": 15672000,
+          "send_ns": 15729000
+        },
+        {
+          "request": "48036ec70c875de805455b93b473696e6b112ad102aad2140400ffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "reply": "685f6ec70c875de805455b93d10eaa",
+          "receive_ns": 15791800,
+          "send_ns": 15852200
+        },
+        {
+          "request": "48036ec90c875de805455b93b473696e6b112ad102bad2140400ff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "reply": "685f6ec90c875de805455b93d10eba",
+          "receive_ns": 15908500,
+          "send_ns": 15963000
+        },
+        {
+          "request": "48036ecb0c875de805455b93b473696e6b112ad102cad2140400ff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "reply": "685f6ecb0c875de805455b93d10eca",
+          "receive_ns": 16009000,
+          "send_ns": 16065900
+        },
+        {
+          "request": "48036ecd0c875de805455b93b473696e6b112ad102dad2140400ffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "reply": "685f6ecd0c875de805455b93d10eda",
+          "receive_ns": 16108200,
+          "send_ns": 16158300
+        },
+        {
+          "request": "48036ecf0c875de805455b93b473696e6b112ad102ead2140400ff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "reply": "685f6ecf0c875de805455b93d10eea",
+          "receive_ns": 16206200,
+          "send_ns": 16266500
+        },
+        {
+          "request": "48036ed10c875de805455b93b473696e6b112ad102f2d2140400ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "reply": "68446ed10c875de805455b93ff39b1aec7642a0fd8",
+          "receive_ns": 16321500,
+          "send_ns": 16368700
+        }
+      ],
+      "local_port": 53287,
+      "peer_port": 53288,
+      "elapsed_ns": 17700200,
+      "receipt": {
+        "exit": 0,
+        "stdout": "RESULT 68 39b1aec7642a0fd8",
+        "diagnostic": "none"
+      },
+      "result": {
+        "status": "PASS",
+        "completed": 1,
+        "reason": "Exact final receipt",
+        "body_hex": "39b1aec7642a0fd8"
+      }
+    },
+    {
+      "round": 1,
+      "client": "go-coap",
+      "arm": "A",
+      "events": [
+        {
+          "request": "48035299ea87b33cc2c070e5b473696e6b112ad1020ad2140400ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "reply": "685f5299ea87b33cc2c070e5d10e0a",
+          "receive_ns": 15502100,
+          "send_ns": 15556000
+        },
+        {
+          "request": "4803529bea87b33cc2c070e5b473696e6b112ad1021ad2140400ff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "reply": "685f529bea87b33cc2c070e5d10e1a",
+          "receive_ns": 15692700,
+          "send_ns": 15733200
+        },
+        {
+          "request": "4803529dea87b33cc2c070e5b473696e6b112ad1022ad2140400ff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "reply": "685f529dea87b33cc2c070e5d10e2a",
+          "receive_ns": 15833600,
+          "send_ns": 15911900
+        },
+        {
+          "request": "4803529fea87b33cc2c070e5b473696e6b112ad1023ad2140400ffc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "reply": "685f529fea87b33cc2c070e5d10e3a",
+          "receive_ns": 15960300,
+          "send_ns": 16024200
+        },
+        {
+          "request": "480352a1ea87b33cc2c070e5b473696e6b112ad1024ad2140400ff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "reply": "685f52a1ea87b33cc2c070e5d10e4a",
+          "receive_ns": 16069100,
+          "send_ns": 16131800
+        },
+        {
+          "request": "480352a3ea87b33cc2c070e5b473696e6b112ad1025ad2140400ff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "reply": "685f52a3ea87b33cc2c070e5d10e5a",
+          "receive_ns": 16190300,
+          "send_ns": 16252800
+        },
+        {
+          "request": "480352a5ea87b33cc2c070e5b473696e6b112ad1026ad2140400ffb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "reply": "685f52a5ea87b33cc2c070e5d10e6a",
+          "receive_ns": 16295100,
+          "send_ns": 16358000
+        },
+        {
+          "request": "480352a7ea87b33cc2c070e5b473696e6b112ad1027ad2140400fff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "reply": "685f52a7ea87b33cc2c070e5d10e7a",
+          "receive_ns": 16400200,
+          "send_ns": 16472100
+        },
+        {
+          "request": "480352a9ea87b33cc2c070e5b473696e6b112ad1028ad2140400ff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "reply": "685f52a9ea87b33cc2c070e5d10e8a",
+          "receive_ns": 16517100,
+          "send_ns": 16579700
+        },
+        {
+          "request": "480352abea87b33cc2c070e5b473696e6b112ad1029ad2140400ffaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "reply": "685f52abea87b33cc2c070e5d10e9a",
+          "receive_ns": 16619400,
+          "send_ns": 16681900
+        },
+        {
+          "request": "480352adea87b33cc2c070e5b473696e6b112ad102aad2140400ffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "reply": "685f52adea87b33cc2c070e5d10eaa",
+          "receive_ns": 16745100,
+          "send_ns": 16797900
+        },
+        {
+          "request": "480352afea87b33cc2c070e5b473696e6b112ad102bad2140400ff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "reply": "685f52afea87b33cc2c070e5d10eba",
+          "receive_ns": 16854800,
+          "send_ns": 16907100
+        },
+        {
+          "request": "480352b1ea87b33cc2c070e5b473696e6b112ad102cad2140400ff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "reply": "685f52b1ea87b33cc2c070e5d10eca",
+          "receive_ns": 16961100,
+          "send_ns": 17001500
+        },
+        {
+          "request": "480352b3ea87b33cc2c070e5b473696e6b112ad102dad2140400ffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "reply": "685f52b3ea87b33cc2c070e5d10eda",
+          "receive_ns": 17057300,
+          "send_ns": 17125100
+        },
+        {
+          "request": "480352b5ea87b33cc2c070e5b473696e6b112ad102ead2140400ff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "reply": "685f52b5ea87b33cc2c070e5d10eea",
+          "receive_ns": 17168300,
+          "send_ns": 17230000
+        },
+        {
+          "request": "480352b7ea87b33cc2c070e5b473696e6b112ad102f2d2140400ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "reply": "684452b7ea87b33cc2c070e5d10ef2ff39b1aec7642a0fd8",
+          "receive_ns": 17280700,
+          "send_ns": 17329200
+        }
+      ],
+      "local_port": 53289,
+      "peer_port": 53290,
+      "elapsed_ns": 19287600,
+      "receipt": {
+        "exit": 0,
+        "stdout": "RESULT 68 39b1aec7642a0fd8",
+        "diagnostic": "none"
+      },
+      "result": {
+        "status": "PASS",
+        "completed": 1,
+        "reason": "Exact final receipt",
+        "body_hex": "39b1aec7642a0fd8"
+      }
+    },
+    {
+      "round": 1,
+      "client": "coap-rs",
+      "arm": "B",
+      "events": [
+        {
+          "request": "42034d953192b473696e6b112ad1020aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "reply": "625f4d953192d10e0a",
+          "receive_ns": 11642800,
+          "send_ns": 11702700
+        },
+        {
+          "request": "42034d963192b473696e6b112ad1021aff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "reply": "625f4d963192d10e1a",
+          "receive_ns": 11778600,
+          "send_ns": 11820900
+        },
+        {
+          "request": "42034d973192b473696e6b112ad1022aff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "reply": "625f4d973192d10e2a",
+          "receive_ns": 11869000,
+          "send_ns": 11906200
+        },
+        {
+          "request": "42034d983192b473696e6b112ad1023affc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "reply": "625f4d983192d10e3a",
+          "receive_ns": 11951300,
+          "send_ns": 11985900
+        },
+        {
+          "request": "42034d993192b473696e6b112ad1024aff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "reply": "625f4d993192d10e4a",
+          "receive_ns": 12030800,
+          "send_ns": 12065900
+        },
+        {
+          "request": "42034d9a3192b473696e6b112ad1025aff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "reply": "625f4d9a3192d10e5a",
+          "receive_ns": 12111100,
+          "send_ns": 12145700
+        },
+        {
+          "request": "42034d9b3192b473696e6b112ad1026affb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "reply": "625f4d9b3192d10e6a",
+          "receive_ns": 12191900,
+          "send_ns": 12226200
+        },
+        {
+          "request": "42034d9c3192b473696e6b112ad1027afff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "reply": "625f4d9c3192d10e7a",
+          "receive_ns": 12271000,
+          "send_ns": 12306700
+        },
+        {
+          "request": "42034d9d3192b473696e6b112ad1028aff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "reply": "625f4d9d3192d10e8a",
+          "receive_ns": 12351000,
+          "send_ns": 12384700
+        },
+        {
+          "request": "42034d9e3192b473696e6b112ad1029affaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "reply": "625f4d9e3192d10e9a",
+          "receive_ns": 12427700,
+          "send_ns": 12455100
+        },
+        {
+          "request": "42034d9f3192b473696e6b112ad102aaffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "reply": "625f4d9f3192d10eaa",
+          "receive_ns": 12497600,
+          "send_ns": 12525800
+        },
+        {
+          "request": "42034da03192b473696e6b112ad102baff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "reply": "625f4da03192d10eba",
+          "receive_ns": 12568700,
+          "send_ns": 12596700
+        },
+        {
+          "request": "42034da13192b473696e6b112ad102caff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "reply": "625f4da13192d10eca",
+          "receive_ns": 12639600,
+          "send_ns": 12667000
+        },
+        {
+          "request": "42034da23192b473696e6b112ad102daffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "reply": "625f4da23192d10eda",
+          "receive_ns": 12710100,
+          "send_ns": 12737200
+        },
+        {
+          "request": "42034da33192b473696e6b112ad102eaff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "reply": "625f4da33192d10eea",
+          "receive_ns": 12779900,
+          "send_ns": 12807400
+        },
+        {
+          "request": "42034da43192b473696e6b112ad102f2ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "reply": "62444da43192ff4afde6f855c31d8e",
+          "receive_ns": 12850900,
+          "send_ns": 12874300
+        }
+      ],
+      "local_port": 53291,
+      "peer_port": 53293,
+      "elapsed_ns": 14580000,
+      "receipt": {
+        "exit": 1,
+        "stdout": "",
+        "diagnostic": "Unsupported: endpoint does not support blockwise transfers. Try setting block1_size to a larger value"
+      },
+      "result": {
+        "status": "FAIL",
+        "completed": 0,
+        "reason": "Client failed final receipt or exit",
+        "body_hex": "4afde6f855c31d8e"
+      }
+    },
+    {
+      "round": 1,
+      "client": "coap-rs",
+      "arm": "A",
+      "events": [
+        {
+          "request": "4203c5c03192b473696e6b112ad1020aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "reply": "625fc5c03192d10e0a",
+          "receive_ns": 11573500,
+          "send_ns": 11636500
+        },
+        {
+          "request": "4203c5c13192b473696e6b112ad1021aff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "reply": "625fc5c13192d10e1a",
+          "receive_ns": 11703500,
+          "send_ns": 11744900
+        },
+        {
+          "request": "4203c5c23192b473696e6b112ad1022aff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "reply": "625fc5c23192d10e2a",
+          "receive_ns": 11789900,
+          "send_ns": 11828000
+        },
+        {
+          "request": "4203c5c33192b473696e6b112ad1023affc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "reply": "625fc5c33192d10e3a",
+          "receive_ns": 11871200,
+          "send_ns": 11906700
+        },
+        {
+          "request": "4203c5c43192b473696e6b112ad1024aff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "reply": "625fc5c43192d10e4a",
+          "receive_ns": 11948600,
+          "send_ns": 11982700
+        },
+        {
+          "request": "4203c5c53192b473696e6b112ad1025aff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "reply": "625fc5c53192d10e5a",
+          "receive_ns": 12023400,
+          "send_ns": 12057200
+        },
+        {
+          "request": "4203c5c63192b473696e6b112ad1026affb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "reply": "625fc5c63192d10e6a",
+          "receive_ns": 12098700,
+          "send_ns": 12132200
+        },
+        {
+          "request": "4203c5c73192b473696e6b112ad1027afff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "reply": "625fc5c73192d10e7a",
+          "receive_ns": 12175100,
+          "send_ns": 12209800
+        },
+        {
+          "request": "4203c5c83192b473696e6b112ad1028aff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "reply": "625fc5c83192d10e8a",
+          "receive_ns": 12252100,
+          "send_ns": 12285900
+        },
+        {
+          "request": "4203c5c93192b473696e6b112ad1029affaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "reply": "625fc5c93192d10e9a",
+          "receive_ns": 12327300,
+          "send_ns": 12360000
+        },
+        {
+          "request": "4203c5ca3192b473696e6b112ad102aaffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "reply": "625fc5ca3192d10eaa",
+          "receive_ns": 12398100,
+          "send_ns": 12431100
+        },
+        {
+          "request": "4203c5cb3192b473696e6b112ad102baff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "reply": "625fc5cb3192d10eba",
+          "receive_ns": 12470200,
+          "send_ns": 12503400
+        },
+        {
+          "request": "4203c5cc3192b473696e6b112ad102caff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "reply": "625fc5cc3192d10eca",
+          "receive_ns": 12540300,
+          "send_ns": 12568100
+        },
+        {
+          "request": "4203c5cd3192b473696e6b112ad102daffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "reply": "625fc5cd3192d10eda",
+          "receive_ns": 12604400,
+          "send_ns": 12631700
+        },
+        {
+          "request": "4203c5ce3192b473696e6b112ad102eaff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "reply": "625fc5ce3192d10eea",
+          "receive_ns": 12668400,
+          "send_ns": 12695300
+        },
+        {
+          "request": "4203c5cf3192b473696e6b112ad102f2ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "reply": "6244c5cf3192d10ef2ff4afde6f855c31d8e",
+          "receive_ns": 12749100,
+          "send_ns": 12772400
+        }
+      ],
+      "local_port": 53294,
+      "peer_port": 53296,
+      "elapsed_ns": 14380500,
+      "receipt": {
+        "exit": 0,
+        "stdout": "RESULT 68 4afde6f855c31d8e",
+        "diagnostic": "none"
+      },
+      "result": {
+        "status": "PASS",
+        "completed": 1,
+        "reason": "Exact final receipt",
+        "body_hex": "4afde6f855c31d8e"
+      }
+    },
+    {
+      "round": 1,
+      "client": "aiocoap",
+      "arm": "B",
+      "events": [
+        {
+          "request": "4203d29ad9deb473696e6b112ad1020ad2140400ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "reply": "625fd29ad9ded10e0a",
+          "receive_ns": 249215600,
+          "send_ns": 249311600
+        },
+        {
+          "request": "4203d29bd9dfb473696e6b112ad1021aff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "reply": "625fd29bd9dfd10e1a",
+          "receive_ns": 249637200,
+          "send_ns": 249715000
+        },
+        {
+          "request": "4203d29cd9e0b473696e6b112ad1022aff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "reply": "625fd29cd9e0d10e2a",
+          "receive_ns": 249944400,
+          "send_ns": 249995700
+        },
+        {
+          "request": "4203d29dd9e1b473696e6b112ad1023affc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "reply": "625fd29dd9e1d10e3a",
+          "receive_ns": 250277100,
+          "send_ns": 250328400
+        },
+        {
+          "request": "4203d29ed9e2b473696e6b112ad1024aff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "reply": "625fd29ed9e2d10e4a",
+          "receive_ns": 250578700,
+          "send_ns": 250615500
+        },
+        {
+          "request": "4203d29fd9e3b473696e6b112ad1025aff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "reply": "625fd29fd9e3d10e5a",
+          "receive_ns": 250865000,
+          "send_ns": 250899400
+        },
+        {
+          "request": "4203d2a0d9e4b473696e6b112ad1026affb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "reply": "625fd2a0d9e4d10e6a",
+          "receive_ns": 251137200,
+          "send_ns": 251169700
+        },
+        {
+          "request": "4203d2a1d9e5b473696e6b112ad1027afff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "reply": "625fd2a1d9e5d10e7a",
+          "receive_ns": 251406400,
+          "send_ns": 251436900
+        },
+        {
+          "request": "4203d2a2d9e6b473696e6b112ad1028aff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "reply": "625fd2a2d9e6d10e8a",
+          "receive_ns": 251672200,
+          "send_ns": 251703400
+        },
+        {
+          "request": "4203d2a3d9e7b473696e6b112ad1029affaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "reply": "625fd2a3d9e7d10e9a",
+          "receive_ns": 251945700,
+          "send_ns": 251976900
+        },
+        {
+          "request": "4203d2a4d9e8b473696e6b112ad102aaffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "reply": "625fd2a4d9e8d10eaa",
+          "receive_ns": 252211700,
+          "send_ns": 252242100
+        },
+        {
+          "request": "4203d2a5d9e9b473696e6b112ad102baff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "reply": "625fd2a5d9e9d10eba",
+          "receive_ns": 252476900,
+          "send_ns": 252507400
+        },
+        {
+          "request": "4203d2a6d9eab473696e6b112ad102caff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "reply": "625fd2a6d9ead10eca",
+          "receive_ns": 252739800,
+          "send_ns": 252775500
+        },
+        {
+          "request": "4203d2a7d9ebb473696e6b112ad102daffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "reply": "625fd2a7d9ebd10eda",
+          "receive_ns": 252991000,
+          "send_ns": 253027100
+        },
+        {
+          "request": "4203d2a8d9ecb473696e6b112ad102eaff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "reply": "625fd2a8d9ecd10eea",
+          "receive_ns": 253253200,
+          "send_ns": 253289200
+        },
+        {
+          "request": "4203d2a9d9edb473696e6b112ad102f2ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "reply": "6244d2a9d9edffa9be2bba89e6b863",
+          "receive_ns": 253537700,
+          "send_ns": 253568700
+        }
+      ],
+      "local_port": 53297,
+      "peer_port": 53298,
+      "elapsed_ns": 267990000,
+      "receipt": {
+        "exit": 0,
+        "stdout": "RESULT 68 a9be2bba89e6b863",
+        "diagnostic": "Block1 option completely ignored"
+      },
+      "result": {
+        "status": "PASS",
+        "completed": 1,
+        "reason": "Exact final receipt",
+        "body_hex": "a9be2bba89e6b863"
+      }
+    },
+    {
+      "round": 1,
+      "client": "aiocoap",
+      "arm": "A",
+      "events": [
+        {
+          "request": "4203f60e16aeb473696e6b112ad1020ad2140400ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "reply": "625ff60e16aed10e0a",
+          "receive_ns": 250522800,
+          "send_ns": 250595400
+        },
+        {
+          "request": "4203f60f16afb473696e6b112ad1021aff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "reply": "625ff60f16afd10e1a",
+          "receive_ns": 250864900,
+          "send_ns": 250919300
+        },
+        {
+          "request": "4203f61016b0b473696e6b112ad1022aff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "reply": "625ff61016b0d10e2a",
+          "receive_ns": 251135500,
+          "send_ns": 251186700
+        },
+        {
+          "request": "4203f61116b1b473696e6b112ad1023affc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "reply": "625ff61116b1d10e3a",
+          "receive_ns": 251380200,
+          "send_ns": 251429300
+        },
+        {
+          "request": "4203f61216b2b473696e6b112ad1024aff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "reply": "625ff61216b2d10e4a",
+          "receive_ns": 251790000,
+          "send_ns": 251854100
+        },
+        {
+          "request": "4203f61316b3b473696e6b112ad1025aff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "reply": "625ff61316b3d10e5a",
+          "receive_ns": 252142200,
+          "send_ns": 252206700
+        },
+        {
+          "request": "4203f61416b4b473696e6b112ad1026affb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "reply": "625ff61416b4d10e6a",
+          "receive_ns": 252479300,
+          "send_ns": 252531900
+        },
+        {
+          "request": "4203f61516b5b473696e6b112ad1027afff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "reply": "625ff61516b5d10e7a",
+          "receive_ns": 252736500,
+          "send_ns": 252787500
+        },
+        {
+          "request": "4203f61616b6b473696e6b112ad1028aff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "reply": "625ff61616b6d10e8a",
+          "receive_ns": 252976900,
+          "send_ns": 253027200
+        },
+        {
+          "request": "4203f61716b7b473696e6b112ad1029affaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "reply": "625ff61716b7d10e9a",
+          "receive_ns": 253216500,
+          "send_ns": 253265000
+        },
+        {
+          "request": "4203f61816b8b473696e6b112ad102aaffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "reply": "625ff61816b8d10eaa",
+          "receive_ns": 253450000,
+          "send_ns": 253498500
+        },
+        {
+          "request": "4203f61916b9b473696e6b112ad102baff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "reply": "625ff61916b9d10eba",
+          "receive_ns": 253682400,
+          "send_ns": 253730600
+        },
+        {
+          "request": "4203f61a16bab473696e6b112ad102caff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "reply": "625ff61a16bad10eca",
+          "receive_ns": 253908500,
+          "send_ns": 253957000
+        },
+        {
+          "request": "4203f61b16bbb473696e6b112ad102daffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "reply": "625ff61b16bbd10eda",
+          "receive_ns": 254131000,
+          "send_ns": 254179800
+        },
+        {
+          "request": "4203f61c16bcb473696e6b112ad102eaff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "reply": "625ff61c16bcd10eea",
+          "receive_ns": 254353500,
+          "send_ns": 254403200
+        },
+        {
+          "request": "4203f61d16bdb473696e6b112ad102f2ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "reply": "6244f61d16bdd10ef2ffa9be2bba89e6b863",
+          "receive_ns": 254577400,
+          "send_ns": 254619200
+        }
+      ],
+      "local_port": 53299,
+      "peer_port": 53300,
+      "elapsed_ns": 270809500,
+      "receipt": {
+        "exit": 0,
+        "stdout": "RESULT 68 a9be2bba89e6b863",
+        "diagnostic": "none"
+      },
+      "result": {
+        "status": "PASS",
+        "completed": 1,
+        "reason": "Exact final receipt",
+        "body_hex": "a9be2bba89e6b863"
+      }
+    }
+  ],
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "finished": "2026-12-12T22:39:55.080206+00:00",
+  "diagnostic": false
+}

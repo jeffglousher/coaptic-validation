@@ -1,0 +1,1543 @@
+{
+  "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e",
+  "build": "f5314ec3b9ac9aa43a30d04d57320c34fb3979da",
+  "lock": "fd1fd2e52adbb36a9423fa40a0dea4c4cecbd71c43bd1e415933a1988dcc854b",
+  "hashes": {
+    "coaptic": "d016df3c3d7b3e5610c67cce75ad3e4e23885e4442199982bfaa9ba4acf4eb8e",
+    "libcoap": "574c5f8f9e4a1efb89675245daa401139fd579c55c81487440ca580b23ac3fec"
+  },
+  "sources": {
+    "tools/interop/run.py": "2e63601c122cc2f270f91d7ac7b90a209c186e4c3166817937132f25df7997ad",
+    "tools/interop/libcoap/peer.c": "4134b809cfd3bae26fe89afe054d0a45865bea7b0c56014afebfdccfcfa51633",
+    "crates/peer-coaptic/src/main.rs": "91ab1e9f63fa07e6ac0007634ce252a1351d64c3205b2c53e5ef47014da79149",
+    "cross-library/benchmark/benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "cross-library/benchmark/replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+    "cross-library/benchmark/wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+    "cross-library/benchmark/qblock_campaign.py": "ace26544757bd7de3f695d98a15510444d98de4f01a3ef29f836edcd9cea5537"
+  },
+  "suite": "d812fe975d5b55f0bf314a8be03de965409d0dee",
+  "diagnostic": false,
+  "schema": "qblock-pairs/1",
+  "policy": {
+    "case": "P-QBLOCK",
+    "obligation": "Conditional",
+    "rfc": [
+      "9177#section-4.2",
+      "9177#section-4.3",
+      "9177#section-4.4",
+      "9177#section-4.6",
+      "9177#section-6",
+      "9177#section-7",
+      "7252#section-4.2",
+      "7252#section-5.3"
+    ],
+    "requirement": "Complete native Q-Block1 and Q-Block2 transfers without a classic Blockwise fallback.",
+    "applicability": "Two independent native client/server stacks, both directions. Unprotected UDP IPv4 loopback through a forwarding relay. One outstanding operation. No injected faults.",
+    "procedure": "Same server for GET /upload, CON POST /upload with Q-Block1, GET /upload. Fresh server for CON GET /large with Q-Block2. One client process per operation. Retain native discovery separately from payload accounting. 12000 ms per client plus 4 s process guard.",
+    "expected": "Two 1024/976-byte blocks each way. One Request-Tag, Size1=2000, 2.01 and accepted:calls 0:0 to 1:1. Download 2.05 with constant ETag and Size2=2000. Match body on wire and at client.",
+    "oracle": "qblock_campaign.grade, exact native process receipts and bidirectional UDP datagrams",
+    "seed": "byte[i]=i mod 251 for i=0..1999, SZX=6. Native IDs, tags and tokens retained.",
+    "limits": "One serial transfer per method and direction. Windows native process builds. No OSCORE, congestion, recovery, performance or memory comparison. The libcoap probe adds setup time.",
+    "toolchains": {
+      "coaptic": "0.0.10, Rust 1.99.0 MSVC dev opt=0, 14 codegen units, default+std+oscore. PeerProfile 4x1472 datagrams and 2x4096 bodies each way, dedup 8, Observe 4.",
+      "libcoap": "4.3.5 (4.3.5b banner) 851533c3cf63d16984d370ce39d586ecb3694971, stock, CMake 4.4.3 MSVC 19.44.35228.0 x64 Release /O2 /Ob2 /DNDEBUG, Mbed TLS 3.6.7, DTLS and OSCORE compiled, Q-Block enabled, single-body native reassembly."
+    }
+  },
+  "rows": {
+    "coaptic->libcoap": {
+      "upload": {
+        "server": {
+          "schema": "coaptic-peer/2",
+          "event": "ready",
+          "peer": "libcoap",
+          "stack": "libcoap 4.3.5b",
+          "port": 58445,
+          "transport": "udp",
+          "libcoap_patch_sha256": "none"
+        },
+        "before": {
+          "front": [
+            "127.0.0.1",
+            58446
+          ],
+          "back": [
+            "127.0.0.1",
+            58447
+          ],
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4801afdcaff8fa9c13f1a6b0b675706c6f6164",
+              "forwarded_hex": "4801afdcaff8fa9c13f1a6b0b675706c6f6164",
+              "time_ns": 138564945500200,
+              "source": [
+                "127.0.0.1",
+                58448
+              ],
+              "destination": [
+                "127.0.0.1",
+                58445
+              ],
+              "relay": [
+                "127.0.0.1",
+                58447
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6845afdcaff8fa9c13f1a6b0ff303a30",
+              "forwarded_hex": "6845afdcaff8fa9c13f1a6b0ff303a30",
+              "time_ns": 138564946375800,
+              "source": [
+                "127.0.0.1",
+                58445
+              ],
+              "destination": [
+                "127.0.0.1",
+                58448
+              ],
+              "relay": [
+                "127.0.0.1",
+                58446
+              ]
+            }
+          ],
+          "result": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 5322700,
+            "elapsed_us": 5322.7,
+            "event": "response",
+            "payload_hex": "303a30",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 19057900,
+            "host_total_us": 19057.9,
+            "exit_code": 0
+          }
+        },
+        "upload": {
+          "front": [
+            "127.0.0.1",
+            58449
+          ],
+          "back": [
+            "127.0.0.1",
+            58450
+          ],
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4802b61eeba76fa18595e69eb675706c6f6164112a710ed21c07d0d8db75706c6f61642d31ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f10111213",
+              "forwarded_hex": "4802b61eeba76fa18595e69eb675706c6f6164112a710ed21c07d0d8db75706c6f61642d31ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f10111213",
+              "time_ns": 138564979310400,
+              "source": [
+                "127.0.0.1",
+                58451
+              ],
+              "destination": [
+                "127.0.0.1",
+                58445
+              ],
+              "relay": [
+                "127.0.0.1",
+                58450
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6000b61e",
+              "forwarded_hex": "6000b61e",
+              "time_ns": 138564979461700,
+              "source": [
+                "127.0.0.1",
+                58445
+              ],
+              "destination": [
+                "127.0.0.1",
+                58451
+              ],
+              "relay": [
+                "127.0.0.1",
+                58449
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4802b61feba76fa18595e69eb675706c6f6164112a7116d21c07d0d8db75706c6f61642d31ff1415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2",
+              "forwarded_hex": "4802b61feba76fa18595e69eb675706c6f6164112a7116d21c07d0d8db75706c6f61642d31ff1415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2",
+              "time_ns": 138564980490400,
+              "source": [
+                "127.0.0.1",
+                58451
+              ],
+              "destination": [
+                "127.0.0.1",
+                58445
+              ],
+              "relay": [
+                "127.0.0.1",
+                58450
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6841b61feba76fa18595e69e",
+              "forwarded_hex": "6841b61feba76fa18595e69e",
+              "time_ns": 138564980585800,
+              "source": [
+                "127.0.0.1",
+                58445
+              ],
+              "destination": [
+                "127.0.0.1",
+                58451
+              ],
+              "relay": [
+                "127.0.0.1",
+                58449
+              ]
+            }
+          ],
+          "result": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 65,
+            "echo_retries": 0,
+            "elapsed_ns": 4763000,
+            "elapsed_us": 4763.0,
+            "event": "response",
+            "payload_hex": "",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 18905900,
+            "host_total_us": 18905.9,
+            "exit_code": 0
+          }
+        },
+        "after": {
+          "front": [
+            "127.0.0.1",
+            58452
+          ],
+          "back": [
+            "127.0.0.1",
+            58453
+          ],
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4801f09d73d81cabd0c26c0db675706c6f6164",
+              "forwarded_hex": "4801f09d73d81cabd0c26c0db675706c6f6164",
+              "time_ns": 138565026805900,
+              "source": [
+                "127.0.0.1",
+                58454
+              ],
+              "destination": [
+                "127.0.0.1",
+                58445
+              ],
+              "relay": [
+                "127.0.0.1",
+                58453
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6845f09d73d81cabd0c26c0dff313a31",
+              "forwarded_hex": "6845f09d73d81cabd0c26c0dff313a31",
+              "time_ns": 138565027000100,
+              "source": [
+                "127.0.0.1",
+                58445
+              ],
+              "destination": [
+                "127.0.0.1",
+                58454
+              ],
+              "relay": [
+                "127.0.0.1",
+                58452
+              ]
+            }
+          ],
+          "result": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 3376300,
+            "elapsed_us": 3376.3,
+            "event": "response",
+            "payload_hex": "313a31",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 16986200,
+            "host_total_us": 16986.2,
+            "exit_code": 0
+          }
+        },
+        "alive": true
+      },
+      "large": {
+        "server": {
+          "schema": "coaptic-peer/2",
+          "event": "ready",
+          "peer": "libcoap",
+          "stack": "libcoap 4.3.5b",
+          "port": 58455,
+          "transport": "udp",
+          "libcoap_patch_sha256": "none"
+        },
+        "large": {
+          "front": [
+            "127.0.0.1",
+            58456
+          ],
+          "back": [
+            "127.0.0.1",
+            58457
+          ],
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "48018b6abcee4dc9c00dd21eb56c61726765d1070e",
+              "forwarded_hex": "48018b6abcee4dc9c00dd21eb56c61726765d1070e",
+              "time_ns": 138565074273100,
+              "source": [
+                "127.0.0.1",
+                58458
+              ],
+              "destination": [
+                "127.0.0.1",
+                58455
+              ],
+              "relay": [
+                "127.0.0.1",
+                58457
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "68458b6abcee4dc9c00dd21e4101812a213cd20107d0310eff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f10111213",
+              "forwarded_hex": "68458b6abcee4dc9c00dd21e4101812a213cd20107d0310eff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f10111213",
+              "time_ns": 138565075279500,
+              "source": [
+                "127.0.0.1",
+                58455
+              ],
+              "destination": [
+                "127.0.0.1",
+                58458
+              ],
+              "relay": [
+                "127.0.0.1",
+                58456
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "48457e38bcee4dc9c00dd21e4101812a213cd20107d03116ff1415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2",
+              "forwarded_hex": "48457e38bcee4dc9c00dd21e4101812a213cd20107d03116ff1415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2",
+              "time_ns": 138565075328700,
+              "source": [
+                "127.0.0.1",
+                58455
+              ],
+              "destination": [
+                "127.0.0.1",
+                58458
+              ],
+              "relay": [
+                "127.0.0.1",
+                58456
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "60007e38",
+              "forwarded_hex": "60007e38",
+              "time_ns": 138565077672400,
+              "source": [
+                "127.0.0.1",
+                58458
+              ],
+              "destination": [
+                "127.0.0.1",
+                58455
+              ],
+              "relay": [
+                "127.0.0.1",
+                58457
+              ]
+            }
+          ],
+          "result": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 5597800,
+            "elapsed_us": 5597.8,
+            "event": "response",
+            "payload_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 19160400,
+            "host_total_us": 19160.4,
+            "exit_code": 0
+          }
+        },
+        "alive": true
+      }
+    },
+    "libcoap->coaptic": {
+      "upload": {
+        "server": {
+          "event": "ready",
+          "peer": "coaptic",
+          "port": 58459,
+          "schema": "coaptic-peer/2",
+          "stack": "coaptic UDP",
+          "transport": "udp"
+        },
+        "before": {
+          "front": [
+            "127.0.0.1",
+            58460
+          ],
+          "back": [
+            "127.0.0.1",
+            58461
+          ],
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "41016cef01b675706c6f6164e4000c8e6a173a",
+              "forwarded_hex": "41016cef01b675706c6f6164e4000c8e6a173a",
+              "time_ns": 138565131886400,
+              "source": [
+                "127.0.0.1",
+                58462
+              ],
+              "destination": [
+                "127.0.0.1",
+                58459
+              ],
+              "relay": [
+                "127.0.0.1",
+                58461
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "61456cef01ff303a30",
+              "forwarded_hex": "61456cef01ff303a30",
+              "time_ns": 138565132228700,
+              "source": [
+                "127.0.0.1",
+                58459
+              ],
+              "destination": [
+                "127.0.0.1",
+                58462
+              ],
+              "relay": [
+                "127.0.0.1",
+                58460
+              ]
+            }
+          ],
+          "result": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 69,
+            "payload_hex": "303a30",
+            "elapsed_ns": 3202400,
+            "elapsed_us": 3202.4,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 13768700,
+            "host_total_us": 13768.7,
+            "exit_code": 0
+          }
+        },
+        "upload": {
+          "front": [
+            "127.0.0.1",
+            58463
+          ],
+          "back": [
+            "127.0.0.1",
+            58464
+          ],
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4101f1cf03bb2e77656c6c2d6b6e6f776e04636f7265d007",
+              "forwarded_hex": "4101f1cf03bb2e77656c6c2d6b6e6f776e04636f7265d007",
+              "time_ns": 138565171554700,
+              "source": [
+                "127.0.0.1",
+                58465
+              ],
+              "destination": [
+                "127.0.0.1",
+                58459
+              ],
+              "relay": [
+                "127.0.0.1",
+                58464
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6000f1cf",
+              "forwarded_hex": "6000f1cf",
+              "time_ns": 138565172620600,
+              "source": [
+                "127.0.0.1",
+                58459
+              ],
+              "destination": [
+                "127.0.0.1",
+                58465
+              ],
+              "relay": [
+                "127.0.0.1",
+                58463
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "514560960344bc2146898128d103e53108ff3c2f746573743e2c3c2f6c617267653e",
+              "forwarded_hex": "514560960344bc2146898128d103e53108ff3c2f746573743e2c3c2f6c617267653e",
+              "time_ns": 138565172675700,
+              "source": [
+                "127.0.0.1",
+                58459
+              ],
+              "destination": [
+                "127.0.0.1",
+                58465
+              ],
+              "relay": [
+                "127.0.0.1",
+                58463
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "5701f1d002000000000004bb2e77656c6c2d6b6e6f776e04636f7265d1071001200130014001500160017001800190",
+              "forwarded_hex": "5701f1d002000000000004bb2e77656c6c2d6b6e6f776e04636f7265d1071001200130014001500160017001800190",
+              "time_ns": 138569172927800,
+              "source": [
+                "127.0.0.1",
+                58465
+              ],
+              "destination": [
+                "127.0.0.1",
+                58459
+              ],
+              "relay": [
+                "127.0.0.1",
+                58464
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "574560970200000000000444bc2146898128d103e53118ff2c3c2f636f756e7465723e2c3c2f7570",
+              "forwarded_hex": "574560970200000000000444bc2146898128d103e53118ff2c3c2f636f756e7465723e2c3c2f7570",
+              "time_ns": 138569173523400,
+              "source": [
+                "127.0.0.1",
+                58459
+              ],
+              "destination": [
+                "127.0.0.1",
+                58465
+              ],
+              "relay": [
+                "127.0.0.1",
+                58463
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "574560980200000000000444bc2146898128d103e53128ff6c6f61643e2c3c2f6d6574686f64733e",
+              "forwarded_hex": "574560980200000000000444bc2146898128d103e53128ff6c6f61643e2c3c2f6d6574686f64733e",
+              "time_ns": 138569173575600,
+              "source": [
+                "127.0.0.1",
+                58459
+              ],
+              "destination": [
+                "127.0.0.1",
+                58465
+              ],
+              "relay": [
+                "127.0.0.1",
+                58463
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "574560990200000000000444bc2146898128d103e53138ff2c3c2f73657061726174653e2c3c2f66",
+              "forwarded_hex": "574560990200000000000444bc2146898128d103e53138ff2c3c2f73657061726174653e2c3c2f66",
+              "time_ns": 138569173614600,
+              "source": [
+                "127.0.0.1",
+                58459
+              ],
+              "destination": [
+                "127.0.0.1",
+                58465
+              ],
+              "relay": [
+                "127.0.0.1",
+                58463
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5745609a0200000000000444bc2146898128d103e53148ff61696c3e2c3c2f73656e736f723e3b72",
+              "forwarded_hex": "5745609a0200000000000444bc2146898128d103e53148ff61696c3e2c3c2f73656e736f723e3b72",
+              "time_ns": 138569173652200,
+              "source": [
+                "127.0.0.1",
+                58459
+              ],
+              "destination": [
+                "127.0.0.1",
+                58465
+              ],
+              "relay": [
+                "127.0.0.1",
+                58463
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5745609b0200000000000444bc2146898128d103e53158ff743d2274656d70657261747572652d63",
+              "forwarded_hex": "5745609b0200000000000444bc2146898128d103e53158ff743d2274656d70657261747572652d63",
+              "time_ns": 138569173691700,
+              "source": [
+                "127.0.0.1",
+                58459
+              ],
+              "destination": [
+                "127.0.0.1",
+                58465
+              ],
+              "relay": [
+                "127.0.0.1",
+                58463
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5745609c0200000000000444bc2146898128d103e53168ff2073656e736f72223b69663d2273656e",
+              "forwarded_hex": "5745609c0200000000000444bc2146898128d103e53168ff2073656e736f72223b69663d2273656e",
+              "time_ns": 138569173725600,
+              "source": [
+                "127.0.0.1",
+                58459
+              ],
+              "destination": [
+                "127.0.0.1",
+                58465
+              ],
+              "relay": [
+                "127.0.0.1",
+                58463
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5745609d0200000000000444bc2146898128d103e53178ff736f72223b63743d2230203530223b73",
+              "forwarded_hex": "5745609d0200000000000444bc2146898128d103e53178ff736f72223b63743d2230203530223b73",
+              "time_ns": 138569173762200,
+              "source": [
+                "127.0.0.1",
+                58459
+              ],
+              "destination": [
+                "127.0.0.1",
+                58465
+              ],
+              "relay": [
+                "127.0.0.1",
+                58463
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5745609e0200000000000444bc2146898128d103e53188ff7a3d39363b6f62733b7469746c653d22",
+              "forwarded_hex": "5745609e0200000000000444bc2146898128d103e53188ff7a3d39363b6f62733b7469746c653d22",
+              "time_ns": 138569173792400,
+              "source": [
+                "127.0.0.1",
+                58459
+              ],
+              "destination": [
+                "127.0.0.1",
+                58465
+              ],
+              "relay": [
+                "127.0.0.1",
+                58463
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5745609f0200000000000444bc2146898128d103e53198ff526f6f6d205c226f6e655c22222c3c2f",
+              "forwarded_hex": "5745609f0200000000000444bc2146898128d103e53198ff526f6f6d205c226f6e655c22222c3c2f",
+              "time_ns": 138569173822500,
+              "source": [
+                "127.0.0.1",
+                58459
+              ],
+              "destination": [
+                "127.0.0.1",
+                58465
+              ],
+              "relay": [
+                "127.0.0.1",
+                58463
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "5701f1d103000000000004bb2e77656c6c2d6b6e6f776e04636f7265d107a8",
+              "forwarded_hex": "5701f1d103000000000004bb2e77656c6c2d6b6e6f776e04636f7265d107a8",
+              "time_ns": 138569173869800,
+              "source": [
+                "127.0.0.1",
+                58465
+              ],
+              "destination": [
+                "127.0.0.1",
+                58459
+              ],
+              "relay": [
+                "127.0.0.1",
+                58464
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "574560a00300000000000444bc2146898128d103e531a8ff657363617065642f61253246623e2c3c",
+              "forwarded_hex": "574560a00300000000000444bc2146898128d103e531a8ff657363617065642f61253246623e2c3c",
+              "time_ns": 138569174825500,
+              "source": [
+                "127.0.0.1",
+                58459
+              ],
+              "destination": [
+                "127.0.0.1",
+                58465
+              ],
+              "relay": [
+                "127.0.0.1",
+                58463
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "574560a10300000000000444bc2146898128d103e531b8ff2f6f62732d6c617267653e2c3c2f6f62",
+              "forwarded_hex": "574560a10300000000000444bc2146898128d103e531b8ff2f6f62732d6c617267653e2c3c2f6f62",
+              "time_ns": 138569174886000,
+              "source": [
+                "127.0.0.1",
+                58459
+              ],
+              "destination": [
+                "127.0.0.1",
+                58465
+              ],
+              "relay": [
+                "127.0.0.1",
+                58463
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "574560a20300000000000444bc2146898128d103e531c8ff732d73656c65637465643e2c3c2f6f62",
+              "forwarded_hex": "574560a20300000000000444bc2146898128d103e531c8ff732d73656c65637465643e2c3c2f6f62",
+              "time_ns": 138569174928800,
+              "source": [
+                "127.0.0.1",
+                58459
+              ],
+              "destination": [
+                "127.0.0.1",
+                58465
+              ],
+              "relay": [
+                "127.0.0.1",
+                58463
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "574560a30300000000000444bc2146898128d103e531d8ff732d713e2c3c2f70617463683e2c3c2f",
+              "forwarded_hex": "574560a30300000000000444bc2146898128d103e531d8ff732d713e2c3c2f70617463683e2c3c2f",
+              "time_ns": 138569174959000,
+              "source": [
+                "127.0.0.1",
+                58459
+              ],
+              "destination": [
+                "127.0.0.1",
+                58465
+              ],
+              "relay": [
+                "127.0.0.1",
+                58463
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "574560a40300000000000444bc2146898128d103e531e0ff636f6e643e",
+              "forwarded_hex": "574560a40300000000000444bc2146898128d103e531e0ff636f6e643e",
+              "time_ns": 138569174983600,
+              "source": [
+                "127.0.0.1",
+                58459
+              ],
+              "destination": [
+                "127.0.0.1",
+                58465
+              ],
+              "relay": [
+                "127.0.0.1",
+                58463
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4102f1ce01b675706c6f6164112a710ed21c07d0d4dbc4d89087ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f10111213",
+              "forwarded_hex": "4102f1ce01b675706c6f6164112a710ed21c07d0d4dbc4d89087ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f10111213",
+              "time_ns": 138570186768700,
+              "source": [
+                "127.0.0.1",
+                58465
+              ],
+              "destination": [
+                "127.0.0.1",
+                58459
+              ],
+              "relay": [
+                "127.0.0.1",
+                58464
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6000f1ce",
+              "forwarded_hex": "6000f1ce",
+              "time_ns": 138570187363200,
+              "source": [
+                "127.0.0.1",
+                58459
+              ],
+              "destination": [
+                "127.0.0.1",
+                58465
+              ],
+              "relay": [
+                "127.0.0.1",
+                58463
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4702f1d202000000000005b675706c6f6164112a7116d21c07d0d4dbc4d89087ff1415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2",
+              "forwarded_hex": "4702f1d202000000000005b675706c6f6164112a7116d21c07d0d4dbc4d89087ff1415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2",
+              "time_ns": 138570187438600,
+              "source": [
+                "127.0.0.1",
+                58465
+              ],
+              "destination": [
+                "127.0.0.1",
+                58459
+              ],
+              "relay": [
+                "127.0.0.1",
+                58464
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6741f1d202000000000005",
+              "forwarded_hex": "6741f1d202000000000005",
+              "time_ns": 138570189020400,
+              "source": [
+                "127.0.0.1",
+                58459
+              ],
+              "destination": [
+                "127.0.0.1",
+                58465
+              ],
+              "relay": [
+                "127.0.0.1",
+                58463
+              ]
+            }
+          ],
+          "result": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 65,
+            "payload_hex": "",
+            "elapsed_ns": 5019931100,
+            "elapsed_us": 5019931.1,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 5031696600,
+            "host_total_us": 5031696.6,
+            "exit_code": 0
+          }
+        },
+        "after": {
+          "front": [
+            "127.0.0.1",
+            63462
+          ],
+          "back": [
+            "127.0.0.1",
+            63463
+          ],
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4101704701b675706c6f6164e4000c718e21c3",
+              "forwarded_hex": "4101704701b675706c6f6164e4000c718e21c3",
+              "time_ns": 138570236017500,
+              "source": [
+                "127.0.0.1",
+                63464
+              ],
+              "destination": [
+                "127.0.0.1",
+                58459
+              ],
+              "relay": [
+                "127.0.0.1",
+                63463
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6145704701ff313a31",
+              "forwarded_hex": "6145704701ff313a31",
+              "time_ns": 138570236501800,
+              "source": [
+                "127.0.0.1",
+                58459
+              ],
+              "destination": [
+                "127.0.0.1",
+                63464
+              ],
+              "relay": [
+                "127.0.0.1",
+                63462
+              ]
+            }
+          ],
+          "result": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 69,
+            "payload_hex": "313a31",
+            "elapsed_ns": 3528200,
+            "elapsed_us": 3528.2,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 16344000,
+            "host_total_us": 16344.0,
+            "exit_code": 0
+          }
+        },
+        "alive": true
+      },
+      "large": {
+        "server": {
+          "event": "ready",
+          "peer": "coaptic",
+          "port": 63465,
+          "schema": "coaptic-peer/2",
+          "stack": "coaptic UDP",
+          "transport": "udp"
+        },
+        "large": {
+          "front": [
+            "127.0.0.1",
+            63466
+          ],
+          "back": [
+            "127.0.0.1",
+            63467
+          ],
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "410155d702bb2e77656c6c2d6b6e6f776e04636f7265d007",
+              "forwarded_hex": "410155d702bb2e77656c6c2d6b6e6f776e04636f7265d007",
+              "time_ns": 138570291834500,
+              "source": [
+                "127.0.0.1",
+                63468
+              ],
+              "destination": [
+                "127.0.0.1",
+                63465
+              ],
+              "relay": [
+                "127.0.0.1",
+                63467
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "600055d7",
+              "forwarded_hex": "600055d7",
+              "time_ns": 138570293329900,
+              "source": [
+                "127.0.0.1",
+                63465
+              ],
+              "destination": [
+                "127.0.0.1",
+                63468
+              ],
+              "relay": [
+                "127.0.0.1",
+                63466
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5145f84c0244bc2146898128d103e53108ff3c2f746573743e2c3c2f6c617267653e",
+              "forwarded_hex": "5145f84c0244bc2146898128d103e53108ff3c2f746573743e2c3c2f6c617267653e",
+              "time_ns": 138570293386500,
+              "source": [
+                "127.0.0.1",
+                63465
+              ],
+              "destination": [
+                "127.0.0.1",
+                63468
+              ],
+              "relay": [
+                "127.0.0.1",
+                63466
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "570155d802000000000003bb2e77656c6c2d6b6e6f776e04636f7265d1071001200130014001500160017001800190",
+              "forwarded_hex": "570155d802000000000003bb2e77656c6c2d6b6e6f776e04636f7265d1071001200130014001500160017001800190",
+              "time_ns": 138574305065600,
+              "source": [
+                "127.0.0.1",
+                63468
+              ],
+              "destination": [
+                "127.0.0.1",
+                63465
+              ],
+              "relay": [
+                "127.0.0.1",
+                63467
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5745f84d0200000000000344bc2146898128d103e53118ff2c3c2f636f756e7465723e2c3c2f7570",
+              "forwarded_hex": "5745f84d0200000000000344bc2146898128d103e53118ff2c3c2f636f756e7465723e2c3c2f7570",
+              "time_ns": 138574306700300,
+              "source": [
+                "127.0.0.1",
+                63465
+              ],
+              "destination": [
+                "127.0.0.1",
+                63468
+              ],
+              "relay": [
+                "127.0.0.1",
+                63466
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5745f84e0200000000000344bc2146898128d103e53128ff6c6f61643e2c3c2f6d6574686f64733e",
+              "forwarded_hex": "5745f84e0200000000000344bc2146898128d103e53128ff6c6f61643e2c3c2f6d6574686f64733e",
+              "time_ns": 138574306752400,
+              "source": [
+                "127.0.0.1",
+                63465
+              ],
+              "destination": [
+                "127.0.0.1",
+                63468
+              ],
+              "relay": [
+                "127.0.0.1",
+                63466
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5745f84f0200000000000344bc2146898128d103e53138ff2c3c2f73657061726174653e2c3c2f66",
+              "forwarded_hex": "5745f84f0200000000000344bc2146898128d103e53138ff2c3c2f73657061726174653e2c3c2f66",
+              "time_ns": 138574306789200,
+              "source": [
+                "127.0.0.1",
+                63465
+              ],
+              "destination": [
+                "127.0.0.1",
+                63468
+              ],
+              "relay": [
+                "127.0.0.1",
+                63466
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5745f8500200000000000344bc2146898128d103e53148ff61696c3e2c3c2f73656e736f723e3b72",
+              "forwarded_hex": "5745f8500200000000000344bc2146898128d103e53148ff61696c3e2c3c2f73656e736f723e3b72",
+              "time_ns": 138574306822700,
+              "source": [
+                "127.0.0.1",
+                63465
+              ],
+              "destination": [
+                "127.0.0.1",
+                63468
+              ],
+              "relay": [
+                "127.0.0.1",
+                63466
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5745f8510200000000000344bc2146898128d103e53158ff743d2274656d70657261747572652d63",
+              "forwarded_hex": "5745f8510200000000000344bc2146898128d103e53158ff743d2274656d70657261747572652d63",
+              "time_ns": 138574306855600,
+              "source": [
+                "127.0.0.1",
+                63465
+              ],
+              "destination": [
+                "127.0.0.1",
+                63468
+              ],
+              "relay": [
+                "127.0.0.1",
+                63466
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5745f8520200000000000344bc2146898128d103e53168ff2073656e736f72223b69663d2273656e",
+              "forwarded_hex": "5745f8520200000000000344bc2146898128d103e53168ff2073656e736f72223b69663d2273656e",
+              "time_ns": 138574306890100,
+              "source": [
+                "127.0.0.1",
+                63465
+              ],
+              "destination": [
+                "127.0.0.1",
+                63468
+              ],
+              "relay": [
+                "127.0.0.1",
+                63466
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5745f8530200000000000344bc2146898128d103e53178ff736f72223b63743d2230203530223b73",
+              "forwarded_hex": "5745f8530200000000000344bc2146898128d103e53178ff736f72223b63743d2230203530223b73",
+              "time_ns": 138574306923700,
+              "source": [
+                "127.0.0.1",
+                63465
+              ],
+              "destination": [
+                "127.0.0.1",
+                63468
+              ],
+              "relay": [
+                "127.0.0.1",
+                63466
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5745f8540200000000000344bc2146898128d103e53188ff7a3d39363b6f62733b7469746c653d22",
+              "forwarded_hex": "5745f8540200000000000344bc2146898128d103e53188ff7a3d39363b6f62733b7469746c653d22",
+              "time_ns": 138574306956800,
+              "source": [
+                "127.0.0.1",
+                63465
+              ],
+              "destination": [
+                "127.0.0.1",
+                63468
+              ],
+              "relay": [
+                "127.0.0.1",
+                63466
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5745f8550200000000000344bc2146898128d103e53198ff526f6f6d205c226f6e655c22222c3c2f",
+              "forwarded_hex": "5745f8550200000000000344bc2146898128d103e53198ff526f6f6d205c226f6e655c22222c3c2f",
+              "time_ns": 138574306987600,
+              "source": [
+                "127.0.0.1",
+                63465
+              ],
+              "destination": [
+                "127.0.0.1",
+                63468
+              ],
+              "relay": [
+                "127.0.0.1",
+                63466
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "570155d903000000000003bb2e77656c6c2d6b6e6f776e04636f7265d107a8",
+              "forwarded_hex": "570155d903000000000003bb2e77656c6c2d6b6e6f776e04636f7265d107a8",
+              "time_ns": 138574307039200,
+              "source": [
+                "127.0.0.1",
+                63468
+              ],
+              "destination": [
+                "127.0.0.1",
+                63465
+              ],
+              "relay": [
+                "127.0.0.1",
+                63467
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5745f8560300000000000344bc2146898128d103e531a8ff657363617065642f61253246623e2c3c",
+              "forwarded_hex": "5745f8560300000000000344bc2146898128d103e531a8ff657363617065642f61253246623e2c3c",
+              "time_ns": 138574307987300,
+              "source": [
+                "127.0.0.1",
+                63465
+              ],
+              "destination": [
+                "127.0.0.1",
+                63468
+              ],
+              "relay": [
+                "127.0.0.1",
+                63466
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5745f8570300000000000344bc2146898128d103e531b8ff2f6f62732d6c617267653e2c3c2f6f62",
+              "forwarded_hex": "5745f8570300000000000344bc2146898128d103e531b8ff2f6f62732d6c617267653e2c3c2f6f62",
+              "time_ns": 138574308041700,
+              "source": [
+                "127.0.0.1",
+                63465
+              ],
+              "destination": [
+                "127.0.0.1",
+                63468
+              ],
+              "relay": [
+                "127.0.0.1",
+                63466
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5745f8580300000000000344bc2146898128d103e531c8ff732d73656c65637465643e2c3c2f6f62",
+              "forwarded_hex": "5745f8580300000000000344bc2146898128d103e531c8ff732d73656c65637465643e2c3c2f6f62",
+              "time_ns": 138574308093500,
+              "source": [
+                "127.0.0.1",
+                63465
+              ],
+              "destination": [
+                "127.0.0.1",
+                63468
+              ],
+              "relay": [
+                "127.0.0.1",
+                63466
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5745f8590300000000000344bc2146898128d103e531d8ff732d713e2c3c2f70617463683e2c3c2f",
+              "forwarded_hex": "5745f8590300000000000344bc2146898128d103e531d8ff732d713e2c3c2f70617463683e2c3c2f",
+              "time_ns": 138574308138100,
+              "source": [
+                "127.0.0.1",
+                63465
+              ],
+              "destination": [
+                "127.0.0.1",
+                63468
+              ],
+              "relay": [
+                "127.0.0.1",
+                63466
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5745f85a0300000000000344bc2146898128d103e531e0ff636f6e643e",
+              "forwarded_hex": "5745f85a0300000000000344bc2146898128d103e531e0ff636f6e643e",
+              "time_ns": 138574308176000,
+              "source": [
+                "127.0.0.1",
+                63465
+              ],
+              "destination": [
+                "127.0.0.1",
+                63468
+              ],
+              "relay": [
+                "127.0.0.1",
+                63466
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "410155d601b56c61726765d1070ed4f85699cfdd",
+              "forwarded_hex": "410155d601b56c61726765d1070ed4f85699cfdd",
+              "time_ns": 138575318885900,
+              "source": [
+                "127.0.0.1",
+                63468
+              ],
+              "destination": [
+                "127.0.0.1",
+                63465
+              ],
+              "relay": [
+                "127.0.0.1",
+                63467
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "600055d6",
+              "forwarded_hex": "600055d6",
+              "time_ns": 138575319441000,
+              "source": [
+                "127.0.0.1",
+                63465
+              ],
+              "destination": [
+                "127.0.0.1",
+                63468
+              ],
+              "relay": [
+                "127.0.0.1",
+                63466
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5145f85b01446c672d31d20b07d0310eff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f10111213",
+              "forwarded_hex": "5145f85b01446c672d31d20b07d0310eff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f10111213",
+              "time_ns": 138575319517700,
+              "source": [
+                "127.0.0.1",
+                63465
+              ],
+              "destination": [
+                "127.0.0.1",
+                63468
+              ],
+              "relay": [
+                "127.0.0.1",
+                63466
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "5145f85c01446c672d31d20b07d03116ff1415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2",
+              "forwarded_hex": "5145f85c01446c672d31d20b07d03116ff1415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2",
+              "time_ns": 138575319574400,
+              "source": [
+                "127.0.0.1",
+                63465
+              ],
+              "destination": [
+                "127.0.0.1",
+                63468
+              ],
+              "relay": [
+                "127.0.0.1",
+                63466
+              ]
+            }
+          ],
+          "result": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 69,
+            "payload_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fa000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2",
+            "elapsed_ns": 5030336600,
+            "elapsed_us": 5030336.6,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 5046262700,
+            "host_total_us": 5046262.7,
+            "exit_code": 0
+          }
+        },
+        "alive": true
+      }
+    }
+  },
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "python_sha256": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+  "os": "Windows-11-10.0.26300-SP0",
+  "target": "AMD64",
+  "finished": "2026-12-12T22:59:57.668567+00:00",
+  "details": {
+    "coaptic->libcoap": {
+      "upload": {
+        "status": "PASS",
+        "blocks": 2,
+        "body_bytes": 2000,
+        "probe_datagrams": 0,
+        "datagrams": 8,
+        "accepted": 1,
+        "handler_calls": 1
+      },
+      "large": {
+        "status": "PASS",
+        "blocks": 2,
+        "body_bytes": 2000,
+        "probe_datagrams": 0,
+        "datagrams": 4
+      }
+    },
+    "libcoap->coaptic": {
+      "upload": {
+        "status": "PASS",
+        "blocks": 2,
+        "body_bytes": 2000,
+        "probe_datagrams": 19,
+        "datagrams": 27,
+        "accepted": 1,
+        "handler_calls": 1
+      },
+      "large": {
+        "status": "PASS",
+        "blocks": 2,
+        "body_bytes": 2000,
+        "probe_datagrams": 19,
+        "datagrams": 23
+      }
+    }
+  },
+  "grades": {
+    "coaptic->libcoap": "PASS",
+    "libcoap->coaptic": "PASS"
+  }
+}

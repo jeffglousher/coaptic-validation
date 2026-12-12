@@ -1,0 +1,126 @@
+"""A network-free, filterable readout of the same JSON used by the release audit."""
+import json
+import shutil
+import subprocess
+
+
+def render(doc):
+    payload = json.dumps(doc, ensure_ascii=True, separators=(",",":")).replace("<", "\\u003c")
+    if node := shutil.which("node"):
+        script=PAGE.split("<script>",1)[1].split("</script>",1)[0]
+        subprocess.run([node,"--check","-"], input=script.encode("utf8"), check=True, timeout=10)
+    return PAGE.replace("{{RECORD}}", payload)
+
+
+PAGE = """<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>CoAP · protocol and performance</title>
+<style>
+:root{color-scheme:light dark;--pass:#10735a;--fail:#b3382b;--part:#946114;--dim:#5a6671;--line:#c9d1d7}
+@media(prefers-color-scheme:dark){:root{--pass:#6fdbbb;--fail:#ffa595;--part:#edc274;--dim:#a7b4be;--line:#465762}}
+body{font:15px/1.5 system-ui;margin:2rem auto;max-width:94rem;padding:0 1rem}
+h1,h2{line-height:1.2;margin:1.3em 0 .5em}p{max-width:92ch}nav,.tools{display:flex;gap:.7em;flex-wrap:wrap;align-items:center}
+button,input,select{background:Canvas;color:CanvasText;border:1px solid var(--line);font:inherit;padding:6px 12px;border-radius:6px}
+button{cursor:pointer}button[aria-pressed=true]{background:CanvasText;color:Canvas}
+table{border-collapse:collapse;width:100%;font-size:.94em;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:.58em;text-align:left;vertical-align:top}
+th{position:sticky;top:0;background:Canvas;z-index:1}td button{padding:3px 6px;text-align:left;white-space:nowrap}
+.pass{color:var(--pass)}.fail{color:var(--fail)}.partial{color:var(--part)}
+.dim,small{color:var(--dim)}.wrap{overflow:auto;max-height:68vh;border-bottom:1px solid var(--line)}
+summary{cursor:pointer}dialog{max-width:min(50rem,88vw);border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
+dialog::backdrop{background:#0006}dialog button{float:right}code{font-size:13px}a{color:LinkText}
+#count{font-weight:600}article{border-top:1px solid var(--line);padding:.6em 0}article p{margin:.3em 0}
+</style>
+<h1>CoAP validation</h1>
+<p id="state"></p>
+<nav id="nav"></nav>
+<h2 id="title"></h2><p id="intro"></p>
+<div class="tools"><label>Find <input type="search" id="query" placeholder="Case, role or stack"></label>
+<label id="statusLabel">Result <select id="status"></select></label><span id="count" aria-live="polite"></span></div>
+<p id="note"></p><div class="wrap"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+<p><a href="progress.json">Full record</a> · <a href="PROGRESS.md">Trial details</a> ·
+<a href="TIMING.md">All rotations</a> · <a href="../comparison.html">Earlier benchmarks and capability sources</a> ·
+<a href="../../../BATCH.md">Procedure and limits</a> · <a href="../release-gaps.md">Original gaps</a></p>
+<dialog id="detail"><button id="close">Close</button><div id="info"></div></dialog>
+<script id="record" type="application/json">{{RECORD}}</script>
+<script>
+"use strict";
+const by=id=>document.getElementById(id), data=JSON.parse(by("record").textContent);
+function el(parent,tag,text,cls=""){let e=document.createElement(tag);e.textContent=text;e.className=cls;parent.append(e);return e}
+function link(parent,href){const a=el(parent,"a",href.split("#")[0]);a.href=href.split("#")[0];if(href.includes("#"))el(parent,"code"," #"+href.split("#")[1])}
+function style(s){return ["PASS","FAIL","PARTIAL"].includes(s)?s.toLowerCase():"dim"}
+function header(cells){const tr=el(by("head"),"tr","");cells.forEach(x=>el(tr,"th",x))}
+function detail(r){
+ const box=by("info");box.replaceChildren();
+ el(box,"h2",r.case+" · "+r.role);el(box,"b",r.actor+(r.server?" → "+r.server:""));
+ el(box,"p",r.requirement);el(box,"small",r.obligation+" · "+(r.rfc||"Resource policy"));
+ for(const t of r.trials){
+  const a=el(box,"article","");el(a,"b",t.status+" · "+t.profile,style(t.status));
+  el(a,"p",t.reason);if(t.loss_injected)el(a,"p","Drop injected · "+t.loss_injected);
+  let rev=t.suite||data.archive_suite,core=t.coaptic_core;
+  if(t.profile==="Common archive" && [r.actor,r.server].includes("coaptic"))core=data.archive_core;
+  el(a,"p","Validation "+rev+(core?" · Coaptic "+core:""),"dim");link(a,t.evidence);
+  if(t.observations){el(a,"p","Samples");link(a,t.observations)}
+ }by("detail").showModal()
+}
+by("close").onclick=()=>by("detail").close();
+const peers=Object.keys(data.versions);
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs"];
+let page=0;
+for(const [i,name] of pages.entries()){
+ const b=el(by("nav"),"button",name);b.onclick=()=>{page=i;by("query").value="";by("status").value="All";draw()}
+}
+for(const s of ["All","PASS","FAIL","PARTIAL","NOT TESTED"])el(by("status"),"option",s);
+by("state").textContent="Suite "+data.readiness+" · Coaptic qualification "+data.qualification+
+ ". Observations span multiple source revisions. Open a cell for its evidence and limits.";
+function draw(){
+ by("rows").replaceChildren();by("head").replaceChildren();by("note").textContent="";
+ const q=by("query").value.trim().toLowerCase(),f=by("status").value;
+ const match=s=>s.toLowerCase().includes(q);
+ [...by("nav").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===page));
+ by("statusLabel").hidden=page>1;by("title").textContent=pages[page];let n=0;
+ if(page<=1){
+  by("intro").textContent="Each column is the endpoint under test or the initiating client. Each directed result names its server. A past failure remains visible. Partial includes mixed configurations. A blank cell has no matching selection.";
+  by("note").textContent="Observe uses different cancellation modes. Q-Block roles share one transfer per direction. The 30-minute server soaks used an earlier core. Capabilities are listed separately in Trial details.";
+  const groups=new Map(),tally={};
+  for(const r of data.rows){
+   if(r.scheduled!==(page===0)||!match([r.case,r.role,r.actor,r.server,r.requirement].join(" "))||(f!=="All"&&r.status!==f))continue;
+   const key=r.case+" · "+r.role;if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(r);tally[r.status]=(tally[r.status]||0)+1;n++;
+  }
+  header(["Case and role",...peers.map(a=>a+" "+data.versions[a])]);
+  for(const [key,rows] of groups){
+   const tr=el(by("rows"),"tr","");el(tr,"td",key);
+   for(const peer of peers){
+    const td=el(tr,"td","");for(const r of rows.filter(r=>r.actor===peer)){
+     const btn=el(td,"button",(r.server?"→ "+r.server+"  ":"")+r.status,style(r.status));btn.onclick=()=>detail(r);
+    }
+   }
+  }
+  by("count").textContent=n+" cells · "+Object.entries(tally).map(([s,c])=>c+" "+s).join(" · ");return
+ }
+ if(page<=3){
+  const c=data.timing[page-2];by("intro").textContent=c.policy.procedure+" Coaptic "+c.core.slice(0,9)+", baseline "+c.previous.slice(0,9)+". Repeat is the identical Coaptic binary.";
+  by("note").textContent="Medians of complete windows. CPU is inconclusive. Zero ticks can hide real work. Service includes driver checks. Scheduled time includes dispatch delay. Misses count complete windows. Useful work includes verified prefixes.";
+  header(["Server","Windows","Useful","Per s","Missed / timed","Scheduled p50 / p99 ms","Service p99 ms","Jitter ms","At CPU floor¹","Raw CPU µs / body","kcycles / body","Private KiB","Peak working set KiB"]);
+  for(const [k,r] of Object.entries(c.totals)){
+   if(!match(k))continue;n++;const tr=el(by("rows"),"tr","");const ms=t=>(t/1000).toFixed(3);
+   [k,r.complete+"/7",r.useful,r.throughput.toFixed(1),r.missed+" / "+r.counted,ms(r.p50_us)+" / "+ms(r.p99_us),ms(r.service_p99_us),ms(r.jitter_us),r.above_floor+" / "+r.complete,r.cpu_us.toFixed(1),(r.cycles/1000).toFixed(1),r.private/1024,r.peak/1024].forEach(v=>el(tr,"td",v))
+  }
+  by("note").textContent+=" ¹ Windows with ≥20 server CPU ticks. Private and working set overlap.";
+ }else if(page===4){
+  const plug=data.plugtest;by("intro").textContent="CoAP#4 · Coaptic "+plug.core.slice(0,9)+". Engine assertions are grouped. App directions and explicit skips remain separate.";
+  header(["ID","Objective","Engine",...plug.pairs]);
+  for(const r of plug.rows){if(!match(r.id+" "+r.objective))continue;n++;const tr=el(by("rows"),"tr","");el(tr,"td",r.id);el(tr,"td",r.objective);for(const [s,reason] of r.cells){const d=el(el(tr,"td",""),"details","");el(d,"summary",s,style(s));el(d,"small",reason)}}
+ }else{
+  by("intro").textContent="Original host suites and their rechecks. Exit codes and skipped tests stay visible. Test functions from different builds can overlap.";
+  header(["Job","Exit","Passed","Failed","Skipped","Command and limits"]);
+  for(const r of data.host_jobs){if(!match(r.name))continue;n++;const tr=el(by("rows"),"tr","");[r.name,r.exit,r.passed,r.failed.length,r.skipped.length].forEach(v=>el(tr,"td",v));const d=el(el(tr,"td",""),"details","");el(d,"summary",r.blocked||"Details");el(d,"code",r.command);el(d,"p",[...r.failed,...r.skipped].join(", "))}
+ }
+ by("count").textContent=n+" rows";
+}
+by("status").onchange=draw;by("query").oninput=draw;draw();
+</script></html>
+"""

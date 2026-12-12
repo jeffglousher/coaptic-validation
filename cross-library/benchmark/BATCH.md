@@ -1,0 +1,211 @@
+# Five endpoint release audit
+
+[Open the offline matrix](evidence/windows-20261211/extended/index.html) or
+read [all protocol trials](evidence/windows-20261211/extended/PROGRESS.md)
+and [all timing windows](evidence/windows-20261211/extended/TIMING.md).
+The [canonical record](evidence/windows-20261211/extended/progress.json)
+is a materialized index over immutable input records. It carries the trial
+profile, verdict, reason and relative JSON Pointer, including the source
+revision for each participating Coaptic build. The original archive stays
+intact. A SHA-256 check detects substitution relative to a trusted checkout.
+It cannot authenticate the person who collected a file.
+
+## What this covers
+
+The original 370 cells cover five endpoints. A pair belongs to its client.
+Added pairs and differential controls have a separate denominator.
+Any observed failure stays visible. Different passing and incomplete
+configurations remain partial. An untested baseline row is retained when a
+later run measures the same requirement. A shared pair can inform both
+endpoint roles. Count that traffic once. No revision inherits a different
+revision's qualification. The original [gap audit](READINESS.md) describes
+the starting population, codec fixtures and additional stacks.
+
+The Plugtest tab shows all 88 CoAP#4 IDs including the deferred ones.
+Replaying the da69b49 test receipts gives 52 grouped Engine scenarios and
+138 passing App directions with 39 explicit skips. The 20 Engine and 94 App
+test functions are different units. The existing jobs tab includes initial
+errors, rechecks and the other host suites. The [existing test procedure](EXISTING.md)
+distinguishes live execution from replay. The older process and LAN records
+remain at their original sources. See [original comparisons](evidence/windows-20261211/comparison.html).
+The original Syn and fixture failures and their prepared reruns are distinct.
+
+### Protocol findings
+
+* **Block1** ran all ten client/server reference roles and all 20 directed
+  pairs. The fixture selects atomic CON PUTs. It checks offsets and bytes,
+  including the final client receipt and independent server effects where
+  observable. Five coap-rs server trials returned 2.31 with M clear during
+  the atomic upload. This misses the selected signaling objective under
+  [RFC 7959 §2.3](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.3).
+  The sixth failure was coap-rs to libcoap. Repeating with a reference
+  endpoint and varying the final option isolated the caller error to the
+  omitted option in both orders. The differential check does not impose a
+  universal final-option requirement. A successful write and a failed caller
+  receipt can coexist.
+* **Request-Tag** used the same origin and socket, stable and rotating tokens,
+  a different final tag B, then valid A and fresh C. Both coap-rs runs applied
+  a mixed operation. Both libcoap runs gave an empty ACK without the expected
+  separate response within two seconds. These are different failures. See
+  [RFC 9175 §3.3](https://www.rfc-editor.org/rfc/rfc9175.html#section-3.3).
+  Client generation and concurrent complete operations remain separate.
+* **Interruption** paused Block2 after the first 64 bytes for 16 seconds.
+  All five origins resumed. Four client fixtures completed after a fresh
+  process restart. The Go request had M set. The sender and receiver
+  obligations differ under [RFC 7959 §2.4](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.4).
+  Five historical failures stopped before the planned loss.
+* **Observe** checks order, serial wrap, stale delivery and cancellation in
+  distinct roles. A separate response to CON needs acknowledgment within the
+  selected two-second check. coap-rs returned NON with neither registration
+  acknowledged in time, then completed both cancellation sequences. Its
+  adapter makes extra local PUTs, excluding it from a matched CPU comparison.
+  The explicit and passive cancellation checks have different stimuli under
+  [RFC 7641 §3.6](https://www.rfc-editor.org/rfc/rfc7641.html#section-3.6).
+  Report post-cancellation reactions separately from delivered updates.
+* **Extended tokens** used 8, 9, 12, 13, 32 and 8 bytes at default servers.
+  All recovered at 8. Default Coaptic rejected longer tokens. Wide Coaptic
+  and libcoap with maximum 32 passed the selected lengths in both roles
+  and directions. The separate wrong-suffix ACK then correct ACK with the
+  same MID left C incomplete. Its clean GET passed. See
+  [RFC 8974 §2](https://www.rfc-editor.org/rfc/rfc8974.html#section-2).
+* **Q-Block** selected the two enabled native peers. Each direction checks
+  both options with 2,000 useful bytes split 1,024 + 976, the exact payload
+  and one upload effect. The relay excludes support discovery from payload
+  accounting and rejects classic fallback. No loss or congestion claim.
+  See [RFC 9177 §§4.3–4.4](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.3).
+* **OSCORE** tested both roles against [RFC 8613 Appendix C.1](https://www.rfc-editor.org/rfc/rfc8613.html#appendix-C.1)
+  in Coaptic, stock C and aiocoap. The native C KDF adapter uses internal
+  headers to inspect derived values. The six directed [§8](https://www.rfc-editor.org/rfc/rfc8613.html#section-8)
+  state trials authenticated the readbacks after wrong-key and unprotected
+  overwrite attempts. Only public test keys and volatile state are in scope.
+  Python directions share verifier crypto. Setup costs and physical recovery
+  have no grade from these trials.
+
+### Source evidence and applicability
+
+These findings concern the pinned source configurations. They give no credit
+to an unmeasured cell. Option numbers alone do not establish transfer support.
+
+| Stack | Source and profile | Limits |
+|---|---|---|
+| Coaptic 0.0.10 | 09e8357 common and 30-minute server soak, da69b49 retained UDP and protected peers, e07fcad upload, wide and Observe examples | The latter commit updates PLAN only. Distinguish builds, capacities and compiler settings even with identical core sources. |
+| libcoap 4.3.5 | 851533c3cf63d16984d370ce39d586ecb3694971, stock process reports 4.3.5b. No local protocol patch. | Common unprotected configuration differs from the Mbed TLS 3.6.7 security build. The process peer enables [TRY_Q_BLOCK](https://libcoap.net/doc/reference/4.3.5/man_coap_block.html). |
+| plgd/go-coap v3.6.0 | go.sum module h1:GczDqDxS2ZKBfaXD4LkCOuJ8WH+1HLJd3igqgtPNeQI=, message/message.go 9–10 and udp/coder/coder.go 73–74,117–119 | Token maximum 8. message/option.go 72–73 and net/blockwise/blockwise.go 350–373,419,517 handle classic blocks. No native Q transfer or matched OSCORE backend found. Observe server scheduling is application managed. |
+| coap-rs 0.29.0 | Cargo.lock SHA-256 62a1cfa0a389055ce9440b2ab40c77463c22f49c4b5354f319aa36e9e4777e11. src/client.rs 963–970. coap-lite 0.13.3 SHA-256 87d56a0c1bcd331e7758fd3dd95ed7dd87d118a3b7dc57d60332e17bc97c3f91 | Codec src/packet.rs 68–69,97–98,384–386,517–521 and header.rs 342–352. No native Q transfer or extended tokens. Optional EDHOC disabled here. |
+| aiocoap 0.4.16 | [Published features](https://aiocoap.readthedocs.io/en/0.4.16/), message.py 342–347,365–369, numbers/optionnumbers.py 46,52,186–187 and blockwise.py 30–31,60,95 | Direct token length nibble. Q option identifiers exist without a native Q transfer path. The OSCORE site wrapper supplies protected resources. |
+
+coap-rs src/edhoc/mod.rs and Cargo.toml.orig select optional Lakers 0.8,
+method 3 and suite 2. Coaptic uses a vendored Lakers 0.8 fork. aiocoap
+edhoc.py can use lakers-python 0.6.2. Pairing those bindings cannot
+establish independent transcript implementations. The earlier libedhoc
+fixtures stay separate. The [standards register](capabilities.json) and
+conditional obligations require rechecking with each new profile.
+
+## Performance interpretation
+
+The dated comparison retains both pacing experiments. Each uses seven
+rotations, two independent sockets, one in-flight CON per socket, changing
+tokens, a barrier after each pair of fragments, 500 ms idle, eight warm-up
+groups and 512 measured groups. It checks every 64-byte segment and validator.
+The driver includes verification and logging. A missed boundary includes
+dispatch delay. This is a workload diagnostic with unequal implementation
+and adapter ownership costs. coap-rs copies its body where Coaptic can
+borrow a static representation. Process memory includes different runtimes.
+
+The 128 Hz manifest at e62c12b supplied fractions to a percent API. Its
+p50, p99 and jitter fields are invalid. Replay discards all three, recomputes
+nearest ranks from the raw timestamps, and checks the remaining counters.
+A Go timeout leaves 26 complete downloads plus 28 replies in an unfinished
+group. Keep its prefix metrics separate. The earlier MID and token coincide.
+The 127 Hz run at 54ab776 changes pacing and separates the identifiers.
+This tests the combination. It cannot isolate causality. The paired CPU
+floor was met by zero of seven identical-binary pairs at 128 Hz and six
+of seven at 127 Hz. At 127 Hz the paired candidate minus libcoap median
+was −106.8 µs per completion, range −183.1 to +61.0, including sub-floor
+windows. The identical-binary spread was −122.1 to +137.3 µs.
+No CPU win follows. The [Windows process CPU counter](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocesstimes)
+is quantized in these runs. Keep [cycle counts](https://learn.microsoft.com/en-us/windows/win32/api/realtimeapiset/nf-realtimeapiset-queryprocesscycletime)
+in their original units. Do not convert them to elapsed time or add
+private bytes to the peak working set.
+
+## Local reproduction
+
+Run the [replay environment](README.md#replay-the-archived-evidence) from
+cross-library/benchmark. Python 3.14.4 was used here. The audit sets
+PYTHONPATH to tools/interop. For standalone scripts add that directory
+explicitly. Use python -B release_progress.py --write to regenerate the
+offline page, Markdown and machine views. The default invocation checks
+all of them without writing. The strict gate checks the original archive,
+receiver supplement, Plugtest and existing jobs, all extended captures,
+the timing windows and altered evidence. Exit 3 signals an incomplete
+suite after successful verification. Other nonzero exits are audit errors.
+
+For fresh collection use a new private directory STAGE. Retain unchanged
+capture policies and store new revision and binary receipts separately.
+Several replay programs deliberately require exact retained executables.
+A fresh compile elsewhere produces a new population. Cross-host turnkey
+builds are still open. The recipes below reproduce the Windows layout.
+Use the registered Cargo lane with its lease where installed.
+
+* In cross-library use Cargo +1.99.0 build --offline --locked --release
+  --message-format=json-render-diagnostics with the examples below. Retain
+  the output as build.log beside each staged executable. Require fresh=false
+  for both library and example, and match the executables to the receipts.
+  Use --config profile.release.package.coaptic.codegen-units=N and the same
+  setting for coap when built. Use N=8 for coaptic-upload and rs-upload in
+  upload-rust/final, N=10 for coaptic-observe and rs-observe in
+  upload-rust/observe and N=12 for coaptic-extended in upload-rust/extended.
+* CMake 4.4.3, Visual Studio 17 2022 x64 MSVC 19.44.35228, Release. Point
+  LIBCOAP_SOURCE at the pinned checkout. Build cross-library/peers/upload-c,
+  observe-c, extended-c and kat-c under upload-native/c, observe, extended
+  and kat respectively. For kat-c use BENCH_DTLS_BACKEND=mbedtls and
+  CMAKE_PREFIX_PATH set to the Mbed TLS 3.6.7 install prefix.
+* In tools/benchmark/peers/go use Go 1.26.9 windows/amd64, local toolchain,
+  workspace off, go build -mod=readonly -trimpath with ./cmd/upload-coap
+  and ./cmd/observe-coap. Stage as upload-native/upload-coap.exe and
+  upload-native/observe/observe-client.exe.
+* For the protected and Q peers use the prepared f5314ec tree, da69b49
+  core and prepared lock digest recorded in protected-1.json. Use Cargo
+  +1.99.0 build --offline --locked -p peer-coaptic --bin peer-coaptic
+  --message-format=json-render-diagnostics with dev package codegen-units=14
+  for coaptic and peer-coaptic. Retain the log in upload-rust/protected.
+  The C binary is the stock interop-stock/Release build.
+* The original five release, udp-features and common C and Go programs are
+  the artifacts identified in /five_server/inputs and /udp_features of the
+  base archive. Python is the retained aiocoap interpreter. Identical
+  executable hashes are mandatory when reusing these historical controls.
+
+Example PowerShell after staging the programs. Set $s to STAGE, $native to
+the common executable directory and $python to the retained interpreter.
+Use new output names and record failures even when an adapter exits early.
+
+~~~powershell
+$r = "$s/upload-rust"
+$c = "$s/upload-native"
+python -B retained_cases.py gaps.json --capture "$s/five-release" $native "$s/scaled-replay/udp-features" $python
+python -B upload_campaign.py uploads.json --capture "$r/final" $c
+python -B upload_closure.py final.json --capture "$r/final" $c
+python -B observe_peer.py python-observe.json --capture
+python -B observe_native.py native-observe.json --capture "$r/observe" "$c/observe"
+python -B extended_profile.py wide.json --capture "$r/extended" "$c/extended"
+python -B vector_cases.py vectors.json --capture $s
+python -B protected_pairs.py protected.json --capture $s
+python -B qblock_campaign.py qblock.json --capture $s
+python -B paced_blocks.py new-127 --capture $s $native $python
+~~~
+
+## Remaining release work and ownership
+
+The matrix names the remaining cells by role and peer. The original
+[gap register](READINESS.md) also covers missing axes. Priorities include
+independent EDHOC, protected setup and steady-state comparisons, complete
+Observe clients, tagged client concurrency, feature-specific resource
+ceilings and refusal, reconnect, long client soaks, capacity sweeps,
+source-matched endpoint CPU and matched block storage. Repeat tests with a
+single candidate and independent build and timing controls before ranking.
+The 30-minute earlier server profile is a lower-load screen. Physical power
+loss, flash history, routed paths and off-site deployment remain open.
+The three private proxy series and PC LAN campaign cover only those links.
+Keep private records and build stages under validation ownership until
+security review and settlement. No public service, publication, paid
+resource or new firmware is needed to replay this batch.

@@ -1,0 +1,308 @@
+{
+  "sources": {
+    "cross-library/benchmark/extended_profile.py": "4db56a2fd8ed79975aa428bde579a119b532779016f81ef1ef3c63e7c8e11944",
+    "cross-library/benchmark/retained_cases.py": "a61de6f259102df5668da620eda9979208434ea8dd50afc31edc86eaa905ab1f",
+    "cross-library/benchmark/benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "cross-library/benchmark/wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+    "cross-library/peers/extended-libcoap.c": "e4c6cdc9cd439ec91638fa638eabeb55ae8a94db10a0d799b12fdd9bcfe29dc9",
+    "cross-library/peers/extended-c/CMakeLists.txt": "18b522dc5f93e152cfddbc7fa45f1176804edc0456a898c8d56c5a83859988fd",
+    "cross-library/peers/coaptic-udp/examples/coaptic-extended.rs": "5b48b146a80c89445fbd71ac4d47555fd8c25f0b55ff09277c3f88a19fde0572",
+    "cross-library/peers/coaptic-udp/Cargo.toml": "e6cd6a96d1335557be0a15dcdba68ef96a14cc0e1ff1eac449bcfdab0ff660d3",
+    "cross-library/Cargo.lock": "d2b89d22fe04192d5a08c6cc0e518c822fe172a522defb03dc31d3408c1bdbe6",
+    "tools/benchmark/peers/libcoap/CMakeLists.txt": "8d52bf8350d1230986d1e4f7fbd590591bf26f17492d88eaad84153e6b9afadd",
+    "cross-library/benchmark/vector_cases.py": "9167ae759597a252d41c8316c74e6175c4bd4b095b941fbae163545981dfd518",
+    "cross-library/peers/aiocoap_peer.py": "94df89b4f70cd286ddda2e55ebb840e12402d828b5ee85822567b30c2f82713a",
+    "cross-library/peers/kat-libcoap.c": "ea553fcd63ce0b35f339dcf0d34acc4f86258ed812ac0ab7b8c85f069c5a1f13",
+    "cross-library/peers/kat-c/CMakeLists.txt": "79759364a353e3b87f44cb42d3f1630c0963c4d2e0f59698b56e15e2188a8645"
+  },
+  "suite": "fa27c7d7310f7ca19dbede10b5859955966aea93",
+  "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e",
+  "versions": {
+    "coaptic": "0.0.10",
+    "libcoap": "libcoap 4.3.5",
+    "aiocoap": "0.4.16"
+  },
+  "kat_hashes": {
+    "coaptic": "a6385082c13de898004957b3e05f8a62873dcc28d60b2fd3810796b5b61525ee",
+    "libcoap": "c69de66c363d4b93653edf6d6d930cf2fd48cdd0a893faeb6f657ef5cfc38d46",
+    "aiocoap": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262"
+  },
+  "client_hashes": {
+    "coaptic": "cc16865492d031aa00bc3feefb5be1dd8d5c8e5564443229c29cc8d5be23b0f5",
+    "libcoap": "8335ee15277ea2d329ba2865fe6bb857900b7f5a7ced6e11d62becfa4ce322ec"
+  },
+  "policy": {
+    "cases": [
+      "S-OSCORE-KAT",
+      "P-EXT-TOKEN"
+    ],
+    "rfc": [
+      "8613#appendix-C.1",
+      "8974#section-2.1",
+      "8974#section-2.2.2",
+      "7252#section-5.3.1"
+    ],
+    "requirement": "Verify both key directions and common IV from the public C.1 inputs. Separately require stateful clients to accept the exact GET response with an echoed 8,9,12,13,32-byte token.",
+    "procedure": "Native derivation in separate processes. Fresh stateful GET clients receive one matching reply per request with no preceding wrong ACK. Include native libcoap support discovery.",
+    "limits": "No protected exchange claim. The C test initializes a context with each ID assignment and uses internal test headers to inspect derived fields. Only fixture materials are exported.",
+    "oracle": "vector_cases.verify"
+  },
+  "case": {
+    "id": "S-OSCORE-KAT",
+    "group": "Security",
+    "role": "both",
+    "rfc": "8613#appendix-C.1",
+    "level": "Published reference vector",
+    "kind": "oscore-c1",
+    "expect": "Using the C.1 public master secret, salt and IDs, derive exactly the published sender key, recipient key and common IV for the role.",
+    "expected_client": [
+      "f0910ed7295e6ad4b54fc793154302ff",
+      "ffb14e093c94c9cac9471648b4f98710",
+      "4622d4dd6d944168eefb54987c"
+    ],
+    "expected_server": [
+      "ffb14e093c94c9cac9471648b4f98710",
+      "f0910ed7295e6ad4b54fc793154302ff",
+      "4622d4dd6d944168eefb54987c"
+    ]
+  },
+  "kat": [
+    {
+      "key": "coaptic",
+      "role": "client",
+      "observation": {
+        "vector": "RFC 8613 Appendix C.1",
+        "exit": 0,
+        "stdout": "OSCORE-C1 f0910ed7295e6ad4b54fc793154302ff ffb14e093c94c9cac9471648b4f98710 4622d4dd6d944168eefb54987c",
+        "stderr": ""
+      },
+      "status": "PASS"
+    },
+    {
+      "key": "coaptic",
+      "role": "server",
+      "observation": {
+        "vector": "RFC 8613 Appendix C.1",
+        "exit": 0,
+        "stdout": "OSCORE-C1 ffb14e093c94c9cac9471648b4f98710 f0910ed7295e6ad4b54fc793154302ff 4622d4dd6d944168eefb54987c",
+        "stderr": ""
+      },
+      "status": "PASS"
+    },
+    {
+      "key": "libcoap",
+      "role": "client",
+      "observation": {
+        "vector": "RFC 8613 Appendix C.1",
+        "exit": 0,
+        "stdout": "OSCORE-C1 f0910ed7295e6ad4b54fc793154302ff ffb14e093c94c9cac9471648b4f98710 4622d4dd6d944168eefb54987c",
+        "stderr": ""
+      },
+      "status": "PASS"
+    },
+    {
+      "key": "libcoap",
+      "role": "server",
+      "observation": {
+        "vector": "RFC 8613 Appendix C.1",
+        "exit": 0,
+        "stdout": "OSCORE-C1 ffb14e093c94c9cac9471648b4f98710 f0910ed7295e6ad4b54fc793154302ff 4622d4dd6d944168eefb54987c",
+        "stderr": ""
+      },
+      "status": "PASS"
+    },
+    {
+      "key": "aiocoap",
+      "role": "client",
+      "observation": {
+        "vector": "RFC 8613 Appendix C.1",
+        "exit": 0,
+        "stdout": "OSCORE-C1 f0910ed7295e6ad4b54fc793154302ff ffb14e093c94c9cac9471648b4f98710 4622d4dd6d944168eefb54987c",
+        "stderr": ""
+      },
+      "status": "PASS"
+    },
+    {
+      "key": "aiocoap",
+      "role": "server",
+      "observation": {
+        "vector": "RFC 8613 Appendix C.1",
+        "exit": 0,
+        "stdout": "OSCORE-C1 ffb14e093c94c9cac9471648b4f98710 f0910ed7295e6ad4b54fc793154302ff 4622d4dd6d944168eefb54987c",
+        "stderr": ""
+      },
+      "status": "PASS"
+    }
+  ],
+  "gets": [
+    {
+      "client": "coaptic",
+      "length": 8,
+      "events": [
+        {
+          "tx": "480100010000000000000001b474657374",
+          "rx": "684500010000000000000001ff7175616c696669636174696f6e"
+        }
+      ],
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 247256200,
+      "status": "PASS"
+    },
+    {
+      "client": "coaptic",
+      "length": 9,
+      "events": [
+        {
+          "tx": "49010001000000000000000001b474657374",
+          "rx": "69450001000000000000000001ff7175616c696669636174696f6e"
+        }
+      ],
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 150385200,
+      "status": "PASS"
+    },
+    {
+      "client": "coaptic",
+      "length": 12,
+      "events": [
+        {
+          "tx": "4c010001000000000000000000000001b474657374",
+          "rx": "6c450001000000000000000000000001ff7175616c696669636174696f6e"
+        }
+      ],
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 75371700,
+      "status": "PASS"
+    },
+    {
+      "client": "coaptic",
+      "length": 13,
+      "events": [
+        {
+          "tx": "4d0100010000000000000000000000000001b474657374",
+          "rx": "6d4500010000000000000000000000000001ff7175616c696669636174696f6e"
+        }
+      ],
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 51995000,
+      "status": "PASS"
+    },
+    {
+      "client": "coaptic",
+      "length": 32,
+      "events": [
+        {
+          "tx": "4d010001130000000000000000000000000000000000000000000000000000000000000001b474657374",
+          "rx": "6d450001130000000000000000000000000000000000000000000000000000000000000001ff7175616c696669636174696f6e"
+        }
+      ],
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 54861500,
+      "status": "PASS"
+    },
+    {
+      "client": "libcoap",
+      "length": 8,
+      "events": [
+        {
+          "tx": "4d01077d130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2050",
+          "rx": "6d84077d130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20ff4e6f7420466f756e64"
+        },
+        {
+          "tx": "4801077ca0a1a2a3a4a5a6a7b474657374",
+          "rx": "6845077ca0a1a2a3a4a5a6a7ff7175616c696669636174696f6e"
+        }
+      ],
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 113174200,
+      "status": "PASS"
+    },
+    {
+      "client": "libcoap",
+      "length": 9,
+      "events": [
+        {
+          "tx": "4d019e40130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2050",
+          "rx": "6d849e40130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20ff4e6f7420466f756e64"
+        },
+        {
+          "tx": "49019e3fa0a1a2a3a4a5a6a7a8b474657374",
+          "rx": "69459e3fa0a1a2a3a4a5a6a7a8ff7175616c696669636174696f6e"
+        }
+      ],
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 58553200,
+      "status": "PASS"
+    },
+    {
+      "client": "libcoap",
+      "length": 12,
+      "events": [
+        {
+          "tx": "4d010798130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2050",
+          "rx": "6d840798130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20ff4e6f7420466f756e64"
+        },
+        {
+          "tx": "4c010797a0a1a2a3a4a5a6a7a8a9aaabb474657374",
+          "rx": "6c450797a0a1a2a3a4a5a6a7a8a9aaabff7175616c696669636174696f6e"
+        }
+      ],
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 70162300,
+      "status": "PASS"
+    },
+    {
+      "client": "libcoap",
+      "length": 13,
+      "events": [
+        {
+          "tx": "4d0105ce130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2050",
+          "rx": "6d8405ce130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20ff4e6f7420466f756e64"
+        },
+        {
+          "tx": "4d0105cd00a0a1a2a3a4a5a6a7a8a9aaabacb474657374",
+          "rx": "6d4505cd00a0a1a2a3a4a5a6a7a8a9aaabacff7175616c696669636174696f6e"
+        }
+      ],
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 71840600,
+      "status": "PASS"
+    },
+    {
+      "client": "libcoap",
+      "length": 32,
+      "events": [
+        {
+          "tx": "4d015305130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2050",
+          "rx": "6d845305130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20ff4e6f7420466f756e64"
+        },
+        {
+          "tx": "4d01530413a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfb474657374",
+          "rx": "6d45530413a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfff7175616c696669636174696f6e"
+        }
+      ],
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 50487200,
+      "status": "PASS"
+    }
+  ],
+  "os": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "dependencies": {
+    "aiocoap": "0.4.16",
+    "cbor2": "5.8.0",
+    "cryptography": "49.0.0"
+  },
+  "build": "libcoap 851533c3cf63d16984d370ce39d586ecb3694971, Mbed TLS 3.6.7, CMake 4.4.3, MSVC 19.44.35228 Release. Coaptic udp_features release with std and oscore.",
+  "finished": "2026-12-12T22:36:35.600113+00:00"
+}

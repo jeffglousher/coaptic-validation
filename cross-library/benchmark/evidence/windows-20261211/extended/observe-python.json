@@ -1,0 +1,485 @@
+{
+  "schema": "observe-peer/1",
+  "identity": {
+    "suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+    "dirty": false,
+    "sources": {
+      "cross-library/benchmark/observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+      "cross-library/peers/observe_aiocoap.py": "56274644553bdc377bf83b4edbb722cacf78ce9e9c62e499568fde7edfc2f3fa",
+      "cross-library/benchmark/benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+      "cross-library/benchmark/wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+      "cross-library/benchmark/replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+      "cross-library/benchmark/cases.json": "933f7bd6be5e8d1683a2cfc263c7a8bbc8eb86252e8e4c9d6cbbc71a3401b2a8",
+      "tools/interop/observe_counter.py": "cb2fe6b135b7ff4c2198a4bdb3ae159d5e180568b2f156c4b5a96d252364838e",
+      "tools/interop/observe_controls.py": "92511ceac2f7e5938651d77db9342487b585d2416a12e0b827c9d663babed5b9",
+      "tools/interop/run.py": "2e63601c122cc2f270f91d7ac7b90a209c186e4c3166817937132f25df7997ad"
+    },
+    "implementation": "aiocoap",
+    "version": "0.4.16",
+    "package_sha256": "bf920ac18e26fc0a4353feb695839db0fea2574f6434fc497916668fccc205bc",
+    "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+    "executable_sha256": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+    "os": "Windows-11-10.0.26300-SP0",
+    "target": "AMD64"
+  },
+  "policy": {
+    "case": "P-OBSERVE",
+    "obligation": "Conditional",
+    "applicability": "Observable /counter over unprotected UDP IPv4 loopback.",
+    "fixture": "One relationship at a time. The reference ignores the first cancellation reply and sends a second fresh CON, modeling a missed RST.",
+    "seed": "Fixed counter schedule and reference MIDs. Client token and MID chosen by the tested library.",
+    "server": {
+      "rfc": [
+        "7641#section-4.1",
+        "7641#section-4.2",
+        "7641#section-4.4",
+        "7641#section-4.5"
+      ],
+      "procedure": "Register, change twice, explicit cancellation, change, quiet, register again, change, RST, change, quiet, read back.",
+      "expected": "Ordered values 0 to 2, 3 to 4, two silent five-second intervals, final GET body 5.",
+      "oracle": "tools/interop/observe_counter.py lifecycle and wire replay on two sockets.",
+      "transport": "simplesocketserver"
+    },
+    "client": {
+      "rfc": [
+        "7641#section-3.1",
+        "7641#section-3.4",
+        "7641#section-3.5",
+        "7641#section-3.6"
+      ],
+      "procedure": "Register, send CON updates around wrap with a stale insertion, confirm local cancellation, wait 250\u2013500 ms, send two new CON updates, wait five seconds, GET.",
+      "expected": "Report 0, 1, 2 with no stale delivery. Reset each post-cancel CON, deliver no more updates and read 4 under a new token.",
+      "oracle": "Exact datagrams, same socket, native application receipts, monotonic guard and quiet times, clean client exit.",
+      "transport": "simple6",
+      "limits": "The first RST deadline is a fixture objective. RFC 7641 section 3.5 depends on internal token recognition. No explicit client deregistration claim."
+    },
+    "limits": "One lifecycle per role. No independent endpoint pair, CPU ranking, physical or persistence conclusion."
+  },
+  "diagnostic": false,
+  "rows": {
+    "server": {
+      "trace": [
+        {
+          "who": "watch",
+          "action": "send",
+          "wire": "41010040b16057636f756e746572",
+          "port": 52255,
+          "start": 136843027568300,
+          "elapsed": 119100
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "61450040b160ff30",
+          "port": 52255,
+          "start": 136843027696700,
+          "elapsed": 421200
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41020041b0b7636f756e746572",
+          "port": 52256,
+          "start": 136843028152000,
+          "elapsed": 69800
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61440041b0",
+          "port": 52256,
+          "start": 136843028226300,
+          "elapsed": 249500
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "41459a06b16101ff31",
+          "port": 52255,
+          "start": 136843028488700,
+          "elapsed": 100800
+        },
+        {
+          "who": "watch",
+          "action": "send",
+          "wire": "60009a06",
+          "port": 52255,
+          "start": 136843028610300,
+          "elapsed": 30500
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41020042b0b7636f756e746572",
+          "port": 52256,
+          "start": 136843028653400,
+          "elapsed": 31200
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61440042b0",
+          "port": 52256,
+          "start": 136843028688200,
+          "elapsed": 213800
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "41459a07b16102ff32",
+          "port": 52255,
+          "start": 136843028912300,
+          "elapsed": 93100
+        },
+        {
+          "who": "watch",
+          "action": "send",
+          "wire": "60009a07",
+          "port": 52255,
+          "start": 136843029021900,
+          "elapsed": 29200
+        },
+        {
+          "who": "watch",
+          "action": "send",
+          "wire": "41010043b1610157636f756e746572",
+          "port": 52255,
+          "start": 136843029068600,
+          "elapsed": 30900
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "61450043b1ff32",
+          "port": 52255,
+          "start": 136843029103100,
+          "elapsed": 237400
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41020044b0b7636f756e746572",
+          "port": 52256,
+          "start": 136843029359200,
+          "elapsed": 31400
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61440044b0",
+          "port": 52256,
+          "start": 136843029394500,
+          "elapsed": 187700
+        },
+        {
+          "who": "watch",
+          "action": "quiet",
+          "wire": "",
+          "port": 52255,
+          "start": 136843029592800,
+          "elapsed": 5011377900
+        },
+        {
+          "who": "watch",
+          "action": "send",
+          "wire": "41010045b26057636f756e746572",
+          "port": 52255,
+          "start": 136848041006800,
+          "elapsed": 86900
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "61450045b260ff33",
+          "port": 52255,
+          "start": 136848041098700,
+          "elapsed": 529700
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41020046b0b7636f756e746572",
+          "port": 52256,
+          "start": 136848041657900,
+          "elapsed": 45900
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61440046b0",
+          "port": 52256,
+          "start": 136848041708300,
+          "elapsed": 304000
+        },
+        {
+          "who": "watch",
+          "action": "receive",
+          "wire": "41459a08b26101ff34",
+          "port": 52255,
+          "start": 136848042022900,
+          "elapsed": 121900
+        },
+        {
+          "who": "watch",
+          "action": "send",
+          "wire": "70009a08",
+          "port": 52255,
+          "start": 136848042163100,
+          "elapsed": 41300
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41020047b0b7636f756e746572",
+          "port": 52256,
+          "start": 136848042216200,
+          "elapsed": 33800
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61440047b0",
+          "port": 52256,
+          "start": 136848042254200,
+          "elapsed": 318700
+        },
+        {
+          "who": "watch",
+          "action": "quiet",
+          "wire": "",
+          "port": 52255,
+          "start": 136848042584600,
+          "elapsed": 5005506300
+        },
+        {
+          "who": "write",
+          "action": "send",
+          "wire": "41010048b3b7636f756e746572",
+          "port": 52256,
+          "start": 136853048125400,
+          "elapsed": 65200
+        },
+        {
+          "who": "write",
+          "action": "receive",
+          "wire": "61450048b3ff35",
+          "port": 52256,
+          "start": 136853048196500,
+          "elapsed": 459400
+        }
+      ],
+      "port": 52254,
+      "verdict": {
+        "status": "PASS",
+        "result": {
+          "observe": [
+            0,
+            1,
+            2
+          ],
+          "final": "5"
+        },
+        "quiet_ns": [
+          5011377900,
+          5005506300
+        ]
+      }
+    },
+    "client": {
+      "trace": [
+        {
+          "action": "rx",
+          "peer": 60721,
+          "value": "4201990ca99d6057636f756e746572",
+          "start": 136853065873700,
+          "elapsed": 354427900
+        },
+        {
+          "action": "tx",
+          "peer": 60721,
+          "value": "6245990ca99d63fffffeff30",
+          "start": 136853420342500,
+          "elapsed": 45500
+        },
+        {
+          "action": "app",
+          "peer": 60721,
+          "value": "INITIAL 69 a99d 16777214 30",
+          "start": 136853420395000,
+          "elapsed": 299500
+        },
+        {
+          "action": "tx",
+          "peer": 60721,
+          "value": "42452e01a99d63ffffffff31",
+          "start": 136853420710800,
+          "elapsed": 48100
+        },
+        {
+          "action": "rx",
+          "peer": 60721,
+          "value": "60002e01",
+          "start": 136853420763400,
+          "elapsed": 149300
+        },
+        {
+          "action": "app",
+          "peer": 60721,
+          "value": "UPDATE 69 a99d 16777215 31",
+          "start": 136853420923500,
+          "elapsed": 82700
+        },
+        {
+          "action": "tx",
+          "peer": 60721,
+          "value": "42452e02a99d63fffffdff39",
+          "start": 136853421018300,
+          "elapsed": 35400
+        },
+        {
+          "action": "rx",
+          "peer": 60721,
+          "value": "60002e02",
+          "start": 136853421057000,
+          "elapsed": 137500
+        },
+        {
+          "action": "quiet",
+          "peer": 60721,
+          "value": "",
+          "start": 136853421201700,
+          "elapsed": 251950000
+        },
+        {
+          "action": "tx",
+          "peer": 60721,
+          "value": "42452e03a99d60ff32",
+          "start": 136853673182400,
+          "elapsed": 74300
+        },
+        {
+          "action": "rx",
+          "peer": 60721,
+          "value": "60002e03",
+          "start": 136853673261600,
+          "elapsed": 234100
+        },
+        {
+          "action": "app",
+          "peer": 60721,
+          "value": "UPDATE 69 a99d 0 32",
+          "start": 136853673506100,
+          "elapsed": 111700
+        },
+        {
+          "action": "app",
+          "peer": 60721,
+          "value": "CANCEL 2",
+          "start": 136853673622900,
+          "elapsed": 32700
+        },
+        {
+          "action": "quiet",
+          "peer": 60721,
+          "value": "",
+          "start": 136853673659700,
+          "elapsed": 256395700
+        },
+        {
+          "action": "tx",
+          "peer": 60721,
+          "value": "42452e04a99d6101ff33",
+          "start": 136853930088700,
+          "elapsed": 91000
+        },
+        {
+          "action": "rx",
+          "peer": 60721,
+          "value": "60002e04",
+          "start": 136853930184400,
+          "elapsed": 314900
+        },
+        {
+          "action": "tx",
+          "peer": 60721,
+          "value": "42452e05a99d6102ff34",
+          "start": 136853930517900,
+          "elapsed": 33200
+        },
+        {
+          "action": "rx",
+          "peer": 60721,
+          "value": "70002e05",
+          "start": 136853930555000,
+          "elapsed": 123900
+        },
+        {
+          "action": "quiet",
+          "peer": 60721,
+          "value": "",
+          "start": 136853930689300,
+          "elapsed": 5006580600
+        },
+        {
+          "action": "command",
+          "peer": 60721,
+          "value": "READ",
+          "start": 136858937278400,
+          "elapsed": 25700
+        },
+        {
+          "action": "rx",
+          "peer": 60721,
+          "value": "4201990da99eb7636f756e746572",
+          "start": 136858937307500,
+          "elapsed": 708200
+        },
+        {
+          "action": "tx",
+          "peer": 60721,
+          "value": "6245990da99eff34",
+          "start": 136858938055100,
+          "elapsed": 49700
+        },
+        {
+          "action": "app",
+          "peer": 60721,
+          "value": "FINAL 69 a99e None 34",
+          "start": 136858938110000,
+          "elapsed": 180500
+        },
+        {
+          "action": "app",
+          "peer": 60721,
+          "value": "COUNT 2",
+          "start": 136858938294600,
+          "elapsed": 33500
+        },
+        {
+          "action": "exit",
+          "peer": 60721,
+          "value": "0",
+          "start": 136858938331700,
+          "elapsed": 34452400
+        }
+      ],
+      "port": 60720,
+      "peer": 60721,
+      "verdict": {
+        "status": "FAIL",
+        "post_cancel": [
+          "ACK",
+          "RST"
+        ],
+        "received": [
+          "0",
+          "1",
+          "2"
+        ],
+        "final": "4",
+        "reason": "Immediate passive cancellation objective missed. Received ACK, RST"
+      }
+    }
+  },
+  "finished": "2026-12-12T22:31:21.174421+00:00"
+}

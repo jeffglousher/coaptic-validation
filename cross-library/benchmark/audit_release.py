@@ -58,6 +58,7 @@ def main():
     run(HERE, CAPTURE / "classic/check_trial.py")
     print(run(HERE, "check_receiver.py").stdout.strip())
     print(run(HERE, "readiness.py").stdout.strip())
+    print(run(HERE, "release_progress.py").stdout.strip())
     run(HERE, "comparisons.py", source, "--check")
     print("Reproduced the interactive matrix and its evidence pointers.")
     rendered = run(HERE, "report.py", source).stdout
@@ -66,7 +67,7 @@ def main():
     print("Classic trial verified. Matrix reproduced with normalized line endings.")
     for cwd, modules in (
         (TOOLS / "esphome", ("test_read_ack_wire",)),
-        (HERE, ("test_readiness", "test_method", "test_existing", "test_link_schedule", "test_block1_server", "test_wire", "test_benchmark", "test_discovery")),
+        (HERE, ("test_progress", "test_observe_native", "test_observe_peer", "test_qblock_campaign", "test_readiness", "test_method", "test_existing", "test_link_schedule", "test_block1_server", "test_wire", "test_benchmark", "test_discovery")),
         (TOOLS / "interop", ("test_prepare_current", "test_runner", "test_observe_profiles")),
         (TOOLS / "benchmark", ("test_native_diagnostic", "test_paired_timing", "test_host_control")),
     ):

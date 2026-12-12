@@ -1,5 +1,9 @@
 # CoAP cross-library benchmark
 
+[Open the combined interactive matrix](evidence/windows-20261211/extended/index.html) ? [protocol trials](evidence/windows-20261211/extended/PROGRESS.md) ? [timing and resources](evidence/windows-20261211/extended/TIMING.md) ? [procedure and audit](BATCH.md).
+
+The December common run below is the immutable starting population. The combined view retains it and adds separately pinned role and pair evidence, including the timed-out prefix and identical-binary controls.
+
 [Read the readiness audit](READINESS.md) or [inspect all open cases and benchmark coverage](evidence/windows-20261211/release-gaps.md).
 
 [Open the cross-library comparison](evidence/windows-20261211/comparison.html) or read the [fairness audit and reproduction steps](COMPARISON.md).

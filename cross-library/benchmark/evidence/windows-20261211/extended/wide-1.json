@@ -1,0 +1,620 @@
+{
+  "suite": "2481db450d65932d72e2b5e6338a5312cb4acac9",
+  "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+  "sources": {
+    "cross-library/benchmark/extended_profile.py": "4db56a2fd8ed79975aa428bde579a119b532779016f81ef1ef3c63e7c8e11944",
+    "cross-library/benchmark/retained_cases.py": "a61de6f259102df5668da620eda9979208434ea8dd50afc31edc86eaa905ab1f",
+    "cross-library/benchmark/benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "cross-library/benchmark/wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+    "cross-library/peers/extended-libcoap.c": "e4c6cdc9cd439ec91638fa638eabeb55ae8a94db10a0d799b12fdd9bcfe29dc9",
+    "cross-library/peers/extended-c/CMakeLists.txt": "18b522dc5f93e152cfddbc7fa45f1176804edc0456a898c8d56c5a83859988fd",
+    "cross-library/peers/coaptic-udp/examples/coaptic-extended.rs": "5b48b146a80c89445fbd71ac4d47555fd8c25f0b55ff09277c3f88a19fde0572",
+    "cross-library/peers/coaptic-udp/Cargo.toml": "e6cd6a96d1335557be0a15dcdba68ef96a14cc0e1ff1eac449bcfdab0ff660d3",
+    "cross-library/Cargo.lock": "d2b89d22fe04192d5a08c6cc0e518c822fe172a522defb03dc31d3408c1bdbe6",
+    "tools/benchmark/peers/libcoap/CMakeLists.txt": "8d52bf8350d1230986d1e4f7fbd590591bf26f17492d88eaad84153e6b9afadd"
+  },
+  "hashes": {
+    "coaptic": "cc16865492d031aa00bc3feefb5be1dd8d5c8e5564443229c29cc8d5be23b0f5",
+    "libcoap": "8335ee15277ea2d329ba2865fe6bb857900b7f5a7ced6e11d62becfa4ce322ec"
+  },
+  "versions": {
+    "coaptic": "0.0.10",
+    "libcoap": "libcoap 4.3.5"
+  },
+  "policy": {
+    "cases": [
+      "P-EXT-TOKEN",
+      "I-EXT-TOKEN"
+    ],
+    "rfc": [
+      "8974#section-2.1",
+      "8974#section-2.2.2",
+      "7252#section-5.3.1"
+    ],
+    "obligation": "Conditional. Stateful, unprotected IPv4 UDP GET. Known 32-byte-capable peers.",
+    "configuration": "Wide token storage 32 bytes. Coaptic Constrained dimensions, Blockwise off. libcoap unprotected with context maximum 32. Distinct from the base builds.",
+    "procedure": "Fresh client for each length. Relay unmodified datagrams in each direction. For reference only, send a wrong final token byte with a different body first. Include the libcoap capability probe. Keep the independent server checks separate.",
+    "expected": "Echo entire token in 2.05 ACK, exact 13-byte body, exact client result. Discovery response must echo its token and indicate support.",
+    "lengths": [
+      8,
+      9,
+      12,
+      13,
+      32
+    ],
+    "deadline_ms": 3000,
+    "oracle": "extended_profile.verify",
+    "limits": "One trial per length. No stateless operation, protected profile or timing comparison."
+  },
+  "rows": [
+    {
+      "client": "coaptic",
+      "server": "reference",
+      "length": 8,
+      "events": [
+        {
+          "tx": "480100010000000000000001b474657374",
+          "wrong": "684500010000000000000000ff77726f6e67",
+          "guard_ns": 25300000,
+          "rx": "684500010000000000000001ff7175616c696669636174696f6e",
+          "ns": 25380700
+        }
+      ],
+      "stop": "complete",
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 36188100,
+      "status": "PASS",
+      "reason": "Exact extended token and verified client completion"
+    },
+    {
+      "client": "coaptic",
+      "server": "reference",
+      "length": 9,
+      "events": [
+        {
+          "tx": "49010001000000000000000001b474657374",
+          "wrong": "69450001000000000000000000ff77726f6e67",
+          "guard_ns": 25245700,
+          "rx": "69450001000000000000000001ff7175616c696669636174696f6e",
+          "ns": 25318600
+        }
+      ],
+      "stop": "complete",
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 37915800,
+      "status": "PASS",
+      "reason": "Exact extended token and verified client completion"
+    },
+    {
+      "client": "coaptic",
+      "server": "reference",
+      "length": 12,
+      "events": [
+        {
+          "tx": "4c010001000000000000000000000001b474657374",
+          "wrong": "6c450001000000000000000000000000ff77726f6e67",
+          "guard_ns": 25468200,
+          "rx": "6c450001000000000000000000000001ff7175616c696669636174696f6e",
+          "ns": 25569600
+        }
+      ],
+      "stop": "complete",
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 37965900,
+      "status": "PASS",
+      "reason": "Exact extended token and verified client completion"
+    },
+    {
+      "client": "coaptic",
+      "server": "reference",
+      "length": 13,
+      "events": [
+        {
+          "tx": "4d0100010000000000000000000000000001b474657374",
+          "wrong": "6d4500010000000000000000000000000000ff77726f6e67",
+          "guard_ns": 25094700,
+          "rx": "6d4500010000000000000000000000000001ff7175616c696669636174696f6e",
+          "ns": 25182600
+        }
+      ],
+      "stop": "complete",
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 36712200,
+      "status": "PASS",
+      "reason": "Exact extended token and verified client completion"
+    },
+    {
+      "client": "coaptic",
+      "server": "reference",
+      "length": 32,
+      "events": [
+        {
+          "tx": "4d010001130000000000000000000000000000000000000000000000000000000000000001b474657374",
+          "wrong": "6d450001130000000000000000000000000000000000000000000000000000000000000000ff77726f6e67",
+          "guard_ns": 25242800,
+          "rx": "6d450001130000000000000000000000000000000000000000000000000000000000000001ff7175616c696669636174696f6e",
+          "ns": 25345000
+        }
+      ],
+      "stop": "complete",
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 36744800,
+      "status": "PASS",
+      "reason": "Exact extended token and verified client completion"
+    },
+    {
+      "client": "coaptic",
+      "server": "libcoap",
+      "length": 8,
+      "events": [
+        {
+          "tx": "480100010000000000000001b474657374",
+          "forwarded": "480100010000000000000001b474657374",
+          "returned": "684500010000000000000001c12aff7175616c696669636174696f6e",
+          "rx": "684500010000000000000001c12aff7175616c696669636174696f6e",
+          "ns": 1545800
+        }
+      ],
+      "stop": "complete",
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 13797200,
+      "status": "PASS",
+      "reason": "Exact extended token and verified client completion"
+    },
+    {
+      "client": "coaptic",
+      "server": "libcoap",
+      "length": 9,
+      "events": [
+        {
+          "tx": "49010001000000000000000001b474657374",
+          "forwarded": "49010001000000000000000001b474657374",
+          "returned": "69450001000000000000000001c12aff7175616c696669636174696f6e",
+          "rx": "69450001000000000000000001c12aff7175616c696669636174696f6e",
+          "ns": 1401900
+        }
+      ],
+      "stop": "complete",
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 14010800,
+      "status": "PASS",
+      "reason": "Exact extended token and verified client completion"
+    },
+    {
+      "client": "coaptic",
+      "server": "libcoap",
+      "length": 12,
+      "events": [
+        {
+          "tx": "4c010001000000000000000000000001b474657374",
+          "forwarded": "4c010001000000000000000000000001b474657374",
+          "returned": "6c450001000000000000000000000001c12aff7175616c696669636174696f6e",
+          "rx": "6c450001000000000000000000000001c12aff7175616c696669636174696f6e",
+          "ns": 1345600
+        }
+      ],
+      "stop": "complete",
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 13079400,
+      "status": "PASS",
+      "reason": "Exact extended token and verified client completion"
+    },
+    {
+      "client": "coaptic",
+      "server": "libcoap",
+      "length": 13,
+      "events": [
+        {
+          "tx": "4d0100010000000000000000000000000001b474657374",
+          "forwarded": "4d0100010000000000000000000000000001b474657374",
+          "returned": "6d4500010000000000000000000000000001c12aff7175616c696669636174696f6e",
+          "rx": "6d4500010000000000000000000000000001c12aff7175616c696669636174696f6e",
+          "ns": 1365300
+        }
+      ],
+      "stop": "complete",
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 11778600,
+      "status": "PASS",
+      "reason": "Exact extended token and verified client completion"
+    },
+    {
+      "client": "coaptic",
+      "server": "libcoap",
+      "length": 32,
+      "events": [
+        {
+          "tx": "4d010001130000000000000000000000000000000000000000000000000000000000000001b474657374",
+          "forwarded": "4d010001130000000000000000000000000000000000000000000000000000000000000001b474657374",
+          "returned": "6d450001130000000000000000000000000000000000000000000000000000000000000001c12aff7175616c696669636174696f6e",
+          "rx": "6d450001130000000000000000000000000000000000000000000000000000000000000001c12aff7175616c696669636174696f6e",
+          "ns": 1274700
+        }
+      ],
+      "stop": "complete",
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 14150100,
+      "status": "PASS",
+      "reason": "Exact extended token and verified client completion"
+    },
+    {
+      "client": "libcoap",
+      "server": "reference",
+      "length": 8,
+      "events": [
+        {
+          "tx": "4d01a964130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2050",
+          "rx": "6d84a964130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20ff4e6f7420466f756e64",
+          "ns": 31900
+        },
+        {
+          "tx": "4801a963a0a1a2a3a4a5a6a7b474657374",
+          "wrong": "6845a963a0a1a2a3a4a5a6a6ff77726f6e67",
+          "guard_ns": 25354700,
+          "rx": "6845a963a0a1a2a3a4a5a6a7ff7175616c696669636174696f6e",
+          "ns": 25424600
+        }
+      ],
+      "stop": "incomplete exchange",
+      "exit": 1,
+      "stdout": "",
+      "ns": 2050336700,
+      "status": "PARTIAL",
+      "reason": "incomplete exchange"
+    },
+    {
+      "client": "libcoap",
+      "server": "reference",
+      "length": 9,
+      "events": [
+        {
+          "tx": "4d016d4f130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2050",
+          "rx": "6d846d4f130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20ff4e6f7420466f756e64",
+          "ns": 34600
+        },
+        {
+          "tx": "49016d4ea0a1a2a3a4a5a6a7a8b474657374",
+          "wrong": "69456d4ea0a1a2a3a4a5a6a7a9ff77726f6e67",
+          "guard_ns": 25235000,
+          "rx": "69456d4ea0a1a2a3a4a5a6a7a8ff7175616c696669636174696f6e",
+          "ns": 25293500
+        }
+      ],
+      "stop": "incomplete exchange",
+      "exit": 1,
+      "stdout": "",
+      "ns": 2041202400,
+      "status": "PARTIAL",
+      "reason": "incomplete exchange"
+    },
+    {
+      "client": "libcoap",
+      "server": "reference",
+      "length": 12,
+      "events": [
+        {
+          "tx": "4d017f0e130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2050",
+          "rx": "6d847f0e130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20ff4e6f7420466f756e64",
+          "ns": 37400
+        },
+        {
+          "tx": "4c017f0da0a1a2a3a4a5a6a7a8a9aaabb474657374",
+          "wrong": "6c457f0da0a1a2a3a4a5a6a7a8a9aaaaff77726f6e67",
+          "guard_ns": 25219500,
+          "rx": "6c457f0da0a1a2a3a4a5a6a7a8a9aaabff7175616c696669636174696f6e",
+          "ns": 25276600
+        }
+      ],
+      "stop": "incomplete exchange",
+      "exit": 1,
+      "stdout": "",
+      "ns": 2041347300,
+      "status": "PARTIAL",
+      "reason": "incomplete exchange"
+    },
+    {
+      "client": "libcoap",
+      "server": "reference",
+      "length": 13,
+      "events": [
+        {
+          "tx": "4d015519130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2050",
+          "rx": "6d845519130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20ff4e6f7420466f756e64",
+          "ns": 33700
+        },
+        {
+          "tx": "4d01551800a0a1a2a3a4a5a6a7a8a9aaabacb474657374",
+          "wrong": "6d45551800a0a1a2a3a4a5a6a7a8a9aaabadff77726f6e67",
+          "guard_ns": 25115600,
+          "rx": "6d45551800a0a1a2a3a4a5a6a7a8a9aaabacff7175616c696669636174696f6e",
+          "ns": 25179600
+        }
+      ],
+      "stop": "incomplete exchange",
+      "exit": 1,
+      "stdout": "",
+      "ns": 2041286300,
+      "status": "PARTIAL",
+      "reason": "incomplete exchange"
+    },
+    {
+      "client": "libcoap",
+      "server": "reference",
+      "length": 32,
+      "events": [
+        {
+          "tx": "4d0134c5130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2050",
+          "rx": "6d8434c5130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20ff4e6f7420466f756e64",
+          "ns": 33600
+        },
+        {
+          "tx": "4d0134c413a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfb474657374",
+          "wrong": "6d4534c413a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebeff77726f6e67",
+          "guard_ns": 25387500,
+          "rx": "6d4534c413a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfff7175616c696669636174696f6e",
+          "ns": 25446000
+        }
+      ],
+      "stop": "incomplete exchange",
+      "exit": 1,
+      "stdout": "",
+      "ns": 2048359300,
+      "status": "PARTIAL",
+      "reason": "incomplete exchange"
+    },
+    {
+      "client": "libcoap",
+      "server": "coaptic",
+      "length": 8,
+      "events": [
+        {
+          "tx": "4d0143b2130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2050",
+          "forwarded": "4d0143b2130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2050",
+          "returned": "6d8443b2130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20c20101ffa220694e6f7420466f756e64231884",
+          "rx": "6d8443b2130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20c20101ffa220694e6f7420466f756e64231884",
+          "ns": 662500
+        },
+        {
+          "tx": "480143b1a0a1a2a3a4a5a6a7b474657374",
+          "forwarded": "480143b1a0a1a2a3a4a5a6a7b474657374",
+          "returned": "684543b1a0a1a2a3a4a5a6a7ff7175616c696669636174696f6e",
+          "rx": "684543b1a0a1a2a3a4a5a6a7ff7175616c696669636174696f6e",
+          "ns": 1501600
+        }
+      ],
+      "stop": "complete",
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 12311000,
+      "status": "PASS",
+      "reason": "Exact extended token and verified client completion"
+    },
+    {
+      "client": "libcoap",
+      "server": "coaptic",
+      "length": 9,
+      "events": [
+        {
+          "tx": "4d0198c4130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2050",
+          "forwarded": "4d0198c4130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2050",
+          "returned": "6d8498c4130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20c20101ffa220694e6f7420466f756e64231884",
+          "rx": "6d8498c4130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20c20101ffa220694e6f7420466f756e64231884",
+          "ns": 312000
+        },
+        {
+          "tx": "490198c3a0a1a2a3a4a5a6a7a8b474657374",
+          "forwarded": "490198c3a0a1a2a3a4a5a6a7a8b474657374",
+          "returned": "694598c3a0a1a2a3a4a5a6a7a8ff7175616c696669636174696f6e",
+          "rx": "694598c3a0a1a2a3a4a5a6a7a8ff7175616c696669636174696f6e",
+          "ns": 1501900
+        }
+      ],
+      "stop": "complete",
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 11278500,
+      "status": "PASS",
+      "reason": "Exact extended token and verified client completion"
+    },
+    {
+      "client": "libcoap",
+      "server": "coaptic",
+      "length": 12,
+      "events": [
+        {
+          "tx": "4d017072130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2050",
+          "forwarded": "4d017072130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2050",
+          "returned": "6d847072130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20c20101ffa220694e6f7420466f756e64231884",
+          "rx": "6d847072130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20c20101ffa220694e6f7420466f756e64231884",
+          "ns": 262400
+        },
+        {
+          "tx": "4c017071a0a1a2a3a4a5a6a7a8a9aaabb474657374",
+          "forwarded": "4c017071a0a1a2a3a4a5a6a7a8a9aaabb474657374",
+          "returned": "6c457071a0a1a2a3a4a5a6a7a8a9aaabff7175616c696669636174696f6e",
+          "rx": "6c457071a0a1a2a3a4a5a6a7a8a9aaabff7175616c696669636174696f6e",
+          "ns": 1500800
+        }
+      ],
+      "stop": "complete",
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 11317100,
+      "status": "PASS",
+      "reason": "Exact extended token and verified client completion"
+    },
+    {
+      "client": "libcoap",
+      "server": "coaptic",
+      "length": 13,
+      "events": [
+        {
+          "tx": "4d0133b7130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2050",
+          "forwarded": "4d0133b7130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2050",
+          "returned": "6d8433b7130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20c20101ffa220694e6f7420466f756e64231884",
+          "rx": "6d8433b7130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20c20101ffa220694e6f7420466f756e64231884",
+          "ns": 731000
+        },
+        {
+          "tx": "4d0133b600a0a1a2a3a4a5a6a7a8a9aaabacb474657374",
+          "forwarded": "4d0133b600a0a1a2a3a4a5a6a7a8a9aaabacb474657374",
+          "returned": "6d4533b600a0a1a2a3a4a5a6a7a8a9aaabacff7175616c696669636174696f6e",
+          "rx": "6d4533b600a0a1a2a3a4a5a6a7a8a9aaabacff7175616c696669636174696f6e",
+          "ns": 1482500
+        }
+      ],
+      "stop": "complete",
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 11366100,
+      "status": "PASS",
+      "reason": "Exact extended token and verified client completion"
+    },
+    {
+      "client": "libcoap",
+      "server": "coaptic",
+      "length": 32,
+      "events": [
+        {
+          "tx": "4d011379130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2050",
+          "forwarded": "4d011379130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2050",
+          "returned": "6d841379130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20c20101ffa220694e6f7420466f756e64231884",
+          "rx": "6d841379130102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20c20101ffa220694e6f7420466f756e64231884",
+          "ns": 375400
+        },
+        {
+          "tx": "4d01137813a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfb474657374",
+          "forwarded": "4d01137813a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfb474657374",
+          "returned": "6d45137813a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfff7175616c696669636174696f6e",
+          "rx": "6d45137813a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfff7175616c696669636174696f6e",
+          "ns": 1327600
+        }
+      ],
+      "stop": "complete",
+      "exit": 0,
+      "stdout": "RESULT 69 7175616c696669636174696f6e",
+      "ns": 10972400,
+      "status": "PASS",
+      "reason": "Exact extended token and verified client completion"
+    }
+  ],
+  "servers": {
+    "coaptic": {
+      "events": [
+        {
+          "tx": "480113000102030405060708b474657374",
+          "rx": "684513000102030405060708ff7175616c696669636174696f6e",
+          "ns": 531700
+        },
+        {
+          "tx": "4901130102030405060708090ab474657374",
+          "rx": "6945130102030405060708090aff7175616c696669636174696f6e",
+          "ns": 1537900
+        },
+        {
+          "tx": "4c011302030405060708090a0b0c0d0eb474657374",
+          "rx": "6c451302030405060708090a0b0c0d0eff7175616c696669636174696f6e",
+          "ns": 1528900
+        },
+        {
+          "tx": "4d011303000405060708090a0b0c0d0e0f10b474657374",
+          "rx": "6d451303000405060708090a0b0c0d0e0f10ff7175616c696669636174696f6e",
+          "ns": 1363500
+        },
+        {
+          "tx": "4d0113041305060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2021222324b474657374",
+          "rx": "6d4513041305060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2021222324ff7175616c696669636174696f6e",
+          "ns": 1533800
+        },
+        {
+          "tx": "48011305060708090a0b0c0db474657374",
+          "rx": "68451305060708090a0b0c0dff7175616c696669636174696f6e",
+          "ns": 1540900
+        }
+      ],
+      "result": {
+        "status": "PASS",
+        "observations": [
+          "echo",
+          "echo",
+          "echo",
+          "echo",
+          "echo",
+          "echo"
+        ],
+        "echoed": [
+          9,
+          12,
+          13,
+          32
+        ]
+      },
+      "binary": "cc16865492d031aa00bc3feefb5be1dd8d5c8e5564443229c29cc8d5be23b0f5"
+    },
+    "libcoap": {
+      "events": [
+        {
+          "tx": "480113000102030405060708b474657374",
+          "rx": "684513000102030405060708c12aff7175616c696669636174696f6e",
+          "ns": 1385300
+        },
+        {
+          "tx": "4901130102030405060708090ab474657374",
+          "rx": "6945130102030405060708090ac12aff7175616c696669636174696f6e",
+          "ns": 56100
+        },
+        {
+          "tx": "4c011302030405060708090a0b0c0d0eb474657374",
+          "rx": "6c451302030405060708090a0b0c0d0ec12aff7175616c696669636174696f6e",
+          "ns": 42300
+        },
+        {
+          "tx": "4d011303000405060708090a0b0c0d0e0f10b474657374",
+          "rx": "6d451303000405060708090a0b0c0d0e0f10c12aff7175616c696669636174696f6e",
+          "ns": 41000
+        },
+        {
+          "tx": "4d0113041305060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2021222324b474657374",
+          "rx": "6d4513041305060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2021222324c12aff7175616c696669636174696f6e",
+          "ns": 44900
+        },
+        {
+          "tx": "48011305060708090a0b0c0db474657374",
+          "rx": "68451305060708090a0b0c0dc12aff7175616c696669636174696f6e",
+          "ns": 53200
+        }
+      ],
+      "result": {
+        "status": "PASS",
+        "observations": [
+          "echo",
+          "echo",
+          "echo",
+          "echo",
+          "echo",
+          "echo"
+        ],
+        "echoed": [
+          9,
+          12,
+          13,
+          32
+        ]
+      },
+      "binary": "8335ee15277ea2d329ba2865fe6bb857900b7f5a7ced6e11d62becfa4ce322ec"
+    }
+  },
+  "os": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "finished": "2026-12-12T22:34:11.199375+00:00"
+}

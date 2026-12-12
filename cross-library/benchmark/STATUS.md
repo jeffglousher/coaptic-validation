@@ -6,7 +6,11 @@ then source-matched correctness, predictable timing, CPU, memory and sustained
 stability against the strongest eligible peer per profile. See [the recorded
 matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
-### Release coverage audit
+### Current release evidence
+
+[Combined matrix](evidence/windows-20261211/extended/index.html) ? [Remaining work, findings and reproduction](BATCH.md). Rebuild from pinned local captures with `python -B release_progress.py --write` and recheck with `python -B audit_release.py --require-ready`. The new comparison retains the five-source control, interruption failures, OSCORE state, Observe modes, extension trials and scoped soaks. Evidence remains local pending security review.
+
+### Original release coverage audit
 
 [Audit and remaining requirements](READINESS.md). The current common run
 at e074b50 / 09e8357 records 184 passes, 10 client failures and 176 open

@@ -1,0 +1,2388 @@
+{
+  "identity": {
+    "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e",
+    "hashes": {
+      "coaptic": "a6385082c13de898004957b3e05f8a62873dcc28d60b2fd3810796b5b61525ee",
+      "libcoap": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+      "go-coap": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+      "coap-rs": "92b4cb576d84bbd9c175537c7d81ab366212cd5002d8c12688ad724e83ce652d",
+      "aiocoap": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a"
+    },
+    "versions": {
+      "coaptic": "0.0.10",
+      "libcoap": "libcoap 4.3.5",
+      "go-coap": "3.6.0",
+      "coap-rs": "0.29.0",
+      "aiocoap": "0.4.16"
+    },
+    "python_adapter": "20c6ba29c723a096607c16f2cd2d3054d167a7ab8f8baee0f59d151a94163d0b",
+    "sources": {
+      "interruption.py": "9a9908085e52374944cfce21cf0463e197cf5c5fc4da4df0100eecf92a87fef3",
+      "retained_cases.py": "a61de6f259102df5668da620eda9979208434ea8dd50afc31edc86eaa905ab1f",
+      "block2_receiver.py": "ec09736ebc707f8c27b73054e4afa02d6a3c3fb0586ecfd09adf08c31bcc69fd",
+      "wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+      "benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+      "replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+      "../peers/aiocoap_peer.py": "94df89b4f70cd286ddda2e55ebb840e12402d828b5ee85822567b30c2f82713a"
+    },
+    "builds": [
+      "/five_server/inputs",
+      "/udp_features"
+    ]
+  },
+  "suite": "f67bb67e0186a7211fc02ae3de10156eda5c13c1",
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "os": "Windows-11-10.0.26300-SP0",
+  "token_policy": {
+    "case": "P-EXT-TOKEN",
+    "role": "server",
+    "rfc": [
+      "8974#section-2.1",
+      "8974#section-2.2.2",
+      "7252#section-4.2"
+    ],
+    "obligation": "Conditional extension. Observe the configured server's support with stateful CON.",
+    "procedure": "One socket per server. GET /test with 8,9,12,13,32,8 token bytes on fresh MIDs.",
+    "expected": "Piggybacked 2.05 with exact token and body. Record RST or error separately. Confirm ordinary GET before and after.",
+    "limits": "Single stateful trial per length on unprotected UDP. Timeout cannot establish lack of implementation. No stateless-client or all-token-length claim.",
+    "lengths": [
+      8,
+      9,
+      12,
+      13,
+      32,
+      8
+    ],
+    "deadline_ms": 2000
+  },
+  "tokens": {
+    "coaptic": {
+      "events": [
+        {
+          "tx": "480113000102030405060708b474657374",
+          "rx": "684513000102030405060708ff7175616c696669636174696f6e",
+          "ns": 229200
+        },
+        {
+          "tx": "4901130102030405060708090ab474657374",
+          "rx": "6980130102030405060708090a",
+          "ns": 57600
+        },
+        {
+          "tx": "4c011302030405060708090a0b0c0d0eb474657374",
+          "rx": "6c801302030405060708090a0b0c0d0e",
+          "ns": 44300
+        },
+        {
+          "tx": "4d011303000405060708090a0b0c0d0e0f10b474657374",
+          "rx": "6d801303000405060708090a0b0c0d0e0f10",
+          "ns": 42000
+        },
+        {
+          "tx": "4d0113041305060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2021222324b474657374",
+          "rx": "6d8013041305060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2021222324",
+          "ns": 41300
+        },
+        {
+          "tx": "48011305060708090a0b0c0db474657374",
+          "rx": "68451305060708090a0b0c0dff7175616c696669636174696f6e",
+          "ns": 43000
+        }
+      ],
+      "result": {
+        "status": "PARTIAL",
+        "observations": [
+          "echo",
+          "refused",
+          "refused",
+          "refused",
+          "refused",
+          "echo"
+        ],
+        "echoed": []
+      }
+    },
+    "libcoap": {
+      "events": [
+        {
+          "tx": "480113000102030405060708b474657374",
+          "rx": "684513000102030405060708c12aff7175616c696669636174696f6e",
+          "ns": 1189300
+        },
+        {
+          "tx": "4901130102030405060708090ab474657374",
+          "rx": "70001301",
+          "ns": 51000
+        },
+        {
+          "tx": "4c011302030405060708090a0b0c0d0eb474657374",
+          "rx": "70001302",
+          "ns": 50400
+        },
+        {
+          "tx": "4d011303000405060708090a0b0c0d0e0f10b474657374",
+          "rx": "70001303",
+          "ns": 40500
+        },
+        {
+          "tx": "4d0113041305060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2021222324b474657374",
+          "rx": "70001304",
+          "ns": 39900
+        },
+        {
+          "tx": "48011305060708090a0b0c0db474657374",
+          "rx": "68451305060708090a0b0c0dc12aff7175616c696669636174696f6e",
+          "ns": 41100
+        }
+      ],
+      "result": {
+        "status": "PARTIAL",
+        "observations": [
+          "echo",
+          "reset",
+          "reset",
+          "reset",
+          "reset",
+          "echo"
+        ],
+        "echoed": []
+      }
+    },
+    "go-coap": {
+      "events": [
+        {
+          "tx": "480113000102030405060708b474657374",
+          "rx": "684513000102030405060708c0ff7175616c696669636174696f6e",
+          "ns": 766300
+        },
+        {
+          "tx": "4901130102030405060708090ab474657374",
+          "rx": "70001301",
+          "ns": 1426500
+        },
+        {
+          "tx": "4c011302030405060708090a0b0c0d0eb474657374",
+          "rx": "70001302",
+          "ns": 97100
+        },
+        {
+          "tx": "4d011303000405060708090a0b0c0d0e0f10b474657374",
+          "rx": "70001303",
+          "ns": 65200
+        },
+        {
+          "tx": "4d0113041305060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2021222324b474657374",
+          "rx": "70001304",
+          "ns": 201200
+        },
+        {
+          "tx": "48011305060708090a0b0c0db474657374",
+          "rx": "68451305060708090a0b0c0dc0ff7175616c696669636174696f6e",
+          "ns": 111500
+        }
+      ],
+      "result": {
+        "status": "PARTIAL",
+        "observations": [
+          "echo",
+          "reset",
+          "reset",
+          "reset",
+          "reset",
+          "echo"
+        ],
+        "echoed": []
+      }
+    },
+    "coap-rs": {
+      "events": [
+        {
+          "tx": "480113000102030405060708b474657374",
+          "rx": "684513000102030405060708ff7175616c696669636174696f6e",
+          "ns": 346800
+        },
+        {
+          "tx": "4901130102030405060708090ab474657374",
+          "rx": null,
+          "ns": 2013898800
+        },
+        {
+          "tx": "4c011302030405060708090a0b0c0d0eb474657374",
+          "rx": null,
+          "ns": 2006637600
+        },
+        {
+          "tx": "4d011303000405060708090a0b0c0d0e0f10b474657374",
+          "rx": null,
+          "ns": 2000040100
+        },
+        {
+          "tx": "4d0113041305060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2021222324b474657374",
+          "rx": null,
+          "ns": 2000057200
+        },
+        {
+          "tx": "48011305060708090a0b0c0db474657374",
+          "rx": "68451305060708090a0b0c0dff7175616c696669636174696f6e",
+          "ns": 182100
+        }
+      ],
+      "result": {
+        "status": "PARTIAL",
+        "observations": [
+          "echo",
+          "timeout",
+          "timeout",
+          "timeout",
+          "timeout",
+          "echo"
+        ],
+        "echoed": []
+      }
+    },
+    "aiocoap": {
+      "events": [
+        {
+          "tx": "480113000102030405060708b474657374",
+          "rx": "684513000102030405060708ff7175616c696669636174696f6e",
+          "ns": 772700
+        },
+        {
+          "tx": "4901130102030405060708090ab474657374",
+          "rx": "6945130102030405060708090aff7175616c696669636174696f6e",
+          "ns": 363100
+        },
+        {
+          "tx": "4c011302030405060708090a0b0c0d0eb474657374",
+          "rx": "6c451302030405060708090a0b0c0d0eff7175616c696669636174696f6e",
+          "ns": 297400
+        },
+        {
+          "tx": "4d011303000405060708090a0b0c0d0e0f10b474657374",
+          "rx": "6d841303000405060708090a0b0c0d0e0f",
+          "ns": 276600
+        },
+        {
+          "tx": "4d0113041305060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2021222324b474657374",
+          "rx": null,
+          "ns": 2000669300
+        },
+        {
+          "tx": "48011305060708090a0b0c0db474657374",
+          "rx": "68451305060708090a0b0c0dff7175616c696669636174696f6e",
+          "ns": 797100
+        }
+      ],
+      "result": {
+        "status": "FAIL",
+        "observations": [
+          "echo",
+          "echo",
+          "echo",
+          "unmatched",
+          "timeout",
+          "echo"
+        ],
+        "echoed": [
+          9,
+          12
+        ]
+      }
+    }
+  },
+  "interruption": {
+    "rows": {
+      "coaptic": {
+        "server": {
+          "datagrams": [
+            {
+              "direction": "reference-to-server",
+              "hex": "420112403a80b56c61726765c102",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512403a80486c617267652d7631812ab10aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112413a81b56c61726765c112",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512413a81486c617267652d7631812ab11aff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112423a82b56c61726765c122",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512423a82486c617267652d7631812ab12aff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112433a83b56c61726765c132",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512433a83486c617267652d7631812ab13affc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112443a84b56c61726765c142",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512443a84486c617267652d7631812ab14aff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112453a85b56c61726765c152",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512453a85486c617267652d7631812ab15aff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112463a86b56c61726765c162",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512463a86486c617267652d7631812ab16affb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112473a87b56c61726765c172",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512473a87486c617267652d7631812ab17afff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112483a88b56c61726765c182",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512483a88486c617267652d7631812ab18aff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112493a89b56c61726765c192",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512493a89486c617267652d7631812ab19affaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124a3a8ab56c61726765c1a2",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124a3a8a486c617267652d7631812ab1aaffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124b3a8bb56c61726765c1b2",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124b3a8b486c617267652d7631812ab1baff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124c3a8cb56c61726765c1c2",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124c3a8c486c617267652d7631812ab1caff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124d3a8db56c61726765c1d2",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124d3a8d486c617267652d7631812ab1daffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124e3a8eb56c61726765c1e2",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124e3a8e486c617267652d7631812ab1eaff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124f3a8fb56c61726765c1f2",
+              "local_port": 55456,
+              "peer_port": 55455
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124f3a8f486c617267652d7631812ab1f2ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+              "local_port": 55456,
+              "peer_port": 55455
+            }
+          ],
+          "gap_ns": 16008893500,
+          "recovery_ns": 1269000,
+          "blocks": 16,
+          "assembled_body_sha256": "b944b552ffc5447036cf26032de5573852f71299090e4a5fed948e6663b44d27"
+        },
+        "client": {
+          "datagrams": [
+            {
+              "direction": "client-to-reference",
+              "hex": "4401000100000001b56c61726765c102",
+              "local_port": 55457,
+              "peer_port": 55458
+            },
+            {
+              "direction": "reference-to-client",
+              "hex": "6445000100000001d10a0aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+              "local_port": 55457,
+              "peer_port": 55458
+            },
+            {
+              "direction": "client-to-reference",
+              "hex": "4401000200000001b56c61726765c112",
+              "local_port": 55457,
+              "peer_port": 55458
+            },
+            {
+              "direction": "client-to-reference",
+              "hex": "4401000200000001b56c61726765c112",
+              "local_port": 55457,
+              "peer_port": 55458
+            },
+            {
+              "direction": "client-to-reference",
+              "hex": "4401000200000001b56c61726765c112",
+              "local_port": 55457,
+              "peer_port": 55458
+            }
+          ],
+          "discard_ns": [
+            5456600,
+            2007999500,
+            6010632800
+          ],
+          "exit": 3,
+          "stdout": "",
+          "last_diagnostic": "timeout waiting for 127.0.0.1:55457 large",
+          "exit_ns": 7015534000,
+          "gap_ns": 16003418800,
+          "restart": {
+            "datagrams": [
+              {
+                "direction": "client-to-reference",
+                "hex": "4401000100000001b56c61726765c102",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6445000100000001d10a0aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4401000200000001b56c61726765c112",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6445000200000001d10a1aff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4401000300000001b56c61726765c122",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6445000300000001d10a2aff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4401000400000001b56c61726765c132",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6445000400000001d10a3affc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4401000500000001b56c61726765c142",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6445000500000001d10a4aff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4401000600000001b56c61726765c152",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6445000600000001d10a5aff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4401000700000001b56c61726765c162",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6445000700000001d10a6affb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4401000800000001b56c61726765c172",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6445000800000001d10a7afff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4401000900000001b56c61726765c182",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6445000900000001d10a8aff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4401000a00000001b56c61726765c192",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6445000a00000001d10a9affaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4401000b00000001b56c61726765c1a2",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6445000b00000001d10aaaffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4401000c00000001b56c61726765c1b2",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6445000c00000001d10abaff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4401000d00000001b56c61726765c1c2",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6445000d00000001d10acaff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4401000e00000001b56c61726765c1d2",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6445000e00000001d10adaffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4401000f00000001b56c61726765c1e2",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6445000f00000001d10aeaff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4401001000000001b56c61726765c1f2",
+                "local_port": 61245,
+                "peer_port": 61246
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6445001000000001d10af2ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+                "local_port": 61245,
+                "peer_port": 61246
+              }
+            ],
+            "blocks": 16,
+            "client_exit": 0,
+            "client_stdout": "RESULT 69 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30313233346a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768699fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e"
+          },
+          "recovery_ns": 95030300
+        },
+        "sha256": "a6385082c13de898004957b3e05f8a62873dcc28d60b2fd3810796b5b61525ee",
+        "grades": {
+          "client": {
+            "status": "PASS"
+          },
+          "server": {
+            "status": "PASS"
+          }
+        }
+      },
+      "libcoap": {
+        "server": {
+          "datagrams": [
+            {
+              "direction": "reference-to-server",
+              "hex": "420112403a80b56c61726765c102",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512403a804101812ab10a520400ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112413a81b56c61726765c112",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512413a814101812ab11a520400ff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112423a82b56c61726765c122",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512423a824101812ab12a520400ff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112433a83b56c61726765c132",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512433a834101812ab13a520400ffc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112443a84b56c61726765c142",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512443a844101812ab14a520400ff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112453a85b56c61726765c152",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512453a854101812ab15a520400ff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112463a86b56c61726765c162",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512463a864101812ab16a520400ffb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112473a87b56c61726765c172",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512473a874101812ab17a520400fff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112483a88b56c61726765c182",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512483a884101812ab18a520400ff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112493a89b56c61726765c192",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512493a894101812ab19a520400ffaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124a3a8ab56c61726765c1a2",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124a3a8a4101812ab1aa520400ffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124b3a8bb56c61726765c1b2",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124b3a8b4101812ab1ba520400ff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124c3a8cb56c61726765c1c2",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124c3a8c4101812ab1ca520400ff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124d3a8db56c61726765c1d2",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124d3a8d4101812ab1da520400ffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124e3a8eb56c61726765c1e2",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124e3a8e4101812ab1ea520400ff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124f3a8fb56c61726765c1f2",
+              "local_port": 61250,
+              "peer_port": 61249
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124f3a8f4101812ab1f2520400ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+              "local_port": 61250,
+              "peer_port": 61249
+            }
+          ],
+          "gap_ns": 16009301900,
+          "recovery_ns": 1612000,
+          "blocks": 16,
+          "assembled_body_sha256": "b944b552ffc5447036cf26032de5573852f71299090e4a5fed948e6663b44d27"
+        },
+        "client": {
+          "datagrams": [
+            {
+              "direction": "client-to-reference",
+              "hex": "4101c43401b56c61726765c102e4000083bb9133",
+              "local_port": 61251,
+              "peer_port": 61252
+            },
+            {
+              "direction": "reference-to-client",
+              "hex": "6145c43401d10a0aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+              "local_port": 61251,
+              "peer_port": 61252
+            },
+            {
+              "direction": "client-to-reference",
+              "hex": "4701c43502000000000002b56c61726765c112e4000083bb9133",
+              "local_port": 61251,
+              "peer_port": 61252
+            },
+            {
+              "direction": "client-to-reference",
+              "hex": "4701c43502000000000002b56c61726765c112e4000083bb9133",
+              "local_port": 61251,
+              "peer_port": 61252
+            },
+            {
+              "direction": "client-to-reference",
+              "hex": "4701c43502000000000002b56c61726765c112e4000083bb9133",
+              "local_port": 61251,
+              "peer_port": 61252
+            }
+          ],
+          "discard_ns": [
+            49300,
+            2565830000,
+            7698076700
+          ],
+          "exit": 1,
+          "stdout": "",
+          "last_diagnostic": "",
+          "exit_ns": 10049561100,
+          "gap_ns": 16008041300,
+          "restart": {
+            "datagrams": [
+              {
+                "direction": "client-to-reference",
+                "hex": "4101140201b56c61726765c102e40000ba87b608",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6145140201d10a0aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4701140302000000000002b56c61726765c112e40000ba87b608",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6745140302000000000002d10a1aff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4701140403000000000002b56c61726765c122e40000ba87b608",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6745140403000000000002d10a2aff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4701140504000000000002b56c61726765c132e40000ba87b608",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6745140504000000000002d10a3affc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4701140605000000000002b56c61726765c142e40000ba87b608",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6745140605000000000002d10a4aff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4701140706000000000002b56c61726765c152e40000ba87b608",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6745140706000000000002d10a5aff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4701140807000000000002b56c61726765c162e40000ba87b608",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6745140807000000000002d10a6affb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4701140908000000000002b56c61726765c172e40000ba87b608",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6745140908000000000002d10a7afff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4701140a09000000000002b56c61726765c182e40000ba87b608",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6745140a09000000000002d10a8aff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4701140b0a000000000002b56c61726765c192e40000ba87b608",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6745140b0a000000000002d10a9affaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4701140c0b000000000002b56c61726765c1a2e40000ba87b608",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6745140c0b000000000002d10aaaffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4701140d0c000000000002b56c61726765c1b2e40000ba87b608",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6745140d0c000000000002d10abaff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4701140e0d000000000002b56c61726765c1c2e40000ba87b608",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6745140e0d000000000002d10acaff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4701140f0e000000000002b56c61726765c1d2e40000ba87b608",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6745140f0e000000000002d10adaffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "470114100f000000000002b56c61726765c1e2e40000ba87b608",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "674514100f000000000002d10aeaff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4701141110000000000002b56c61726765c1f2e40000ba87b608",
+                "local_port": 53059,
+                "peer_port": 53060
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6745141110000000000002d10af2ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+                "local_port": 53059,
+                "peer_port": 53060
+              }
+            ],
+            "blocks": 16,
+            "client_exit": 0,
+            "client_stdout": "RESULT 69 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30313233346a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768699fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e"
+          },
+          "recovery_ns": 103133700
+        },
+        "sha256": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "grades": {
+          "client": {
+            "status": "PASS"
+          },
+          "server": {
+            "status": "PASS"
+          }
+        }
+      },
+      "go-coap": {
+        "server": {
+          "datagrams": [
+            {
+              "direction": "reference-to-server",
+              "hex": "420112403a80b56c61726765c102",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512403a80456c61726765812ab10a520400ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112413a81b56c61726765c112",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512413a81456c61726765812ab11a520400ff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112423a82b56c61726765c122",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512423a82456c61726765812ab12a520400ff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112433a83b56c61726765c132",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512433a83456c61726765812ab13a520400ffc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112443a84b56c61726765c142",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512443a84456c61726765812ab14a520400ff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112453a85b56c61726765c152",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512453a85456c61726765812ab15a520400ff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112463a86b56c61726765c162",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512463a86456c61726765812ab16a520400ffb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112473a87b56c61726765c172",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512473a87456c61726765812ab17a520400fff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112483a88b56c61726765c182",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512483a88456c61726765812ab18a520400ff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112493a89b56c61726765c192",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512493a89456c61726765812ab19a520400ffaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124a3a8ab56c61726765c1a2",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124a3a8a456c61726765812ab1aa520400ffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124b3a8bb56c61726765c1b2",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124b3a8b456c61726765812ab1ba520400ff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124c3a8cb56c61726765c1c2",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124c3a8c456c61726765812ab1ca520400ff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124d3a8db56c61726765c1d2",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124d3a8d456c61726765812ab1da520400ffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124e3a8eb56c61726765c1e2",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124e3a8e456c61726765812ab1ea520400ff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124f3a8fb56c61726765c1f2",
+              "local_port": 53064,
+              "peer_port": 53063
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124f3a8f456c61726765812ab1f2520400ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+              "local_port": 53064,
+              "peer_port": 53063
+            }
+          ],
+          "gap_ns": 16057615800,
+          "recovery_ns": 55370900,
+          "blocks": 16,
+          "assembled_body_sha256": "b944b552ffc5447036cf26032de5573852f71299090e4a5fed948e6663b44d27"
+        },
+        "client": {
+          "datagrams": [
+            {
+              "direction": "client-to-reference",
+              "hex": "48013fa820f52e9f061738a0b56c61726765c102",
+              "local_port": 53065,
+              "peer_port": 53066
+            },
+            {
+              "direction": "reference-to-client",
+              "hex": "68453fa820f52e9f061738a0d10a0aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+              "local_port": 53065,
+              "peer_port": 53066
+            },
+            {
+              "direction": "client-to-reference",
+              "hex": "48013faa20f52e9f061738a0b56c61726765c11a",
+              "local_port": 53065,
+              "peer_port": 53066
+            }
+          ],
+          "discard_ns": [
+            4091400
+          ],
+          "exit": 1,
+          "stdout": "",
+          "last_diagnostic": "context deadline exceeded",
+          "exit_ns": 12043270100,
+          "gap_ns": 16065334700,
+          "restart": {
+            "datagrams": [
+              {
+                "direction": "client-to-reference",
+                "hex": "480167428392cc0b4477ab3bb56c61726765c102",
+                "local_port": 55999,
+                "peer_port": 56000
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "684567428392cc0b4477ab3bd10a0aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+                "local_port": 55999,
+                "peer_port": 56000
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "480167448392cc0b4477ab3bb56c61726765c11a",
+                "local_port": 55999,
+                "peer_port": 56000
+              }
+            ],
+            "blocks": 1
+          },
+          "restart_error": "Block2 request must clear M",
+          "recovery_ns": 147424200
+        },
+        "sha256": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "grades": {
+          "client": {
+            "status": "FAIL",
+            "reason": "Block2 request must clear M"
+          },
+          "server": {
+            "status": "PASS"
+          }
+        }
+      },
+      "coap-rs": {
+        "server": {
+          "datagrams": [
+            {
+              "direction": "reference-to-server",
+              "hex": "420112403a80b56c61726765c102",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512403a80486c617267652d7631812ab10aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112413a81b56c61726765c112",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512413a81486c617267652d7631812ab11aff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112423a82b56c61726765c122",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512423a82486c617267652d7631812ab12aff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112433a83b56c61726765c132",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512433a83486c617267652d7631812ab13affc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112443a84b56c61726765c142",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512443a84486c617267652d7631812ab14aff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112453a85b56c61726765c152",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512453a85486c617267652d7631812ab15aff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112463a86b56c61726765c162",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512463a86486c617267652d7631812ab16affb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112473a87b56c61726765c172",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512473a87486c617267652d7631812ab17afff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112483a88b56c61726765c182",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512483a88486c617267652d7631812ab18aff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112493a89b56c61726765c192",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512493a89486c617267652d7631812ab19affaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124a3a8ab56c61726765c1a2",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124a3a8a486c617267652d7631812ab1aaffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124b3a8bb56c61726765c1b2",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124b3a8b486c617267652d7631812ab1baff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124c3a8cb56c61726765c1c2",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124c3a8c486c617267652d7631812ab1caff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124d3a8db56c61726765c1d2",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124d3a8d486c617267652d7631812ab1daffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124e3a8eb56c61726765c1e2",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124e3a8e486c617267652d7631812ab1eaff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124f3a8fb56c61726765c1f2",
+              "local_port": 56006,
+              "peer_port": 56005
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124f3a8f486c617267652d7631812ab1f2ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+              "local_port": 56006,
+              "peer_port": 56005
+            }
+          ],
+          "gap_ns": 16059381100,
+          "recovery_ns": 1918200,
+          "blocks": 16,
+          "assembled_body_sha256": "b944b552ffc5447036cf26032de5573852f71299090e4a5fed948e6663b44d27"
+        },
+        "client": {
+          "datagrams": [
+            {
+              "direction": "client-to-reference",
+              "hex": "4201a7543192b56c61726765c102",
+              "local_port": 56007,
+              "peer_port": 56009
+            },
+            {
+              "direction": "reference-to-client",
+              "hex": "6245a7543192d10a0aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+              "local_port": 56007,
+              "peer_port": 56009
+            },
+            {
+              "direction": "client-to-reference",
+              "hex": "4201a7553192b56c61726765c112",
+              "local_port": 56007,
+              "peer_port": 56009
+            },
+            {
+              "direction": "client-to-reference",
+              "hex": "4201a7553192b56c61726765c112",
+              "local_port": 56007,
+              "peer_port": 56009
+            }
+          ],
+          "discard_ns": [
+            87600,
+            2437982100
+          ],
+          "exit": 1,
+          "stdout": "",
+          "last_diagnostic": "Error: Kind(TimedOut)",
+          "exit_ns": 7076683100,
+          "gap_ns": 16005186500,
+          "restart": {
+            "datagrams": [
+              {
+                "direction": "client-to-reference",
+                "hex": "42014aef3192b56c61726765c102",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "62454aef3192d10a0aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "42014af03192b56c61726765c112",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "62454af03192d10a1aff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "42014af13192b56c61726765c122",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "62454af13192d10a2aff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "42014af23192b56c61726765c132",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "62454af23192d10a3affc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "42014af33192b56c61726765c142",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "62454af33192d10a4aff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "42014af43192b56c61726765c152",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "62454af43192d10a5aff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "42014af53192b56c61726765c162",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "62454af53192d10a6affb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "42014af63192b56c61726765c172",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "62454af63192d10a7afff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "42014af73192b56c61726765c182",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "62454af73192d10a8aff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "42014af83192b56c61726765c192",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "62454af83192d10a9affaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "42014af93192b56c61726765c1a2",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "62454af93192d10aaaffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "42014afa3192b56c61726765c1b2",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "62454afa3192d10abaff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "42014afb3192b56c61726765c1c2",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "62454afb3192d10acaff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "42014afc3192b56c61726765c1d2",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "62454afc3192d10adaffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "42014afd3192b56c61726765c1e2",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "62454afd3192d10aeaff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "42014afe3192b56c61726765c1f2",
+                "local_port": 56328,
+                "peer_port": 56330
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "62454afe3192d10af2ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+                "local_port": 56328,
+                "peer_port": 56330
+              }
+            ],
+            "blocks": 16,
+            "client_exit": 0,
+            "client_stdout": "RESULT 69 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30313233346a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768699fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e"
+          },
+          "recovery_ns": 26805300
+        },
+        "sha256": "92b4cb576d84bbd9c175537c7d81ab366212cd5002d8c12688ad724e83ce652d",
+        "grades": {
+          "client": {
+            "status": "PASS"
+          },
+          "server": {
+            "status": "PASS"
+          }
+        }
+      },
+      "aiocoap": {
+        "server": {
+          "datagrams": [
+            {
+              "direction": "reference-to-server",
+              "hex": "420112403a80b56c61726765c102",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512403a80486c617267652d7631812ab10aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112413a81b56c61726765c112",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512413a81486c617267652d7631812ab11aff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112423a82b56c61726765c122",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512423a82486c617267652d7631812ab12aff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112433a83b56c61726765c132",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512433a83486c617267652d7631812ab13affc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112443a84b56c61726765c142",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512443a84486c617267652d7631812ab14aff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112453a85b56c61726765c152",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512453a85486c617267652d7631812ab15aff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112463a86b56c61726765c162",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512463a86486c617267652d7631812ab16affb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112473a87b56c61726765c172",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512473a87486c617267652d7631812ab17afff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112483a88b56c61726765c182",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512483a88486c617267652d7631812ab18aff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "420112493a89b56c61726765c192",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "624512493a89486c617267652d7631812ab19affaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124a3a8ab56c61726765c1a2",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124a3a8a486c617267652d7631812ab1aaffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124b3a8bb56c61726765c1b2",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124b3a8b486c617267652d7631812ab1baff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124c3a8cb56c61726765c1c2",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124c3a8c486c617267652d7631812ab1caff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124d3a8db56c61726765c1d2",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124d3a8d486c617267652d7631812ab1daffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124e3a8eb56c61726765c1e2",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124e3a8e486c617267652d7631812ab1eaff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "reference-to-server",
+              "hex": "4201124f3a8fb56c61726765c1f2",
+              "local_port": 56334,
+              "peer_port": 56333
+            },
+            {
+              "direction": "server-to-reference",
+              "hex": "6245124f3a8f486c617267652d7631812ab1f2ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+              "local_port": 56334,
+              "peer_port": 56333
+            }
+          ],
+          "gap_ns": 16296599100,
+          "recovery_ns": 6579500,
+          "blocks": 16,
+          "assembled_body_sha256": "b944b552ffc5447036cf26032de5573852f71299090e4a5fed948e6663b44d27"
+        },
+        "client": {
+          "datagrams": [
+            {
+              "direction": "client-to-reference",
+              "hex": "42010cbb8372b56c61726765c102",
+              "local_port": 56335,
+              "peer_port": 56336
+            },
+            {
+              "direction": "reference-to-client",
+              "hex": "62450cbb8372d10a0aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+              "local_port": 56335,
+              "peer_port": 56336
+            },
+            {
+              "direction": "client-to-reference",
+              "hex": "42010cbc8373b56c61726765c112",
+              "local_port": 56335,
+              "peer_port": 56336
+            },
+            {
+              "direction": "client-to-reference",
+              "hex": "42010cbc8373b56c61726765c112",
+              "local_port": 56335,
+              "peer_port": 56336
+            }
+          ],
+          "discard_ns": [
+            570400,
+            2491391700
+          ],
+          "exit": 1,
+          "stdout": "",
+          "last_diagnostic": "TimeoutError",
+          "exit_ns": 7068076700,
+          "gap_ns": 16010633500,
+          "restart": {
+            "datagrams": [
+              {
+                "direction": "client-to-reference",
+                "hex": "4201a8c4c695b56c61726765c102",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6245a8c4c695d10a0aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4201a8c5c696b56c61726765c112",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6245a8c5c696d10a1aff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4201a8c6c697b56c61726765c122",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6245a8c6c697d10a2aff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4201a8c7c698b56c61726765c132",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6245a8c7c698d10a3affc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4201a8c8c699b56c61726765c142",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6245a8c8c699d10a4aff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4201a8c9c69ab56c61726765c152",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6245a8c9c69ad10a5aff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4201a8cac69bb56c61726765c162",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6245a8cac69bd10a6affb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4201a8cbc69cb56c61726765c172",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6245a8cbc69cd10a7afff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4201a8ccc69db56c61726765c182",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6245a8ccc69dd10a8aff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4201a8cdc69eb56c61726765c192",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6245a8cdc69ed10a9affaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4201a8cec69fb56c61726765c1a2",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6245a8cec69fd10aaaffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4201a8cfc6a0b56c61726765c1b2",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6245a8cfc6a0d10abaff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4201a8d0c6a1b56c61726765c1c2",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6245a8d0c6a1d10acaff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4201a8d1c6a2b56c61726765c1d2",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6245a8d1c6a2d10adaffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4201a8d2c6a3b56c61726765c1e2",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6245a8d2c6a3d10aeaff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "client-to-reference",
+                "hex": "4201a8d3c6a4b56c61726765c1f2",
+                "local_port": 58844,
+                "peer_port": 58845
+              },
+              {
+                "direction": "reference-to-client",
+                "hex": "6245a8d3c6a4d10af2ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+                "local_port": 58844,
+                "peer_port": 58845
+              }
+            ],
+            "blocks": 16,
+            "client_exit": 0,
+            "client_stdout": "RESULT 69 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30313233346a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768699fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e"
+          },
+          "recovery_ns": 282101400
+        },
+        "sha256": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "grades": {
+          "client": {
+            "status": "PASS"
+          },
+          "server": {
+            "status": "PASS"
+          }
+        }
+      }
+    },
+    "policy": {
+      "case": "R-INTERRUPTION",
+      "seconds": 16,
+      "recovery_seconds": 5,
+      "standard": "RFC 7959 section 2.4 and RFC 7252 section 4.2",
+      "fixture": "1024-byte immutable representation, 64-byte blocks, CON, unprotected IPv4 loopback",
+      "server": "Pause after block zero, then resume at block one on the same socket. Verify the full body.",
+      "client": "Discard every request for block one. Require a byte-identical retry and bounded unsuccessful exit. After the gap require a fresh client process to verify all bytes from block zero.",
+      "scope": "Application restart, no same-client recovery or persistent state claim. Neither deadline is an RFC requirement."
+    },
+    "digests": {
+      "coaptic": "b65cc6ff1adf7d452fb33e46beefaf2ffbe32ee7b32a2f44621c3ec83c880861",
+      "libcoap": "95a54bba76aaef27f46e9004f3582a87a9f7e56100f01025ad44f8059a130706",
+      "go-coap": "6d0b1fc9cb1655f1bf9e2759cd011f31bbf3d25b8e928eb21d3732fd7cf464d6",
+      "coap-rs": "65e884ca6ae12e636b69b9409d90e508764917f77454e6da45571c4eb8029596",
+      "aiocoap": "5efef52326dc979d537c0c03e2e1aeb049236b59bd60a20790af5669e31f6fbe"
+    }
+  },
+  "finished": "2026-12-12T22:26:54.407867+00:00"
+}
