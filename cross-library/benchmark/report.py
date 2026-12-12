@@ -131,6 +131,31 @@ def render(report):
         if changes:
             table(lines, ["Case", "Role", "Endpoint", "Server", "Original", "Repeat"],
                   ((*key, old, new) for key, old, new in changes))
+    if "discovery_run" in report:
+        from bundle import compare_recheck
+        from collections import Counter
+        current = report["discovery_run"]
+        changes = compare_recheck(report["common_recheck"], current)
+        totals = Counter(row["status"] for row in current["results"])
+        lines.extend(["## Full run with discovery", "",
+                      f"Suite `{current['suite_checkout']['commit']}`, "
+                      f"Coaptic `{current['coaptic_checkout']['candidate_commit']}`. "
+                      "See `discovery_run.results` for all cells including failures. "
+                      "The earlier tables retain their original pending case.", "",
+                      ", ".join(f"{count} {status}" for status, count in sorted(totals.items())) + ".", "",
+                      "RFC 6690 Sections 2 and 4, GET /.well-known/core on ephemeral IPv4 loopback ports. "
+                      "Require 2.05, Content-Format 40, bare /test, /nested/test and /large links "
+                      "in any order and optionally the discovery link with ct=40. "
+                      "Default port support, filtering, arbitrary link attributes and multicast remain untested.", ""])
+        sources = {"coaptic": "native", "aiocoap": "native", "libcoap": "native",
+                   "coap-rs": "static application", "go-coap": "static application"}
+        table(lines, ["Endpoint", "Directory", "Status", "Packets", "Reason"], (
+            (r["implementation"], sources.get(r["implementation"], "-"), r["status"],
+             len(r.get("observed", {}).get("datagrams", [])), r["reason"])
+            for r in current["results"] if r["case"] == "P-DISCOVERY"
+        ))
+        table(lines, ["Case", "Role", "Endpoint", "Server", "Previous", "Discovery run"],
+              ((*key, old, new) for key, old, new in changes))
     if "host_control" in report:
         host = report["host_control"]
         lines.extend(["## Paced host CPU and timing", "",

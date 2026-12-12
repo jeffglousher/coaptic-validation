@@ -4,6 +4,7 @@ Use the cases.json and capabilities.json from the recorded suite_checkout.commit
 For older runs, use a checkout with those catalogs and a compatible replay schema.
 """
 import argparse
+from hashlib import sha256
 import json
 from pathlib import Path
 import sys
@@ -27,7 +28,17 @@ def verify_catalog(common):
     original = common["suite_checkout"]["commit"] in (
         "bfa243bbf25edfaeb3de768701f49bea256f6dc8", "ec173dd6d39c8a850f7b07efe7476821f24ca3d8",
     )
-    catalog = load(here / ("evidence/windows-20261211/cases-original.json" if original else "cases.json"))
+    catalog_file = here / ("evidence/windows-20261211/cases-original.json" if original else "cases.json")
+    policy = {"cases.json": catalog_file, "capabilities.json": here / "capabilities.json"}
+    if not original:
+        policy["discovery.py"] = here / "discovery.py"
+    for name, path in policy.items():
+        lf = path.read_bytes().replace(b"\r\n", b"\n")
+        if common["input_sha256"].get(name) not in {
+            sha256(lf).hexdigest(), sha256(lf.replace(b"\n", b"\r\n")).hexdigest(),
+        }:
+            raise ValueError(f"unmatched benchmark input {name}")
+    catalog = load(catalog_file)
     inventory = load(here / "capabilities.json")
     if any(common.get(k) != catalog[k] for k in ("schema", "profile", "cases")):
         raise ValueError("case catalog mismatch: use the recorded suite revision")
@@ -113,6 +124,11 @@ def verify_common(common):
         if identity not in expected:
             raise ValueError("unexpected or repeated common cell")
         expected.remove(identity)
+        if (row["case"] == "P-DISCOVERY" and key == "coap-lite"
+                and cases[row["case"]].get("kind") == "discovery"
+                and common["implementations"][key].get("bundled_adapter")
+                and row["status"] != "NOT APPLICABLE"):
+            raise ValueError("bundled codec has no discovery directory")
         if row["status"] not in ("PASS", "FAIL", "BLOCKED", "PARTIAL", "NOT TESTED",
                                  "NOT IMPLEMENTED", "NOT APPLICABLE"):
             raise ValueError("unknown common status")

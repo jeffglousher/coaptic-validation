@@ -441,6 +441,37 @@ Validation `ec173dd6d39c8a850f7b07efe7476821f24ca3d8`, Coaptic `41ea693f0537f174
 10 FAIL, 12 NOT APPLICABLE, 782 NOT TESTED, 222 PASS.
 Changed verdicts across the same 1026 cells ? 0.
 
+## Full run with discovery
+
+Suite `4d57037546129332e0893217a3bcb2862dea4325`, Coaptic `5da2509db03142edbeb86e5794e8c32964163935`. See `discovery_run.results` for all cells including failures. The earlier tables retain their original pending case.
+
+10 FAIL, 13 NOT APPLICABLE, 776 NOT TESTED, 227 PASS.
+
+RFC 6690 Sections 2 and 4, GET /.well-known/core on ephemeral IPv4 loopback ports. Require 2.05, Content-Format 40, bare /test, /nested/test and /large links in any order and optionally the discovery link with ct=40. Default port support, filtering, arbitrary link attributes and multicast remain untested.
+
+
+| Endpoint | Directory | Status | Packets | Reason |
+| --- | --- | --- | --- | --- |
+| coaptic | native | PASS | 2 | Observed the declared acceptance criteria. |
+| coap-lite | - | NOT APPLICABLE | 0 | Codec fixture has no server resource directory. |
+| aiocoap | native | PASS | 2 | Observed the declared acceptance criteria. |
+| coap-rs | static application | PASS | 2 | Observed the declared acceptance criteria. |
+| go-coap | static application | PASS | 2 | Observed the declared acceptance criteria. |
+| libcoap | native | PASS | 2 | Observed the declared acceptance criteria. |
+| californium | - | NOT TESTED | 0 | Eclipse Californium: No benchmark adapter configured. |
+| riot | - | NOT TESTED | 0 | RIOT gcoap: No benchmark adapter configured. |
+| zephyr | - | NOT TESTED | 0 | Zephyr CoAP: No benchmark adapter configured. |
+
+
+| Case | Role | Endpoint | Server | Previous | Discovery run |
+| --- | --- | --- | --- | --- | --- |
+| P-DISCOVERY | server | coaptic | None | NOT TESTED | PASS |
+| P-DISCOVERY | server | coap-lite | None | NOT TESTED | NOT APPLICABLE |
+| P-DISCOVERY | server | aiocoap | None | NOT TESTED | PASS |
+| P-DISCOVERY | server | coap-rs | None | NOT TESTED | PASS |
+| P-DISCOVERY | server | go-coap | None | NOT TESTED | PASS |
+| P-DISCOVERY | server | libcoap | None | NOT TESTED | PASS |
+
 ## Paced host CPU and timing
 
 These server observations are **PARTIAL**. The common Coaptic client verifies content, status and packet totals. Individual exchange shape, capacity parity, the leading peer, device costs and stability remain unverified. Use the rows array under host_control in results.json for raw counters and latency samples.

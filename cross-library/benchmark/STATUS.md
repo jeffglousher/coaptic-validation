@@ -6,6 +6,10 @@ then source-matched correctness, predictable timing, CPU, memory and sustained
 stability against the strongest eligible peer per profile. See [the recorded
 matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
+- Full 4d57037 against 5da2509 recorded 227 PASS, 10 FAIL, 776 NOT TESTED,
+  13 NOT APPLICABLE. Only P-DISCOVERY changed from the prior common run.
+  Five server directories passed on ephemeral ports. Two were static fixture
+  directories. Default-port testing remains open. See discovery_run in JSON.
 - Common bfa243b against 41df7b7 recorded 222 PASS, 10 FAIL, 12 NOT APPLICABLE
   and 782 NOT TESTED. All ten failures involve the go-coap client setting M in
   a Block2 follow-up. Retain them until the same cases pass on a new revision.

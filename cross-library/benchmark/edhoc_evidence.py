@@ -107,7 +107,7 @@ def refusal(packets, role, live):
         old = next(p for p in packets if p["label"] == "independent-protected-PUT")
         original = bytes.fromhex(old["header"])
         require(old["direction"] == "send" and old["elapsed_ns"] < error["elapsed_ns"] < replay["elapsed_ns"]
-                and new[:2] == b"\x56\x02" and original[1] == 2 and original[2:4] != new[2:4]
+                and new[:2] == b"\x56\x02" and original[:2] == b"\x48\x02" and original[2:4] != new[2:4]
                 and len(original) - old["length"] == len(new) - replay["length"]
                 and original[4:] != new[4:] and replay["remainder_sha256"] == old["remainder_sha256"],
                 "wrong live replay")
@@ -234,6 +234,10 @@ def verify(campaigns):
     for kind, expected in plan.items():
         run = campaigns[kind]
         validate_public(run)
+        require(sha(run["raw_sha256"]), "missing capture hash")
+        if kind in ("recovery", "udp"):
+            require(run["resource_profile"]["packet_bytes"] == 1280 and run["resource_profile"]["nstart"] == 1
+                    and {"blake3", "aiocoap"} <= run["versions"].keys(), "missing UDP provenance")
         required = {"libedhoc", "coaptic"} | ({"recovery"} if kind == "options" else set())
         require(set(run["binaries"]) == required, "missing binary")
         require(run["checksum"] == checksum({k: v for k, v in run.items() if k != "checksum"}),
@@ -252,6 +256,18 @@ def verify(campaigns):
                 continue
             labels = [p["label"] for p in row["packets"]]
             require(labels and all(p["length"] > 0 for p in row["packets"]), "missing packets")
+            if kind == "recovery":
+                restart = inputs[0] != RESTART
+                expected = [f"generation-{g}-M{m}" for g in (1, 1 if restart else 2) for m in range(1, 5)]
+                require([v for v in labels if v.startswith("generation-")] == expected,
+                        "missing generation exchange")
+                handled = 2 if restart else 4 if inputs[-1] == "wrong-pin" else 3
+                sessions = 1 if restart else 2
+                require(row["counts"] == dict(handled=handled, sessions=sessions,
+                                              responses=sessions if inputs[1] == I else 0)
+                        and labels.count("independent-protected-PUT") == handled + int(restart)
+                        and "old-context-ciphertext-after-handoff" in labels
+                        and "old-ciphertext-routed-to-new-CID" in labels, "missing recovery controls")
             if "wrong-pin" in inputs or "wrong-static-pin-same-kid" in inputs:
                 role = row["inputs"]["coaptic_role"]
                 refusal(row["packets"], role, kind == "recovery")

@@ -11,7 +11,7 @@ From the validation repository root, with Rust, Git, Python 3.11+, Go 1.26.2+, C
 
 ```sh
 git clone https://github.com/jeffglousher/coaptic.git coaptic-benchmark-source
-git -C coaptic-benchmark-source checkout --detach 09b8147c4b6d4cb5914eea8178c7ce0d7046ca8c
+git -C coaptic-benchmark-source checkout --detach 5da2509db03142edbeb86e5794e8c32964163935
 git clone https://github.com/obgm/libcoap.git cross-library/target/libcoap
 git -C cross-library/target/libcoap checkout --detach 851533c3cf63d16984d370ce39d586ecb3694971
 cd cross-library
@@ -84,6 +84,13 @@ times do not qualify CPU, device memory, service latency or stability.
   separate responses, duplicate acknowledgements and recovery from a single
   dropped request. Block2 covers a 1 KiB binary representation and a dropped
   request during reassembly. Duplicate acknowledgement evidence does not measure handler dispatch.
+- P-DISCOVERY uses RFC 6690 sections 2 and 4 on ephemeral loopback ports.
+  The response must contain code 2.05, Content-Format 40 and exactly three
+  bare links for /test, /nested/test and /large, in any order. A link to
+  /.well-known/core with ct=40 is optional. The application supplies static
+  entries for Go and the non-router coap-rs endpoint. The other three use
+  native directories. This does not test default port support, dynamic
+  registration, filtering, multicast or the general link-format grammar.
 - [Documented capabilities](capabilities.json) and the [standards guide](standards.md)
   cover Coaptic, coap-lite, coap-rs, plgd/go-coap, aiocoap, libcoap, Californium, RIOT gcoap and Zephyr.
   Published claims and runtime results appear in separate matrices.

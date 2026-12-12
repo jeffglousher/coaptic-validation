@@ -51,6 +51,12 @@ def check(report):
         reject(ed.verify, trial)
     for change in (
         lambda r: r["binaries"].pop("coaptic"),
+        lambda r: r.pop("raw_sha256"),
+        lambda r: r.pop("resource_profile"),
+        lambda r: r.pop("versions"),
+        lambda r: r["rows"][0].update(packets=r["rows"][0]["packets"][:1]),
+        lambda r: next(p for p in r["rows"][11]["packets"] if p["label"] == "independent-protected-PUT").update(
+            header="780200000102030405060708"),
         lambda r: r["rows"][11]["after_replay"].update(handled=True),
         lambda r: r["rows"][11]["packets"][0].update(elapsed_ns=-1),
         lambda r: r["rows"][11]["checks"].append({"leak": "value"}),
@@ -93,7 +99,7 @@ def check(report):
     trial = deepcopy(campaign)
     trial["rows"]["libcoap"]["client"]["restart"] = trial["rows"]["coaptic"]["client"]["restart"]
     reject(verify, trial)
-    print("Rejected 22 EDHOC and 8 interruption alterations")
+    print("Rejected 27 EDHOC and 8 interruption alterations")
 
 
 if __name__ == "__main__":
