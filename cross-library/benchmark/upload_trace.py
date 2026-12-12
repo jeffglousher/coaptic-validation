@@ -40,7 +40,7 @@ def schedule():
             b"1:2" if turn else b"0:1"), None
 
 
-def inspect(step, event):
+def inspect(step, event, *, atomic=True):
     request, code, counts, block = step
     check(event["sent"] == request.hex(), "unexpected request")
     check(type(event["ns"]) is int and 0 < event["ns"] <= 2_000_000_000, "deadline")
@@ -53,22 +53,26 @@ def inspect(step, event):
         check(reply.body == counts, "handler or acceptance counter")
     else:
         echoes = [int.from_bytes(v, "big") for k, v in reply.options if k == 27]
+        if code == 95:
+            check(not reply.body, "payload on Continue")
+            if not atomic and echoes == [block & ~8]:
+                return
         if code == 95 or echoes:
             check(echoes == [block], f"Block1 echo {echoes}, expected {block}")
 
 
-def grade(events):
+def grade(events, *, atomic=True):
     steps = list(schedule())
     try:
-        for index, (step, event) in enumerate(zip(steps, events)):
-            inspect(step, event)
+        for step, event in zip(steps, events):
+            inspect(step, event, atomic=atomic)
         check(len(steps) == len(events), "incomplete or extra exchanges")
     except Mismatch as exc:
         return ["FAIL", str(exc)]
     return ["PASS", "corrupt rejected, valid accepted, counts 1:2"]
 
 
-def measure(exe, peer, expected):
+def measure(exe, expected):
     check(sha256(exe.read_bytes()).hexdigest() == expected, "binary mismatch")
     events = []
     with Server(exe, "udp") as server, socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
@@ -84,11 +88,12 @@ def measure(exe, peer, expected):
             event = dict(sent=step[0].hex(), received=reply.hex(), ns=time.perf_counter_ns()-start)
             events.append(event)
             try:
-                inspect(step, event)
+                inspect(step, event, atomic=False)
             except Mismatch:
                 break
     check(sha256(exe.read_bytes()).hexdigest() == expected, "binary changed")
-    return dict(ready=server.ready, sha256=expected, events=events, verdict=grade(events))
+    return dict(ready=server.ready, sha256=expected, events=events, verdict=grade(events),
+                counters=grade(events, atomic=False))
 
 def verify(rows, hashes):
     check(set(rows) == set(PEERS), "server set")
@@ -97,6 +102,11 @@ def verify(rows, hashes):
         check(ready["peer"] == peer and ready["transport"] == "udp"
               and ready["schema"] == "coaptic-peer/2" and ready["event"] == "ready",
               "wrong server")
+        stacks = {"coap-rs": "coap 0.28.1 / webrtc-dtls 0.12.0", "coaptic": "coaptic UDP",
+                  "libcoap": "libcoap 4.3.5b"}
+        check(ready["stack"] == stacks[peer], "stack")
+        check(peer != "libcoap" or ready["libcoap_patch_sha256"] == "none", "patched peer")
+        check(row["counters"] == grade(row["events"], atomic=False), "wrong counter grade")
         check(row["sha256"] == hashes[peer], "server binary")
         check(row["verdict"] == grade(row["events"]), "wrong grade")
 
@@ -109,7 +119,7 @@ if __name__ == "__main__":
         parser.add_argument("--" + name, type=Path, required=True)
     args = parser.parse_args()
     hashes = json.loads(args.record.read_bytes())["process_campaign"]["build"]["binary_hashes"]
-    rows = {name: measure(getattr(args, name.replace("-", "_")), name, hashes[name]) for name in PEERS}
+    rows = {name: measure(getattr(args, name.replace("-", "_")), hashes[name]) for name in PEERS}
     verify(rows, hashes)
     with args.output.open("x", encoding="utf8") as fp:
         json.dump(rows, fp, indent=2)
