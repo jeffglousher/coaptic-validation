@@ -365,7 +365,7 @@ def render(report):
                            for phase in ("deploy", "restore"))) for i, label in enumerate("ABC")))
         lines.extend(["Median management RTT, 24 / 16 / 12 / 40 samples per proxy. All scanner checks passed. "
                       "Only C ran CoAP. No management sample overlapped a GET burst. Probe misses include timeouts during reboots.", "", run["recovery"], "",
-                      run["limits"] + " See `ethernet_trial.capture` for receipts, datagrams and anonymous samples.", ""])
+                      run["limits"] + " See `ethernet_trial.capture` for receipts, datagrams and pseudonymous samples.", ""])
     if "esp32_builds" in report:
         from hashlib import sha256
         builds = report["esp32_builds"]

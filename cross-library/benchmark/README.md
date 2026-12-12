@@ -615,3 +615,57 @@ and forwarded bytes separately. The process deadline adds 4 seconds to the
 6-second client timeout (600 ms for the damaged tag). Offline consistency
 checks allow 100 ms of scheduling overhead. These clocks do not measure
 throughput. The compact checks use new clients and the same running server.
+
+## R-SELECT-CANCEL
+
+Use a clean validation checkout at 24e0c97. Build peer-coaptic separately
+for 293fbcd and 09e8357 with the archived process build instructions.
+Save each prepared.json, its binary digest and the Cargo JSON artifacts.
+Require fresh=false for the library and fixture, preserving both outputs.
+From this directory run the same selection client against both arms.
+
+```sh
+python -B selected_capture.py RECEIPT.json NEW.json --libcoap STOCK_C_EXE --coaptic ARM_EXE
+python -B check_selected.py evidence/windows-20261211/results.json
+```
+
+Supply a new local receipt with process_campaign.build.binary_hashes
+for each verified build. Leave historical records untouched. Store the
+prepared build and compiler artifacts beside the capture. Compare the
+two NON receive gaps with the deterministic clock boundary in Coaptic
+using `cargo test --locked --lib cancellation_preserves_shared_peer_non_deadline`.
+The first and last NON can belong to the same selector. The intervening
+NON belongs to the other selector. The quiet call requests 300 ms, with
+observed OS timer variation. The fixed 21-packet replay covers the captured
+piggybacked ACK and NON pattern only.
+
+## R-SERVER-1800
+
+Use c9ebb5b for acquisition, 5da2509 for the core, Windows, psutil 7.2.2
+and the same five adapters as discovery. Rebuild the two Rust adapters in
+the existing lane. The 1860 second fixture lifetime accommodates the run.
+From this directory with the common peer binaries in BIN, run
+
+```sh
+python -B benchmark.py --build --bin-dir BIN --case P-GET --case P-BLOCK2 --implementation coaptic --implementation coap-rs --implementation go-coap --implementation libcoap --implementation aiocoap --out PREFLIGHT
+python -B server_soak.py PREFLIGHT/results.json BIN NEW_RUN
+python -B check_soak.py evidence/windows-20261211/results.json
+```
+
+Confirm all ten server checks and retain client failures separately before
+launch. The final command is the archived release replay. For a new capture
+use a fresh directory and compare its plan and process hashes with the
+preflight before applying soak_audit.grade to the decoded epoch files and
+the duration from finish.json. Missing termination evidence is incomplete.
+The archive packager is specific to this pair of attempts and both build
+receipts. The first run ended at a process sample and cannot earn a grade.
+
+Each epoch is gzip JSON encoded as base64 in the record. Use soak_audit.unpack
+to inspect it. Positions 0..19 are steady singles, 20..23 are complete bursts,
+24 is the abandoned first block, 25..26 are recovery. All offsets are relative
+to one monotonic clock. Private growth uses all 120 snapshots and the first
+post-epoch sample as baseline. The working set peak is the OS high-water
+counter. CPU delta covers first to last process samples, excluding launch and
+the final idle tail. Never add these overlapping measures. Nearest-rank p95
+uses 200 steady observations at each end when no request failed. All server
+scores are independent. The machine is shared with ordinary host activity.

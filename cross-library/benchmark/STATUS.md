@@ -6,6 +6,17 @@ then source-matched correctness, predictable timing, CPU, memory and sustained
 stability against the strongest eligible peer per profile. See [the recorded
 matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
+**Local only.** The owner has withheld publication pending security review.
+See [device review](DEVICE_REVIEW.md). Keep private branch history local.
+Use the PC as the first LAN endpoint. A separate private route and off-site
+service remain untested. No paid resources or public listeners.
+
+- R-SELECT-CANCEL at 24e0c97 verified eight selected GET and FETCH
+  lifecycles. Deterministic cancellation failed on 293fbcd and passed
+  on 09e8357. Gaps after cancellation rose from 4.63 ms to about 3000 ms.
+  The C control retained its independent response behavior. The candidate
+  passed 933 default, 769 no-default and 990 alloc library tests plus
+  strict library Clippy and formatting. Full candidate replay remains open.
 - P-TOKEN-NATIVE at adcce91 reused the 03403bb / 41ea693 native builds.
   Both clients passed 9, 12, 13 and 32 byte GETs plus compact recovery.
   Protected C to Coaptic readbacks were 1, 1, 1, 2 across acceptance,

@@ -700,7 +700,7 @@ Median management RTT, 24 / 16 / 12 / 40 samples per proxy. All scanner checks p
 
 Encrypted app-only OTA. C changed from 2026.9.0 to a rebuilt 2026.9.1 proxy-only image after the trial. Trial action absent. A/B unchanged. Separate identity probe during first reboot failed. Three post-window GET timeouts provide bounded silence evidence.
 
-Single physical server and local host. No cloud, persistence, protected traffic, BLE throughput, Coaptic comparison or sustained qualification. Management samples do not isolate brief bursts. See `ethernet_trial.capture` for receipts, datagrams and anonymous samples.
+Single physical server and local host. No cloud, persistence, protected traffic, BLE throughput, Coaptic comparison or sustained qualification. Management samples do not isolate brief bursts. See `ethernet_trial.capture` for receipts, datagrams and pseudonymous samples.
 
 ## Classic ESP32 compile checks
 

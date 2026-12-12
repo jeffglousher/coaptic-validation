@@ -40,6 +40,13 @@ def main():
     for check in CHECKS:
         proc = run(HERE, check + ".py", source)
         print(check, proc.stdout.splitlines()[0], flush=True)
+    run(HERE, "review_lan.py", source)
+    missing = subprocess.run([sys.executable, "-I", "-S", "-B", "review_lan.py", source],
+                             cwd=HERE, text=True, capture_output=True, timeout=30)
+    if (missing.returncode != 1 or missing.stdout
+            or missing.stderr.strip() != "Local review rejected. Inspect the input privately."):
+        raise ValueError("review failed to suppress dependency diagnostics")
+    print("Local-only aggregate and private rejection verified.")
     run(HERE, CAPTURE / "classic/check_trial.py")
     rendered = run(HERE, "report.py", source).stdout
     if rendered != (CAPTURE / "matrix.md").read_text(encoding="utf8"):
