@@ -76,6 +76,7 @@ def verify_client(obs):
     require(next(trace.events, marker) is marker, "unaccounted-for requests")
     require(type(obs["exit"]) is int and obs["exit"] in (1, 3) and not obs["stdout"]
             and times[-1] <= obs["exit_ns"] <= 14_500_000_000, "not a bounded unsuccessful exit")
+    require("restart_error" not in obs, "client restart failed")
     replay_udp("client", CASE, obs["restart"])
 
 
@@ -111,12 +112,37 @@ def grade(row, role):
         require(16_000_000_000 <= obs["gap_ns"] <= 20_000_000_000
                 and 0 < obs["recovery_ns"] <= 5_000_000_000, "gap or recovery budget")
         if role == "client":
+            require(obs["gap_ns"] >= 16_000_000_000 + row["server"]["recovery_ns"],
+                    "client restarted before server continuation finished")
             verify_client(obs)
         else:
             replay_udp("server", CASE, obs)
+            blocks = [wire.decode(bytes.fromhex(p["hex"])).block2_fields for p in obs["datagrams"]
+                      if p["direction"] == "server-to-reference" and bytes.fromhex(p["hex"])[1]]
+            require(blocks == [(n, n < 15, 2) for n in range(16)], "not sixteen 64-byte fragments")
     except (ValueError, wire.Mismatch, StopIteration, KeyError) as exc:
         return dict(status="FAIL", reason=str(exc) or "missing evidence")
     return dict(status="PASS")
+
+
+def verify(campaign, common):
+    require(campaign["policy"] == POLICY and set(campaign["rows"]) == set(PEERS), "wrong interruption plan")
+    for key, row in campaign["rows"].items():
+        require(row["sha256"] == common["implementations"][key]["executable_sha256"], "wrong peer")
+        require(row["grades"] == {role: grade(row, role) for role in ("client", "server")},
+                "interruption outcome differs from packets")
+        saved = json.dumps(row, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        require(campaign["digests"][key] == hashlib.sha256(saved.encode()).hexdigest(),
+                "interruption trace changed")
+
+
+def seal(report):
+    report["digests"] = {
+        key: hashlib.sha256(json.dumps(row, sort_keys=True, separators=(",", ":"),
+                                      allow_nan=False).encode()).hexdigest()
+        for key, row in report["rows"].items()
+    }
+    return report
 
 
 if __name__ == "__main__":
@@ -146,6 +172,7 @@ if __name__ == "__main__":
         report["rows"][key] = row
         print(key, row["grades"], flush=True)
         (args.output/"progress.json").write_text(json.dumps(report))
+    verify(seal(report), common)
     (args.output/"results.json").write_text(json.dumps(report))
     if any(g["status"] != "PASS" for r in report["rows"].values() for g in r["grades"].values()):
         raise SystemExit(1)

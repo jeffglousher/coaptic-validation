@@ -214,6 +214,25 @@ def render(report):
              window["idle_ns"], window["after_idle"]["cpu_seconds"] - window["before_idle"]["cpu_seconds"])
             for i, window in enumerate(trial["windows"])
         ))
+    if "interruption" in report:
+        from interruption import verify
+        campaign = report["interruption"]
+        verify(campaign, report["common_recheck"])
+        lines.extend(["## Block2 interruption", "",
+                      f"Runner `{campaign['runner']}`, binaries from the common recheck. "
+                      "The reference paused for at least 16 seconds after block zero before fetching "
+                      "the other fifteen immutable ranges from the same server socket. "
+                      "The separate client probe discarded requests for block one, checked the first retry "
+                      "and required bounded unsuccessful exit followed by a new process reading all bytes. "
+                      "Exit status alone does not identify a timeout. This tests neither resumption by "
+                      "the original client nor server retention of partial state. "
+                      "See `interruption.rows` and `interruption.policy`.", ""])
+        table(lines, ["Endpoint", "Server", "Resume ns", "Client", "Discarded", "Restart ns", "Observation"], (
+            (key, row["grades"]["server"]["status"], row["server"]["recovery_ns"],
+             row["grades"]["client"]["status"], len(row["client"]["discard_ns"]),
+             row["client"]["recovery_ns"], row["grades"]["client"].get("reason", ""))
+            for key, row in campaign["rows"].items()
+        ))
     if "process_campaign" in report:
         from process_audit import verify_campaign
         campaign = report["process_campaign"]
