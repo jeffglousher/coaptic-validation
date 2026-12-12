@@ -35,6 +35,15 @@ class PeerPreparationTests(unittest.TestCase):
         self.root = Path(directory.name).resolve()
         self.output = self.root / "fresh"
 
+    def test_esp_lock_is_separate_and_pinned(self):
+        source = (peer.SUITE / "tools/esphome/rust/Cargo.lock").read_bytes().replace(b"\r\n", b"\n")
+        self.assertEqual(sha256(peer.selected_lock(source, esphome=True)).hexdigest(),
+                         "59ef3ec58e734a4f8a33f073bdabbe16897da6d6b25e8c662a2faccc7c388e98")
+        with self.assertRaises(ValueError):
+            peer.selected_lock(source)
+        with self.assertRaises(ValueError):
+            peer.selected_lock(self.lock, esphome=True)
+
     def test_exact_reviewed_delta(self):
         selected = peer.selected_lock(self.lock)
         self.assertEqual(sha256(selected).hexdigest(),
