@@ -88,13 +88,33 @@ def check_event(event, negative=False):
         require(validate_timing(event) <= event["host_total_ns"], "elapsed exceeds process time")
 
 
-def fixture_options(message, client, has_body):
+def fixture_options(message, client, has_body, echo=False):
     options = list(message.opt.option_list())
     expected = [11] + ([12] if has_body else []) + ([292] if client == "libcoap" else [])
+    if echo:
+        expected.append(252)
     require([int(o.number) for o in options] == expected
             and message.opt.content_format == (42 if has_body else None), "unexpected fixture options")
     if client == "libcoap":
         require(len(options[-1].encode()) == 4, "expected four-byte fixture Request-Tag")
+
+
+def verify_python_event(event, trace, server, code, body):
+    elapsed = event["elapsed_ns"]
+    # The final ACK to a separate response can be relayed after delivery.
+    last = max(p["time_ns"] for p in trace if p["direction"] == "response") if len(trace) > 1 else trace[0]["time_ns"]
+    require(type(elapsed) is int and 0 < elapsed <= 5_000_000_000
+            and elapsed >= last - trace[0]["time_ns"], "invalid Python client duration")
+    if code is not None:
+        require(event == dict(event="response", code=code, payload_hex=body.hex(), elapsed_ns=elapsed)
+                and type(event["code"]) is int, "wrong Python application result")
+    elif server == "coaptic":
+        require(event == dict(event="error", message="TimeoutError", cleanup="LibraryShutdown",
+                              elapsed_ns=elapsed) and 1_500_000_000 <= elapsed <= 2_000_000_000,
+                "expected a bounded timeout and shutdown")
+    else:
+        require(event == dict(event="error", message="NotAProtectedMessage", elapsed_ns=elapsed)
+                and elapsed < 1_500_000_000, "expected unprotected error rejection")
 
 
 def verify_state(evidence, server, client=None):
@@ -105,29 +125,33 @@ def verify_state(evidence, server, client=None):
     require(ready["schema"] == "coaptic-peer/2" and ready["stack"] == stacks[server], "stack mismatch")
     if server == "libcoap":
         require(ready["libcoap_patch_sha256"] == "none", "patched library")
-    check_event(evidence["plaintext_refusal"])
-    if server == "libcoap":
-        retries = evidence["plaintext_refusal"]["echo_retries"]
-        require(type(retries) is int and retries == 0, "unexpected unprotected retry")
+    if client != "aiocoap":
+        check_event(evidence["plaintext_refusal"])
+        if server == "libcoap":
+            retries = evidence["plaintext_refusal"]["echo_retries"]
+            require(type(retries) is int and retries == 0, "unexpected unprotected retry")
+        expect(evidence["plaintext_refusal"], 129, None)
     previous = 0
-    expect(evidence["plaintext_refusal"], 129, None)
     traces, results = evidence["traces"], evidence["results"]
     require(len(traces) == len(results) == len(STEPS), "incomplete state sequence")
     for index, (trace, event, step) in enumerate(zip(traces, results, STEPS)):
         method, path, payload, code, body = step
         reported_error = server == "aiocoap" and code is None and event["event"] == "response"
-        check_event(event, negative=code is None and not reported_error)
+        if client != "aiocoap":
+            check_event(event, negative=code is None and not reported_error)
         previous = exchange_shape(trace, server, index, previous)
         challenge = index == 0 and server == "libcoap"
-        if server == "libcoap" and code is not None:
+        if server == "libcoap" and code is not None and client != "aiocoap":
             retries = event["echo_retries"]
             require(type(retries) is int and retries == int(challenge), "wrong Echo retry count")
-        if index == 3 and results[2]["event"] == "error":
+        if index == 3 and results[2]["event"] == "error" and (client, server) != ("aiocoap", "libcoap"):
             # Fresh process launch and relay setup add time. Allow 50 ms of
             # scheduling variation between timeout start and the first packet.
             require(trace[0]["time_ns"] - traces[2][0]["time_ns"] >= 1_450_000_000,
                     "recovery precedes the refusal deadline")
-        if reported_error:
+        if client == "aiocoap":
+            verify_python_event(event, trace, server, code, body)
+        elif reported_error:
             expect(event, 128, b"Decryption failed")
         elif code is None:
             expect_refusal(event)
@@ -160,8 +184,8 @@ def verify_state(evidence, server, client=None):
             inner, _ = request_plain(request, wrong_key=code is None)
             require((int(inner.code), inner.opt.uri_path, inner.payload, inner.opt.echo)
                     == (method, (path,), payload, echo), "wrong authenticated request")
-            if server == "aiocoap":
-                fixture_options(inner, client, bool(payload))
+            if "aiocoap" in (server, client):
+                fixture_options(inner, client, bool(payload), echo is not None)
             if code is None:
                 try:
                     request_plain(request)
@@ -181,7 +205,14 @@ def verify_state(evidence, server, client=None):
             if int(response.mtype) == 2:
                 require(response.mid == outer.mid, "piggyback MID mismatch")
             plain = response_plain(reply, request)
-            if server == "aiocoap":
+            if client == "aiocoap" and challenge:
+                if not attempt:
+                    require([int(o.number) for o in plain.opt.option_list()] == [252]
+                            and len(plain.opt.echo) == 8, "unexpected challenge options")
+                else:
+                    require(plain.opt.encode() == bytes.fromhex("c12a213c"),
+                            "expected octet-stream and Max-Age 60")
+            elif "aiocoap" in (server, client):
                 require(not list(plain.opt.option_list()), "unexpected reply options")
             if challenge and not attempt:
                 echo = plain.opt.echo

@@ -7,31 +7,36 @@ import sys
 from process_audit import expect, fixture_options, incoming, require, socket_port, verify_state
 
 
+def plaintext_exchange(row, client):
+    port = row["server"]["port"]
+    socket_port(["127.0.0.1", port])
+    before = row["traces"][3][-1]["time_ns"]
+    after = row["traces"][4][0]["time_ns"]
+    request, reply = row["plaintext"]
+    require(before < request["time_ns"] < reply["time_ns"] < after, "plaintext order")
+    for packet, direction in zip(row["plaintext"], ("request", "response")):
+        require(packet["direction"] == direction and packet["action"] == "forward"
+                and packet["hex"] == packet["forwarded_hex"]
+                and type(packet["time_ns"]) is int, "plaintext relay")
+    require(request["destination"] == reply["source"] == ["127.0.0.1", port]
+            and request["source"] == reply["destination"], "plaintext endpoint")
+    ports = [socket_port(a) for a in (request["source"], request["relay"], reply["relay"])]
+    require(len(set(ports + [port])) == 4, "aliased socket")
+    put, ack = [incoming(bytes.fromhex(p["hex"])) for p in row["plaintext"]]
+    require((int(put.mtype), int(put.code), put.opt.uri_path, put.opt.content_format,
+             put.payload) == (0, 3, ("methods",), 42, b"poison"), "plaintext PUT")
+    fixture_options(put, client, True)
+    return put, ack, reply
+
+
 def verify(rows, hashes):
     require(set(rows) == {"coaptic", "libcoap"}, "client set")
     for client, row in rows.items():
         require(row["sha256"] == hashes[client], "wrong executable")
         require(row["updates"] == [b"alpha".hex()], "unexpected application write")
         verify_state(row, "aiocoap", client)
-        port = row["server"]["port"]
-        socket_port(["127.0.0.1", port])
+        put, ack, reply = plaintext_exchange(row, client)
         expect(row["plaintext_refusal"], 129, b"")
-        before = row["traces"][3][-1]["time_ns"]
-        after = row["traces"][4][0]["time_ns"]
-        request, reply = row["plaintext"]
-        require(before < request["time_ns"] < reply["time_ns"] < after, "plaintext order")
-        for packet, direction in zip(row["plaintext"], ("request", "response")):
-            require(packet["direction"] == direction and packet["action"] == "forward"
-                    and packet["hex"] == packet["forwarded_hex"]
-                    and type(packet["time_ns"]) is int, "plaintext relay")
-        require(request["destination"] == reply["source"] == ["127.0.0.1", port]
-                and request["source"] == reply["destination"], "plaintext endpoint")
-        ports = [socket_port(a) for a in (request["source"], request["relay"], reply["relay"])]
-        require(len(set(ports + [port])) == 4, "aliased socket")
-        put, ack = [incoming(bytes.fromhex(p["hex"])) for p in row["plaintext"]]
-        require((int(put.mtype), int(put.code), put.opt.uri_path, put.opt.content_format,
-                 put.payload) == (0, 3, ("methods",), 42, b"poison"), "plaintext PUT")
-        fixture_options(put, client, True)
         require((int(ack.mtype), int(ack.code), ack.mid, ack.token, ack.payload) ==
                 (2, 129, put.mid, put.token, b"") and not list(ack.opt.option_list()), "plaintext ACK")
         require(len(bytes.fromhex(reply["hex"])) == 4 + len(put.token), "noncanonical refusal")
