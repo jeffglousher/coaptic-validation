@@ -99,6 +99,14 @@ def capture(exe, cycles, row):
     row.update(status="complete")
 
 
+def graph(events):
+    """Compare target, features and profile of every unit, ignoring local paths."""
+    units = sorted([(e["package_id"].split("#")[-1], e["target"]["name"], e["target"]["kind"],
+                     e["features"], e["profile"])
+                    for e in events if e["reason"] == "compiler-artifact"], key=str)
+    return dict(count=len(units), sha256=sha256(json.dumps(units, sort_keys=True).encode()).hexdigest())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("retained", "output"):
@@ -119,13 +127,19 @@ def main():
     (out/"plan.json").write_text(json.dumps(info))
     candidate = out/"coaptic-udp.exe"
     cmd = ["cargo", "build", "--release", "--locked", "--message-format=json-render-diagnostics",
-           "-p", "coaptic-udp"]
+           "-p", "coaptic-udp", "-p", "coap-rs-peer"]
     if args.lane:
         cmd = ["agent-resources", "run", "--id", args.lane, "--directory", str(suite), "--", *cmd]
     log = out/"build.log"
     with log.open("xb") as f:
         subprocess.run(cmd, cwd=suite, check=True, stdout=f, timeout=240)
     events = [json.loads(line) for line in log.read_text(encoding="utf-8-sig").splitlines() if line.startswith("{")]
+    retained_log = (args.retained/"build.log").read_text(encoding="utf-8-sig")
+    control = graph([json.loads(x) for x in retained_log.splitlines() if x.startswith("{")])
+    info["graph"] = graph(events)
+    require(info["graph"] == control == dict(count=107, sha256=
+            "b089e2fbe0e6838c6ff5781283e7b26172b14bbe214c427a6abbad31a6a1de62"),
+            "changed dependency features or profiles")
     exe, = [e["executable"] for e in events if e["reason"] == "compiler-artifact"
             and e["target"]["name"] == "coaptic-udp"]
     candidate.write_bytes(Path(exe).read_bytes())
@@ -137,6 +151,10 @@ def main():
     old = b.load(Path(__file__).parent/"evidence/windows-20261211/results.json")["five_server"]["inputs"]
     require(hashes["baseline"] == old["hashes"]["coaptic"] and hashes["coap-rs"] == old["hashes"]["coap-rs"]
             and len(set(hashes.values())) == 3 and info["lock"] == old["lock"], "changed controls")
+    require(info["rust"].startswith("rustc 1.99.0 ") and info["cargo"].startswith("cargo 1.99.0 "),
+            "match original compiler")
+    marker = b"rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library/"
+    require(all(marker in path.read_bytes() for path in binaries.values()), "compiler marker mismatch")
     info.update(hashes=hashes, rows=[])
     cycles = five.windows_cycle_reader()
     for i, spec in enumerate(info["plan"]):
