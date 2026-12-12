@@ -553,6 +553,10 @@ async def wrong_pin_case(arguments, role):
 
 
 async def run(arguments):
+    from edhoc_profiles import native_build_identity, source_identity
+
+    roots = {"core": arguments.core, "companion": arguments.companion}
+    sources = {name: source_identity(path) for name, path in roots.items()}
     report = {"schema": "coaptic-edhoc-udp-independent/1", "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
               "scope": "real loopback IPv4 UDP, independent libedhoc EDHOC and aiocoap OSCORE; coordinated two-peer process restart with fresh context; fixed public test identities; no transparent one-sided rebootstrap, device, production trust-store, full release qualification or throughput claim",
               "python": sys.version, "platform": platform.platform(), "cases": [],
@@ -564,12 +568,9 @@ async def run(arguments):
               "runner_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
               "edhoc_oracle_sha256": hashlib.sha256(Path(__file__).with_name("edhoc.py").read_bytes()).hexdigest(),
               "aiocoap_oscore_source": {"path": oscore.__file__, "sha256": hashlib.sha256(Path(oscore.__file__).read_bytes()).hexdigest()},
-              "protocol_references": [{"file": name, "sha256": hashlib.sha256((Path(__file__).resolve().parents[2] / "knowledge" / "rfcs" / name).read_bytes()).hexdigest()} for name in ("rfc9668.txt", "rfc8613.txt")]}
-    for path in sorted((arguments.libedhoc.parent / "evidence").glob("*/manifest.json"), reverse=True):
-        build = json.loads(path.read_text(encoding="utf-8"))
-        if build.get("result") == "passed" and build.get("executable", {}).get("sha256") == report["fixtures"]["libedhoc"]["sha256"]:
-            report["libedhoc_build"] = {"path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "source_revisions": build["source_revisions"], "configuration": build["configuration"], "fixture_sha256": build["fixture_sha256"]}
-            break
+              "protocol_references": [{"file": name, "sha256": hashlib.sha256((arguments.core / "knowledge" / "rfcs" / name).read_bytes()).hexdigest()} for name in ("rfc9668.txt", "rfc8613.txt")]}
+    report["sources"] = sources
+    report["libedhoc_build"] = native_build_identity(arguments)
     arguments.output.parent.mkdir(parents=True, exist_ok=True)
 
     def save():
@@ -603,12 +604,17 @@ async def run(arguments):
     for role in ("initiator", "responder"):
         report["cases"].append(await wrong_pin_case(arguments, role))
         save()
+    require(sources == {name: source_identity(path) for name, path in roots.items()},
+            "sources changed during capture")
+    report["source_check_complete"] = True
+    save()
     print(json.dumps({"passed": report["passed"], "failed": report["failed"], "output": str(arguments.output)}))
     return 1 if report["failed"] else 0
 
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--core", required=True, type=Path)
     parser.add_argument("--coaptic", required=True, type=Path)
     parser.add_argument("--libedhoc", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
@@ -616,6 +622,8 @@ def main():
     parser.add_argument("--timeout", default=10, type=float)
     parser.add_argument("--coaptic-build-profile", default="unspecified")
     arguments = parser.parse_args()
+    arguments.core = arguments.core.resolve(strict=True)
+    arguments.companion = Path(__file__).resolve().parents[2]
     require(arguments.repetitions >= 1 and arguments.timeout > 0, "positive repetition count and timeout required")
     require(not arguments.output.exists(), "output already exists; preserve previous evidence")
     arguments.coaptic = arguments.coaptic.resolve(strict=True)
