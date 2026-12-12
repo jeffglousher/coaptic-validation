@@ -57,3 +57,25 @@ server integration, and RTOS builds that can select several CoAP stacks.
   producer output. Parser strictness requires a separately stated acceptance
   criterion. Erratum 4948 applies to the cache role and 4954 updates registry
   terminology. [RFC 7252 verified errata rendering](https://www.rfc-editor.org/rfc/inline-errata/rfc7252.html)
+
+### December verification of the full catalog
+
+Checked the [RFC Editor index](https://www.rfc-editor.org/errata.json) for the
+20 catalog RFCs and RFC 9529 on 2026-12-12. In addition to the four verified
+7252 entries above, the verified items are as follows.
+
+- [RFC 7959 ?3, EID 7523](https://www.rfc-editor.org/rfc/inline-errata/rfc7959.html)
+  displays the size in bytes in examples. SZX is the exponent. The Block2
+  request rule in ?2.4 is unchanged.
+- [RFC 8613 ?7.3, EID 8229](https://www.rfc-editor.org/rfc/inline-errata/rfc8613.html)
+  limits the freshness conclusion. Request and response binding does not
+  demonstrate that the server is currently alive.
+- [RFC 8949 ?5.6.1, EID 8589](https://www.rfc-editor.org/rfc/inline-errata/rfc8949.html)
+  includes the sign bit in NaN key equivalence. Relevant only if the CBOR
+  profile permits those map keys.
+
+Keep held items 3751 (6690), 4895 (7252), 6083 (7959) and 8230 (8613)
+separate from verified corrections. Reported items 9245 (7252), 9031
+(9175), 8258 and 8272 (9528) are unresolved. Recheck the live index and
+[CoRE registries](https://www.iana.org/assignments/core-parameters/core-parameters.xhtml)
+for future releases. This review does not change archived verdicts.

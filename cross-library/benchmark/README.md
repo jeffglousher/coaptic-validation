@@ -1,5 +1,7 @@
 # CoAP cross-library benchmark
 
+[Read the readiness audit](READINESS.md) or [inspect all open cases and benchmark coverage](evidence/windows-20261211/release-gaps.md).
+
 [Open the cross-library comparison](evidence/windows-20261211/comparison.html) or read the [fairness audit and reproduction steps](COMPARISON.md).
 
 Use this suite to compare CoAP implementations against the same test cases,

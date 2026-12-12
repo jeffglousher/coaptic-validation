@@ -6,6 +6,18 @@ then source-matched correctness, predictable timing, CPU, memory and sustained
 stability against the strongest eligible peer per profile. See [the recorded
 matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
+### Release coverage audit
+
+[Audit and remaining requirements](READINESS.md). The current common run
+at e074b50 / 09e8357 records 184 passes, 10 client failures and 176 open
+cells across the five endpoints. Five loss objectives were never reached.
+The older five-server timings overlap six of 30 case IDs. The local release
+replay now checks an index of every row and rejects changed prerequisites,
+erased measurements and invented drop claims. Exact readiness and product
+qualification remain distinct. Retain private evidence through review.
+Next exercise server tolerance of the Block2 M bit separately, then map
+the applicable independent Observe and protected roles to the current build.
+
 ### Reviewed measurement changes
 
 The [methodology](METHODOLOGY.md) and [matched replay experiment](SCALE.md)

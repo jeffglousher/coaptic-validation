@@ -1,0 +1,1027 @@
+scope,case,role,actor,server_if_pair,status,loss_injected,older_five_server_scenarios,reason,requirement_pointer,result_pointer
+five endpoints,P-GET,client,coaptic,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/0,/candidate_common/results/0
+codec,P-GET,client,coap-lite,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/0,/candidate_common/results/1
+five endpoints,P-GET,client,aiocoap,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/0,/candidate_common/results/2
+five endpoints,P-GET,client,coap-rs,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/0,/candidate_common/results/3
+five endpoints,P-GET,client,go-coap,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/0,/candidate_common/results/4
+five endpoints,P-GET,client,libcoap,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/0,/candidate_common/results/5
+additional stack,P-GET,client,californium,,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/0,/candidate_common/results/6
+additional stack,P-GET,client,riot,,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/0,/candidate_common/results/7
+additional stack,P-GET,client,zephyr,,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/0,/candidate_common/results/8
+five endpoints,P-GET,server,coaptic,,PASS,,control burst,Observed the declared acceptance criteria.,/candidate_common/cases/0,/candidate_common/results/9
+codec,P-GET,server,coap-lite,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/0,/candidate_common/results/10
+five endpoints,P-GET,server,aiocoap,,PASS,,control burst,Observed the declared acceptance criteria.,/candidate_common/cases/0,/candidate_common/results/11
+five endpoints,P-GET,server,coap-rs,,PASS,,control burst,Observed the declared acceptance criteria.,/candidate_common/cases/0,/candidate_common/results/12
+five endpoints,P-GET,server,go-coap,,PASS,,control burst,Observed the declared acceptance criteria.,/candidate_common/cases/0,/candidate_common/results/13
+five endpoints,P-GET,server,libcoap,,PASS,,control burst,Observed the declared acceptance criteria.,/candidate_common/cases/0,/candidate_common/results/14
+additional stack,P-GET,server,californium,,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/0,/candidate_common/results/15
+additional stack,P-GET,server,riot,,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/0,/candidate_common/results/16
+additional stack,P-GET,server,zephyr,,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/0,/candidate_common/results/17
+five endpoints,P-MISSING,client,coaptic,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/1,/candidate_common/results/18
+codec,P-MISSING,client,coap-lite,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/1,/candidate_common/results/19
+five endpoints,P-MISSING,client,aiocoap,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/1,/candidate_common/results/20
+five endpoints,P-MISSING,client,coap-rs,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/1,/candidate_common/results/21
+five endpoints,P-MISSING,client,go-coap,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/1,/candidate_common/results/22
+five endpoints,P-MISSING,client,libcoap,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/1,/candidate_common/results/23
+additional stack,P-MISSING,client,californium,,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/1,/candidate_common/results/24
+additional stack,P-MISSING,client,riot,,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/1,/candidate_common/results/25
+additional stack,P-MISSING,client,zephyr,,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/1,/candidate_common/results/26
+five endpoints,P-MISSING,server,coaptic,,PASS,,missing,Observed the declared acceptance criteria.,/candidate_common/cases/1,/candidate_common/results/27
+codec,P-MISSING,server,coap-lite,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/1,/candidate_common/results/28
+five endpoints,P-MISSING,server,aiocoap,,PASS,,missing,Observed the declared acceptance criteria.,/candidate_common/cases/1,/candidate_common/results/29
+five endpoints,P-MISSING,server,coap-rs,,PASS,,missing,Observed the declared acceptance criteria.,/candidate_common/cases/1,/candidate_common/results/30
+five endpoints,P-MISSING,server,go-coap,,PASS,,missing,Observed the declared acceptance criteria.,/candidate_common/cases/1,/candidate_common/results/31
+five endpoints,P-MISSING,server,libcoap,,PASS,,missing,Observed the declared acceptance criteria.,/candidate_common/cases/1,/candidate_common/results/32
+additional stack,P-MISSING,server,californium,,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/1,/candidate_common/results/33
+additional stack,P-MISSING,server,riot,,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/1,/candidate_common/results/34
+additional stack,P-MISSING,server,zephyr,,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/1,/candidate_common/results/35
+five endpoints,P-PATH,client,coaptic,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/2,/candidate_common/results/36
+codec,P-PATH,client,coap-lite,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/2,/candidate_common/results/37
+five endpoints,P-PATH,client,aiocoap,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/2,/candidate_common/results/38
+five endpoints,P-PATH,client,coap-rs,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/2,/candidate_common/results/39
+five endpoints,P-PATH,client,go-coap,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/2,/candidate_common/results/40
+five endpoints,P-PATH,client,libcoap,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/2,/candidate_common/results/41
+additional stack,P-PATH,client,californium,,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/2,/candidate_common/results/42
+additional stack,P-PATH,client,riot,,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/2,/candidate_common/results/43
+additional stack,P-PATH,client,zephyr,,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/2,/candidate_common/results/44
+five endpoints,P-PATH,server,coaptic,,PASS,,nested,Observed the declared acceptance criteria.,/candidate_common/cases/2,/candidate_common/results/45
+codec,P-PATH,server,coap-lite,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/2,/candidate_common/results/46
+five endpoints,P-PATH,server,aiocoap,,PASS,,nested,Observed the declared acceptance criteria.,/candidate_common/cases/2,/candidate_common/results/47
+five endpoints,P-PATH,server,coap-rs,,PASS,,nested,Observed the declared acceptance criteria.,/candidate_common/cases/2,/candidate_common/results/48
+five endpoints,P-PATH,server,go-coap,,PASS,,nested,Observed the declared acceptance criteria.,/candidate_common/cases/2,/candidate_common/results/49
+five endpoints,P-PATH,server,libcoap,,PASS,,nested,Observed the declared acceptance criteria.,/candidate_common/cases/2,/candidate_common/results/50
+additional stack,P-PATH,server,californium,,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/2,/candidate_common/results/51
+additional stack,P-PATH,server,riot,,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/2,/candidate_common/results/52
+additional stack,P-PATH,server,zephyr,,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/2,/candidate_common/results/53
+five endpoints,P-NON,server,coaptic,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/3,/candidate_common/results/54
+codec,P-NON,server,coap-lite,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/3,/candidate_common/results/55
+five endpoints,P-NON,server,aiocoap,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/3,/candidate_common/results/56
+five endpoints,P-NON,server,coap-rs,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/3,/candidate_common/results/57
+five endpoints,P-NON,server,go-coap,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/3,/candidate_common/results/58
+five endpoints,P-NON,server,libcoap,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/3,/candidate_common/results/59
+additional stack,P-NON,server,californium,,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/3,/candidate_common/results/60
+additional stack,P-NON,server,riot,,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/3,/candidate_common/results/61
+additional stack,P-NON,server,zephyr,,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/3,/candidate_common/results/62
+five endpoints,P-SEPARATE,client,coaptic,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/4,/candidate_common/results/63
+codec,P-SEPARATE,client,coap-lite,,NOT APPLICABLE,,,The bundled codec adapter does not implement an exchange engine.,/candidate_common/cases/4,/candidate_common/results/64
+five endpoints,P-SEPARATE,client,aiocoap,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/4,/candidate_common/results/65
+five endpoints,P-SEPARATE,client,coap-rs,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/4,/candidate_common/results/66
+five endpoints,P-SEPARATE,client,go-coap,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/4,/candidate_common/results/67
+five endpoints,P-SEPARATE,client,libcoap,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/4,/candidate_common/results/68
+additional stack,P-SEPARATE,client,californium,,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/4,/candidate_common/results/69
+additional stack,P-SEPARATE,client,riot,,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/4,/candidate_common/results/70
+additional stack,P-SEPARATE,client,zephyr,,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/4,/candidate_common/results/71
+five endpoints,R-FIRST-LOSS,client,coaptic,,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/5,/candidate_common/results/72
+codec,R-FIRST-LOSS,client,coap-lite,,NOT APPLICABLE,unmeasured,,The bundled codec adapter does not implement an exchange engine.,/candidate_common/cases/5,/candidate_common/results/73
+five endpoints,R-FIRST-LOSS,client,aiocoap,,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/5,/candidate_common/results/74
+five endpoints,R-FIRST-LOSS,client,coap-rs,,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/5,/candidate_common/results/75
+five endpoints,R-FIRST-LOSS,client,go-coap,,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/5,/candidate_common/results/76
+five endpoints,R-FIRST-LOSS,client,libcoap,,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/5,/candidate_common/results/77
+additional stack,R-FIRST-LOSS,client,californium,,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/5,/candidate_common/results/78
+additional stack,R-FIRST-LOSS,client,riot,,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/5,/candidate_common/results/79
+additional stack,R-FIRST-LOSS,client,zephyr,,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/5,/candidate_common/results/80
+five endpoints,R-DUPLICATE,server,coaptic,,PASS,,duplicate,Observed the declared acceptance criteria.,/candidate_common/cases/6,/candidate_common/results/81
+codec,R-DUPLICATE,server,coap-lite,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/6,/candidate_common/results/82
+five endpoints,R-DUPLICATE,server,aiocoap,,PASS,,duplicate,Observed the declared acceptance criteria.,/candidate_common/cases/6,/candidate_common/results/83
+five endpoints,R-DUPLICATE,server,coap-rs,,PASS,,duplicate,Observed the declared acceptance criteria.,/candidate_common/cases/6,/candidate_common/results/84
+five endpoints,R-DUPLICATE,server,go-coap,,PASS,,duplicate,Observed the declared acceptance criteria.,/candidate_common/cases/6,/candidate_common/results/85
+five endpoints,R-DUPLICATE,server,libcoap,,PASS,,duplicate,Observed the declared acceptance criteria.,/candidate_common/cases/6,/candidate_common/results/86
+additional stack,R-DUPLICATE,server,californium,,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/6,/candidate_common/results/87
+additional stack,R-DUPLICATE,server,riot,,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/6,/candidate_common/results/88
+additional stack,R-DUPLICATE,server,zephyr,,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/6,/candidate_common/results/89
+codec,I-GET,pair,coaptic,coap-lite,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/90
+five endpoints,I-GET,pair,coaptic,aiocoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/91
+five endpoints,I-GET,pair,coaptic,coap-rs,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/92
+five endpoints,I-GET,pair,coaptic,go-coap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/93
+five endpoints,I-GET,pair,coaptic,libcoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/94
+additional stack,I-GET,pair,coaptic,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/95
+additional stack,I-GET,pair,coaptic,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/96
+additional stack,I-GET,pair,coaptic,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/97
+codec,I-GET,pair,coap-lite,coaptic,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/98
+codec,I-GET,pair,coap-lite,aiocoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/99
+codec,I-GET,pair,coap-lite,coap-rs,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/100
+codec,I-GET,pair,coap-lite,go-coap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/101
+codec,I-GET,pair,coap-lite,libcoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/102
+additional stack,I-GET,pair,coap-lite,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/103
+additional stack,I-GET,pair,coap-lite,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/104
+additional stack,I-GET,pair,coap-lite,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/105
+five endpoints,I-GET,pair,aiocoap,coaptic,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/106
+codec,I-GET,pair,aiocoap,coap-lite,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/107
+five endpoints,I-GET,pair,aiocoap,coap-rs,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/108
+five endpoints,I-GET,pair,aiocoap,go-coap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/109
+five endpoints,I-GET,pair,aiocoap,libcoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/110
+additional stack,I-GET,pair,aiocoap,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/111
+additional stack,I-GET,pair,aiocoap,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/112
+additional stack,I-GET,pair,aiocoap,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/113
+five endpoints,I-GET,pair,coap-rs,coaptic,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/114
+codec,I-GET,pair,coap-rs,coap-lite,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/115
+five endpoints,I-GET,pair,coap-rs,aiocoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/116
+five endpoints,I-GET,pair,coap-rs,go-coap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/117
+five endpoints,I-GET,pair,coap-rs,libcoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/118
+additional stack,I-GET,pair,coap-rs,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/119
+additional stack,I-GET,pair,coap-rs,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/120
+additional stack,I-GET,pair,coap-rs,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/121
+five endpoints,I-GET,pair,go-coap,coaptic,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/122
+codec,I-GET,pair,go-coap,coap-lite,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/123
+five endpoints,I-GET,pair,go-coap,aiocoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/124
+five endpoints,I-GET,pair,go-coap,coap-rs,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/125
+five endpoints,I-GET,pair,go-coap,libcoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/126
+additional stack,I-GET,pair,go-coap,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/127
+additional stack,I-GET,pair,go-coap,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/128
+additional stack,I-GET,pair,go-coap,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/129
+five endpoints,I-GET,pair,libcoap,coaptic,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/130
+codec,I-GET,pair,libcoap,coap-lite,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/131
+five endpoints,I-GET,pair,libcoap,aiocoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/132
+five endpoints,I-GET,pair,libcoap,coap-rs,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/133
+five endpoints,I-GET,pair,libcoap,go-coap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/7,/candidate_common/results/134
+additional stack,I-GET,pair,libcoap,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/135
+additional stack,I-GET,pair,libcoap,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/136
+additional stack,I-GET,pair,libcoap,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/137
+additional stack,I-GET,pair,californium,coaptic,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/138
+additional stack,I-GET,pair,californium,coap-lite,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/139
+additional stack,I-GET,pair,californium,aiocoap,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/140
+additional stack,I-GET,pair,californium,coap-rs,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/141
+additional stack,I-GET,pair,californium,go-coap,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/142
+additional stack,I-GET,pair,californium,libcoap,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/143
+additional stack,I-GET,pair,californium,riot,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/144
+additional stack,I-GET,pair,californium,zephyr,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/145
+additional stack,I-GET,pair,riot,coaptic,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/146
+additional stack,I-GET,pair,riot,coap-lite,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/147
+additional stack,I-GET,pair,riot,aiocoap,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/148
+additional stack,I-GET,pair,riot,coap-rs,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/149
+additional stack,I-GET,pair,riot,go-coap,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/150
+additional stack,I-GET,pair,riot,libcoap,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/151
+additional stack,I-GET,pair,riot,californium,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/152
+additional stack,I-GET,pair,riot,zephyr,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/153
+additional stack,I-GET,pair,zephyr,coaptic,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/154
+additional stack,I-GET,pair,zephyr,coap-lite,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/155
+additional stack,I-GET,pair,zephyr,aiocoap,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/156
+additional stack,I-GET,pair,zephyr,coap-rs,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/157
+additional stack,I-GET,pair,zephyr,go-coap,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/158
+additional stack,I-GET,pair,zephyr,libcoap,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/159
+additional stack,I-GET,pair,zephyr,californium,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/160
+additional stack,I-GET,pair,zephyr,riot,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/7,/candidate_common/results/161
+codec,I-MISSING,pair,coaptic,coap-lite,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/162
+five endpoints,I-MISSING,pair,coaptic,aiocoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/163
+five endpoints,I-MISSING,pair,coaptic,coap-rs,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/164
+five endpoints,I-MISSING,pair,coaptic,go-coap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/165
+five endpoints,I-MISSING,pair,coaptic,libcoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/166
+additional stack,I-MISSING,pair,coaptic,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/167
+additional stack,I-MISSING,pair,coaptic,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/168
+additional stack,I-MISSING,pair,coaptic,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/169
+codec,I-MISSING,pair,coap-lite,coaptic,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/170
+codec,I-MISSING,pair,coap-lite,aiocoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/171
+codec,I-MISSING,pair,coap-lite,coap-rs,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/172
+codec,I-MISSING,pair,coap-lite,go-coap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/173
+codec,I-MISSING,pair,coap-lite,libcoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/174
+additional stack,I-MISSING,pair,coap-lite,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/175
+additional stack,I-MISSING,pair,coap-lite,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/176
+additional stack,I-MISSING,pair,coap-lite,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/177
+five endpoints,I-MISSING,pair,aiocoap,coaptic,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/178
+codec,I-MISSING,pair,aiocoap,coap-lite,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/179
+five endpoints,I-MISSING,pair,aiocoap,coap-rs,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/180
+five endpoints,I-MISSING,pair,aiocoap,go-coap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/181
+five endpoints,I-MISSING,pair,aiocoap,libcoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/182
+additional stack,I-MISSING,pair,aiocoap,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/183
+additional stack,I-MISSING,pair,aiocoap,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/184
+additional stack,I-MISSING,pair,aiocoap,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/185
+five endpoints,I-MISSING,pair,coap-rs,coaptic,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/186
+codec,I-MISSING,pair,coap-rs,coap-lite,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/187
+five endpoints,I-MISSING,pair,coap-rs,aiocoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/188
+five endpoints,I-MISSING,pair,coap-rs,go-coap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/189
+five endpoints,I-MISSING,pair,coap-rs,libcoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/190
+additional stack,I-MISSING,pair,coap-rs,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/191
+additional stack,I-MISSING,pair,coap-rs,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/192
+additional stack,I-MISSING,pair,coap-rs,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/193
+five endpoints,I-MISSING,pair,go-coap,coaptic,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/194
+codec,I-MISSING,pair,go-coap,coap-lite,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/195
+five endpoints,I-MISSING,pair,go-coap,aiocoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/196
+five endpoints,I-MISSING,pair,go-coap,coap-rs,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/197
+five endpoints,I-MISSING,pair,go-coap,libcoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/198
+additional stack,I-MISSING,pair,go-coap,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/199
+additional stack,I-MISSING,pair,go-coap,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/200
+additional stack,I-MISSING,pair,go-coap,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/201
+five endpoints,I-MISSING,pair,libcoap,coaptic,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/202
+codec,I-MISSING,pair,libcoap,coap-lite,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/203
+five endpoints,I-MISSING,pair,libcoap,aiocoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/204
+five endpoints,I-MISSING,pair,libcoap,coap-rs,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/205
+five endpoints,I-MISSING,pair,libcoap,go-coap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/8,/candidate_common/results/206
+additional stack,I-MISSING,pair,libcoap,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/207
+additional stack,I-MISSING,pair,libcoap,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/208
+additional stack,I-MISSING,pair,libcoap,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/209
+additional stack,I-MISSING,pair,californium,coaptic,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/210
+additional stack,I-MISSING,pair,californium,coap-lite,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/211
+additional stack,I-MISSING,pair,californium,aiocoap,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/212
+additional stack,I-MISSING,pair,californium,coap-rs,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/213
+additional stack,I-MISSING,pair,californium,go-coap,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/214
+additional stack,I-MISSING,pair,californium,libcoap,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/215
+additional stack,I-MISSING,pair,californium,riot,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/216
+additional stack,I-MISSING,pair,californium,zephyr,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/217
+additional stack,I-MISSING,pair,riot,coaptic,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/218
+additional stack,I-MISSING,pair,riot,coap-lite,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/219
+additional stack,I-MISSING,pair,riot,aiocoap,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/220
+additional stack,I-MISSING,pair,riot,coap-rs,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/221
+additional stack,I-MISSING,pair,riot,go-coap,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/222
+additional stack,I-MISSING,pair,riot,libcoap,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/223
+additional stack,I-MISSING,pair,riot,californium,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/224
+additional stack,I-MISSING,pair,riot,zephyr,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/225
+additional stack,I-MISSING,pair,zephyr,coaptic,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/226
+additional stack,I-MISSING,pair,zephyr,coap-lite,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/227
+additional stack,I-MISSING,pair,zephyr,aiocoap,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/228
+additional stack,I-MISSING,pair,zephyr,coap-rs,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/229
+additional stack,I-MISSING,pair,zephyr,go-coap,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/230
+additional stack,I-MISSING,pair,zephyr,libcoap,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/231
+additional stack,I-MISSING,pair,zephyr,californium,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/232
+additional stack,I-MISSING,pair,zephyr,riot,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/8,/candidate_common/results/233
+codec,I-PATH,pair,coaptic,coap-lite,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/234
+five endpoints,I-PATH,pair,coaptic,aiocoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/235
+five endpoints,I-PATH,pair,coaptic,coap-rs,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/236
+five endpoints,I-PATH,pair,coaptic,go-coap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/237
+five endpoints,I-PATH,pair,coaptic,libcoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/238
+additional stack,I-PATH,pair,coaptic,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/239
+additional stack,I-PATH,pair,coaptic,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/240
+additional stack,I-PATH,pair,coaptic,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/241
+codec,I-PATH,pair,coap-lite,coaptic,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/242
+codec,I-PATH,pair,coap-lite,aiocoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/243
+codec,I-PATH,pair,coap-lite,coap-rs,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/244
+codec,I-PATH,pair,coap-lite,go-coap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/245
+codec,I-PATH,pair,coap-lite,libcoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/246
+additional stack,I-PATH,pair,coap-lite,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/247
+additional stack,I-PATH,pair,coap-lite,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/248
+additional stack,I-PATH,pair,coap-lite,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/249
+five endpoints,I-PATH,pair,aiocoap,coaptic,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/250
+codec,I-PATH,pair,aiocoap,coap-lite,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/251
+five endpoints,I-PATH,pair,aiocoap,coap-rs,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/252
+five endpoints,I-PATH,pair,aiocoap,go-coap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/253
+five endpoints,I-PATH,pair,aiocoap,libcoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/254
+additional stack,I-PATH,pair,aiocoap,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/255
+additional stack,I-PATH,pair,aiocoap,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/256
+additional stack,I-PATH,pair,aiocoap,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/257
+five endpoints,I-PATH,pair,coap-rs,coaptic,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/258
+codec,I-PATH,pair,coap-rs,coap-lite,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/259
+five endpoints,I-PATH,pair,coap-rs,aiocoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/260
+five endpoints,I-PATH,pair,coap-rs,go-coap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/261
+five endpoints,I-PATH,pair,coap-rs,libcoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/262
+additional stack,I-PATH,pair,coap-rs,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/263
+additional stack,I-PATH,pair,coap-rs,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/264
+additional stack,I-PATH,pair,coap-rs,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/265
+five endpoints,I-PATH,pair,go-coap,coaptic,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/266
+codec,I-PATH,pair,go-coap,coap-lite,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/267
+five endpoints,I-PATH,pair,go-coap,aiocoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/268
+five endpoints,I-PATH,pair,go-coap,coap-rs,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/269
+five endpoints,I-PATH,pair,go-coap,libcoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/270
+additional stack,I-PATH,pair,go-coap,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/271
+additional stack,I-PATH,pair,go-coap,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/272
+additional stack,I-PATH,pair,go-coap,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/273
+five endpoints,I-PATH,pair,libcoap,coaptic,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/274
+codec,I-PATH,pair,libcoap,coap-lite,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/275
+five endpoints,I-PATH,pair,libcoap,aiocoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/276
+five endpoints,I-PATH,pair,libcoap,coap-rs,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/277
+five endpoints,I-PATH,pair,libcoap,go-coap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/9,/candidate_common/results/278
+additional stack,I-PATH,pair,libcoap,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/279
+additional stack,I-PATH,pair,libcoap,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/280
+additional stack,I-PATH,pair,libcoap,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/281
+additional stack,I-PATH,pair,californium,coaptic,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/282
+additional stack,I-PATH,pair,californium,coap-lite,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/283
+additional stack,I-PATH,pair,californium,aiocoap,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/284
+additional stack,I-PATH,pair,californium,coap-rs,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/285
+additional stack,I-PATH,pair,californium,go-coap,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/286
+additional stack,I-PATH,pair,californium,libcoap,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/287
+additional stack,I-PATH,pair,californium,riot,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/288
+additional stack,I-PATH,pair,californium,zephyr,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/289
+additional stack,I-PATH,pair,riot,coaptic,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/290
+additional stack,I-PATH,pair,riot,coap-lite,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/291
+additional stack,I-PATH,pair,riot,aiocoap,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/292
+additional stack,I-PATH,pair,riot,coap-rs,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/293
+additional stack,I-PATH,pair,riot,go-coap,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/294
+additional stack,I-PATH,pair,riot,libcoap,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/295
+additional stack,I-PATH,pair,riot,californium,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/296
+additional stack,I-PATH,pair,riot,zephyr,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/297
+additional stack,I-PATH,pair,zephyr,coaptic,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/298
+additional stack,I-PATH,pair,zephyr,coap-lite,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/299
+additional stack,I-PATH,pair,zephyr,aiocoap,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/300
+additional stack,I-PATH,pair,zephyr,coap-rs,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/301
+additional stack,I-PATH,pair,zephyr,go-coap,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/302
+additional stack,I-PATH,pair,zephyr,libcoap,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/303
+additional stack,I-PATH,pair,zephyr,californium,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/304
+additional stack,I-PATH,pair,zephyr,riot,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/9,/candidate_common/results/305
+codec,I-FIRST-LOSS,pair,coaptic,coap-lite,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/306
+five endpoints,I-FIRST-LOSS,pair,coaptic,aiocoap,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/307
+five endpoints,I-FIRST-LOSS,pair,coaptic,coap-rs,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/308
+five endpoints,I-FIRST-LOSS,pair,coaptic,go-coap,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/309
+five endpoints,I-FIRST-LOSS,pair,coaptic,libcoap,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/310
+additional stack,I-FIRST-LOSS,pair,coaptic,californium,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/311
+additional stack,I-FIRST-LOSS,pair,coaptic,riot,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/312
+additional stack,I-FIRST-LOSS,pair,coaptic,zephyr,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/313
+codec,I-FIRST-LOSS,pair,coap-lite,coaptic,NOT APPLICABLE,unmeasured,,The bundled codec adapter does not implement an exchange engine.,/candidate_common/cases/10,/candidate_common/results/314
+codec,I-FIRST-LOSS,pair,coap-lite,aiocoap,NOT APPLICABLE,unmeasured,,The bundled codec adapter does not implement an exchange engine.,/candidate_common/cases/10,/candidate_common/results/315
+codec,I-FIRST-LOSS,pair,coap-lite,coap-rs,NOT APPLICABLE,unmeasured,,The bundled codec adapter does not implement an exchange engine.,/candidate_common/cases/10,/candidate_common/results/316
+codec,I-FIRST-LOSS,pair,coap-lite,go-coap,NOT APPLICABLE,unmeasured,,The bundled codec adapter does not implement an exchange engine.,/candidate_common/cases/10,/candidate_common/results/317
+codec,I-FIRST-LOSS,pair,coap-lite,libcoap,NOT APPLICABLE,unmeasured,,The bundled codec adapter does not implement an exchange engine.,/candidate_common/cases/10,/candidate_common/results/318
+additional stack,I-FIRST-LOSS,pair,coap-lite,californium,NOT APPLICABLE,unmeasured,,The bundled codec adapter does not implement an exchange engine.,/candidate_common/cases/10,/candidate_common/results/319
+additional stack,I-FIRST-LOSS,pair,coap-lite,riot,NOT APPLICABLE,unmeasured,,The bundled codec adapter does not implement an exchange engine.,/candidate_common/cases/10,/candidate_common/results/320
+additional stack,I-FIRST-LOSS,pair,coap-lite,zephyr,NOT APPLICABLE,unmeasured,,The bundled codec adapter does not implement an exchange engine.,/candidate_common/cases/10,/candidate_common/results/321
+five endpoints,I-FIRST-LOSS,pair,aiocoap,coaptic,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/322
+codec,I-FIRST-LOSS,pair,aiocoap,coap-lite,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/323
+five endpoints,I-FIRST-LOSS,pair,aiocoap,coap-rs,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/324
+five endpoints,I-FIRST-LOSS,pair,aiocoap,go-coap,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/325
+five endpoints,I-FIRST-LOSS,pair,aiocoap,libcoap,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/326
+additional stack,I-FIRST-LOSS,pair,aiocoap,californium,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/327
+additional stack,I-FIRST-LOSS,pair,aiocoap,riot,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/328
+additional stack,I-FIRST-LOSS,pair,aiocoap,zephyr,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/329
+five endpoints,I-FIRST-LOSS,pair,coap-rs,coaptic,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/330
+codec,I-FIRST-LOSS,pair,coap-rs,coap-lite,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/331
+five endpoints,I-FIRST-LOSS,pair,coap-rs,aiocoap,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/332
+five endpoints,I-FIRST-LOSS,pair,coap-rs,go-coap,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/333
+five endpoints,I-FIRST-LOSS,pair,coap-rs,libcoap,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/334
+additional stack,I-FIRST-LOSS,pair,coap-rs,californium,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/335
+additional stack,I-FIRST-LOSS,pair,coap-rs,riot,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/336
+additional stack,I-FIRST-LOSS,pair,coap-rs,zephyr,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/337
+five endpoints,I-FIRST-LOSS,pair,go-coap,coaptic,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/338
+codec,I-FIRST-LOSS,pair,go-coap,coap-lite,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/339
+five endpoints,I-FIRST-LOSS,pair,go-coap,aiocoap,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/340
+five endpoints,I-FIRST-LOSS,pair,go-coap,coap-rs,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/341
+five endpoints,I-FIRST-LOSS,pair,go-coap,libcoap,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/342
+additional stack,I-FIRST-LOSS,pair,go-coap,californium,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/343
+additional stack,I-FIRST-LOSS,pair,go-coap,riot,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/344
+additional stack,I-FIRST-LOSS,pair,go-coap,zephyr,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/345
+five endpoints,I-FIRST-LOSS,pair,libcoap,coaptic,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/346
+codec,I-FIRST-LOSS,pair,libcoap,coap-lite,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/347
+five endpoints,I-FIRST-LOSS,pair,libcoap,aiocoap,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/348
+five endpoints,I-FIRST-LOSS,pair,libcoap,coap-rs,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/349
+five endpoints,I-FIRST-LOSS,pair,libcoap,go-coap,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/10,/candidate_common/results/350
+additional stack,I-FIRST-LOSS,pair,libcoap,californium,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/351
+additional stack,I-FIRST-LOSS,pair,libcoap,riot,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/352
+additional stack,I-FIRST-LOSS,pair,libcoap,zephyr,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/353
+additional stack,I-FIRST-LOSS,pair,californium,coaptic,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/354
+additional stack,I-FIRST-LOSS,pair,californium,coap-lite,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/355
+additional stack,I-FIRST-LOSS,pair,californium,aiocoap,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/356
+additional stack,I-FIRST-LOSS,pair,californium,coap-rs,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/357
+additional stack,I-FIRST-LOSS,pair,californium,go-coap,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/358
+additional stack,I-FIRST-LOSS,pair,californium,libcoap,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/359
+additional stack,I-FIRST-LOSS,pair,californium,riot,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/360
+additional stack,I-FIRST-LOSS,pair,californium,zephyr,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/361
+additional stack,I-FIRST-LOSS,pair,riot,coaptic,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/362
+additional stack,I-FIRST-LOSS,pair,riot,coap-lite,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/363
+additional stack,I-FIRST-LOSS,pair,riot,aiocoap,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/364
+additional stack,I-FIRST-LOSS,pair,riot,coap-rs,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/365
+additional stack,I-FIRST-LOSS,pair,riot,go-coap,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/366
+additional stack,I-FIRST-LOSS,pair,riot,libcoap,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/367
+additional stack,I-FIRST-LOSS,pair,riot,californium,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/368
+additional stack,I-FIRST-LOSS,pair,riot,zephyr,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/369
+additional stack,I-FIRST-LOSS,pair,zephyr,coaptic,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/370
+additional stack,I-FIRST-LOSS,pair,zephyr,coap-lite,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/371
+additional stack,I-FIRST-LOSS,pair,zephyr,aiocoap,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/372
+additional stack,I-FIRST-LOSS,pair,zephyr,coap-rs,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/373
+additional stack,I-FIRST-LOSS,pair,zephyr,go-coap,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/374
+additional stack,I-FIRST-LOSS,pair,zephyr,libcoap,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/375
+additional stack,I-FIRST-LOSS,pair,zephyr,californium,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/376
+additional stack,I-FIRST-LOSS,pair,zephyr,riot,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/10,/candidate_common/results/377
+codec,I-BLOCK2,pair,coaptic,coap-lite,NOT TESTED,,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/11,/candidate_common/results/378
+five endpoints,I-BLOCK2,pair,coaptic,aiocoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/11,/candidate_common/results/379
+five endpoints,I-BLOCK2,pair,coaptic,coap-rs,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/11,/candidate_common/results/380
+five endpoints,I-BLOCK2,pair,coaptic,go-coap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/11,/candidate_common/results/381
+five endpoints,I-BLOCK2,pair,coaptic,libcoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/11,/candidate_common/results/382
+additional stack,I-BLOCK2,pair,coaptic,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/383
+additional stack,I-BLOCK2,pair,coaptic,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/384
+additional stack,I-BLOCK2,pair,coaptic,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/385
+codec,I-BLOCK2,pair,coap-lite,coaptic,NOT TESTED,,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/11,/candidate_common/results/386
+codec,I-BLOCK2,pair,coap-lite,aiocoap,NOT TESTED,,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/11,/candidate_common/results/387
+codec,I-BLOCK2,pair,coap-lite,coap-rs,NOT TESTED,,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/11,/candidate_common/results/388
+codec,I-BLOCK2,pair,coap-lite,go-coap,NOT TESTED,,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/11,/candidate_common/results/389
+codec,I-BLOCK2,pair,coap-lite,libcoap,NOT TESTED,,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/11,/candidate_common/results/390
+additional stack,I-BLOCK2,pair,coap-lite,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/391
+additional stack,I-BLOCK2,pair,coap-lite,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/392
+additional stack,I-BLOCK2,pair,coap-lite,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/393
+five endpoints,I-BLOCK2,pair,aiocoap,coaptic,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/11,/candidate_common/results/394
+codec,I-BLOCK2,pair,aiocoap,coap-lite,NOT TESTED,,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/11,/candidate_common/results/395
+five endpoints,I-BLOCK2,pair,aiocoap,coap-rs,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/11,/candidate_common/results/396
+five endpoints,I-BLOCK2,pair,aiocoap,go-coap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/11,/candidate_common/results/397
+five endpoints,I-BLOCK2,pair,aiocoap,libcoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/11,/candidate_common/results/398
+additional stack,I-BLOCK2,pair,aiocoap,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/399
+additional stack,I-BLOCK2,pair,aiocoap,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/400
+additional stack,I-BLOCK2,pair,aiocoap,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/401
+five endpoints,I-BLOCK2,pair,coap-rs,coaptic,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/11,/candidate_common/results/402
+codec,I-BLOCK2,pair,coap-rs,coap-lite,NOT TESTED,,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/11,/candidate_common/results/403
+five endpoints,I-BLOCK2,pair,coap-rs,aiocoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/11,/candidate_common/results/404
+five endpoints,I-BLOCK2,pair,coap-rs,go-coap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/11,/candidate_common/results/405
+five endpoints,I-BLOCK2,pair,coap-rs,libcoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/11,/candidate_common/results/406
+additional stack,I-BLOCK2,pair,coap-rs,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/407
+additional stack,I-BLOCK2,pair,coap-rs,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/408
+additional stack,I-BLOCK2,pair,coap-rs,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/409
+five endpoints,I-BLOCK2,pair,go-coap,coaptic,FAIL,,,Block2 request must clear M,/candidate_common/cases/11,/candidate_common/results/410
+codec,I-BLOCK2,pair,go-coap,coap-lite,NOT TESTED,,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/11,/candidate_common/results/411
+five endpoints,I-BLOCK2,pair,go-coap,aiocoap,FAIL,,,Block2 request must clear M,/candidate_common/cases/11,/candidate_common/results/412
+five endpoints,I-BLOCK2,pair,go-coap,coap-rs,FAIL,,,Block2 request must clear M,/candidate_common/cases/11,/candidate_common/results/413
+five endpoints,I-BLOCK2,pair,go-coap,libcoap,FAIL,,,Block2 request must clear M,/candidate_common/cases/11,/candidate_common/results/414
+additional stack,I-BLOCK2,pair,go-coap,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/415
+additional stack,I-BLOCK2,pair,go-coap,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/416
+additional stack,I-BLOCK2,pair,go-coap,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/417
+five endpoints,I-BLOCK2,pair,libcoap,coaptic,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/11,/candidate_common/results/418
+codec,I-BLOCK2,pair,libcoap,coap-lite,NOT TESTED,,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/11,/candidate_common/results/419
+five endpoints,I-BLOCK2,pair,libcoap,aiocoap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/11,/candidate_common/results/420
+five endpoints,I-BLOCK2,pair,libcoap,coap-rs,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/11,/candidate_common/results/421
+five endpoints,I-BLOCK2,pair,libcoap,go-coap,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/11,/candidate_common/results/422
+additional stack,I-BLOCK2,pair,libcoap,californium,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/423
+additional stack,I-BLOCK2,pair,libcoap,riot,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/424
+additional stack,I-BLOCK2,pair,libcoap,zephyr,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/425
+additional stack,I-BLOCK2,pair,californium,coaptic,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/426
+additional stack,I-BLOCK2,pair,californium,coap-lite,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/427
+additional stack,I-BLOCK2,pair,californium,aiocoap,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/428
+additional stack,I-BLOCK2,pair,californium,coap-rs,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/429
+additional stack,I-BLOCK2,pair,californium,go-coap,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/430
+additional stack,I-BLOCK2,pair,californium,libcoap,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/431
+additional stack,I-BLOCK2,pair,californium,riot,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/432
+additional stack,I-BLOCK2,pair,californium,zephyr,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/433
+additional stack,I-BLOCK2,pair,riot,coaptic,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/434
+additional stack,I-BLOCK2,pair,riot,coap-lite,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/435
+additional stack,I-BLOCK2,pair,riot,aiocoap,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/436
+additional stack,I-BLOCK2,pair,riot,coap-rs,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/437
+additional stack,I-BLOCK2,pair,riot,go-coap,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/438
+additional stack,I-BLOCK2,pair,riot,libcoap,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/439
+additional stack,I-BLOCK2,pair,riot,californium,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/440
+additional stack,I-BLOCK2,pair,riot,zephyr,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/441
+additional stack,I-BLOCK2,pair,zephyr,coaptic,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/442
+additional stack,I-BLOCK2,pair,zephyr,coap-lite,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/443
+additional stack,I-BLOCK2,pair,zephyr,aiocoap,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/444
+additional stack,I-BLOCK2,pair,zephyr,coap-rs,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/445
+additional stack,I-BLOCK2,pair,zephyr,go-coap,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/446
+additional stack,I-BLOCK2,pair,zephyr,libcoap,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/447
+additional stack,I-BLOCK2,pair,zephyr,californium,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/448
+additional stack,I-BLOCK2,pair,zephyr,riot,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/11,/candidate_common/results/449
+codec,I-BLOCK2-LOSS,pair,coaptic,coap-lite,NOT TESTED,unmeasured,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/12,/candidate_common/results/450
+five endpoints,I-BLOCK2-LOSS,pair,coaptic,aiocoap,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/12,/candidate_common/results/451
+five endpoints,I-BLOCK2-LOSS,pair,coaptic,coap-rs,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/12,/candidate_common/results/452
+five endpoints,I-BLOCK2-LOSS,pair,coaptic,go-coap,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/12,/candidate_common/results/453
+five endpoints,I-BLOCK2-LOSS,pair,coaptic,libcoap,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/12,/candidate_common/results/454
+additional stack,I-BLOCK2-LOSS,pair,coaptic,californium,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/455
+additional stack,I-BLOCK2-LOSS,pair,coaptic,riot,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/456
+additional stack,I-BLOCK2-LOSS,pair,coaptic,zephyr,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/457
+codec,I-BLOCK2-LOSS,pair,coap-lite,coaptic,NOT TESTED,unmeasured,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/12,/candidate_common/results/458
+codec,I-BLOCK2-LOSS,pair,coap-lite,aiocoap,NOT TESTED,unmeasured,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/12,/candidate_common/results/459
+codec,I-BLOCK2-LOSS,pair,coap-lite,coap-rs,NOT TESTED,unmeasured,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/12,/candidate_common/results/460
+codec,I-BLOCK2-LOSS,pair,coap-lite,go-coap,NOT TESTED,unmeasured,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/12,/candidate_common/results/461
+codec,I-BLOCK2-LOSS,pair,coap-lite,libcoap,NOT TESTED,unmeasured,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/12,/candidate_common/results/462
+additional stack,I-BLOCK2-LOSS,pair,coap-lite,californium,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/463
+additional stack,I-BLOCK2-LOSS,pair,coap-lite,riot,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/464
+additional stack,I-BLOCK2-LOSS,pair,coap-lite,zephyr,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/465
+five endpoints,I-BLOCK2-LOSS,pair,aiocoap,coaptic,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/12,/candidate_common/results/466
+codec,I-BLOCK2-LOSS,pair,aiocoap,coap-lite,NOT TESTED,unmeasured,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/12,/candidate_common/results/467
+five endpoints,I-BLOCK2-LOSS,pair,aiocoap,coap-rs,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/12,/candidate_common/results/468
+five endpoints,I-BLOCK2-LOSS,pair,aiocoap,go-coap,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/12,/candidate_common/results/469
+five endpoints,I-BLOCK2-LOSS,pair,aiocoap,libcoap,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/12,/candidate_common/results/470
+additional stack,I-BLOCK2-LOSS,pair,aiocoap,californium,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/471
+additional stack,I-BLOCK2-LOSS,pair,aiocoap,riot,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/472
+additional stack,I-BLOCK2-LOSS,pair,aiocoap,zephyr,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/473
+five endpoints,I-BLOCK2-LOSS,pair,coap-rs,coaptic,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/12,/candidate_common/results/474
+codec,I-BLOCK2-LOSS,pair,coap-rs,coap-lite,NOT TESTED,unmeasured,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/12,/candidate_common/results/475
+five endpoints,I-BLOCK2-LOSS,pair,coap-rs,aiocoap,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/12,/candidate_common/results/476
+five endpoints,I-BLOCK2-LOSS,pair,coap-rs,go-coap,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/12,/candidate_common/results/477
+five endpoints,I-BLOCK2-LOSS,pair,coap-rs,libcoap,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/12,/candidate_common/results/478
+additional stack,I-BLOCK2-LOSS,pair,coap-rs,californium,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/479
+additional stack,I-BLOCK2-LOSS,pair,coap-rs,riot,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/480
+additional stack,I-BLOCK2-LOSS,pair,coap-rs,zephyr,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/481
+five endpoints,I-BLOCK2-LOSS,pair,go-coap,coaptic,FAIL,no,,Block2 request must clear M,/candidate_common/cases/12,/candidate_common/results/482
+codec,I-BLOCK2-LOSS,pair,go-coap,coap-lite,NOT TESTED,unmeasured,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/12,/candidate_common/results/483
+five endpoints,I-BLOCK2-LOSS,pair,go-coap,aiocoap,FAIL,no,,Block2 request must clear M,/candidate_common/cases/12,/candidate_common/results/484
+five endpoints,I-BLOCK2-LOSS,pair,go-coap,coap-rs,FAIL,no,,Block2 request must clear M,/candidate_common/cases/12,/candidate_common/results/485
+five endpoints,I-BLOCK2-LOSS,pair,go-coap,libcoap,FAIL,no,,Block2 request must clear M,/candidate_common/cases/12,/candidate_common/results/486
+additional stack,I-BLOCK2-LOSS,pair,go-coap,californium,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/487
+additional stack,I-BLOCK2-LOSS,pair,go-coap,riot,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/488
+additional stack,I-BLOCK2-LOSS,pair,go-coap,zephyr,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/489
+five endpoints,I-BLOCK2-LOSS,pair,libcoap,coaptic,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/12,/candidate_common/results/490
+codec,I-BLOCK2-LOSS,pair,libcoap,coap-lite,NOT TESTED,unmeasured,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/12,/candidate_common/results/491
+five endpoints,I-BLOCK2-LOSS,pair,libcoap,aiocoap,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/12,/candidate_common/results/492
+five endpoints,I-BLOCK2-LOSS,pair,libcoap,coap-rs,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/12,/candidate_common/results/493
+five endpoints,I-BLOCK2-LOSS,pair,libcoap,go-coap,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/12,/candidate_common/results/494
+additional stack,I-BLOCK2-LOSS,pair,libcoap,californium,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/495
+additional stack,I-BLOCK2-LOSS,pair,libcoap,riot,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/496
+additional stack,I-BLOCK2-LOSS,pair,libcoap,zephyr,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/497
+additional stack,I-BLOCK2-LOSS,pair,californium,coaptic,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/498
+additional stack,I-BLOCK2-LOSS,pair,californium,coap-lite,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/499
+additional stack,I-BLOCK2-LOSS,pair,californium,aiocoap,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/500
+additional stack,I-BLOCK2-LOSS,pair,californium,coap-rs,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/501
+additional stack,I-BLOCK2-LOSS,pair,californium,go-coap,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/502
+additional stack,I-BLOCK2-LOSS,pair,californium,libcoap,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/503
+additional stack,I-BLOCK2-LOSS,pair,californium,riot,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/504
+additional stack,I-BLOCK2-LOSS,pair,californium,zephyr,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/505
+additional stack,I-BLOCK2-LOSS,pair,riot,coaptic,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/506
+additional stack,I-BLOCK2-LOSS,pair,riot,coap-lite,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/507
+additional stack,I-BLOCK2-LOSS,pair,riot,aiocoap,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/508
+additional stack,I-BLOCK2-LOSS,pair,riot,coap-rs,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/509
+additional stack,I-BLOCK2-LOSS,pair,riot,go-coap,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/510
+additional stack,I-BLOCK2-LOSS,pair,riot,libcoap,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/511
+additional stack,I-BLOCK2-LOSS,pair,riot,californium,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/512
+additional stack,I-BLOCK2-LOSS,pair,riot,zephyr,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/513
+additional stack,I-BLOCK2-LOSS,pair,zephyr,coaptic,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/514
+additional stack,I-BLOCK2-LOSS,pair,zephyr,coap-lite,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/515
+additional stack,I-BLOCK2-LOSS,pair,zephyr,aiocoap,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/516
+additional stack,I-BLOCK2-LOSS,pair,zephyr,coap-rs,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/517
+additional stack,I-BLOCK2-LOSS,pair,zephyr,go-coap,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/518
+additional stack,I-BLOCK2-LOSS,pair,zephyr,libcoap,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/519
+additional stack,I-BLOCK2-LOSS,pair,zephyr,californium,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/520
+additional stack,I-BLOCK2-LOSS,pair,zephyr,riot,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/12,/candidate_common/results/521
+five endpoints,P-DISCOVERY,server,coaptic,,PASS,,directory,Observed the declared acceptance criteria.,/candidate_common/cases/13,/candidate_common/results/522
+codec,P-DISCOVERY,server,coap-lite,,NOT APPLICABLE,,,Codec fixture has no server resource directory.,/candidate_common/cases/13,/candidate_common/results/523
+five endpoints,P-DISCOVERY,server,aiocoap,,PASS,,directory,Observed the declared acceptance criteria.,/candidate_common/cases/13,/candidate_common/results/524
+five endpoints,P-DISCOVERY,server,coap-rs,,PASS,,directory,Observed the declared acceptance criteria.,/candidate_common/cases/13,/candidate_common/results/525
+five endpoints,P-DISCOVERY,server,go-coap,,PASS,,directory,Observed the declared acceptance criteria.,/candidate_common/cases/13,/candidate_common/results/526
+five endpoints,P-DISCOVERY,server,libcoap,,PASS,,directory,Observed the declared acceptance criteria.,/candidate_common/cases/13,/candidate_common/results/527
+additional stack,P-DISCOVERY,server,californium,,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/13,/candidate_common/results/528
+additional stack,P-DISCOVERY,server,riot,,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/13,/candidate_common/results/529
+additional stack,P-DISCOVERY,server,zephyr,,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/13,/candidate_common/results/530
+five endpoints,P-OBSERVE,client,coaptic,,NOT TESTED,,,Shared observable resource and clock are pending.,/candidate_common/cases/14,/candidate_common/results/531
+codec,P-OBSERVE,client,coap-lite,,NOT TESTED,,,Shared observable resource and clock are pending.,/candidate_common/cases/14,/candidate_common/results/532
+five endpoints,P-OBSERVE,client,aiocoap,,NOT TESTED,,,Shared observable resource and clock are pending.,/candidate_common/cases/14,/candidate_common/results/533
+five endpoints,P-OBSERVE,client,coap-rs,,NOT TESTED,,,Shared observable resource and clock are pending.,/candidate_common/cases/14,/candidate_common/results/534
+five endpoints,P-OBSERVE,client,go-coap,,NOT TESTED,,,Shared observable resource and clock are pending.,/candidate_common/cases/14,/candidate_common/results/535
+five endpoints,P-OBSERVE,client,libcoap,,NOT TESTED,,,Shared observable resource and clock are pending.,/candidate_common/cases/14,/candidate_common/results/536
+additional stack,P-OBSERVE,client,californium,,NOT TESTED,,,Shared observable resource and clock are pending.,/candidate_common/cases/14,/candidate_common/results/537
+additional stack,P-OBSERVE,client,riot,,NOT TESTED,,,Shared observable resource and clock are pending.,/candidate_common/cases/14,/candidate_common/results/538
+additional stack,P-OBSERVE,client,zephyr,,NOT TESTED,,,Shared observable resource and clock are pending.,/candidate_common/cases/14,/candidate_common/results/539
+five endpoints,P-OBSERVE,server,coaptic,,NOT TESTED,,,Shared observable resource and clock are pending.,/candidate_common/cases/14,/candidate_common/results/540
+codec,P-OBSERVE,server,coap-lite,,NOT TESTED,,,Shared observable resource and clock are pending.,/candidate_common/cases/14,/candidate_common/results/541
+five endpoints,P-OBSERVE,server,aiocoap,,NOT TESTED,,,Shared observable resource and clock are pending.,/candidate_common/cases/14,/candidate_common/results/542
+five endpoints,P-OBSERVE,server,coap-rs,,NOT TESTED,,,Shared observable resource and clock are pending.,/candidate_common/cases/14,/candidate_common/results/543
+five endpoints,P-OBSERVE,server,go-coap,,NOT TESTED,,,Shared observable resource and clock are pending.,/candidate_common/cases/14,/candidate_common/results/544
+five endpoints,P-OBSERVE,server,libcoap,,NOT TESTED,,,Shared observable resource and clock are pending.,/candidate_common/cases/14,/candidate_common/results/545
+additional stack,P-OBSERVE,server,californium,,NOT TESTED,,,Shared observable resource and clock are pending.,/candidate_common/cases/14,/candidate_common/results/546
+additional stack,P-OBSERVE,server,riot,,NOT TESTED,,,Shared observable resource and clock are pending.,/candidate_common/cases/14,/candidate_common/results/547
+additional stack,P-OBSERVE,server,zephyr,,NOT TESTED,,,Shared observable resource and clock are pending.,/candidate_common/cases/14,/candidate_common/results/548
+five endpoints,P-BLOCK1,client,coaptic,,NOT TESTED,,,Shared write fixture is pending.,/candidate_common/cases/15,/candidate_common/results/549
+codec,P-BLOCK1,client,coap-lite,,NOT TESTED,,,Shared write fixture is pending.,/candidate_common/cases/15,/candidate_common/results/550
+five endpoints,P-BLOCK1,client,aiocoap,,NOT TESTED,,,Shared write fixture is pending.,/candidate_common/cases/15,/candidate_common/results/551
+five endpoints,P-BLOCK1,client,coap-rs,,NOT TESTED,,,Shared write fixture is pending.,/candidate_common/cases/15,/candidate_common/results/552
+five endpoints,P-BLOCK1,client,go-coap,,NOT TESTED,,,Shared write fixture is pending.,/candidate_common/cases/15,/candidate_common/results/553
+five endpoints,P-BLOCK1,client,libcoap,,NOT TESTED,,,Shared write fixture is pending.,/candidate_common/cases/15,/candidate_common/results/554
+additional stack,P-BLOCK1,client,californium,,NOT TESTED,,,Shared write fixture is pending.,/candidate_common/cases/15,/candidate_common/results/555
+additional stack,P-BLOCK1,client,riot,,NOT TESTED,,,Shared write fixture is pending.,/candidate_common/cases/15,/candidate_common/results/556
+additional stack,P-BLOCK1,client,zephyr,,NOT TESTED,,,Shared write fixture is pending.,/candidate_common/cases/15,/candidate_common/results/557
+five endpoints,P-BLOCK1,server,coaptic,,NOT TESTED,,,Shared write fixture is pending.,/candidate_common/cases/15,/candidate_common/results/558
+codec,P-BLOCK1,server,coap-lite,,NOT TESTED,,,Shared write fixture is pending.,/candidate_common/cases/15,/candidate_common/results/559
+five endpoints,P-BLOCK1,server,aiocoap,,NOT TESTED,,,Shared write fixture is pending.,/candidate_common/cases/15,/candidate_common/results/560
+five endpoints,P-BLOCK1,server,coap-rs,,NOT TESTED,,,Shared write fixture is pending.,/candidate_common/cases/15,/candidate_common/results/561
+five endpoints,P-BLOCK1,server,go-coap,,NOT TESTED,,,Shared write fixture is pending.,/candidate_common/cases/15,/candidate_common/results/562
+five endpoints,P-BLOCK1,server,libcoap,,NOT TESTED,,,Shared write fixture is pending.,/candidate_common/cases/15,/candidate_common/results/563
+additional stack,P-BLOCK1,server,californium,,NOT TESTED,,,Shared write fixture is pending.,/candidate_common/cases/15,/candidate_common/results/564
+additional stack,P-BLOCK1,server,riot,,NOT TESTED,,,Shared write fixture is pending.,/candidate_common/cases/15,/candidate_common/results/565
+additional stack,P-BLOCK1,server,zephyr,,NOT TESTED,,,Shared write fixture is pending.,/candidate_common/cases/15,/candidate_common/results/566
+five endpoints,P-BLOCK2,client,coaptic,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/16,/candidate_common/results/567
+codec,P-BLOCK2,client,coap-lite,,NOT TESTED,,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/16,/candidate_common/results/568
+five endpoints,P-BLOCK2,client,aiocoap,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/16,/candidate_common/results/569
+five endpoints,P-BLOCK2,client,coap-rs,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/16,/candidate_common/results/570
+five endpoints,P-BLOCK2,client,go-coap,,FAIL,,,Block2 request must clear M,/candidate_common/cases/16,/candidate_common/results/571
+five endpoints,P-BLOCK2,client,libcoap,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/16,/candidate_common/results/572
+additional stack,P-BLOCK2,client,californium,,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/16,/candidate_common/results/573
+additional stack,P-BLOCK2,client,riot,,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/16,/candidate_common/results/574
+additional stack,P-BLOCK2,client,zephyr,,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/16,/candidate_common/results/575
+five endpoints,P-BLOCK2,server,coaptic,,PASS,,download parallel,Observed the declared acceptance criteria.,/candidate_common/cases/16,/candidate_common/results/576
+codec,P-BLOCK2,server,coap-lite,,NOT TESTED,,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/16,/candidate_common/results/577
+five endpoints,P-BLOCK2,server,aiocoap,,PASS,,download parallel,Observed the declared acceptance criteria.,/candidate_common/cases/16,/candidate_common/results/578
+five endpoints,P-BLOCK2,server,coap-rs,,PASS,,download parallel,Observed the declared acceptance criteria.,/candidate_common/cases/16,/candidate_common/results/579
+five endpoints,P-BLOCK2,server,go-coap,,PASS,,download parallel,Observed the declared acceptance criteria.,/candidate_common/cases/16,/candidate_common/results/580
+five endpoints,P-BLOCK2,server,libcoap,,PASS,,download parallel,Observed the declared acceptance criteria.,/candidate_common/cases/16,/candidate_common/results/581
+additional stack,P-BLOCK2,server,californium,,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/16,/candidate_common/results/582
+additional stack,P-BLOCK2,server,riot,,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/16,/candidate_common/results/583
+additional stack,P-BLOCK2,server,zephyr,,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/16,/candidate_common/results/584
+five endpoints,P-EXT-TOKEN,client,coaptic,,NOT TESTED,,,Extended-token adapters are pending.,/candidate_common/cases/17,/candidate_common/results/585
+codec,P-EXT-TOKEN,client,coap-lite,,NOT TESTED,,,Extended-token adapters are pending.,/candidate_common/cases/17,/candidate_common/results/586
+five endpoints,P-EXT-TOKEN,client,aiocoap,,NOT TESTED,,,Extended-token adapters are pending.,/candidate_common/cases/17,/candidate_common/results/587
+five endpoints,P-EXT-TOKEN,client,coap-rs,,NOT TESTED,,,Extended-token adapters are pending.,/candidate_common/cases/17,/candidate_common/results/588
+five endpoints,P-EXT-TOKEN,client,go-coap,,NOT TESTED,,,Extended-token adapters are pending.,/candidate_common/cases/17,/candidate_common/results/589
+five endpoints,P-EXT-TOKEN,client,libcoap,,NOT TESTED,,,Extended-token adapters are pending.,/candidate_common/cases/17,/candidate_common/results/590
+additional stack,P-EXT-TOKEN,client,californium,,NOT TESTED,,,Extended-token adapters are pending.,/candidate_common/cases/17,/candidate_common/results/591
+additional stack,P-EXT-TOKEN,client,riot,,NOT TESTED,,,Extended-token adapters are pending.,/candidate_common/cases/17,/candidate_common/results/592
+additional stack,P-EXT-TOKEN,client,zephyr,,NOT TESTED,,,Extended-token adapters are pending.,/candidate_common/cases/17,/candidate_common/results/593
+five endpoints,P-EXT-TOKEN,server,coaptic,,NOT TESTED,,,Extended-token adapters are pending.,/candidate_common/cases/17,/candidate_common/results/594
+codec,P-EXT-TOKEN,server,coap-lite,,NOT TESTED,,,Extended-token adapters are pending.,/candidate_common/cases/17,/candidate_common/results/595
+five endpoints,P-EXT-TOKEN,server,aiocoap,,NOT TESTED,,,Extended-token adapters are pending.,/candidate_common/cases/17,/candidate_common/results/596
+five endpoints,P-EXT-TOKEN,server,coap-rs,,NOT TESTED,,,Extended-token adapters are pending.,/candidate_common/cases/17,/candidate_common/results/597
+five endpoints,P-EXT-TOKEN,server,go-coap,,NOT TESTED,,,Extended-token adapters are pending.,/candidate_common/cases/17,/candidate_common/results/598
+five endpoints,P-EXT-TOKEN,server,libcoap,,NOT TESTED,,,Extended-token adapters are pending.,/candidate_common/cases/17,/candidate_common/results/599
+additional stack,P-EXT-TOKEN,server,californium,,NOT TESTED,,,Extended-token adapters are pending.,/candidate_common/cases/17,/candidate_common/results/600
+additional stack,P-EXT-TOKEN,server,riot,,NOT TESTED,,,Extended-token adapters are pending.,/candidate_common/cases/17,/candidate_common/results/601
+additional stack,P-EXT-TOKEN,server,zephyr,,NOT TESTED,,,Extended-token adapters are pending.,/candidate_common/cases/17,/candidate_common/results/602
+five endpoints,P-REQUEST-TAG,client,coaptic,,NOT TESTED,,,Request-Tag adapters are pending.,/candidate_common/cases/18,/candidate_common/results/603
+codec,P-REQUEST-TAG,client,coap-lite,,NOT TESTED,,,Request-Tag adapters are pending.,/candidate_common/cases/18,/candidate_common/results/604
+five endpoints,P-REQUEST-TAG,client,aiocoap,,NOT TESTED,,,Request-Tag adapters are pending.,/candidate_common/cases/18,/candidate_common/results/605
+five endpoints,P-REQUEST-TAG,client,coap-rs,,NOT TESTED,,,Request-Tag adapters are pending.,/candidate_common/cases/18,/candidate_common/results/606
+five endpoints,P-REQUEST-TAG,client,go-coap,,NOT TESTED,,,Request-Tag adapters are pending.,/candidate_common/cases/18,/candidate_common/results/607
+five endpoints,P-REQUEST-TAG,client,libcoap,,NOT TESTED,,,Request-Tag adapters are pending.,/candidate_common/cases/18,/candidate_common/results/608
+additional stack,P-REQUEST-TAG,client,californium,,NOT TESTED,,,Request-Tag adapters are pending.,/candidate_common/cases/18,/candidate_common/results/609
+additional stack,P-REQUEST-TAG,client,riot,,NOT TESTED,,,Request-Tag adapters are pending.,/candidate_common/cases/18,/candidate_common/results/610
+additional stack,P-REQUEST-TAG,client,zephyr,,NOT TESTED,,,Request-Tag adapters are pending.,/candidate_common/cases/18,/candidate_common/results/611
+five endpoints,P-REQUEST-TAG,server,coaptic,,NOT TESTED,,,Request-Tag adapters are pending.,/candidate_common/cases/18,/candidate_common/results/612
+codec,P-REQUEST-TAG,server,coap-lite,,NOT TESTED,,,Request-Tag adapters are pending.,/candidate_common/cases/18,/candidate_common/results/613
+five endpoints,P-REQUEST-TAG,server,aiocoap,,NOT TESTED,,,Request-Tag adapters are pending.,/candidate_common/cases/18,/candidate_common/results/614
+five endpoints,P-REQUEST-TAG,server,coap-rs,,NOT TESTED,,,Request-Tag adapters are pending.,/candidate_common/cases/18,/candidate_common/results/615
+five endpoints,P-REQUEST-TAG,server,go-coap,,NOT TESTED,,,Request-Tag adapters are pending.,/candidate_common/cases/18,/candidate_common/results/616
+five endpoints,P-REQUEST-TAG,server,libcoap,,NOT TESTED,,,Request-Tag adapters are pending.,/candidate_common/cases/18,/candidate_common/results/617
+additional stack,P-REQUEST-TAG,server,californium,,NOT TESTED,,,Request-Tag adapters are pending.,/candidate_common/cases/18,/candidate_common/results/618
+additional stack,P-REQUEST-TAG,server,riot,,NOT TESTED,,,Request-Tag adapters are pending.,/candidate_common/cases/18,/candidate_common/results/619
+additional stack,P-REQUEST-TAG,server,zephyr,,NOT TESTED,,,Request-Tag adapters are pending.,/candidate_common/cases/18,/candidate_common/results/620
+five endpoints,P-QBLOCK,client,coaptic,,NOT TESTED,,,Q-Block transfer fixture is pending.,/candidate_common/cases/19,/candidate_common/results/621
+codec,P-QBLOCK,client,coap-lite,,NOT TESTED,,,Q-Block transfer fixture is pending.,/candidate_common/cases/19,/candidate_common/results/622
+five endpoints,P-QBLOCK,client,aiocoap,,NOT TESTED,,,Q-Block transfer fixture is pending.,/candidate_common/cases/19,/candidate_common/results/623
+five endpoints,P-QBLOCK,client,coap-rs,,NOT TESTED,,,Q-Block transfer fixture is pending.,/candidate_common/cases/19,/candidate_common/results/624
+five endpoints,P-QBLOCK,client,go-coap,,NOT TESTED,,,Q-Block transfer fixture is pending.,/candidate_common/cases/19,/candidate_common/results/625
+five endpoints,P-QBLOCK,client,libcoap,,NOT TESTED,,,Q-Block transfer fixture is pending.,/candidate_common/cases/19,/candidate_common/results/626
+additional stack,P-QBLOCK,client,californium,,NOT TESTED,,,Q-Block transfer fixture is pending.,/candidate_common/cases/19,/candidate_common/results/627
+additional stack,P-QBLOCK,client,riot,,NOT TESTED,,,Q-Block transfer fixture is pending.,/candidate_common/cases/19,/candidate_common/results/628
+additional stack,P-QBLOCK,client,zephyr,,NOT TESTED,,,Q-Block transfer fixture is pending.,/candidate_common/cases/19,/candidate_common/results/629
+five endpoints,P-QBLOCK,server,coaptic,,NOT TESTED,,,Q-Block transfer fixture is pending.,/candidate_common/cases/19,/candidate_common/results/630
+codec,P-QBLOCK,server,coap-lite,,NOT TESTED,,,Q-Block transfer fixture is pending.,/candidate_common/cases/19,/candidate_common/results/631
+five endpoints,P-QBLOCK,server,aiocoap,,NOT TESTED,,,Q-Block transfer fixture is pending.,/candidate_common/cases/19,/candidate_common/results/632
+five endpoints,P-QBLOCK,server,coap-rs,,NOT TESTED,,,Q-Block transfer fixture is pending.,/candidate_common/cases/19,/candidate_common/results/633
+five endpoints,P-QBLOCK,server,go-coap,,NOT TESTED,,,Q-Block transfer fixture is pending.,/candidate_common/cases/19,/candidate_common/results/634
+five endpoints,P-QBLOCK,server,libcoap,,NOT TESTED,,,Q-Block transfer fixture is pending.,/candidate_common/cases/19,/candidate_common/results/635
+additional stack,P-QBLOCK,server,californium,,NOT TESTED,,,Q-Block transfer fixture is pending.,/candidate_common/cases/19,/candidate_common/results/636
+additional stack,P-QBLOCK,server,riot,,NOT TESTED,,,Q-Block transfer fixture is pending.,/candidate_common/cases/19,/candidate_common/results/637
+additional stack,P-QBLOCK,server,zephyr,,NOT TESTED,,,Q-Block transfer fixture is pending.,/candidate_common/cases/19,/candidate_common/results/638
+five endpoints,S-OSCORE-KAT,client,coaptic,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/20,/candidate_common/results/639
+codec,S-OSCORE-KAT,client,coap-lite,,NOT APPLICABLE,,,The selected coap-lite codec profile excludes OSCORE.,/candidate_common/cases/20,/candidate_common/results/640
+five endpoints,S-OSCORE-KAT,client,aiocoap,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/20,/candidate_common/results/641
+five endpoints,S-OSCORE-KAT,client,coap-rs,,NOT TESTED,,,The bundled UDP adapter does not expose OSCORE derivation.,/candidate_common/cases/20,/candidate_common/results/642
+five endpoints,S-OSCORE-KAT,client,go-coap,,NOT TESTED,,,The bundled UDP adapter does not expose OSCORE derivation.,/candidate_common/cases/20,/candidate_common/results/643
+five endpoints,S-OSCORE-KAT,client,libcoap,,NOT TESTED,,,The bundled UDP adapter does not expose OSCORE derivation.,/candidate_common/cases/20,/candidate_common/results/644
+additional stack,S-OSCORE-KAT,client,californium,,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/20,/candidate_common/results/645
+additional stack,S-OSCORE-KAT,client,riot,,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/20,/candidate_common/results/646
+additional stack,S-OSCORE-KAT,client,zephyr,,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/20,/candidate_common/results/647
+five endpoints,S-OSCORE-KAT,server,coaptic,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/20,/candidate_common/results/648
+codec,S-OSCORE-KAT,server,coap-lite,,NOT APPLICABLE,,,The selected coap-lite codec profile excludes OSCORE.,/candidate_common/cases/20,/candidate_common/results/649
+five endpoints,S-OSCORE-KAT,server,aiocoap,,PASS,,,Observed the declared acceptance criteria.,/candidate_common/cases/20,/candidate_common/results/650
+five endpoints,S-OSCORE-KAT,server,coap-rs,,NOT TESTED,,,The bundled UDP adapter does not expose OSCORE derivation.,/candidate_common/cases/20,/candidate_common/results/651
+five endpoints,S-OSCORE-KAT,server,go-coap,,NOT TESTED,,,The bundled UDP adapter does not expose OSCORE derivation.,/candidate_common/cases/20,/candidate_common/results/652
+five endpoints,S-OSCORE-KAT,server,libcoap,,NOT TESTED,,,The bundled UDP adapter does not expose OSCORE derivation.,/candidate_common/cases/20,/candidate_common/results/653
+additional stack,S-OSCORE-KAT,server,californium,,NOT TESTED,,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/20,/candidate_common/results/654
+additional stack,S-OSCORE-KAT,server,riot,,NOT TESTED,,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/20,/candidate_common/results/655
+additional stack,S-OSCORE-KAT,server,zephyr,,NOT TESTED,,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/20,/candidate_common/results/656
+codec,S-OSCORE-INTEROP,pair,coaptic,coap-lite,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/657
+five endpoints,S-OSCORE-INTEROP,pair,coaptic,aiocoap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/658
+five endpoints,S-OSCORE-INTEROP,pair,coaptic,coap-rs,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/659
+five endpoints,S-OSCORE-INTEROP,pair,coaptic,go-coap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/660
+five endpoints,S-OSCORE-INTEROP,pair,coaptic,libcoap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/661
+additional stack,S-OSCORE-INTEROP,pair,coaptic,californium,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/662
+additional stack,S-OSCORE-INTEROP,pair,coaptic,riot,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/663
+additional stack,S-OSCORE-INTEROP,pair,coaptic,zephyr,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/664
+codec,S-OSCORE-INTEROP,pair,coap-lite,coaptic,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/665
+codec,S-OSCORE-INTEROP,pair,coap-lite,aiocoap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/666
+codec,S-OSCORE-INTEROP,pair,coap-lite,coap-rs,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/667
+codec,S-OSCORE-INTEROP,pair,coap-lite,go-coap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/668
+codec,S-OSCORE-INTEROP,pair,coap-lite,libcoap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/669
+additional stack,S-OSCORE-INTEROP,pair,coap-lite,californium,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/670
+additional stack,S-OSCORE-INTEROP,pair,coap-lite,riot,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/671
+additional stack,S-OSCORE-INTEROP,pair,coap-lite,zephyr,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/672
+five endpoints,S-OSCORE-INTEROP,pair,aiocoap,coaptic,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/673
+codec,S-OSCORE-INTEROP,pair,aiocoap,coap-lite,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/674
+five endpoints,S-OSCORE-INTEROP,pair,aiocoap,coap-rs,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/675
+five endpoints,S-OSCORE-INTEROP,pair,aiocoap,go-coap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/676
+five endpoints,S-OSCORE-INTEROP,pair,aiocoap,libcoap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/677
+additional stack,S-OSCORE-INTEROP,pair,aiocoap,californium,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/678
+additional stack,S-OSCORE-INTEROP,pair,aiocoap,riot,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/679
+additional stack,S-OSCORE-INTEROP,pair,aiocoap,zephyr,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/680
+five endpoints,S-OSCORE-INTEROP,pair,coap-rs,coaptic,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/681
+codec,S-OSCORE-INTEROP,pair,coap-rs,coap-lite,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/682
+five endpoints,S-OSCORE-INTEROP,pair,coap-rs,aiocoap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/683
+five endpoints,S-OSCORE-INTEROP,pair,coap-rs,go-coap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/684
+five endpoints,S-OSCORE-INTEROP,pair,coap-rs,libcoap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/685
+additional stack,S-OSCORE-INTEROP,pair,coap-rs,californium,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/686
+additional stack,S-OSCORE-INTEROP,pair,coap-rs,riot,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/687
+additional stack,S-OSCORE-INTEROP,pair,coap-rs,zephyr,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/688
+five endpoints,S-OSCORE-INTEROP,pair,go-coap,coaptic,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/689
+codec,S-OSCORE-INTEROP,pair,go-coap,coap-lite,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/690
+five endpoints,S-OSCORE-INTEROP,pair,go-coap,aiocoap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/691
+five endpoints,S-OSCORE-INTEROP,pair,go-coap,coap-rs,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/692
+five endpoints,S-OSCORE-INTEROP,pair,go-coap,libcoap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/693
+additional stack,S-OSCORE-INTEROP,pair,go-coap,californium,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/694
+additional stack,S-OSCORE-INTEROP,pair,go-coap,riot,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/695
+additional stack,S-OSCORE-INTEROP,pair,go-coap,zephyr,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/696
+five endpoints,S-OSCORE-INTEROP,pair,libcoap,coaptic,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/697
+codec,S-OSCORE-INTEROP,pair,libcoap,coap-lite,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/698
+five endpoints,S-OSCORE-INTEROP,pair,libcoap,aiocoap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/699
+five endpoints,S-OSCORE-INTEROP,pair,libcoap,coap-rs,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/700
+five endpoints,S-OSCORE-INTEROP,pair,libcoap,go-coap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/701
+additional stack,S-OSCORE-INTEROP,pair,libcoap,californium,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/702
+additional stack,S-OSCORE-INTEROP,pair,libcoap,riot,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/703
+additional stack,S-OSCORE-INTEROP,pair,libcoap,zephyr,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/704
+additional stack,S-OSCORE-INTEROP,pair,californium,coaptic,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/705
+additional stack,S-OSCORE-INTEROP,pair,californium,coap-lite,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/706
+additional stack,S-OSCORE-INTEROP,pair,californium,aiocoap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/707
+additional stack,S-OSCORE-INTEROP,pair,californium,coap-rs,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/708
+additional stack,S-OSCORE-INTEROP,pair,californium,go-coap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/709
+additional stack,S-OSCORE-INTEROP,pair,californium,libcoap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/710
+additional stack,S-OSCORE-INTEROP,pair,californium,riot,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/711
+additional stack,S-OSCORE-INTEROP,pair,californium,zephyr,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/712
+additional stack,S-OSCORE-INTEROP,pair,riot,coaptic,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/713
+additional stack,S-OSCORE-INTEROP,pair,riot,coap-lite,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/714
+additional stack,S-OSCORE-INTEROP,pair,riot,aiocoap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/715
+additional stack,S-OSCORE-INTEROP,pair,riot,coap-rs,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/716
+additional stack,S-OSCORE-INTEROP,pair,riot,go-coap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/717
+additional stack,S-OSCORE-INTEROP,pair,riot,libcoap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/718
+additional stack,S-OSCORE-INTEROP,pair,riot,californium,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/719
+additional stack,S-OSCORE-INTEROP,pair,riot,zephyr,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/720
+additional stack,S-OSCORE-INTEROP,pair,zephyr,coaptic,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/721
+additional stack,S-OSCORE-INTEROP,pair,zephyr,coap-lite,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/722
+additional stack,S-OSCORE-INTEROP,pair,zephyr,aiocoap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/723
+additional stack,S-OSCORE-INTEROP,pair,zephyr,coap-rs,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/724
+additional stack,S-OSCORE-INTEROP,pair,zephyr,go-coap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/725
+additional stack,S-OSCORE-INTEROP,pair,zephyr,libcoap,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/726
+additional stack,S-OSCORE-INTEROP,pair,zephyr,californium,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/727
+additional stack,S-OSCORE-INTEROP,pair,zephyr,riot,NOT TESTED,,,Independent protected adapters and fixture contexts are pending.,/candidate_common/cases/21,/candidate_common/results/728
+codec,S-EDHOC,pair,coaptic,coap-lite,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/729
+five endpoints,S-EDHOC,pair,coaptic,aiocoap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/730
+five endpoints,S-EDHOC,pair,coaptic,coap-rs,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/731
+five endpoints,S-EDHOC,pair,coaptic,go-coap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/732
+five endpoints,S-EDHOC,pair,coaptic,libcoap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/733
+additional stack,S-EDHOC,pair,coaptic,californium,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/734
+additional stack,S-EDHOC,pair,coaptic,riot,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/735
+additional stack,S-EDHOC,pair,coaptic,zephyr,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/736
+codec,S-EDHOC,pair,coap-lite,coaptic,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/737
+codec,S-EDHOC,pair,coap-lite,aiocoap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/738
+codec,S-EDHOC,pair,coap-lite,coap-rs,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/739
+codec,S-EDHOC,pair,coap-lite,go-coap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/740
+codec,S-EDHOC,pair,coap-lite,libcoap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/741
+additional stack,S-EDHOC,pair,coap-lite,californium,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/742
+additional stack,S-EDHOC,pair,coap-lite,riot,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/743
+additional stack,S-EDHOC,pair,coap-lite,zephyr,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/744
+five endpoints,S-EDHOC,pair,aiocoap,coaptic,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/745
+codec,S-EDHOC,pair,aiocoap,coap-lite,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/746
+five endpoints,S-EDHOC,pair,aiocoap,coap-rs,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/747
+five endpoints,S-EDHOC,pair,aiocoap,go-coap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/748
+five endpoints,S-EDHOC,pair,aiocoap,libcoap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/749
+additional stack,S-EDHOC,pair,aiocoap,californium,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/750
+additional stack,S-EDHOC,pair,aiocoap,riot,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/751
+additional stack,S-EDHOC,pair,aiocoap,zephyr,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/752
+five endpoints,S-EDHOC,pair,coap-rs,coaptic,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/753
+codec,S-EDHOC,pair,coap-rs,coap-lite,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/754
+five endpoints,S-EDHOC,pair,coap-rs,aiocoap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/755
+five endpoints,S-EDHOC,pair,coap-rs,go-coap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/756
+five endpoints,S-EDHOC,pair,coap-rs,libcoap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/757
+additional stack,S-EDHOC,pair,coap-rs,californium,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/758
+additional stack,S-EDHOC,pair,coap-rs,riot,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/759
+additional stack,S-EDHOC,pair,coap-rs,zephyr,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/760
+five endpoints,S-EDHOC,pair,go-coap,coaptic,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/761
+codec,S-EDHOC,pair,go-coap,coap-lite,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/762
+five endpoints,S-EDHOC,pair,go-coap,aiocoap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/763
+five endpoints,S-EDHOC,pair,go-coap,coap-rs,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/764
+five endpoints,S-EDHOC,pair,go-coap,libcoap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/765
+additional stack,S-EDHOC,pair,go-coap,californium,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/766
+additional stack,S-EDHOC,pair,go-coap,riot,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/767
+additional stack,S-EDHOC,pair,go-coap,zephyr,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/768
+five endpoints,S-EDHOC,pair,libcoap,coaptic,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/769
+codec,S-EDHOC,pair,libcoap,coap-lite,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/770
+five endpoints,S-EDHOC,pair,libcoap,aiocoap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/771
+five endpoints,S-EDHOC,pair,libcoap,coap-rs,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/772
+five endpoints,S-EDHOC,pair,libcoap,go-coap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/773
+additional stack,S-EDHOC,pair,libcoap,californium,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/774
+additional stack,S-EDHOC,pair,libcoap,riot,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/775
+additional stack,S-EDHOC,pair,libcoap,zephyr,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/776
+additional stack,S-EDHOC,pair,californium,coaptic,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/777
+additional stack,S-EDHOC,pair,californium,coap-lite,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/778
+additional stack,S-EDHOC,pair,californium,aiocoap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/779
+additional stack,S-EDHOC,pair,californium,coap-rs,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/780
+additional stack,S-EDHOC,pair,californium,go-coap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/781
+additional stack,S-EDHOC,pair,californium,libcoap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/782
+additional stack,S-EDHOC,pair,californium,riot,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/783
+additional stack,S-EDHOC,pair,californium,zephyr,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/784
+additional stack,S-EDHOC,pair,riot,coaptic,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/785
+additional stack,S-EDHOC,pair,riot,coap-lite,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/786
+additional stack,S-EDHOC,pair,riot,aiocoap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/787
+additional stack,S-EDHOC,pair,riot,coap-rs,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/788
+additional stack,S-EDHOC,pair,riot,go-coap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/789
+additional stack,S-EDHOC,pair,riot,libcoap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/790
+additional stack,S-EDHOC,pair,riot,californium,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/791
+additional stack,S-EDHOC,pair,riot,zephyr,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/792
+additional stack,S-EDHOC,pair,zephyr,coaptic,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/793
+additional stack,S-EDHOC,pair,zephyr,coap-lite,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/794
+additional stack,S-EDHOC,pair,zephyr,aiocoap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/795
+additional stack,S-EDHOC,pair,zephyr,coap-rs,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/796
+additional stack,S-EDHOC,pair,zephyr,go-coap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/797
+additional stack,S-EDHOC,pair,zephyr,libcoap,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/798
+additional stack,S-EDHOC,pair,zephyr,californium,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/799
+additional stack,S-EDHOC,pair,zephyr,riot,NOT TESTED,,,Independent method- and suite-matched EDHOC adapters are pending.,/candidate_common/cases/22,/candidate_common/results/800
+codec,S-EDHOC-COAP,pair,coaptic,coap-lite,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/801
+five endpoints,S-EDHOC-COAP,pair,coaptic,aiocoap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/802
+five endpoints,S-EDHOC-COAP,pair,coaptic,coap-rs,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/803
+five endpoints,S-EDHOC-COAP,pair,coaptic,go-coap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/804
+five endpoints,S-EDHOC-COAP,pair,coaptic,libcoap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/805
+additional stack,S-EDHOC-COAP,pair,coaptic,californium,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/806
+additional stack,S-EDHOC-COAP,pair,coaptic,riot,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/807
+additional stack,S-EDHOC-COAP,pair,coaptic,zephyr,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/808
+codec,S-EDHOC-COAP,pair,coap-lite,coaptic,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/809
+codec,S-EDHOC-COAP,pair,coap-lite,aiocoap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/810
+codec,S-EDHOC-COAP,pair,coap-lite,coap-rs,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/811
+codec,S-EDHOC-COAP,pair,coap-lite,go-coap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/812
+codec,S-EDHOC-COAP,pair,coap-lite,libcoap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/813
+additional stack,S-EDHOC-COAP,pair,coap-lite,californium,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/814
+additional stack,S-EDHOC-COAP,pair,coap-lite,riot,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/815
+additional stack,S-EDHOC-COAP,pair,coap-lite,zephyr,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/816
+five endpoints,S-EDHOC-COAP,pair,aiocoap,coaptic,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/817
+codec,S-EDHOC-COAP,pair,aiocoap,coap-lite,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/818
+five endpoints,S-EDHOC-COAP,pair,aiocoap,coap-rs,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/819
+five endpoints,S-EDHOC-COAP,pair,aiocoap,go-coap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/820
+five endpoints,S-EDHOC-COAP,pair,aiocoap,libcoap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/821
+additional stack,S-EDHOC-COAP,pair,aiocoap,californium,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/822
+additional stack,S-EDHOC-COAP,pair,aiocoap,riot,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/823
+additional stack,S-EDHOC-COAP,pair,aiocoap,zephyr,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/824
+five endpoints,S-EDHOC-COAP,pair,coap-rs,coaptic,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/825
+codec,S-EDHOC-COAP,pair,coap-rs,coap-lite,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/826
+five endpoints,S-EDHOC-COAP,pair,coap-rs,aiocoap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/827
+five endpoints,S-EDHOC-COAP,pair,coap-rs,go-coap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/828
+five endpoints,S-EDHOC-COAP,pair,coap-rs,libcoap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/829
+additional stack,S-EDHOC-COAP,pair,coap-rs,californium,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/830
+additional stack,S-EDHOC-COAP,pair,coap-rs,riot,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/831
+additional stack,S-EDHOC-COAP,pair,coap-rs,zephyr,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/832
+five endpoints,S-EDHOC-COAP,pair,go-coap,coaptic,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/833
+codec,S-EDHOC-COAP,pair,go-coap,coap-lite,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/834
+five endpoints,S-EDHOC-COAP,pair,go-coap,aiocoap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/835
+five endpoints,S-EDHOC-COAP,pair,go-coap,coap-rs,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/836
+five endpoints,S-EDHOC-COAP,pair,go-coap,libcoap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/837
+additional stack,S-EDHOC-COAP,pair,go-coap,californium,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/838
+additional stack,S-EDHOC-COAP,pair,go-coap,riot,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/839
+additional stack,S-EDHOC-COAP,pair,go-coap,zephyr,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/840
+five endpoints,S-EDHOC-COAP,pair,libcoap,coaptic,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/841
+codec,S-EDHOC-COAP,pair,libcoap,coap-lite,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/842
+five endpoints,S-EDHOC-COAP,pair,libcoap,aiocoap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/843
+five endpoints,S-EDHOC-COAP,pair,libcoap,coap-rs,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/844
+five endpoints,S-EDHOC-COAP,pair,libcoap,go-coap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/845
+additional stack,S-EDHOC-COAP,pair,libcoap,californium,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/846
+additional stack,S-EDHOC-COAP,pair,libcoap,riot,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/847
+additional stack,S-EDHOC-COAP,pair,libcoap,zephyr,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/848
+additional stack,S-EDHOC-COAP,pair,californium,coaptic,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/849
+additional stack,S-EDHOC-COAP,pair,californium,coap-lite,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/850
+additional stack,S-EDHOC-COAP,pair,californium,aiocoap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/851
+additional stack,S-EDHOC-COAP,pair,californium,coap-rs,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/852
+additional stack,S-EDHOC-COAP,pair,californium,go-coap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/853
+additional stack,S-EDHOC-COAP,pair,californium,libcoap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/854
+additional stack,S-EDHOC-COAP,pair,californium,riot,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/855
+additional stack,S-EDHOC-COAP,pair,californium,zephyr,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/856
+additional stack,S-EDHOC-COAP,pair,riot,coaptic,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/857
+additional stack,S-EDHOC-COAP,pair,riot,coap-lite,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/858
+additional stack,S-EDHOC-COAP,pair,riot,aiocoap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/859
+additional stack,S-EDHOC-COAP,pair,riot,coap-rs,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/860
+additional stack,S-EDHOC-COAP,pair,riot,go-coap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/861
+additional stack,S-EDHOC-COAP,pair,riot,libcoap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/862
+additional stack,S-EDHOC-COAP,pair,riot,californium,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/863
+additional stack,S-EDHOC-COAP,pair,riot,zephyr,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/864
+additional stack,S-EDHOC-COAP,pair,zephyr,coaptic,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/865
+additional stack,S-EDHOC-COAP,pair,zephyr,coap-lite,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/866
+additional stack,S-EDHOC-COAP,pair,zephyr,aiocoap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/867
+additional stack,S-EDHOC-COAP,pair,zephyr,coap-rs,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/868
+additional stack,S-EDHOC-COAP,pair,zephyr,go-coap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/869
+additional stack,S-EDHOC-COAP,pair,zephyr,libcoap,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/870
+additional stack,S-EDHOC-COAP,pair,zephyr,californium,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/871
+additional stack,S-EDHOC-COAP,pair,zephyr,riot,NOT TESTED,,,Sequential flow adapters are pending.,/candidate_common/cases/23,/candidate_common/results/872
+codec,S-EDHOC-COMBINED,pair,coaptic,coap-lite,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/873
+five endpoints,S-EDHOC-COMBINED,pair,coaptic,aiocoap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/874
+five endpoints,S-EDHOC-COMBINED,pair,coaptic,coap-rs,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/875
+five endpoints,S-EDHOC-COMBINED,pair,coaptic,go-coap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/876
+five endpoints,S-EDHOC-COMBINED,pair,coaptic,libcoap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/877
+additional stack,S-EDHOC-COMBINED,pair,coaptic,californium,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/878
+additional stack,S-EDHOC-COMBINED,pair,coaptic,riot,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/879
+additional stack,S-EDHOC-COMBINED,pair,coaptic,zephyr,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/880
+codec,S-EDHOC-COMBINED,pair,coap-lite,coaptic,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/881
+codec,S-EDHOC-COMBINED,pair,coap-lite,aiocoap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/882
+codec,S-EDHOC-COMBINED,pair,coap-lite,coap-rs,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/883
+codec,S-EDHOC-COMBINED,pair,coap-lite,go-coap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/884
+codec,S-EDHOC-COMBINED,pair,coap-lite,libcoap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/885
+additional stack,S-EDHOC-COMBINED,pair,coap-lite,californium,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/886
+additional stack,S-EDHOC-COMBINED,pair,coap-lite,riot,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/887
+additional stack,S-EDHOC-COMBINED,pair,coap-lite,zephyr,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/888
+five endpoints,S-EDHOC-COMBINED,pair,aiocoap,coaptic,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/889
+codec,S-EDHOC-COMBINED,pair,aiocoap,coap-lite,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/890
+five endpoints,S-EDHOC-COMBINED,pair,aiocoap,coap-rs,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/891
+five endpoints,S-EDHOC-COMBINED,pair,aiocoap,go-coap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/892
+five endpoints,S-EDHOC-COMBINED,pair,aiocoap,libcoap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/893
+additional stack,S-EDHOC-COMBINED,pair,aiocoap,californium,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/894
+additional stack,S-EDHOC-COMBINED,pair,aiocoap,riot,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/895
+additional stack,S-EDHOC-COMBINED,pair,aiocoap,zephyr,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/896
+five endpoints,S-EDHOC-COMBINED,pair,coap-rs,coaptic,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/897
+codec,S-EDHOC-COMBINED,pair,coap-rs,coap-lite,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/898
+five endpoints,S-EDHOC-COMBINED,pair,coap-rs,aiocoap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/899
+five endpoints,S-EDHOC-COMBINED,pair,coap-rs,go-coap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/900
+five endpoints,S-EDHOC-COMBINED,pair,coap-rs,libcoap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/901
+additional stack,S-EDHOC-COMBINED,pair,coap-rs,californium,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/902
+additional stack,S-EDHOC-COMBINED,pair,coap-rs,riot,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/903
+additional stack,S-EDHOC-COMBINED,pair,coap-rs,zephyr,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/904
+five endpoints,S-EDHOC-COMBINED,pair,go-coap,coaptic,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/905
+codec,S-EDHOC-COMBINED,pair,go-coap,coap-lite,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/906
+five endpoints,S-EDHOC-COMBINED,pair,go-coap,aiocoap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/907
+five endpoints,S-EDHOC-COMBINED,pair,go-coap,coap-rs,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/908
+five endpoints,S-EDHOC-COMBINED,pair,go-coap,libcoap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/909
+additional stack,S-EDHOC-COMBINED,pair,go-coap,californium,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/910
+additional stack,S-EDHOC-COMBINED,pair,go-coap,riot,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/911
+additional stack,S-EDHOC-COMBINED,pair,go-coap,zephyr,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/912
+five endpoints,S-EDHOC-COMBINED,pair,libcoap,coaptic,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/913
+codec,S-EDHOC-COMBINED,pair,libcoap,coap-lite,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/914
+five endpoints,S-EDHOC-COMBINED,pair,libcoap,aiocoap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/915
+five endpoints,S-EDHOC-COMBINED,pair,libcoap,coap-rs,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/916
+five endpoints,S-EDHOC-COMBINED,pair,libcoap,go-coap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/917
+additional stack,S-EDHOC-COMBINED,pair,libcoap,californium,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/918
+additional stack,S-EDHOC-COMBINED,pair,libcoap,riot,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/919
+additional stack,S-EDHOC-COMBINED,pair,libcoap,zephyr,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/920
+additional stack,S-EDHOC-COMBINED,pair,californium,coaptic,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/921
+additional stack,S-EDHOC-COMBINED,pair,californium,coap-lite,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/922
+additional stack,S-EDHOC-COMBINED,pair,californium,aiocoap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/923
+additional stack,S-EDHOC-COMBINED,pair,californium,coap-rs,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/924
+additional stack,S-EDHOC-COMBINED,pair,californium,go-coap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/925
+additional stack,S-EDHOC-COMBINED,pair,californium,libcoap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/926
+additional stack,S-EDHOC-COMBINED,pair,californium,riot,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/927
+additional stack,S-EDHOC-COMBINED,pair,californium,zephyr,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/928
+additional stack,S-EDHOC-COMBINED,pair,riot,coaptic,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/929
+additional stack,S-EDHOC-COMBINED,pair,riot,coap-lite,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/930
+additional stack,S-EDHOC-COMBINED,pair,riot,aiocoap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/931
+additional stack,S-EDHOC-COMBINED,pair,riot,coap-rs,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/932
+additional stack,S-EDHOC-COMBINED,pair,riot,go-coap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/933
+additional stack,S-EDHOC-COMBINED,pair,riot,libcoap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/934
+additional stack,S-EDHOC-COMBINED,pair,riot,californium,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/935
+additional stack,S-EDHOC-COMBINED,pair,riot,zephyr,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/936
+additional stack,S-EDHOC-COMBINED,pair,zephyr,coaptic,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/937
+additional stack,S-EDHOC-COMBINED,pair,zephyr,coap-lite,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/938
+additional stack,S-EDHOC-COMBINED,pair,zephyr,aiocoap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/939
+additional stack,S-EDHOC-COMBINED,pair,zephyr,coap-rs,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/940
+additional stack,S-EDHOC-COMBINED,pair,zephyr,go-coap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/941
+additional stack,S-EDHOC-COMBINED,pair,zephyr,libcoap,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/942
+additional stack,S-EDHOC-COMBINED,pair,zephyr,californium,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/943
+additional stack,S-EDHOC-COMBINED,pair,zephyr,riot,NOT TESTED,,,Combined flow adapters are pending.,/candidate_common/cases/24,/candidate_common/results/944
+five endpoints,S-PERSISTENCE,client,coaptic,,NOT TESTED,,,"Requires a power controller, storage configuration and device-specific evidence.",/candidate_common/cases/25,/candidate_common/results/945
+codec,S-PERSISTENCE,client,coap-lite,,NOT TESTED,,,"Requires a power controller, storage configuration and device-specific evidence.",/candidate_common/cases/25,/candidate_common/results/946
+five endpoints,S-PERSISTENCE,client,aiocoap,,NOT TESTED,,,"Requires a power controller, storage configuration and device-specific evidence.",/candidate_common/cases/25,/candidate_common/results/947
+five endpoints,S-PERSISTENCE,client,coap-rs,,NOT TESTED,,,"Requires a power controller, storage configuration and device-specific evidence.",/candidate_common/cases/25,/candidate_common/results/948
+five endpoints,S-PERSISTENCE,client,go-coap,,NOT TESTED,,,"Requires a power controller, storage configuration and device-specific evidence.",/candidate_common/cases/25,/candidate_common/results/949
+five endpoints,S-PERSISTENCE,client,libcoap,,NOT TESTED,,,"Requires a power controller, storage configuration and device-specific evidence.",/candidate_common/cases/25,/candidate_common/results/950
+additional stack,S-PERSISTENCE,client,californium,,NOT TESTED,,,"Requires a power controller, storage configuration and device-specific evidence.",/candidate_common/cases/25,/candidate_common/results/951
+additional stack,S-PERSISTENCE,client,riot,,NOT TESTED,,,"Requires a power controller, storage configuration and device-specific evidence.",/candidate_common/cases/25,/candidate_common/results/952
+additional stack,S-PERSISTENCE,client,zephyr,,NOT TESTED,,,"Requires a power controller, storage configuration and device-specific evidence.",/candidate_common/cases/25,/candidate_common/results/953
+five endpoints,S-PERSISTENCE,server,coaptic,,NOT TESTED,,,"Requires a power controller, storage configuration and device-specific evidence.",/candidate_common/cases/25,/candidate_common/results/954
+codec,S-PERSISTENCE,server,coap-lite,,NOT TESTED,,,"Requires a power controller, storage configuration and device-specific evidence.",/candidate_common/cases/25,/candidate_common/results/955
+five endpoints,S-PERSISTENCE,server,aiocoap,,NOT TESTED,,,"Requires a power controller, storage configuration and device-specific evidence.",/candidate_common/cases/25,/candidate_common/results/956
+five endpoints,S-PERSISTENCE,server,coap-rs,,NOT TESTED,,,"Requires a power controller, storage configuration and device-specific evidence.",/candidate_common/cases/25,/candidate_common/results/957
+five endpoints,S-PERSISTENCE,server,go-coap,,NOT TESTED,,,"Requires a power controller, storage configuration and device-specific evidence.",/candidate_common/cases/25,/candidate_common/results/958
+five endpoints,S-PERSISTENCE,server,libcoap,,NOT TESTED,,,"Requires a power controller, storage configuration and device-specific evidence.",/candidate_common/cases/25,/candidate_common/results/959
+additional stack,S-PERSISTENCE,server,californium,,NOT TESTED,,,"Requires a power controller, storage configuration and device-specific evidence.",/candidate_common/cases/25,/candidate_common/results/960
+additional stack,S-PERSISTENCE,server,riot,,NOT TESTED,,,"Requires a power controller, storage configuration and device-specific evidence.",/candidate_common/cases/25,/candidate_common/results/961
+additional stack,S-PERSISTENCE,server,zephyr,,NOT TESTED,,,"Requires a power controller, storage configuration and device-specific evidence.",/candidate_common/cases/25,/candidate_common/results/962
+five endpoints,R-CAPACITY,client,coaptic,,NOT TESTED,,,Comparable capacity profiles and instrumentation are pending.,/candidate_common/cases/26,/candidate_common/results/963
+codec,R-CAPACITY,client,coap-lite,,NOT TESTED,,,Comparable capacity profiles and instrumentation are pending.,/candidate_common/cases/26,/candidate_common/results/964
+five endpoints,R-CAPACITY,client,aiocoap,,NOT TESTED,,,Comparable capacity profiles and instrumentation are pending.,/candidate_common/cases/26,/candidate_common/results/965
+five endpoints,R-CAPACITY,client,coap-rs,,NOT TESTED,,,Comparable capacity profiles and instrumentation are pending.,/candidate_common/cases/26,/candidate_common/results/966
+five endpoints,R-CAPACITY,client,go-coap,,NOT TESTED,,,Comparable capacity profiles and instrumentation are pending.,/candidate_common/cases/26,/candidate_common/results/967
+five endpoints,R-CAPACITY,client,libcoap,,NOT TESTED,,,Comparable capacity profiles and instrumentation are pending.,/candidate_common/cases/26,/candidate_common/results/968
+additional stack,R-CAPACITY,client,californium,,NOT TESTED,,,Comparable capacity profiles and instrumentation are pending.,/candidate_common/cases/26,/candidate_common/results/969
+additional stack,R-CAPACITY,client,riot,,NOT TESTED,,,Comparable capacity profiles and instrumentation are pending.,/candidate_common/cases/26,/candidate_common/results/970
+additional stack,R-CAPACITY,client,zephyr,,NOT TESTED,,,Comparable capacity profiles and instrumentation are pending.,/candidate_common/cases/26,/candidate_common/results/971
+five endpoints,R-CAPACITY,server,coaptic,,NOT TESTED,,,Comparable capacity profiles and instrumentation are pending.,/candidate_common/cases/26,/candidate_common/results/972
+codec,R-CAPACITY,server,coap-lite,,NOT TESTED,,,Comparable capacity profiles and instrumentation are pending.,/candidate_common/cases/26,/candidate_common/results/973
+five endpoints,R-CAPACITY,server,aiocoap,,NOT TESTED,,,Comparable capacity profiles and instrumentation are pending.,/candidate_common/cases/26,/candidate_common/results/974
+five endpoints,R-CAPACITY,server,coap-rs,,NOT TESTED,,,Comparable capacity profiles and instrumentation are pending.,/candidate_common/cases/26,/candidate_common/results/975
+five endpoints,R-CAPACITY,server,go-coap,,NOT TESTED,,,Comparable capacity profiles and instrumentation are pending.,/candidate_common/cases/26,/candidate_common/results/976
+five endpoints,R-CAPACITY,server,libcoap,,NOT TESTED,,,Comparable capacity profiles and instrumentation are pending.,/candidate_common/cases/26,/candidate_common/results/977
+additional stack,R-CAPACITY,server,californium,,NOT TESTED,,,Comparable capacity profiles and instrumentation are pending.,/candidate_common/cases/26,/candidate_common/results/978
+additional stack,R-CAPACITY,server,riot,,NOT TESTED,,,Comparable capacity profiles and instrumentation are pending.,/candidate_common/cases/26,/candidate_common/results/979
+additional stack,R-CAPACITY,server,zephyr,,NOT TESTED,,,Comparable capacity profiles and instrumentation are pending.,/candidate_common/cases/26,/candidate_common/results/980
+five endpoints,R-BLOCK2-LOSS,client,coaptic,,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/27,/candidate_common/results/981
+codec,R-BLOCK2-LOSS,client,coap-lite,,NOT TESTED,unmeasured,,The bundled coap-lite fixture does not wire its block-wise API.,/candidate_common/cases/27,/candidate_common/results/982
+five endpoints,R-BLOCK2-LOSS,client,aiocoap,,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/27,/candidate_common/results/983
+five endpoints,R-BLOCK2-LOSS,client,coap-rs,,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/27,/candidate_common/results/984
+five endpoints,R-BLOCK2-LOSS,client,go-coap,,FAIL,no,,Block2 request must clear M,/candidate_common/cases/27,/candidate_common/results/985
+five endpoints,R-BLOCK2-LOSS,client,libcoap,,PASS,yes,,Observed the declared acceptance criteria.,/candidate_common/cases/27,/candidate_common/results/986
+additional stack,R-BLOCK2-LOSS,client,californium,,NOT TESTED,unmeasured,,Eclipse Californium: No benchmark adapter configured.,/candidate_common/cases/27,/candidate_common/results/987
+additional stack,R-BLOCK2-LOSS,client,riot,,NOT TESTED,unmeasured,,RIOT gcoap: No benchmark adapter configured.,/candidate_common/cases/27,/candidate_common/results/988
+additional stack,R-BLOCK2-LOSS,client,zephyr,,NOT TESTED,unmeasured,,Zephyr CoAP: No benchmark adapter configured.,/candidate_common/cases/27,/candidate_common/results/989
+five endpoints,R-INTERRUPTION,client,coaptic,,NOT TESTED,,,"Needs a common outage duration, restart policy and recovery budget.",/candidate_common/cases/28,/candidate_common/results/990
+codec,R-INTERRUPTION,client,coap-lite,,NOT TESTED,,,"Needs a common outage duration, restart policy and recovery budget.",/candidate_common/cases/28,/candidate_common/results/991
+five endpoints,R-INTERRUPTION,client,aiocoap,,NOT TESTED,,,"Needs a common outage duration, restart policy and recovery budget.",/candidate_common/cases/28,/candidate_common/results/992
+five endpoints,R-INTERRUPTION,client,coap-rs,,NOT TESTED,,,"Needs a common outage duration, restart policy and recovery budget.",/candidate_common/cases/28,/candidate_common/results/993
+five endpoints,R-INTERRUPTION,client,go-coap,,NOT TESTED,,,"Needs a common outage duration, restart policy and recovery budget.",/candidate_common/cases/28,/candidate_common/results/994
+five endpoints,R-INTERRUPTION,client,libcoap,,NOT TESTED,,,"Needs a common outage duration, restart policy and recovery budget.",/candidate_common/cases/28,/candidate_common/results/995
+additional stack,R-INTERRUPTION,client,californium,,NOT TESTED,,,"Needs a common outage duration, restart policy and recovery budget.",/candidate_common/cases/28,/candidate_common/results/996
+additional stack,R-INTERRUPTION,client,riot,,NOT TESTED,,,"Needs a common outage duration, restart policy and recovery budget.",/candidate_common/cases/28,/candidate_common/results/997
+additional stack,R-INTERRUPTION,client,zephyr,,NOT TESTED,,,"Needs a common outage duration, restart policy and recovery budget.",/candidate_common/cases/28,/candidate_common/results/998
+five endpoints,R-INTERRUPTION,server,coaptic,,NOT TESTED,,,"Needs a common outage duration, restart policy and recovery budget.",/candidate_common/cases/28,/candidate_common/results/999
+codec,R-INTERRUPTION,server,coap-lite,,NOT TESTED,,,"Needs a common outage duration, restart policy and recovery budget.",/candidate_common/cases/28,/candidate_common/results/1000
+five endpoints,R-INTERRUPTION,server,aiocoap,,NOT TESTED,,,"Needs a common outage duration, restart policy and recovery budget.",/candidate_common/cases/28,/candidate_common/results/1001
+five endpoints,R-INTERRUPTION,server,coap-rs,,NOT TESTED,,,"Needs a common outage duration, restart policy and recovery budget.",/candidate_common/cases/28,/candidate_common/results/1002
+five endpoints,R-INTERRUPTION,server,go-coap,,NOT TESTED,,,"Needs a common outage duration, restart policy and recovery budget.",/candidate_common/cases/28,/candidate_common/results/1003
+five endpoints,R-INTERRUPTION,server,libcoap,,NOT TESTED,,,"Needs a common outage duration, restart policy and recovery budget.",/candidate_common/cases/28,/candidate_common/results/1004
+additional stack,R-INTERRUPTION,server,californium,,NOT TESTED,,,"Needs a common outage duration, restart policy and recovery budget.",/candidate_common/cases/28,/candidate_common/results/1005
+additional stack,R-INTERRUPTION,server,riot,,NOT TESTED,,,"Needs a common outage duration, restart policy and recovery budget.",/candidate_common/cases/28,/candidate_common/results/1006
+additional stack,R-INTERRUPTION,server,zephyr,,NOT TESTED,,,"Needs a common outage duration, restart policy and recovery budget.",/candidate_common/cases/28,/candidate_common/results/1007
+five endpoints,R-SOAK,client,coaptic,,NOT TESTED,,,Common workload and independent memory measurement are pending.,/candidate_common/cases/29,/candidate_common/results/1008
+codec,R-SOAK,client,coap-lite,,NOT TESTED,,,Common workload and independent memory measurement are pending.,/candidate_common/cases/29,/candidate_common/results/1009
+five endpoints,R-SOAK,client,aiocoap,,NOT TESTED,,,Common workload and independent memory measurement are pending.,/candidate_common/cases/29,/candidate_common/results/1010
+five endpoints,R-SOAK,client,coap-rs,,NOT TESTED,,,Common workload and independent memory measurement are pending.,/candidate_common/cases/29,/candidate_common/results/1011
+five endpoints,R-SOAK,client,go-coap,,NOT TESTED,,,Common workload and independent memory measurement are pending.,/candidate_common/cases/29,/candidate_common/results/1012
+five endpoints,R-SOAK,client,libcoap,,NOT TESTED,,,Common workload and independent memory measurement are pending.,/candidate_common/cases/29,/candidate_common/results/1013
+additional stack,R-SOAK,client,californium,,NOT TESTED,,,Common workload and independent memory measurement are pending.,/candidate_common/cases/29,/candidate_common/results/1014
+additional stack,R-SOAK,client,riot,,NOT TESTED,,,Common workload and independent memory measurement are pending.,/candidate_common/cases/29,/candidate_common/results/1015
+additional stack,R-SOAK,client,zephyr,,NOT TESTED,,,Common workload and independent memory measurement are pending.,/candidate_common/cases/29,/candidate_common/results/1016
+five endpoints,R-SOAK,server,coaptic,,NOT TESTED,,,Common workload and independent memory measurement are pending.,/candidate_common/cases/29,/candidate_common/results/1017
+codec,R-SOAK,server,coap-lite,,NOT TESTED,,,Common workload and independent memory measurement are pending.,/candidate_common/cases/29,/candidate_common/results/1018
+five endpoints,R-SOAK,server,aiocoap,,NOT TESTED,,,Common workload and independent memory measurement are pending.,/candidate_common/cases/29,/candidate_common/results/1019
+five endpoints,R-SOAK,server,coap-rs,,NOT TESTED,,,Common workload and independent memory measurement are pending.,/candidate_common/cases/29,/candidate_common/results/1020
+five endpoints,R-SOAK,server,go-coap,,NOT TESTED,,,Common workload and independent memory measurement are pending.,/candidate_common/cases/29,/candidate_common/results/1021
+five endpoints,R-SOAK,server,libcoap,,NOT TESTED,,,Common workload and independent memory measurement are pending.,/candidate_common/cases/29,/candidate_common/results/1022
+additional stack,R-SOAK,server,californium,,NOT TESTED,,,Common workload and independent memory measurement are pending.,/candidate_common/cases/29,/candidate_common/results/1023
+additional stack,R-SOAK,server,riot,,NOT TESTED,,,Common workload and independent memory measurement are pending.,/candidate_common/cases/29,/candidate_common/results/1024
+additional stack,R-SOAK,server,zephyr,,NOT TESTED,,,Common workload and independent memory measurement are pending.,/candidate_common/cases/29,/candidate_common/results/1025

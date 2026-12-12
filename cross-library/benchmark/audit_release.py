@@ -27,6 +27,14 @@ def run(cwd, *args):
     return proc
 
 
+def load_archive():
+    source = CAPTURE / "results.json"
+    raw = source.read_bytes().replace(b"\r\n", b"\n")
+    if sha256(raw).hexdigest() != "4698d57c5bd7f279c8b7199c3bbac718890a77284e99cc92dc0da787f6e5e671":
+        raise ValueError("unexpected archived record for this release rehearsal")
+    return json.loads(raw)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--require-ready", action="store_true",
@@ -36,10 +44,7 @@ def main():
     parser.add_argument("--esphome-python", type=Path, default=Path(sys.executable))
     args = parser.parse_args()
     source = CAPTURE / "results.json"
-    raw = source.read_bytes().replace(b"\r\n", b"\n")
-    if sha256(raw).hexdigest() != "4698d57c5bd7f279c8b7199c3bbac718890a77284e99cc92dc0da787f6e5e671":
-        raise ValueError("unexpected archived record for this release rehearsal")
-    evidence = json.loads(raw)
+    evidence = load_archive()
     for check in CHECKS:
         proc = run(HERE, check + ".py", source)
         print(check, proc.stdout.splitlines()[0], flush=True)
@@ -51,6 +56,7 @@ def main():
         raise ValueError("review failed to suppress dependency diagnostics")
     print("Local-only aggregate and private rejection verified.")
     run(HERE, CAPTURE / "classic/check_trial.py")
+    print(run(HERE, "readiness.py").stdout.strip())
     run(HERE, "comparisons.py", source, "--check")
     print("Reproduced the interactive matrix and its evidence pointers.")
     rendered = run(HERE, "report.py", source).stdout
@@ -59,7 +65,7 @@ def main():
     print("Classic trial verified. Matrix reproduced with normalized line endings.")
     for cwd, modules in (
         (TOOLS / "esphome", ("test_read_ack_wire",)),
-        (HERE, ("test_method", "test_existing", "test_link_schedule", "test_block1_server", "test_wire", "test_benchmark", "test_discovery")),
+        (HERE, ("test_readiness", "test_method", "test_existing", "test_link_schedule", "test_block1_server", "test_wire", "test_benchmark", "test_discovery")),
         (TOOLS / "interop", ("test_prepare_current", "test_runner", "test_observe_profiles")),
         (TOOLS / "benchmark", ("test_native_diagnostic", "test_paired_timing", "test_host_control")),
     ):
