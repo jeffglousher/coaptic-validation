@@ -6,7 +6,7 @@ import edhoc_evidence
 from replay import require
 
 GAPS = {
-    "P-OBSERVE": "Native Go server lifecycle and coap-rs client registration, stale filtering, cancellation and quiet.",
+    "P-OBSERVE": "Observe registration, reordering, cancellation, quiet and independent readback.",
     "P-EXT-TOKEN": "Client limits, wire encoding and recovery. Go and coap-lite-based client builds cap tokens at eight bytes.",
     "P-QBLOCK": "No native Q transfer implementation in these Go, coap-rs and Python profiles. Recheck other versions or document approved exclusions.",
     "P-REQUEST-TAG": "Concurrent operations sharing one origin, tag selection, collision and subsequent reuse. A serial PUT is insufficient.",

@@ -16,6 +16,8 @@ import qblock_campaign
 import state_controls
 import protected_pairs
 import performance_view
+import server_workloads
+import scope_gate
 import existing
 import check_replay_plug
 import progress_view
@@ -316,7 +318,7 @@ def build(base, docs):
     return dict(existing=legacy, host_jobs=existing.summary(base["existing"])["jobs"],
                 plugtest=dict(pairs=existing.PAIRS, rows=existing.td_matrix(base["replay_plug"]),
                               core=base["replay_plug"]["core"], counts=check_replay_plug.verify(base)),
-                schema="progress/1", readiness="PARTIAL", qualification=base["coaptic_qualification"],
+                schema="progress/1", qualification=base["coaptic_qualification"],
                 archive="../results.json", archive_suite=common["suite_checkout"]["commit"],
                 archive_core=common["coaptic_checkout"]["candidate_commit"],
                 versions={k: common["implementations"][k]["version"] for k in readiness.STACKS},
@@ -330,10 +332,10 @@ def render(doc):
     actors = doc["versions"]
     totals = Counter(r["status"] for r in rows if r["scheduled"])
     lines = ["# Release coverage across five endpoint stacks", "",
-             "Suite **PARTIAL**. Coaptic qualification **"+doc["qualification"]+"**. "
+             "Suite **"+doc["readiness"]+"**. Coaptic qualification **"+doc["qualification"]+"**. "
              "These are observations across pinned profiles and revisions. "
              "No single candidate has run all of them. "
-             "See [all trial pointers and revisions](progress.json), [timing](TIMING.md), "
+             "See [all trial pointers and revisions](progress.json), [five-server controls](SERVERS.md), [Block2 timing](TIMING.md), "
              "[Plugtest and original cells](../release-gaps.md), [reproduction and limits](../../../BATCH.md).", "",
              "Of the 370 original obligations, " + ", ".join(f"{totals[k]} {k}" for k in
              ("PASS","FAIL","PARTIAL","NOT TESTED")) + ". A failure remains in view if any trial failed. "
@@ -341,7 +343,7 @@ def render(doc):
              "A dash means no trial for that configuration. Pair counts belong to the initiating client.", "",
              "Observe client modes differ. The explicit App and Go clients both deregistered. "
              "The older Coaptic peer CLI exited without cancelling. The combined cell stays partial. "
-             "aiocoap used passive cancellation and missed its immediate reset target. Go and aiocoap missed the extra "
+             "aiocoap used passive cancellation and missed its immediate reset target. Go, coap-rs and aiocoap missed the extra "
              "two-reset control. This does not establish a general RFC violation.", "",
              "All five failing Go Block2 loss trials stopped before the drop. "
              "Server soak rows use the archived 09e8357 core and its 1,800 s policy. "
@@ -360,6 +362,7 @@ def render(doc):
             lines.append(f"| {case} | {role} | " + " | ".join(cells) + " |")
         lines.append("")
     lines += coverage_views.sections(doc)
+    lines += scope_gate.lines(doc['gate'])
     lines += ["## Native transfer support from pinned source", "",
               "These are source findings. The corresponding unmeasured transfer cells stay open. "
               "See [source paths, build features and limits](../../../BATCH.md).", "",
@@ -397,6 +400,10 @@ def main():
     doc = build(base, docs)
     coverage_views.supplement(doc, base, docs["edhoc-current"]["campaigns"])
     doc["timing"] = [performance_view.comparison(ROOT, base, archive) for archive in (True,False)]
+    doc["servers"] = server_workloads.summarize(base,doc)
+    doc["gate"] = scope_gate.evaluate(doc)
+    doc["readiness"] = doc["gate"]["status"]
+    publish(ROOT/"SERVERS.md", server_workloads.markdown(doc["servers"]), args.write)
     publish(ROOT/"index.html", progress_view.render(doc), args.write)
     publish(ROOT/"TIMING.md", performance_view.render(doc["timing"]), args.write)
     publish(ROOT/"progress.json", json.dumps(doc, indent=2, ensure_ascii=False)+"\n", args.write)

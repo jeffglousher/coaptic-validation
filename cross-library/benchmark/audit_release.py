@@ -73,14 +73,19 @@ def main():
     ):
         proc = run(cwd, "-m", "unittest", *modules)
         print(proc.stderr.strip(), flush=True)
-    print(f"Replay succeeded. Suite {evidence['suite_readiness']}. "
-          f"Coaptic qualification {evidence['coaptic_qualification']}.")
+    import scope_gate
+    index = json.loads((CAPTURE/"extended/progress.json").read_bytes())
+    gate = scope_gate.evaluate(index)
+    if index["gate"] != gate or index["readiness"] != gate["status"]:
+        raise ValueError("stale release status")
+    print(f"Replay succeeded. Suite {gate['status']}. "
+          f"Coaptic qualification {index['qualification']}.")
     if args.live_existing:
         import existing
         status = existing.live(evidence, *args.live_existing, args.esphome_python)
         if status:
             return status
-    return 3 if args.require_ready and evidence["suite_readiness"] != "PASS" else 0
+    return 3 if args.require_ready and gate["status"] != "PASS" else 0
 
 
 if __name__ == "__main__":

@@ -65,10 +65,10 @@ def sources():
 def lifecycle(row):
     trace = iter(row["trace"])
     ports, quiet, leaked, ids = {}, [], [], set()
-    end = reset = 0
+    end = reset = sent = 0
 
     def step(who, action, arg):
-        nonlocal end, reset
+        nonlocal end, reset, sent
         e = next(trace,None)
         require(e and e["who"]==who and e["action"]==action and
                 capacity.check_port(e["port"])==ports.setdefault(who,e["port"]), "wrong socket or action")
@@ -83,6 +83,8 @@ def lifecycle(row):
         require(raw.hex()==e["wire"], "invalid wire")
         if action=="send":
             require(raw==arg, "changed request or ACK")
+            if raw[0] >> 4 & 3 == wire.CON:
+                sent = start
             if raw.startswith(b"\x70\x00"):
                 reset=end
         elif action=="quiet":
@@ -98,7 +100,8 @@ def lifecycle(row):
                 require(elapsed >= arg*o.NS, "short quiet observation")
             quiet.append(elapsed)
         else:
-            require(action=="receive" and 4<=len(raw)<=1472 and elapsed <= arg*o.NS, "receipt timing")
+            require(action=="receive" and 4<=len(raw)<=1472 and 0 < end-sent <= arg*o.NS,
+                    "receipt deadline from request dispatch")
             if who=="watch" and raw[0]>>4 & 3 == wire.CON:
                 ids.add(raw[2:4])
         return raw
@@ -158,14 +161,35 @@ def identity(stage):
                              sources=files, python=sys.version, system=platform.platform())
 
 
+def capacity_result(row):
+    result = capacity.grade("go-coap",row)
+    for step in row["steps"]:
+        for e in step["events"]:
+            msg = wire.decode(bytes.fromhex(e["wire"]))
+            if e["who"] != step["who"]:
+                require(msg.type == wire.CON and "ack" in e, "unconfirmed Go notification")
+            if any(k==6 for k,_ in msg.options):
+                require(msg.body in (b"0",b"1",b"2",b"3",b"4")
+                        and o.counter.sequence(bytes.fromhex(e["wire"])) == int(msg.body),
+                        "counter serial mismatch")
+    return result
+
+
 def verify(doc,suite):
+    files=sources()
+    archived = suite=="e3372b4c7237d185bb53fbd8aef7f36dc5fdb380"
+    if archived:
+        files["cross-library/benchmark/observe_go.py"]=(
+            "9c4cce1a53a1ea67f879305c3f9ad49a39a394f7e3dc9be2fdf15eeceb76eaed")
     require(doc["suite"]==suite and re.fullmatch("[0-9a-f]{40}",suite)
             and doc["policy"]==POLICY and doc["log"]==LOG and doc["binaries"]==BINARY
-            and doc["fixtures"]==SOURCE and doc["sources"]==sources() and set(doc["rows"])==set(BINARY)
+            and doc["fixtures"]==SOURCE and doc["sources"]==files and set(doc["rows"])==set(BINARY)
             and all(type(doc[k]) is str and doc[k].strip() for k in ("system","python"))
             and datetime.fromisoformat(doc["finished"]).utcoffset() is not None, "wrong Go inputs")
     deps=doc["dependencies"]
-    require(len(deps)==len(set(deps))==11 and
+    require(sha256(json.dumps(deps,sort_keys=True).encode()).hexdigest()==
+            "4221e9db5b769edcfe05f41e84e1081a721d7844f415a33ad7cb321a94e0047a"
+            and len(deps)==len(set(deps))==11 and
             "dep\tgithub.com/plgd-dev/go-coap/v3\tv3.6.0\th1:GczDqDxS2ZKBfaXD4LkCOuJ8WH+1HLJd3igqgtPNeQI=" in deps,
             "wrong go-coap dependency")
     previous=0
@@ -179,11 +203,16 @@ def verify(doc,suite):
                 and events[-1]["start"]+events[-1]["elapsed"] < cap["steps"][0]["start"],
                 "overlapping or misattributed runs")
         previous=cap["steps"][-1]["end"]
-        outcomes=dict(server=lifecycle(server),capacity=capacity.grade("go-coap",cap))
+        outcomes=dict(server=lifecycle(server),capacity=capacity_result(cap))
         for k,observed in outcomes.items():
             require(json.dumps(observed,sort_keys=True)==json.dumps(row[k]["verdict"],sort_keys=True),
                     "changed Go outcome")
         results[mode]=outcomes
+    if archived:
+        # A syntactically valid transcript alone cannot identify its binary.
+        raw=json.dumps(doc,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
+        require(sha256(raw).hexdigest()=="335947549075a91c1299a55c079a758d4c87f3ab7c97632e7e88c463b274b734",
+                "substituted Go acquisition")
     return results
 
 
@@ -197,7 +226,7 @@ def collect(stage, path):
             row=rows[mode]=dict(binary=BINARY[mode],server=dict(trace=[]))
             capture([exe],row["server"])
             row["capacity"]=capacity.capture([exe])
-            row["capacity"]["verdict"]=capacity.grade("go-coap",row["capacity"])
+            row["capacity"]["verdict"]=capacity_result(row["capacity"])
             print(mode, row["server"]["verdict"]["status"],row["capacity"]["verdict"]["status"],flush=True)
         require(identity(stage)==(commands,info),"changed inputs")
         doc=dict(**info,rows=rows,finished=datetime.now(timezone.utc).isoformat())

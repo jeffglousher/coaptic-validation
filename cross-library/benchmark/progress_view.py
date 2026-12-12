@@ -41,7 +41,7 @@ dialog::backdrop{background:#0006}dialog button{float:right}code{font-size:13px}
 <label id="statusLabel">Result <select id="status"></select></label><span id="count" aria-live="polite"></span></div>
 <p id="note"></p><div class="wrap"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
 <p><a href="progress.json">Full record</a> · <a href="PROGRESS.md">Trial details</a> ·
-<a href="TIMING.md">All rotations</a> · <a href="../comparison.html">Earlier benchmarks and capability sources</a> ·
+<a href="SERVERS.md">Server workload tables</a> · <a href="TIMING.md">Block2 rotations</a> · <a href="../comparison.html">Earlier benchmarks and capability sources</a> ·
 <a href="../../../BATCH.md">Procedure and limits</a> · <a href="../release-gaps.md">Original gaps</a></p>
 <dialog id="detail"><button id="close">Close</button><div id="info"></div></dialog>
 <script id="record" type="application/json">{{RECORD}}</script>
@@ -63,11 +63,20 @@ function detail(r){
   if(t.profile==="Common archive" && [r.actor,r.server].includes("coaptic"))core=data.archive_core;
   el(a,"p","Validation "+rev+(core?" · Coaptic "+core:""),"dim");link(a,t.evidence);
   if(t.observations){el(a,"p","Samples");link(a,t.observations)}
- }by("detail").showModal()
+ }
+ const matches=data.servers.rows.filter(x=>r.role==="server"&&x.actor===r.actor&&x.case===r.case);
+ if(matches.length){
+  el(box,"h3","Earlier server benchmarks");
+  for(const row of matches){
+   const v=row.values;el(box,"p",row.name+" / "+v.n[0]+" verified / "+v.misses[0]+" late / scheduled p99 median "+(v.scheduled[0]/1000).toFixed(3)+" ms");
+  }
+  el(box,"small","Unprotected, Coaptic "+data.servers.core.slice(0,9)+". See Server workloads for all rotations and CPU limits.")
+ }
+ by("detail").showModal()
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads"];
 let page=0;
 for(const [i,name] of pages.entries()){
  const b=el(by("nav"),"button",name);b.onclick=()=>{page=i;by("query").value="";by("status").value="All";draw()}
@@ -142,11 +151,38 @@ function draw(){
   header(["Case","Status","Expected","Limits","Evidence"]);
   for(const r of data.lan){if(!match(r.id+" "+r.expected))continue;n++;const tr=el(by("rows"),"tr","");
    [r.id,r.status,r.expected,r.limits].forEach(v=>el(tr,"td",v));link(el(tr,"td",""),r.evidence)}
+ }else if(page===11){
+  const m=data.servers;
+  by("intro").textContent="Earlier unprotected server profiles on Windows loopback, Coaptic "+m.core.slice(0,9)+". Five one-second rotations per row. Verified and late are totals. Other metrics are medians across windows. Expand a workload for limits and each window.";
+  by("note").textContent=m.policy.limits+" CPU floor counts windows reaching "+m.minimum_ticks+" ticks for server and driver. Zero ticks can conceal real work.";
+  header(["Workload","Server","Sockets","Groups/s","Verified","Late","Useful/s","Scheduled p99 ms","Service p99 ms","Jitter ms","Server CPU us/work","Driver CPU us/work","Server / driver floor","Private MiB","Peak working set MiB"]);
+  for(const r of m.rows){
+   if(!match([r.name,r.case,r.actor,r.limits].join(" ")))continue;
+   n++;const v=r.values,tr=el(by("rows"),"tr","");
+   const d=el(el(tr,"td",""),"details","");el(d,"summary",r.name);el(d,"b",r.case);el(d,"p",r.limits);
+   el(d,"small","Validation "+m.suite+" / "+m.versions[r.actor]);link(d,m.source);
+   for(const w of r.windows){
+    const sub=el(d,"details","");el(sub,"summary","Window "+w.index);
+    for(const [key,label] of Object.entries(m.metrics)){
+     if(key in w)el(sub,"p",label+" "+Number(w[key].toFixed(4)));
+    }
+    el(sub,"p","Server ticks "+w.server_ticks+" / driver ticks "+w.driver_ticks);
+   }
+   const floor=k=>v.ticks[k].filter(t=>t>=m.minimum_ticks).length;
+   const ms=k=>(v[k][0]/1000).toFixed(3);
+   [r.actor,r.sockets,r.groups_hz,v.n[0],v.misses[0],v.hz[0].toFixed(1),ms("scheduled"),ms("p99"),ms("jitter"),
+    v.server_cpu[0].toFixed(1),v.driver_cpu[0].toFixed(1),floor("server_cpu")+" / "+floor("driver_cpu"),
+    v.private[0].toFixed(2),v.rss[0].toFixed(2)].forEach(x=>el(tr,"td",x))
+  }
  }else if(page===10){
-  by("intro").textContent="Untested original cells only. The Release tab lists partial and failed observations separately. Other deployment and performance requirements are in the audit.";
-  header(["Case","Untested","Missing evidence or applicability decision"]);
+  const s=data.gate.screening;
+  by("intro").textContent="First, untested cells. Then, release requirements that overlap or extend beyond those cells. There are no approved exclusions. "+data.gate.unreached_faults.length+" scheduled fault injections also stopped before the drop.";
+  by("note").textContent="Earlier server controls recorded "+s.verified+" verified and "+s.late+" late. Only "+s.at_floor.server+" of "+s.windows+" server windows reached "+s.ticks_required+" CPU ticks.";
+  header(["Case or requirement","Untested or status","Missing evidence or applicability decision"]);
   for(const r of data.open){if(!match(r.case+" "+r.reason))continue;n++;const tr=el(by("rows"),"tr","");
    [r.case,r.count,r.reason].forEach(v=>el(tr,"td",v))}
+  for(const r of data.gate.axes){if(!match([r.name,r.status,r.remaining].join(" ")))continue;n++;
+   const tr=el(by("rows"),"tr","");[r.name,r.status,r.remaining].forEach(v=>el(tr,"td",v))}
  }else{
   by("intro").textContent="Original host suites and their rechecks. Exit codes and skipped tests stay visible. Test functions from different builds can overlap.";
   header(["Job","Exit","Passed","Failed","Skipped","Command and limits"]);

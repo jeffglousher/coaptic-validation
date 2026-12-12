@@ -59,6 +59,15 @@ The original Syn and fixture failures and their prepared reruns are distinct.
   selected two-second check. coap-rs returned NON with neither registration
   acknowledged in time, then completed both cancellation sequences. Its
   adapter makes extra local PUTs, excluding it from a matched CPU comparison.
+  The [coap-rs client](evidence/windows-20261211/extended/rs-watch-1.json)
+  delivered 0, 1, 2 across wrap. With an older CON inserted after 1,
+  serial 0xfffffd followed 0xffffff and reached its callback as 9
+  inside 25 seconds. The delivery objective failed under
+  [RFC 7641 §3.4](https://www.rfc-editor.org/rfc/rfc7641.html#section-3.4).
+  Native termination after two updates issued same-token deregistration.
+  The native task discards the reply. The fixture verified it on the wire.
+  Both controls ACKed the two later probes, remained quiet for five seconds
+  and read back 4. The stricter Reset objective failed independently.
   The explicit and passive cancellation checks have different stimuli under
   [RFC 7641 §3.6](https://www.rfc-editor.org/rfc/rfc7641.html#section-3.6).
   Report post-cancellation reactions separately from delivered updates.
@@ -118,6 +127,22 @@ silence after confirmation of the final change in each wave. libcoap,
 aiocoap and coap-rs demonstrated at least three relations. Their capacity
 remains partial. coap-rs had six missing registration ACKs in this fixture.
 
+The [Go server](evidence/windows-20261211/extended/go-observe-1.json)
+uses an application-owned table of two and one notification worker with
+go-coap 3.6.0. Each writer admitted two, notified them once per wave,
+returned ordinary 2.05 to the third and reused both slots. This measures
+the fixture's admission policy. It provides no Go runtime memory ceiling.
+The default writer emitted a new CON with value 5 after a matching Reset
+on 4. The single-datagram build remained quiet for five seconds.
+Explicit cancellation worked in both. Both waited 250 ms after sending
+Reset before changing the resource on another socket. This corroborates
+the earlier pilot with no added wait. In the pinned module,
+net/blockwise/blockwise.go 538-547 copies a request without the supplied
+MID and udp/client/conn.go 678-714 assigns a missing MID. The fixture
+records the supplied MID for correlation. This is a source explanation
+for a measured integration failure. The trace does not observe the
+internal ID. Keep both configurations out of a matched CPU comparison.
+
 The tagged client used two Call slots and two TX bodies, filling both at
 once. A duplicate tag was refused before reaching the ceiling. A third
 operation was refused at the ceiling. The reference acknowledged A0
@@ -125,7 +150,7 @@ separately, completed B, then continued A under NSTART 1. Repeated with
 new bodies and the same tags. All 64 PUTs and four digest-bound receipts
 were verified independently. Both rounds reported zero monitored occupancy
 on release. This checks the joint limit only. See
-[RFC 9175 ?3.5.2](https://www.rfc-editor.org/rfc/rfc9175.html#section-3.5.2).
+[RFC 9175 §3.5.2](https://www.rfc-editor.org/rfc/rfc9175.html#section-3.5.2).
 
 ### Source evidence and applicability
 
@@ -174,6 +199,15 @@ With Node installed the replay tests also exercise every matrix tab,
 filter and detail dialog in a simulated DOM.
 
 ## Performance interpretation
+
+The [earlier server tables](evidence/windows-20261211/extended/SERVERS.md)
+cover eight workload shapes, 40 stack/workload combinations and 200 windows.
+The repeated GET and Block2 shapes map to 30 distinct server obligations.
+The server-workload tab exposes every rotation. Each matching protocol
+cell links the summary by case and role. All 200 server and driver CPU
+windows fell below 20 ticks. The 27,000 verified completions and two late
+finishes support descriptions of this load only. See [measurement
+rules](METHODOLOGY.md) for eligibility, clocks and noise controls.
 
 The dated comparison retains both pacing experiments. Each uses seven
 rotations, two independent sockets, one in-flight CON per socket, changing
@@ -236,7 +270,15 @@ Use the registered Cargo lane with its lease where installed.
 * In tools/benchmark/peers/go use Go 1.26.9 windows/amd64, local toolchain,
   workspace off, go build -mod=readonly -trimpath with ./cmd/upload-coap
   and ./cmd/observe-coap. Stage as upload-native/upload-coap.exe and
-  upload-native/observe/observe-client.exe.
+  upload-native/observe/observe-client.exe. For the Go server build
+  ./cmd/observe-server under upload-native/watch-go. Stage the single mode
+  as observe-server.exe. For the default control write the bytes from
+  observe_go.default_source() to a private file and use go build -overlay
+  with a Replace mapping from the absolute main.go to that file. Stage as
+  observe-server-default.exe. Both programs report 3.6.0. The overlay
+  reproduced the earlier default executable byte for byte.
+* For rs-watch use -p coap-rs-peer --example rs-watch with N=14 for coap
+  and coap-lite under upload-rust/rs-watch. See watch_rs.POLICY and UNITS.
 * For the protected and Q peers use the prepared f5314ec tree, da69b49
   core and prepared lock digest recorded in protected-1.json. Use Cargo
   +1.99.0 build --offline --locked -p peer-coaptic --bin peer-coaptic
@@ -265,6 +307,8 @@ python -B vector_cases.py vectors.json --capture $s
 python -B protected_pairs.py protected.json --capture $s
 python -B observe_more.py more.json --capture "$r/protected" ../target/interop-stock/Release
 python -B watch_client.py watch.json --capture "$r/watch"
+python -B watch_rs.py rs.json --capture "$r/rs-watch"
+python -B observe_go.py go.json --capture "$c/watch-go"
 python -B replay_effects.py effects.json --capture $s
 python -B qblock_campaign.py qblock.json --capture $s
 python -B observe_capacity.py relations.json --capture $s
@@ -274,10 +318,15 @@ python -B paced_blocks.py new-127 --capture $s $native $python
 
 ## Remaining release work and ownership
 
-The matrix names the remaining cells by role and peer. The original
+The matrix names the remaining cells by role and peer. The versioned
+[coverage check](scope_gate.py) verifies the original population, pending
+counts and CPU sample coverage. Nine broader requirements have explicit
+review decisions outside that denominator. New evidence and verified
+applicability decisions are necessary to close these requirements. The
+check cannot qualify an arbitrary future candidate. The original
 [gap register](READINESS.md) also covers missing axes. Priorities include
-independent EDHOC, protected setup and steady-state comparisons, complete
-Observe clients, tagged client concurrency, feature-specific resource
+independent five-stack security applicability, protected setup and steady-state
+comparisons, Observe loss and re-registration, tagged client concurrency, resource
 ceilings and refusal, reconnect, long client soaks, capacity sweeps,
 source-matched endpoint CPU and matched block storage. Repeat tests with a
 single candidate and independent build and timing controls before ranking.

@@ -1,0 +1,1518 @@
+{
+  "policy": {
+    "actor": "go-coap",
+    "version": "3.6.0",
+    "topology": "IPv4 UDP loopback. Unprotected. Fresh process per native role and independent wire peer.",
+    "server": {
+      "rfc": [
+        "7641#section-4.1",
+        "7641#section-4.2",
+        "7641#section-4.4",
+        "7641#section-4.5",
+        "7252#section-4.2",
+        "7252#section-5.2.2",
+        "7252#section-5.2.3"
+      ],
+      "procedure": "Register, change twice, explicit cancellation, change, quiet, register again, change, RST, change, quiet, read back.",
+      "expected": "Ordered values 0 to 2, 3 to 4, two silent five-second intervals, final GET body 5.",
+      "oracle": "observe_native.server_lifecycle",
+      "transport": "Native UDP",
+      "acknowledgment": "Registration ACK or separate CON/NON plus Empty ACK in either order. Two seconds per receipt, a local budget. Other requests expect piggybacked ACKs."
+    },
+    "seed": "Fixed reference MIDs and payloads. Native IDs recorded in each trace.",
+    "compiler": "go1.26.9 windows/amd64 v1 build -mod=readonly -trimpath CGO_ENABLED=1",
+    "package": "./cmd/observe-server",
+    "profiles": {
+      "default": "Go default writer",
+      "single": "WithBlockwise(false)"
+    },
+    "capacity": {
+      "case": "R-CAPACITY",
+      "obligation": "Configured resource contract",
+      "rfc": [
+        "7641#section-3.4",
+        "7641#section-4.1",
+        "7641#section-4.2",
+        "7641#section-4.5",
+        "7252#section-4.2",
+        "7252#section-5.2.3",
+        "7252#section-5.9.3.4"
+      ],
+      "procedure": "Two successive waves of three distinct clients. Keep all six sockets plus the writer bound. Serial CON GET Observe=0, POST, Observe=1 per client, POST again, GET readback. Two seconds per request and full two-second receive window on each POST, no retries.",
+      "expected": "At a declared capacity of two, admit the first two; decline the third with an ordinary GET response without Observe or 5.03. Deliver each change once to all admitted clients and none after cancellation. Return 2 then 4 to ordinary GETs."
+    },
+    "application": "Two application-owned slots, single notification worker, native UDP and CONs.",
+    "oracle": "observe_go.lifecycle replays observe_native.server_lifecycle. Wait 250 ms after Reset before changing state on the other socket. An additional notification ends the quiet test in failure. observe_capacity.grade checks reuse in a new process.",
+    "limits": "Counter fits one datagram. Only the listener application exposes this limit. No intrinsic library ceiling, end-to-end performance or transfer grade."
+  },
+  "log": {
+    "default": "b4197c734db297acbd605a31464d1a3eebb83986ccdc6c065e2c71e9c5d61737",
+    "single": "d4d438db191a88e4e67639a47c6c6b9562ac9ff025c24774393f25b8c4c8af55"
+  },
+  "binaries": {
+    "default": "553d8a2907dc169e2a7f5c4a88e6158ff9cd575abafe43c9949ab461fb441b30",
+    "single": "dd2ecbd0295a484e0603c7a1e47bb0e09da095af7db80513a0bf3862738473fb"
+  },
+  "dependencies": [
+    "dep\tgithub.com/dsnet/golib/memfile\tv1.0.0\th1:J9pUspY2bDCbF9o+YGwcf3uG6MdyITfh/Fk3/CaEiFs=",
+    "dep\tgithub.com/pion/dtls/v3\tv3.1.15\th1:okWk5LNwU21DfhvG8z4wm45knHVSPEdkihwp6BxfQcc=",
+    "dep\tgithub.com/pion/logging\tv0.2.4\th1:tTew+7cmQ+Mc1pTBLKH2puKsOvhm32dROumOZ655zB8=",
+    "dep\tgithub.com/pion/transport/v5\tv5.1.4\th1:j0E5QIPyv28YnWxa8yE9AyDmrxVnwhZ109c7Dpt48K4=",
+    "dep\tgithub.com/plgd-dev/go-coap/v3\tv3.6.0\th1:GczDqDxS2ZKBfaXD4LkCOuJ8WH+1HLJd3igqgtPNeQI=",
+    "dep\tgo.uber.org/atomic\tv1.12.0\th1:BvcXdFKuviU4fTL/f+SxdQ5qJX/Jix8pAkgdUcb3XOE=",
+    "dep\tgolang.org/x/crypto\tv0.58.0\th1:COkYLr4k7nDI4r6QtMML2AfzeIswWHAJthLS6K/M/54=",
+    "dep\tgolang.org/x/exp\tv0.0.0-20261014143641-f0251eb4aa3e\th1:HgI6W1OolKK6tcV74is+rl9SMT0njsHlp0TbQiGXI/A=",
+    "dep\tgolang.org/x/net\tv0.62.0\th1:18ELalfM5+XNRwzM2nYqXsZQ9ByS1uhj2O/U7+5jqRY=",
+    "dep\tgolang.org/x/sync\tv0.24.0\th1:iqiDrGoDgyuvAKrhLQthUEzU/R378N78gXbBjxed7oA=",
+    "dep\tgolang.org/x/sys\tv0.49.0\th1:XbzkgYJHdqh/8m2Uu0W/dQv8nktxx4BFHp1M0gROTXA="
+  ],
+  "suite": "e3372b4c7237d185bb53fbd8aef7f36dc5fdb380",
+  "fixtures": {
+    "default": "78219d6ef95e8e0bbacf65f74bf19085a914de1fe7c70ff58110ee98ed284603",
+    "single": "a5b34eaaeb3c8e989524a120c0201681b52fa9174acc8aaa5c29677880c130f4"
+  },
+  "sources": {
+    "cross-library/benchmark/observe_native.py": "e587a54983af173624b78c79de9f6c953cf06293c71745406559bead7cd63c65",
+    "cross-library/benchmark/observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+    "cross-library/benchmark/benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "cross-library/benchmark/wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+    "cross-library/benchmark/replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+    "cross-library/benchmark/cases.json": "933f7bd6be5e8d1683a2cfc263c7a8bbc8eb86252e8e4c9d6cbbc71a3401b2a8",
+    "cross-library/peers/coaptic-udp/examples/coaptic-observe.rs": "048e96d429d4a3c36e1759940b01898ccdb68d7ed5d912da338a70115341cd65",
+    "cross-library/peers/coap-rs-peer/examples/rs-observe.rs": "7c53906ac1b7062d059e88d9fd8e5e66ba3d89b7663e257d4ff7e7c512dba689",
+    "cross-library/peers/coaptic-udp/Cargo.toml": "e6cd6a96d1335557be0a15dcdba68ef96a14cc0e1ff1eac449bcfdab0ff660d3",
+    "cross-library/peers/coap-rs-peer/Cargo.toml": "03b86ad32e3cef3c73bfa1bf600b67b396b3fdda2a7434cc04e8852f9a309a3d",
+    "cross-library/Cargo.lock": "d2b89d22fe04192d5a08c6cc0e518c822fe172a522defb03dc31d3408c1bdbe6",
+    "cross-library/Cargo.toml": "f6acefae91169819484b3e5857b1b6a31378a07d714b3ae2b71351d3ccdb19fb",
+    "cross-library/peers/observe-libcoap.c": "00db531738c078bfb763c5b0f010a89944dd4c9476cc76e54745a93ace14542f",
+    "cross-library/peers/observe-c/CMakeLists.txt": "f63c7815774c2856b4687f7de07890b34ff7d08a35adf7fb8928a6f4bb59d829",
+    "tools/benchmark/peers/libcoap/CMakeLists.txt": "8d52bf8350d1230986d1e4f7fbd590591bf26f17492d88eaad84153e6b9afadd",
+    "tools/benchmark/peers/libcoap/win32_compat.h": "23e0fd301def754d48a874bb4b47bf2b9dae6c79f4e193006fa96b448eaeff9d",
+    "tools/benchmark/peers/go/cmd/observe-coap/main.go": "6a8d6f77cf2529e633c83de4b470ae82e2027fa80252625172ed80bf12d70ceb",
+    "tools/benchmark/peers/go/go.mod": "f00529632e3f74ac8e63033c84877f615a1df4ef437176b3268802c9bc870543",
+    "tools/benchmark/peers/go/go.sum": "e7c06b188d8fa4cba3d9541ca561d907ed7aa7b80ec040b3005d6e0b75a5620b",
+    "tools/interop/observe_controls.py": "92511ceac2f7e5938651d77db9342487b585d2416a12e0b827c9d663babed5b9",
+    "tools/interop/observe_counter.py": "cb2fe6b135b7ff4c2198a4bdb3ae159d5e180568b2f156c4b5a96d252364838e",
+    "tools/interop/run.py": "2e63601c122cc2f270f91d7ac7b90a209c186e4c3166817937132f25df7997ad",
+    "tools/benchmark/peers/go/cmd/observe-server/main.go": "a5b34eaaeb3c8e989524a120c0201681b52fa9174acc8aaa5c29677880c130f4",
+    "cross-library/benchmark/observe_capacity.py": "eba909750c090f7120a04235c14603ded26a1316e34a575bb0f4b2c8c630d9dd",
+    "cross-library/benchmark/observe_go.py": "9c4cce1a53a1ea67f879305c3f9ad49a39a394f7e3dc9be2fdf15eeceb76eaed"
+  },
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "system": "Windows-11-10.0.26300-SP0",
+  "rows": {
+    "default": {
+      "binary": "553d8a2907dc169e2a7f5c4a88e6158ff9cd575abafe43c9949ab461fb441b30",
+      "server": {
+        "trace": [
+          {
+            "who": "watch",
+            "action": "send",
+            "wire": "41010040b16057636f756e746572",
+            "port": 64193,
+            "start": 141466041193000,
+            "elapsed": 134600
+          },
+          {
+            "who": "watch",
+            "action": "receive",
+            "wire": "61450040b160ff30",
+            "port": 64193,
+            "start": 141466041331600,
+            "elapsed": 372400
+          },
+          {
+            "who": "write",
+            "action": "send",
+            "wire": "41020041b0b7636f756e746572",
+            "port": 64194,
+            "start": 141466041748400,
+            "elapsed": 71800
+          },
+          {
+            "who": "write",
+            "action": "receive",
+            "wire": "61440041b0",
+            "port": 64194,
+            "start": 141466041823000,
+            "elapsed": 105600
+          },
+          {
+            "who": "watch",
+            "action": "receive",
+            "wire": "4145879bb16101ff31",
+            "port": 64193,
+            "start": 141466041945500,
+            "elapsed": 14800
+          },
+          {
+            "who": "watch",
+            "action": "send",
+            "wire": "6000879b",
+            "port": 64193,
+            "start": 141466041981900,
+            "elapsed": 36500
+          },
+          {
+            "who": "write",
+            "action": "send",
+            "wire": "41020042b0b7636f756e746572",
+            "port": 64194,
+            "start": 141466042030800,
+            "elapsed": 32400
+          },
+          {
+            "who": "write",
+            "action": "receive",
+            "wire": "61440042b0",
+            "port": 64194,
+            "start": 141466042065600,
+            "elapsed": 48900
+          },
+          {
+            "who": "watch",
+            "action": "receive",
+            "wire": "4145879db16102ff32",
+            "port": 64193,
+            "start": 141466042125100,
+            "elapsed": 51600
+          },
+          {
+            "who": "watch",
+            "action": "send",
+            "wire": "6000879d",
+            "port": 64193,
+            "start": 141466042198800,
+            "elapsed": 27400
+          },
+          {
+            "who": "watch",
+            "action": "send",
+            "wire": "41010043b1610157636f756e746572",
+            "port": 64193,
+            "start": 141466042244800,
+            "elapsed": 31000
+          },
+          {
+            "who": "watch",
+            "action": "receive",
+            "wire": "61450043b1ff32",
+            "port": 64193,
+            "start": 141466042278000,
+            "elapsed": 45900
+          },
+          {
+            "who": "write",
+            "action": "send",
+            "wire": "41020044b0b7636f756e746572",
+            "port": 64194,
+            "start": 141466042341000,
+            "elapsed": 31200
+          },
+          {
+            "who": "write",
+            "action": "receive",
+            "wire": "61440044b0",
+            "port": 64194,
+            "start": 141466042373600,
+            "elapsed": 60200
+          },
+          {
+            "who": "watch",
+            "action": "quiet",
+            "wire": "",
+            "port": 64193,
+            "start": 141466042445800,
+            "elapsed": 5000607800
+          },
+          {
+            "who": "watch",
+            "action": "send",
+            "wire": "41010045b26057636f756e746572",
+            "port": 64193,
+            "start": 141471043076600,
+            "elapsed": 51800
+          },
+          {
+            "who": "watch",
+            "action": "receive",
+            "wire": "61450045b26103ff33",
+            "port": 64193,
+            "start": 141471043131700,
+            "elapsed": 155300
+          },
+          {
+            "who": "write",
+            "action": "send",
+            "wire": "41020046b0b7636f756e746572",
+            "port": 64194,
+            "start": 141471043339100,
+            "elapsed": 40500
+          },
+          {
+            "who": "write",
+            "action": "receive",
+            "wire": "61440046b0",
+            "port": 64194,
+            "start": 141471043381500,
+            "elapsed": 82300
+          },
+          {
+            "who": "watch",
+            "action": "receive",
+            "wire": "414587a3b26104ff34",
+            "port": 64193,
+            "start": 141471043479000,
+            "elapsed": 14700
+          },
+          {
+            "who": "watch",
+            "action": "send",
+            "wire": "700087a3",
+            "port": 64193,
+            "start": 141471043510800,
+            "elapsed": 35700
+          },
+          {
+            "who": "write",
+            "action": "send",
+            "wire": "41020047b0b7636f756e746572",
+            "port": 64194,
+            "start": 141471294071400,
+            "elapsed": 60600
+          },
+          {
+            "who": "write",
+            "action": "receive",
+            "wire": "61440047b0",
+            "port": 64194,
+            "start": 141471294136600,
+            "elapsed": 99700
+          },
+          {
+            "who": "watch",
+            "action": "quiet",
+            "wire": "414587a5b26105ff35",
+            "port": 64193,
+            "start": 141471294255000,
+            "elapsed": 15400
+          },
+          {
+            "who": "write",
+            "action": "send",
+            "wire": "41010048b3b7636f756e746572",
+            "port": 64194,
+            "start": 141471294278400,
+            "elapsed": 34200
+          },
+          {
+            "who": "write",
+            "action": "receive",
+            "wire": "61450048b3ff35",
+            "port": 64194,
+            "start": 141471294315400,
+            "elapsed": 58000
+          }
+        ],
+        "port": 64192,
+        "verdict": {
+          "status": "FAIL",
+          "registrations": [
+            "ACK",
+            "ACK"
+          ],
+          "missing_ack_mids": [],
+          "notifications": [
+            "CON",
+            "CON",
+            "CON"
+          ],
+          "serials": [
+            [
+              0,
+              1,
+              2
+            ],
+            [
+              3,
+              4
+            ]
+          ],
+          "explicit": true,
+          "reset": false,
+          "final": "5",
+          "reason": "Notification after cancellation, body 5",
+          "quiet_ns": [
+            5000607800,
+            15400
+          ],
+          "late": [
+            "5"
+          ]
+        }
+      },
+      "capacity": {
+        "steps": [
+          {
+            "action": "register",
+            "who": "a",
+            "request": "41015100a16057636f756e746572",
+            "start": 141471327449000,
+            "events": [
+              {
+                "who": "a",
+                "origin": [
+                  "127.0.0.1",
+                  51194
+                ],
+                "local": 51195,
+                "wire": "61455100a160ff30",
+                "time": 141471327999000
+              }
+            ],
+            "end": 141471328005500
+          },
+          {
+            "action": "register",
+            "who": "b",
+            "request": "41015101a26057636f756e746572",
+            "start": 141471328016300,
+            "events": [
+              {
+                "who": "b",
+                "origin": [
+                  "127.0.0.1",
+                  51194
+                ],
+                "local": 51196,
+                "wire": "61455101a260ff30",
+                "time": 141471328223900
+              }
+            ],
+            "end": 141471328230100
+          },
+          {
+            "action": "register",
+            "who": "c",
+            "request": "41015102a36057636f756e746572",
+            "start": 141471328242600,
+            "events": [
+              {
+                "who": "c",
+                "origin": [
+                  "127.0.0.1",
+                  51194
+                ],
+                "local": 51197,
+                "wire": "61455102a3ff30",
+                "time": 141471328422300
+              }
+            ],
+            "end": 141471328426100
+          },
+          {
+            "action": "change",
+            "who": "writer",
+            "request": "420251035103b7636f756e746572",
+            "start": 141471328436000,
+            "events": [
+              {
+                "who": "writer",
+                "origin": [
+                  "127.0.0.1",
+                  51194
+                ],
+                "local": 51201,
+                "wire": "624451035103",
+                "time": 141471328599600
+              },
+              {
+                "who": "a",
+                "origin": [
+                  "127.0.0.1",
+                  51194
+                ],
+                "local": 51195,
+                "wire": "41456d8aa16101ff31",
+                "time": 141471328636400,
+                "ack": "60006d8a"
+              },
+              {
+                "who": "b",
+                "origin": [
+                  "127.0.0.1",
+                  51194
+                ],
+                "local": 51196,
+                "wire": "41456d8da26101ff31",
+                "time": 141471328731600,
+                "ack": "60006d8d"
+              }
+            ],
+            "end": 141473334807000
+          },
+          {
+            "action": "cancel",
+            "who": "a",
+            "request": "41015104a1610157636f756e746572",
+            "start": 141473334839900,
+            "events": [
+              {
+                "who": "a",
+                "origin": [
+                  "127.0.0.1",
+                  51194
+                ],
+                "local": 51195,
+                "wire": "61455104a1ff31",
+                "time": 141473335052600
+              }
+            ],
+            "end": 141473335058800
+          },
+          {
+            "action": "cancel",
+            "who": "b",
+            "request": "41015105a2610157636f756e746572",
+            "start": 141473335074800,
+            "events": [
+              {
+                "who": "b",
+                "origin": [
+                  "127.0.0.1",
+                  51194
+                ],
+                "local": 51196,
+                "wire": "61455105a2ff31",
+                "time": 141473335201200
+              }
+            ],
+            "end": 141473335205100
+          },
+          {
+            "action": "cancel",
+            "who": "c",
+            "request": "41015106a3610157636f756e746572",
+            "start": 141473335214800,
+            "events": [
+              {
+                "who": "c",
+                "origin": [
+                  "127.0.0.1",
+                  51194
+                ],
+                "local": 51197,
+                "wire": "61455106a3ff31",
+                "time": 141473335330500
+              }
+            ],
+            "end": 141473335335000
+          },
+          {
+            "action": "quiet",
+            "who": "writer",
+            "request": "420251075107b7636f756e746572",
+            "start": 141473335346200,
+            "events": [
+              {
+                "who": "writer",
+                "origin": [
+                  "127.0.0.1",
+                  51194
+                ],
+                "local": 51201,
+                "wire": "624451075107",
+                "time": 141473335446800
+              }
+            ],
+            "end": 141475341927700
+          },
+          {
+            "action": "read",
+            "who": "writer",
+            "request": "420151085108b7636f756e746572",
+            "start": 141475341958500,
+            "events": [
+              {
+                "who": "writer",
+                "origin": [
+                  "127.0.0.1",
+                  51194
+                ],
+                "local": 51201,
+                "wire": "624551085108ff32",
+                "time": 141475342189700
+              }
+            ],
+            "end": 141475342201800
+          },
+          {
+            "action": "register",
+            "who": "d",
+            "request": "41015109a46057636f756e746572",
+            "start": 141475342224400,
+            "events": [
+              {
+                "who": "d",
+                "origin": [
+                  "127.0.0.1",
+                  51194
+                ],
+                "local": 51198,
+                "wire": "61455109a46102ff32",
+                "time": 141475342472800
+              }
+            ],
+            "end": 141475342477200
+          },
+          {
+            "action": "register",
+            "who": "e",
+            "request": "4101510aa56057636f756e746572",
+            "start": 141475342489100,
+            "events": [
+              {
+                "who": "e",
+                "origin": [
+                  "127.0.0.1",
+                  51194
+                ],
+                "local": 51199,
+                "wire": "6145510aa56102ff32",
+                "time": 141475342664300
+              }
+            ],
+            "end": 141475342667300
+          },
+          {
+            "action": "register",
+            "who": "f",
+            "request": "4101510ba66057636f756e746572",
+            "start": 141475342675800,
+            "events": [
+              {
+                "who": "f",
+                "origin": [
+                  "127.0.0.1",
+                  51194
+                ],
+                "local": 51200,
+                "wire": "6145510ba6ff32",
+                "time": 141475342812900
+              }
+            ],
+            "end": 141475342816300
+          },
+          {
+            "action": "change",
+            "who": "writer",
+            "request": "4202510c510cb7636f756e746572",
+            "start": 141475342822800,
+            "events": [
+              {
+                "who": "writer",
+                "origin": [
+                  "127.0.0.1",
+                  51194
+                ],
+                "local": 51201,
+                "wire": "6244510c510c",
+                "time": 141475342910300
+              },
+              {
+                "who": "d",
+                "origin": [
+                  "127.0.0.1",
+                  51194
+                ],
+                "local": 51198,
+                "wire": "41456da4a46103ff33",
+                "time": 141475342932500,
+                "ack": "60006da4"
+              },
+              {
+                "who": "e",
+                "origin": [
+                  "127.0.0.1",
+                  51194
+                ],
+                "local": 51199,
+                "wire": "41456da7a56103ff33",
+                "time": 141475343019700,
+                "ack": "60006da7"
+              }
+            ],
+            "end": 141477348718700
+          },
+          {
+            "action": "cancel",
+            "who": "d",
+            "request": "4101510da4610157636f756e746572",
+            "start": 141477348752300,
+            "events": [
+              {
+                "who": "d",
+                "origin": [
+                  "127.0.0.1",
+                  51194
+                ],
+                "local": 51198,
+                "wire": "6145510da4ff33",
+                "time": 141477348969000
+              }
+            ],
+            "end": 141477348974600
+          },
+          {
+            "action": "cancel",
+            "who": "e",
+            "request": "4101510ea5610157636f756e746572",
+            "start": 141477348985000,
+            "events": [
+              {
+                "who": "e",
+                "origin": [
+                  "127.0.0.1",
+                  51194
+                ],
+                "local": 51199,
+                "wire": "6145510ea5ff33",
+                "time": 141477349122900
+              }
+            ],
+            "end": 141477349127000
+          },
+          {
+            "action": "cancel",
+            "who": "f",
+            "request": "4101510fa6610157636f756e746572",
+            "start": 141477349137400,
+            "events": [
+              {
+                "who": "f",
+                "origin": [
+                  "127.0.0.1",
+                  51194
+                ],
+                "local": 51200,
+                "wire": "6145510fa6ff33",
+                "time": 141477349266800
+              }
+            ],
+            "end": 141477349271400
+          },
+          {
+            "action": "quiet",
+            "who": "writer",
+            "request": "420251105110b7636f756e746572",
+            "start": 141477349283000,
+            "events": [
+              {
+                "who": "writer",
+                "origin": [
+                  "127.0.0.1",
+                  51194
+                ],
+                "local": 51201,
+                "wire": "624451105110",
+                "time": 141477349405000
+              }
+            ],
+            "end": 141479355717200
+          },
+          {
+            "action": "read",
+            "who": "writer",
+            "request": "420151115111b7636f756e746572",
+            "start": 141479355743800,
+            "events": [
+              {
+                "who": "writer",
+                "origin": [
+                  "127.0.0.1",
+                  51194
+                ],
+                "local": 51201,
+                "wire": "624551115111ff34",
+                "time": 141479355959500
+              }
+            ],
+            "end": 141479355966100
+          }
+        ],
+        "port": 51194,
+        "clients": {
+          "a": 51195,
+          "b": 51196,
+          "c": 51197,
+          "d": 51198,
+          "e": 51199,
+          "f": 51200,
+          "writer": 51201
+        },
+        "verdict": {
+          "status": "PASS",
+          "capacity_status": "PASS",
+          "declared": 2,
+          "demonstrated": 2,
+          "waves": [
+            {
+              "admitted": [
+                "a",
+                "b"
+              ],
+              "declined": {
+                "c": "2.05 without Observe"
+              },
+              "notified": [
+                "a",
+                "b"
+              ],
+              "cancelled": [
+                "a",
+                "b"
+              ],
+              "late": [],
+              "quiet_ns": 2006480900,
+              "no_op": [
+                "c"
+              ],
+              "readback": "2"
+            },
+            {
+              "admitted": [
+                "d",
+                "e"
+              ],
+              "declined": {
+                "f": "2.05 without Observe"
+              },
+              "notified": [
+                "d",
+                "e"
+              ],
+              "cancelled": [
+                "d",
+                "e"
+              ],
+              "late": [],
+              "quiet_ns": 2006312200,
+              "no_op": [
+                "f"
+              ],
+              "readback": "4"
+            }
+          ],
+          "missing_ack_mids": [],
+          "errors": []
+        }
+      }
+    },
+    "single": {
+      "binary": "dd2ecbd0295a484e0603c7a1e47bb0e09da095af7db80513a0bf3862738473fb",
+      "server": {
+        "trace": [
+          {
+            "who": "watch",
+            "action": "send",
+            "wire": "41010040b16057636f756e746572",
+            "port": 51203,
+            "start": 141479388458000,
+            "elapsed": 120900
+          },
+          {
+            "who": "watch",
+            "action": "receive",
+            "wire": "61450040b160ff30",
+            "port": 51203,
+            "start": 141479388582700,
+            "elapsed": 335900
+          },
+          {
+            "who": "write",
+            "action": "send",
+            "wire": "41020041b0b7636f756e746572",
+            "port": 51204,
+            "start": 141479388951100,
+            "elapsed": 78500
+          },
+          {
+            "who": "write",
+            "action": "receive",
+            "wire": "61440041b0",
+            "port": 51204,
+            "start": 141479389032300,
+            "elapsed": 134100
+          },
+          {
+            "who": "watch",
+            "action": "receive",
+            "wire": "41453f6fb16101ff31",
+            "port": 51203,
+            "start": 141479389179800,
+            "elapsed": 14400
+          },
+          {
+            "who": "watch",
+            "action": "send",
+            "wire": "60003f6f",
+            "port": 51203,
+            "start": 141479389212100,
+            "elapsed": 35400
+          },
+          {
+            "who": "write",
+            "action": "send",
+            "wire": "41020042b0b7636f756e746572",
+            "port": 51204,
+            "start": 141479389259500,
+            "elapsed": 36200
+          },
+          {
+            "who": "write",
+            "action": "receive",
+            "wire": "61440042b0",
+            "port": 51204,
+            "start": 141479389298100,
+            "elapsed": 47200
+          },
+          {
+            "who": "watch",
+            "action": "receive",
+            "wire": "41453f71b16102ff32",
+            "port": 51203,
+            "start": 141479389355700,
+            "elapsed": 10500
+          },
+          {
+            "who": "watch",
+            "action": "send",
+            "wire": "60003f71",
+            "port": 51203,
+            "start": 141479389379500,
+            "elapsed": 27700
+          },
+          {
+            "who": "watch",
+            "action": "send",
+            "wire": "41010043b1610157636f756e746572",
+            "port": 51203,
+            "start": 141479389421900,
+            "elapsed": 27800
+          },
+          {
+            "who": "watch",
+            "action": "receive",
+            "wire": "61450043b1ff32",
+            "port": 51203,
+            "start": 141479389451600,
+            "elapsed": 43900
+          },
+          {
+            "who": "write",
+            "action": "send",
+            "wire": "41020044b0b7636f756e746572",
+            "port": 51204,
+            "start": 141479389513400,
+            "elapsed": 27600
+          },
+          {
+            "who": "write",
+            "action": "receive",
+            "wire": "61440044b0",
+            "port": 51204,
+            "start": 141479389543100,
+            "elapsed": 50800
+          },
+          {
+            "who": "watch",
+            "action": "quiet",
+            "wire": "",
+            "port": 51203,
+            "start": 141479389604400,
+            "elapsed": 5003875000
+          },
+          {
+            "who": "watch",
+            "action": "send",
+            "wire": "41010045b26057636f756e746572",
+            "port": 51203,
+            "start": 141484393501200,
+            "elapsed": 53600
+          },
+          {
+            "who": "watch",
+            "action": "receive",
+            "wire": "61450045b26103ff33",
+            "port": 51203,
+            "start": 141484393557900,
+            "elapsed": 141800
+          },
+          {
+            "who": "write",
+            "action": "send",
+            "wire": "41020046b0b7636f756e746572",
+            "port": 51204,
+            "start": 141484393752900,
+            "elapsed": 48400
+          },
+          {
+            "who": "write",
+            "action": "receive",
+            "wire": "61440046b0",
+            "port": 51204,
+            "start": 141484393804500,
+            "elapsed": 81900
+          },
+          {
+            "who": "watch",
+            "action": "receive",
+            "wire": "41453f77b26104ff34",
+            "port": 51203,
+            "start": 141484393904600,
+            "elapsed": 17700
+          },
+          {
+            "who": "watch",
+            "action": "send",
+            "wire": "70003f77",
+            "port": 51203,
+            "start": 141484393941600,
+            "elapsed": 32000
+          },
+          {
+            "who": "write",
+            "action": "send",
+            "wire": "41020047b0b7636f756e746572",
+            "port": 51204,
+            "start": 141484644499400,
+            "elapsed": 41500
+          },
+          {
+            "who": "write",
+            "action": "receive",
+            "wire": "61440047b0",
+            "port": 51204,
+            "start": 141484644544000,
+            "elapsed": 62700
+          },
+          {
+            "who": "watch",
+            "action": "quiet",
+            "wire": "",
+            "port": 51203,
+            "start": 141484644619900,
+            "elapsed": 5005924300
+          },
+          {
+            "who": "write",
+            "action": "send",
+            "wire": "41010048b3b7636f756e746572",
+            "port": 51204,
+            "start": 141489650571800,
+            "elapsed": 71500
+          },
+          {
+            "who": "write",
+            "action": "receive",
+            "wire": "61450048b3ff35",
+            "port": 51204,
+            "start": 141489650647200,
+            "elapsed": 121000
+          }
+        ],
+        "port": 51202,
+        "verdict": {
+          "status": "PASS",
+          "registrations": [
+            "ACK",
+            "ACK"
+          ],
+          "missing_ack_mids": [],
+          "notifications": [
+            "CON",
+            "CON",
+            "CON"
+          ],
+          "serials": [
+            [
+              0,
+              1,
+              2
+            ],
+            [
+              3,
+              4
+            ]
+          ],
+          "explicit": true,
+          "reset": true,
+          "final": "5",
+          "reason": "Counter lifecycle completed",
+          "quiet_ns": [
+            5003875000,
+            5005924300
+          ],
+          "late": []
+        }
+      },
+      "capacity": {
+        "steps": [
+          {
+            "action": "register",
+            "who": "a",
+            "request": "41015100a16057636f756e746572",
+            "start": 141489683454500,
+            "events": [
+              {
+                "who": "a",
+                "origin": [
+                  "127.0.0.1",
+                  63333
+                ],
+                "local": 63334,
+                "wire": "61455100a160ff30",
+                "time": 141489683971500
+              }
+            ],
+            "end": 141489683976400
+          },
+          {
+            "action": "register",
+            "who": "b",
+            "request": "41015101a26057636f756e746572",
+            "start": 141489683987400,
+            "events": [
+              {
+                "who": "b",
+                "origin": [
+                  "127.0.0.1",
+                  63333
+                ],
+                "local": 63335,
+                "wire": "61455101a260ff30",
+                "time": 141489684182200
+              }
+            ],
+            "end": 141489684185900
+          },
+          {
+            "action": "register",
+            "who": "c",
+            "request": "41015102a36057636f756e746572",
+            "start": 141489684196600,
+            "events": [
+              {
+                "who": "c",
+                "origin": [
+                  "127.0.0.1",
+                  63333
+                ],
+                "local": 63336,
+                "wire": "61455102a3ff30",
+                "time": 141489684368000
+              }
+            ],
+            "end": 141489684371800
+          },
+          {
+            "action": "change",
+            "who": "writer",
+            "request": "420251035103b7636f756e746572",
+            "start": 141489684381500,
+            "events": [
+              {
+                "who": "writer",
+                "origin": [
+                  "127.0.0.1",
+                  63333
+                ],
+                "local": 63340,
+                "wire": "624451035103",
+                "time": 141489684608700
+              },
+              {
+                "who": "a",
+                "origin": [
+                  "127.0.0.1",
+                  63333
+                ],
+                "local": 63334,
+                "wire": "4145b636a16101ff31",
+                "time": 141489684655700,
+                "ack": "6000b636"
+              },
+              {
+                "who": "b",
+                "origin": [
+                  "127.0.0.1",
+                  63333
+                ],
+                "local": 63335,
+                "wire": "4145b639a26101ff31",
+                "time": 141489684783700,
+                "ack": "6000b639"
+              }
+            ],
+            "end": 141491685226300
+          },
+          {
+            "action": "cancel",
+            "who": "a",
+            "request": "41015104a1610157636f756e746572",
+            "start": 141491685249700,
+            "events": [
+              {
+                "who": "a",
+                "origin": [
+                  "127.0.0.1",
+                  63333
+                ],
+                "local": 63334,
+                "wire": "61455104a1ff31",
+                "time": 141491685441600
+              }
+            ],
+            "end": 141491685448900
+          },
+          {
+            "action": "cancel",
+            "who": "b",
+            "request": "41015105a2610157636f756e746572",
+            "start": 141491685466200,
+            "events": [
+              {
+                "who": "b",
+                "origin": [
+                  "127.0.0.1",
+                  63333
+                ],
+                "local": 63335,
+                "wire": "61455105a2ff31",
+                "time": 141491685594200
+              }
+            ],
+            "end": 141491685597200
+          },
+          {
+            "action": "cancel",
+            "who": "c",
+            "request": "41015106a3610157636f756e746572",
+            "start": 141491685605200,
+            "events": [
+              {
+                "who": "c",
+                "origin": [
+                  "127.0.0.1",
+                  63333
+                ],
+                "local": 63336,
+                "wire": "61455106a3ff31",
+                "time": 141491685701300
+              }
+            ],
+            "end": 141491685704200
+          },
+          {
+            "action": "quiet",
+            "who": "writer",
+            "request": "420251075107b7636f756e746572",
+            "start": 141491685711200,
+            "events": [
+              {
+                "who": "writer",
+                "origin": [
+                  "127.0.0.1",
+                  63333
+                ],
+                "local": 63340,
+                "wire": "624451075107",
+                "time": 141491685807000
+              }
+            ],
+            "end": 141493699126300
+          },
+          {
+            "action": "read",
+            "who": "writer",
+            "request": "420151085108b7636f756e746572",
+            "start": 141493699150000,
+            "events": [
+              {
+                "who": "writer",
+                "origin": [
+                  "127.0.0.1",
+                  63333
+                ],
+                "local": 63340,
+                "wire": "624551085108ff32",
+                "time": 141493699311400
+              }
+            ],
+            "end": 141493699317700
+          },
+          {
+            "action": "register",
+            "who": "d",
+            "request": "41015109a46057636f756e746572",
+            "start": 141493699332800,
+            "events": [
+              {
+                "who": "d",
+                "origin": [
+                  "127.0.0.1",
+                  63333
+                ],
+                "local": 63337,
+                "wire": "61455109a46102ff32",
+                "time": 141493699545200
+              }
+            ],
+            "end": 141493699548900
+          },
+          {
+            "action": "register",
+            "who": "e",
+            "request": "4101510aa56057636f756e746572",
+            "start": 141493699559700,
+            "events": [
+              {
+                "who": "e",
+                "origin": [
+                  "127.0.0.1",
+                  63333
+                ],
+                "local": 63338,
+                "wire": "6145510aa56102ff32",
+                "time": 141493699739100
+              }
+            ],
+            "end": 141493699742200
+          },
+          {
+            "action": "register",
+            "who": "f",
+            "request": "4101510ba66057636f756e746572",
+            "start": 141493699749900,
+            "events": [
+              {
+                "who": "f",
+                "origin": [
+                  "127.0.0.1",
+                  63333
+                ],
+                "local": 63339,
+                "wire": "6145510ba6ff32",
+                "time": 141493699893000
+              }
+            ],
+            "end": 141493699895900
+          },
+          {
+            "action": "change",
+            "who": "writer",
+            "request": "4202510c510cb7636f756e746572",
+            "start": 141493699902400,
+            "events": [
+              {
+                "who": "writer",
+                "origin": [
+                  "127.0.0.1",
+                  63333
+                ],
+                "local": 63340,
+                "wire": "6244510c510c",
+                "time": 141493699989000
+              },
+              {
+                "who": "d",
+                "origin": [
+                  "127.0.0.1",
+                  63333
+                ],
+                "local": 63337,
+                "wire": "4145b650a46103ff33",
+                "time": 141493700006600,
+                "ack": "6000b650"
+              },
+              {
+                "who": "e",
+                "origin": [
+                  "127.0.0.1",
+                  63333
+                ],
+                "local": 63338,
+                "wire": "4145b653a56103ff33",
+                "time": 141493700087700,
+                "ack": "6000b653"
+              }
+            ],
+            "end": 141495706231500
+          },
+          {
+            "action": "cancel",
+            "who": "d",
+            "request": "4101510da4610157636f756e746572",
+            "start": 141495706263800,
+            "events": [
+              {
+                "who": "d",
+                "origin": [
+                  "127.0.0.1",
+                  63333
+                ],
+                "local": 63337,
+                "wire": "6145510da4ff33",
+                "time": 141495706457700
+              }
+            ],
+            "end": 141495706463600
+          },
+          {
+            "action": "cancel",
+            "who": "e",
+            "request": "4101510ea5610157636f756e746572",
+            "start": 141495706474200,
+            "events": [
+              {
+                "who": "e",
+                "origin": [
+                  "127.0.0.1",
+                  63333
+                ],
+                "local": 63338,
+                "wire": "6145510ea5ff33",
+                "time": 141495706596100
+              }
+            ],
+            "end": 141495706600000
+          },
+          {
+            "action": "cancel",
+            "who": "f",
+            "request": "4101510fa6610157636f756e746572",
+            "start": 141495706611200,
+            "events": [
+              {
+                "who": "f",
+                "origin": [
+                  "127.0.0.1",
+                  63333
+                ],
+                "local": 63339,
+                "wire": "6145510fa6ff33",
+                "time": 141495706704100
+              }
+            ],
+            "end": 141495706707500
+          },
+          {
+            "action": "quiet",
+            "who": "writer",
+            "request": "420251105110b7636f756e746572",
+            "start": 141495706716500,
+            "events": [
+              {
+                "who": "writer",
+                "origin": [
+                  "127.0.0.1",
+                  63333
+                ],
+                "local": 63340,
+                "wire": "624451105110",
+                "time": 141495706809300
+              }
+            ],
+            "end": 141497713846900
+          },
+          {
+            "action": "read",
+            "who": "writer",
+            "request": "420151115111b7636f756e746572",
+            "start": 141497713866100,
+            "events": [
+              {
+                "who": "writer",
+                "origin": [
+                  "127.0.0.1",
+                  63333
+                ],
+                "local": 63340,
+                "wire": "624551115111ff34",
+                "time": 141497714019500
+              }
+            ],
+            "end": 141497714025900
+          }
+        ],
+        "port": 63333,
+        "clients": {
+          "a": 63334,
+          "b": 63335,
+          "c": 63336,
+          "d": 63337,
+          "e": 63338,
+          "f": 63339,
+          "writer": 63340
+        },
+        "verdict": {
+          "status": "PASS",
+          "capacity_status": "PASS",
+          "declared": 2,
+          "demonstrated": 2,
+          "waves": [
+            {
+              "admitted": [
+                "a",
+                "b"
+              ],
+              "declined": {
+                "c": "2.05 without Observe"
+              },
+              "notified": [
+                "a",
+                "b"
+              ],
+              "cancelled": [
+                "a",
+                "b"
+              ],
+              "late": [],
+              "quiet_ns": 2013319300,
+              "no_op": [
+                "c"
+              ],
+              "readback": "2"
+            },
+            {
+              "admitted": [
+                "d",
+                "e"
+              ],
+              "declined": {
+                "f": "2.05 without Observe"
+              },
+              "notified": [
+                "d",
+                "e"
+              ],
+              "cancelled": [
+                "d",
+                "e"
+              ],
+              "late": [],
+              "quiet_ns": 2007037600,
+              "no_op": [
+                "f"
+              ],
+              "readback": "4"
+            }
+          ],
+          "missing_ack_mids": [],
+          "errors": []
+        }
+      }
+    }
+  },
+  "finished": "2026-12-12T23:48:39.752164+00:00"
+}

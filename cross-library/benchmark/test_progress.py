@@ -202,6 +202,95 @@ class Protocol(unittest.TestCase):
             with self.subTest(mutation=mutation),self.assertRaises((ValueError,wire.Mismatch)):
                 replay(row)
 
+    def test_rs_stale_delivery(self):
+        import watch_rs
+        data = get("rs-watch-1")
+        verify = lambda doc: watch_rs.verify(doc, progress.PINS["rs-watch-1"][1])
+        result = verify(data)
+        self.assertEqual(result["clean"]["delivered"], ["0","1","2"])
+        self.assertEqual(result["stale"]["delivered"], ["0","1","9"])
+        for alter in (
+                lambda d: d.update(system=3),
+                lambda d: d.update(suite="f"*40),
+                lambda d: d["rows"]["stale"]["verdict"].update(status="PASS"),
+                lambda d: d["rows"]["clean"]["trace"][0].update(value=" 42010000"),
+                lambda d: d["rows"]["clean"]["trace"][0].update(peer=float(d["rows"]["clean"]["peer"])),
+                lambda d: d["rows"].update(stale=d["rows"]["clean"])):
+            doc=deepcopy(data)
+            alter(doc)
+            with self.assertRaises(ValueError):
+                verify(doc)
+
+    def test_go_profiles(self):
+        import observe_go
+        doc=get("go-observe-1")
+        check=observe_go.verify(doc,doc["suite"])
+        self.assertEqual(check["default"]["server"]["late"], ["5"])
+        self.assertTrue(check["single"]["server"]["reset"])
+        for row in check.values():
+            self.assertEqual(row["capacity"]["status"], "PASS")
+            self.assertEqual(row["capacity"]["waves"][1]["no_op"], ["f"])
+        for change in ("remove", "swap", "receipt", "reset", "short", "admission", "identity"):
+            data=deepcopy(doc)
+            first,second=data["rows"]["default"],data["rows"]["single"]
+            events=first["server"]["trace"]
+            if change=="remove":
+                events[-3]["wire"]=""
+            if change=="swap":
+                data["rows"]["default"],data["rows"]["single"]=second,first
+            if change=="receipt":
+                first["server"]["verdict"].update(status="PASS")
+            if change=="reset":
+                next(e for e in events if e["wire"].startswith("7000"))["wire"]="7000"
+            if change=="short":
+                second["server"]["trace"][-3]["elapsed"]=1
+            if change=="admission":
+                first["capacity"]["verdict"]["waves"][1]["cancelled"].append("f")
+            if change=="identity":
+                first["binary"]=second["binary"]
+            with self.subTest(change=change),self.assertRaises(ValueError):
+                observe_go.verify(data,doc["suite"])
+
+    def test_go_profile_mutations(self):
+        import observe_go
+        doc=get("go-observe-1")
+        row=doc["rows"]["default"]
+        server=deepcopy(row["server"])
+        for event in server["trace"][1:]:
+            event["start"]+=3_000_000_000
+        with self.assertRaises(ValueError):
+            observe_go.lifecycle(server)
+        for attack in ("serial","non"):
+            sample=deepcopy(row["capacity"])
+            note=sample["steps"][3]["events"][1]
+            if attack=="serial":
+                note["wire"]=note["wire"][:-6]+"08ff31"
+            else:
+                note["wire"]="51"+note["wire"][2:]
+                del note["ack"]
+            with self.assertRaises(ValueError):
+                observe_go.capacity_result(sample)
+        with self.assertRaises(ValueError):
+            observe_go.verify(dict(doc,system="changed"), doc["suite"])
+
+    def test_release_coverage(self):
+        import scope_gate
+        doc=json.loads((progress.ROOT/"progress.json").read_bytes())
+        gate=scope_gate.evaluate(doc)
+        self.assertEqual(gate,doc["gate"])
+        self.assertEqual(gate["status"],"PARTIAL")
+        self.assertEqual(len(gate["unreached_faults"]),5)
+        self.assertEqual(gate["screening"]["at_floor"],{"driver":0,"server":0})
+        for edit in (
+                lambda d: d["open"].pop(),
+                lambda d: d["servers"].update(minimum_ticks=0),
+                lambda d: d["servers"]["rows"][0]["windows"].pop(),
+                lambda d: d["rows"][0].update(status="NOT APPLICABLE")):
+            bad=deepcopy(doc)
+            edit(bad)
+            with self.assertRaises(ValueError):
+                scope_gate.evaluate(bad)
+
     def test_population(self):
         docs = {k:get(k) for k in progress.PINS}
         base = progress.load_release()
@@ -211,6 +300,10 @@ class Protocol(unittest.TestCase):
         self.assertEqual(sum(r["scheduled"] for r in index.values()),370)
         for key, verdict in (
             (("P-OBSERVE","client","libcoap",""),"FAIL"),
+            (("P-OBSERVE","server","go-coap",""),"FAIL"),
+            (("R-CAPACITY","server","go-coap",""),"PASS"),
+            (("P-OBSERVE","client","coap-rs",""),"FAIL"),
+            (("P-OBSERVE-RESET","client","coap-rs",""),"FAIL"),
             (("P-OBSERVE-RESET","client","coaptic",""),"PASS"),
             (("S-OSCORE-REPLAY","pair","libcoap","coaptic"),"PASS"),
             (("P-EXT-TOKEN","server","coaptic",""),"PARTIAL"),

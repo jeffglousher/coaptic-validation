@@ -1,6 +1,6 @@
 # CoAP cross-library benchmark
 
-[Open the combined interactive matrix](evidence/windows-20261211/extended/index.html) ? [protocol trials](evidence/windows-20261211/extended/PROGRESS.md) ? [timing and resources](evidence/windows-20261211/extended/TIMING.md) ? [procedure and audit](BATCH.md).
+[Open the combined interactive matrix](evidence/windows-20261211/extended/index.html) · [protocol trials](evidence/windows-20261211/extended/PROGRESS.md) · [server workloads](evidence/windows-20261211/extended/SERVERS.md) and [Block2 timing](evidence/windows-20261211/extended/TIMING.md) · [procedure and audit](BATCH.md).
 
 The December common run below is the immutable starting population. The combined view retains it and adds separately pinned role and pair evidence, including the timed-out prefix and identical-binary controls.
 

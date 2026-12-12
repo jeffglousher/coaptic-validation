@@ -1,0 +1,455 @@
+{
+  "suite": "a257c0cc900f8b9776e0a3cc4363ccba28089fa4",
+  "policy": {
+    "case": "P-OBSERVE",
+    "role": "client",
+    "actor": "coap-rs",
+    "version": "0.29.0",
+    "obligation": "Conditional",
+    "rfc": [
+      "7641#section-3.1",
+      "7641#section-3.4",
+      "7641#section-3.5",
+      "7641#section-3.6"
+    ],
+    "profile": "Unprotected UDP IPv4 loopback, one relation, fresh process for each arm.",
+    "procedure": "Deliver 0,1 then optionally an older 9 before wrap to 2. Request termination after two update callbacks. Stop the sequence at wire deregistration. After a 250 ms guard send two fresh CONs. Wait five seconds and read 4.",
+    "expected": "0,1,2 only. Confirm exact same-token cancellation, quiet and successful readback.",
+    "reset": "Separate strict control. Require both post-cancel CONs to elicit RST.",
+    "seed": "Fixture tokens 3191 and 3192. Native MIDs. Fixed bodies and reference serials.",
+    "limits": "The native task discards the cancellation response. The reference observes deregistration and replies. No assertion of receipt by the application.",
+    "oracle": "watch_rs.exercise. Check exact wire, callback metadata, counts and process exit.",
+    "compiler": "rustc 1.99.0 b940084d7 x86_64-pc-windows-msvc, cargo 1.99.0 5f94df478",
+    "flags": "--locked --offline --release -p coap-rs-peer --example rs-watch --config profile.release.package.coap.codegen-units=14 --config profile.release.package.coap-lite.codegen-units=14"
+  },
+  "units": {
+    "coap_lite": {
+      "package": "coap-lite@0.13.3",
+      "features": [
+        "default",
+        "lru_time_cache",
+        "std"
+      ]
+    },
+    "coap": {
+      "package": "coap@0.29.0",
+      "features": []
+    },
+    "rs-watch": {
+      "package": "0.1.0",
+      "features": []
+    }
+  },
+  "log": "4f21271f002aae490c436fd0624866d6d5f724c8e5606cbbd90e552b3614787e",
+  "exe": "160ec6c95829490c417f6f6640374216363f991d2cce9f3e921872f0e64323ba",
+  "sources": {
+    "cross-library/benchmark/observe_native.py": "e587a54983af173624b78c79de9f6c953cf06293c71745406559bead7cd63c65",
+    "cross-library/benchmark/observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+    "cross-library/benchmark/benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "cross-library/benchmark/wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+    "cross-library/benchmark/replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+    "cross-library/benchmark/cases.json": "933f7bd6be5e8d1683a2cfc263c7a8bbc8eb86252e8e4c9d6cbbc71a3401b2a8",
+    "cross-library/peers/coaptic-udp/examples/coaptic-observe.rs": "048e96d429d4a3c36e1759940b01898ccdb68d7ed5d912da338a70115341cd65",
+    "cross-library/peers/coap-rs-peer/examples/rs-observe.rs": "7c53906ac1b7062d059e88d9fd8e5e66ba3d89b7663e257d4ff7e7c512dba689",
+    "cross-library/peers/coaptic-udp/Cargo.toml": "e6cd6a96d1335557be0a15dcdba68ef96a14cc0e1ff1eac449bcfdab0ff660d3",
+    "cross-library/peers/coap-rs-peer/Cargo.toml": "03b86ad32e3cef3c73bfa1bf600b67b396b3fdda2a7434cc04e8852f9a309a3d",
+    "cross-library/Cargo.lock": "d2b89d22fe04192d5a08c6cc0e518c822fe172a522defb03dc31d3408c1bdbe6",
+    "cross-library/Cargo.toml": "f6acefae91169819484b3e5857b1b6a31378a07d714b3ae2b71351d3ccdb19fb",
+    "cross-library/peers/observe-libcoap.c": "00db531738c078bfb763c5b0f010a89944dd4c9476cc76e54745a93ace14542f",
+    "cross-library/peers/observe-c/CMakeLists.txt": "f63c7815774c2856b4687f7de07890b34ff7d08a35adf7fb8928a6f4bb59d829",
+    "tools/benchmark/peers/libcoap/CMakeLists.txt": "8d52bf8350d1230986d1e4f7fbd590591bf26f17492d88eaad84153e6b9afadd",
+    "tools/benchmark/peers/libcoap/win32_compat.h": "23e0fd301def754d48a874bb4b47bf2b9dae6c79f4e193006fa96b448eaeff9d",
+    "tools/benchmark/peers/go/cmd/observe-coap/main.go": "6a8d6f77cf2529e633c83de4b470ae82e2027fa80252625172ed80bf12d70ceb",
+    "tools/benchmark/peers/go/go.mod": "f00529632e3f74ac8e63033c84877f615a1df4ef437176b3268802c9bc870543",
+    "tools/benchmark/peers/go/go.sum": "e7c06b188d8fa4cba3d9541ca561d907ed7aa7b80ec040b3005d6e0b75a5620b",
+    "tools/interop/observe_controls.py": "92511ceac2f7e5938651d77db9342487b585d2416a12e0b827c9d663babed5b9",
+    "tools/interop/observe_counter.py": "cb2fe6b135b7ff4c2198a4bdb3ae159d5e180568b2f156c4b5a96d252364838e",
+    "tools/interop/run.py": "2e63601c122cc2f270f91d7ac7b90a209c186e4c3166817937132f25df7997ad",
+    "cross-library/benchmark/watch_rs.py": "2e3c662f8a3e330857ad3c2e5b868fbecfdec200d4527b3eb94c29aa9268bf32",
+    "cross-library/benchmark/watch_client.py": "2a10759d489ef1df0ad2e7bd2a57624a83cc195bc81629fc7ebc20903c131aa1",
+    "cross-library/peers/coap-rs-peer/examples/rs-watch.rs": "6c7056e6dee372faf85f97b042ae915b7b6e94eb85ff7cb941965a17fc520a06"
+  },
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "system": "Windows-11-10.0.26300-SP0",
+  "rows": {
+    "clean": {
+      "trace": [
+        {
+          "action": "rx",
+          "peer": 56256,
+          "value": "4201a67131916057636f756e746572",
+          "start": 141075407455200,
+          "elapsed": 4098500
+        },
+        {
+          "action": "tx",
+          "peer": 56256,
+          "value": "6245a671319163fffffeff30",
+          "start": 141075411588000,
+          "elapsed": 30100
+        },
+        {
+          "action": "app",
+          "peer": 56256,
+          "value": "INITIAL 69 3191 16777214 30",
+          "start": 141075411623600,
+          "elapsed": 86400
+        },
+        {
+          "action": "tx",
+          "peer": 56256,
+          "value": "42452e01319163ffffffff31",
+          "start": 141075411720800,
+          "elapsed": 25400
+        },
+        {
+          "action": "rx",
+          "peer": 56256,
+          "value": "60002e01",
+          "start": 141075411749700,
+          "elapsed": 31100
+        },
+        {
+          "action": "app",
+          "peer": 56256,
+          "value": "UPDATE 69 3191 16777215 31",
+          "start": 141075411789400,
+          "elapsed": 45900
+        },
+        {
+          "action": "tx",
+          "peer": 56256,
+          "value": "42452e03319160ff32",
+          "start": 141075411849700,
+          "elapsed": 34000
+        },
+        {
+          "action": "rx",
+          "peer": 56256,
+          "value": "60002e03",
+          "start": 141075411888000,
+          "elapsed": 38500
+        },
+        {
+          "action": "app",
+          "peer": 56256,
+          "value": "UPDATE 69 3191 0 32",
+          "start": 141075411936100,
+          "elapsed": 32700
+        },
+        {
+          "action": "rx",
+          "peer": 56256,
+          "value": "4201a6723191610157636f756e746572",
+          "start": 141075411972200,
+          "elapsed": 11800
+        },
+        {
+          "action": "tx",
+          "peer": 56256,
+          "value": "6245a6723191ff32",
+          "start": 141075411997900,
+          "elapsed": 21800
+        },
+        {
+          "action": "app",
+          "peer": 56256,
+          "value": "CANCEL 2",
+          "start": 141075412022600,
+          "elapsed": 65900
+        },
+        {
+          "action": "quiet",
+          "peer": 56256,
+          "value": "",
+          "start": 141075412092600,
+          "elapsed": 253683000
+        },
+        {
+          "action": "tx",
+          "peer": 56256,
+          "value": "42452e0431916101ff33",
+          "start": 141075665802300,
+          "elapsed": 52900
+        },
+        {
+          "action": "rx",
+          "peer": 56256,
+          "value": "60002e04",
+          "start": 141075665859500,
+          "elapsed": 48700
+        },
+        {
+          "action": "tx",
+          "peer": 56256,
+          "value": "42452e0531916102ff34",
+          "start": 141075665931000,
+          "elapsed": 26000
+        },
+        {
+          "action": "rx",
+          "peer": 56256,
+          "value": "60002e05",
+          "start": 141075665961200,
+          "elapsed": 59800
+        },
+        {
+          "action": "quiet",
+          "peer": 56256,
+          "value": "",
+          "start": 141075666033200,
+          "elapsed": 5002896600
+        },
+        {
+          "action": "command",
+          "peer": 56256,
+          "value": "READ",
+          "start": 141080668939700,
+          "elapsed": 27100
+        },
+        {
+          "action": "rx",
+          "peer": 56256,
+          "value": "4201a6733192b7636f756e746572",
+          "start": 141080668970600,
+          "elapsed": 85000
+        },
+        {
+          "action": "tx",
+          "peer": 56256,
+          "value": "6245a6733192ff34",
+          "start": 141080669107000,
+          "elapsed": 43800
+        },
+        {
+          "action": "app",
+          "peer": 56256,
+          "value": "FINAL 69 3192 None 34",
+          "start": 141080669155100,
+          "elapsed": 87400
+        },
+        {
+          "action": "app",
+          "peer": 56256,
+          "value": "COUNT 2",
+          "start": 141080669248100,
+          "elapsed": 35700
+        },
+        {
+          "action": "exit",
+          "peer": 56256,
+          "value": "0",
+          "start": 141080669286900,
+          "elapsed": 1614000
+        }
+      ],
+      "port": 56254,
+      "peer": 56256,
+      "verdict": {
+        "status": "PASS",
+        "delivered": [
+          "0",
+          "1",
+          "2"
+        ],
+        "post_cancel": [
+          "ACK",
+          "ACK"
+        ],
+        "reset": "FAIL",
+        "deregistration_mid": 42610,
+        "final": "4"
+      }
+    },
+    "stale": {
+      "trace": [
+        {
+          "action": "rx",
+          "peer": 56259,
+          "value": "42016b4531916057636f756e746572",
+          "start": 141080676221500,
+          "elapsed": 4025900
+        },
+        {
+          "action": "tx",
+          "peer": 56259,
+          "value": "62456b45319163fffffeff30",
+          "start": 141080680268900,
+          "elapsed": 22800
+        },
+        {
+          "action": "app",
+          "peer": 56259,
+          "value": "INITIAL 69 3191 16777214 30",
+          "start": 141080680294900,
+          "elapsed": 81100
+        },
+        {
+          "action": "tx",
+          "peer": 56259,
+          "value": "42452e01319163ffffffff31",
+          "start": 141080680385300,
+          "elapsed": 24200
+        },
+        {
+          "action": "rx",
+          "peer": 56259,
+          "value": "60002e01",
+          "start": 141080680412500,
+          "elapsed": 30400
+        },
+        {
+          "action": "app",
+          "peer": 56259,
+          "value": "UPDATE 69 3191 16777215 31",
+          "start": 141080680449900,
+          "elapsed": 35400
+        },
+        {
+          "action": "tx",
+          "peer": 56259,
+          "value": "42452e02319163fffffdff39",
+          "start": 141080680493700,
+          "elapsed": 23400
+        },
+        {
+          "action": "rx",
+          "peer": 56259,
+          "value": "60002e02",
+          "start": 141080680520000,
+          "elapsed": 29700
+        },
+        {
+          "action": "probe",
+          "peer": 56259,
+          "value": "42016b463191610157636f756e746572",
+          "start": 141080680555300,
+          "elapsed": 70600
+        },
+        {
+          "action": "app",
+          "peer": 56259,
+          "value": "UPDATE 69 3191 16777213 39",
+          "start": 141080680629500,
+          "elapsed": 3700
+        },
+        {
+          "action": "tx",
+          "peer": 56259,
+          "value": "62456b463191ff32",
+          "start": 141080680645200,
+          "elapsed": 20100
+        },
+        {
+          "action": "app",
+          "peer": 56259,
+          "value": "CANCEL 2",
+          "start": 141080680668400,
+          "elapsed": 62200
+        },
+        {
+          "action": "quiet",
+          "peer": 56259,
+          "value": "",
+          "start": 141080680734800,
+          "elapsed": 251950400
+        },
+        {
+          "action": "tx",
+          "peer": 56259,
+          "value": "42452e0431916101ff33",
+          "start": 141080932717300,
+          "elapsed": 63600
+        },
+        {
+          "action": "rx",
+          "peer": 56259,
+          "value": "60002e04",
+          "start": 141080932785700,
+          "elapsed": 68000
+        },
+        {
+          "action": "tx",
+          "peer": 56259,
+          "value": "42452e0531916102ff34",
+          "start": 141080932874800,
+          "elapsed": 33200
+        },
+        {
+          "action": "rx",
+          "peer": 56259,
+          "value": "60002e05",
+          "start": 141080932913000,
+          "elapsed": 38900
+        },
+        {
+          "action": "quiet",
+          "peer": 56259,
+          "value": "",
+          "start": 141080932959500,
+          "elapsed": 5000019700
+        },
+        {
+          "action": "command",
+          "peer": 56259,
+          "value": "READ",
+          "start": 141085932986600,
+          "elapsed": 32100
+        },
+        {
+          "action": "rx",
+          "peer": 56259,
+          "value": "42016b473192b7636f756e746572",
+          "start": 141085933022300,
+          "elapsed": 100400
+        },
+        {
+          "action": "tx",
+          "peer": 56259,
+          "value": "62456b473192ff34",
+          "start": 141085933162400,
+          "elapsed": 48000
+        },
+        {
+          "action": "app",
+          "peer": 56259,
+          "value": "FINAL 69 3192 None 34",
+          "start": 141085933215000,
+          "elapsed": 85800
+        },
+        {
+          "action": "app",
+          "peer": 56259,
+          "value": "COUNT 2",
+          "start": 141085933306200,
+          "elapsed": 41500
+        },
+        {
+          "action": "exit",
+          "peer": 56259,
+          "value": "0",
+          "start": 141085933351600,
+          "elapsed": 1689800
+        }
+      ],
+      "port": 56257,
+      "peer": 56259,
+      "verdict": {
+        "status": "FAIL",
+        "delivered": [
+          "0",
+          "1",
+          "9"
+        ],
+        "post_cancel": [
+          "ACK",
+          "ACK"
+        ],
+        "reset": "FAIL",
+        "deregistration_mid": 27462,
+        "final": "4"
+      }
+    }
+  },
+  "finished": "2026-12-12T23:41:47.947390+00:00"
+}

@@ -104,7 +104,8 @@ def replay(row, stale):
     def step(action, arg=None):
         nonlocal end, guard
         event = next(events,None)
-        require(event and event["action"]==action and event["peer"]==peer and
+        require(event and set(event)=={"action","peer","value","start","elapsed"}
+                and event["action"]==action and type(event["peer"]) is int and event["peer"]==peer and
                 type(event["start"]) is int and event["start"] >= end and
                 type(event["elapsed"]) is int and 0 < event["elapsed"] <= 6*o.NS, "event bounds")
         prior, end = end, event["start"]+event["elapsed"]
@@ -115,6 +116,9 @@ def replay(row, stale):
         if guard and action=="tx":
             require(o.GUARD <= event["start"]-guard <= 2*o.GUARD, "wrong guard")
             guard=0
+        if action in ("probe","rx","tx"):
+            require(isinstance(event["value"],str) and
+                    bytes.fromhex(event["value"]).hex()==event["value"], "noncanonical wire")
         if action=="probe":
             data=bytes.fromhex(event["value"])
             require((4<=len(data)<=1472 and end-prior<=arg) if data else event["elapsed"]>=arg,
@@ -127,8 +131,7 @@ def replay(row, stale):
     return result
 
 
-def capture(exe, stale):
-    row = dict(trace=[])
+def capture(exe, stale, row):
     with b.datagram_socket() as sock:
         row["port"] = sock.getsockname()[1]
         proc = subprocess.Popen([exe,"watch",str(row["port"])],stdin=subprocess.PIPE,
@@ -212,9 +215,13 @@ def identity(stage):
 
 
 def verify(doc, suite):
-    require(doc["suite"]==suite and re.fullmatch("[0-9a-f]{40}",suite)
-            and doc["sources"]==inputs() and doc["policy"]==POLICY and doc["log"]==LOG
-            and doc["exe"]==EXE and doc["units"]==UNITS and doc["python"] and doc["system"]
+    files=inputs()
+    if suite=="a257c0cc900f8b9776e0a3cc4363ccba28089fa4":
+        files["cross-library/benchmark/watch_rs.py"]="2e3c662f8a3e330857ad3c2e5b868fbecfdec200d4527b3eb94c29aa9268bf32"
+    require(set(doc)=={"suite","policy","units","log","exe","sources","python","system","finished","rows"}
+            and doc["suite"]==suite and re.fullmatch("[0-9a-f]{40}",suite)
+            and doc["sources"]==files and doc["policy"]==POLICY and doc["log"]==LOG
+            and doc["exe"]==EXE and doc["units"]==UNITS and all(type(doc[k]) is str and doc[k].strip() for k in ("python","system"))
             and datetime.fromisoformat(doc["finished"]).utcoffset() is not None,
             "changed coap-rs Observe profile")
     require(set(doc["rows"])=={"clean","stale"}, "wrong control set")
@@ -235,15 +242,29 @@ if __name__=="__main__":
     parser.add_argument("--capture",type=Path)
     args=parser.parse_args()
     if args.capture:
-        require(not args.record.exists(),"choose a fresh file")
+        failed=args.record.with_suffix(".incomplete.json")
+        require(not args.record.exists() and not failed.exists(),"choose a fresh file")
         info=identity(args.capture)
-        rows={mode:capture(args.capture/"rs-watch.exe",mode=="stale") for mode in ("clean","stale")}
+        rows={}
+        try:
+            for mode in ("clean","stale"):
+                rows[mode] = dict(trace=[])
+                capture(args.capture/"rs-watch.exe",mode=="stale",rows[mode])
+        except Exception as exc:
+            with failed.open("x",encoding="utf8") as sink:
+                json.dump(dict(**info,rows=rows,incomplete=type(exc).__name__),sink,indent=2)
+            raise
         require(identity(args.capture)==info,"changed capture inputs")
         doc=dict(**info,rows=rows,finished=datetime.now(timezone.utc).isoformat())
         verify(doc,info["suite"])
         with args.record.open("x",encoding="utf8",newline="\n") as out:
             json.dump(doc,out,indent=2,allow_nan=False)
             out.write("\n")
-    data=json.loads(args.record.read_bytes())
+    raw=args.record.read_bytes().replace(b"\r\n",b"\n")
+    data=json.loads(raw)
+    if not args.capture:
+        from hashlib import sha256
+        require(sha256(raw).hexdigest()=="c1a172db1497302ddc3045924e3a3bcdfed321c3b0eaf7b587c2f429d34bea94",
+                "unreviewed archive")
     print(verify(data,data["suite"]))
     print(b.digest(args.record))
