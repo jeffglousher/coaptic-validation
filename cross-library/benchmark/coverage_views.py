@@ -1,0 +1,81 @@
+"""Separate measured, source-only and historical populations."""
+from collections import Counter
+
+import check_scale
+import edhoc_evidence
+from replay import require
+
+GAPS = {
+    "P-OBSERVE": "Native Go server lifecycle and coap-rs client registration, stale filtering, cancellation and quiet.",
+    "P-EXT-TOKEN": "Client limits, wire encoding and recovery. Go and coap-lite-based client builds cap tokens at eight bytes.",
+    "P-QBLOCK": "No native Q transfer implementation in these Go, coap-rs and Python profiles. Recheck other versions or document approved exclusions.",
+    "P-REQUEST-TAG": "Concurrent operations sharing one origin, tag selection, collision and subsequent reuse. A serial PUT is insufficient.",
+    "S-OSCORE-KAT": "No C.1 provider in the selected Go and coap-rs profiles. Document independent providers and cryptographic trust boundaries.",
+    "S-OSCORE-INTEROP": "Every missing direction includes Go or coap-rs without a comparable OSCORE endpoint in this build.",
+    "S-EDHOC": "No independently implemented matched method, suite and credentials in these five builds. The libedhoc controls belong to a different population.",
+    "S-EDHOC-COAP": "Independently establish EDHOC over CoAP and verify both exported contexts through protected application traffic.",
+    "S-EDHOC-COMBINED": "Optional combined request. Confirm compatible endpoint builds and prove the combined operation separately.",
+    "S-PERSISTENCE": "Actual power interruption and durable-state recovery for each applicable role. Host restart is insufficient.",
+    "R-CAPACITY": "No equivalent matched ceiling and recovery test for this role. Observe server and tagged client tests cover specific dimensions only.",
+    "R-SOAK": "Timed client work throughout loss, admission pressure and reuse with timing drift and memory limits.",
+}
+
+BUILD_NOTES = {
+    "RFC 9177": ["Enabled peer", "Enabled peer", "NOT IMPLEMENTED", "NOT IMPLEMENTED", "NOT IMPLEMENTED"],
+    "RFC 8974": ["Wide build", "Context max 32", "NOT IMPLEMENTED", "NOT IMPLEMENTED", "Direct nibble only"],
+    "RFC 9528": ["Lakers fork", "No matched build", "No matched build", "Optional Lakers", "Optional Lakers"],
+}
+
+
+def supplement(doc,base):
+    gaps = Counter(r["case"] for r in doc["rows"] if r["scheduled"] and r["status"]=="NOT TESTED")
+    require(gaps.keys() <= GAPS.keys(),"unexplained open obligation")
+    doc["open"] = [dict(case=k, count=v, reason=GAPS[k]) for k,v in gaps.items()]
+    doc["build_notes"] = {k:dict(zip(doc["versions"],v,strict=True)) for k,v in BUILD_NOTES.items()}
+    doc["claims"] = {k:dict(source=v["source"],coverage=v["coverage"]) for k,v in
+                     base["candidate_common"]["implementations"].items() if k in doc["versions"]}
+    doc["memory"] = [{k:sample[k] for k in ("capacity","live","before","after","saved")}
+                     for sample in check_scale.verify(base["replay_scale"])]
+    doc["memory_builds"] = {k:v["revision"] for k,v in base["replay_scale"]["builds"].items()}
+    edhoc_evidence.verify(base["edhoc"])
+    revisions = {r["binaries"]["libedhoc"]:r["native"]["source_revisions"]["libedhoc"]
+                 for r in base["edhoc"].values() if "native" in r}
+    doc["libedhoc"] = [dict(id=row["id"],campaign=k,source=run["sources"]["core"]["commit"],
+                             peer=revisions[run["binaries"]["libedhoc"]],inputs=row["inputs"],
+                             status=row["status"],evidence=f"../results.json#/edhoc/{k}/rows/{i}")
+                       for k,run in base["edhoc"].items() for i,row in enumerate(run["rows"])]
+    doc["lan"] = [dict(id=base[k]["id"], status=base[k]["status"], expected=base[k]["expected"],
+                       limits=base[k]["limits"], evidence="../results.json#/"+k)
+                  for k in ("ethernet_trial","lan_client")]
+
+
+def sections(doc):
+    lines=["## Unmeasured obligations in the original schedule","",
+           "| Case | Cells | Remaining evidence or applicability decision |","|---|---:|---|"]
+    for gap in doc["open"]:
+        lines.append(f"| {gap['case']} | {gap['count']} | {gap['reason']} |")
+    lines += ["", "Additional work outside this schedule includes the partial trials above, "
+              "all eligible workload comparisons, source parity and physical deployment. "
+              "See [the audit](../../../BATCH.md).", "",
+              "## Coaptic duplicate history on Windows x64", "",
+              "Source " + doc["memory_builds"]["base"][:9] + " to " + doc["memory_builds"]["candidate"][:9]
+              + ". These are whole App bytes from [replay_scale](../results.json). "
+              "The 256-entry rows describe the same capacity with different occupancy. "
+              "This does not measure transfer buffers, process memory or an ESP32.",
+              "", "| Capacity | Live | Baseline B | Candidate B | Saved B |","|---:|---:|---:|---:|---:|"]
+    for r in doc["memory"]:
+        lines.append("| "+" | ".join(map(str,r.values()))+" |")
+    lines += ["","## Historical independent method 3", "",
+              "Coaptic and libedhoc. These checks do not fill five-stack pair cells. "
+              "The interactive view includes the pinned peer, inputs and pointers. "
+              "See /edhoc_history in the base file for earlier failures.", "",
+              "| Fixture | Core | Passed | Total |","|---|---|---:|---:|"]
+    for name in dict.fromkeys(r["campaign"] for r in doc["libedhoc"]):
+        subset=[r for r in doc["libedhoc"] if r["campaign"]==name]
+        lines.append(f"| {name} | {subset[0]['source'][:9]} | {sum(r['status']=='PASS' for r in subset)} | {len(subset)} |")
+    lines += ["","## Physical LAN evidence", "",
+              "Earlier PC to physical ESP32 runs with proxy monitoring. "
+              "Separate sampling policies preclude a before/after comparison. No routed or cloud inference.",""]
+    for item in doc["lan"]:
+        lines.append(f"* {item['id']} {item['status']}. {item['expected']} See {item['evidence']}.")
+    return lines+[""]

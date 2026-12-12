@@ -107,6 +107,26 @@ were 0, 1, 1, 1, 2. Silence on the Coaptic path is a bounded observation.
 Subsequent authenticated readback uses the same relay. It cannot establish
 that a silent UDP datagram reached the target.
 
+### Capacity and tagged client controls
+
+The Observe profile used two waves of three subscribers. Each wave kept a
+writer and six client sockets available. Coaptic admitted two and returned
+2.05 without Observe to the third. The raw collector's cancelled list records
+all completed Observe=1 exchanges. Across both waves four removed relations
+and two were no-op controls. The integrated check requires two seconds of
+silence after confirmation of the final change in each wave. libcoap,
+aiocoap and coap-rs demonstrated at least three relations. Their capacity
+remains partial. coap-rs had six missing registration ACKs in this fixture.
+
+The tagged client used two Call slots and two TX bodies, filling both at
+once. A duplicate tag was refused before reaching the ceiling. A third
+operation was refused at the ceiling. The reference acknowledged A0
+separately, completed B, then continued A under NSTART 1. Repeated with
+new bodies and the same tags. All 64 PUTs and four digest-bound receipts
+were verified independently. Both rounds reported zero monitored occupancy
+on release. This checks the joint limit only. See
+[RFC 9175 ?3.5.2](https://www.rfc-editor.org/rfc/rfc9175.html#section-3.5.2).
+
 ### Source evidence and applicability
 
 These findings concern the pinned source configurations. They give no credit
@@ -181,7 +201,7 @@ Use the registered Cargo lane with its lease where installed.
   setting for coap when built. Use N=8 for coaptic-upload and rs-upload in
   upload-rust/final, N=10 for coaptic-observe and rs-observe in
   upload-rust/observe and N=12 for coaptic-extended in upload-rust/extended. For the standalone
-  coaptic-watch use N=11 and -p coaptic-udp in upload-rust/watch.
+  coaptic-watch use N=11 and -p coaptic-udp in upload-rust/watch. For tagged-upload use N=13 and the same package in upload-rust/tagged.
 * CMake 4.4.3, Visual Studio 17 2022 x64 MSVC 19.44.35228, Release. Point
   LIBCOAP_SOURCE at the pinned checkout. Build cross-library/peers/upload-c,
   observe-c, extended-c and kat-c under upload-native/c, observe, extended
@@ -221,6 +241,8 @@ python -B observe_more.py more.json --capture "$r/protected" ../target/interop-s
 python -B watch_client.py watch.json --capture "$r/watch"
 python -B replay_effects.py effects.json --capture $s
 python -B qblock_campaign.py qblock.json --capture $s
+python -B observe_capacity.py relations.json --capture $s
+python -B tagged_client.py tagged.json --capture "$r/tagged"
 python -B paced_blocks.py new-127 --capture $s $native $python
 ~~~
 

@@ -1,0 +1,975 @@
+{
+  "log": "bafa037920bf01a57083b237ee143ab01f499f844de843e7b32be32e862f758f",
+  "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+  "artifacts": {
+    "coaptic": {
+      "package": "coaptic@0.0.10",
+      "fresh": false,
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 0,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "features": [
+        "oscore",
+        "std"
+      ]
+    },
+    "client": {
+      "package": "0.1.0",
+      "fresh": false,
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 0,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "features": [],
+      "sha256": "4983eb2cddee5ef46affb714bd421dedcf7e66899a82b4d8d44d31183030ab8d"
+    }
+  },
+  "suite": "1e83f48afcceffccc0feec3b8b2a3e7e9f230899",
+  "sources": {
+    "cross-library/benchmark/watch_client.py": "2a10759d489ef1df0ad2e7bd2a57624a83cc195bc81629fc7ebc20903c131aa1",
+    "cross-library/benchmark/tagged_client.py": "5b1da2c448410e811845ce81ab3f15a9455ee31df394787c35b955b0ba492ea1",
+    "cross-library/benchmark/wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+    "cross-library/benchmark/benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "cross-library/benchmark/upload_matrix.py": "2b152a348c34e6b1c242eed87204ffd16ddbfa464618a7560f945ed06ab6ce40",
+    "cross-library/benchmark/replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+    "cross-library/peers/coaptic-udp/examples/tagged-upload.rs": "555c2655ce9deb12811292da4e25e3e9c81c280fb8e569ecdfe89756f3e9dc31",
+    "cross-library/peers/coaptic-udp/Cargo.toml": "e6cd6a96d1335557be0a15dcdba68ef96a14cc0e1ff1eac449bcfdab0ff660d3",
+    "cross-library/Cargo.lock": "d2b89d22fe04192d5a08c6cc0e518c822fe172a522defb03dc31d3408c1bdbe6"
+  },
+  "policy": {
+    "cases": [
+      "P-REQUEST-TAG",
+      "R-CAPACITY"
+    ],
+    "actor": "coaptic",
+    "role": "client",
+    "rfc": [
+      "9175#section-3.4",
+      "9175#section-3.5.2",
+      "7959#section-2.5",
+      "7252#section-4.7"
+    ],
+    "obligation": "Concurrent tagged requests and a configured limit of two Calls and two TX bodies.",
+    "profile": "Unprotected IPv4 UDP loopback, one client, same origin, NSTART 1. No routes or deferred. RX 3x1152, TX 3x128, body RX 1x1024 and TX 2x1024. Dedup 4, Observe 2.",
+    "procedure": "A0 then duplicate A refusal. Empty ACK. B0 then C refusal. Complete B. Separate 2.31 for A0. Finish A. Repeat with the same tags on the same App and changed bodies. PUT /sink, 16 blocks of 64 each. 120 ms silence after each refusal. 2 seconds per receipt and 10 seconds per round.",
+    "seed": "wire.LARGE_BODY XOR 00,55,aa,ff in A0,B0,A1,B1 operation order. Separate MIDs 7a00,7a01.",
+    "expected": "64 unique MIDs, distinct live tokens, stable per-operation tags, caller receipts containing last-request digest. No extra traffic. No residual occupancy after either round.",
+    "limits": "Reference origin, two cycles. No independent origin effects or security or timing grade. Both resource limits reached together. Occupancy and errors are client-reported.",
+    "compiler": "rustc 1.99.0 b940084d7 x86_64-pc-windows-msvc, cargo 1.99.0 5f94df478",
+    "flags": "--offline --locked --release -p coaptic-udp --example tagged-upload --config profile.release.package.coaptic.codegen-units=13",
+    "oracle": "tagged_client.replay"
+  },
+  "row": {
+    "trace": [
+      {
+        "action": "rx",
+        "value": "4403000100000001b473696e6b112ad1020ad2140400d1db41ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+        "start": 5700,
+        "end": 3604500
+      },
+      {
+        "action": "app",
+        "value": "REFUSED 0 A RequestTagInUse 0 1 1",
+        "start": 3659500,
+        "end": 3703400
+      },
+      {
+        "action": "quiet",
+        "value": null,
+        "start": 3704900,
+        "end": 125176500
+      },
+      {
+        "action": "tx",
+        "value": "60000001",
+        "start": 125185800,
+        "end": 125232800
+      },
+      {
+        "action": "rx",
+        "value": "4403000200000003b473696e6b112ad1020ad2140400d1db42ff55545756515053525d5c5f5e59585b5a45444746414043424d4c4f4e49484b4a75747776717073727d7c7f7e79787b7a65646766616063626d6c6f6e69686b6a",
+        "start": 125235000,
+        "end": 127252500
+      },
+      {
+        "action": "app",
+        "value": "REFUSED 0 C Saturated 0 2 2",
+        "start": 127299000,
+        "end": 127345500
+      },
+      {
+        "action": "quiet",
+        "value": null,
+        "start": 127346900,
+        "end": 250114400
+      },
+      {
+        "action": "tx",
+        "value": "645f000200000003d10e0a",
+        "start": 250145600,
+        "end": 250185300
+      },
+      {
+        "action": "rx",
+        "value": "4403000300000003b473696e6b112ad1021ad2140400d1db42ff15141716111013121d1c1f1e19181b1a05040706010003020d0c0f0e09080b0a35343736313033323d3c3f3e39383b3a25242726212023222d2c2f2e29282b2a",
+        "start": 250188400,
+        "end": 250698400
+      },
+      {
+        "action": "tx",
+        "value": "645f000300000003d10e1a",
+        "start": 250761700,
+        "end": 250798300
+      },
+      {
+        "action": "rx",
+        "value": "4403000400000003b473696e6b112ad1022ad2140400d1db42ffd5d4d7d6d1d0d3d2dddcdfded9d8dbdac5c4c7c6c1c0c3c2cdcccfcec9c8cbcaf5f4f7f6f1f0f3f2fdfcfffef9f8fbfae5e4e7e6e1e0e3e2edecefeee9e8ebea",
+        "start": 250800600,
+        "end": 252249100
+      },
+      {
+        "action": "tx",
+        "value": "645f000400000003d10e2a",
+        "start": 252292900,
+        "end": 252313900
+      },
+      {
+        "action": "rx",
+        "value": "4403000500000003b473696e6b112ad1023ad2140400d1db42ff95949796919093929d9c9f9e99989b9a85848786818083828d8c8f8e89888b8ab5b4b7b6b1b0b3b2bdbcbfbeb9b8bbbaa5a4a7a6a1a0a3a2adacafaea9a8abaa",
+        "start": 252315400,
+        "end": 253785700
+      },
+      {
+        "action": "tx",
+        "value": "645f000500000003d10e3a",
+        "start": 253825900,
+        "end": 253844500
+      },
+      {
+        "action": "rx",
+        "value": "4403000600000003b473696e6b112ad1024ad2140400d1db42ff6063626d6c6f6e69686b6a15141716111013121d1c1f1e19181b1a05040706010003020d0c0f0e09080b0a35343736313033323d3c3f3e39383b3a2524272621",
+        "start": 253845700,
+        "end": 255322800
+      },
+      {
+        "action": "tx",
+        "value": "645f000600000003d10e4a",
+        "start": 255360500,
+        "end": 255378800
+      },
+      {
+        "action": "rx",
+        "value": "4403000700000003b473696e6b112ad1025ad2140400d1db42ff2023222d2c2f2e29282b2ad5d4d7d6d1d0d3d2dddcdfded9d8dbdac5c4c7c6c1c0c3c2cdcccfcec9c8cbcaf5f4f7f6f1f0f3f2fdfcfffef9f8fbfae5e4e7e6e1",
+        "start": 255379800,
+        "end": 256860100
+      },
+      {
+        "action": "tx",
+        "value": "645f000700000003d10e5a",
+        "start": 256928500,
+        "end": 256964300
+      },
+      {
+        "action": "rx",
+        "value": "4403000800000003b473696e6b112ad1026ad2140400d1db42ffe0e3e2edecefeee9e8ebea95949796919093929d9c9f9e99989b9a85848786818083828d8c8f8e89888b8ab5b4b7b6b1b0b3b2bdbcbfbeb9b8bbbaa5a4a7a6a1",
+        "start": 256966600,
+        "end": 258227000
+      },
+      {
+        "action": "tx",
+        "value": "645f000800000003d10e6a",
+        "start": 258262900,
+        "end": 258284600
+      },
+      {
+        "action": "rx",
+        "value": "4403000900000003b473696e6b112ad1027ad2140400d1db42ffa0a3a2adacafaea9a8abaa55545756515053525d5c5f5e59585b5a45444746414043424d4c4f4e49484b4a75747776717073727d7c7f7e79787b7a6564676661",
+        "start": 258285700,
+        "end": 259785800
+      },
+      {
+        "action": "tx",
+        "value": "645f000900000003d10e7a",
+        "start": 259824800,
+        "end": 259843600
+      },
+      {
+        "action": "rx",
+        "value": "4403000a00000003b473696e6b112ad1028ad2140400d1db42ff3f3e39383b3a25242726212023222d2c2f2e29282b2ad5d4d7d6d1d0d3d2dddcdfded9d8dbdac5c4c7c6c1c0c3c2cdcccfcec9c8cbcaf5f4f7f6f1f0f3f2fdfc",
+        "start": 259844800,
+        "end": 261322700
+      },
+      {
+        "action": "tx",
+        "value": "645f000a00000003d10e8a",
+        "start": 261359400,
+        "end": 261377600
+      },
+      {
+        "action": "rx",
+        "value": "4403000b00000003b473696e6b112ad1029ad2140400d1db42fffffef9f8fbfae5e4e7e6e1e0e3e2edecefeee9e8ebea95949796919093929d9c9f9e99989b9a85848786818083828d8c8f8e89888b8ab5b4b7b6b1b0b3b2bdbc",
+        "start": 261378600,
+        "end": 262857900
+      },
+      {
+        "action": "tx",
+        "value": "645f000b00000003d10e9a",
+        "start": 262894300,
+        "end": 262912100
+      },
+      {
+        "action": "rx",
+        "value": "4403000c00000003b473696e6b112ad102aad2140400d1db42ffbfbeb9b8bbbaa5a4a7a6a1a0a3a2adacafaea9a8abaa55545756515053525d5c5f5e59585b5a45444746414043424d4c4f4e49484b4a75747776717073727d7c",
+        "start": 262913100,
+        "end": 264626500
+      },
+      {
+        "action": "tx",
+        "value": "645f000c00000003d10eaa",
+        "start": 264677700,
+        "end": 264710200
+      },
+      {
+        "action": "rx",
+        "value": "4403000d00000003b473696e6b112ad102bad2140400d1db42ff7f7e79787b7a65646766616063626d6c6f6e69686b6a15141716111013121d1c1f1e19181b1a05040706010003020d0c0f0e09080b0a35343736313033323d3c",
+        "start": 264711900,
+        "end": 266159900
+      },
+      {
+        "action": "tx",
+        "value": "645f000d00000003d10eba",
+        "start": 266199500,
+        "end": 266226000
+      },
+      {
+        "action": "rx",
+        "value": "4403000e00000003b473696e6b112ad102cad2140400d1db42ffcaf5f4f7f6f1f0f3f2fdfcfffef9f8fbfae5e4e7e6e1e0e3e2edecefeee9e8ebea95949796919093929d9c9f9e99989b9a85848786818083828d8c8f8e89888b",
+        "start": 266227300,
+        "end": 267698800
+      },
+      {
+        "action": "tx",
+        "value": "645f000e00000003d10eca",
+        "start": 267737000,
+        "end": 267755500
+      },
+      {
+        "action": "rx",
+        "value": "4403000f00000003b473696e6b112ad102dad2140400d1db42ff8ab5b4b7b6b1b0b3b2bdbcbfbeb9b8bbbaa5a4a7a6a1a0a3a2adacafaea9a8abaa55545756515053525d5c5f5e59585b5a45444746414043424d4c4f4e49484b",
+        "start": 267756600,
+        "end": 269235200
+      },
+      {
+        "action": "tx",
+        "value": "645f000f00000003d10eda",
+        "start": 269271800,
+        "end": 269289700
+      },
+      {
+        "action": "rx",
+        "value": "4403001000000003b473696e6b112ad102ead2140400d1db42ff4a75747776717073727d7c7f7e79787b7a65646766616063626d6c6f6e69686b6a15141716111013121d1c1f1e19181b1a05040706010003020d0c0f0e09080b",
+        "start": 269290800,
+        "end": 270781200
+      },
+      {
+        "action": "tx",
+        "value": "645f001000000003d10eea",
+        "start": 270828200,
+        "end": 271032400
+      },
+      {
+        "action": "rx",
+        "value": "4403001100000003b473696e6b112ad102f2d2140400d1db42ff0a35343736313033323d3c3f3e39383b3a25242726212023222d2c2f2e29282b2ad5d4d7d6d1d0d3d2dddcdfded9d8dbdac5c4c7c6c1c0c3c2cdcccfcec9c8cb",
+        "start": 271034600,
+        "end": 272545100
+      },
+      {
+        "action": "tx",
+        "value": "6444001100000003d10ef2ffebdbddb45787b191",
+        "start": 272590100,
+        "end": 272612000
+      },
+      {
+        "action": "app",
+        "value": "RESULT 0 B 68 00000003 ebdbddb45787b191",
+        "start": 272617300,
+        "end": 274126200
+      },
+      {
+        "action": "tx",
+        "value": "445f7a0000000001d10e0a",
+        "start": 274132400,
+        "end": 274158500
+      },
+      {
+        "action": "rx",
+        "value": "60007a00",
+        "start": 274159700,
+        "end": 275649800
+      },
+      {
+        "action": "rx",
+        "value": "4403001200000001b473696e6b112ad1021ad2140400d1db41ff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+        "start": 275652100,
+        "end": 275665800
+      },
+      {
+        "action": "tx",
+        "value": "645f001200000001d10e1a",
+        "start": 275710700,
+        "end": 275729800
+      },
+      {
+        "action": "rx",
+        "value": "4403001300000001b473696e6b112ad1022ad2140400d1db41ff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+        "start": 275731900,
+        "end": 277210900
+      },
+      {
+        "action": "tx",
+        "value": "645f001300000001d10e2a",
+        "start": 277251600,
+        "end": 277271000
+      },
+      {
+        "action": "rx",
+        "value": "4403001400000001b473696e6b112ad1023ad2140400d1db41ffc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+        "start": 277272700,
+        "end": 278959500
+      },
+      {
+        "action": "tx",
+        "value": "645f001400000001d10e3a",
+        "start": 278994200,
+        "end": 279015600
+      },
+      {
+        "action": "rx",
+        "value": "4403001500000001b473696e6b112ad1024ad2140400d1db41ff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+        "start": 279017000,
+        "end": 280499200
+      },
+      {
+        "action": "tx",
+        "value": "645f001500000001d10e4a",
+        "start": 280536300,
+        "end": 280554600
+      },
+      {
+        "action": "rx",
+        "value": "4403001600000001b473696e6b112ad1025ad2140400d1db41ff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+        "start": 280556000,
+        "end": 282035600
+      },
+      {
+        "action": "tx",
+        "value": "645f001600000001d10e5a",
+        "start": 282070100,
+        "end": 282087800
+      },
+      {
+        "action": "rx",
+        "value": "4403001700000001b473696e6b112ad1026ad2140400d1db41ffb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+        "start": 282089000,
+        "end": 283571900
+      },
+      {
+        "action": "tx",
+        "value": "645f001700000001d10e6a",
+        "start": 283608000,
+        "end": 283625600
+      },
+      {
+        "action": "rx",
+        "value": "4403001800000001b473696e6b112ad1027ad2140400d1db41fff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+        "start": 283627000,
+        "end": 284657400
+      },
+      {
+        "action": "tx",
+        "value": "645f001800000001d10e7a",
+        "start": 284703500,
+        "end": 284732900
+      },
+      {
+        "action": "rx",
+        "value": "4403001900000001b473696e6b112ad1028ad2140400d1db41ff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+        "start": 284734900,
+        "end": 286429000
+      },
+      {
+        "action": "tx",
+        "value": "645f001900000001d10e8a",
+        "start": 286471800,
+        "end": 286497400
+      },
+      {
+        "action": "rx",
+        "value": "4403001a00000001b473696e6b112ad1029ad2140400d1db41ffaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+        "start": 286498900,
+        "end": 287967200
+      },
+      {
+        "action": "tx",
+        "value": "645f001a00000001d10e9a",
+        "start": 288004500,
+        "end": 288022700
+      },
+      {
+        "action": "rx",
+        "value": "4403001b00000001b473696e6b112ad102aad2140400d1db41ffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+        "start": 288024300,
+        "end": 289524400
+      },
+      {
+        "action": "tx",
+        "value": "645f001b00000001d10eaa",
+        "start": 289561000,
+        "end": 289579200
+      },
+      {
+        "action": "rx",
+        "value": "4403001c00000001b473696e6b112ad102bad2140400d1db41ff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+        "start": 289580500,
+        "end": 291060900
+      },
+      {
+        "action": "tx",
+        "value": "645f001c00000001d10eba",
+        "start": 291096500,
+        "end": 291114300
+      },
+      {
+        "action": "rx",
+        "value": "4403001d00000001b473696e6b112ad102cad2140400d1db41ff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+        "start": 291115500,
+        "end": 292836600
+      },
+      {
+        "action": "tx",
+        "value": "645f001d00000001d10eca",
+        "start": 292871200,
+        "end": 292892600
+      },
+      {
+        "action": "rx",
+        "value": "4403001e00000001b473696e6b112ad102dad2140400d1db41ffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+        "start": 292894500,
+        "end": 294383400
+      },
+      {
+        "action": "tx",
+        "value": "645f001e00000001d10eda",
+        "start": 294426500,
+        "end": 294445900
+      },
+      {
+        "action": "rx",
+        "value": "4403001f00000001b473696e6b112ad102ead2140400d1db41ff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+        "start": 294447500,
+        "end": 295853200
+      },
+      {
+        "action": "tx",
+        "value": "645f001f00000001d10eea",
+        "start": 295894900,
+        "end": 295916600
+      },
+      {
+        "action": "rx",
+        "value": "4403002000000001b473696e6b112ad102f2d2140400d1db41ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+        "start": 295918300,
+        "end": 297380200
+      },
+      {
+        "action": "tx",
+        "value": "6444002000000001d10ef2fff94d4ae4e95f848f",
+        "start": 297421100,
+        "end": 297444000
+      },
+      {
+        "action": "app",
+        "value": "RESULT 0 A 68 00000001 f94d4ae4e95f848f",
+        "start": 297448900,
+        "end": 298554200
+      },
+      {
+        "action": "app",
+        "value": "RELEASE 0 0 0 0 0",
+        "start": 298558200,
+        "end": 300083400
+      },
+      {
+        "action": "rx",
+        "value": "4403002100000004b473696e6b112ad1020ad2140400d1db41ffaaaba8a9aeafacada2a3a0a1a6a7a4a5babbb8b9bebfbcbdb2b3b0b1b6b7b4b58a8b88898e8f8c8d82838081868784859a9b98999e9f9c9d9293909196979495",
+        "start": 300086500,
+        "end": 300115600
+      },
+      {
+        "action": "app",
+        "value": "REFUSED 1 A RequestTagInUse 0 1 1",
+        "start": 300140200,
+        "end": 300143600
+      },
+      {
+        "action": "quiet",
+        "value": null,
+        "start": 300144500,
+        "end": 425860900
+      },
+      {
+        "action": "tx",
+        "value": "60000021",
+        "start": 425867100,
+        "end": 425905600
+      },
+      {
+        "action": "rx",
+        "value": "4403002200000006b473696e6b112ad1020ad2140400d1db42fffffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0",
+        "start": 425910200,
+        "end": 428943300
+      },
+      {
+        "action": "app",
+        "value": "REFUSED 1 C Saturated 0 2 2",
+        "start": 428980300,
+        "end": 429017500
+      },
+      {
+        "action": "quiet",
+        "value": null,
+        "start": 429018900,
+        "end": 562638000
+      },
+      {
+        "action": "tx",
+        "value": "645f002200000006d10e0a",
+        "start": 562671400,
+        "end": 562720100
+      },
+      {
+        "action": "rx",
+        "value": "4403002300000006b473696e6b112ad1021ad2140400d1db42ffbfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1a09f9e9d9c9b9a999897969594939291908f8e8d8c8b8a89888786858483828180",
+        "start": 562722600,
+        "end": 563187200
+      },
+      {
+        "action": "tx",
+        "value": "645f002300000006d10e1a",
+        "start": 563251300,
+        "end": 563280400
+      },
+      {
+        "action": "rx",
+        "value": "4403002400000006b473696e6b112ad1022ad2140400d1db42ff7f7e7d7c7b7a797877767574737271706f6e6d6c6b6a696867666564636261605f5e5d5c5b5a595857565554535251504f4e4d4c4b4a49484746454443424140",
+        "start": 563282400,
+        "end": 564721800
+      },
+      {
+        "action": "tx",
+        "value": "645f002400000006d10e2a",
+        "start": 564758100,
+        "end": 564779900
+      },
+      {
+        "action": "rx",
+        "value": "4403002500000006b473696e6b112ad1023ad2140400d1db42ff3f3e3d3c3b3a393837363534333231302f2e2d2c2b2a292827262524232221201f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100",
+        "start": 564781400,
+        "end": 566261700
+      },
+      {
+        "action": "tx",
+        "value": "645f002500000006d10e3a",
+        "start": 566300800,
+        "end": 566320200
+      },
+      {
+        "action": "rx",
+        "value": "4403002600000006b473696e6b112ad1024ad2140400d1db42ffcac9c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1a09f9e9d9c9b9a999897969594939291908f8e8d8c8b",
+        "start": 566321400,
+        "end": 567796100
+      },
+      {
+        "action": "tx",
+        "value": "645f002600000006d10e4a",
+        "start": 567834000,
+        "end": 567853200
+      },
+      {
+        "action": "rx",
+        "value": "4403002700000006b473696e6b112ad1025ad2140400d1db42ff8a898887868584838281807f7e7d7c7b7a797877767574737271706f6e6d6c6b6a696867666564636261605f5e5d5c5b5a595857565554535251504f4e4d4c4b",
+        "start": 567854300,
+        "end": 569371100
+      },
+      {
+        "action": "tx",
+        "value": "645f002700000006d10e5a",
+        "start": 569424300,
+        "end": 569452400
+      },
+      {
+        "action": "rx",
+        "value": "4403002800000006b473696e6b112ad1026ad2140400d1db42ff4a494847464544434241403f3e3d3c3b3a393837363534333231302f2e2d2c2b2a292827262524232221201f1e1d1c1b1a191817161514131211100f0e0d0c0b",
+        "start": 569453800,
+        "end": 571148000
+      },
+      {
+        "action": "tx",
+        "value": "645f002800000006d10e6a",
+        "start": 571183600,
+        "end": 571205000
+      },
+      {
+        "action": "rx",
+        "value": "4403002900000006b473696e6b112ad1027ad2140400d1db42ff0a09080706050403020100fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccb",
+        "start": 571207200,
+        "end": 572692000
+      },
+      {
+        "action": "tx",
+        "value": "645f002900000006d10e7a",
+        "start": 572728800,
+        "end": 572748100
+      },
+      {
+        "action": "rx",
+        "value": "4403002a00000006b473696e6b112ad1028ad2140400d1db42ff9594939291908f8e8d8c8b8a898887868584838281807f7e7d7c7b7a797877767574737271706f6e6d6c6b6a696867666564636261605f5e5d5c5b5a59585756",
+        "start": 572749300,
+        "end": 574235800
+      },
+      {
+        "action": "tx",
+        "value": "645f002a00000006d10e8a",
+        "start": 574273000,
+        "end": 574293900
+      },
+      {
+        "action": "rx",
+        "value": "4403002b00000006b473696e6b112ad1029ad2140400d1db42ff5554535251504f4e4d4c4b4a494847464544434241403f3e3d3c3b3a393837363534333231302f2e2d2c2b2a292827262524232221201f1e1d1c1b1a19181716",
+        "start": 574295200,
+        "end": 575771100
+      },
+      {
+        "action": "tx",
+        "value": "645f002b00000006d10e9a",
+        "start": 575809500,
+        "end": 575830700
+      },
+      {
+        "action": "rx",
+        "value": "4403002c00000006b473696e6b112ad102aad2140400d1db42ff1514131211100f0e0d0c0b0a09080706050403020100fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6",
+        "start": 575831800,
+        "end": 577524500
+      },
+      {
+        "action": "tx",
+        "value": "645f002c00000006d10eaa",
+        "start": 577561400,
+        "end": 577583300
+      },
+      {
+        "action": "rx",
+        "value": "4403002d00000006b473696e6b112ad102bad2140400d1db42ffd5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1a09f9e9d9c9b9a99989796",
+        "start": 577584500,
+        "end": 579058400
+      },
+      {
+        "action": "tx",
+        "value": "645f002d00000006d10eba",
+        "start": 579090300,
+        "end": 579106900
+      },
+      {
+        "action": "rx",
+        "value": "4403002e00000006b473696e6b112ad102cad2140400d1db42ff605f5e5d5c5b5a595857565554535251504f4e4d4c4b4a494847464544434241403f3e3d3c3b3a393837363534333231302f2e2d2c2b2a292827262524232221",
+        "start": 579107900,
+        "end": 580598500
+      },
+      {
+        "action": "tx",
+        "value": "645f002e00000006d10eca",
+        "start": 580637300,
+        "end": 580657000
+      },
+      {
+        "action": "rx",
+        "value": "4403002f00000006b473696e6b112ad102dad2140400d1db42ff201f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1",
+        "start": 580658300,
+        "end": 582128100
+      },
+      {
+        "action": "tx",
+        "value": "645f002f00000006d10eda",
+        "start": 582159400,
+        "end": 582175100
+      },
+      {
+        "action": "rx",
+        "value": "4403003000000006b473696e6b112ad102ead2140400d1db42ffe0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1",
+        "start": 582175900,
+        "end": 583288700
+      },
+      {
+        "action": "tx",
+        "value": "645f003000000006d10eea",
+        "start": 583348700,
+        "end": 583381300
+      },
+      {
+        "action": "rx",
+        "value": "4403003100000006b473696e6b112ad102f2d2140400d1db42ffa09f9e9d9c9b9a999897969594939291908f8e8d8c8b8a898887868584838281807f7e7d7c7b7a797877767574737271706f6e6d6c6b6a696867666564636261",
+        "start": 583384900,
+        "end": 584596100
+      },
+      {
+        "action": "tx",
+        "value": "6444003100000006d10ef2ffba40944ea5496220",
+        "start": 584642500,
+        "end": 584664400
+      },
+      {
+        "action": "app",
+        "value": "RESULT 1 B 68 00000006 ba40944ea5496220",
+        "start": 584669000,
+        "end": 586139800
+      },
+      {
+        "action": "tx",
+        "value": "445f7a0100000004d10e0a",
+        "start": 586145200,
+        "end": 586165300
+      },
+      {
+        "action": "rx",
+        "value": "60007a01",
+        "start": 586166300,
+        "end": 587659200
+      },
+      {
+        "action": "rx",
+        "value": "4403003200000004b473696e6b112ad1021ad2140400d1db41ffeaebe8e9eeefecede2e3e0e1e6e7e4e5fafbf8f9fefffcfdf2f3f0f1f6f7f4f5cacbc8c9cecfcccdc2c3c0c1c6c7c4c5dadbd8d9dedfdcddd2d3d0d1d6d7d4d5",
+        "start": 587661200,
+        "end": 587675500
+      },
+      {
+        "action": "tx",
+        "value": "645f003200000004d10e1a",
+        "start": 587720300,
+        "end": 587738600
+      },
+      {
+        "action": "rx",
+        "value": "4403003300000004b473696e6b112ad1022ad2140400d1db41ff2a2b28292e2f2c2d22232021262724253a3b38393e3f3c3d32333031363734350a0b08090e0f0c0d02030001060704051a1b18191e1f1c1d1213101116171415",
+        "start": 587740900,
+        "end": 589229800
+      },
+      {
+        "action": "tx",
+        "value": "645f003300000004d10e2a",
+        "start": 589269900,
+        "end": 589289100
+      },
+      {
+        "action": "rx",
+        "value": "4403003400000004b473696e6b112ad1023ad2140400d1db41ff6a6b68696e6f6c6d62636061666764657a7b78797e7f7c7d72737071767774754a4b48494e4f4c4d42434041464744455a5b58595e5f5c5d5253505156575455",
+        "start": 589290600,
+        "end": 590944700
+      },
+      {
+        "action": "tx",
+        "value": "645f003400000004d10e3a",
+        "start": 591009600,
+        "end": 591043900
+      },
+      {
+        "action": "rx",
+        "value": "4403003500000004b473696e6b112ad1024ad2140400d1db41ff9f9c9d9293909196979495eaebe8e9eeefecede2e3e0e1e6e7e4e5fafbf8f9fefffcfdf2f3f0f1f6f7f4f5cacbc8c9cecfcccdc2c3c0c1c6c7c4c5dadbd8d9de",
+        "start": 591046600,
+        "end": 592480200
+      },
+      {
+        "action": "tx",
+        "value": "645f003500000004d10e4a",
+        "start": 592515400,
+        "end": 592537000
+      },
+      {
+        "action": "rx",
+        "value": "4403003600000004b473696e6b112ad1025ad2140400d1db41ffdfdcddd2d3d0d1d6d7d4d52a2b28292e2f2c2d22232021262724253a3b38393e3f3c3d32333031363734350a0b08090e0f0c0d02030001060704051a1b18191e",
+        "start": 592538400,
+        "end": 594017900
+      },
+      {
+        "action": "tx",
+        "value": "645f003600000004d10e5a",
+        "start": 594058000,
+        "end": 594077300
+      },
+      {
+        "action": "rx",
+        "value": "4403003700000004b473696e6b112ad1026ad2140400d1db41ff1f1c1d12131011161714156a6b68696e6f6c6d62636061666764657a7b78797e7f7c7d72737071767774754a4b48494e4f4c4d42434041464744455a5b58595e",
+        "start": 594078600,
+        "end": 595551900
+      },
+      {
+        "action": "tx",
+        "value": "645f003700000004d10e6a",
+        "start": 595589500,
+        "end": 595608300
+      },
+      {
+        "action": "rx",
+        "value": "4403003800000004b473696e6b112ad1027ad2140400d1db41ff5f5c5d5253505156575455aaaba8a9aeafacada2a3a0a1a6a7a4a5babbb8b9bebfbcbdb2b3b0b1b6b7b4b58a8b88898e8f8c8d82838081868784859a9b98999e",
+        "start": 595609700,
+        "end": 597101800
+      },
+      {
+        "action": "tx",
+        "value": "645f003800000004d10e7a",
+        "start": 597156600,
+        "end": 597197300
+      },
+      {
+        "action": "rx",
+        "value": "4403003900000004b473696e6b112ad1028ad2140400d1db41ffc0c1c6c7c4c5dadbd8d9dedfdcddd2d3d0d1d6d7d4d52a2b28292e2f2c2d22232021262724253a3b38393e3f3c3d32333031363734350a0b08090e0f0c0d0203",
+        "start": 597200200,
+        "end": 598461200
+      },
+      {
+        "action": "tx",
+        "value": "645f003900000004d10e8a",
+        "start": 598497700,
+        "end": 598519400
+      },
+      {
+        "action": "rx",
+        "value": "4403003a00000004b473696e6b112ad1029ad2140400d1db41ff0001060704051a1b18191e1f1c1d12131011161714156a6b68696e6f6c6d62636061666764657a7b78797e7f7c7d72737071767774754a4b48494e4f4c4d4243",
+        "start": 598520800,
+        "end": 599992600
+      },
+      {
+        "action": "tx",
+        "value": "645f003a00000004d10e9a",
+        "start": 600025700,
+        "end": 600042200
+      },
+      {
+        "action": "rx",
+        "value": "4403003b00000004b473696e6b112ad102aad2140400d1db41ff4041464744455a5b58595e5f5c5d5253505156575455aaaba8a9aeafacada2a3a0a1a6a7a4a5babbb8b9bebfbcbdb2b3b0b1b6b7b4b58a8b88898e8f8c8d8283",
+        "start": 600043400,
+        "end": 601534100
+      },
+      {
+        "action": "tx",
+        "value": "645f003b00000004d10eaa",
+        "start": 601573500,
+        "end": 601592800
+      },
+      {
+        "action": "rx",
+        "value": "4403003c00000004b473696e6b112ad102bad2140400d1db41ff8081868784859a9b98999e9f9c9d9293909196979495eaebe8e9eeefecede2e3e0e1e6e7e4e5fafbf8f9fefffcfdf2f3f0f1f6f7f4f5cacbc8c9cecfcccdc2c3",
+        "start": 601594200,
+        "end": 603067200
+      },
+      {
+        "action": "tx",
+        "value": "645f003c00000004d10eba",
+        "start": 603105200,
+        "end": 603124300
+      },
+      {
+        "action": "rx",
+        "value": "4403003d00000004b473696e6b112ad102cad2140400d1db41ff350a0b08090e0f0c0d02030001060704051a1b18191e1f1c1d12131011161714156a6b68696e6f6c6d62636061666764657a7b78797e7f7c7d72737071767774",
+        "start": 603125700,
+        "end": 604850400
+      },
+      {
+        "action": "tx",
+        "value": "645f003d00000004d10eca",
+        "start": 604895600,
+        "end": 604923200
+      },
+      {
+        "action": "rx",
+        "value": "4403003e00000004b473696e6b112ad102dad2140400d1db41ff754a4b48494e4f4c4d42434041464744455a5b58595e5f5c5d5253505156575455aaaba8a9aeafacada2a3a0a1a6a7a4a5babbb8b9bebfbcbdb2b3b0b1b6b7b4",
+        "start": 604925200,
+        "end": 606399100
+      },
+      {
+        "action": "tx",
+        "value": "645f003e00000004d10eda",
+        "start": 606444600,
+        "end": 606471300
+      },
+      {
+        "action": "rx",
+        "value": "4403003f00000004b473696e6b112ad102ead2140400d1db41ffb58a8b88898e8f8c8d82838081868784859a9b98999e9f9c9d9293909196979495eaebe8e9eeefecede2e3e0e1e6e7e4e5fafbf8f9fefffcfdf2f3f0f1f6f7f4",
+        "start": 606473100,
+        "end": 607936300
+      },
+      {
+        "action": "tx",
+        "value": "645f003f00000004d10eea",
+        "start": 607974800,
+        "end": 607994100
+      },
+      {
+        "action": "rx",
+        "value": "4403004000000004b473696e6b112ad102f2d2140400d1db41fff5cacbc8c9cecfcccdc2c3c0c1c6c7c4c5dadbd8d9dedfdcddd2d3d0d1d6d7d4d52a2b28292e2f2c2d22232021262724253a3b38393e3f3c3d32333031363734",
+        "start": 607995600,
+        "end": 609470100
+      },
+      {
+        "action": "tx",
+        "value": "6444004000000004d10ef2ff9c6476b347f836b8",
+        "start": 609512600,
+        "end": 609532300
+      },
+      {
+        "action": "app",
+        "value": "RESULT 1 A 68 00000004 9c6476b347f836b8",
+        "start": 609536700,
+        "end": 611015900
+      },
+      {
+        "action": "app",
+        "value": "RELEASE 1 0 0 0 0",
+        "start": 611018800,
+        "end": 612452200
+      },
+      {
+        "action": "exit",
+        "value": "0",
+        "start": 612454100,
+        "end": 613921700
+      },
+      {
+        "action": "quiet",
+        "value": null,
+        "start": 613923500,
+        "end": 736323900
+      }
+    ],
+    "port": 65445,
+    "peer": 65446,
+    "result": {
+      "status": "PASS",
+      "puts": 64,
+      "completions": 4,
+      "useful_bytes": 4096,
+      "duplicate_refusals": 2,
+      "capacity_refusals": 2,
+      "empty_rounds": 2
+    }
+  },
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "system": "Windows-11-10.0.26300-SP0",
+  "finished": "2026-12-12T23:21:13.435117+00:00"
+}

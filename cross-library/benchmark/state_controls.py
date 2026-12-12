@@ -1,10 +1,16 @@
 """Cross-check the remaining native client and volatile replay trials."""
+import observe_capacity
+import tagged_client
 import observe_more
 import replay_effects
 from replay import require
 import watch_client
 
 PINS = {
+    "capacity-1": ("77e2eb8f911f673f725eed59449184512e44326d4ade3feb21dbeeb29255d866",
+                   "eacc78b2c6ba0054652a37addc13d72c78db7c88"),
+    "tagged-1": ("7627450f5636d791677c84e5d74577f61a82bf655d0c2859f5b629eb64cb8746",
+                 "1e83f48afcceffccc0feec3b8b2a3e7e9f230899"),
     "observe-more-1": ("cd9afd1a455ce714878e9d0bc360229ea9950bb443f7eac29fec4202007b605c",
                        "9ee48a5e60409f923f518e5143a05275ca89029d"),
     "observe-watch-1": ("7c56a17adac5dbae8d51a3b0f056a481eb49abfe416daf2a03e121f9dba0b4c0",
@@ -48,8 +54,40 @@ def verify(docs):
     return check_effects(docs["effects-1"],docs["effects-2"])
 
 
+def removals(row, grade):
+    # The sealed collector recorded successful Observe=1 receipts under
+    # cancelled, including requests for previously declined relations.
+    quiet = [s for s in row["steps"] if s["action"] == "quiet"]
+    removed = noops = 0
+    for step, wave in zip(quiet, grade["waves"], strict=True):
+        reply, = step["events"]
+        require(reply["who"] == "writer" and step["end"]-reply["time"] >= observe_capacity.BUDGET,
+                "quiet interval after counter confirmation too short")
+        removed += len(set(wave["admitted"]) & set(wave["cancelled"]))
+        noops += len(set(wave["declined"]) & set(wave["cancelled"]))
+    return removed, noops
+
+
 def observe(docs, hit, cell):
     current = verify(docs)
+    observe_capacity.verify(docs["capacity-1"],suite=PINS["capacity-1"][1])
+    for actor,grade in docs["capacity-1"]["details"].items():
+        removed, noops = removals(docs["capacity-1"]["rows"][actor],grade)
+        reason = (f"Observed {grade['demonstrated']} subscribers in each wave. "
+                  f"{removed} removals and {noops} no-op cancellations. ")
+        if grade["declared"] is None:
+            reason += "No declared ceiling. "
+        else:
+            reason += "Third GET declined Observe. Both slots reused. "
+        if grade["missing_ack_mids"]:
+            reason += f"{len(grade['missing_ack_mids'])} missing ACKs. Capacity {grade['capacity_status']}."
+        yield hit(cell("R-CAPACITY","server",actor),"capacity-1","rows/"+actor,grade["status"],
+                  "Observe relations, two waves",reason.strip())
+    result = tagged_client.verify(docs["tagged-1"],PINS["tagged-1"][1])
+    yield hit(cell("R-CAPACITY","client","coaptic"),"tagged-1","row/result",result["status"],
+              "Two Calls and two TX bodies", "Two saturations, no leaks in monitored pools. Same run as tagged PUT.")
+    yield hit(cell("P-REQUEST-TAG","client","coaptic"),"tagged-1","row/trace",result["status"],
+              "Two simultaneous tagged PUTs", "64 blocks, four receipts, duplicate A refused twice, both tags reused.")
     for i,row in enumerate(docs["observe-more-1"]["rows"]):
         mode, client, grade = row["mode"], row["client"], row["verdict"]
         if mode == "command":

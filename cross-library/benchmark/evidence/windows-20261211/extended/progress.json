@@ -2772,6 +2772,16 @@
     "aiocoap": "0.4.16"
   },
   "files": {
+    "capacity-1.json": {
+      "sha256": "77e2eb8f911f673f725eed59449184512e44326d4ade3feb21dbeeb29255d866",
+      "suite": "eacc78b2c6ba0054652a37addc13d72c78db7c88",
+      "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a"
+    },
+    "tagged-1.json": {
+      "sha256": "7627450f5636d791677c84e5d74577f61a82bf655d0c2859f5b629eb64cb8746",
+      "suite": "1e83f48afcceffccc0feec3b8b2a3e7e9f230899",
+      "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a"
+    },
     "observe-more-1.json": {
       "sha256": "cd9afd1a455ce714878e9d0bc360229ea9950bb443f7eac29fec4202007b605c",
       "suite": "9ee48a5e60409f923f518e5143a05275ca89029d",
@@ -7529,10 +7539,13 @@
       "actor": "coaptic",
       "server": "",
       "scheduled": true,
-      "rfc": "9175#section-3",
+      "rfc": [
+        "9175#section-3.4",
+        "9175#section-3.5.2"
+      ],
       "obligation": "Conditional",
       "requirement": "Support the selected Request-Tag profile during independent block-wise operations.",
-      "status": "NOT TESTED",
+      "status": "PASS",
       "trials": [
         {
           "profile": "Common archive",
@@ -7540,6 +7553,14 @@
           "status": "NOT TESTED",
           "loss_injected": "",
           "evidence": "../results.json#/candidate_common/results/603"
+        },
+        {
+          "evidence": "tagged-1.json#/row/trace",
+          "status": "PASS",
+          "profile": "Two simultaneous tagged PUTs",
+          "reason": "64 blocks, four receipts, duplicate A refused twice, both tags reused.",
+          "suite": "1e83f48afcceffccc0feec3b8b2a3e7e9f230899",
+          "coaptic_core": "e07fcaddd5ba6526990d974eeef7570d9b73759a"
         }
       ]
     },
@@ -7549,7 +7570,10 @@
       "actor": "aiocoap",
       "server": "",
       "scheduled": true,
-      "rfc": "9175#section-3",
+      "rfc": [
+        "9175#section-3.4",
+        "9175#section-3.5.2"
+      ],
       "obligation": "Conditional",
       "requirement": "Support the selected Request-Tag profile during independent block-wise operations.",
       "status": "NOT TESTED",
@@ -7569,7 +7593,10 @@
       "actor": "coap-rs",
       "server": "",
       "scheduled": true,
-      "rfc": "9175#section-3",
+      "rfc": [
+        "9175#section-3.4",
+        "9175#section-3.5.2"
+      ],
       "obligation": "Conditional",
       "requirement": "Support the selected Request-Tag profile during independent block-wise operations.",
       "status": "NOT TESTED",
@@ -7589,7 +7616,10 @@
       "actor": "go-coap",
       "server": "",
       "scheduled": true,
-      "rfc": "9175#section-3",
+      "rfc": [
+        "9175#section-3.4",
+        "9175#section-3.5.2"
+      ],
       "obligation": "Conditional",
       "requirement": "Support the selected Request-Tag profile during independent block-wise operations.",
       "status": "NOT TESTED",
@@ -7609,7 +7639,10 @@
       "actor": "libcoap",
       "server": "",
       "scheduled": true,
-      "rfc": "9175#section-3",
+      "rfc": [
+        "9175#section-3.4",
+        "9175#section-3.5.2"
+      ],
       "obligation": "Conditional",
       "requirement": "Support the selected Request-Tag profile during independent block-wise operations.",
       "status": "NOT TESTED",
@@ -7629,7 +7662,10 @@
       "actor": "coaptic",
       "server": "",
       "scheduled": true,
-      "rfc": "9175#section-3",
+      "rfc": [
+        "9175#section-3.3",
+        "7959#section-2.5"
+      ],
       "obligation": "Conditional",
       "requirement": "Support the selected Request-Tag profile during independent block-wise operations.",
       "status": "PASS",
@@ -7665,7 +7701,10 @@
       "actor": "aiocoap",
       "server": "",
       "scheduled": true,
-      "rfc": "9175#section-3",
+      "rfc": [
+        "9175#section-3.3",
+        "7959#section-2.5"
+      ],
       "obligation": "Conditional",
       "requirement": "Support the selected Request-Tag profile during independent block-wise operations.",
       "status": "PASS",
@@ -7701,7 +7740,10 @@
       "actor": "coap-rs",
       "server": "",
       "scheduled": true,
-      "rfc": "9175#section-3",
+      "rfc": [
+        "9175#section-3.3",
+        "7959#section-2.5"
+      ],
       "obligation": "Conditional",
       "requirement": "Support the selected Request-Tag profile during independent block-wise operations.",
       "status": "FAIL",
@@ -7737,7 +7779,10 @@
       "actor": "go-coap",
       "server": "",
       "scheduled": true,
-      "rfc": "9175#section-3",
+      "rfc": [
+        "9175#section-3.3",
+        "7959#section-2.5"
+      ],
       "obligation": "Conditional",
       "requirement": "Support the selected Request-Tag profile during independent block-wise operations.",
       "status": "PASS",
@@ -7773,7 +7818,10 @@
       "actor": "libcoap",
       "server": "",
       "scheduled": true,
-      "rfc": "9175#section-3",
+      "rfc": [
+        "9175#section-3.3",
+        "7959#section-2.5"
+      ],
       "obligation": "Conditional",
       "requirement": "Support the selected Request-Tag profile during independent block-wise operations.",
       "status": "FAIL",
@@ -10230,7 +10278,7 @@
       "rfc": null,
       "obligation": "Configured resource contract",
       "requirement": "Measure capacity and documented behavior at the configured ceiling.",
-      "status": "NOT TESTED",
+      "status": "PASS",
       "trials": [
         {
           "profile": "Common archive",
@@ -10238,6 +10286,14 @@
           "status": "NOT TESTED",
           "loss_injected": "",
           "evidence": "../results.json#/candidate_common/results/963"
+        },
+        {
+          "evidence": "tagged-1.json#/row/result",
+          "status": "PASS",
+          "profile": "Two Calls and two TX bodies",
+          "reason": "Two saturations, no leaks in monitored pools. Same run as tagged PUT.",
+          "suite": "1e83f48afcceffccc0feec3b8b2a3e7e9f230899",
+          "coaptic_core": "e07fcaddd5ba6526990d974eeef7570d9b73759a"
         }
       ]
     },
@@ -10330,7 +10386,7 @@
       "rfc": null,
       "obligation": "Configured resource contract",
       "requirement": "Measure capacity and documented behavior at the configured ceiling.",
-      "status": "NOT TESTED",
+      "status": "PASS",
       "trials": [
         {
           "profile": "Common archive",
@@ -10338,6 +10394,14 @@
           "status": "NOT TESTED",
           "loss_injected": "",
           "evidence": "../results.json#/candidate_common/results/972"
+        },
+        {
+          "evidence": "capacity-1.json#/rows/coaptic",
+          "status": "PASS",
+          "profile": "Observe relations, two waves",
+          "reason": "Observed 2 subscribers in each wave. 4 removals and 2 no-op cancellations. Third GET declined Observe. Both slots reused.",
+          "suite": "eacc78b2c6ba0054652a37addc13d72c78db7c88",
+          "coaptic_core": "e07fcaddd5ba6526990d974eeef7570d9b73759a"
         }
       ]
     },
@@ -10350,7 +10414,7 @@
       "rfc": null,
       "obligation": "Configured resource contract",
       "requirement": "Measure capacity and documented behavior at the configured ceiling.",
-      "status": "NOT TESTED",
+      "status": "PARTIAL",
       "trials": [
         {
           "profile": "Common archive",
@@ -10358,6 +10422,14 @@
           "status": "NOT TESTED",
           "loss_injected": "",
           "evidence": "../results.json#/candidate_common/results/974"
+        },
+        {
+          "evidence": "capacity-1.json#/rows/aiocoap",
+          "status": "PARTIAL",
+          "profile": "Observe relations, two waves",
+          "reason": "Observed 3 subscribers in each wave. 6 removals and 0 no-op cancellations. No declared ceiling.",
+          "suite": "eacc78b2c6ba0054652a37addc13d72c78db7c88",
+          "coaptic_core": null
         }
       ]
     },
@@ -10370,7 +10442,7 @@
       "rfc": null,
       "obligation": "Configured resource contract",
       "requirement": "Measure capacity and documented behavior at the configured ceiling.",
-      "status": "NOT TESTED",
+      "status": "FAIL",
       "trials": [
         {
           "profile": "Common archive",
@@ -10378,6 +10450,14 @@
           "status": "NOT TESTED",
           "loss_injected": "",
           "evidence": "../results.json#/candidate_common/results/975"
+        },
+        {
+          "evidence": "capacity-1.json#/rows/coap-rs",
+          "status": "FAIL",
+          "profile": "Observe relations, two waves",
+          "reason": "Observed 3 subscribers in each wave. 6 removals and 0 no-op cancellations. No declared ceiling. 6 missing ACKs. Capacity PARTIAL.",
+          "suite": "eacc78b2c6ba0054652a37addc13d72c78db7c88",
+          "coaptic_core": null
         }
       ]
     },
@@ -10410,7 +10490,7 @@
       "rfc": null,
       "obligation": "Configured resource contract",
       "requirement": "Measure capacity and documented behavior at the configured ceiling.",
-      "status": "NOT TESTED",
+      "status": "PARTIAL",
       "trials": [
         {
           "profile": "Common archive",
@@ -10418,6 +10498,14 @@
           "status": "NOT TESTED",
           "loss_injected": "",
           "evidence": "../results.json#/candidate_common/results/977"
+        },
+        {
+          "evidence": "capacity-1.json#/rows/libcoap",
+          "status": "PARTIAL",
+          "profile": "Observe relations, two waves",
+          "reason": "Observed 3 subscribers in each wave. 6 removals and 0 no-op cancellations. No declared ceiling.",
+          "suite": "eacc78b2c6ba0054652a37addc13d72c78db7c88",
+          "coaptic_core": null
         }
       ]
     },
@@ -12301,6 +12389,1508 @@
           "coaptic_core": null
         }
       ]
+    }
+  ],
+  "open": [
+    {
+      "case": "P-OBSERVE",
+      "count": 2,
+      "reason": "Native Go server lifecycle and coap-rs client registration, stale filtering, cancellation and quiet."
+    },
+    {
+      "case": "P-EXT-TOKEN",
+      "count": 3,
+      "reason": "Client limits, wire encoding and recovery. Go and coap-lite-based client builds cap tokens at eight bytes."
+    },
+    {
+      "case": "P-REQUEST-TAG",
+      "count": 4,
+      "reason": "Concurrent operations sharing one origin, tag selection, collision and subsequent reuse. A serial PUT is insufficient."
+    },
+    {
+      "case": "P-QBLOCK",
+      "count": 6,
+      "reason": "No native Q transfer implementation in these Go, coap-rs and Python profiles. Recheck other versions or document approved exclusions."
+    },
+    {
+      "case": "S-OSCORE-KAT",
+      "count": 4,
+      "reason": "No C.1 provider in the selected Go and coap-rs profiles. Document independent providers and cryptographic trust boundaries."
+    },
+    {
+      "case": "S-OSCORE-INTEROP",
+      "count": 14,
+      "reason": "Every missing direction includes Go or coap-rs without a comparable OSCORE endpoint in this build."
+    },
+    {
+      "case": "S-EDHOC",
+      "count": 20,
+      "reason": "No independently implemented matched method, suite and credentials in these five builds. The libedhoc controls belong to a different population."
+    },
+    {
+      "case": "S-EDHOC-COAP",
+      "count": 20,
+      "reason": "Independently establish EDHOC over CoAP and verify both exported contexts through protected application traffic."
+    },
+    {
+      "case": "S-EDHOC-COMBINED",
+      "count": 20,
+      "reason": "Optional combined request. Confirm compatible endpoint builds and prove the combined operation separately."
+    },
+    {
+      "case": "S-PERSISTENCE",
+      "count": 10,
+      "reason": "Actual power interruption and durable-state recovery for each applicable role. Host restart is insufficient."
+    },
+    {
+      "case": "R-CAPACITY",
+      "count": 5,
+      "reason": "No equivalent matched ceiling and recovery test for this role. Observe server and tagged client tests cover specific dimensions only."
+    },
+    {
+      "case": "R-SOAK",
+      "count": 5,
+      "reason": "Timed client work throughout loss, admission pressure and reuse with timing drift and memory limits."
+    }
+  ],
+  "build_notes": {
+    "RFC 9177": {
+      "coaptic": "Enabled peer",
+      "libcoap": "Enabled peer",
+      "go-coap": "NOT IMPLEMENTED",
+      "coap-rs": "NOT IMPLEMENTED",
+      "aiocoap": "NOT IMPLEMENTED"
+    },
+    "RFC 8974": {
+      "coaptic": "Wide build",
+      "libcoap": "Context max 32",
+      "go-coap": "NOT IMPLEMENTED",
+      "coap-rs": "NOT IMPLEMENTED",
+      "aiocoap": "Direct nibble only"
+    },
+    "RFC 9528": {
+      "coaptic": "Lakers fork",
+      "libcoap": "No matched build",
+      "go-coap": "No matched build",
+      "coap-rs": "Optional Lakers",
+      "aiocoap": "Optional Lakers"
+    }
+  },
+  "claims": {
+    "coaptic": {
+      "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md",
+      "coverage": {
+        "RFC 7252": {
+          "state": "partial",
+          "note": "Unicast UDP origin client and server. DTLS, proxy, cache and multicast roles are outside the declared profile.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/CORE-PROFILES.md"
+        },
+        "RFC 6690": {
+          "state": "documented",
+          "note": "Direct resource discovery and link metadata.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/RFC6690.md"
+        },
+        "RFC 7641": {
+          "state": "partial",
+          "note": "Selected unicast GET and FETCH Observe profiles with bounded state.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/OBSERVE-TRANSFERS.md"
+        },
+        "RFC 7959": {
+          "state": "documented",
+          "note": "Classic Block1 and Block2 in direct endpoint roles.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/OBSERVE-TRANSFERS.md"
+        },
+        "RFC 7967": {
+          "state": "partial",
+          "note": "Selected masks and interactions.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/OBSERVE-TRANSFERS.md"
+        },
+        "RFC 8132": {
+          "state": "partial",
+          "note": "Method dispatch and selected FETCH observation. Patch document semantics are application contracts.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md"
+        },
+        "RFC 8323": {
+          "state": "out-of-scope",
+          "note": "BERT codecs exist. Reliable-session transports are outside the declared profile.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md"
+        },
+        "RFC 8516": {
+          "state": "documented",
+          "note": "4.29 and 5.03 handling for bounded overload.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/CORE-PROFILES.md"
+        },
+        "RFC 8613": {
+          "state": "partial",
+          "note": "Pairwise AES-CCM-16-64-128 and HKDF-SHA-256 with the oscore feature.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/SECURITY-PROFILES.md"
+        },
+        "RFC 8768": {
+          "state": "partial",
+          "note": "Option codec and 5.08 code. Proxy forwarding is outside the declared profile.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md"
+        },
+        "RFC 8949": {
+          "state": "partial",
+          "note": "Selected encodings for the security profiles and bounded problem details.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md"
+        },
+        "RFC 8974": {
+          "state": "partial",
+          "note": "Extended UDP tokens, probing and capacity refusal for bounded token storage.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/CORE-PROFILES.md"
+        },
+        "RFC 9175": {
+          "state": "partial",
+          "note": "Selected Echo and Request-Tag behavior. Deployment authentication policy belongs to the caller.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/CORE-PROFILES.md"
+        },
+        "RFC 9176": {
+          "state": "out-of-scope",
+          "note": "Resource Directory excluded from the declared profile.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md"
+        },
+        "RFC 9177": {
+          "state": "partial",
+          "note": "Unicast Q-Block with bounded receive and send state.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/OBSERVE-TRANSFERS.md"
+        },
+        "RFC 9290": {
+          "state": "partial",
+          "note": "Bounded CBOR problem details.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/CORE-PROFILES.md"
+        },
+        "RFC 9528": {
+          "state": "partial",
+          "note": "Feature edhoc enables method 3, suites 2 and 3, pinned CCS/kid credentials and required message_4.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/SECURITY-PROFILES.md"
+        },
+        "RFC 9668": {
+          "state": "partial",
+          "note": "Sequential profile with the edhoc feature. Combined EDHOC and OSCORE request is excluded.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/RFC7252-EDHOC-OPTIONS.md"
+        },
+        "RFC 10020": {
+          "state": "out-of-scope",
+          "note": "Group and multicast roles excluded from the declared profile.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md"
+        },
+        "RFC 10021": {
+          "state": "out-of-scope",
+          "note": "Group security excluded from the declared profile.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md"
+        }
+      }
+    },
+    "aiocoap": {
+      "source": "https://aiocoap.readthedocs.io/en/0.4.16/",
+      "coverage": {
+        "RFC 7252": {
+          "state": "partial",
+          "note": "Client and server. Documentation identifies partial client multicast, experimental DTLS and no library cache.",
+          "source": "https://aiocoap.readthedocs.io/en/0.4.16/#features-standards"
+        },
+        "RFC 6690": {
+          "state": "documented",
+          "note": "WKCResource can serve application/link-format discovery from application resources.",
+          "source": "https://aiocoap.readthedocs.io/en/0.4.16/module/aiocoap.resource.html#aiocoap.resource.WKCResource"
+        },
+        "RFC 7641": {
+          "state": "partial",
+          "note": "Basic client and server roles. Reordering, reregistration and active cancellation are listed as missing.",
+          "source": "https://aiocoap.readthedocs.io/en/0.4.16/#features-standards"
+        },
+        "RFC 7959": {
+          "state": "documented",
+          "note": "Atomic and random-access blockwise.",
+          "source": "https://aiocoap.readthedocs.io/en/0.4.16/#features-standards"
+        },
+        "RFC 7967": {
+          "state": "documented",
+          "note": "No-Response option listed.",
+          "source": "https://aiocoap.readthedocs.io/en/0.4.16/#features-standards"
+        },
+        "RFC 8132": {
+          "state": "partial",
+          "note": "Types and codes, with FETCH observation.",
+          "source": "https://aiocoap.readthedocs.io/en/0.4.16/#features-standards"
+        },
+        "RFC 8323": {
+          "state": "partial",
+          "note": "TCP, TLS and WebSockets. TLS is limited to server certificates.",
+          "source": "https://aiocoap.readthedocs.io/en/0.4.16/#features-standards"
+        },
+        "RFC 8613": {
+          "state": "partial",
+          "note": "Client support with optional dependencies. Protected servers require application integration.",
+          "source": "https://aiocoap.readthedocs.io/en/0.4.16/#features-standards"
+        },
+        "RFC 9176": {
+          "state": "partial",
+          "note": "Directory server and registration helper. Group and security support are limited.",
+          "source": "https://aiocoap.readthedocs.io/en/0.4.16/#features-standards"
+        },
+        "RFC 9528": {
+          "state": "partial",
+          "note": "Experimental EDHOC for configured peers using lakers.",
+          "source": "https://aiocoap.readthedocs.io/en/0.4.16/#features-standards"
+        },
+        "RFC 10021": {
+          "state": "unverified",
+          "note": "The 0.4.16 notes identify an earlier draft profile. Conformance to the published RFC is unverified.",
+          "source": "https://aiocoap.readthedocs.io/en/0.4.16/#features-standards"
+        }
+      }
+    },
+    "coap-rs": {
+      "source": "https://docs.rs/coap/0.29.0/coap/",
+      "coverage": {
+        "RFC 7252": {
+          "state": "documented",
+          "note": "UDP client and server APIs. Individual protocol obligations require observed cases.",
+          "source": "https://docs.rs/coap/0.29.0/coap/"
+        }
+      }
+    },
+    "go-coap": {
+      "source": "https://pkg.go.dev/github.com/plgd-dev/go-coap/v3@v3.6.0/udp",
+      "coverage": {
+        "RFC 7252": {
+          "state": "documented",
+          "note": "UDP client and server APIs. Individual protocol obligations require observed cases.",
+          "source": "https://pkg.go.dev/github.com/plgd-dev/go-coap/v3@v3.6.0/udp"
+        }
+      }
+    },
+    "libcoap": {
+      "source": "https://www.libcoap.net/doc/reference/4.3.5/",
+      "coverage": {
+        "RFC 7252": {
+          "state": "documented",
+          "note": "C implementation with client and server APIs. Transport modes depend on the build.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/"
+        },
+        "RFC 6690": {
+          "state": "documented",
+          "note": "Built-in discovery resource with server attribute and query support.",
+          "source": "https://libcoap.net/doc/reference/4.3.5/man_coap_print_wellknown.html"
+        },
+        "RFC 7641": {
+          "state": "documented",
+          "note": "Observe listed in the 4.3.5 documentation.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/"
+        },
+        "RFC 7959": {
+          "state": "documented",
+          "note": "Block transfer API and configuration for library-managed transfers.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/group__block.html"
+        },
+        "RFC 7967": {
+          "state": "documented",
+          "note": "No-Response option listed.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/"
+        },
+        "RFC 8132": {
+          "state": "documented",
+          "note": "PATCH and FETCH listed. Application payload semantics need their own evidence.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/"
+        },
+        "RFC 8323": {
+          "state": "documented",
+          "note": "TCP, TLS and WebSockets listed. Backend and transport build settings apply.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/"
+        },
+        "RFC 8516": {
+          "state": "documented",
+          "note": "4.29 listed.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/"
+        },
+        "RFC 8613": {
+          "state": "documented",
+          "note": "Client and server APIs for OSCORE. Builds must report OSCORE support and actual crypto backend.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/man_coap_oscore.html"
+        },
+        "RFC 8768": {
+          "state": "documented",
+          "note": "Hop-Limit listed.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/"
+        },
+        "RFC 8974": {
+          "state": "documented",
+          "note": "Extended token handling and configurable limits.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/coap__net_8c_source.html"
+        },
+        "RFC 9175": {
+          "state": "documented",
+          "note": "Echo and Request-Tag are in the versioned profile.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/"
+        },
+        "RFC 9177": {
+          "state": "documented",
+          "note": "Configurable Q-Block mode for builds with support.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/group__block.html"
+        },
+        "RFC 10020": {
+          "state": "unverified",
+          "note": "4.3.5 lists RFC 7390. Conformance to its successor is unverified.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/"
+        }
+      }
+    }
+  },
+  "memory": [
+    {
+      "capacity": 4,
+      "live": 4,
+      "before": 24936,
+      "after": 24904,
+      "saved": 32
+    },
+    {
+      "capacity": 32,
+      "live": 32,
+      "before": 33920,
+      "after": 33664,
+      "saved": 256
+    },
+    {
+      "capacity": 256,
+      "live": 1,
+      "before": 105824,
+      "after": 103776,
+      "saved": 2048
+    },
+    {
+      "capacity": 256,
+      "live": 256,
+      "before": 105824,
+      "after": 103776,
+      "saved": 2048
+    }
+  ],
+  "memory_builds": {
+    "base": "72ef786a9b5ef310c33806b33c8f20236cb66834",
+    "candidate": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
+  },
+  "libedhoc": [
+    {
+      "id": "EDHOC-profiles-01",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 2,
+        "ead": false,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/0"
+    },
+    {
+      "id": "EDHOC-profiles-02",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 2,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/1"
+    },
+    {
+      "id": "EDHOC-profiles-03",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 2,
+        "ead": false,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/2"
+    },
+    {
+      "id": "EDHOC-profiles-04",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 2,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/3"
+    },
+    {
+      "id": "EDHOC-profiles-05",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 2,
+        "ead": true,
+        "critical_stage": 1
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/4"
+    },
+    {
+      "id": "EDHOC-profiles-06",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 2,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/5"
+    },
+    {
+      "id": "EDHOC-profiles-07",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 2,
+        "ead": true,
+        "critical_stage": 2
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/6"
+    },
+    {
+      "id": "EDHOC-profiles-08",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 2,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/7"
+    },
+    {
+      "id": "EDHOC-profiles-09",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 2,
+        "ead": true,
+        "critical_stage": 3
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/8"
+    },
+    {
+      "id": "EDHOC-profiles-10",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 2,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/9"
+    },
+    {
+      "id": "EDHOC-profiles-11",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 2,
+        "ead": true,
+        "critical_stage": 4
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/10"
+    },
+    {
+      "id": "EDHOC-profiles-12",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 2,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/11"
+    },
+    {
+      "id": "EDHOC-profiles-13",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 3,
+        "ead": false,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/12"
+    },
+    {
+      "id": "EDHOC-profiles-14",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 3,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/13"
+    },
+    {
+      "id": "EDHOC-profiles-15",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 3,
+        "ead": false,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/14"
+    },
+    {
+      "id": "EDHOC-profiles-16",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 3,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/15"
+    },
+    {
+      "id": "EDHOC-profiles-17",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 3,
+        "ead": true,
+        "critical_stage": 1
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/16"
+    },
+    {
+      "id": "EDHOC-profiles-18",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 3,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/17"
+    },
+    {
+      "id": "EDHOC-profiles-19",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 3,
+        "ead": true,
+        "critical_stage": 2
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/18"
+    },
+    {
+      "id": "EDHOC-profiles-20",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 3,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/19"
+    },
+    {
+      "id": "EDHOC-profiles-21",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 3,
+        "ead": true,
+        "critical_stage": 3
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/20"
+    },
+    {
+      "id": "EDHOC-profiles-22",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "responder",
+        "suite": 3,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/21"
+    },
+    {
+      "id": "EDHOC-profiles-23",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 3,
+        "ead": true,
+        "critical_stage": 4
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/22"
+    },
+    {
+      "id": "EDHOC-profiles-24",
+      "campaign": "profiles",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "role": "initiator",
+        "suite": 3,
+        "ead": true,
+        "critical_stage": 0
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/profiles/rows/23"
+    },
+    {
+      "id": "EDHOC-udp-01",
+      "campaign": "udp",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "initiator",
+        "repetition": 1
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/udp/rows/0"
+    },
+    {
+      "id": "EDHOC-udp-02",
+      "campaign": "udp",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "responder",
+        "repetition": 1
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/udp/rows/1"
+    },
+    {
+      "id": "EDHOC-udp-03",
+      "campaign": "udp",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "responder",
+        "repetition": 2
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/udp/rows/2"
+    },
+    {
+      "id": "EDHOC-udp-04",
+      "campaign": "udp",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "initiator",
+        "repetition": 2
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/udp/rows/3"
+    },
+    {
+      "id": "EDHOC-udp-05",
+      "campaign": "udp",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "initiator",
+        "repetition": 3
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/udp/rows/4"
+    },
+    {
+      "id": "EDHOC-udp-06",
+      "campaign": "udp",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "responder",
+        "repetition": 3
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/udp/rows/5"
+    },
+    {
+      "id": "EDHOC-udp-07",
+      "campaign": "udp",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "responder",
+        "repetition": 4
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/udp/rows/6"
+    },
+    {
+      "id": "EDHOC-udp-08",
+      "campaign": "udp",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "initiator",
+        "repetition": 4
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/udp/rows/7"
+    },
+    {
+      "id": "EDHOC-udp-09",
+      "campaign": "udp",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "initiator",
+        "repetition": 5
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/udp/rows/8"
+    },
+    {
+      "id": "EDHOC-udp-10",
+      "campaign": "udp",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "responder",
+        "repetition": 5
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/udp/rows/9"
+    },
+    {
+      "id": "EDHOC-udp-11",
+      "campaign": "udp",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "lost-M4",
+        "coaptic_role": "initiator",
+        "repetition": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/udp/rows/10"
+    },
+    {
+      "id": "EDHOC-udp-12",
+      "campaign": "udp",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "lost-M4",
+        "coaptic_role": "responder",
+        "repetition": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/udp/rows/11"
+    },
+    {
+      "id": "EDHOC-udp-13",
+      "campaign": "udp",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "duplicate-M3",
+        "coaptic_role": "responder",
+        "repetition": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/udp/rows/12"
+    },
+    {
+      "id": "EDHOC-udp-14",
+      "campaign": "udp",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "restart",
+        "coaptic_role": "initiator",
+        "repetition": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/udp/rows/13"
+    },
+    {
+      "id": "EDHOC-udp-15",
+      "campaign": "udp",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "restart",
+        "coaptic_role": "responder",
+        "repetition": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/udp/rows/14"
+    },
+    {
+      "id": "EDHOC-udp-16",
+      "campaign": "udp",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "wrong-static-pin-same-kid",
+        "coaptic_role": "initiator",
+        "repetition": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/udp/rows/15"
+    },
+    {
+      "id": "EDHOC-udp-17",
+      "campaign": "udp",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "wrong-static-pin-same-kid",
+        "coaptic_role": "responder",
+        "repetition": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/udp/rows/16"
+    },
+    {
+      "id": "EDHOC-options-01",
+      "campaign": "options",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "coaptic_role": "responder",
+        "group": "elective-request",
+        "critical_stage": null,
+        "response_type": 2
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/options/rows/0"
+    },
+    {
+      "id": "EDHOC-options-02",
+      "campaign": "options",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "coaptic_role": "responder",
+        "group": "critical-initial",
+        "critical_stage": null,
+        "response_type": 2
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/options/rows/1"
+    },
+    {
+      "id": "EDHOC-options-03",
+      "campaign": "options",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "coaptic_role": "initiator",
+        "group": "elective-response",
+        "critical_stage": null,
+        "response_type": 2
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/options/rows/2"
+    },
+    {
+      "id": "EDHOC-options-04",
+      "campaign": "options",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "coaptic_role": "initiator",
+        "group": "elective-response",
+        "critical_stage": null,
+        "response_type": 0
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/options/rows/3"
+    },
+    {
+      "id": "EDHOC-options-05",
+      "campaign": "options",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "coaptic_role": "initiator",
+        "group": "elective-response",
+        "critical_stage": null,
+        "response_type": 1
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/options/rows/4"
+    },
+    {
+      "id": "EDHOC-options-06",
+      "campaign": "options",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "coaptic_role": "initiator",
+        "group": "critical-response",
+        "critical_stage": 2,
+        "response_type": 2
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/options/rows/5"
+    },
+    {
+      "id": "EDHOC-options-07",
+      "campaign": "options",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "coaptic_role": "initiator",
+        "group": "critical-response",
+        "critical_stage": 2,
+        "response_type": 0
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/options/rows/6"
+    },
+    {
+      "id": "EDHOC-options-08",
+      "campaign": "options",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "coaptic_role": "initiator",
+        "group": "critical-response",
+        "critical_stage": 2,
+        "response_type": 1
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/options/rows/7"
+    },
+    {
+      "id": "EDHOC-options-09",
+      "campaign": "options",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "coaptic_role": "initiator",
+        "group": "critical-response",
+        "critical_stage": 4,
+        "response_type": 2
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/options/rows/8"
+    },
+    {
+      "id": "EDHOC-options-10",
+      "campaign": "options",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "coaptic_role": "initiator",
+        "group": "critical-response",
+        "critical_stage": 4,
+        "response_type": 0
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/options/rows/9"
+    },
+    {
+      "id": "EDHOC-options-11",
+      "campaign": "options",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "coaptic_role": "initiator",
+        "group": "critical-response",
+        "critical_stage": 4,
+        "response_type": 1
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/options/rows/10"
+    },
+    {
+      "id": "EDHOC-wire-01",
+      "campaign": "wire",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": "to-coaptic",
+        "code": 1,
+        "name": null,
+        "coaptic_role": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/wire/rows/0"
+    },
+    {
+      "id": "EDHOC-wire-02",
+      "campaign": "wire",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": null,
+        "code": null,
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "initiator"
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/wire/rows/1"
+    },
+    {
+      "id": "EDHOC-wire-03",
+      "campaign": "wire",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": "to-coaptic",
+        "code": 2,
+        "name": null,
+        "coaptic_role": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/wire/rows/2"
+    },
+    {
+      "id": "EDHOC-wire-04",
+      "campaign": "wire",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": null,
+        "code": null,
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "initiator"
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/wire/rows/3"
+    },
+    {
+      "id": "EDHOC-wire-05",
+      "campaign": "wire",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": "to-coaptic",
+        "code": 3,
+        "name": null,
+        "coaptic_role": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/wire/rows/4"
+    },
+    {
+      "id": "EDHOC-wire-06",
+      "campaign": "wire",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": null,
+        "code": null,
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "initiator"
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/wire/rows/5"
+    },
+    {
+      "id": "EDHOC-wire-07",
+      "campaign": "wire",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": "from-coaptic",
+        "code": 1,
+        "name": null,
+        "coaptic_role": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/wire/rows/6"
+    },
+    {
+      "id": "EDHOC-wire-08",
+      "campaign": "wire",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": null,
+        "code": null,
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "responder"
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/wire/rows/7"
+    },
+    {
+      "id": "EDHOC-wire-09",
+      "campaign": "wire",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": "from-coaptic",
+        "code": 2,
+        "name": null,
+        "coaptic_role": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/wire/rows/8"
+    },
+    {
+      "id": "EDHOC-wire-10",
+      "campaign": "wire",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": null,
+        "code": null,
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "responder"
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/wire/rows/9"
+    },
+    {
+      "id": "EDHOC-wire-11",
+      "campaign": "wire",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": "from-coaptic",
+        "code": 3,
+        "name": null,
+        "coaptic_role": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/wire/rows/10"
+    },
+    {
+      "id": "EDHOC-wire-12",
+      "campaign": "wire",
+      "source": "41ea693f0537f17447a6643aa45134d352d60d64",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "direction": null,
+        "code": null,
+        "name": "complete-UDP-provisioning-and-protected-App",
+        "coaptic_role": "responder"
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/wire/rows/11"
+    },
+    {
+      "id": "EDHOC-recovery-01",
+      "campaign": "recovery",
+      "source": "5da2509db03142edbeb86e5794e8c32964163935",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "initiator",
+        "repetition": 0,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/recovery/rows/0"
+    },
+    {
+      "id": "EDHOC-recovery-02",
+      "campaign": "recovery",
+      "source": "5da2509db03142edbeb86e5794e8c32964163935",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "responder",
+        "repetition": 0,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/recovery/rows/1"
+    },
+    {
+      "id": "EDHOC-recovery-03",
+      "campaign": "recovery",
+      "source": "5da2509db03142edbeb86e5794e8c32964163935",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "responder",
+        "repetition": 1,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/recovery/rows/2"
+    },
+    {
+      "id": "EDHOC-recovery-04",
+      "campaign": "recovery",
+      "source": "5da2509db03142edbeb86e5794e8c32964163935",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "initiator",
+        "repetition": 1,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/recovery/rows/3"
+    },
+    {
+      "id": "EDHOC-recovery-05",
+      "campaign": "recovery",
+      "source": "5da2509db03142edbeb86e5794e8c32964163935",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "initiator",
+        "repetition": 2,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/recovery/rows/4"
+    },
+    {
+      "id": "EDHOC-recovery-06",
+      "campaign": "recovery",
+      "source": "5da2509db03142edbeb86e5794e8c32964163935",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "responder",
+        "repetition": 2,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/recovery/rows/5"
+    },
+    {
+      "id": "EDHOC-recovery-07",
+      "campaign": "recovery",
+      "source": "5da2509db03142edbeb86e5794e8c32964163935",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "responder",
+        "repetition": 3,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/recovery/rows/6"
+    },
+    {
+      "id": "EDHOC-recovery-08",
+      "campaign": "recovery",
+      "source": "5da2509db03142edbeb86e5794e8c32964163935",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "initiator",
+        "repetition": 3,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/recovery/rows/7"
+    },
+    {
+      "id": "EDHOC-recovery-09",
+      "campaign": "recovery",
+      "source": "5da2509db03142edbeb86e5794e8c32964163935",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "initiator",
+        "repetition": 4,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/recovery/rows/8"
+    },
+    {
+      "id": "EDHOC-recovery-10",
+      "campaign": "recovery",
+      "source": "5da2509db03142edbeb86e5794e8c32964163935",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "responder",
+        "repetition": 4,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/recovery/rows/9"
+    },
+    {
+      "id": "EDHOC-recovery-11",
+      "campaign": "recovery",
+      "source": "5da2509db03142edbeb86e5794e8c32964163935",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "initiator",
+        "repetition": null,
+        "fault": "lost-M4"
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/recovery/rows/10"
+    },
+    {
+      "id": "EDHOC-recovery-12",
+      "campaign": "recovery",
+      "source": "5da2509db03142edbeb86e5794e8c32964163935",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "initiator",
+        "repetition": null,
+        "fault": "wrong-pin"
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/recovery/rows/11"
+    },
+    {
+      "id": "EDHOC-recovery-13",
+      "campaign": "recovery",
+      "source": "5da2509db03142edbeb86e5794e8c32964163935",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-Coaptic-process-restart",
+        "coaptic_role": "initiator",
+        "repetition": null,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/recovery/rows/12"
+    },
+    {
+      "id": "EDHOC-recovery-14",
+      "campaign": "recovery",
+      "source": "5da2509db03142edbeb86e5794e8c32964163935",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "responder",
+        "repetition": null,
+        "fault": "lost-M4"
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/recovery/rows/13"
+    },
+    {
+      "id": "EDHOC-recovery-15",
+      "campaign": "recovery",
+      "source": "5da2509db03142edbeb86e5794e8c32964163935",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-independent-peer-restart",
+        "coaptic_role": "responder",
+        "repetition": null,
+        "fault": "wrong-pin"
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/recovery/rows/14"
+    },
+    {
+      "id": "EDHOC-recovery-16",
+      "campaign": "recovery",
+      "source": "5da2509db03142edbeb86e5794e8c32964163935",
+      "peer": "0363bd3af02265e919e888b60ccffb4606b68f16",
+      "inputs": {
+        "name": "one-sided-Coaptic-process-restart",
+        "coaptic_role": "responder",
+        "repetition": null,
+        "fault": null
+      },
+      "status": "PASS",
+      "evidence": "../results.json#/edhoc/recovery/rows/15"
+    }
+  ],
+  "lan": [
+    {
+      "id": "LAN-ESP32-GET-01",
+      "status": "PASS",
+      "expected": "96 verified reads of 7 or 2000 bytes, 1024-byte blocks. Identity checks excluded. Device terminal success and no refused peer.",
+      "limits": "Single physical server and local host. No cloud, persistence, protected traffic, BLE throughput, Coaptic comparison or sustained qualification. Management samples do not isolate brief bursts.",
+      "evidence": "../results.json#/ethernet_trial"
+    },
+    {
+      "id": "LAN-COAPTIC-GET-02",
+      "status": "PASS",
+      "expected": "72 exact reads, including 24 identity checks. No retransmission or refusal. Maintain scanner activity and encrypted API access during the sample.",
+      "limits": "Six overlapping probes per device. No causal attribution, BLE throughput, acceptance threshold for RTT, CPU or cloud qualification. The two LAN trials use different clients, metadata, ACK schedules and sampling rates.",
+      "evidence": "../results.json#/lan_client"
     }
   ],
   "timing": [

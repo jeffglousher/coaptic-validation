@@ -103,6 +103,50 @@ class Protocol(unittest.TestCase):
             with self.subTest(mutation=mutation),self.assertRaises((ValueError,AssertionError)):
                 grade(direction,row)
 
+    def test_capacity_receipts(self):
+        from state_controls import removals
+        from tagged_client import verify
+        record=get("capacity-1")
+        row=record["rows"]["coaptic"]
+        outcome=record["details"]["coaptic"]
+        self.assertEqual(removals(row,outcome),(4,2))
+        step=row["steps"][7]
+        step["events"][0]["time"]=step["end"]-1
+        with self.assertRaises(ValueError):
+            removals(row,outcome)
+        for field in ("finished","python","system"):
+            doc=get("tagged-1")
+            del doc[field]
+            with self.assertRaises(ValueError):
+                verify(doc,doc["suite"])
+        doc=get("tagged-1")
+        doc["suite"]="invalid"
+        with self.assertRaises(ValueError):
+            verify(doc,doc["suite"])
+
+    def test_tagged_capacity(self):
+        from tagged_client import replay
+        for mutation in ("refusal","reuse","quiet","block","receipt","ack","extra"):
+            row=get("tagged-1")["row"]
+            events=row["trace"]
+            if mutation=="refusal":
+                events[1]["value"]=events[1]["value"].replace("0 1 1","1 1 1")
+            elif mutation=="reuse":
+                events[-3]["value"]="RELEASE 1 1 0 0 0"
+            elif mutation=="quiet":
+                events[2]["end"]=events[2]["start"]+1
+            elif mutation=="block":
+                events[0]["value"]=events[0]["value"][:-2]+"ff"
+            elif mutation=="receipt":
+                e=next(e for e in events if str(e["value"]).startswith("RESULT"))
+                e["value"]+="00"
+            elif mutation=="ack":
+                events[3]["value"]="60000000"
+            else:
+                events.append(events[-1])
+            with self.subTest(mutation=mutation),self.assertRaises((ValueError,wire.Mismatch)):
+                replay(row)
+
     def test_population(self):
         docs = {k:get(k) for k in progress.PINS}
         base = progress.load_release()

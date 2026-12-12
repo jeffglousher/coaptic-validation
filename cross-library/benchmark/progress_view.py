@@ -67,7 +67,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps"];
 let page=0;
 for(const [i,name] of pages.entries()){
  const b=el(by("nav"),"button",name);b.onclick=()=>{page=i;by("query").value="";by("status").value="All";draw()}
@@ -114,6 +114,39 @@ function draw(){
   const plug=data.plugtest;by("intro").textContent="CoAP#4 · Coaptic "+plug.core.slice(0,9)+". Engine assertions are grouped. App directions and explicit skips remain separate.";
   header(["ID","Objective","Engine",...plug.pairs]);
   for(const r of plug.rows){if(!match(r.id+" "+r.objective))continue;n++;const tr=el(by("rows"),"tr","");el(tr,"td",r.id);el(tr,"td",r.objective);for(const [s,reason] of r.cells){const d=el(el(tr,"td",""),"details","");el(d,"summary",s,style(s));el(d,"small",reason)}}
+ }else if(page===6){
+  by("intro").textContent="Sourced claims and build findings only. See Release for actual wire results. The original catalog points to its own revisions, including an older Coaptic snapshot.";
+  header(["Standard",...peers]);
+  for(const name of new Set(Object.values(data.claims).flatMap(a=>Object.keys(a.coverage)))){
+   if(!match(name+" "+JSON.stringify(peers.map(p=>data.claims[p].coverage[name]))))continue;
+   const tr=el(by("rows"),"tr","");el(tr,"td",name);n++;
+   for(const p of peers){
+    const a=data.claims[p],v=a.coverage[name],td=el(tr,"td","");
+    if(data.build_notes[name])el(td,"b",data.build_notes[name][p]);
+    if(!v){el(td,"div","No catalog entry","dim");continue}
+    const d=el(td,"details","");el(d,"summary",v.state);el(d,"p",v.note);el(d,"small",v.source||a.source)
+   }
+  }
+ }else if(page===7){
+  by("intro").textContent="Historical method 3 with libedhoc. Separate builds and recovery profiles. These do not qualify the current candidate.";
+  header(["ID","Coaptic","libedhoc","Inputs","Grade","Evidence"]);
+  for(const r of data.libedhoc){if(!match(r.id+" "+JSON.stringify(r.inputs)))continue;n++;
+   const tr=el(by("rows"),"tr","");[r.id,r.source.slice(0,9),r.peer.slice(0,9),JSON.stringify(r.inputs),r.status].forEach(v=>el(tr,"td",v));
+   link(el(tr,"td",""),r.evidence)}
+ }else if(page===8){
+  by("intro").textContent="Duplicate cache experiment · whole App bytes on Windows x64, "+data.memory_builds.base.slice(0,9)+" to "+data.memory_builds.candidate.slice(0,9)+". Two occupancy settings share the same 256-entry capacity. This does not measure blockwise memory parity.";
+  header(["Capacity","Live","Baseline B","Candidate B","Saved B"]);
+  for(const r of data.memory){if(!match(Object.values(r).join(" ")))continue;n++;const tr=el(by("rows"),"tr","");Object.values(r).forEach(v=>el(tr,"td",v))}
+ }else if(page===9){
+  by("intro").textContent="PC and physical ESP32 on the same LAN. Monitoring covered three proxies. No routed, cloud or BLE throughput verdict.";
+  header(["Case","Status","Expected","Limits","Evidence"]);
+  for(const r of data.lan){if(!match(r.id+" "+r.expected))continue;n++;const tr=el(by("rows"),"tr","");
+   [r.id,r.status,r.expected,r.limits].forEach(v=>el(tr,"td",v));link(el(tr,"td",""),r.evidence)}
+ }else if(page===10){
+  by("intro").textContent="Untested original cells only. The Release tab lists partial and failed observations separately. Other deployment and performance requirements are in the audit.";
+  header(["Case","Untested","Missing evidence or applicability decision"]);
+  for(const r of data.open){if(!match(r.case+" "+r.reason))continue;n++;const tr=el(by("rows"),"tr","");
+   [r.case,r.count,r.reason].forEach(v=>el(tr,"td",v))}
  }else{
   by("intro").textContent="Original host suites and their rechecks. Exit codes and skipped tests stay visible. Test functions from different builds can overlap.";
   header(["Job","Exit","Passed","Failed","Skipped","Command and limits"]);

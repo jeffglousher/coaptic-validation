@@ -1,0 +1,2034 @@
+{
+  "suite": "eacc78b2c6ba0054652a37addc13d72c78db7c88",
+  "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+  "hashes": {
+    "coaptic": "e4d2761ea01c5513a3ede206055b73e43ec4529db7e7e6233d54fe0d6b36e252",
+    "libcoap": "849e135b202bf5b550c6c500b93b317920a70560f0d18c1a36940cb4d11f675f",
+    "coap-rs": "9a0330763c8c71058394561c158459439334caf9a8766432e8863ec12a14109e",
+    "aiocoap": "bf920ac18e26fc0a4353feb695839db0fea2574f6434fc497916668fccc205bc"
+  },
+  "versions": {
+    "coaptic": "0.0.10",
+    "libcoap": "libcoap 4.3.5",
+    "coap-rs": "0.29.0",
+    "aiocoap": "0.4.16"
+  },
+  "sources": {
+    "cross-library/benchmark/observe_native.py": "e587a54983af173624b78c79de9f6c953cf06293c71745406559bead7cd63c65",
+    "cross-library/benchmark/observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+    "cross-library/benchmark/benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "cross-library/benchmark/wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+    "cross-library/benchmark/replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+    "cross-library/benchmark/cases.json": "933f7bd6be5e8d1683a2cfc263c7a8bbc8eb86252e8e4c9d6cbbc71a3401b2a8",
+    "cross-library/peers/coaptic-udp/examples/coaptic-observe.rs": "048e96d429d4a3c36e1759940b01898ccdb68d7ed5d912da338a70115341cd65",
+    "cross-library/peers/coap-rs-peer/examples/rs-observe.rs": "7c53906ac1b7062d059e88d9fd8e5e66ba3d89b7663e257d4ff7e7c512dba689",
+    "cross-library/peers/coaptic-udp/Cargo.toml": "e6cd6a96d1335557be0a15dcdba68ef96a14cc0e1ff1eac449bcfdab0ff660d3",
+    "cross-library/peers/coap-rs-peer/Cargo.toml": "03b86ad32e3cef3c73bfa1bf600b67b396b3fdda2a7434cc04e8852f9a309a3d",
+    "cross-library/Cargo.lock": "d2b89d22fe04192d5a08c6cc0e518c822fe172a522defb03dc31d3408c1bdbe6",
+    "cross-library/Cargo.toml": "f6acefae91169819484b3e5857b1b6a31378a07d714b3ae2b71351d3ccdb19fb",
+    "cross-library/peers/observe-libcoap.c": "00db531738c078bfb763c5b0f010a89944dd4c9476cc76e54745a93ace14542f",
+    "cross-library/peers/observe-c/CMakeLists.txt": "f63c7815774c2856b4687f7de07890b34ff7d08a35adf7fb8928a6f4bb59d829",
+    "tools/benchmark/peers/libcoap/CMakeLists.txt": "8d52bf8350d1230986d1e4f7fbd590591bf26f17492d88eaad84153e6b9afadd",
+    "tools/benchmark/peers/libcoap/win32_compat.h": "23e0fd301def754d48a874bb4b47bf2b9dae6c79f4e193006fa96b448eaeff9d",
+    "tools/benchmark/peers/go/cmd/observe-coap/main.go": "6a8d6f77cf2529e633c83de4b470ae82e2027fa80252625172ed80bf12d70ceb",
+    "tools/benchmark/peers/go/go.mod": "f00529632e3f74ac8e63033c84877f615a1df4ef437176b3268802c9bc870543",
+    "tools/benchmark/peers/go/go.sum": "e7c06b188d8fa4cba3d9541ca561d907ed7aa7b80ec040b3005d6e0b75a5620b",
+    "tools/interop/observe_controls.py": "92511ceac2f7e5938651d77db9342487b585d2416a12e0b827c9d663babed5b9",
+    "tools/interop/observe_counter.py": "cb2fe6b135b7ff4c2198a4bdb3ae159d5e180568b2f156c4b5a96d252364838e",
+    "tools/interop/run.py": "2e63601c122cc2f270f91d7ac7b90a209c186e4c3166817937132f25df7997ad",
+    "cross-library/benchmark/observe_capacity.py": "44afdb55bb7ba34ff6373fdfb88dc82521acff2adacd8f225d82e6a6250c006f",
+    "cross-library/peers/observe_aiocoap.py": "56274644553bdc377bf83b4edbb722cacf78ce9e9c62e499568fde7edfc2f3fa"
+  },
+  "rust": {
+    "coap": {
+      "fresh": false,
+      "features": [],
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 0,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "package": "coap@0.29.0"
+    },
+    "rs-observe": {
+      "fresh": false,
+      "features": [],
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 0,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "package": "0.1.0",
+      "sha256": "9a0330763c8c71058394561c158459439334caf9a8766432e8863ec12a14109e"
+    },
+    "coaptic": {
+      "fresh": false,
+      "features": [
+        "oscore",
+        "std"
+      ],
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 0,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "package": "coaptic@0.0.10"
+    },
+    "coaptic-observe": {
+      "fresh": false,
+      "features": [],
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 0,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "package": "0.1.0",
+      "sha256": "e4d2761ea01c5513a3ede206055b73e43ec4529db7e7e6233d54fe0d6b36e252"
+    }
+  },
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "python_sha256": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+  "os": "Windows-11-10.0.26300-SP0",
+  "target": "AMD64",
+  "diagnostic": false,
+  "schema": "observe-capacity/1",
+  "policy": {
+    "case": "R-CAPACITY",
+    "profile": "observe-relations",
+    "obligation": "Configured resource contract",
+    "rfc": [
+      "7641#section-3.4",
+      "7641#section-4.1",
+      "7641#section-4.2",
+      "7641#section-4.5",
+      "7252#section-4.2",
+      "7252#section-5.2.3",
+      "7252#section-5.9.3.4"
+    ],
+    "applicability": "Unprotected UDP IPv4 loopback. Native observable counter servers. Only Coaptic Constrained has a declared fixed relation ceiling in these builds.",
+    "requirement": "Serve each admitted relation, preserve incumbents at capacity, release and reuse every slot after explicit cancellation and continue serving ordinary requests.",
+    "procedure": "Two successive waves of three distinct clients. Keep all six sockets plus the writer bound. Serial CON GET Observe=0, POST, Observe=1 per client, POST again, GET readback. Two seconds per request and full two-second receive window on each POST, no retries.",
+    "expected": "At a declared capacity of two, admit the first two; decline the third with an ordinary GET response without Observe or 5.03. Deliver each change once to all admitted clients and none after cancellation. Return 2 then 4 to ordinary GETs.",
+    "oracle": "observe_capacity.grade replays the fixed requests, reply identities, Observe serials, notifications, acknowledgements and quiet intervals.",
+    "limits": "Only two waves. A missing CON ACK is a service failure even when notifications work. A server without a tested configured ceiling has a partial capacity result. coap-rs uses an internal PUT. No rate, memory, overload, client or persistence inference.",
+    "slots": {
+      "coaptic": 2,
+      "libcoap": null,
+      "coap-rs": null,
+      "aiocoap": null
+    },
+    "source": {
+      "coaptic": "src/storage/profiles.rs:288-298 Constrained, 2 Observe, 4 dedup, 2x1152 RX and TX, no bodies",
+      "libcoap": "include/coap3/coap_resource_internal.h:35-37 COAP_RESOURCE_MAX_SUBSCRIBER=0; src/coap_resource.c:847-853 subscriber guard disabled by default",
+      "coap-rs": "coap 0.29.0 src/observer.rs:23-40 HashMap and HashSet; no adapter ceiling",
+      "aiocoap": "aiocoap 0.4.16 resource.py:156-176 observation set; no adapter ceiling"
+    },
+    "toolchains": {
+      "coaptic": "Constrained, std+oscore compiled, block_wise false, unprotected",
+      "rust": "1.99.0 MSVC --locked --offline --release. coaptic and coap codegen-units=10",
+      "libcoap": "851533c3cf63d16984d370ce39d586ecb3694971, CMake 4.4.3, MSVC 19.44.35228.0 Release /O2 /Ob2 /DNDEBUG, static x64, DTLS and OSCORE disabled, Q-Block compiled",
+      "aiocoap": "0.4.16 simplesocketserver"
+    },
+    "seed": "Deterministic MIDs from 0x5100, client tokens a1-a6, writer tokens from MID, fresh OS ports."
+  },
+  "rows": {
+    "coaptic": {
+      "steps": [
+        {
+          "action": "register",
+          "who": "a",
+          "request": "41015100a16057636f756e746572",
+          "start": 139751491201900,
+          "events": [
+            {
+              "who": "a",
+              "origin": [
+                "127.0.0.1",
+                62570
+              ],
+              "local": 62571,
+              "wire": "61455100a160ff30",
+              "time": 139751492802100
+            }
+          ],
+          "end": 139751492806600
+        },
+        {
+          "action": "register",
+          "who": "b",
+          "request": "41015101a26057636f756e746572",
+          "start": 139751492818300,
+          "events": [
+            {
+              "who": "b",
+              "origin": [
+                "127.0.0.1",
+                62570
+              ],
+              "local": 62572,
+              "wire": "61455101a260ff30",
+              "time": 139751494342200
+            }
+          ],
+          "end": 139751494346600
+        },
+        {
+          "action": "register",
+          "who": "c",
+          "request": "41015102a36057636f756e746572",
+          "start": 139751494356100,
+          "events": [
+            {
+              "who": "c",
+              "origin": [
+                "127.0.0.1",
+                62570
+              ],
+              "local": 62573,
+              "wire": "61455102a3ff30",
+              "time": 139751495873800
+            }
+          ],
+          "end": 139751495876700
+        },
+        {
+          "action": "change",
+          "who": "writer",
+          "request": "420251035103b7636f756e746572",
+          "start": 139751495883400,
+          "events": [
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                62570
+              ],
+              "local": 62577,
+              "wire": "624451035103",
+              "time": 139751497406000
+            },
+            {
+              "who": "a",
+              "origin": [
+                "127.0.0.1",
+                62570
+              ],
+              "local": 62571,
+              "wire": "51450001a16101ff31",
+              "time": 139751499203300
+            },
+            {
+              "who": "b",
+              "origin": [
+                "127.0.0.1",
+                62570
+              ],
+              "local": 62572,
+              "wire": "51450002a26101ff31",
+              "time": 139751500746800
+            }
+          ],
+          "end": 139753498294100
+        },
+        {
+          "action": "cancel",
+          "who": "a",
+          "request": "41015104a1610157636f756e746572",
+          "start": 139753498319700,
+          "events": [
+            {
+              "who": "a",
+              "origin": [
+                "127.0.0.1",
+                62570
+              ],
+              "local": 62571,
+              "wire": "61455104a1ff31",
+              "time": 139753498842800
+            }
+          ],
+          "end": 139753498849500
+        },
+        {
+          "action": "cancel",
+          "who": "b",
+          "request": "41015105a2610157636f756e746572",
+          "start": 139753498863200,
+          "events": [
+            {
+              "who": "b",
+              "origin": [
+                "127.0.0.1",
+                62570
+              ],
+              "local": 62572,
+              "wire": "61455105a2ff31",
+              "time": 139753500376300
+            }
+          ],
+          "end": 139753500379300
+        },
+        {
+          "action": "cancel",
+          "who": "c",
+          "request": "41015106a3610157636f756e746572",
+          "start": 139753500388100,
+          "events": [
+            {
+              "who": "c",
+              "origin": [
+                "127.0.0.1",
+                62570
+              ],
+              "local": 62573,
+              "wire": "61455106a3ff31",
+              "time": 139753501937200
+            }
+          ],
+          "end": 139753501940000
+        },
+        {
+          "action": "quiet",
+          "who": "writer",
+          "request": "420251075107b7636f756e746572",
+          "start": 139753501947500,
+          "events": [
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                62570
+              ],
+              "local": 62577,
+              "wire": "624451075107",
+              "time": 139753503475500
+            }
+          ],
+          "end": 139755505217000
+        },
+        {
+          "action": "read",
+          "who": "writer",
+          "request": "420151085108b7636f756e746572",
+          "start": 139755505233600,
+          "events": [
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                62570
+              ],
+              "local": 62577,
+              "wire": "624551085108ff32",
+              "time": 139755505765200
+            }
+          ],
+          "end": 139755505771200
+        },
+        {
+          "action": "register",
+          "who": "d",
+          "request": "41015109a46057636f756e746572",
+          "start": 139755505791600,
+          "events": [
+            {
+              "who": "d",
+              "origin": [
+                "127.0.0.1",
+                62570
+              ],
+              "local": 62574,
+              "wire": "61455109a460ff32",
+              "time": 139755507316700
+            }
+          ],
+          "end": 139755507320100
+        },
+        {
+          "action": "register",
+          "who": "e",
+          "request": "4101510aa56057636f756e746572",
+          "start": 139755507328600,
+          "events": [
+            {
+              "who": "e",
+              "origin": [
+                "127.0.0.1",
+                62570
+              ],
+              "local": 62575,
+              "wire": "6145510aa560ff32",
+              "time": 139755508862500
+            }
+          ],
+          "end": 139755508865500
+        },
+        {
+          "action": "register",
+          "who": "f",
+          "request": "4101510ba66057636f756e746572",
+          "start": 139755508874500,
+          "events": [
+            {
+              "who": "f",
+              "origin": [
+                "127.0.0.1",
+                62570
+              ],
+              "local": 62576,
+              "wire": "6145510ba6ff32",
+              "time": 139755510412100
+            }
+          ],
+          "end": 139755510415700
+        },
+        {
+          "action": "change",
+          "who": "writer",
+          "request": "4202510c510cb7636f756e746572",
+          "start": 139755510422800,
+          "events": [
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                62570
+              ],
+              "local": 62577,
+              "wire": "6244510c510c",
+              "time": 139755511865100
+            },
+            {
+              "who": "d",
+              "origin": [
+                "127.0.0.1",
+                62570
+              ],
+              "local": 62574,
+              "wire": "51450003a46101ff33",
+              "time": 139755513295000
+            },
+            {
+              "who": "e",
+              "origin": [
+                "127.0.0.1",
+                62570
+              ],
+              "local": 62575,
+              "wire": "51450004a56101ff33",
+              "time": 139755514835800
+            }
+          ],
+          "end": 139757520652900
+        },
+        {
+          "action": "cancel",
+          "who": "d",
+          "request": "4101510da4610157636f756e746572",
+          "start": 139757520676900,
+          "events": [
+            {
+              "who": "d",
+              "origin": [
+                "127.0.0.1",
+                62570
+              ],
+              "local": 62574,
+              "wire": "6145510da4ff33",
+              "time": 139757522228100
+            }
+          ],
+          "end": 139757522233300
+        },
+        {
+          "action": "cancel",
+          "who": "e",
+          "request": "4101510ea5610157636f756e746572",
+          "start": 139757522244000,
+          "events": [
+            {
+              "who": "e",
+              "origin": [
+                "127.0.0.1",
+                62570
+              ],
+              "local": 62575,
+              "wire": "6145510ea5ff33",
+              "time": 139757523747300
+            }
+          ],
+          "end": 139757523750400
+        },
+        {
+          "action": "cancel",
+          "who": "f",
+          "request": "4101510fa6610157636f756e746572",
+          "start": 139757523759700,
+          "events": [
+            {
+              "who": "f",
+              "origin": [
+                "127.0.0.1",
+                62570
+              ],
+              "local": 62576,
+              "wire": "6145510fa6ff33",
+              "time": 139757525277000
+            }
+          ],
+          "end": 139757525279700
+        },
+        {
+          "action": "quiet",
+          "who": "writer",
+          "request": "420251105110b7636f756e746572",
+          "start": 139757525286900,
+          "events": [
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                62570
+              ],
+              "local": 62577,
+              "wire": "624451105110",
+              "time": 139757527073900
+            }
+          ],
+          "end": 139759531481600
+        },
+        {
+          "action": "read",
+          "who": "writer",
+          "request": "420151115111b7636f756e746572",
+          "start": 139759531516900,
+          "events": [
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                62570
+              ],
+              "local": 62577,
+              "wire": "624551115111ff34",
+              "time": 139759533094400
+            }
+          ],
+          "end": 139759533101400
+        }
+      ],
+      "port": 62570,
+      "clients": {
+        "a": 62571,
+        "b": 62572,
+        "c": 62573,
+        "d": 62574,
+        "e": 62575,
+        "f": 62576,
+        "writer": 62577
+      },
+      "implementation_sha256": "e4d2761ea01c5513a3ede206055b73e43ec4529db7e7e6233d54fe0d6b36e252"
+    },
+    "coap-rs": {
+      "steps": [
+        {
+          "action": "register",
+          "who": "a",
+          "request": "41015100a16057636f756e746572",
+          "start": 139759569303700,
+          "events": [
+            {
+              "who": "a",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52535,
+              "wire": "51455100a144af63ad4c20d10901ff30",
+              "time": 139759569521400
+            }
+          ],
+          "end": 139761570744100
+        },
+        {
+          "action": "register",
+          "who": "b",
+          "request": "41015101a26057636f756e746572",
+          "start": 139761570774800,
+          "events": [
+            {
+              "who": "b",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52536,
+              "wire": "51455101a244af63ad4c20d10901ff30",
+              "time": 139761571029900
+            }
+          ],
+          "end": 139763570927200
+        },
+        {
+          "action": "register",
+          "who": "c",
+          "request": "41015102a36057636f756e746572",
+          "start": 139763570954800,
+          "events": [
+            {
+              "who": "c",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52537,
+              "wire": "51455102a344af63ad4c20d10901ff30",
+              "time": 139763571235500
+            }
+          ],
+          "end": 139765577758300
+        },
+        {
+          "action": "change",
+          "who": "writer",
+          "request": "420251035103b7636f756e746572",
+          "start": 139765577779000,
+          "events": [
+            {
+              "who": "c",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52537,
+              "wire": "41450001a344af63ac4c2101d10901ff31",
+              "time": 139765578312600,
+              "ack": "60000001"
+            },
+            {
+              "who": "a",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52535,
+              "wire": "41450002a144af63ac4c2101d10901ff31",
+              "time": 139765578372800,
+              "ack": "60000002"
+            },
+            {
+              "who": "b",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52536,
+              "wire": "41450003a244af63ac4c2101d10901ff31",
+              "time": 139765578402300,
+              "ack": "60000003"
+            },
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52541,
+              "wire": "624451035103",
+              "time": 139765578488400
+            }
+          ],
+          "end": 139767577807100
+        },
+        {
+          "action": "cancel",
+          "who": "a",
+          "request": "41015104a1610157636f756e746572",
+          "start": 139767577830000,
+          "events": [
+            {
+              "who": "a",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52535,
+              "wire": "61455104a1ff31",
+              "time": 139767578028400
+            }
+          ],
+          "end": 139767578034700
+        },
+        {
+          "action": "cancel",
+          "who": "b",
+          "request": "41015105a2610157636f756e746572",
+          "start": 139767578046300,
+          "events": [
+            {
+              "who": "b",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52536,
+              "wire": "61455105a2ff31",
+              "time": 139767578173900
+            }
+          ],
+          "end": 139767578177700
+        },
+        {
+          "action": "cancel",
+          "who": "c",
+          "request": "41015106a3610157636f756e746572",
+          "start": 139767578187900,
+          "events": [
+            {
+              "who": "c",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52537,
+              "wire": "61455106a3ff31",
+              "time": 139767578300300
+            }
+          ],
+          "end": 139767578303200
+        },
+        {
+          "action": "quiet",
+          "who": "writer",
+          "request": "420251075107b7636f756e746572",
+          "start": 139767578311000,
+          "events": [
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52541,
+              "wire": "624451075107",
+              "time": 139767578763900
+            }
+          ],
+          "end": 139769584956100
+        },
+        {
+          "action": "read",
+          "who": "writer",
+          "request": "420151085108b7636f756e746572",
+          "start": 139769584983300,
+          "events": [
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52541,
+              "wire": "624551085108ff32",
+              "time": 139769585178900
+            }
+          ],
+          "end": 139769585185800
+        },
+        {
+          "action": "register",
+          "who": "d",
+          "request": "41015109a46057636f756e746572",
+          "start": 139769585209700,
+          "events": [
+            {
+              "who": "d",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52538,
+              "wire": "51455109a444af63af4c2102d10901ff32",
+              "time": 139769585410800
+            }
+          ],
+          "end": 139771591970200
+        },
+        {
+          "action": "register",
+          "who": "e",
+          "request": "4101510aa56057636f756e746572",
+          "start": 139771591997300,
+          "events": [
+            {
+              "who": "e",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52539,
+              "wire": "5145510aa544af63af4c2102d10901ff32",
+              "time": 139771592348600
+            }
+          ],
+          "end": 139773592176500
+        },
+        {
+          "action": "register",
+          "who": "f",
+          "request": "4101510ba66057636f756e746572",
+          "start": 139773592201200,
+          "events": [
+            {
+              "who": "f",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52540,
+              "wire": "5145510ba644af63af4c2102d10901ff32",
+              "time": 139773592447600
+            }
+          ],
+          "end": 139775594531400
+        },
+        {
+          "action": "change",
+          "who": "writer",
+          "request": "4202510c510cb7636f756e746572",
+          "start": 139775594553000,
+          "events": [
+            {
+              "who": "d",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52538,
+              "wire": "41450004a444af63ae4c2103d10901ff33",
+              "time": 139775595040400,
+              "ack": "60000004"
+            },
+            {
+              "who": "e",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52539,
+              "wire": "41450006a544af63ae4c2103d10901ff33",
+              "time": 139775595095200,
+              "ack": "60000006"
+            },
+            {
+              "who": "f",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52540,
+              "wire": "41450005a644af63ae4c2103d10901ff33",
+              "time": 139775595134700,
+              "ack": "60000005"
+            },
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52541,
+              "wire": "6244510c510c",
+              "time": 139775595226700
+            }
+          ],
+          "end": 139777595448900
+        },
+        {
+          "action": "cancel",
+          "who": "d",
+          "request": "4101510da4610157636f756e746572",
+          "start": 139777595474200,
+          "events": [
+            {
+              "who": "d",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52538,
+              "wire": "6145510da4ff33",
+              "time": 139777595661500
+            }
+          ],
+          "end": 139777595666700
+        },
+        {
+          "action": "cancel",
+          "who": "e",
+          "request": "4101510ea5610157636f756e746572",
+          "start": 139777595677200,
+          "events": [
+            {
+              "who": "e",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52539,
+              "wire": "6145510ea5ff33",
+              "time": 139777595794900
+            }
+          ],
+          "end": 139777595799100
+        },
+        {
+          "action": "cancel",
+          "who": "f",
+          "request": "4101510fa6610157636f756e746572",
+          "start": 139777595810900,
+          "events": [
+            {
+              "who": "f",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52540,
+              "wire": "6145510fa6ff33",
+              "time": 139777595913400
+            }
+          ],
+          "end": 139777595916700
+        },
+        {
+          "action": "quiet",
+          "who": "writer",
+          "request": "420251105110b7636f756e746572",
+          "start": 139777595925500,
+          "events": [
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52541,
+              "wire": "624451105110",
+              "time": 139777596321100
+            }
+          ],
+          "end": 139779602722800
+        },
+        {
+          "action": "read",
+          "who": "writer",
+          "request": "420151115111b7636f756e746572",
+          "start": 139779602766600,
+          "events": [
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                52533
+              ],
+              "local": 52541,
+              "wire": "624551115111ff34",
+              "time": 139779603097600
+            }
+          ],
+          "end": 139779603109700
+        }
+      ],
+      "port": 52533,
+      "clients": {
+        "a": 52535,
+        "b": 52536,
+        "c": 52537,
+        "d": 52538,
+        "e": 52539,
+        "f": 52540,
+        "writer": 52541
+      },
+      "implementation_sha256": "9a0330763c8c71058394561c158459439334caf9a8766432e8863ec12a14109e"
+    },
+    "libcoap": {
+      "steps": [
+        {
+          "action": "register",
+          "who": "a",
+          "request": "41015100a16057636f756e746572",
+          "start": 139779637958800,
+          "events": [
+            {
+              "who": "a",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53834,
+              "wire": "61455100a16102ff30",
+              "time": 139779639183600
+            }
+          ],
+          "end": 139779639187200
+        },
+        {
+          "action": "register",
+          "who": "b",
+          "request": "41015101a26057636f756e746572",
+          "start": 139779639195700,
+          "events": [
+            {
+              "who": "b",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53835,
+              "wire": "61455101a26102ff30",
+              "time": 139779639296500
+            }
+          ],
+          "end": 139779639299100
+        },
+        {
+          "action": "register",
+          "who": "c",
+          "request": "41015102a36057636f756e746572",
+          "start": 139779639306300,
+          "events": [
+            {
+              "who": "c",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53836,
+              "wire": "61455102a36102ff30",
+              "time": 139779639398400
+            }
+          ],
+          "end": 139779639400800
+        },
+        {
+          "action": "change",
+          "who": "writer",
+          "request": "420251035103b7636f756e746572",
+          "start": 139779639406400,
+          "events": [
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53840,
+              "wire": "624451035103",
+              "time": 139779639499100
+            },
+            {
+              "who": "b",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53835,
+              "wire": "4145ad45a26103ff31",
+              "time": 139779639526500,
+              "ack": "6000ad45"
+            },
+            {
+              "who": "c",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53836,
+              "wire": "4145fa76a36103ff31",
+              "time": 139779639555100,
+              "ack": "6000fa76"
+            },
+            {
+              "who": "a",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53834,
+              "wire": "41452cdca16103ff31",
+              "time": 139779639591700,
+              "ack": "60002cdc"
+            }
+          ],
+          "end": 139781643982400
+        },
+        {
+          "action": "cancel",
+          "who": "a",
+          "request": "41015104a1610157636f756e746572",
+          "start": 139781644002900,
+          "events": [
+            {
+              "who": "a",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53834,
+              "wire": "61455104a1ff31",
+              "time": 139781644131400
+            }
+          ],
+          "end": 139781644135800
+        },
+        {
+          "action": "cancel",
+          "who": "b",
+          "request": "41015105a2610157636f756e746572",
+          "start": 139781644145700,
+          "events": [
+            {
+              "who": "b",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53835,
+              "wire": "61455105a2ff31",
+              "time": 139781644238800
+            }
+          ],
+          "end": 139781644242000
+        },
+        {
+          "action": "cancel",
+          "who": "c",
+          "request": "41015106a3610157636f756e746572",
+          "start": 139781644250900,
+          "events": [
+            {
+              "who": "c",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53836,
+              "wire": "61455106a3ff31",
+              "time": 139781644327100
+            }
+          ],
+          "end": 139781644329500
+        },
+        {
+          "action": "quiet",
+          "who": "writer",
+          "request": "420251075107b7636f756e746572",
+          "start": 139781644335700,
+          "events": [
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53840,
+              "wire": "624451075107",
+              "time": 139781644395100
+            }
+          ],
+          "end": 139783650959000
+        },
+        {
+          "action": "read",
+          "who": "writer",
+          "request": "420151085108b7636f756e746572",
+          "start": 139783650976800,
+          "events": [
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53840,
+              "wire": "624551085108ff32",
+              "time": 139783651092400
+            }
+          ],
+          "end": 139783651097100
+        },
+        {
+          "action": "register",
+          "who": "d",
+          "request": "41015109a46057636f756e746572",
+          "start": 139783651110900,
+          "events": [
+            {
+              "who": "d",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53837,
+              "wire": "61455109a46103ff32",
+              "time": 139783651295600
+            }
+          ],
+          "end": 139783651299500
+        },
+        {
+          "action": "register",
+          "who": "e",
+          "request": "4101510aa56057636f756e746572",
+          "start": 139783651310100,
+          "events": [
+            {
+              "who": "e",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53838,
+              "wire": "6145510aa56103ff32",
+              "time": 139783651460300
+            }
+          ],
+          "end": 139783651463800
+        },
+        {
+          "action": "register",
+          "who": "f",
+          "request": "4101510ba66057636f756e746572",
+          "start": 139783651476500,
+          "events": [
+            {
+              "who": "f",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53839,
+              "wire": "6145510ba66103ff32",
+              "time": 139783651628600
+            }
+          ],
+          "end": 139783651632500
+        },
+        {
+          "action": "change",
+          "who": "writer",
+          "request": "4202510c510cb7636f756e746572",
+          "start": 139783651641200,
+          "events": [
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53840,
+              "wire": "6244510c510c",
+              "time": 139783651711700
+            },
+            {
+              "who": "f",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53839,
+              "wire": "414577b9a66104ff33",
+              "time": 139783651736000,
+              "ack": "600077b9"
+            },
+            {
+              "who": "d",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53837,
+              "wire": "41456a56a46104ff33",
+              "time": 139783651769500,
+              "ack": "60006a56"
+            },
+            {
+              "who": "e",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53838,
+              "wire": "414578a0a56104ff33",
+              "time": 139783651793000,
+              "ack": "600078a0"
+            }
+          ],
+          "end": 139785657973000
+        },
+        {
+          "action": "cancel",
+          "who": "d",
+          "request": "4101510da4610157636f756e746572",
+          "start": 139785657992300,
+          "events": [
+            {
+              "who": "d",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53837,
+              "wire": "6145510da4ff33",
+              "time": 139785658122100
+            }
+          ],
+          "end": 139785658127700
+        },
+        {
+          "action": "cancel",
+          "who": "e",
+          "request": "4101510ea5610157636f756e746572",
+          "start": 139785658137700,
+          "events": [
+            {
+              "who": "e",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53838,
+              "wire": "6145510ea5ff33",
+              "time": 139785658218100
+            }
+          ],
+          "end": 139785658221300
+        },
+        {
+          "action": "cancel",
+          "who": "f",
+          "request": "4101510fa6610157636f756e746572",
+          "start": 139785658229900,
+          "events": [
+            {
+              "who": "f",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53839,
+              "wire": "6145510fa6ff33",
+              "time": 139785658316900
+            }
+          ],
+          "end": 139785658320100
+        },
+        {
+          "action": "quiet",
+          "who": "writer",
+          "request": "420251105110b7636f756e746572",
+          "start": 139785658327700,
+          "events": [
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53840,
+              "wire": "624451105110",
+              "time": 139785658395000
+            }
+          ],
+          "end": 139787664974700
+        },
+        {
+          "action": "read",
+          "who": "writer",
+          "request": "420151115111b7636f756e746572",
+          "start": 139787664994700,
+          "events": [
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                53833
+              ],
+              "local": 53840,
+              "wire": "624551115111ff34",
+              "time": 139787665113900
+            }
+          ],
+          "end": 139787665118700
+        }
+      ],
+      "port": 53833,
+      "clients": {
+        "a": 53834,
+        "b": 53835,
+        "c": 53836,
+        "d": 53837,
+        "e": 53838,
+        "f": 53839,
+        "writer": 53840
+      },
+      "implementation_sha256": "849e135b202bf5b550c6c500b93b317920a70560f0d18c1a36940cb4d11f675f"
+    },
+    "aiocoap": {
+      "steps": [
+        {
+          "action": "register",
+          "who": "a",
+          "request": "41015100a16057636f756e746572",
+          "start": 139787967650400,
+          "events": [
+            {
+              "who": "a",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53842,
+              "wire": "61455100a160ff30",
+              "time": 139787968112500
+            }
+          ],
+          "end": 139787968117000
+        },
+        {
+          "action": "register",
+          "who": "b",
+          "request": "41015101a26057636f756e746572",
+          "start": 139787968127700,
+          "events": [
+            {
+              "who": "b",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53843,
+              "wire": "61455101a260ff30",
+              "time": 139787968464600
+            }
+          ],
+          "end": 139787968467800
+        },
+        {
+          "action": "register",
+          "who": "c",
+          "request": "41015102a36057636f756e746572",
+          "start": 139787968477900,
+          "events": [
+            {
+              "who": "c",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53844,
+              "wire": "61455102a360ff30",
+              "time": 139787968766000
+            }
+          ],
+          "end": 139787968769300
+        },
+        {
+          "action": "change",
+          "who": "writer",
+          "request": "420251035103b7636f756e746572",
+          "start": 139787968777800,
+          "events": [
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53848,
+              "wire": "624451035103",
+              "time": 139787969054800
+            },
+            {
+              "who": "b",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53843,
+              "wire": "4145fbf7a26101ff31",
+              "time": 139787969223800,
+              "ack": "6000fbf7"
+            },
+            {
+              "who": "a",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53842,
+              "wire": "4145fbf8a16101ff31",
+              "time": 139787969270500,
+              "ack": "6000fbf8"
+            },
+            {
+              "who": "c",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53844,
+              "wire": "4145fbf9a36101ff31",
+              "time": 139787969308000,
+              "ack": "6000fbf9"
+            }
+          ],
+          "end": 139789970641300
+        },
+        {
+          "action": "cancel",
+          "who": "a",
+          "request": "41015104a1610157636f756e746572",
+          "start": 139789970661100,
+          "events": [
+            {
+              "who": "a",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53842,
+              "wire": "61455104a1ff31",
+              "time": 139789971222800
+            }
+          ],
+          "end": 139789971227700
+        },
+        {
+          "action": "cancel",
+          "who": "b",
+          "request": "41015105a2610157636f756e746572",
+          "start": 139789971237400,
+          "events": [
+            {
+              "who": "b",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53843,
+              "wire": "61455105a2ff31",
+              "time": 139789971547700
+            }
+          ],
+          "end": 139789971551100
+        },
+        {
+          "action": "cancel",
+          "who": "c",
+          "request": "41015106a3610157636f756e746572",
+          "start": 139789971560900,
+          "events": [
+            {
+              "who": "c",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53844,
+              "wire": "61455106a3ff31",
+              "time": 139789971819400
+            }
+          ],
+          "end": 139789971822500
+        },
+        {
+          "action": "quiet",
+          "who": "writer",
+          "request": "420251075107b7636f756e746572",
+          "start": 139789971830400,
+          "events": [
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53848,
+              "wire": "624451075107",
+              "time": 139789972060200
+            }
+          ],
+          "end": 139791977651600
+        },
+        {
+          "action": "read",
+          "who": "writer",
+          "request": "420151085108b7636f756e746572",
+          "start": 139791977668800,
+          "events": [
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53848,
+              "wire": "624551085108ff32",
+              "time": 139791978142400
+            }
+          ],
+          "end": 139791978147000
+        },
+        {
+          "action": "register",
+          "who": "d",
+          "request": "41015109a46057636f756e746572",
+          "start": 139791978161800,
+          "events": [
+            {
+              "who": "d",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53845,
+              "wire": "61455109a460ff32",
+              "time": 139791978531700
+            }
+          ],
+          "end": 139791978535100
+        },
+        {
+          "action": "register",
+          "who": "e",
+          "request": "4101510aa56057636f756e746572",
+          "start": 139791978544700,
+          "events": [
+            {
+              "who": "e",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53846,
+              "wire": "6145510aa560ff32",
+              "time": 139791978838700
+            }
+          ],
+          "end": 139791978841400
+        },
+        {
+          "action": "register",
+          "who": "f",
+          "request": "4101510ba66057636f756e746572",
+          "start": 139791978850300,
+          "events": [
+            {
+              "who": "f",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53847,
+              "wire": "6145510ba660ff32",
+              "time": 139791979129400
+            }
+          ],
+          "end": 139791979131900
+        },
+        {
+          "action": "change",
+          "who": "writer",
+          "request": "4202510c510cb7636f756e746572",
+          "start": 139791979138600,
+          "events": [
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53848,
+              "wire": "6244510c510c",
+              "time": 139791979352600
+            },
+            {
+              "who": "f",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53847,
+              "wire": "4145fbfaa66101ff33",
+              "time": 139791979484000,
+              "ack": "6000fbfa"
+            },
+            {
+              "who": "d",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53845,
+              "wire": "4145fbfca46101ff33",
+              "time": 139791979530100,
+              "ack": "6000fbfc"
+            },
+            {
+              "who": "e",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53846,
+              "wire": "4145fbfba56101ff33",
+              "time": 139791979555100,
+              "ack": "6000fbfb"
+            }
+          ],
+          "end": 139793980486000
+        },
+        {
+          "action": "cancel",
+          "who": "d",
+          "request": "4101510da4610157636f756e746572",
+          "start": 139793980505900,
+          "events": [
+            {
+              "who": "d",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53845,
+              "wire": "6145510da4ff33",
+              "time": 139793981026500
+            }
+          ],
+          "end": 139793981032800
+        },
+        {
+          "action": "cancel",
+          "who": "e",
+          "request": "4101510ea5610157636f756e746572",
+          "start": 139793981045400,
+          "events": [
+            {
+              "who": "e",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53846,
+              "wire": "6145510ea5ff33",
+              "time": 139793981396200
+            }
+          ],
+          "end": 139793981399400
+        },
+        {
+          "action": "cancel",
+          "who": "f",
+          "request": "4101510fa6610157636f756e746572",
+          "start": 139793981408000,
+          "events": [
+            {
+              "who": "f",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53847,
+              "wire": "6145510fa6ff33",
+              "time": 139793981687900
+            }
+          ],
+          "end": 139793981691300
+        },
+        {
+          "action": "quiet",
+          "who": "writer",
+          "request": "420251105110b7636f756e746572",
+          "start": 139793981700000,
+          "events": [
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53848,
+              "wire": "624451105110",
+              "time": 139793981925400
+            }
+          ],
+          "end": 139795987467300
+        },
+        {
+          "action": "read",
+          "who": "writer",
+          "request": "420151115111b7636f756e746572",
+          "start": 139795987488200,
+          "events": [
+            {
+              "who": "writer",
+              "origin": [
+                "127.0.0.1",
+                53841
+              ],
+              "local": 53848,
+              "wire": "624551115111ff34",
+              "time": 139795987962500
+            }
+          ],
+          "end": 139795987967400
+        }
+      ],
+      "port": 53841,
+      "clients": {
+        "a": 53842,
+        "b": 53843,
+        "c": 53844,
+        "d": 53845,
+        "e": 53846,
+        "f": 53847,
+        "writer": 53848
+      },
+      "implementation_sha256": "bf920ac18e26fc0a4353feb695839db0fea2574f6434fc497916668fccc205bc"
+    }
+  },
+  "finished": "2026-12-12T23:20:18.976070+00:00",
+  "details": {
+    "coaptic": {
+      "status": "PASS",
+      "capacity_status": "PASS",
+      "declared": 2,
+      "demonstrated": 2,
+      "waves": [
+        {
+          "admitted": [
+            "a",
+            "b"
+          ],
+          "declined": {
+            "c": "2.05 without Observe"
+          },
+          "notified": [
+            "a",
+            "b"
+          ],
+          "cancelled": [
+            "a",
+            "b",
+            "c"
+          ],
+          "late": [],
+          "quiet_ns": 2003269500,
+          "readback": "2"
+        },
+        {
+          "admitted": [
+            "d",
+            "e"
+          ],
+          "declined": {
+            "f": "2.05 without Observe"
+          },
+          "notified": [
+            "d",
+            "e"
+          ],
+          "cancelled": [
+            "d",
+            "e",
+            "f"
+          ],
+          "late": [],
+          "quiet_ns": 2006194700,
+          "readback": "4"
+        }
+      ],
+      "missing_ack_mids": [],
+      "errors": []
+    },
+    "coap-rs": {
+      "status": "FAIL",
+      "capacity_status": "PARTIAL",
+      "declared": null,
+      "demonstrated": 3,
+      "waves": [
+        {
+          "admitted": [
+            "a",
+            "b",
+            "c"
+          ],
+          "declined": {},
+          "notified": [
+            "c",
+            "a",
+            "b"
+          ],
+          "cancelled": [
+            "a",
+            "b",
+            "c"
+          ],
+          "late": [],
+          "quiet_ns": 2006645100,
+          "readback": "2"
+        },
+        {
+          "admitted": [
+            "d",
+            "e",
+            "f"
+          ],
+          "declined": {},
+          "notified": [
+            "d",
+            "e",
+            "f"
+          ],
+          "cancelled": [
+            "d",
+            "e",
+            "f"
+          ],
+          "late": [],
+          "quiet_ns": 2006797300,
+          "readback": "4"
+        }
+      ],
+      "missing_ack_mids": [
+        20736,
+        20737,
+        20738,
+        20745,
+        20746,
+        20747
+      ],
+      "errors": []
+    },
+    "libcoap": {
+      "status": "PARTIAL",
+      "capacity_status": "PARTIAL",
+      "declared": null,
+      "demonstrated": 3,
+      "waves": [
+        {
+          "admitted": [
+            "a",
+            "b",
+            "c"
+          ],
+          "declined": {},
+          "notified": [
+            "b",
+            "c",
+            "a"
+          ],
+          "cancelled": [
+            "a",
+            "b",
+            "c"
+          ],
+          "late": [],
+          "quiet_ns": 2006623300,
+          "readback": "2"
+        },
+        {
+          "admitted": [
+            "d",
+            "e",
+            "f"
+          ],
+          "declined": {},
+          "notified": [
+            "f",
+            "d",
+            "e"
+          ],
+          "cancelled": [
+            "d",
+            "e",
+            "f"
+          ],
+          "late": [],
+          "quiet_ns": 2006647000,
+          "readback": "4"
+        }
+      ],
+      "missing_ack_mids": [],
+      "errors": []
+    },
+    "aiocoap": {
+      "status": "PARTIAL",
+      "capacity_status": "PARTIAL",
+      "declared": null,
+      "demonstrated": 3,
+      "waves": [
+        {
+          "admitted": [
+            "a",
+            "b",
+            "c"
+          ],
+          "declined": {},
+          "notified": [
+            "b",
+            "a",
+            "c"
+          ],
+          "cancelled": [
+            "a",
+            "b",
+            "c"
+          ],
+          "late": [],
+          "quiet_ns": 2005821200,
+          "readback": "2"
+        },
+        {
+          "admitted": [
+            "d",
+            "e",
+            "f"
+          ],
+          "declined": {},
+          "notified": [
+            "f",
+            "d",
+            "e"
+          ],
+          "cancelled": [
+            "d",
+            "e",
+            "f"
+          ],
+          "late": [],
+          "quiet_ns": 2005767300,
+          "readback": "4"
+        }
+      ],
+      "missing_ack_mids": [],
+      "errors": []
+    }
+  },
+  "grades": {
+    "coaptic": "PASS",
+    "coap-rs": "FAIL",
+    "libcoap": "PARTIAL",
+    "aiocoap": "PARTIAL"
+  }
+}

@@ -7,6 +7,7 @@ import json
 from audit_release import CAPTURE
 from check_receiver import load_release
 import check_long
+import coverage_views
 import extended_profile as wide
 import observe_peer
 import observe_native
@@ -280,6 +281,9 @@ def build(base, docs):
     rows = []
     for (case, role, actor, other), trials in cells.items():
         origin = cases[EXTRA[case][1] if case in EXTRA else case]
+        if case == "P-REQUEST-TAG":
+            origin = dict(origin,rfc=["9175#section-3.4","9175#section-3.5.2"] if role == "client"
+                          else ["9175#section-3.3","7959#section-2.5"])
         if case == "P-QBLOCK":
             origin = dict(origin,rfc=qblock_campaign.POLICY["rfc"],expect=qblock_campaign.POLICY["requirement"])
         if case == "P-BLOCK1-FINAL-ECHO":
@@ -351,13 +355,12 @@ def render(doc):
                              ("—" if status=="NOT TESTED" else status) for status,n in counts.items()) or "—")
             lines.append(f"| {case} | {role} | " + " | ".join(cells) + " |")
         lines.append("")
+    lines += coverage_views.sections(doc)
     lines += ["## Native transfer support from pinned source", "",
               "These are source findings. The corresponding unmeasured transfer cells stay open. "
               "See [source paths, build features and limits](../../../BATCH.md).", "",
               "| Profile | Coaptic | libcoap | go-coap | coap-rs | aiocoap |","|---|---|---|---|---|---|",
-              "| Q-Block transfer | Enabled peer | Enabled peer | NOT IMPLEMENTED | NOT IMPLEMENTED | NOT IMPLEMENTED |",
-              "| Tokens beyond 8 | Wide build | Context max 32 | NOT IMPLEMENTED | NOT IMPLEMENTED | Direct nibble only |",
-              "| EDHOC | Lakers fork | No matched build | No matched build | Optional Lakers | Optional Lakers |",
+              *["| "+name+" | "+" | ".join(items.values())+" |" for name,items in doc["build_notes"].items()],
               "", "## Supplementary trials by configuration", "",
               "Paths after # are JSON Pointers. Read the configuration before comparing results. "
               "The separate suffix and final-option controls do not change a clean exchange grade.", "",
@@ -388,6 +391,7 @@ def main():
     docs = {k: pinned(k, (ROOT/(k+".json")).read_bytes()) for k in PINS}
     verify(base, docs)
     doc = build(base, docs)
+    coverage_views.supplement(doc,base)
     doc["timing"] = [performance_view.comparison(ROOT, base, archive) for archive in (True,False)]
     publish(ROOT/"index.html", progress_view.render(doc), args.write)
     publish(ROOT/"TIMING.md", performance_view.render(doc["timing"]), args.write)

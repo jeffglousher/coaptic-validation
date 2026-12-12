@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import platform
 import queue
+import re
 import select
 import subprocess
 import sys
@@ -205,7 +206,15 @@ def receipt(directory):
 
 
 def verify(data, suite):
-    require(data["log"]==LOG and data["sources"]==sources() and data["artifacts"]==ARTIFACTS
+    expected=sources()
+    if suite=="1e83f48afcceffccc0feec3b8b2a3e7e9f230899":
+        expected["cross-library/benchmark/tagged_client.py"]=(
+            "5b1da2c448410e811845ce81ab3f15a9455ee31df394787c35b955b0ba492ea1")
+    require(re.fullmatch("[0-9a-f]{40}",suite) and
+            all(isinstance(data.get(k),str) and data[k].strip() for k in ("python","system","finished"))
+            and datetime.fromisoformat(data["finished"]).utcoffset()==timezone.utc.utcoffset(None),
+            "missing runtime or suite")
+    require(data["log"]==LOG and data["sources"]==expected and data["artifacts"]==ARTIFACTS
             and data["core"]==watch_client.CORE and data["suite"]==suite and data["policy"]==POLICY,
             "wrong acquisition")
     result=replay(data["row"])
@@ -217,6 +226,7 @@ if __name__=="__main__":
     parser=ArgumentParser(description=__doc__)
     parser.add_argument("path",type=Path)
     parser.add_argument("--capture",type=Path)
+    parser.add_argument("--suite",help="expected acquisition commit when replaying a standalone record")
     args=parser.parse_args()
     if args.capture:
         require(not args.path.exists(),"new capture only")
@@ -229,4 +239,5 @@ if __name__=="__main__":
             json.dump(doc,out,indent=2)
             out.write("\n")
     data=json.loads(args.path.read_bytes())
-    print(verify(data,data["suite"]))
+    print(verify(data,args.suite or b.git(watch_client.ROOT,"rev-parse","HEAD") if args.capture else
+                 args.suite or "1e83f48afcceffccc0feec3b8b2a3e7e9f230899"))
