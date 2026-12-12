@@ -6,6 +6,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import platform
+import re
 import select
 import struct
 import subprocess
@@ -153,8 +154,11 @@ def main():
             and len(set(hashes.values())) == 3 and info["lock"] == old["lock"], "changed controls")
     require(info["rust"].startswith("rustc 1.99.0 ") and info["cargo"].startswith("cargo 1.99.0 "),
             "match original compiler")
-    marker = b"rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library/"
-    require(all(marker in path.read_bytes() for path in binaries.values()), "compiler marker mismatch")
+    marker = b"b940084d7eb6a299eb4bfeb8e34901bc051e7ac4"
+    for path in set(binaries.values()):
+        raw = path.read_bytes().replace(b"\\", b"/")
+        require(set(re.findall(rb"rustc/([0-9a-f]{40})/library/", raw)) == {marker},
+                "compiler marker mismatch")
     info.update(hashes=hashes, rows=[])
     cycles = five.windows_cycle_reader()
     for i, spec in enumerate(info["plan"]):
