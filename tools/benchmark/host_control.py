@@ -33,6 +33,7 @@ def plan():
 
 LEGACY_C = "159e6a13e387896f32556429dba9beb8a3eb67d373b064d1789d8c7ad67a083f"
 LEGACY_RUNNERS = {
+    "df28d985b98188efac6ab0bf2f4610c55f1f6cc8",  # Rejected classic encoder trial.
     "e8392ef7154c2c634fa1c39678d598d9ff5f2e5a",
     "330e5f25dd834a05a0808b5e2d32d1c285c9cb76",
     "3c668e7af0b0015a7f45b59df5d6db2f668479b7",
