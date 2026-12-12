@@ -1,4 +1,4 @@
-# CoAP validation checkpoint, 2026-12-11
+# CoAP validation checkpoint, 2026-12-12
 
 **Suite readiness is PARTIAL. Coaptic qualification remains open.** The goal is a
 reproducible common release matrix from constrained endpoints to cloud hosts,
@@ -14,10 +14,18 @@ and four coap-rs clients exited early. All 60 fresh requests passed.
 The 64 f601feb paired and dispatch windows verified useful work, with
 higher unprotected async cycle costs and unresolved quantized CPU deltas.
 See the candidate tables for overlap, late finishes and protected results.
-Stability is pending from 75af47b. The local validation session owns the
+The interrupted 75af47b attempt retained 43 intervals as PARTIAL.
+A fresh 51d74b3 / 09e8357 run passed all five servers over 60 periods,
+7800 verified reads and 300 deliberate abandonments. Coaptic steady p95
+drift was +7.4 us and sampled private growth was zero. No soak remains live.
+Six reverse protected stages at 8a99c0e passed, including changed-tag
+refusal and authenticated counter recovery. The 6fa4521 empty-table trial
+failed adoption (+2.05% overlapping cycles at 64 bytes unprotected).
+72ef786 restores every file except the plan to 09e8357. The 64 windows
+include eight late finishes. Next isolate async scheduling under matched
+load, retaining both same-binary and C controls. The local validation session owns the
 finite five-server run and private D-drive captures (2 GiB total budget
-through security review and settlement). The next CPU experiment checks
-the cost of scanning empty Observe slots, retaining C and old binary controls.
+through security review and settlement). Both worktrees remain local pending publication approval.
 
 **Local only.** The owner has withheld publication pending security review.
 See [device review](DEVICE_REVIEW.md). Keep private branch history local.
@@ -42,12 +50,12 @@ service remain untested. No paid resources or public listeners.
   counter trace offline. The subsequent strict common run
   e074b50 / 09e8357 matched 4d57037 on all 1026 cells. Ten Go M-bit failures
   produced exit 1. All 227 passes were replayed. See candidate_common.
-  Timing and soak still use earlier builds. Retain the private D: stage and earlier executables
+  Separate candidate timing and soak receipts are listed above. Retain the private D: stage and earlier executables
   under validation ownership until review and retention checks complete.
 - P-TOKEN-NATIVE at adcce91 reused the 03403bb / 41ea693 native builds.
   Both clients passed 9, 12, 13 and 32 byte GETs plus compact recovery.
   Protected C to Coaptic readbacks were 1, 1, 1, 2 across acceptance,
-  refusal, tag damage and recovery. Reverse OSCORE remains open.
+  refusal, tag damage and recovery. See reverse_tokens for the separate candidate direction.
 - Full 4d57037 against 5da2509 recorded 227 PASS, 10 FAIL, 776 NOT TESTED,
   13 NOT APPLICABLE. Only P-DISCOVERY changed from the prior common run.
   Five server directories passed on ephemeral ports. Two were static fixture

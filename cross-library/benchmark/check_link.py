@@ -9,7 +9,8 @@ import link_schedule
 from replay import require
 
 RUNNER = "75af47bc672efe7200c851cd189854da4699b8da"
-DIGESTS = {'reverse_tokens': 'a538d34d6648216d91a19f5e29ca294e931c2e34363a9d2c27b1e8e1f13c7141',
+DIGESTS = {'candidate_soak': '8a9625decbaeb28a456f7cf8b9f46c019dbbd723c176a2b972f4302c3be2132e',
+           'reverse_tokens': 'a538d34d6648216d91a19f5e29ca294e931c2e34363a9d2c27b1e8e1f13c7141',
            'deadline_experiment': 'f6b53d33c7c814d9e6b1e9be65047474a98833a5d7241f291a606e15fefaca84',
            'atomic_server': 'c28981a3f38b45bd2ee380f63c8435c2888601281926f82fad8688ea44faccf4',
  'current_performance': 'b70d9406145db9030bfadaa86368fd34a89ffcd6b049f1e9eabd476532e93139',

@@ -732,3 +732,21 @@ measurements use development_suite, host_control and dispatch_control under
 tools/benchmark plus the independent ACK counts. The payload is UTF-8 JSON
 compressed with gzip and base64 encoded. Decode with check_performance.unpack.
 Keep raw paths, local identities, diagnostic logs and device data private.
+
+### Local protected, stability and timing replay
+
+The same replay environment runs check_reverse.py, check_long.py and
+check_deadline.py with the archived results.json path. The deadline checker
+succeeds when it reproduces the recorded rejection. See the status column
+and recorded limitations before interpreting a successful audit.
+
+For live work, use the recorded builds and distinct unused output paths.
+The protected fixture uses only the public RFC 8613 C.1 inputs. Run
+reverse_tokens.py with RECORD, COAPTIC_CLIENT, LIBCOAP_SERVER and OUTPUT.
+Run server_soak.py with the common preflight JSON, its binary directory
+and a new output directory. Keep all 60 intervals and the terminal receipt
+together. A restart starts a new campaign. Never combine intervals across
+campaigns. The four-arm deadline_control.py in tools/benchmark takes the
+original and experimental prepared directories, the C executable and an
+unused output directory. Its active checkout must match the experimental
+preparation. Binary hashes identify the original and duplicate controls.

@@ -147,6 +147,28 @@ def render(report):
                       "tag change and independent counter reads. The authenticated counter read establishes the observed effect after the unprotected 4.00."])
         table(lines, ["Token B", "Initial sequence", "Echo retries", "Write", "Reply", "Counter", "Grade"],
               check_reverse.verify(proof, report))
+    if "candidate_soak" in report:
+        import check_long
+        soak = report["candidate_soak"]
+        check_long.verify_interruption(soak["interrupted"], report["candidate_common"])
+        counts = check_long.verify(soak, report["candidate_common"])
+        lines.extend(["## Candidate R-SERVER-1800", "",
+                      f"Core `{check_long.CORE}`, runner `{check_long.RUNNER}`. "
+                      "Five long-lived Windows loopback servers. One abandoned Block2 per 30 s interval, "
+                      "26 useful reads per server including two recovery reads. Debug Rust adapters. "
+                      "Concurrent local validation activity. No CPU ranking or persistence claim. "
+                      "See `candidate_soak.plan.policy` for thresholds and `candidate_soak.epochs` "
+                      "for packet and process observations. The previous run at 75af47b stopped at "
+                      "43 intervals during a restart. Its observations remain PARTIAL in "
+                      "`candidate_soak.interrupted` and contribute no samples to the complete run.", "",
+                      soak["plan"]["policy"]["schedule"], "", soak["plan"]["policy"]["expected"]])
+        table(lines, ["Server", "Status", "Verified", "Abandoned", "Recovered", "Late", "Slow",
+                      "Short gaps", "Failures", "Private growth B", "Peak RSS B", "Block p95 ns",
+                      "First p95 ns", "Last p95 ns", "Drift ns", "Max ns", "Process CPU s"],
+              ((peer, *(s[k] for k in ("status", "verified", "abandoned", "recovered", "late",
+                 "slow", "short_gaps", "failures", "peak_private_growth", "peak_rss", "block_p95_ns",
+                 "first_p95_ns", "last_p95_ns", "drift_ns", "max_ns", "cpu_seconds")))
+               for peer, s in counts.items()))
     if "candidate_common" in report:
         from hashlib import sha256
         import check_current

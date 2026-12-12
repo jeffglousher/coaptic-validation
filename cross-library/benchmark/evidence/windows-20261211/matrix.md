@@ -296,6 +296,22 @@ See `reverse_tokens.cases` for the authenticated Echo retry, separate replies, t
 | 32 | 400 | 0 | tag changed | 4.00 unprotected, timeout | 4 | PASS |
 | 32 | 500 | 0 | intact | 2.04 protected | 5 | PASS |
 
+## Candidate R-SERVER-1800
+
+Core `09e83572a908938a4053e76baca90761962c8c9f`, runner `51d74b30f9d97229b51622523e9fd1c60c2ab935`. Five long-lived Windows loopback servers. One abandoned Block2 per 30 s interval, 26 useful reads per server including two recovery reads. Debug Rust adapters. Concurrent local validation activity. No CPU ranking or persistence claim. See `candidate_soak.plan.policy` for thresholds and `candidate_soak.epochs` for packet and process observations. The previous run at 75af47b stopped at 43 intervals during a restart. Its observations remain PARTIAL in `candidate_soak.interrupted` and contribute no samples to the complete run.
+
+20 steady reads/singletons 1 Hz, four back-to-back downloads at +20 s, abandon a new download after block zero at +21 s, close client socket, download at +28 s then control at +29 s on replacement socket. Rotate first server by epoch plus slot modulo five.
+
+All useful reads and abandoned first blocks verified, no server exits, last 10 epochs steady p95 within 5 ms of first 10. At least 6 s quiet before recovery. Private growth above first end sample <=8 MiB at every sample. Service <=100 ms, dispatch slip <=1 s. No compensation across servers.
+
+| Server | Status | Verified | Abandoned | Recovered | Late | Slow | Short gaps | Failures | Private growth B | Peak RSS B | Block p95 ns | First p95 ns | Last p95 ns | Drift ns | Max ns | Process CPU s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| coaptic | PASS | 1560 | 60 | 120 | 0 | 0 | 0 | 0 | 0 | 5980160 | 1615000 | 254000 | 261400 | 7400 | 1979500 | 0.234375 |
+| coap-rs | PASS | 1560 | 60 | 120 | 0 | 0 | 0 | 0 | 0 | 6758400 | 2633500 | 369500 | 372000 | 2500 | 3070400 | 0.6875 |
+| go-coap | PASS | 1560 | 60 | 120 | 0 | 0 | 0 | 0 | 5042176 | 51732480 | 1842400 | 261400 | 273000 | 11600 | 2132800 | 0.375 |
+| libcoap | PASS | 1560 | 60 | 120 | 0 | 0 | 0 | 0 | 0 | 5533696 | 1192500 | 191000 | 188700 | -2300 | 1507500 | 0.046875 |
+| aiocoap | PASS | 1560 | 60 | 120 | 0 | 0 | 0 | 0 | 6418432 | 36151296 | 5007700 | 546300 | 541600 | -4700 | 14037500 | 1.140625 |
+
 ## Current candidate common UDP run
 
 Suite e074b504b86b, Coaptic 09e83572a908. 10 FAIL, 13 NOT APPLICABLE, 776 NOT TESTED, 227 PASS.
