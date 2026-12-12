@@ -607,6 +607,36 @@ Authenticated readbacks were 1, 1, 1, 2. The 64-byte probe received authenticate
 
 Inspect `process_tokens.rows` and `check_tokens.verify_record`.
 
+## Independent selected Observe cancellation
+
+R-SELECT-CANCEL **PASS** / pacing **PARTIAL** / suite 24e0c97. [RFC 7641, section 3.6](https://www.rfc-editor.org/rfc/rfc7641.html#section-3.6), [RFC 7641, section 4.2](https://www.rfc-editor.org/rfc/rfc7641.html#section-4.2), [RFC 7641, section 4.5.1](https://www.rfc-editor.org/rfc/rfc7641.html#section-4.5.1), [RFC 8132, section 2.4](https://www.rfc-editor.org/rfc/rfc8132.html#section-2.4), [RFC 7959, section 2.4](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.4).
+
+One Python UDP client, two selectors at one IPv4 loopback socket, unprotected. Keep the right representation active when cancelling left. Verify exact bytes, serial advance and fresh registration.
+
+Register left and right, reject an invalid selector and re-register left. A changed Block2 read may return independent right data or 4.00 on either server. Mutate, cancel left, mutate, request 300 ms quiet, register fresh. Check actual quiet gap 250 to 500 ms.
+
+21 packets per trial. Three distinct NON notifications, both selections followed by right alone. Re-registration returns current left data.
+
+All eight lifecycles passed. Windows receipt gaps are diagnostic. Coaptic uses a 3000 ms NON hold. On 293fbcd the deterministic cancellation test woke at 12 ms instead of 3010 ms (FAIL). On 09e8357 the same test passed at the deadline, including a late reset.
+
+
+| Arm | Server | Selector | Changed read | First gap ms | After cancel ms |
+| --- | --- | --- | --- | --- | --- |
+| base | libcoap | query | 2.05 | 0.0243 | 0.2032 |
+| base | libcoap | fetch | 2.05 | 0.0274 | 0.2123 |
+| base | coaptic | query | 4.00 | 2999.2536 | 4.6314 |
+| base | coaptic | fetch | 4.00 | 3000.7964 | 4.6352 |
+| fixed | libcoap | query | 2.05 | 0.0193 | 0.1621 |
+| fixed | libcoap | fetch | 2.05 | 0.0191 | 0.1605 |
+| fixed | coaptic | query | 4.00 | 3000.8508 | 3000.0858 |
+| fixed | coaptic | fetch | 4.00 | 3000.3320 | 3000.0366 |
+
+Windows x86_64 MSVC, rustc 1.99.1. Locked release peer-coaptic. Each archive rebuilt both library and peer. C executable identical to process_campaign.build. See artifacts, prepared, sources and binary_hashes in each arm.
+
+One sample per combination. Clock and scheduling noise can move observed arrivals. No comparative congestion grade without server RTT and NSTART information. Scope excludes a fresh relation after all rows disappear and custom stores refusing updates. No claim about native client cancellation.
+
+Inspect `selected_observe.{base,fixed}.rows` with `check_selected.verify`.
+
 ## Coaptic client to physical libcoap server
 
 LAN-COAPTIC-GET-02 **PASS** / suite `1b6df8ef4e5c` / core `5da2509db031` / relay `ee5d7ae9113a`. [RFC 7252, section 5.2.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.2.1), [RFC 7252, section 5.3.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.3.2), [RFC 7959, section 2.4](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.4).

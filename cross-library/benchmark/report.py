@@ -290,6 +290,22 @@ def render(report):
         values = [bytes.fromhex(c["fresh"]["payload_hex"]).decode() for c in run["rows"]["protected"]["cases"]]
         lines.extend(["Authenticated readbacks were " + ", ".join(values) + ". "
                       + run["limits"], "", "Inspect `process_tokens.rows` and `check_tokens.verify_record`.", ""])
+    if "selected_observe" in report:
+        from hashlib import sha256
+        import check_selected
+        run = report["selected_observe"]
+        rows = check_selected.verify(run, report["process_campaign"])
+        if sha256(json.dumps(run, sort_keys=True).encode()).hexdigest() != "608ec542c87d0b2e09cef93b591337f44ec3a2cec9e070dd03350e556dda042d":
+            raise ValueError("unexpected selected Observe capture")
+        lines.extend(["## Independent selected Observe cancellation", "",
+                      f"{run['id']} **{run['status']}** / pacing **{run['pacing']}** / suite 24e0c97. "
+                      + ", ".join(map(rfc_link, run["rfc"])) + ".", "", run["requirement"], "",
+                      run["procedure"], "", run["expected"], "", run["outcome"], ""])
+        table(lines, ["Arm", "Server", "Selector", "Changed read", "First gap ms", "After cancel ms"],
+              [(name, peer, mode, "4.00" if code == 128 else "2.05", f"{first/1e6:.4f}", f"{after/1e6:.4f}")
+               for name, peer, mode, code, first, after in rows])
+        lines.extend([run["build"], "", run["limits"], "",
+                      "Inspect `selected_observe.{base,fixed}.rows` with `check_selected.verify`.", ""])
     if "lan_client" in report:
         from hashlib import sha256
         from statistics import median
