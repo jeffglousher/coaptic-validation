@@ -113,11 +113,18 @@ def verify(result):
     if "seal" in result:
         require(result["seal"] == fingerprint({k: v for k, v in result.items() if k != "seal"}),
                 "changed capture")
+    legacy = result.get("seal") == "0988ae9edc1c6015a503980c35735a568f5c039b903e19166ab1c9e5144d75b8"
     seen = set()
     for spec, row in zip(plan(), result["rows"], strict=True):
         require(row["spec"] == spec, "wrong order")
         if row["status"] == "PASS":
-            key = fingerprint(row["raw"]["report"]["latencies_ns"])
+            report = row["raw"]["report"]
+            if not legacy:
+                require("dispatch_indices" in report and "start_delays_ns" in report,
+                        "missing scheduled samples")
+                if result["build"]["host"]["machine"].lower() in ("amd64", "x86_64", "arm64", "aarch64"):
+                    require(report["timing_heap_bytes"] >= 24 * OPS, "understated timing storage")
+            key = fingerprint(report["latencies_ns"])
             require(key not in seen, "repeated window")
             seen.add(key)
             require(row["summary"] == summary(row["raw"], spec, result["build"]), "wrong summary")

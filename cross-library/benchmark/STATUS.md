@@ -62,6 +62,13 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
   each increment. Live NON only. These checks supersede the original
   half-second quiet probe for this pair of server fixtures.
 
+- Paired release driver ff4ca7b with the same 5da2509 server binary.
+  All 51,200 reads completed, one start and three finishes reached the next
+  scheduled group. Start delays accounted for at least 95% of elapsed time
+  in those three reads. Five server and four client windows reported zero
+  CPU ticks. Do not use these unresolved readings for a ranking. Keep older
+  unpaired windows bounded separately (1 to 165 late finishes).
+
 Next isolate native per-datagram work with a fixed client, rotated binaries
 and matched service guarantees. Expand protected pair replay,
 Block1 and Observe in the common adapters. Reconcile the process catalog and

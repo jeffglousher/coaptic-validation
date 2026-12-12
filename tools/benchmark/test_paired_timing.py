@@ -26,12 +26,19 @@ class TimingChecks(unittest.TestCase):
         # Period 10 ns per group. Read 1 completes first. Neither service
         # reaches 10 ns but read 0 finishes exactly at the next boundary.
         r = fixture([3, 9, 4, 4], [2, 1, 0, 1], 10)
+        r["overlapping_completions"] = [1, 1]
         r["dispatch_indices"] = [1, 0, 2, 3]
         self.assertEqual(paired_completions(r, 200000000, 2, True), [5, 10, 4, 5])
         for key, value in (("dispatch_indices", [1, 1, 2, 3]), ("dispatch_indices", [0, 1, 2, 3]),
                            ("start_delays_ns", [2, 1, 0, 2]), ("latencies_ns", [3, 10, 4, 4]),
                            ("start_delays_ns", [True, 2, 0, 1]), ("elapsed_ns", 14),
-                           ("latencies_ns", [9, 8, 4, 4]), ("timing_heap_bytes", 79)):
+                           ("latencies_ns", [9, 8, 4, 4]), ("overlapping_completions", [2, 0]), ("timing_heap_bytes", 79)):
             with self.subTest(key=key, value=value), self.assertRaises(ValueError):
                 paired_completions(dict(r, **{key: value}), 200000000, 2, True)
 
+
+    def test_group_must_be_admitted_before_collection(self):
+        report = fixture([1, 1], [0, 5], 10)
+        report["overlapping_completions"] = [1, 0]
+        with self.assertRaisesRegex(ValueError, "fully admitted"):
+            paired_completions(report, 200000000, 2, True)

@@ -545,6 +545,16 @@ def paired_completions(report, rate, concurrency, grouped):
             or sum(d > 0 for d in delays) != report["pacing_late_operations"]
             or missed != report["pacing_missed_period_operations"]):
         raise ValueError("paired delays disagree with pacing counters")
+    if grouped:
+        overlap = [0] * step
+        for i in range(0, count, step):
+            if (any(j // step != i // step for j in indices[i:i+step])
+                    or starts[i+step-1] > finishes[i]):
+                raise ValueError("completion outside the fully admitted group")
+            for j in indices[i:i+step-1]:
+                overlap[j % step] += 1
+        if overlap != report["overlapping_completions"]:
+            raise ValueError("per-lane overlap disagrees with completion order")
     if rate:
         if (starts != sorted(starts) or finishes != sorted(finishes)
                 or finishes[-1] > report["elapsed_ns"]

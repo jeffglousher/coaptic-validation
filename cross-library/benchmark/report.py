@@ -296,6 +296,62 @@ def render(report):
         table(lines, ["Profile", "Bytes", "Security", "Routes", "Calls", "Deferred", "Security requests",
                       "RX bodies", "TX bodies", "RX bytes/body", "TX bytes/body", "App bytes", "Future bytes"],
               sorted({tuple(r[field] for field in fields) for r in ledgers}))
+    if "paired_control" in report:
+        from group_control import verify, completion_bounds, RATE, OPS
+        from native_diagnostic import paired_completions
+        run = report["paired_control"]
+        verify(run)
+        prior = report["group_control"]
+        if (run["seal"] != "cda88d6f7ebad06fec46e7860d34260b2a9cb4771d0032d7bfb4c2117add89d8"
+                or run["build"]["sources"]["core"] != prior["build"]["sources"]["core"]
+                or run["build"]["binaries"]["server"]["sha256"] != prior["build"]["binaries"]["server"]["sha256"]
+                or run["rebuild"]["previous_build_log_sha256"] != prior["rebuild"]["build_log_sha256"]):
+            raise ValueError("unrecognized timing capture or server")
+        lines.extend(["## Paired scheduled completions", "",
+                      f"Runner and release client `{run['runner']['commit']}`. Same server binary, "
+                      "core, rotated plan and loopback topology as the preceding grouped diagnostic. "
+                      "The client now pairs service time and dispatch delay by Call. Timing storage "
+                      "rises from 6,400 to 19,200 bytes per window. No paired timing is imputed to older runs.",
+                      "", "Each p99 is the median [min, max] of the nearest-rank window p99 values. "
+                      "Late counts individual verified reads at or beyond the next nominal dispatch. "
+                      "The period is width / 400 seconds. Start and finish misses may overlap. "
+                      "See `paired_control.rows` for per-Call timings, CPU, cycles, idle and memory. "
+                      "This measures the instrumented driver. No peer ranking follows.", ""])
+        grouped = {}
+        late_reads = []
+        for trial in run["rows"]:
+            spec = trial["spec"]
+            key = tuple(spec[k] for k in ("profile", "size", "security", "width"))
+            grouped.setdefault(key, []).append(trial)
+        rows = []
+        for key, trials in grouped.items():
+            passed = [r for r in trials if r["status"] == "PASS"]
+            n = key[-1]
+            period = n * 10**9 // RATE
+            tails, misses = [], 0
+            for row in passed:
+                raw = row["raw"]["report"]
+                samples = paired_completions(raw, RATE, n, n > 1)
+                count = sum(t >= period for t in samples)
+                for index, delay, service in zip(raw["dispatch_indices"], raw["start_delays_ns"],
+                                                 raw["latencies_ns"], strict=True):
+                    if delay + service >= period:
+                        late_reads.append((*key, row["spec"]["order"], row["spec"]["slot"],
+                                           index, delay, service, delay + service - period))
+                low, high = completion_bounds(raw, period)
+                if not low <= count <= high:
+                    raise ValueError("scheduled count outside independent bounds")
+                tails.append(sorted(samples)[OPS * 99 // 100 - 1] / 1000)
+                misses += count
+            tail = f"{median(tails):.1f} [{min(tails):.1f}, {max(tails):.1f}]" if tails else "-"
+            rows.append((*key, len(trials)-len(passed), len(passed)*OPS,
+                         sum(r["summary"]["missed_starts"] for r in passed), misses,
+                         spread(passed, "p99_ns", 1000), tail))
+        table(lines, ["Profile", "Bytes", "Security", "Width", "Failed windows", "Verified",
+                      "Late starts", "Late finishes", "Service p99 us", "Scheduled p99 us"], rows)
+        if late_reads:
+            table(lines, ["Profile", "Bytes", "Security", "Width", "Order", "Slot", "Index",
+                          "Start delay ns", "Service ns", "Over boundary ns"], late_reads)
     if "host_control" in report:
         host = report["host_control"]
         lines.extend(["## Paced host CPU and timing", "",

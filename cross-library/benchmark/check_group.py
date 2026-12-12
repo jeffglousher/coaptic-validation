@@ -44,4 +44,29 @@ def check(run):
 
 
 if __name__ == "__main__":
-    check(json.loads(Path(sys.argv[1]).read_text(encoding="utf8"))["group_control"])
+    report = json.loads(Path(sys.argv[1]).read_text(encoding="utf8"))
+    verify(report["group_control"])
+    check(report.get("paired_control", report["group_control"]))
+    if "paired_control" in report:
+        for field in ("dispatch_indices", "start_delays_ns", "timing_heap_bytes", "overlapping_completions"):
+            run = deepcopy(report["paired_control"])
+            raw = run["rows"][1]["raw"]["report"]
+            if field == "timing_heap_bytes":
+                raw[field] -= 1
+            elif field == "overlapping_completions":
+                raw[field].reverse()
+                if raw[field][0] == raw[field][1]:
+                    raw[field][0] -= 1
+                    raw[field][1] += 1
+            elif field == "dispatch_indices":
+                del raw[field], raw["start_delays_ns"]
+            else:
+                raw[field][0] += 1
+            del run["seal"]
+            run["seal"] = fingerprint(run)
+            try:
+                verify(run)
+            except ValueError:
+                continue
+            raise AssertionError(f"accepted altered {field}")
+        print("Rejected four paired schedule alterations")

@@ -553,6 +553,39 @@ The App includes its adapter and fixed pools. The borrowing loop future is separ
 | service-fixed | 16384 | oscore | 32 | 4 | 8 | 4 | 4 | 4 | 16384 | 16384 | 310720 | 12136 |
 | service-fixed | 16384 | unprotected | 32 | 4 | 8 | 4 | 4 | 4 | 16384 | 16384 | 310720 | 12136 |
 
+## Paired scheduled completions
+
+Runner and release client `ff4ca7b3941ef7bb01c4da429f1f16a18f47f835`. Same server binary, core, rotated plan and loopback topology as the preceding grouped diagnostic. The client now pairs service time and dispatch delay by Call. Timing storage rises from 6,400 to 19,200 bytes per window. No paired timing is imputed to older runs.
+
+Each p99 is the median [min, max] of the nearest-rank window p99 values. Late counts individual verified reads at or beyond the next nominal dispatch. The period is width / 400 seconds. Start and finish misses may overlap. See `paired_control.rows` for per-Call timings, CPU, cycles, idle and memory. This measures the instrumented driver. No peer ranking follows.
+
+
+| Profile | Bytes | Security | Width | Failed windows | Verified | Late starts | Late finishes | Service p99 us | Scheduled p99 us |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| device-fixed | 64 | unprotected | 1 | 0 | 3200 | 0 | 0 | 80.2 [79.5, 84.2] | 663.6 [655.3, 678.4] |
+| device-fixed | 64 | unprotected | 2 | 0 | 3200 | 0 | 0 | 80.2 [74.7, 86.3] | 723.5 [677.3, 787.5] |
+| device-fixed | 64 | oscore | 1 | 0 | 3200 | 0 | 0 | 90.8 [86.0, 95.1] | 669.3 [654.7, 688.1] |
+| device-fixed | 64 | oscore | 2 | 0 | 3200 | 0 | 0 | 93.8 [88.0, 157.9] | 694.0 [632.6, 961.1] |
+| device-fixed | 4096 | unprotected | 1 | 0 | 3200 | 0 | 0 | 265.4 [240.0, 279.8] | 984.7 [952.1, 1046.0] |
+| device-fixed | 4096 | unprotected | 2 | 0 | 3200 | 0 | 0 | 220.2 [188.6, 296.6] | 754.6 [707.3, 801.7] |
+| device-fixed | 4096 | oscore | 1 | 0 | 3200 | 0 | 0 | 279.0 [271.6, 332.2] | 1060.2 [1016.1, 1112.6] |
+| device-fixed | 4096 | oscore | 2 | 0 | 3200 | 1 | 2 | 280.5 [229.1, 287.4] | 900.4 [833.3, 1095.6] |
+| service-fixed | 64 | unprotected | 1 | 0 | 3200 | 0 | 0 | 81.1 [76.7, 92.8] | 658.5 [649.6, 667.1] |
+| service-fixed | 64 | unprotected | 4 | 0 | 3200 | 0 | 0 | 164.7 [101.8, 214.3] | 914.6 [734.0, 1004.5] |
+| service-fixed | 64 | oscore | 1 | 0 | 3200 | 0 | 0 | 92.2 [90.0, 103.1] | 666.6 [654.9, 700.6] |
+| service-fixed | 64 | oscore | 4 | 0 | 3200 | 0 | 1 | 214.6 [154.1, 355.7] | 1092.9 [883.3, 1112.3] |
+| service-fixed | 16384 | unprotected | 1 | 0 | 3200 | 0 | 0 | 664.2 [638.3, 738.1] | 1213.4 [1151.5, 1278.7] |
+| service-fixed | 16384 | unprotected | 4 | 0 | 3200 | 0 | 0 | 1205.2 [1171.6, 1226.9] | 1718.2 [1657.1, 1993.5] |
+| service-fixed | 16384 | oscore | 1 | 0 | 3200 | 0 | 0 | 894.9 [875.0, 903.8] | 1365.2 [1347.9, 1393.0] |
+| service-fixed | 16384 | oscore | 4 | 0 | 3200 | 0 | 0 | 1476.1 [1392.6, 1528.9] | 2025.8 [1936.2, 2146.2] |
+
+
+| Profile | Bytes | Security | Width | Order | Slot | Index | Start delay ns | Service ns | Over boundary ns |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| device-fixed | 4096 | oscore | 2 | BAAB | 0 | 706 | 4998200 | 210200 | 208400 |
+| device-fixed | 4096 | oscore | 2 | BAAB | 0 | 707 | 5035700 | 193400 | 229100 |
+| service-fixed | 64 | oscore | 4 | BAAB | 3 | 271 | 9913600 | 99500 | 13100 |
+
 ## Paced host CPU and timing
 
 These server observations are **PARTIAL**. The common Coaptic client verifies content, status and packet totals. Individual exchange shape, capacity parity, the leading peer, device costs and stability remain unverified. Use the rows array under host_control in results.json for raw counters and latency samples.
