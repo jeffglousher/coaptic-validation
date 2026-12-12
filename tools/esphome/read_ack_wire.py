@@ -140,7 +140,15 @@ def replay(trace, result, run_id, rounds):
     expected = campaign(sock, run_id, rounds, seed=(first.mid, first.token[:4]))
     if sock.index != len(trace) or len(sock.intervals) != 4 * rounds + 2:
         raise ValueError("unexpected datagrams")
+    response_ids = set()
+    earliest_end = 0
     for i, op in enumerate(expected["operations"], start=1):
+        if op["exchange"] == "separate-con":
+            for block in op["blocks"]:
+                mid = block["response_mid"]
+                if mid in response_ids:
+                    raise ValueError("separate response MID reused")
+                response_ids.add(mid)
         start, _ = sock.intervals[i]
         following, after = sock.intervals[i + 1]
         last = trace[after - 2][0]
@@ -150,6 +158,11 @@ def replay(trace, result, run_id, rounds):
         previous = trace[sock.intervals[i][1] - 2][0]
         if type(elapsed) is not int or not last - start <= elapsed <= following - previous:
             raise ValueError("elapsed outside socket bounds")
+        # Adjacent operations cannot both consume the same inter-packet gap.
+        earliest_start = max(earliest_end, previous, last - elapsed)
+        earliest_end = earliest_start + elapsed
+        if earliest_start > start or earliest_end > following:
+            raise ValueError("infeasible serial timing")
         op["elapsed_ns"] = elapsed
     if json.dumps(expected, sort_keys=True) != json.dumps(result, sort_keys=True):
         raise ValueError("result does not match datagrams")

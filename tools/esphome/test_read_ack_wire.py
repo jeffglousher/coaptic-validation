@@ -107,6 +107,18 @@ class ReadWireTests(unittest.TestCase):
         capture = Capture(sock)
         result = campaign(capture, run_id, 1, seed=(10, b"test"))
         replay(capture.trace, result, run_id, 1)
+        full = deepcopy(result)
+        # Every individual bound is satisfied but the operations overlap.
+        starts = [0, 2, 4, 8, 12, 20]
+        for i, op in enumerate(full["operations"], 1):
+            op["elapsed_ns"] = capture.trace[starts[i+1]][0] - capture.trace[starts[i]-1][0]
+        with self.assertRaisesRegex(ValueError, "serial timing"):
+            replay(capture.trace, full, run_id, 1)
+        repeated = deepcopy(capture.trace)
+        for index in (14, 15):
+            repeated[index][2] = repeated[index][2][:4] + repeated[10][2][4:8] + repeated[index][2][8:]
+        with self.assertRaisesRegex(ValueError, "MID reused"):
+            replay(repeated, result, run_id, 1)
         for change in (
             lambda t, r: t.pop(),
             lambda t, r: t[2].__setitem__(0, t[1][0]),
