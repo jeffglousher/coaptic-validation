@@ -524,7 +524,7 @@ python -B check_aiocoap_state.py evidence/windows-20261211/results.json
 ```
 
 The first command tests live loopback endpoints and writes the raw rows before
-verification. The second checks the archived rows and rejects 22 mutations.
+verification. The second checks the archived rows and rejects 23 mutations.
 Use only the public RFC 8613 C.1 fixture here. Reusing its sequence numbers
 across isolated process runs is unsuitable for any deployment. The measured
 server policy, limits and distinct client outcomes appear in the matrix.

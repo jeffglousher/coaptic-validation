@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import sys
 
-from process_audit import expect, incoming, require, socket_port, verify_state
+from process_audit import expect, fixture_options, incoming, require, socket_port, verify_state
 
 
 def verify(rows, hashes):
@@ -31,8 +31,7 @@ def verify(rows, hashes):
         put, ack = [incoming(bytes.fromhex(p["hex"])) for p in row["plaintext"]]
         require((int(put.mtype), int(put.code), put.opt.uri_path, put.opt.content_format,
                  put.payload) == (0, 3, ("methods",), 42, b"poison"), "plaintext PUT")
-        options = [int(o.number) for o in put.opt.option_list()]
-        require(options == ([11, 12, 292] if client == "libcoap" else [11, 12]), "PUT options")
+        fixture_options(put, client, True)
         require((int(ack.mtype), int(ack.code), ack.mid, ack.token, ack.payload) ==
                 (2, 129, put.mid, put.token, b"") and not list(ack.opt.option_list()), "plaintext ACK")
         require(len(bytes.fromhex(reply["hex"])) == 4 + len(put.token), "noncanonical refusal")
@@ -79,4 +78,16 @@ if __name__ == "__main__":
             except (ValueError, AssertionError, RuntimeError):
                 continue
             raise AssertionError("accepted mutated state evidence")
-    print("Two aiocoap state cases verified, 22 mutations rejected")
+    altered = copy.deepcopy(rows)
+    put = altered["libcoap"]["plaintext"][0]
+    prefix, payload = put["hex"].split("e4000b", 1)
+    wire = prefix + "e9000b" + "00" * 5 + payload
+    put.update(hex=wire, forwarded_hex=wire)
+    try:
+        verify(altered, hashes)
+    except AssertionError as exc:
+        if str(exc) != "expected four-byte fixture Request-Tag":
+            raise
+    else:
+        raise AssertionError("accepted oversized Request-Tag")
+    print("Two aiocoap state cases verified, 23 mutations rejected")

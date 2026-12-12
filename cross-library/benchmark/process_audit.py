@@ -88,6 +88,15 @@ def check_event(event, negative=False):
         require(validate_timing(event) <= event["host_total_ns"], "elapsed exceeds process time")
 
 
+def fixture_options(message, client, has_body):
+    options = list(message.opt.option_list())
+    expected = [11] + ([12] if has_body else []) + ([292] if client == "libcoap" else [])
+    require([int(o.number) for o in options] == expected
+            and message.opt.content_format == (42 if has_body else None), "unexpected fixture options")
+    if client == "libcoap":
+        require(len(options[-1].encode()) == 4, "expected four-byte fixture Request-Tag")
+
+
 def verify_state(evidence, server, client=None):
     ready = evidence["server"]
     require(ready["peer"] == server and ready["transport"] == "oscore"
@@ -152,10 +161,7 @@ def verify_state(evidence, server, client=None):
             require((int(inner.code), inner.opt.uri_path, inner.payload, inner.opt.echo)
                     == (method, (path,), payload, echo), "wrong authenticated request")
             if server == "aiocoap":
-                options = [int(o.number) for o in inner.opt.option_list()]
-                expected = [11] + ([12] if payload else []) + ([292] if client == "libcoap" else [])
-                require(options == expected and inner.opt.content_format == (42 if payload else None),
-                        "unexpected authenticated options")
+                fixture_options(inner, client, bool(payload))
             if code is None:
                 try:
                     request_plain(request)
