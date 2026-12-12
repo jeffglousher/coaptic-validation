@@ -14,6 +14,8 @@ import check_lan_client
 import check_link
 import check_long
 import check_scale
+import check_udp_replay
+import check_replay_plug
 import check_paired_host
 import check_performance
 import check_reverse
@@ -149,7 +151,8 @@ def model(record):
             pair = k+" → aiocoap" if key == "aiocoap_state" else "aiocoap → "+k
             extras.append(["OSCORE state", pair, status, key])
     extras.append(["Extended tokens", "C ↔ Coaptic", record["process_tokens"]["status"], "process_tokens"])
-    return compact(dict(scale=check_scale.verify(record['replay_scale']), existing=existing.summary(record["existing"]), peers=peers, names=NAMES, claims=claims, cases=cases, common=observations,
+    return compact(dict(udp=check_udp_replay.verify(record["udp_replay"], record["five_server"]["inputs"]),
+                rerun=check_replay_plug.verify(record), scale=check_scale.verify(record['replay_scale']), existing=existing.summary(record["existing"]), peers=peers, names=NAMES, claims=claims, cases=cases, common=observations,
                 standards=common["standards"], native=native(record), faults=faults, faultPolicy=schedule["policy"],
                 blocks=blocks, soak=soak, host=host, dispatch=dispatch, margins=margin, storage=storage,
                 extras=extras, reverse=challenge, lan=lan, ethernet=ethernet, probes=probes, edhoc=edhoc,
@@ -172,6 +175,10 @@ def render_html(record):
 def markdown(record, lines, table):
     if "existing" in record:
         existing.markdown(record["existing"], lines, table)
+    if "replay_plug" in record:
+        check_replay_plug.markdown(record, lines, table)
+    if "udp_replay" in record:
+        check_udp_replay.markdown(record, lines, table)
     if "replay_scale" in record:
         check_scale.markdown(record["replay_scale"], lines, table)
     rows = profile_groups(record)

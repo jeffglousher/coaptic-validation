@@ -239,6 +239,41 @@ Two iterations. Metric floors gate these runs. Wall times are diagnostics. Only 
 | pending CON progress | 21.0 |
 | idle App::poll | 33.4 |
 
+### Candidate Plugtest rerun
+
+Validation f5314ec, Coaptic da69b49. Initial App build BLOCKED by lockfile selection. Rerun in an isolated checkout with the existing macro-lock preparation. Engine Plugtests and block sweep use default features. App uses dtls,oscore. See `replay_plug.jobs` for test names, failures, hashes, scenarios and directions. Engine scenario grades come from group assertions. Smoke repetitions are excluded.
+
+
+| Engine scenarios passed | App directions passed | Skipped | Failed | Same TD outcomes |
+| --- | --- | --- | --- | --- |
+| 52 | 138 | 39 | 0 | True |
+
+
+| Harness | Test functions passed | Failed | Exceptions |
+| --- | --- | --- | --- |
+| engine | 20 | 0 | — |
+| app | 94 | 0 | — |
+
+### Longer duplicate-response windows
+
+R-DUPLICATE-CPU · RFC 7252 §4.5 · unprotected Windows UDP loopback. One pair per completion, including the repeated CON. Four fresh processes per arm. Service starts when sending the first GET and includes verification of the second ACK. Closed loop with a 200 ms pair timeout. No offered-load deadline, handler count or ranking. The 72ef786 baseline and control execute the same file. Candidate da69b49. The coap-rs 0.29.0 fixture returns identical bytes with different service guarantees. See `udp_replay.rows` for every timing vector and both endpoints’ counters. Report median [min, max], paired by turn for changes.
+
+
+| Arm | Verified/s | Pair p95 µs | Pair p99 µs | First p95 µs | Repeated p95 µs |
+| --- | --- | --- | --- | --- | --- |
+| Baseline | 16927.38 [16834.43, 17988.99] | 60.10 [58.20, 61.30] | 80.85 [74.80, 84.70] | 30.70 [29.70, 31.40] | 28.45 [27.50, 29.10] |
+| Same EXE | 17671.71 [16424.34, 18024.41] | 62.20 [58.30, 71.80] | 88.55 [75.60, 104.00] | 31.75 [29.80, 37.00] | 29.25 [27.80, 32.90] |
+| Candidate | 17370.93 [16733.05, 17929.88] | 59.60 [59.20, 60.80] | 79.30 [78.90, 80.20] | 30.55 [30.30, 31.10] | 28.40 [28.10, 29.00] |
+| coap-rs | 12410.76 [12134.52, 12731.31] | 88.75 [86.10, 109.50] | 118.35 [114.80, 165.90] | 44.45 [43.40, 54.30] | 43.30 [42.20, 52.70] |
+
+
+| Arm | Server ticks | Server CPU µs/pair | Δ vs baseline % | Δ vs coap-rs % | Server cycles/pair | Driver CPU µs/pair | Driver cycles/pair |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline | 53.00 [49.00, 60.00] | 25.27 [23.37, 28.61] | 0.00 [0.00, 0.00] | -51.12 [-57.02, -43.93] | 88625.15 [83861.39, 89066.53] | 39.82 [39.10, 43.39] | 136244.95 [133085.60, 137173.91] |
+| Same EXE | 50.00 [45.00, 58.00] | 23.84 [21.46, 27.66] | -5.75 [-10.91, 0.00] | -53.92 [-60.53, -45.79] | 85476.35 [83109.78, 91593.80] | 39.82 [38.15, 40.53] | 135108.64 [132736.96, 140963.86] |
+| Candidate | 59.00 [44.00, 61.00] | 28.13 [20.98, 29.09] | 3.79 [-13.73, 22.45] | -46.58 [-60.00, -42.99] | 86644.75 [84076.62, 89860.63] | 36.24 [33.86, 41.96] | 135222.61 [133094.01, 137325.10] |
+| coap-rs | 108.50 [107.00, 114.00] | 51.74 [51.02, 54.36] | 105.12 [78.33, 132.65] | 0.00 [0.00, 0.00] | 173554.99 [170809.32, 176794.77] | 38.86 [36.72, 40.53] | 137988.32 [135028.65, 141347.22] |
+
 ### Duplicate history at fixed capacity
 
 HOST-REPLAY-SCALE · RFC 7252 §4.5 · 72ef786 to da69b49 · validation f5314ec. Unprotected memory transport with OSCORE compiled in. Each window verifies 1,048,576 warm duplicate ACKs after 2,048 warm-up requests. Only one peer is active at a time. Same request from every peer, response body derived from the remote port. Each peer triggers the handler exactly once during warm-up. The measured loop includes the wire oracle. Process counters also include start and finish signaling.

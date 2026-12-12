@@ -250,7 +250,9 @@ function plug(){
  const overall=stats([[p.rows.length,'fixture IDs'],[all.filter(r=>r.cells[0][0]==='PASS').length,'Engine passes'],[cells.filter(x=>x[0]==='PASS').length,'App passes'],[cells.filter(x=>x[0]==='FAIL').length,'App failures'],[cells.filter(x=>x[0]==='NOT TESTED').length,'App skips']]);
  const rows=data.map(r=>[esc(r.id.replace('TD_COAP_','').replace('TD_6LoWPAN_','6LoWPAN ')),...r.cells.map(([s],i)=>cell(s==='NOT TESTED'?'<span class="warn">Skip</span>':state(s),()=>detail(r,i)))]);
  const totals=Object.entries(p.counts).map(([k,counts])=>[esc(k),...counts.map(c=>Object.entries(c).map(([v,n])=>n+' '+(v==='NOT TESTED'?'<span class="warn">skip</span>':state(v))).join(' / '))]);
- display(overall+'<p>Cpt = Coaptic · client → server. App counts exclude 29 deferred 6LoWPAN scenarios and the repeated CORE_01 control.</p>'+
+ const current=d.rerun;
+ display(box('<strong>Candidate recheck · da69b49</strong>'+stats([[current.enginePassed,'Engine scenarios passed'],[current.appPass,'App directions passed'],[current.appSkip,'skips'],[current.appFail,'failed']])+
+ '<p>'+(current.matched?'All scenario grades match the earlier matrix below.':'Scenario grades differ. See replay_plug.jobs.')+' App harness '+current.tests.app[0]+' passed, '+current.tests.app[1]+' failed. '+esc(current.failures.join(', '))+' Required the prepared lockfile.</p>'+proof('replay_plug.jobs · validation f5314ec'))+overall+'<p>Cpt = Coaptic · client → server. App counts exclude 29 deferred 6LoWPAN scenarios and the repeated CORE_01 control.</p>'+
  (!key&&!outcome&&!$('search').value?table(['Family',...dirs],totals):'')+table(['Scenario',...dirs],rows)+'<p>'+data.length+' of '+p.rows.length+' fixture IDs. Self-pairs are controls. The Tests view lists failures outside the directed cases.</p>');
  if(data.length)detail(data[0],Math.max(0,data[0].cells.findIndex(c=>c[0]===outcome)));
  });
@@ -285,11 +287,29 @@ function suites(){
  }
  });
 }
+function udp(){
+ top('Coaptic / UDP replay','Immediate duplicate requests over loopback','Each completion requires two byte-verified ACKs from the same server. Four fresh processes per arm. One active socket. The baseline and control use the same executable.');
+ const format=a=>a?band(a,2):'Unresolved';
+ function detail(r){
+ show('<h3>'+esc(r.name)+' · 32,768 pairs per window</h3>'+
+ table(['Window','Server ticks','Driver ticks','p95 µs','p99 µs','Max µs','Pairs/s'],r.windows.map(w=>[w.index,w.server.ticks,w.driver.ticks,num(w.p95),num(w.p99),num(w.maximum),num(w.hz,0)]))+
+ '<p>Unprotected CON GET /test. Identical 13-byte bodies. This observes matching replies and does not prove handler suppression. CPU includes the stack and adapter. The driver also builds and verifies the messages.</p>'+proof('udp_replay.rows · '+r.windows.map(w=>w.index).join(', ')))
+ }
+ display(stats([['524,288','verified pairs'],['1,048,576','ACKs'],['200 ms','pair timeout']])+
+ '<h3>CPU per pair · median [min, max]</h3>'+
+ table(['Arm','Server µs','Δ vs base %','Δ vs Rust peer %','Driver µs'],d.udp.map(r=>[cell(esc(r.name),()=>detail(r)),format(r.server_us),format(r.server_us_change),format(r.versus_peer),format(r.driver_us)]))+
+ sm('CPU remains unresolved if any window has fewer than 20 ticks. Changes compare the same rotation against the baseline or coap-rs. Percentages use paired ratios. A negative value means lower cost.')+
+ '<h3>Closed-loop service · median of four windows</h3>'+
+ table(['Arm','Pairs/s','First p95 µs','Repeat p95 µs','Pair p99 µs','Server cycles/pair'],d.udp.map(r=>[cell(esc(r.name),()=>detail(r)),num(r.hz[0],0),num(r.first[0]),num(r.repeat[0]),num(r.p99[0]),num(r.server_cycles[0],0)]))+
+ '<p>72ef786 baseline · da69b49 candidate · coap-rs 0.29.0. The candidate’s CPU change versus the baseline spans zero. Same wire bytes, different runtime and retention guarantees. Closed-loop rates cannot establish a saturation point or predict scheduled traffic. Select an arm for its raw windows.</p>');
+ detail(d.udp[2])
+}
 function scale(){
- top('Coaptic / fixed storage','Duplicate replay as history grows','72ef786 → da69b49 · Windows x64 · optimized Rust · unprotected in-memory POST. One request at a time. This measures warm replay and verification, without sockets.');
- content(pick('measure',[['wall','Elapsed ns / ACK'],['cycles','Process cycles / ACK'],['cpu','Process CPU ns / ACK']],'wall'));
+ content(pick('measure',[['udp','UDP duplicate pairs'],['wall','Elapsed ns / ACK'],['cycles','Process cycles / ACK'],['cpu','Process CPU ns / ACK']],'wall'));
  watch(()=>{
  const key=$('measure').value;
+ if(key==='udp'){udp();return}
+ top('Coaptic / fixed storage','Duplicate replay as history grows','72ef786 → da69b49 · Windows x64 · optimized Rust · unprotected in-memory POST. One request at a time. This measures warm replay and verification, without sockets.');
  const label=x=>x.live+' of '+x.capacity;
  const amount=n=>num(n,0);
  const pct=a=>a?band(a,2)+'%':'Unresolved';
