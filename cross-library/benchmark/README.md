@@ -420,3 +420,20 @@ The second capture continues through M-clear responses to measure observed
 application effects. The first capture stops at the first mismatch.
 Repeated tokens within each transfer do not establish tag-based isolation.
 The process server fixture is distinct from the full common endpoint matrix.
+
+## Observe cancellation process trace
+
+Use the same process record and environment variables as the upload trace.
+Run the live procedure from a clean checkout. Keep its output outside the
+source tree or in an ignored directory. Replay uses saved events only.
+
+```sh
+python -B check_observe.py "$record"
+python -B check_observe.py "$record" --live "$COAPTIC" "$LIBCOAP" ../target/new-observe.json
+```
+
+The compact POST counter profile accepts only Observe as a response option.
+It requires piggybacked replies within two seconds, notifications within
+five seconds and five seconds of silence after each cancellation and write.
+These are fixture limits. A silent watcher cannot independently establish
+server-side deallocation. The common endpoint cases remain separate.

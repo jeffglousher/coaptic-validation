@@ -156,6 +156,30 @@ def render(report):
         ))
         table(lines, ["Case", "Role", "Endpoint", "Server", "Previous", "Discovery run"],
               ((*key, old, new) for key, old, new in changes))
+    if "process_observe" in report:
+        from hashlib import sha256
+        import check_observe
+        run = report["process_observe"]
+        process = report["process_campaign"]
+        check_observe.verify(run, process["build"]["binary_hashes"])
+        if sha256(json.dumps(run, sort_keys=True).encode()).hexdigest() != (
+            "3407cb9b93c68d578c70debabb67b12bafeec8bdf197dbc8eb16887dadefd18e"
+        ):
+            raise ValueError("unexpected Observe capture")
+        lines.extend(["## Observe cancellation on process servers", "",
+                      f"{run['id']} / runner `{run['runner'][:12]}` / process suite "
+                      f"`{process['capture']['suite_source'][:12]}` / core `{process['capture']['source'][:12]}`. "
+                      "Unprotected loopback. " + ", ".join(map(rfc_link, run["rfc"])) + ".", "",
+                      run["procedure"] + " " + run["expected"], "",
+                      "Both live runs used NON notifications. Quiet windows bound observed silence only. "
+                      "They cannot prove internal state removal. Confirmable receipts were checked "
+                      "synthetically. See `process_observe.rows` for socket identities and packet timing. "
+                      "The coap-rs PUT fixture needs a separate procedure."])
+        table(lines, ["Server", "Status", "Initial serials", "Quiet windows (ms)", "Final GET"], (
+            (row["ready"]["stack"], row["status"], row["result"]["observe"],
+             [round(e["elapsed"] / 1e6, 2) for e in row["trace"] if e["action"] == "quiet"],
+             row["result"]["final"]) for row in run["rows"].values()
+        ))
     if "process_upload" in report:
         from hashlib import sha256
         import upload_trace

@@ -28,7 +28,7 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 - Reuse at 34fc04e verified all 1300 reads on five servers, including 250
   complete Block2 reads. The five-minute diagnostic is separate from a soak.
   The same-binary wait trial at 23d2105 reduced the slowest of twelve reads
-  per window from 41.38?41.53 ms to 1.93?2.04 ms in the debug fixture.
+  per window from 41.38 to 41.53 ms to 1.93 to 2.04 ms in the debug fixture.
   The strict rerun at ec173dd changed no common verdict. The native server
   uses another runtime and its CPU deficit remains open.
 
@@ -56,6 +56,11 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
   and recovered on one socket. coap-rs 0.28.1 cleared M on all 14 Continue
   responses and failed the atomic signaling case. Keep this separate from
   the common 0.29.0 client and server cells.
+
+- Process Observe runner 994349c, same retained Coaptic and libcoap peers.
+  Both explicit and RST cancellation stayed quiet for five seconds after
+  each increment. Live NON only. These checks supersede the original
+  half-second quiet probe for this pair of server fixtures.
 
 Next isolate native per-datagram work with a fixed client, rotated binaries
 and matched service guarantees. Expand protected pair replay,

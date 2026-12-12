@@ -472,6 +472,19 @@ RFC 6690 Sections 2 and 4, GET /.well-known/core on ephemeral IPv4 loopback port
 | P-DISCOVERY | server | go-coap | None | NOT TESTED | PASS |
 | P-DISCOVERY | server | libcoap | None | NOT TESTED | PASS |
 
+## Observe cancellation on process servers
+
+P-PROCESS-OBSERVE-COUNTER / runner `994349c47636` / process suite `03403bb63f8d` / core `41ea693f0537`. Unprotected loopback. [RFC 7641, section 3.4](https://www.rfc-editor.org/rfc/rfc7641.html#section-3.4), [RFC 7641, section 3.6](https://www.rfc-editor.org/rfc/rfc7641.html#section-3.6), [RFC 7641, section 4.2](https://www.rfc-editor.org/rfc/rfc7641.html#section-4.2), [RFC 7641, section 4.4](https://www.rfc-editor.org/rfc/rfc7641.html#section-4.4), [RFC 7641, section 4.5.1](https://www.rfc-editor.org/rfc/rfc7641.html#section-4.5.1).
+
+Register, increment twice, explicit cancel, increment, wait five seconds, register again, increment, reset, increment, wait five seconds and read. Values 0, 1, 2 then 3, 4. No post-cancel updates during either window. Final GET returns 5.
+
+Both live runs used NON notifications. Quiet windows bound observed silence only. They cannot prove internal state removal. Confirmable receipts were checked synthetically. See `process_observe.rows` for socket identities and packet timing. The coap-rs PUT fixture needs a separate procedure.
+
+| Server | Status | Initial serials | Quiet windows (ms) | Final GET |
+| --- | --- | --- | --- | --- |
+| coaptic UDP | PASS | [0, 1, 2] | [5008.8, 5002.97] | 5 |
+| libcoap 4.3.5b | PASS | [2, 3, 4] | [5013.11, 5010.56] | 5 |
+
 ## Atomic Block1 POST on process servers
 
 P-PROCESS-ATOMIC-BLOCK1 / runner `2398e3562086` / process suite `03403bb63f8d` / core `41ea693f0537`. Unprotected loopback. [RFC 7959, section 2.3](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.3), [RFC 7959, section 2.5](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.5), [RFC 7959, section 2.9.1](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.9.1).
