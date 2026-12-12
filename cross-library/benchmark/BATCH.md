@@ -81,6 +81,32 @@ The original Syn and fixture failures and their prepared reruns are distinct.
   Python directions share verifier crypto. Setup costs and physical recovery
   have no grade from these trials.
 
+### Rechecks from the volatile state audit
+
+The process client pair used 09e8357 historical summaries followed by
+da69b49 native traces. Coaptic and the C fixture accepted the clean serial
+wrap. With one stale notification inserted the libcoap callback delivered
+0, 1, 9. The Coaptic process delivered 0, 1, 2 but exited without
+deregistration. Its dedicated cancellation command requires OSCORE. The
+separate e07fcad App example uses the public deregister_call API in the
+same unprotected client oracle as Go. It passed deregistration, returned two
+resets after cancellation and completed a new GET. Preserve both profiles.
+
+The original effects-1 record contains an oracle FAIL for libcoap to
+Coaptic. It required a 4-byte Request-Tag on the authenticated initial
+read. That packet has three bytes. The randomized uint32 in stock C
+include/coap3/coap_session_internal.h 178 and src/coap_session.c 482 is
+encoded with coap_encode_var_safe at src/coap_net.c 1501–1508. That helper
+uses zero through four bytes here. The [RFC 9175 §3.2.1](https://www.rfc-editor.org/rfc/rfc9175.html#section-3.2.1)
+format permits zero through eight opaque bytes. The corrected build-specific
+check still requires the option and canonical counter encoding. Both the
+regraded original and source-matched effects-2 rerun passed six directions.
+The first failure remains in the original details. Each test checked an exact
+duplicate, a replay with a changed outer envelope and a fresh write. Counters
+were 0, 1, 1, 1, 2. Silence on the Coaptic path is a bounded observation.
+Subsequent authenticated readback uses the same relay. It cannot establish
+that a silent UDP datagram reached the target.
+
 ### Source evidence and applicability
 
 These findings concern the pinned source configurations. They give no credit
@@ -154,7 +180,8 @@ Use the registered Cargo lane with its lease where installed.
   Use --config profile.release.package.coaptic.codegen-units=N and the same
   setting for coap when built. Use N=8 for coaptic-upload and rs-upload in
   upload-rust/final, N=10 for coaptic-observe and rs-observe in
-  upload-rust/observe and N=12 for coaptic-extended in upload-rust/extended.
+  upload-rust/observe and N=12 for coaptic-extended in upload-rust/extended. For the standalone
+  coaptic-watch use N=11 and -p coaptic-udp in upload-rust/watch.
 * CMake 4.4.3, Visual Studio 17 2022 x64 MSVC 19.44.35228, Release. Point
   LIBCOAP_SOURCE at the pinned checkout. Build cross-library/peers/upload-c,
   observe-c, extended-c and kat-c under upload-native/c, observe, extended
@@ -190,6 +217,9 @@ python -B observe_native.py native-observe.json --capture "$r/observe" "$c/obser
 python -B extended_profile.py wide.json --capture "$r/extended" "$c/extended"
 python -B vector_cases.py vectors.json --capture $s
 python -B protected_pairs.py protected.json --capture $s
+python -B observe_more.py more.json --capture "$r/protected" ../target/interop-stock/Release
+python -B watch_client.py watch.json --capture "$r/watch"
+python -B replay_effects.py effects.json --capture $s
 python -B qblock_campaign.py qblock.json --capture $s
 python -B paced_blocks.py new-127 --capture $s $native $python
 ~~~

@@ -115,7 +115,9 @@ def probe(relay, accepted, duplicate):
         start = time.monotonic_ns()
         sent = sock.sendto(message, dest)
         received = []
-        while (left := start + WINDOW - time.monotonic_ns()) > 0:
+        # Preserve the full post-forward quiet interval even if the relay
+        # did not run immediately after sendto.
+        while (left := start + WINDOW + 20_000_000 - time.monotonic_ns()) > 0:
             sock.settimeout(left / 1e9)
             try:
                 data, addr = sock.recvfrom(4096)
@@ -255,7 +257,11 @@ def verify_application(step, client, server, operation):
         else:
             require((int(result.code), result.payload) == (code, body)
                     and not list(result.opt.option_list()), "wrong authenticated application effect")
-    verify_receipt(step["result"], client, server, trace, code, body, challenge)
+    event = step["result"]
+    verify_receipt(event, client, server, trace, code, body, challenge)
+    span = max(p["time_ns"] for p in trace if p["direction"] == "response") - trace[0]["time_ns"]
+    require(span <= event["elapsed_ns"] <= event.get("host_total_ns",event["elapsed_ns"])
+            <= step["end_ns"] - step["start_ns"], "inconsistent elapsed time")
     return request, reply
 
 
@@ -271,6 +277,7 @@ def verify_repeat(step, accepted, duplicate):
             and trace[-1]["time_ns"] < end <= step["end_ns"] and WINDOW <= end - start <= 2_000_000_000
             and result["received"] == [p["hex"] for p in trace[1:]], "unproven repeat observation window")
     if len(trace) == 1:
+        require(end - trace[0]["time_ns"] >= WINDOW, "incomplete silent observation")
         return "silent"
     require(trace[1]["direction"] == "response", "missing probe response")
     raw = bytes.fromhex(trace[1]["hex"])
@@ -278,6 +285,8 @@ def verify_repeat(step, accepted, duplicate):
         # The original response was authenticated by verify_application.
         return "identical protected response"
     outer, answer = incoming(expected), incoming(raw)
+    suffix = b"\xff"+answer.payload if answer.payload else b""
+    require(raw[4:] == answer.token + answer.opt.encode() + suffix, "noncanonical refusal")
     require(int(answer.mtype) == 2 and int(answer.code) == 129
             and answer.token == outer.token and answer.mid == outer.mid
             and answer.opt.oscore is None and answer.opt.encode() in (b"", b"\xd0\x01"),
@@ -299,6 +308,7 @@ def grade(direction, row):
         require(row["alive"] is True, "server exited")
     require(set(row["steps"]) == set(STEPS), "missing or extra step")
     paths = {}
+    mids, clients = set(), set()
     previous = 0
     probes, counters, counts = {}, [], [0, 0]
     accepted = None
@@ -308,6 +318,13 @@ def grade(direction, row):
         previous = step["end_ns"]
         lane = int(key in SECOND)
         counts[lane] += len(step["trace"])
+        clients.add(native.endpoint(step["trace"][0]["source"]))
+        if key != "duplicate":
+            for p in step["trace"]:
+                if p["direction"]=="request" and p["hex"][2:4] != "00":
+                    ident = (lane,p["hex"][4:8])
+                    require(ident not in mids, "reused request MID on relay")
+                    mids.add(ident)
         require(paths.setdefault((lane, "back"), back) == back, "upstream changed")
         if front:
             require(paths.setdefault((lane, "front"), front) == front, "downstream changed")
@@ -319,6 +336,7 @@ def grade(direction, row):
                 counters.append(int(bytes.fromhex(step["result"]["payload_hex"])))
         else:
             probes[key] = verify_repeat(step, accepted, key == "duplicate")
+    require(clients.isdisjoint(paths.values()), "client aliases another relay")
     require(len(set(paths.values())) == 4 and counts == row["packets"], "aliased relays or late packets")
     return dict(status="PASS", counters=counters, packets=sum(counts), **probes)
 
@@ -376,7 +394,11 @@ def outcomes(rows):
 
 
 def verify(data, suite=None, diagnostic=False):
-    require(data["schema"] == SCHEMA and data["policy"] == POLICY and data["sources"] == sources()
+    expected = sources()
+    if data["suite"] == "0fe1cbbfafa58ee8bbfd5f041e0555f7cb767128":
+        expected["cross-library/benchmark/replay_effects.py"] = (
+            "8d11a0d6d469bfd6bece381ea78bfe174b04c240f4ceeaffe9cae11e6f3a9e27")
+    require(data["schema"] == SCHEMA and data["policy"] == POLICY and data["sources"] == expected
             and data["diagnostic"] is diagnostic and data["core"] == native.CORE and data["build"] == native.BUILD
             and data["lock"] == native.LOCK and data["hashes"] == native.HASHES
             and data["aiocoap_sha256"] == PY_SOURCE and data["packages"] == PACKAGES

@@ -75,6 +75,34 @@ class Protocol(unittest.TestCase):
         with self.assertRaises(ValueError):
             progress.check_get_ids(row)
 
+    def test_authenticated_controls(self):
+        from replay_effects import grade
+        rows=get("effects-2")["rows"]
+        for mutation in ("silent", "clock", "mid", "alias", "payload"):
+            direction="libcoap->aiocoap" if mutation=="payload" else "libcoap->coaptic"
+            row=deepcopy(rows[direction])
+            steps=row["steps"]
+            repeat=steps["replay"]
+            fresh=steps["fresh"]
+            if mutation=="silent":
+                repeat["trace"][0]["time_ns"]=repeat["result"]["end_ns"]-1
+            if mutation=="clock":
+                fresh["result"].update(elapsed_ns=1,elapsed_us=.001,host_total_ns=2,host_total_us=.002)
+            if mutation=="mid":
+                mid=repeat["trace"][0]["hex"][4:8]
+                for event in fresh["trace"]:
+                    raw=event["hex"]
+                    event["hex"]=event["forwarded_hex"]=raw[:4]+mid+raw[8:]
+            if mutation=="alias":
+                other=steps["baseline"]["trace"][0]["relay"]
+                fresh["trace"][0]["source"]=fresh["trace"][1]["destination"]=other
+            if mutation=="payload":
+                ack=repeat["trace"][1]
+                ack["hex"]=ack["forwarded_hex"]=ack["hex"].split("ff",1)[0]+"ff"
+                repeat["result"]["received"]=[ack["hex"]]
+            with self.subTest(mutation=mutation),self.assertRaises((ValueError,AssertionError)):
+                grade(direction,row)
+
     def test_population(self):
         docs = {k:get(k) for k in progress.PINS}
         base = progress.load_release()
@@ -83,6 +111,9 @@ class Protocol(unittest.TestCase):
         self.assertEqual(len(index),len(data["rows"]))
         self.assertEqual(sum(r["scheduled"] for r in index.values()),370)
         for key, verdict in (
+            (("P-OBSERVE","client","libcoap",""),"FAIL"),
+            (("P-OBSERVE-RESET","client","coaptic",""),"PASS"),
+            (("S-OSCORE-REPLAY","pair","libcoap","coaptic"),"PASS"),
             (("P-EXT-TOKEN","server","coaptic",""),"PARTIAL"),
             (("P-OBSERVE","client","go-coap",""),"PASS"),
             (("P-OBSERVE-RESET","client","go-coap",""),"FAIL"),

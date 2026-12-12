@@ -80,8 +80,9 @@ def response(event, packets, c, fresh, code=69, body=b"core-test-payload"):
 def route(options, path, c_client=True):
     prefix = bytes([176+len(path)]) + path
     if c_client:
-        prefix += bytes.fromhex("e4000c")
-        require(len(options) == len(prefix)+4 and options.startswith(prefix), "path or Request-Tag")
+        width = len(options) - len(prefix) - 3
+        require(0 <= width <= 4 and options.startswith(prefix + bytes([0xe0+width, 0, 12]))
+                and (not width or options[-width] != 0), "path or Request-Tag")
     else:
         require(options == prefix, "wrong path")
 

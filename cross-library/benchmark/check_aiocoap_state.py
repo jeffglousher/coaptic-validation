@@ -91,7 +91,7 @@ if __name__ == "__main__":
     try:
         verify(altered, hashes)
     except AssertionError as exc:
-        if str(exc) != "expected four-byte fixture Request-Tag":
+        if str(exc) != "unexpected native Request-Tag encoding":
             raise
     else:
         raise AssertionError("accepted oversized Request-Tag")

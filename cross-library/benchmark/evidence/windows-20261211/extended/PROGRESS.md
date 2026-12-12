@@ -2,9 +2,9 @@
 
 Suite **PARTIAL**. Coaptic qualification **NOT TESTED**. These are observations across pinned profiles and revisions. No single candidate has run all of them. See [all trial pointers and revisions](progress.json), [timing](TIMING.md), [Plugtest and original cells](../release-gaps.md), [reproduction and limits](../../../BATCH.md).
 
-Of the 370 original obligations, 228 PASS, 17 FAIL, 6 PARTIAL, 119 NOT TESTED. A failure remains in view if any trial failed. Mixed incomplete and passing configurations stay partial. A dash means no trial for that configuration. Pair counts belong to the initiating client.
+Of the 370 original obligations, 228 PASS, 18 FAIL, 5 PARTIAL, 119 NOT TESTED. A failure remains in view if any trial failed. Mixed incomplete and passing configurations stay partial. A dash means no trial for that configuration. Pair counts belong to the initiating client.
 
-Observe client cancellation modes differ. Go explicitly deregistered and passed that exchange. aiocoap used passive cancellation and missed its immediate reset target. Both missed the extra two-reset control. This does not establish a general RFC violation.
+Observe client modes differ. The explicit App and Go clients both deregistered. The older Coaptic peer CLI exited without cancelling. The combined cell stays partial. aiocoap used passive cancellation and missed its immediate reset target. Go and aiocoap missed the extra two-reset control. This does not establish a general RFC violation.
 
 All five failing Go Block2 loss trials stopped before the drop. Server soak rows use the archived 09e8357 core and its 1,800 s policy. Each hash links to its campaign. All samples are under /candidate_soak/epochs.
 
@@ -29,7 +29,7 @@ All five failing Go Block2 loss trials stopped before the drop. Server soak rows
 | I-BLOCK2 | pair | 4 PASS | 4 PASS | 4 FAIL | 4 PASS | 4 PASS |
 | I-BLOCK2-LOSS | pair | 4 PASS | 4 PASS | 4 FAIL | 4 PASS | 4 PASS |
 | P-DISCOVERY | server | PASS | PASS | PASS | PASS | PASS |
-| P-OBSERVE | client | PARTIAL | PARTIAL | PASS | — | FAIL |
+| P-OBSERVE | client | PARTIAL | FAIL | PASS | — | FAIL |
 | P-OBSERVE | server | PASS | PASS | — | FAIL | PASS |
 | P-BLOCK1 | client | PASS | PASS | PASS | PASS | PASS |
 | P-BLOCK1 | server | PASS | PASS | PASS | FAIL | PASS |
@@ -61,8 +61,9 @@ All five failing Go Block2 loss trials stopped before the drop. Server soak rows
 
 | Case | Role | coaptic 0.0.10 | libcoap 4.3.5 | go-coap 3.6.0 | coap-rs 0.29.0 | aiocoap 0.4.16 |
 |---|---|---|---|---|---|---|
+| P-OBSERVE-RESET | client | PASS | — | FAIL | — | FAIL |
+| S-OSCORE-REPLAY | pair | 2 PASS | 2 PASS | — | — | 2 PASS |
 | I-BLOCK1 | pair | 3 PASS · 1 FAIL | 3 PASS · 1 FAIL | 3 PASS · 1 FAIL | 3 PASS · 1 FAIL | 3 PASS · 1 FAIL |
-| P-OBSERVE-RESET | client | — | — | FAIL | — | FAIL |
 | P-EXT-TOKEN-SUFFIX | client | PASS | PARTIAL | — | — | — |
 | I-EXT-TOKEN | pair | 1 PASS | 1 PASS | — | — | — |
 | P-BLOCK1-FINAL-ECHO | client | PASS | PASS | PASS | FAIL | PASS |
@@ -85,9 +86,16 @@ Paths after # are JSON Pointers. Read the configuration before comparing results
 |---|---|---|---|---|---|
 | P-OBSERVE | coaptic client | Prior delivery from libcoap | PARTIAL | 0, 1, 2. No replayable cancellation trace. | [/candidate_process/capture/cases/124](../results.json) |
 | P-OBSERVE | coaptic client | Prior delivery from coap-rs | PARTIAL | 0, 1, 2. No replayable cancellation trace. | [/candidate_process/capture/cases/126](../results.json) |
+| P-OBSERVE | coaptic client | Process client and callback, clean | PASS | Ordered wrap delivered. Delivered 0,1,2 | [/rows/0](observe-more-1.json) |
+| P-OBSERVE | coaptic client | Process client and callback, stale | PASS | Ordered wrap delivered. Delivered 0,1,2 | [/rows/2](observe-more-1.json) |
+| P-OBSERVE | coaptic client | Process client and callback, pair | PARTIAL | Client process exited without sending cancellation. Delivered 0,1,2. The retained CLI supports observe-cancel only with protection. See rows/6. | [/rows/4](observe-more-1.json) |
+| P-OBSERVE | coaptic client | App explicit cancellation | PASS | Explicit cancellation confirmed, no further application deliveries | [/row](observe-watch-1.json) |
 | P-OBSERVE | aiocoap client | Passive client cancellation | FAIL | Immediate passive cancellation objective missed. Received ACK, RST | [/rows/client](observe-python.json) |
 | P-OBSERVE | go-coap client | Explicit client cancellation | PASS | Explicit cancellation confirmed, no further application deliveries | [/rows/go-coap](observe-native.json) |
 | P-OBSERVE | libcoap client | Prior delivery from coaptic | PARTIAL | 0, 1, 2. No replayable cancellation trace. | [/candidate_process/capture/cases/125](../results.json) |
+| P-OBSERVE | libcoap client | Process client and callback, clean | PASS | Ordered wrap delivered. Delivered 0,1,2 | [/rows/1](observe-more-1.json) |
+| P-OBSERVE | libcoap client | Process client and callback, stale | FAIL | Stale update delivered to callback. Delivered 0,1,9 | [/rows/3](observe-more-1.json) |
+| P-OBSERVE | libcoap client | Process client and callback, pair | PASS | Server confirmed NON deregistration and was silent through POST 3. Delivered 0,1,2 | [/rows/5](observe-more-1.json) |
 | P-OBSERVE | coaptic server | Explicit and RST | PASS | Counter lifecycle completed | [/rows/coaptic](observe-native.json) |
 | P-OBSERVE | aiocoap server | Explicit and RST | PASS | Two quiet windows | [/rows/server](observe-python.json) |
 | P-OBSERVE | coap-rs server | Explicit and RST | FAIL | No ACK for CON registration within budget | [/rows/coap-rs](observe-native.json) |
@@ -160,6 +168,19 @@ Paths after # are JSON Pointers. Read the configuration before comparing results
 | R-SOAK | coap-rs server | R-SERVER-1800, 30 min. Older candidate | PASS | 1560 verified, 0 failed, peak private growth 0 B. No client or long-term guarantee. | [/candidate_soak/plan/hashes/coap-rs](../results.json) |
 | R-SOAK | go-coap server | R-SERVER-1800, 30 min. Older candidate | PASS | 1560 verified, 0 failed, peak private growth 5042176 B. No client or long-term guarantee. | [/candidate_soak/plan/hashes/go-coap](../results.json) |
 | R-SOAK | libcoap server | R-SERVER-1800, 30 min. Older candidate | PASS | 1560 verified, 0 failed, peak private growth 0 B. No client or long-term guarantee. | [/candidate_soak/plan/hashes/libcoap](../results.json) |
+| P-OBSERVE-RESET | coaptic client | After explicit cancellation | PASS | RST, RST | [/row/verdict/post_cancel](observe-watch-1.json) |
+| S-OSCORE-REPLAY | coaptic → libcoap | Regraded original | PASS | Duplicate 4.01, replay 4.01. Counter [0, 1, 1, 1, 2]. | [/rows/coaptic->libcoap](effects-1.json) |
+| S-OSCORE-REPLAY | coaptic → libcoap | Fresh run | PASS | Duplicate 4.01, replay 4.01. Counter [0, 1, 1, 1, 2]. | [/rows/coaptic->libcoap](effects-2.json) |
+| S-OSCORE-REPLAY | coaptic → aiocoap | Regraded original | PASS | Duplicate identical protected response, replay 4.01. Counter [0, 1, 1, 1, 2]. | [/rows/coaptic->aiocoap](effects-1.json) |
+| S-OSCORE-REPLAY | coaptic → aiocoap | Fresh run | PASS | Duplicate identical protected response, replay 4.01. Counter [0, 1, 1, 1, 2]. | [/rows/coaptic->aiocoap](effects-2.json) |
+| S-OSCORE-REPLAY | libcoap → coaptic | Regraded original | PASS | Duplicate identical protected response, replay silent. Counter [0, 1, 1, 1, 2]. Original harness FAIL on a valid 3-byte tag. Corrected offline before rerun. | [/rows/libcoap->coaptic](effects-1.json) |
+| S-OSCORE-REPLAY | libcoap → coaptic | Fresh run | PASS | Duplicate identical protected response, replay silent. Counter [0, 1, 1, 1, 2]. | [/rows/libcoap->coaptic](effects-2.json) |
+| S-OSCORE-REPLAY | libcoap → aiocoap | Regraded original | PASS | Duplicate identical protected response, replay 4.01. Counter [0, 1, 1, 1, 2]. | [/rows/libcoap->aiocoap](effects-1.json) |
+| S-OSCORE-REPLAY | libcoap → aiocoap | Fresh run | PASS | Duplicate identical protected response, replay 4.01. Counter [0, 1, 1, 1, 2]. | [/rows/libcoap->aiocoap](effects-2.json) |
+| S-OSCORE-REPLAY | aiocoap → coaptic | Regraded original | PASS | Duplicate identical protected response, replay silent. Counter [0, 1, 1, 1, 2]. | [/rows/aiocoap->coaptic](effects-1.json) |
+| S-OSCORE-REPLAY | aiocoap → coaptic | Fresh run | PASS | Duplicate identical protected response, replay silent. Counter [0, 1, 1, 1, 2]. | [/rows/aiocoap->coaptic](effects-2.json) |
+| S-OSCORE-REPLAY | aiocoap → libcoap | Regraded original | PASS | Duplicate 4.01, replay 4.01. Counter [0, 1, 1, 1, 2]. | [/rows/aiocoap->libcoap](effects-1.json) |
+| S-OSCORE-REPLAY | aiocoap → libcoap | Fresh run | PASS | Duplicate 4.01, replay 4.01. Counter [0, 1, 1, 1, 2]. | [/rows/aiocoap->libcoap](effects-2.json) |
 | I-BLOCK1 | coaptic → libcoap | Atomic PUT, 16 × 64 B | PASS | Exact body and all applicable wire, receipt and effect checks passed. | [/uploads/10](upload-1.json) |
 | I-BLOCK1 | coaptic → go-coap | Atomic PUT, 16 × 64 B | PASS | Exact body and all applicable wire, receipt and effect checks passed. | [/uploads/11](upload-1.json) |
 | I-BLOCK1 | coaptic → coap-rs | Atomic PUT, 16 × 64 B | FAIL | atomic Continue NUM/M/SZX mismatch | [/uploads/12](upload-1.json) |

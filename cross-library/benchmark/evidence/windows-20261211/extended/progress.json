@@ -2772,6 +2772,26 @@
     "aiocoap": "0.4.16"
   },
   "files": {
+    "observe-more-1.json": {
+      "sha256": "cd9afd1a455ce714878e9d0bc360229ea9950bb443f7eac29fec4202007b605c",
+      "suite": "9ee48a5e60409f923f518e5143a05275ca89029d",
+      "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
+    },
+    "observe-watch-1.json": {
+      "sha256": "7c56a17adac5dbae8d51a3b0f056a481eb49abfe416daf2a03e121f9dba0b4c0",
+      "suite": "17292eb02cbaf9db2de512f235081f3e867054ad",
+      "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a"
+    },
+    "effects-1.json": {
+      "sha256": "f4010e3a60173f249d5b14cf7bb841723e39f9ad874556cce74bd8b531353205",
+      "suite": "17292eb02cbaf9db2de512f235081f3e867054ad",
+      "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
+    },
+    "effects-2.json": {
+      "sha256": "5152d687c02b3061cbbed4aeb4bedc8f280e334e42613cda0092588429f5d1d2",
+      "suite": "0fe1cbbfafa58ee8bbfd5f041e0555f7cb767128",
+      "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
+    },
     "qblock-1.json": {
       "sha256": "31e4e81d94b04e0403114b524df3a7d9bd32740069693ea3c6548771e28c0bdf",
       "suite": "d812fe975d5b55f0bf314a8be03de965409d0dee",
@@ -6356,6 +6376,38 @@
           "profile": "Prior delivery from coap-rs",
           "reason": "0, 1, 2. No replayable cancellation trace.",
           "evidence": "../results.json#/candidate_process/capture/cases/126"
+        },
+        {
+          "evidence": "observe-more-1.json#/rows/0",
+          "status": "PASS",
+          "profile": "Process client and callback, clean",
+          "reason": "Ordered wrap delivered. Delivered 0,1,2",
+          "suite": "9ee48a5e60409f923f518e5143a05275ca89029d",
+          "coaptic_core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
+        },
+        {
+          "evidence": "observe-more-1.json#/rows/2",
+          "status": "PASS",
+          "profile": "Process client and callback, stale",
+          "reason": "Ordered wrap delivered. Delivered 0,1,2",
+          "suite": "9ee48a5e60409f923f518e5143a05275ca89029d",
+          "coaptic_core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
+        },
+        {
+          "evidence": "observe-more-1.json#/rows/4",
+          "status": "PARTIAL",
+          "profile": "Process client and callback, pair",
+          "reason": "Client process exited without sending cancellation. Delivered 0,1,2. The retained CLI supports observe-cancel only with protection. See rows/6.",
+          "suite": "9ee48a5e60409f923f518e5143a05275ca89029d",
+          "coaptic_core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
+        },
+        {
+          "evidence": "observe-watch-1.json#/row",
+          "status": "PASS",
+          "profile": "App explicit cancellation",
+          "reason": "Explicit cancellation confirmed, no further application deliveries",
+          "suite": "17292eb02cbaf9db2de512f235081f3e867054ad",
+          "coaptic_core": "e07fcaddd5ba6526990d974eeef7570d9b73759a"
         }
       ]
     },
@@ -6460,7 +6512,7 @@
       ],
       "obligation": "Conditional",
       "requirement": "Register, receive updates in order and cancel an observation.",
-      "status": "PARTIAL",
+      "status": "FAIL",
       "trials": [
         {
           "profile": "Common archive",
@@ -6476,6 +6528,30 @@
           "profile": "Prior delivery from coaptic",
           "reason": "0, 1, 2. No replayable cancellation trace.",
           "evidence": "../results.json#/candidate_process/capture/cases/125"
+        },
+        {
+          "evidence": "observe-more-1.json#/rows/1",
+          "status": "PASS",
+          "profile": "Process client and callback, clean",
+          "reason": "Ordered wrap delivered. Delivered 0,1,2",
+          "suite": "9ee48a5e60409f923f518e5143a05275ca89029d",
+          "coaptic_core": null
+        },
+        {
+          "evidence": "observe-more-1.json#/rows/3",
+          "status": "FAIL",
+          "profile": "Process client and callback, stale",
+          "reason": "Stale update delivered to callback. Delivered 0,1,9",
+          "suite": "9ee48a5e60409f923f518e5143a05275ca89029d",
+          "coaptic_core": null
+        },
+        {
+          "evidence": "observe-more-1.json#/rows/5",
+          "status": "PASS",
+          "profile": "Process client and callback, pair",
+          "reason": "Server confirmed NON deregistration and was silent through POST 3. Delivered 0,1,2",
+          "suite": "9ee48a5e60409f923f518e5143a05275ca89029d",
+          "coaptic_core": null
         }
       ]
     },
@@ -11072,6 +11148,225 @@
           "evidence": "../results.json#/candidate_soak/plan/hashes/libcoap",
           "observations": "../results.json#/candidate_soak/epochs",
           "oracle": "check_long.verify"
+        }
+      ]
+    },
+    {
+      "case": "P-OBSERVE-RESET",
+      "role": "client",
+      "actor": "coaptic",
+      "server": "",
+      "scheduled": false,
+      "rfc": "7641#section-3.6",
+      "obligation": "Strict fixture diagnostic",
+      "requirement": "Reset both post-cancellation CON probes. Cancellation modes differ.",
+      "status": "PASS",
+      "trials": [
+        {
+          "evidence": "observe-watch-1.json#/row/verdict/post_cancel",
+          "status": "PASS",
+          "profile": "After explicit cancellation",
+          "reason": "RST, RST",
+          "suite": "17292eb02cbaf9db2de512f235081f3e867054ad",
+          "coaptic_core": "e07fcaddd5ba6526990d974eeef7570d9b73759a"
+        }
+      ]
+    },
+    {
+      "case": "S-OSCORE-REPLAY",
+      "role": "pair",
+      "actor": "coaptic",
+      "server": "libcoap",
+      "scheduled": false,
+      "rfc": [
+        "8613#section-7.4",
+        "8613#section-8.2",
+        "9175#section-3.2.1"
+      ],
+      "obligation": "Established OSCORE counter",
+      "requirement": "No repeated effect, fresh update and read succeed.",
+      "status": "PASS",
+      "trials": [
+        {
+          "evidence": "effects-1.json#/rows/coaptic->libcoap",
+          "status": "PASS",
+          "profile": "Regraded original",
+          "reason": "Duplicate 4.01, replay 4.01. Counter [0, 1, 1, 1, 2].",
+          "suite": "17292eb02cbaf9db2de512f235081f3e867054ad",
+          "coaptic_core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
+        },
+        {
+          "evidence": "effects-2.json#/rows/coaptic->libcoap",
+          "status": "PASS",
+          "profile": "Fresh run",
+          "reason": "Duplicate 4.01, replay 4.01. Counter [0, 1, 1, 1, 2].",
+          "suite": "0fe1cbbfafa58ee8bbfd5f041e0555f7cb767128",
+          "coaptic_core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
+        }
+      ]
+    },
+    {
+      "case": "S-OSCORE-REPLAY",
+      "role": "pair",
+      "actor": "coaptic",
+      "server": "aiocoap",
+      "scheduled": false,
+      "rfc": [
+        "8613#section-7.4",
+        "8613#section-8.2",
+        "9175#section-3.2.1"
+      ],
+      "obligation": "Established OSCORE counter",
+      "requirement": "No repeated effect, fresh update and read succeed.",
+      "status": "PASS",
+      "trials": [
+        {
+          "evidence": "effects-1.json#/rows/coaptic->aiocoap",
+          "status": "PASS",
+          "profile": "Regraded original",
+          "reason": "Duplicate identical protected response, replay 4.01. Counter [0, 1, 1, 1, 2].",
+          "suite": "17292eb02cbaf9db2de512f235081f3e867054ad",
+          "coaptic_core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
+        },
+        {
+          "evidence": "effects-2.json#/rows/coaptic->aiocoap",
+          "status": "PASS",
+          "profile": "Fresh run",
+          "reason": "Duplicate identical protected response, replay 4.01. Counter [0, 1, 1, 1, 2].",
+          "suite": "0fe1cbbfafa58ee8bbfd5f041e0555f7cb767128",
+          "coaptic_core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
+        }
+      ]
+    },
+    {
+      "case": "S-OSCORE-REPLAY",
+      "role": "pair",
+      "actor": "libcoap",
+      "server": "coaptic",
+      "scheduled": false,
+      "rfc": [
+        "8613#section-7.4",
+        "8613#section-8.2",
+        "9175#section-3.2.1"
+      ],
+      "obligation": "Established OSCORE counter",
+      "requirement": "No repeated effect, fresh update and read succeed.",
+      "status": "PASS",
+      "trials": [
+        {
+          "evidence": "effects-1.json#/rows/libcoap->coaptic",
+          "status": "PASS",
+          "profile": "Regraded original",
+          "reason": "Duplicate identical protected response, replay silent. Counter [0, 1, 1, 1, 2]. Original harness FAIL on a valid 3-byte tag. Corrected offline before rerun.",
+          "suite": "17292eb02cbaf9db2de512f235081f3e867054ad",
+          "coaptic_core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
+        },
+        {
+          "evidence": "effects-2.json#/rows/libcoap->coaptic",
+          "status": "PASS",
+          "profile": "Fresh run",
+          "reason": "Duplicate identical protected response, replay silent. Counter [0, 1, 1, 1, 2].",
+          "suite": "0fe1cbbfafa58ee8bbfd5f041e0555f7cb767128",
+          "coaptic_core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
+        }
+      ]
+    },
+    {
+      "case": "S-OSCORE-REPLAY",
+      "role": "pair",
+      "actor": "libcoap",
+      "server": "aiocoap",
+      "scheduled": false,
+      "rfc": [
+        "8613#section-7.4",
+        "8613#section-8.2",
+        "9175#section-3.2.1"
+      ],
+      "obligation": "Established OSCORE counter",
+      "requirement": "No repeated effect, fresh update and read succeed.",
+      "status": "PASS",
+      "trials": [
+        {
+          "evidence": "effects-1.json#/rows/libcoap->aiocoap",
+          "status": "PASS",
+          "profile": "Regraded original",
+          "reason": "Duplicate identical protected response, replay 4.01. Counter [0, 1, 1, 1, 2].",
+          "suite": "17292eb02cbaf9db2de512f235081f3e867054ad",
+          "coaptic_core": null
+        },
+        {
+          "evidence": "effects-2.json#/rows/libcoap->aiocoap",
+          "status": "PASS",
+          "profile": "Fresh run",
+          "reason": "Duplicate identical protected response, replay 4.01. Counter [0, 1, 1, 1, 2].",
+          "suite": "0fe1cbbfafa58ee8bbfd5f041e0555f7cb767128",
+          "coaptic_core": null
+        }
+      ]
+    },
+    {
+      "case": "S-OSCORE-REPLAY",
+      "role": "pair",
+      "actor": "aiocoap",
+      "server": "coaptic",
+      "scheduled": false,
+      "rfc": [
+        "8613#section-7.4",
+        "8613#section-8.2",
+        "9175#section-3.2.1"
+      ],
+      "obligation": "Established OSCORE counter",
+      "requirement": "No repeated effect, fresh update and read succeed.",
+      "status": "PASS",
+      "trials": [
+        {
+          "evidence": "effects-1.json#/rows/aiocoap->coaptic",
+          "status": "PASS",
+          "profile": "Regraded original",
+          "reason": "Duplicate identical protected response, replay silent. Counter [0, 1, 1, 1, 2].",
+          "suite": "17292eb02cbaf9db2de512f235081f3e867054ad",
+          "coaptic_core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
+        },
+        {
+          "evidence": "effects-2.json#/rows/aiocoap->coaptic",
+          "status": "PASS",
+          "profile": "Fresh run",
+          "reason": "Duplicate identical protected response, replay silent. Counter [0, 1, 1, 1, 2].",
+          "suite": "0fe1cbbfafa58ee8bbfd5f041e0555f7cb767128",
+          "coaptic_core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
+        }
+      ]
+    },
+    {
+      "case": "S-OSCORE-REPLAY",
+      "role": "pair",
+      "actor": "aiocoap",
+      "server": "libcoap",
+      "scheduled": false,
+      "rfc": [
+        "8613#section-7.4",
+        "8613#section-8.2",
+        "9175#section-3.2.1"
+      ],
+      "obligation": "Established OSCORE counter",
+      "requirement": "No repeated effect, fresh update and read succeed.",
+      "status": "PASS",
+      "trials": [
+        {
+          "evidence": "effects-1.json#/rows/aiocoap->libcoap",
+          "status": "PASS",
+          "profile": "Regraded original",
+          "reason": "Duplicate 4.01, replay 4.01. Counter [0, 1, 1, 1, 2].",
+          "suite": "17292eb02cbaf9db2de512f235081f3e867054ad",
+          "coaptic_core": null
+        },
+        {
+          "evidence": "effects-2.json#/rows/aiocoap->libcoap",
+          "status": "PASS",
+          "profile": "Fresh run",
+          "reason": "Duplicate 4.01, replay 4.01. Counter [0, 1, 1, 1, 2].",
+          "suite": "0fe1cbbfafa58ee8bbfd5f041e0555f7cb767128",
+          "coaptic_core": null
         }
       ]
     },

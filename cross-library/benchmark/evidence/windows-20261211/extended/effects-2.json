@@ -1,0 +1,3812 @@
+{
+  "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e",
+  "build": "f5314ec3b9ac9aa43a30d04d57320c34fb3979da",
+  "lock": "fd1fd2e52adbb36a9423fa40a0dea4c4cecbd71c43bd1e415933a1988dcc854b",
+  "hashes": {
+    "coaptic": "d016df3c3d7b3e5610c67cce75ad3e4e23885e4442199982bfaa9ba4acf4eb8e",
+    "libcoap": "574c5f8f9e4a1efb89675245daa401139fd579c55c81487440ca580b23ac3fec"
+  },
+  "sources": {
+    "tools/interop/run.py": "2e63601c122cc2f270f91d7ac7b90a209c186e4c3166817937132f25df7997ad",
+    "tools/interop/libcoap/peer.c": "4134b809cfd3bae26fe89afe054d0a45865bea7b0c56014afebfdccfcfa51633",
+    "crates/peer-coaptic/src/main.rs": "91ab1e9f63fa07e6ac0007634ce252a1351d64c3205b2c53e5ef47014da79149",
+    "cross-library/benchmark/benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "cross-library/benchmark/replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+    "cross-library/benchmark/wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+    "cross-library/benchmark/qblock_campaign.py": "ace26544757bd7de3f695d98a15510444d98de4f01a3ef29f836edcd9cea5537",
+    "cross-library/benchmark/process_audit.py": "1a363325957230b21896279d9557749b317b504ff1b3bb5ca42a2b3902288335",
+    "tools/interop/oscore_qblock1.py": "5cca11b233a1a6e0e448b89460f934ea54f2a966e4d4ec62cca6e23050757ddc",
+    "cross-library/benchmark/replay_effects.py": "8d11a0d6d469bfd6bece381ea78bfe174b04c240f4ceeaffe9cae11e6f3a9e27"
+  },
+  "suite": "0fe1cbbfafa58ee8bbfd5f041e0555f7cb767128",
+  "diagnostic": false,
+  "packages": {
+    "aiocoap": "0.4.16",
+    "cbor2": "5.8.0",
+    "cryptography": "49.0.0",
+    "filelock": "3.32.0",
+    "cbor-diag": "1.2.0",
+    "cffi": "2.1.0",
+    "lakers-python": "0.6.2"
+  },
+  "aiocoap_sha256": "bf920ac18e26fc0a4353feb695839db0fea2574f6434fc497916668fccc205bc",
+  "schema": "oscore-replay-effects/1",
+  "policy": {
+    "case": "S-OSCORE-INTEROP",
+    "profile": "volatile-replay-effects",
+    "obligation": "Conditional",
+    "rfc": [
+      "8613#section-7.4",
+      "8613#section-8.2",
+      "8613#section-8.4",
+      "7252#section-4.5"
+    ],
+    "requirement": "Reusing an already accepted Partial IV must not repeat a protected POST effect.",
+    "applicability": "All six directed Coaptic, libcoap and aiocoap pairs. IPv4 UDP loopback, one volatile server per direction, fresh clients and one serial request at a time.",
+    "procedure": "GET /counter. POST and read. Repeat the exact CON on its original server-facing socket and read. Repeat the ciphertext with new outer MID, token and source and read. POST with fresh sequence and read. Both repeats and their following authenticated reads share a relay path. Observe each repeat for at least 500 ms. 5 s per application request.",
+    "seed": "Public RFC 8613 C.1, empty client ID, server ID 01, AES-CCM-16-64-128. PIVs 0 (1 for Echo), 2, 3, duplicate 2, 4, replay 2, 5, 6, 7. Native tokens and MIDs captured.",
+    "expected": "Authenticated counter 0,1,1,1,2. Duplicate may return a cached response. Changed envelope must be silent or receive a correlated 4.01. Two fresh 2.04 responses.",
+    "oracle": "replay_effects.grade, process_audit.exchange_shape and authenticated public-vector decode",
+    "limits": "One in-window replay per pair, no persistence, exhaustion, performance or proof of delivery for a silent UDP probe. The decoder shares aiocoap crypto where aiocoap participates.",
+    "toolchains": {
+      "coaptic": "0.0.10, Rust 1.99.0 MSVC dev opt=0, 14 codegen units, default+std+oscore. PeerProfile 4x1472 datagrams and 2x4096 bodies each way, dedup 8, Observe 4.",
+      "libcoap": "4.3.5 (4.3.5b banner) 851533c3cf63d16984d370ce39d586ecb3694971, stock, CMake 4.4.3 MSVC 19.44.35228.0 x64 Release /O2 /Ob2 /DNDEBUG, Mbed TLS 3.6.7, DTLS and OSCORE compiled, Q-Block enabled, single-body native reassembly.",
+      "aiocoap": "0.4.16 OscoreSiteWrapper and simplesocketserver or native oscore/simple6 client, volatile 64-entry replay window."
+    }
+  },
+  "rows": {
+    "coaptic->libcoap": {
+      "steps": {
+        "baseline": {
+          "start_ns": 139347951222200,
+          "result": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 1,
+            "elapsed_ns": 6224000,
+            "elapsed_us": 6224.0,
+            "event": "response",
+            "payload_hex": "30",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 18282400,
+            "host_total_us": 18282.4,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4802e2e486ce4d7e969a7096920900ffae8e3d1a648259f3ccce00f71c2a41d48e",
+              "forwarded_hex": "4802e2e486ce4d7e969a7096920900ffae8e3d1a648259f3ccce00f71c2a41d48e",
+              "time_ns": 139347963627200,
+              "source": [
+                "127.0.0.1",
+                50525
+              ],
+              "destination": [
+                "127.0.0.1",
+                50520
+              ],
+              "relay": [
+                "127.0.0.1",
+                50522
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6844e2e486ce4d7e969a7096920100ff896bb4fd50b063000efd8116bf9050b5defc27",
+              "forwarded_hex": "6844e2e486ce4d7e969a7096920100ff896bb4fd50b063000efd8116bf9050b5defc27",
+              "time_ns": 139347964477800,
+              "source": [
+                "127.0.0.1",
+                50520
+              ],
+              "destination": [
+                "127.0.0.1",
+                50525
+              ],
+              "relay": [
+                "127.0.0.1",
+                50521
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4802e2e5ca02572d55983f6d920901ff1943274cc1deb22f336d61d296d6979880517bf010179086151b0c",
+              "forwarded_hex": "4802e2e5ca02572d55983f6d920901ff1943274cc1deb22f336d61d296d6979880517bf010179086151b0c",
+              "time_ns": 139347964865300,
+              "source": [
+                "127.0.0.1",
+                50525
+              ],
+              "destination": [
+                "127.0.0.1",
+                50520
+              ],
+              "relay": [
+                "127.0.0.1",
+                50522
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6000e2e5",
+              "forwarded_hex": "6000e2e5",
+              "time_ns": 139347964971300,
+              "source": [
+                "127.0.0.1",
+                50520
+              ],
+              "destination": [
+                "127.0.0.1",
+                50525
+              ],
+              "relay": [
+                "127.0.0.1",
+                50521
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "4844a6afca02572d55983f6d90ff47434ad2a9ca4b22f482d1",
+              "forwarded_hex": "4844a6afca02572d55983f6d90ff47434ad2a9ca4b22f482d1",
+              "time_ns": 139347965002500,
+              "source": [
+                "127.0.0.1",
+                50520
+              ],
+              "destination": [
+                "127.0.0.1",
+                50525
+              ],
+              "relay": [
+                "127.0.0.1",
+                50521
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "6000a6af",
+              "forwarded_hex": "6000a6af",
+              "time_ns": 139347968015300,
+              "source": [
+                "127.0.0.1",
+                50525
+              ],
+              "destination": [
+                "127.0.0.1",
+                50520
+              ],
+              "relay": [
+                "127.0.0.1",
+                50522
+              ]
+            }
+          ],
+          "end_ns": 139348001697400
+        },
+        "accepted": {
+          "start_ns": 139348001700000,
+          "result": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 68,
+            "echo_retries": 0,
+            "elapsed_ns": 4695900,
+            "elapsed_us": 4695.9,
+            "event": "response",
+            "payload_hex": "",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 16019500,
+            "host_total_us": 16019.5,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "48022c81dfe873b61a1967c4920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "forwarded_hex": "48022c81dfe873b61a1967c4920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "time_ns": 139348013347800,
+              "source": [
+                "127.0.0.1",
+                50526
+              ],
+              "destination": [
+                "127.0.0.1",
+                50520
+              ],
+              "relay": [
+                "127.0.0.1",
+                50522
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "60002c81",
+              "forwarded_hex": "60002c81",
+              "time_ns": 139348013476500,
+              "source": [
+                "127.0.0.1",
+                50520
+              ],
+              "destination": [
+                "127.0.0.1",
+                50526
+              ],
+              "relay": [
+                "127.0.0.1",
+                50521
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "4844a6b0dfe873b61a1967c490ff735d934bff3d3f63ee",
+              "forwarded_hex": "4844a6b0dfe873b61a1967c490ff735d934bff3d3f63ee",
+              "time_ns": 139348013515900,
+              "source": [
+                "127.0.0.1",
+                50520
+              ],
+              "destination": [
+                "127.0.0.1",
+                50526
+              ],
+              "relay": [
+                "127.0.0.1",
+                50521
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "6000a6b0",
+              "forwarded_hex": "6000a6b0",
+              "time_ns": 139348016216000,
+              "source": [
+                "127.0.0.1",
+                50526
+              ],
+              "destination": [
+                "127.0.0.1",
+                50520
+              ],
+              "relay": [
+                "127.0.0.1",
+                50522
+              ]
+            }
+          ],
+          "end_ns": 139348050301900
+        },
+        "initial_read": {
+          "start_ns": 139348050306000,
+          "result": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 4857000,
+            "elapsed_us": 4857.0,
+            "event": "response",
+            "payload_hex": "31",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 16003900,
+            "host_total_us": 16003.9,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4802179fedc971e34267d489920903ff7ddbf433e8deed6af890c4cd7f8fa0bd7c",
+              "forwarded_hex": "4802179fedc971e34267d489920903ff7ddbf433e8deed6af890c4cd7f8fa0bd7c",
+              "time_ns": 139348061646800,
+              "source": [
+                "127.0.0.1",
+                50527
+              ],
+              "destination": [
+                "127.0.0.1",
+                50520
+              ],
+              "relay": [
+                "127.0.0.1",
+                50522
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6000179f",
+              "forwarded_hex": "6000179f",
+              "time_ns": 139348061775100,
+              "source": [
+                "127.0.0.1",
+                50520
+              ],
+              "destination": [
+                "127.0.0.1",
+                50527
+              ],
+              "relay": [
+                "127.0.0.1",
+                50521
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "4844a6b1edc971e34267d48990ff2b8f8dadf0ccf8621027ef",
+              "forwarded_hex": "4844a6b1edc971e34267d48990ff2b8f8dadf0ccf8621027ef",
+              "time_ns": 139348061813900,
+              "source": [
+                "127.0.0.1",
+                50520
+              ],
+              "destination": [
+                "127.0.0.1",
+                50527
+              ],
+              "relay": [
+                "127.0.0.1",
+                50521
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "6000a6b1",
+              "forwarded_hex": "6000a6b1",
+              "time_ns": 139348064788100,
+              "source": [
+                "127.0.0.1",
+                50527
+              ],
+              "destination": [
+                "127.0.0.1",
+                50520
+              ],
+              "relay": [
+                "127.0.0.1",
+                50522
+              ]
+            }
+          ],
+          "end_ns": 139348098931700
+        },
+        "duplicate": {
+          "start_ns": 139348098933100,
+          "result": {
+            "sent": 33,
+            "start_ns": 139348099080700,
+            "end_ns": 139348605852800,
+            "received": [
+              "68812c81dfe873b61a1967c4d001ff5265706c6179206465746563746564"
+            ]
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "48022c81dfe873b61a1967c4920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "forwarded_hex": "48022c81dfe873b61a1967c4920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "time_ns": 139348099196300,
+              "source": [
+                "127.0.0.1",
+                50528
+              ],
+              "destination": [
+                "127.0.0.1",
+                50520
+              ],
+              "relay": [
+                "127.0.0.1",
+                50522
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "68812c81dfe873b61a1967c4d001ff5265706c6179206465746563746564",
+              "forwarded_hex": "68812c81dfe873b61a1967c4d001ff5265706c6179206465746563746564",
+              "time_ns": 139348099303200,
+              "source": [
+                "127.0.0.1",
+                50520
+              ],
+              "destination": [
+                "127.0.0.1",
+                50528
+              ],
+              "relay": [
+                "127.0.0.1",
+                50521
+              ]
+            }
+          ],
+          "end_ns": 139348641138400
+        },
+        "duplicate_read": {
+          "start_ns": 139348641140800,
+          "result": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 5033200,
+            "elapsed_us": 5033.2,
+            "event": "response",
+            "payload_hex": "31",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 17835700,
+            "host_total_us": 17835.7,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "48021d89b56902ea4a3f7803920904ff162c14f236f11c7850c13144dbca7bf934",
+              "forwarded_hex": "48021d89b56902ea4a3f7803920904ff162c14f236f11c7850c13144dbca7bf934",
+              "time_ns": 139348654220600,
+              "source": [
+                "127.0.0.1",
+                50529
+              ],
+              "destination": [
+                "127.0.0.1",
+                50520
+              ],
+              "relay": [
+                "127.0.0.1",
+                50522
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "60001d89",
+              "forwarded_hex": "60001d89",
+              "time_ns": 139348654365100,
+              "source": [
+                "127.0.0.1",
+                50520
+              ],
+              "destination": [
+                "127.0.0.1",
+                50529
+              ],
+              "relay": [
+                "127.0.0.1",
+                50521
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "4844a6b2b56902ea4a3f780390fff34195bec1456faf328895",
+              "forwarded_hex": "4844a6b2b56902ea4a3f780390fff34195bec1456faf328895",
+              "time_ns": 139348654416500,
+              "source": [
+                "127.0.0.1",
+                50520
+              ],
+              "destination": [
+                "127.0.0.1",
+                50529
+              ],
+              "relay": [
+                "127.0.0.1",
+                50521
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "6000a6b2",
+              "forwarded_hex": "6000a6b2",
+              "time_ns": 139348657148800,
+              "source": [
+                "127.0.0.1",
+                50529
+              ],
+              "destination": [
+                "127.0.0.1",
+                50520
+              ],
+              "relay": [
+                "127.0.0.1",
+                50522
+              ]
+            }
+          ],
+          "end_ns": 139348689458700
+        },
+        "replay": {
+          "start_ns": 139348689460100,
+          "result": {
+            "sent": 33,
+            "start_ns": 139348689627100,
+            "end_ns": 139349196379100,
+            "received": [
+              "68816c815fe873b61a1967c4d001ff5265706c6179206465746563746564"
+            ]
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "48026c815fe873b61a1967c4920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "forwarded_hex": "48026c815fe873b61a1967c4920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "time_ns": 139348689718200,
+              "source": [
+                "127.0.0.1",
+                50530
+              ],
+              "destination": [
+                "127.0.0.1",
+                50520
+              ],
+              "relay": [
+                "127.0.0.1",
+                50524
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "68816c815fe873b61a1967c4d001ff5265706c6179206465746563746564",
+              "forwarded_hex": "68816c815fe873b61a1967c4d001ff5265706c6179206465746563746564",
+              "time_ns": 139348689872800,
+              "source": [
+                "127.0.0.1",
+                50520
+              ],
+              "destination": [
+                "127.0.0.1",
+                50530
+              ],
+              "relay": [
+                "127.0.0.1",
+                50523
+              ]
+            }
+          ],
+          "end_ns": 139349231187700
+        },
+        "replay_read": {
+          "start_ns": 139349231189400,
+          "result": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 5153800,
+            "elapsed_us": 5153.8,
+            "event": "response",
+            "payload_hex": "31",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 17209500,
+            "host_total_us": 17209.5,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4802595c1808bed1a2ed2a6a920905ff60f047f96050211d097a35f31b4880b1b2",
+              "forwarded_hex": "4802595c1808bed1a2ed2a6a920905ff60f047f96050211d097a35f31b4880b1b2",
+              "time_ns": 139349243509400,
+              "source": [
+                "127.0.0.1",
+                50531
+              ],
+              "destination": [
+                "127.0.0.1",
+                50520
+              ],
+              "relay": [
+                "127.0.0.1",
+                50524
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6000595c",
+              "forwarded_hex": "6000595c",
+              "time_ns": 139349243652500,
+              "source": [
+                "127.0.0.1",
+                50520
+              ],
+              "destination": [
+                "127.0.0.1",
+                50531
+              ],
+              "relay": [
+                "127.0.0.1",
+                50523
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "48447df11808bed1a2ed2a6a90ffd0a2c32746f7af9dde773c",
+              "forwarded_hex": "48447df11808bed1a2ed2a6a90ffd0a2c32746f7af9dde773c",
+              "time_ns": 139349243691700,
+              "source": [
+                "127.0.0.1",
+                50520
+              ],
+              "destination": [
+                "127.0.0.1",
+                50531
+              ],
+              "relay": [
+                "127.0.0.1",
+                50523
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "60007df1",
+              "forwarded_hex": "60007df1",
+              "time_ns": 139349246838300,
+              "source": [
+                "127.0.0.1",
+                50531
+              ],
+              "destination": [
+                "127.0.0.1",
+                50520
+              ],
+              "relay": [
+                "127.0.0.1",
+                50524
+              ]
+            }
+          ],
+          "end_ns": 139349279733600
+        },
+        "fresh": {
+          "start_ns": 139349279735000,
+          "result": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 68,
+            "echo_retries": 0,
+            "elapsed_ns": 4563900,
+            "elapsed_us": 4563.9,
+            "event": "response",
+            "payload_hex": "",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 16214100,
+            "host_total_us": 16214.1,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "480298756bc80b5af4bef740920906ffeab6df370657e98d16cd13dfdfa82f55fb",
+              "forwarded_hex": "480298756bc80b5af4bef740920906ffeab6df370657e98d16cd13dfdfa82f55fb",
+              "time_ns": 139349291679000,
+              "source": [
+                "127.0.0.1",
+                50532
+              ],
+              "destination": [
+                "127.0.0.1",
+                50520
+              ],
+              "relay": [
+                "127.0.0.1",
+                50524
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "60009875",
+              "forwarded_hex": "60009875",
+              "time_ns": 139349291790300,
+              "source": [
+                "127.0.0.1",
+                50520
+              ],
+              "destination": [
+                "127.0.0.1",
+                50532
+              ],
+              "relay": [
+                "127.0.0.1",
+                50523
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "48447df26bc80b5af4bef74090ffacee01f256c2c1fafe",
+              "forwarded_hex": "48447df26bc80b5af4bef74090ffacee01f256c2c1fafe",
+              "time_ns": 139349291821600,
+              "source": [
+                "127.0.0.1",
+                50520
+              ],
+              "destination": [
+                "127.0.0.1",
+                50532
+              ],
+              "relay": [
+                "127.0.0.1",
+                50523
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "60007df2",
+              "forwarded_hex": "60007df2",
+              "time_ns": 139349294415400,
+              "source": [
+                "127.0.0.1",
+                50532
+              ],
+              "destination": [
+                "127.0.0.1",
+                50520
+              ],
+              "relay": [
+                "127.0.0.1",
+                50524
+              ]
+            }
+          ],
+          "end_ns": 139349328107600
+        },
+        "final": {
+          "start_ns": 139349328109100,
+          "result": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 4542200,
+            "elapsed_us": 4542.2,
+            "event": "response",
+            "payload_hex": "32",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 16010200,
+            "host_total_us": 16010.2,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4802a6794c0c4095088f72f4920907ff84659e61e0abaef6e9e49066fa0206c280",
+              "forwarded_hex": "4802a6794c0c4095088f72f4920907ff84659e61e0abaef6e9e49066fa0206c280",
+              "time_ns": 139349339733000,
+              "source": [
+                "127.0.0.1",
+                50533
+              ],
+              "destination": [
+                "127.0.0.1",
+                50520
+              ],
+              "relay": [
+                "127.0.0.1",
+                50524
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6000a679",
+              "forwarded_hex": "6000a679",
+              "time_ns": 139349339861700,
+              "source": [
+                "127.0.0.1",
+                50520
+              ],
+              "destination": [
+                "127.0.0.1",
+                50533
+              ],
+              "relay": [
+                "127.0.0.1",
+                50523
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "48447df34c0c4095088f72f490ff9f9b4ee9173729e17c0e1e",
+              "forwarded_hex": "48447df34c0c4095088f72f490ff9f9b4ee9173729e17c0e1e",
+              "time_ns": 139349339902200,
+              "source": [
+                "127.0.0.1",
+                50520
+              ],
+              "destination": [
+                "127.0.0.1",
+                50533
+              ],
+              "relay": [
+                "127.0.0.1",
+                50523
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "60007df3",
+              "forwarded_hex": "60007df3",
+              "time_ns": 139349342584700,
+              "source": [
+                "127.0.0.1",
+                50533
+              ],
+              "destination": [
+                "127.0.0.1",
+                50520
+              ],
+              "relay": [
+                "127.0.0.1",
+                50524
+              ]
+            }
+          ],
+          "end_ns": 139349385549900
+        }
+      },
+      "server": {
+        "schema": "coaptic-peer/2",
+        "event": "ready",
+        "peer": "libcoap",
+        "stack": "libcoap 4.3.5b",
+        "port": 50520,
+        "transport": "oscore",
+        "libcoap_patch_sha256": "none"
+      },
+      "packets": [
+        20,
+        14
+      ],
+      "alive": true
+    },
+    "coaptic->aiocoap": {
+      "steps": {
+        "baseline": {
+          "start_ns": 139349426908400,
+          "result": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 4703100,
+            "elapsed_us": 4703.1,
+            "event": "response",
+            "payload_hex": "30",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 16637100,
+            "host_total_us": 16637.1,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "48021c30a345b30162dc7245920900ffae8e3d1a648259f3ccce00f71c2a41d48e",
+              "forwarded_hex": "48021c30a345b30162dc7245920900ffae8e3d1a648259f3ccce00f71c2a41d48e",
+              "time_ns": 139349439148200,
+              "source": [
+                "127.0.0.1",
+                50539
+              ],
+              "destination": [
+                "127.0.0.1",
+                50534
+              ],
+              "relay": [
+                "127.0.0.1",
+                50536
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "68441c30a345b30162dc724590ff18c28c631d7a684c5317e2",
+              "forwarded_hex": "68441c30a345b30162dc724590ff18c28c631d7a684c5317e2",
+              "time_ns": 139349440531900,
+              "source": [
+                "127.0.0.1",
+                50534
+              ],
+              "destination": [
+                "127.0.0.1",
+                50539
+              ],
+              "relay": [
+                "127.0.0.1",
+                50535
+              ]
+            }
+          ],
+          "end_ns": 139349474002400
+        },
+        "accepted": {
+          "start_ns": 139349474004200,
+          "result": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 68,
+            "echo_retries": 0,
+            "elapsed_ns": 3081900,
+            "elapsed_us": 3081.9,
+            "event": "response",
+            "payload_hex": "",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 16779500,
+            "host_total_us": 16779.5,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "48025f99d1050a2ba47066f7920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "forwarded_hex": "48025f99d1050a2ba47066f7920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "time_ns": 139349488141800,
+              "source": [
+                "127.0.0.1",
+                50540
+              ],
+              "destination": [
+                "127.0.0.1",
+                50534
+              ],
+              "relay": [
+                "127.0.0.1",
+                50536
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "68445f99d1050a2ba47066f790ff735d934bff3d3f63ee",
+              "forwarded_hex": "68445f99d1050a2ba47066f790ff735d934bff3d3f63ee",
+              "time_ns": 139349488720700,
+              "source": [
+                "127.0.0.1",
+                50534
+              ],
+              "destination": [
+                "127.0.0.1",
+                50540
+              ],
+              "relay": [
+                "127.0.0.1",
+                50535
+              ]
+            }
+          ],
+          "end_ns": 139349522564800
+        },
+        "initial_read": {
+          "start_ns": 139349522569000,
+          "result": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 2885700,
+            "elapsed_us": 2885.7,
+            "event": "response",
+            "payload_hex": "31",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 14818200,
+            "host_total_us": 14818.2,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "48025ff77c0395afbcd0d29c920903ff7ddbf433e8deed6af890c4cd7f8fa0bd7c",
+              "forwarded_hex": "48025ff77c0395afbcd0d29c920903ff7ddbf433e8deed6af890c4cd7f8fa0bd7c",
+              "time_ns": 139349534568100,
+              "source": [
+                "127.0.0.1",
+                50541
+              ],
+              "destination": [
+                "127.0.0.1",
+                50534
+              ],
+              "relay": [
+                "127.0.0.1",
+                50536
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "68445ff77c0395afbcd0d29c90ff2b8f8dadf0ccf8621027ef",
+              "forwarded_hex": "68445ff77c0395afbcd0d29c90ff2b8f8dadf0ccf8621027ef",
+              "time_ns": 139349535120400,
+              "source": [
+                "127.0.0.1",
+                50534
+              ],
+              "destination": [
+                "127.0.0.1",
+                50541
+              ],
+              "relay": [
+                "127.0.0.1",
+                50535
+              ]
+            }
+          ],
+          "end_ns": 139349571174700
+        },
+        "duplicate": {
+          "start_ns": 139349571176000,
+          "result": {
+            "sent": 33,
+            "start_ns": 139349571329000,
+            "end_ns": 139350072255200,
+            "received": [
+              "68445f99d1050a2ba47066f790ff735d934bff3d3f63ee"
+            ]
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "48025f99d1050a2ba47066f7920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "forwarded_hex": "48025f99d1050a2ba47066f7920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "time_ns": 139349571414000,
+              "source": [
+                "127.0.0.1",
+                50542
+              ],
+              "destination": [
+                "127.0.0.1",
+                50534
+              ],
+              "relay": [
+                "127.0.0.1",
+                50536
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "68445f99d1050a2ba47066f790ff735d934bff3d3f63ee",
+              "forwarded_hex": "68445f99d1050a2ba47066f790ff735d934bff3d3f63ee",
+              "time_ns": 139349571607900,
+              "source": [
+                "127.0.0.1",
+                50534
+              ],
+              "destination": [
+                "127.0.0.1",
+                50542
+              ],
+              "relay": [
+                "127.0.0.1",
+                50535
+              ]
+            }
+          ],
+          "end_ns": 139350105901600
+        },
+        "duplicate_read": {
+          "start_ns": 139350105903000,
+          "result": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 2982900,
+            "elapsed_us": 2982.9,
+            "event": "response",
+            "payload_hex": "31",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 15203100,
+            "host_total_us": 15203.1,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4802547c1f9d1aafcf50c291920904ff162c14f236f11c7850c13144dbca7bf934",
+              "forwarded_hex": "4802547c1f9d1aafcf50c291920904ff162c14f236f11c7850c13144dbca7bf934",
+              "time_ns": 139350118078800,
+              "source": [
+                "127.0.0.1",
+                50543
+              ],
+              "destination": [
+                "127.0.0.1",
+                50534
+              ],
+              "relay": [
+                "127.0.0.1",
+                50536
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6844547c1f9d1aafcf50c29190fff34195bec1456faf328895",
+              "forwarded_hex": "6844547c1f9d1aafcf50c29190fff34195bec1456faf328895",
+              "time_ns": 139350118606000,
+              "source": [
+                "127.0.0.1",
+                50534
+              ],
+              "destination": [
+                "127.0.0.1",
+                50543
+              ],
+              "relay": [
+                "127.0.0.1",
+                50535
+              ]
+            }
+          ],
+          "end_ns": 139350154529600
+        },
+        "replay": {
+          "start_ns": 139350154531200,
+          "result": {
+            "sent": 33,
+            "start_ns": 139350154699000,
+            "end_ns": 139350654763800,
+            "received": [
+              "68811f9951050a2ba47066f7d001ff5265706c6179206465746563746564"
+            ]
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "48021f9951050a2ba47066f7920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "forwarded_hex": "48021f9951050a2ba47066f7920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "time_ns": 139350154805900,
+              "source": [
+                "127.0.0.1",
+                50544
+              ],
+              "destination": [
+                "127.0.0.1",
+                50534
+              ],
+              "relay": [
+                "127.0.0.1",
+                50538
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "68811f9951050a2ba47066f7d001ff5265706c6179206465746563746564",
+              "forwarded_hex": "68811f9951050a2ba47066f7d001ff5265706c6179206465746563746564",
+              "time_ns": 139350155222300,
+              "source": [
+                "127.0.0.1",
+                50534
+              ],
+              "destination": [
+                "127.0.0.1",
+                50544
+              ],
+              "relay": [
+                "127.0.0.1",
+                50537
+              ]
+            }
+          ],
+          "end_ns": 139350689469900
+        },
+        "replay_read": {
+          "start_ns": 139350689471600,
+          "result": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 3818800,
+            "elapsed_us": 3818.8,
+            "event": "response",
+            "payload_hex": "31",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 16348300,
+            "host_total_us": 16348.3,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4802277995eb16d1d3d5eb80920905ff60f047f96050211d097a35f31b4880b1b2",
+              "forwarded_hex": "4802277995eb16d1d3d5eb80920905ff60f047f96050211d097a35f31b4880b1b2",
+              "time_ns": 139350702293000,
+              "source": [
+                "127.0.0.1",
+                50545
+              ],
+              "destination": [
+                "127.0.0.1",
+                50534
+              ],
+              "relay": [
+                "127.0.0.1",
+                50538
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6844277995eb16d1d3d5eb8090ffd0a2c32746f7af9dde773c",
+              "forwarded_hex": "6844277995eb16d1d3d5eb8090ffd0a2c32746f7af9dde773c",
+              "time_ns": 139350702968300,
+              "source": [
+                "127.0.0.1",
+                50534
+              ],
+              "destination": [
+                "127.0.0.1",
+                50545
+              ],
+              "relay": [
+                "127.0.0.1",
+                50537
+              ]
+            }
+          ],
+          "end_ns": 139350737841100
+        },
+        "fresh": {
+          "start_ns": 139350737842900,
+          "result": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 68,
+            "echo_retries": 0,
+            "elapsed_ns": 2814400,
+            "elapsed_us": 2814.4,
+            "event": "response",
+            "payload_hex": "",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 14493200,
+            "host_total_us": 14493.2,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4802b1bc440a112fcd135e5e920906ffeab6df370657e98d16cd13dfdfa82f55fb",
+              "forwarded_hex": "4802b1bc440a112fcd135e5e920906ffeab6df370657e98d16cd13dfdfa82f55fb",
+              "time_ns": 139350749526400,
+              "source": [
+                "127.0.0.1",
+                50546
+              ],
+              "destination": [
+                "127.0.0.1",
+                50534
+              ],
+              "relay": [
+                "127.0.0.1",
+                50538
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6844b1bc440a112fcd135e5e90ffacee01f256c2c1fafe",
+              "forwarded_hex": "6844b1bc440a112fcd135e5e90ffacee01f256c2c1fafe",
+              "time_ns": 139350750066600,
+              "source": [
+                "127.0.0.1",
+                50534
+              ],
+              "destination": [
+                "127.0.0.1",
+                50546
+              ],
+              "relay": [
+                "127.0.0.1",
+                50537
+              ]
+            }
+          ],
+          "end_ns": 139350786486100
+        },
+        "final": {
+          "start_ns": 139350786487800,
+          "result": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 2803700,
+            "elapsed_us": 2803.7,
+            "event": "response",
+            "payload_hex": "32",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 14459300,
+            "host_total_us": 14459.3,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4802080a4087c84cc015d7e1920907ff84659e61e0abaef6e9e49066fa0206c280",
+              "forwarded_hex": "4802080a4087c84cc015d7e1920907ff84659e61e0abaef6e9e49066fa0206c280",
+              "time_ns": 139350798044100,
+              "source": [
+                "127.0.0.1",
+                50547
+              ],
+              "destination": [
+                "127.0.0.1",
+                50534
+              ],
+              "relay": [
+                "127.0.0.1",
+                50538
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6844080a4087c84cc015d7e190ff9f9b4ee9173729e17c0e1e",
+              "forwarded_hex": "6844080a4087c84cc015d7e190ff9f9b4ee9173729e17c0e1e",
+              "time_ns": 139350798487300,
+              "source": [
+                "127.0.0.1",
+                50534
+              ],
+              "destination": [
+                "127.0.0.1",
+                50547
+              ],
+              "relay": [
+                "127.0.0.1",
+                50537
+              ]
+            }
+          ],
+          "end_ns": 139350835068700
+        }
+      },
+      "server": {
+        "schema": "coaptic-peer/2",
+        "event": "ready",
+        "peer": "aiocoap",
+        "stack": "aiocoap 0.4.16",
+        "transport": "oscore",
+        "port": 50534
+      },
+      "packets": [
+        10,
+        8
+      ],
+      "handler_calls": 2
+    },
+    "libcoap->coaptic": {
+      "steps": {
+        "baseline": {
+          "start_ns": 139350875519300,
+          "result": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 69,
+            "payload_hex": "30",
+            "elapsed_ns": 3444600,
+            "elapsed_us": 3444.6,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 12702200,
+            "host_total_us": 12702.2,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4102136701920900ffae8e3d1a648259f3cc62d670b2083e39c90fd6210fd4527f",
+              "forwarded_hex": "4102136701920900ffae8e3d1a648259f3cc62d670b2083e39c90fd6210fd4527f",
+              "time_ns": 139350885791200,
+              "source": [
+                "127.0.0.1",
+                50553
+              ],
+              "destination": [
+                "127.0.0.1",
+                50548
+              ],
+              "relay": [
+                "127.0.0.1",
+                50550
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "614413670190ff18c28c631d7a684c5317e2",
+              "forwarded_hex": "614413670190ff18c28c631d7a684c5317e2",
+              "time_ns": 139350886874400,
+              "source": [
+                "127.0.0.1",
+                50548
+              ],
+              "destination": [
+                "127.0.0.1",
+                50553
+              ],
+              "relay": [
+                "127.0.0.1",
+                50549
+              ]
+            }
+          ],
+          "end_ns": 139350925474300
+        },
+        "accepted": {
+          "start_ns": 139350925475800,
+          "result": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 68,
+            "payload_hex": "",
+            "elapsed_ns": 3211900,
+            "elapsed_us": 3211.9,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 12822400,
+            "host_total_us": 12822.4,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "41020a7001920902ff8d492e60d7790f1d0fa88e2aa86b49fd168eb05e5df00a68",
+              "forwarded_hex": "41020a7001920902ff8d492e60d7790f1d0fa88e2aa86b49fd168eb05e5df00a68",
+              "time_ns": 139350935905800,
+              "source": [
+                "127.0.0.1",
+                50554
+              ],
+              "destination": [
+                "127.0.0.1",
+                50548
+              ],
+              "relay": [
+                "127.0.0.1",
+                50550
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "61440a700190ff735d934bff3d3f63ee",
+              "forwarded_hex": "61440a700190ff735d934bff3d3f63ee",
+              "time_ns": 139350936921600,
+              "source": [
+                "127.0.0.1",
+                50548
+              ],
+              "destination": [
+                "127.0.0.1",
+                50554
+              ],
+              "relay": [
+                "127.0.0.1",
+                50549
+              ]
+            }
+          ],
+          "end_ns": 139350980955100
+        },
+        "initial_read": {
+          "start_ns": 139350980959000,
+          "result": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 69,
+            "payload_hex": "31",
+            "elapsed_ns": 3431300,
+            "elapsed_us": 3431.3,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 12893300,
+            "host_total_us": 12893.3,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "41023a8e01920903ff7ddbf433e8deed6af8f1b60fda13702808e7e2413e5e7027",
+              "forwarded_hex": "41023a8e01920903ff7ddbf433e8deed6af8f1b60fda13702808e7e2413e5e7027",
+              "time_ns": 139350991162400,
+              "source": [
+                "127.0.0.1",
+                50555
+              ],
+              "destination": [
+                "127.0.0.1",
+                50548
+              ],
+              "relay": [
+                "127.0.0.1",
+                50550
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "61443a8e0190ff2b8f8dadf0ccf8621027ef",
+              "forwarded_hex": "61443a8e0190ff2b8f8dadf0ccf8621027ef",
+              "time_ns": 139350992462100,
+              "source": [
+                "127.0.0.1",
+                50548
+              ],
+              "destination": [
+                "127.0.0.1",
+                50555
+              ],
+              "relay": [
+                "127.0.0.1",
+                50549
+              ]
+            }
+          ],
+          "end_ns": 139351037981100
+        },
+        "duplicate": {
+          "start_ns": 139351037982300,
+          "result": {
+            "sent": 33,
+            "start_ns": 139351038101800,
+            "end_ns": 139351539218600,
+            "received": [
+              "61440a700190ff735d934bff3d3f63ee"
+            ]
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "41020a7001920902ff8d492e60d7790f1d0fa88e2aa86b49fd168eb05e5df00a68",
+              "forwarded_hex": "41020a7001920902ff8d492e60d7790f1d0fa88e2aa86b49fd168eb05e5df00a68",
+              "time_ns": 139351038173200,
+              "source": [
+                "127.0.0.1",
+                50556
+              ],
+              "destination": [
+                "127.0.0.1",
+                50548
+              ],
+              "relay": [
+                "127.0.0.1",
+                50550
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "61440a700190ff735d934bff3d3f63ee",
+              "forwarded_hex": "61440a700190ff735d934bff3d3f63ee",
+              "time_ns": 139351039548700,
+              "source": [
+                "127.0.0.1",
+                50548
+              ],
+              "destination": [
+                "127.0.0.1",
+                50556
+              ],
+              "relay": [
+                "127.0.0.1",
+                50549
+              ]
+            }
+          ],
+          "end_ns": 139351571271300
+        },
+        "duplicate_read": {
+          "start_ns": 139351571273400,
+          "result": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 69,
+            "payload_hex": "31",
+            "elapsed_ns": 3622300,
+            "elapsed_us": 3622.3,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 14311500,
+            "host_total_us": 14311.5,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4102334501920904ff162c14f236f11c78501dadfa4d2bb4b57b3265556401afa7",
+              "forwarded_hex": "4102334501920904ff162c14f236f11c78501dadfa4d2bb4b57b3265556401afa7",
+              "time_ns": 139351582791000,
+              "source": [
+                "127.0.0.1",
+                50557
+              ],
+              "destination": [
+                "127.0.0.1",
+                50548
+              ],
+              "relay": [
+                "127.0.0.1",
+                50550
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "614433450190fff34195bec1456faf328895",
+              "forwarded_hex": "614433450190fff34195bec1456faf328895",
+              "time_ns": 139351583965800,
+              "source": [
+                "127.0.0.1",
+                50548
+              ],
+              "destination": [
+                "127.0.0.1",
+                50557
+              ],
+              "relay": [
+                "127.0.0.1",
+                50549
+              ]
+            }
+          ],
+          "end_ns": 139351619774700
+        },
+        "replay": {
+          "start_ns": 139351619776000,
+          "result": {
+            "sent": 33,
+            "start_ns": 139351619919600,
+            "end_ns": 139352126936800,
+            "received": []
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "41024a7081920902ff8d492e60d7790f1d0fa88e2aa86b49fd168eb05e5df00a68",
+              "forwarded_hex": "41024a7081920902ff8d492e60d7790f1d0fa88e2aa86b49fd168eb05e5df00a68",
+              "time_ns": 139351620023200,
+              "source": [
+                "127.0.0.1",
+                50558
+              ],
+              "destination": [
+                "127.0.0.1",
+                50548
+              ],
+              "relay": [
+                "127.0.0.1",
+                50552
+              ]
+            }
+          ],
+          "end_ns": 139352157281100
+        },
+        "replay_read": {
+          "start_ns": 139352157282600,
+          "result": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 69,
+            "payload_hex": "31",
+            "elapsed_ns": 2798700,
+            "elapsed_us": 2798.7,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 13722400,
+            "host_total_us": 13722.4,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4102def801920905ff60f047f96050211d097dc0f83dbe0aa40f94bbfe62aa897f",
+              "forwarded_hex": "4102def801920905ff60f047f96050211d097dc0f83dbe0aa40f94bbfe62aa897f",
+              "time_ns": 139352169225400,
+              "source": [
+                "127.0.0.1",
+                50559
+              ],
+              "destination": [
+                "127.0.0.1",
+                50548
+              ],
+              "relay": [
+                "127.0.0.1",
+                50552
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6144def80190ffd0a2c32746f7af9dde773c",
+              "forwarded_hex": "6144def80190ffd0a2c32746f7af9dde773c",
+              "time_ns": 139352169604700,
+              "source": [
+                "127.0.0.1",
+                50548
+              ],
+              "destination": [
+                "127.0.0.1",
+                50559
+              ],
+              "relay": [
+                "127.0.0.1",
+                50551
+              ]
+            }
+          ],
+          "end_ns": 139352213553100
+        },
+        "fresh": {
+          "start_ns": 139352213554800,
+          "result": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 68,
+            "payload_hex": "",
+            "elapsed_ns": 3494400,
+            "elapsed_us": 3494.4,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 13431800,
+            "host_total_us": 13431.8,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4102af3301920906ffeab6df370657e98d16449610a88b50f3ee949fe66b4bff49",
+              "forwarded_hex": "4102af3301920906ffeab6df370657e98d16449610a88b50f3ee949fe66b4bff49",
+              "time_ns": 139352224730900,
+              "source": [
+                "127.0.0.1",
+                50560
+              ],
+              "destination": [
+                "127.0.0.1",
+                50548
+              ],
+              "relay": [
+                "127.0.0.1",
+                50552
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6144af330190ffacee01f256c2c1fafe",
+              "forwarded_hex": "6144af330190ffacee01f256c2c1fafe",
+              "time_ns": 139352225566800,
+              "source": [
+                "127.0.0.1",
+                50548
+              ],
+              "destination": [
+                "127.0.0.1",
+                50560
+              ],
+              "relay": [
+                "127.0.0.1",
+                50551
+              ]
+            }
+          ],
+          "end_ns": 139352265645200
+        },
+        "final": {
+          "start_ns": 139352265648300,
+          "result": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 69,
+            "payload_hex": "32",
+            "elapsed_ns": 3800600,
+            "elapsed_us": 3800.6,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 14518300,
+            "host_total_us": 14518.3,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4102c4e401920907ff84659e61e0abaef6e94987f235be3052c337444e965d85c5",
+              "forwarded_hex": "4102c4e401920907ff84659e61e0abaef6e94987f235be3052c337444e965d85c5",
+              "time_ns": 139352276908700,
+              "source": [
+                "127.0.0.1",
+                50561
+              ],
+              "destination": [
+                "127.0.0.1",
+                50548
+              ],
+              "relay": [
+                "127.0.0.1",
+                50552
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6144c4e40190ff9f9b4ee9173729e17c0e1e",
+              "forwarded_hex": "6144c4e40190ff9f9b4ee9173729e17c0e1e",
+              "time_ns": 139352278366800,
+              "source": [
+                "127.0.0.1",
+                50548
+              ],
+              "destination": [
+                "127.0.0.1",
+                50561
+              ],
+              "relay": [
+                "127.0.0.1",
+                50551
+              ]
+            }
+          ],
+          "end_ns": 139352321441600
+        }
+      },
+      "server": {
+        "event": "ready",
+        "peer": "coaptic",
+        "port": 50548,
+        "schema": "coaptic-peer/2",
+        "stack": "coaptic OSCORE",
+        "transport": "oscore"
+      },
+      "packets": [
+        10,
+        7
+      ],
+      "alive": true
+    },
+    "libcoap->aiocoap": {
+      "steps": {
+        "baseline": {
+          "start_ns": 139352331513700,
+          "result": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 69,
+            "payload_hex": "30",
+            "elapsed_ns": 3507800,
+            "elapsed_us": 3507.8,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 14540000,
+            "host_total_us": 14540.0,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "410259b501920900ffae8e3d1a648259f3cc62d6705273c9e9cd160bebeb1d193d",
+              "forwarded_hex": "410259b501920900ffae8e3d1a648259f3cc62d6705273c9e9cd160bebeb1d193d",
+              "time_ns": 139352343610700,
+              "source": [
+                "127.0.0.1",
+                50567
+              ],
+              "destination": [
+                "127.0.0.1",
+                50562
+              ],
+              "relay": [
+                "127.0.0.1",
+                50564
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "614459b50190ff18c28c631d7a684c5317e2",
+              "forwarded_hex": "614459b50190ff18c28c631d7a684c5317e2",
+              "time_ns": 139352344262200,
+              "source": [
+                "127.0.0.1",
+                50562
+              ],
+              "destination": [
+                "127.0.0.1",
+                50567
+              ],
+              "relay": [
+                "127.0.0.1",
+                50563
+              ]
+            }
+          ],
+          "end_ns": 139352390546000
+        },
+        "accepted": {
+          "start_ns": 139352390549000,
+          "result": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 68,
+            "payload_hex": "",
+            "elapsed_ns": 3570700,
+            "elapsed_us": 3570.7,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 14862600,
+            "host_total_us": 14862.6,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4102055801920902ff8d492e60d7790f1d0fa88e2a8db9fa170a81934e8aa26351",
+              "forwarded_hex": "4102055801920902ff8d492e60d7790f1d0fa88e2a8db9fa170a81934e8aa26351",
+              "time_ns": 139352403048800,
+              "source": [
+                "127.0.0.1",
+                50568
+              ],
+              "destination": [
+                "127.0.0.1",
+                50562
+              ],
+              "relay": [
+                "127.0.0.1",
+                50564
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "614405580190ff735d934bff3d3f63ee",
+              "forwarded_hex": "614405580190ff735d934bff3d3f63ee",
+              "time_ns": 139352403652700,
+              "source": [
+                "127.0.0.1",
+                50562
+              ],
+              "destination": [
+                "127.0.0.1",
+                50568
+              ],
+              "relay": [
+                "127.0.0.1",
+                50563
+              ]
+            }
+          ],
+          "end_ns": 139352439304200
+        },
+        "initial_read": {
+          "start_ns": 139352439307400,
+          "result": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 69,
+            "payload_hex": "31",
+            "elapsed_ns": 2728100,
+            "elapsed_us": 2728.1,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 12497600,
+            "host_total_us": 12497.6,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "410292e301920903ff7ddbf433e8deed6af8f1b60fea5e49788a1e258d136bc0da",
+              "forwarded_hex": "410292e301920903ff7ddbf433e8deed6af8f1b60fea5e49788a1e258d136bc0da",
+              "time_ns": 139352449884200,
+              "source": [
+                "127.0.0.1",
+                50569
+              ],
+              "destination": [
+                "127.0.0.1",
+                50562
+              ],
+              "relay": [
+                "127.0.0.1",
+                50564
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "614492e30190ff2b8f8dadf0ccf8621027ef",
+              "forwarded_hex": "614492e30190ff2b8f8dadf0ccf8621027ef",
+              "time_ns": 139352450455400,
+              "source": [
+                "127.0.0.1",
+                50562
+              ],
+              "destination": [
+                "127.0.0.1",
+                50569
+              ],
+              "relay": [
+                "127.0.0.1",
+                50563
+              ]
+            }
+          ],
+          "end_ns": 139352487897300
+        },
+        "duplicate": {
+          "start_ns": 139352487898800,
+          "result": {
+            "sent": 33,
+            "start_ns": 139352488085600,
+            "end_ns": 139352988121900,
+            "received": [
+              "614405580190ff735d934bff3d3f63ee"
+            ]
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4102055801920902ff8d492e60d7790f1d0fa88e2a8db9fa170a81934e8aa26351",
+              "forwarded_hex": "4102055801920902ff8d492e60d7790f1d0fa88e2a8db9fa170a81934e8aa26351",
+              "time_ns": 139352488196800,
+              "source": [
+                "127.0.0.1",
+                50570
+              ],
+              "destination": [
+                "127.0.0.1",
+                50562
+              ],
+              "relay": [
+                "127.0.0.1",
+                50564
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "614405580190ff735d934bff3d3f63ee",
+              "forwarded_hex": "614405580190ff735d934bff3d3f63ee",
+              "time_ns": 139352488431600,
+              "source": [
+                "127.0.0.1",
+                50562
+              ],
+              "destination": [
+                "127.0.0.1",
+                50570
+              ],
+              "relay": [
+                "127.0.0.1",
+                50563
+              ]
+            }
+          ],
+          "end_ns": 139353029854600
+        },
+        "duplicate_read": {
+          "start_ns": 139353029856900,
+          "result": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 69,
+            "payload_hex": "31",
+            "elapsed_ns": 3162700,
+            "elapsed_us": 3162.7,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 14533000,
+            "host_total_us": 14533.0,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "41027daa01920904ff162c14f236f11c78501dadfa7f9f3e8e2b7f8a35e5de7956",
+              "forwarded_hex": "41027daa01920904ff162c14f236f11c78501dadfa7f9f3e8e2b7f8a35e5de7956",
+              "time_ns": 139353042200800,
+              "source": [
+                "127.0.0.1",
+                63168
+              ],
+              "destination": [
+                "127.0.0.1",
+                50562
+              ],
+              "relay": [
+                "127.0.0.1",
+                50564
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "61447daa0190fff34195bec1456faf328895",
+              "forwarded_hex": "61447daa0190fff34195bec1456faf328895",
+              "time_ns": 139353042785500,
+              "source": [
+                "127.0.0.1",
+                50562
+              ],
+              "destination": [
+                "127.0.0.1",
+                63168
+              ],
+              "relay": [
+                "127.0.0.1",
+                50563
+              ]
+            }
+          ],
+          "end_ns": 139353078403900
+        },
+        "replay": {
+          "start_ns": 139353078405300,
+          "result": {
+            "sent": 33,
+            "start_ns": 139353078566800,
+            "end_ns": 139353585341600,
+            "received": [
+              "6181455881d001ff5265706c6179206465746563746564"
+            ]
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4102455881920902ff8d492e60d7790f1d0fa88e2a8db9fa170a81934e8aa26351",
+              "forwarded_hex": "4102455881920902ff8d492e60d7790f1d0fa88e2a8db9fa170a81934e8aa26351",
+              "time_ns": 139353078650300,
+              "source": [
+                "127.0.0.1",
+                63169
+              ],
+              "destination": [
+                "127.0.0.1",
+                50562
+              ],
+              "relay": [
+                "127.0.0.1",
+                50566
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6181455881d001ff5265706c6179206465746563746564",
+              "forwarded_hex": "6181455881d001ff5265706c6179206465746563746564",
+              "time_ns": 139353078964500,
+              "source": [
+                "127.0.0.1",
+                50562
+              ],
+              "destination": [
+                "127.0.0.1",
+                63169
+              ],
+              "relay": [
+                "127.0.0.1",
+                50565
+              ]
+            }
+          ],
+          "end_ns": 139353620129100
+        },
+        "replay_read": {
+          "start_ns": 139353620131200,
+          "result": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 69,
+            "payload_hex": "31",
+            "elapsed_ns": 2982800,
+            "elapsed_us": 2982.8,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 13514100,
+            "host_total_us": 13514.1,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "41020bf201920905ff60f047f96050211d097dc0f858bdaba170d95d32bd4298db",
+              "forwarded_hex": "41020bf201920905ff60f047f96050211d097dc0f858bdaba170d95d32bd4298db",
+              "time_ns": 139353631603900,
+              "source": [
+                "127.0.0.1",
+                63170
+              ],
+              "destination": [
+                "127.0.0.1",
+                50562
+              ],
+              "relay": [
+                "127.0.0.1",
+                50566
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "61440bf20190ffd0a2c32746f7af9dde773c",
+              "forwarded_hex": "61440bf20190ffd0a2c32746f7af9dde773c",
+              "time_ns": 139353632193700,
+              "source": [
+                "127.0.0.1",
+                50562
+              ],
+              "destination": [
+                "127.0.0.1",
+                63170
+              ],
+              "relay": [
+                "127.0.0.1",
+                50565
+              ]
+            }
+          ],
+          "end_ns": 139353668438400
+        },
+        "fresh": {
+          "start_ns": 139353668440200,
+          "result": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 68,
+            "payload_hex": "",
+            "elapsed_ns": 2615100,
+            "elapsed_us": 2615.1,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 12396700,
+            "host_total_us": 12396.7,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4102577301920906ffeab6df370657e98d1644961051a25843e91e6a5cfd5f85bb",
+              "forwarded_hex": "4102577301920906ffeab6df370657e98d1644961051a25843e91e6a5cfd5f85bb",
+              "time_ns": 139353679052900,
+              "source": [
+                "127.0.0.1",
+                63171
+              ],
+              "destination": [
+                "127.0.0.1",
+                50562
+              ],
+              "relay": [
+                "127.0.0.1",
+                50566
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "614457730190ffacee01f256c2c1fafe",
+              "forwarded_hex": "614457730190ffacee01f256c2c1fafe",
+              "time_ns": 139353679511600,
+              "source": [
+                "127.0.0.1",
+                50562
+              ],
+              "destination": [
+                "127.0.0.1",
+                63171
+              ],
+              "relay": [
+                "127.0.0.1",
+                50565
+              ]
+            }
+          ],
+          "end_ns": 139353717048000
+        },
+        "final": {
+          "start_ns": 139353717049500,
+          "result": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 69,
+            "payload_hex": "32",
+            "elapsed_ns": 2595400,
+            "elapsed_us": 2595.4,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 12001000,
+            "host_total_us": 12001.0,
+            "exit_code": 0
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "410264f601920907ff84659e61e0abaef6e94987f2a98fd40e57c8ba69611c4717",
+              "forwarded_hex": "410264f601920907ff84659e61e0abaef6e94987f2a98fd40e57c8ba69611c4717",
+              "time_ns": 139353727327800,
+              "source": [
+                "127.0.0.1",
+                63172
+              ],
+              "destination": [
+                "127.0.0.1",
+                50562
+              ],
+              "relay": [
+                "127.0.0.1",
+                50566
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "614464f60190ff9f9b4ee9173729e17c0e1e",
+              "forwarded_hex": "614464f60190ff9f9b4ee9173729e17c0e1e",
+              "time_ns": 139353727785000,
+              "source": [
+                "127.0.0.1",
+                50562
+              ],
+              "destination": [
+                "127.0.0.1",
+                63172
+              ],
+              "relay": [
+                "127.0.0.1",
+                50565
+              ]
+            }
+          ],
+          "end_ns": 139353765943900
+        }
+      },
+      "server": {
+        "schema": "coaptic-peer/2",
+        "event": "ready",
+        "peer": "aiocoap",
+        "stack": "aiocoap 0.4.16",
+        "transport": "oscore",
+        "port": 50562
+      },
+      "packets": [
+        10,
+        8
+      ],
+      "handler_calls": 2
+    },
+    "aiocoap->coaptic": {
+      "steps": {
+        "baseline": {
+          "start_ns": 139353806745300,
+          "result": {
+            "event": "response",
+            "code": 69,
+            "payload_hex": "30",
+            "elapsed_ns": 1809800
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4202a94ce5f8920900ffae8e3d1a648259f3ccce00f71c2a41d48e",
+              "forwarded_hex": "4202a94ce5f8920900ffae8e3d1a648259f3ccce00f71c2a41d48e",
+              "time_ns": 139353808749900,
+              "source": [
+                "127.0.0.1",
+                63178
+              ],
+              "destination": [
+                "127.0.0.1",
+                63173
+              ],
+              "relay": [
+                "127.0.0.1",
+                63175
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6244a94ce5f890ff18c28c631d7a684c5317e2",
+              "forwarded_hex": "6244a94ce5f890ff18c28c631d7a684c5317e2",
+              "time_ns": 139353809584700,
+              "source": [
+                "127.0.0.1",
+                63173
+              ],
+              "destination": [
+                "127.0.0.1",
+                63178
+              ],
+              "relay": [
+                "127.0.0.1",
+                63174
+              ]
+            }
+          ],
+          "end_ns": 139353842354000
+        },
+        "accepted": {
+          "start_ns": 139353842355600,
+          "result": {
+            "event": "response",
+            "code": 68,
+            "payload_hex": "",
+            "elapsed_ns": 2290800
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4202399cbf6c920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "forwarded_hex": "4202399cbf6c920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "time_ns": 139353843178700,
+              "source": [
+                "127.0.0.1",
+                63179
+              ],
+              "destination": [
+                "127.0.0.1",
+                63173
+              ],
+              "relay": [
+                "127.0.0.1",
+                63175
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6244399cbf6c90ff735d934bff3d3f63ee",
+              "forwarded_hex": "6244399cbf6c90ff735d934bff3d3f63ee",
+              "time_ns": 139353844595400,
+              "source": [
+                "127.0.0.1",
+                63173
+              ],
+              "destination": [
+                "127.0.0.1",
+                63179
+              ],
+              "relay": [
+                "127.0.0.1",
+                63174
+              ]
+            }
+          ],
+          "end_ns": 139353877064000
+        },
+        "initial_read": {
+          "start_ns": 139353877067300,
+          "result": {
+            "event": "response",
+            "code": 69,
+            "payload_hex": "31",
+            "elapsed_ns": 2300800
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "420262f79c32920903ff7ddbf433e8deed6af890c4cd7f8fa0bd7c",
+              "forwarded_hex": "420262f79c32920903ff7ddbf433e8deed6af890c4cd7f8fa0bd7c",
+              "time_ns": 139353877778600,
+              "source": [
+                "127.0.0.1",
+                63180
+              ],
+              "destination": [
+                "127.0.0.1",
+                63173
+              ],
+              "relay": [
+                "127.0.0.1",
+                63175
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "624462f79c3290ff2b8f8dadf0ccf8621027ef",
+              "forwarded_hex": "624462f79c3290ff2b8f8dadf0ccf8621027ef",
+              "time_ns": 139353879310100,
+              "source": [
+                "127.0.0.1",
+                63173
+              ],
+              "destination": [
+                "127.0.0.1",
+                63180
+              ],
+              "relay": [
+                "127.0.0.1",
+                63174
+              ]
+            }
+          ],
+          "end_ns": 139353911647400
+        },
+        "duplicate": {
+          "start_ns": 139353911648800,
+          "result": {
+            "sent": 27,
+            "start_ns": 139353911785100,
+            "end_ns": 139354420143000,
+            "received": [
+              "6244399cbf6c90ff735d934bff3d3f63ee"
+            ]
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4202399cbf6c920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "forwarded_hex": "4202399cbf6c920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "time_ns": 139353911874500,
+              "source": [
+                "127.0.0.1",
+                63181
+              ],
+              "destination": [
+                "127.0.0.1",
+                63173
+              ],
+              "relay": [
+                "127.0.0.1",
+                63175
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6244399cbf6c90ff735d934bff3d3f63ee",
+              "forwarded_hex": "6244399cbf6c90ff735d934bff3d3f63ee",
+              "time_ns": 139353913266600,
+              "source": [
+                "127.0.0.1",
+                63173
+              ],
+              "destination": [
+                "127.0.0.1",
+                63181
+              ],
+              "relay": [
+                "127.0.0.1",
+                63174
+              ]
+            }
+          ],
+          "end_ns": 139354460172700
+        },
+        "duplicate_read": {
+          "start_ns": 139354460174700,
+          "result": {
+            "event": "response",
+            "code": 69,
+            "payload_hex": "31",
+            "elapsed_ns": 2150100
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "420297575e2a920904ff162c14f236f11c7850c13144dbca7bf934",
+              "forwarded_hex": "420297575e2a920904ff162c14f236f11c7850c13144dbca7bf934",
+              "time_ns": 139354461124600,
+              "source": [
+                "127.0.0.1",
+                63182
+              ],
+              "destination": [
+                "127.0.0.1",
+                63173
+              ],
+              "relay": [
+                "127.0.0.1",
+                63175
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "624497575e2a90fff34195bec1456faf328895",
+              "forwarded_hex": "624497575e2a90fff34195bec1456faf328895",
+              "time_ns": 139354462313900,
+              "source": [
+                "127.0.0.1",
+                63173
+              ],
+              "destination": [
+                "127.0.0.1",
+                63182
+              ],
+              "relay": [
+                "127.0.0.1",
+                63174
+              ]
+            }
+          ],
+          "end_ns": 139354496405700
+        },
+        "replay": {
+          "start_ns": 139354496406800,
+          "result": {
+            "sent": 27,
+            "start_ns": 139354496581200,
+            "end_ns": 139355001801700,
+            "received": []
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4202799c3f6c920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "forwarded_hex": "4202799c3f6c920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "time_ns": 139354496692200,
+              "source": [
+                "127.0.0.1",
+                63183
+              ],
+              "destination": [
+                "127.0.0.1",
+                63173
+              ],
+              "relay": [
+                "127.0.0.1",
+                63177
+              ]
+            }
+          ],
+          "end_ns": 139355040962700
+        },
+        "replay_read": {
+          "start_ns": 139355040964300,
+          "result": {
+            "event": "response",
+            "code": 69,
+            "payload_hex": "31",
+            "elapsed_ns": 1526800
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "42024093f56f920905ff60f047f96050211d097a35f31b4880b1b2",
+              "forwarded_hex": "42024093f56f920905ff60f047f96050211d097a35f31b4880b1b2",
+              "time_ns": 139355041970300,
+              "source": [
+                "127.0.0.1",
+                63184
+              ],
+              "destination": [
+                "127.0.0.1",
+                63173
+              ],
+              "relay": [
+                "127.0.0.1",
+                63177
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "62444093f56f90ffd0a2c32746f7af9dde773c",
+              "forwarded_hex": "62444093f56f90ffd0a2c32746f7af9dde773c",
+              "time_ns": 139355042445600,
+              "source": [
+                "127.0.0.1",
+                63173
+              ],
+              "destination": [
+                "127.0.0.1",
+                63184
+              ],
+              "relay": [
+                "127.0.0.1",
+                63176
+              ]
+            }
+          ],
+          "end_ns": 139355087660500
+        },
+        "fresh": {
+          "start_ns": 139355087661700,
+          "result": {
+            "event": "response",
+            "code": 68,
+            "payload_hex": "",
+            "elapsed_ns": 1634600
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "420203d832df920906ffeab6df370657e98d16cd13dfdfa82f55fb",
+              "forwarded_hex": "420203d832df920906ffeab6df370657e98d16cd13dfdfa82f55fb",
+              "time_ns": 139355088450400,
+              "source": [
+                "127.0.0.1",
+                63185
+              ],
+              "destination": [
+                "127.0.0.1",
+                63173
+              ],
+              "relay": [
+                "127.0.0.1",
+                63177
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "624403d832df90ffacee01f256c2c1fafe",
+              "forwarded_hex": "624403d832df90ffacee01f256c2c1fafe",
+              "time_ns": 139355089284100,
+              "source": [
+                "127.0.0.1",
+                63173
+              ],
+              "destination": [
+                "127.0.0.1",
+                63185
+              ],
+              "relay": [
+                "127.0.0.1",
+                63176
+              ]
+            }
+          ],
+          "end_ns": 139355120065800
+        },
+        "final": {
+          "start_ns": 139355120067400,
+          "result": {
+            "event": "response",
+            "code": 69,
+            "payload_hex": "32",
+            "elapsed_ns": 2093600
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "42021085e678920907ff84659e61e0abaef6e9e49066fa0206c280",
+              "forwarded_hex": "42021085e678920907ff84659e61e0abaef6e9e49066fa0206c280",
+              "time_ns": 139355121055500,
+              "source": [
+                "127.0.0.1",
+                63186
+              ],
+              "destination": [
+                "127.0.0.1",
+                63173
+              ],
+              "relay": [
+                "127.0.0.1",
+                63177
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "62441085e67890ff9f9b4ee9173729e17c0e1e",
+              "forwarded_hex": "62441085e67890ff9f9b4ee9173729e17c0e1e",
+              "time_ns": 139355122196700,
+              "source": [
+                "127.0.0.1",
+                63173
+              ],
+              "destination": [
+                "127.0.0.1",
+                63186
+              ],
+              "relay": [
+                "127.0.0.1",
+                63176
+              ]
+            }
+          ],
+          "end_ns": 139355161729600
+        }
+      },
+      "server": {
+        "event": "ready",
+        "peer": "coaptic",
+        "port": 63173,
+        "schema": "coaptic-peer/2",
+        "stack": "coaptic OSCORE",
+        "transport": "oscore"
+      },
+      "packets": [
+        10,
+        7
+      ],
+      "alive": true
+    },
+    "aiocoap->libcoap": {
+      "steps": {
+        "baseline": {
+          "start_ns": 139355196887800,
+          "result": {
+            "event": "response",
+            "code": 69,
+            "payload_hex": "30",
+            "elapsed_ns": 2300700
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "420299358a98920900ffae8e3d1a648259f3ccce00f71c2a41d48e",
+              "forwarded_hex": "420299358a98920900ffae8e3d1a648259f3ccce00f71c2a41d48e",
+              "time_ns": 139355197570000,
+              "source": [
+                "127.0.0.1",
+                63192
+              ],
+              "destination": [
+                "127.0.0.1",
+                63187
+              ],
+              "relay": [
+                "127.0.0.1",
+                63189
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "624499358a98920100ff896bb47dc836a070861e8df37f2c0e8930b84d",
+              "forwarded_hex": "624499358a98920100ff896bb47dc836a070861e8df37f2c0e8930b84d",
+              "time_ns": 139355198434300,
+              "source": [
+                "127.0.0.1",
+                63187
+              ],
+              "destination": [
+                "127.0.0.1",
+                63192
+              ],
+              "relay": [
+                "127.0.0.1",
+                63188
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "420299368a99920901ff1943274cc1deb22f336d61520e5054e808b277eec195d294b5049e",
+              "forwarded_hex": "420299368a99920901ff1943274cc1deb22f336d61520e5054e808b277eec195d294b5049e",
+              "time_ns": 139355198850300,
+              "source": [
+                "127.0.0.1",
+                63192
+              ],
+              "destination": [
+                "127.0.0.1",
+                63187
+              ],
+              "relay": [
+                "127.0.0.1",
+                63189
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "60009936",
+              "forwarded_hex": "60009936",
+              "time_ns": 139355198964800,
+              "source": [
+                "127.0.0.1",
+                63187
+              ],
+              "destination": [
+                "127.0.0.1",
+                63192
+              ],
+              "relay": [
+                "127.0.0.1",
+                63188
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "4244b3f98a9990ff47434ad2a9ca4b22f482d1",
+              "forwarded_hex": "4244b3f98a9990ff47434ad2a9ca4b22f482d1",
+              "time_ns": 139355199055700,
+              "source": [
+                "127.0.0.1",
+                63187
+              ],
+              "destination": [
+                "127.0.0.1",
+                63192
+              ],
+              "relay": [
+                "127.0.0.1",
+                63188
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "6000b3f9",
+              "forwarded_hex": "6000b3f9",
+              "time_ns": 139355199196600,
+              "source": [
+                "127.0.0.1",
+                63192
+              ],
+              "destination": [
+                "127.0.0.1",
+                63187
+              ],
+              "relay": [
+                "127.0.0.1",
+                63189
+              ]
+            }
+          ],
+          "end_ns": 139355231029800
+        },
+        "accepted": {
+          "start_ns": 139355231031100,
+          "result": {
+            "event": "response",
+            "code": 68,
+            "payload_hex": "",
+            "elapsed_ns": 1093600
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4202d4726861920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "forwarded_hex": "4202d4726861920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "time_ns": 139355231886700,
+              "source": [
+                "127.0.0.1",
+                63193
+              ],
+              "destination": [
+                "127.0.0.1",
+                63187
+              ],
+              "relay": [
+                "127.0.0.1",
+                63189
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6000d472",
+              "forwarded_hex": "6000d472",
+              "time_ns": 139355232000500,
+              "source": [
+                "127.0.0.1",
+                63187
+              ],
+              "destination": [
+                "127.0.0.1",
+                63193
+              ],
+              "relay": [
+                "127.0.0.1",
+                63188
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "4244b3fa686190ff735d934bff3d3f63ee",
+              "forwarded_hex": "4244b3fa686190ff735d934bff3d3f63ee",
+              "time_ns": 139355232092300,
+              "source": [
+                "127.0.0.1",
+                63187
+              ],
+              "destination": [
+                "127.0.0.1",
+                63193
+              ],
+              "relay": [
+                "127.0.0.1",
+                63188
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "6000b3fa",
+              "forwarded_hex": "6000b3fa",
+              "time_ns": 139355232410100,
+              "source": [
+                "127.0.0.1",
+                63193
+              ],
+              "destination": [
+                "127.0.0.1",
+                63187
+              ],
+              "relay": [
+                "127.0.0.1",
+                63189
+              ]
+            }
+          ],
+          "end_ns": 139355265690200
+        },
+        "initial_read": {
+          "start_ns": 139355265692800,
+          "result": {
+            "event": "response",
+            "code": 69,
+            "payload_hex": "31",
+            "elapsed_ns": 1087700
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4202ac59059f920903ff7ddbf433e8deed6af890c4cd7f8fa0bd7c",
+              "forwarded_hex": "4202ac59059f920903ff7ddbf433e8deed6af890c4cd7f8fa0bd7c",
+              "time_ns": 139355266532500,
+              "source": [
+                "127.0.0.1",
+                63194
+              ],
+              "destination": [
+                "127.0.0.1",
+                63187
+              ],
+              "relay": [
+                "127.0.0.1",
+                63189
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6000ac59",
+              "forwarded_hex": "6000ac59",
+              "time_ns": 139355266658200,
+              "source": [
+                "127.0.0.1",
+                63187
+              ],
+              "destination": [
+                "127.0.0.1",
+                63194
+              ],
+              "relay": [
+                "127.0.0.1",
+                63188
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "4244b3fb059f90ff2b8f8dadf0ccf8621027ef",
+              "forwarded_hex": "4244b3fb059f90ff2b8f8dadf0ccf8621027ef",
+              "time_ns": 139355266753500,
+              "source": [
+                "127.0.0.1",
+                63187
+              ],
+              "destination": [
+                "127.0.0.1",
+                63194
+              ],
+              "relay": [
+                "127.0.0.1",
+                63188
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "6000b3fb",
+              "forwarded_hex": "6000b3fb",
+              "time_ns": 139355267069100,
+              "source": [
+                "127.0.0.1",
+                63194
+              ],
+              "destination": [
+                "127.0.0.1",
+                63187
+              ],
+              "relay": [
+                "127.0.0.1",
+                63189
+              ]
+            }
+          ],
+          "end_ns": 139355300423500
+        },
+        "duplicate": {
+          "start_ns": 139355300424900,
+          "result": {
+            "sent": 27,
+            "start_ns": 139355300589400,
+            "end_ns": 139355807317800,
+            "received": [
+              "6281d4726861d001ff5265706c6179206465746563746564"
+            ]
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4202d4726861920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "forwarded_hex": "4202d4726861920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "time_ns": 139355300692700,
+              "source": [
+                "127.0.0.1",
+                63195
+              ],
+              "destination": [
+                "127.0.0.1",
+                63187
+              ],
+              "relay": [
+                "127.0.0.1",
+                63189
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6281d4726861d001ff5265706c6179206465746563746564",
+              "forwarded_hex": "6281d4726861d001ff5265706c6179206465746563746564",
+              "time_ns": 139355300776800,
+              "source": [
+                "127.0.0.1",
+                63187
+              ],
+              "destination": [
+                "127.0.0.1",
+                63195
+              ],
+              "relay": [
+                "127.0.0.1",
+                63188
+              ]
+            }
+          ],
+          "end_ns": 139355842099600
+        },
+        "duplicate_read": {
+          "start_ns": 139355842101400,
+          "result": {
+            "event": "response",
+            "code": 69,
+            "payload_hex": "31",
+            "elapsed_ns": 1212400
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4202ee452c95920904ff162c14f236f11c7850c13144dbca7bf934",
+              "forwarded_hex": "4202ee452c95920904ff162c14f236f11c7850c13144dbca7bf934",
+              "time_ns": 139355843130000,
+              "source": [
+                "127.0.0.1",
+                63196
+              ],
+              "destination": [
+                "127.0.0.1",
+                63187
+              ],
+              "relay": [
+                "127.0.0.1",
+                63189
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6000ee45",
+              "forwarded_hex": "6000ee45",
+              "time_ns": 139355843264100,
+              "source": [
+                "127.0.0.1",
+                63187
+              ],
+              "destination": [
+                "127.0.0.1",
+                63196
+              ],
+              "relay": [
+                "127.0.0.1",
+                63188
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "4244b3fc2c9590fff34195bec1456faf328895",
+              "forwarded_hex": "4244b3fc2c9590fff34195bec1456faf328895",
+              "time_ns": 139355843316200,
+              "source": [
+                "127.0.0.1",
+                63187
+              ],
+              "destination": [
+                "127.0.0.1",
+                63196
+              ],
+              "relay": [
+                "127.0.0.1",
+                63188
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "6000b3fc",
+              "forwarded_hex": "6000b3fc",
+              "time_ns": 139355843687800,
+              "source": [
+                "127.0.0.1",
+                63196
+              ],
+              "destination": [
+                "127.0.0.1",
+                63187
+              ],
+              "relay": [
+                "127.0.0.1",
+                63189
+              ]
+            }
+          ],
+          "end_ns": 139355877106400
+        },
+        "replay": {
+          "start_ns": 139355877107700,
+          "result": {
+            "sent": 27,
+            "start_ns": 139355877301200,
+            "end_ns": 139356389710300,
+            "received": [
+              "62819472e861d001ff5265706c6179206465746563746564"
+            ]
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "42029472e861920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "forwarded_hex": "42029472e861920902ff8d492e60d7790f1d0f6df4d2be677d9923",
+              "time_ns": 139355877398400,
+              "source": [
+                "127.0.0.1",
+                63197
+              ],
+              "destination": [
+                "127.0.0.1",
+                63187
+              ],
+              "relay": [
+                "127.0.0.1",
+                63191
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "62819472e861d001ff5265706c6179206465746563746564",
+              "forwarded_hex": "62819472e861d001ff5265706c6179206465746563746564",
+              "time_ns": 139355877535100,
+              "source": [
+                "127.0.0.1",
+                63187
+              ],
+              "destination": [
+                "127.0.0.1",
+                63197
+              ],
+              "relay": [
+                "127.0.0.1",
+                63190
+              ]
+            }
+          ],
+          "end_ns": 139356425599400
+        },
+        "replay_read": {
+          "start_ns": 139356425601400,
+          "result": {
+            "event": "response",
+            "code": 69,
+            "payload_hex": "31",
+            "elapsed_ns": 1372200
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "420265c1d289920905ff60f047f96050211d097a35f31b4880b1b2",
+              "forwarded_hex": "420265c1d289920905ff60f047f96050211d097a35f31b4880b1b2",
+              "time_ns": 139356426784900,
+              "source": [
+                "127.0.0.1",
+                63198
+              ],
+              "destination": [
+                "127.0.0.1",
+                63187
+              ],
+              "relay": [
+                "127.0.0.1",
+                63191
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "600065c1",
+              "forwarded_hex": "600065c1",
+              "time_ns": 139356426929100,
+              "source": [
+                "127.0.0.1",
+                63187
+              ],
+              "destination": [
+                "127.0.0.1",
+                63198
+              ],
+              "relay": [
+                "127.0.0.1",
+                63190
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "42443438d28990ffd0a2c32746f7af9dde773c",
+              "forwarded_hex": "42443438d28990ffd0a2c32746f7af9dde773c",
+              "time_ns": 139356426992700,
+              "source": [
+                "127.0.0.1",
+                63187
+              ],
+              "destination": [
+                "127.0.0.1",
+                63198
+              ],
+              "relay": [
+                "127.0.0.1",
+                63190
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "60003438",
+              "forwarded_hex": "60003438",
+              "time_ns": 139356427363900,
+              "source": [
+                "127.0.0.1",
+                63198
+              ],
+              "destination": [
+                "127.0.0.1",
+                63187
+              ],
+              "relay": [
+                "127.0.0.1",
+                63191
+              ]
+            }
+          ],
+          "end_ns": 139356460206600
+        },
+        "fresh": {
+          "start_ns": 139356460208200,
+          "result": {
+            "event": "response",
+            "code": 68,
+            "payload_hex": "",
+            "elapsed_ns": 1219600
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "420223bbf5c3920906ffeab6df370657e98d16cd13dfdfa82f55fb",
+              "forwarded_hex": "420223bbf5c3920906ffeab6df370657e98d16cd13dfdfa82f55fb",
+              "time_ns": 139356461123300,
+              "source": [
+                "127.0.0.1",
+                63199
+              ],
+              "destination": [
+                "127.0.0.1",
+                63187
+              ],
+              "relay": [
+                "127.0.0.1",
+                63191
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "600023bb",
+              "forwarded_hex": "600023bb",
+              "time_ns": 139356461269500,
+              "source": [
+                "127.0.0.1",
+                63187
+              ],
+              "destination": [
+                "127.0.0.1",
+                63199
+              ],
+              "relay": [
+                "127.0.0.1",
+                63190
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "42443439f5c390ffacee01f256c2c1fafe",
+              "forwarded_hex": "42443439f5c390ffacee01f256c2c1fafe",
+              "time_ns": 139356461376800,
+              "source": [
+                "127.0.0.1",
+                63187
+              ],
+              "destination": [
+                "127.0.0.1",
+                63199
+              ],
+              "relay": [
+                "127.0.0.1",
+                63190
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "60003439",
+              "forwarded_hex": "60003439",
+              "time_ns": 139356461511500,
+              "source": [
+                "127.0.0.1",
+                63199
+              ],
+              "destination": [
+                "127.0.0.1",
+                63187
+              ],
+              "relay": [
+                "127.0.0.1",
+                63191
+              ]
+            }
+          ],
+          "end_ns": 139356494910300
+        },
+        "final": {
+          "start_ns": 139356494911700,
+          "result": {
+            "event": "response",
+            "code": 69,
+            "payload_hex": "32",
+            "elapsed_ns": 1153800
+          },
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4202bfd3c808920907ff84659e61e0abaef6e9e49066fa0206c280",
+              "forwarded_hex": "4202bfd3c808920907ff84659e61e0abaef6e9e49066fa0206c280",
+              "time_ns": 139356495800000,
+              "source": [
+                "127.0.0.1",
+                63200
+              ],
+              "destination": [
+                "127.0.0.1",
+                63187
+              ],
+              "relay": [
+                "127.0.0.1",
+                63191
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6000bfd3",
+              "forwarded_hex": "6000bfd3",
+              "time_ns": 139356495909400,
+              "source": [
+                "127.0.0.1",
+                63187
+              ],
+              "destination": [
+                "127.0.0.1",
+                63200
+              ],
+              "relay": [
+                "127.0.0.1",
+                63190
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "4244343ac80890ff9f9b4ee9173729e17c0e1e",
+              "forwarded_hex": "4244343ac80890ff9f9b4ee9173729e17c0e1e",
+              "time_ns": 139356495979700,
+              "source": [
+                "127.0.0.1",
+                63187
+              ],
+              "destination": [
+                "127.0.0.1",
+                63200
+              ],
+              "relay": [
+                "127.0.0.1",
+                63190
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "6000343a",
+              "forwarded_hex": "6000343a",
+              "time_ns": 139356496353800,
+              "source": [
+                "127.0.0.1",
+                63200
+              ],
+              "destination": [
+                "127.0.0.1",
+                63187
+              ],
+              "relay": [
+                "127.0.0.1",
+                63191
+              ]
+            }
+          ],
+          "end_ns": 139356538468700
+        }
+      },
+      "server": {
+        "schema": "coaptic-peer/2",
+        "event": "ready",
+        "peer": "libcoap",
+        "stack": "libcoap 4.3.5b",
+        "port": 63187,
+        "transport": "oscore",
+        "libcoap_patch_sha256": "none"
+      },
+      "packets": [
+        20,
+        14
+      ],
+      "alive": true
+    }
+  },
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "python_sha256": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+  "os": "Windows-11-10.0.26300-SP0",
+  "target": "AMD64",
+  "finished": "2026-12-12T23:12:58.966645+00:00",
+  "details": {
+    "coaptic->libcoap": {
+      "status": "PASS",
+      "counters": [
+        0,
+        1,
+        1,
+        1,
+        2
+      ],
+      "packets": 34,
+      "duplicate": "4.01",
+      "replay": "4.01"
+    },
+    "coaptic->aiocoap": {
+      "status": "PASS",
+      "counters": [
+        0,
+        1,
+        1,
+        1,
+        2
+      ],
+      "packets": 18,
+      "duplicate": "identical protected response",
+      "replay": "4.01"
+    },
+    "libcoap->coaptic": {
+      "status": "PASS",
+      "counters": [
+        0,
+        1,
+        1,
+        1,
+        2
+      ],
+      "packets": 17,
+      "duplicate": "identical protected response",
+      "replay": "silent"
+    },
+    "libcoap->aiocoap": {
+      "status": "PASS",
+      "counters": [
+        0,
+        1,
+        1,
+        1,
+        2
+      ],
+      "packets": 18,
+      "duplicate": "identical protected response",
+      "replay": "4.01"
+    },
+    "aiocoap->coaptic": {
+      "status": "PASS",
+      "counters": [
+        0,
+        1,
+        1,
+        1,
+        2
+      ],
+      "packets": 17,
+      "duplicate": "identical protected response",
+      "replay": "silent"
+    },
+    "aiocoap->libcoap": {
+      "status": "PASS",
+      "counters": [
+        0,
+        1,
+        1,
+        1,
+        2
+      ],
+      "packets": 34,
+      "duplicate": "4.01",
+      "replay": "4.01"
+    }
+  },
+  "grades": {
+    "coaptic->libcoap": "PASS",
+    "coaptic->aiocoap": "PASS",
+    "libcoap->coaptic": "PASS",
+    "libcoap->aiocoap": "PASS",
+    "aiocoap->coaptic": "PASS",
+    "aiocoap->libcoap": "PASS"
+  }
+}

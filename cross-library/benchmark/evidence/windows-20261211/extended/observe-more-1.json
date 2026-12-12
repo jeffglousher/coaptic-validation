@@ -1,0 +1,893 @@
+{
+  "suite": "9ee48a5e60409f923f518e5143a05275ca89029d",
+  "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e",
+  "hashes": {
+    "coaptic": "d016df3c3d7b3e5610c67cce75ad3e4e23885e4442199982bfaa9ba4acf4eb8e",
+    "libcoap": "574c5f8f9e4a1efb89675245daa401139fd579c55c81487440ca580b23ac3fec"
+  },
+  "versions": {
+    "coaptic": "0.0.10",
+    "libcoap": "4.3.5b"
+  },
+  "sources": {
+    "cross-library/benchmark/observe_more.py": "5c4d5ee761b3395e5c77ffc6819499060b048ae212522f0a0ef124cd976d8537",
+    "cross-library/benchmark/observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+    "cross-library/benchmark/wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+    "cross-library/benchmark/replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+    "cross-library/benchmark/benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "crates/peer-coaptic/src/main.rs": "91ab1e9f63fa07e6ac0007634ce252a1351d64c3205b2c53e5ef47014da79149",
+    "tools/interop/support.rs": "304c7a1949782c93082d6fd511f2601aaad1664016d2a850fb6372a915b350b5",
+    "tools/interop/libcoap/peer.c": "4134b809cfd3bae26fe89afe054d0a45865bea7b0c56014afebfdccfcfa51633",
+    "tools/interop/run.py": "2e63601c122cc2f270f91d7ac7b90a209c186e4c3166817937132f25df7997ad",
+    "tools/interop/observe_counter.py": "cb2fe6b135b7ff4c2198a4bdb3ae159d5e180568b2f156c4b5a96d252364838e"
+  },
+  "build": {
+    "receipt": "protected-1.json",
+    "sha256": "eda036d14d5830f5d261038ff74f731cb27507f9d543e29235759ced43c752fc",
+    "suite": "f5314ec3b9ac9aa43a30d04d57320c34fb3979da",
+    "lock": "fd1fd2e52adbb36a9423fa40a0dea4c4cecbd71c43bd1e415933a1988dcc854b",
+    "flags": "Rust 1.99.0 MSVC dev profile, codegen-units 14 on peer-coaptic and coaptic. C stock peer as in candidate_process. See process_campaign.build.",
+    "rust": {
+      "coaptic": {
+        "fresh": false,
+        "features": [
+          "default",
+          "oscore",
+          "std"
+        ],
+        "profile": {
+          "opt_level": "0",
+          "debuginfo": 2,
+          "debug_assertions": true,
+          "overflow_checks": true,
+          "test": false
+        }
+      },
+      "peer-coaptic": {
+        "fresh": false,
+        "features": [],
+        "profile": {
+          "opt_level": "0",
+          "debuginfo": 2,
+          "debug_assertions": true,
+          "overflow_checks": true,
+          "test": false
+        }
+      }
+    },
+    "libcoap": "851533c3cf63d16984d370ce39d586ecb3694971",
+    "patch": "none",
+    "c_build": "../results.json#/process_campaign/build"
+  },
+  "schema": "observe-clients/1",
+  "diagnostic": false,
+  "rows": [
+    {
+      "client": "coaptic",
+      "mode": "clean",
+      "ports": {
+        "relay": 63633,
+        "client": 63634
+      },
+      "trace": [
+        {
+          "action": "from_client",
+          "at": 6205900,
+          "local": 63633,
+          "remote": 63634,
+          "wire": "480144c1fbe9c4b3e88ccb3a6057636f756e746572",
+          "ns": 6495400
+        },
+        {
+          "action": "to_client",
+          "at": 12771900,
+          "local": 63633,
+          "remote": 63634,
+          "wire": "684544c1fbe9c4b3e88ccb3a63fffffeff30",
+          "ns": 34400
+        },
+        {
+          "action": "to_client",
+          "at": 12814500,
+          "local": 63633,
+          "remote": 63634,
+          "wire": "48452e01fbe9c4b3e88ccb3a63ffffffff31",
+          "ns": 17800
+        },
+        {
+          "action": "from_client",
+          "at": 12833400,
+          "local": 63633,
+          "remote": 63634,
+          "wire": "60002e01",
+          "ns": 1041600
+        },
+        {
+          "action": "from_client",
+          "at": 13880200,
+          "local": 63633,
+          "remote": null,
+          "wire": "",
+          "ns": 252406100
+        },
+        {
+          "action": "to_client",
+          "at": 266309000,
+          "local": 63633,
+          "remote": 63634,
+          "wire": "48452e03fbe9c4b3e88ccb3a60ff32",
+          "ns": 50200
+        },
+        {
+          "action": "from_client",
+          "at": 266361200,
+          "local": 63633,
+          "remote": 63634,
+          "wire": "60002e03",
+          "ns": 488900
+        },
+        {
+          "action": "from_client",
+          "at": 266855500,
+          "local": 63633,
+          "remote": null,
+          "wire": "",
+          "ns": 256380200
+        },
+        {
+          "action": "receipt",
+          "at": 523244900,
+          "stdout": "{\"clock\":{\"name\":\"std::time::Duration\",\"resolution_ns\":null},\"code\":69,\"echo_retries\":null,\"elapsed_ns\":256089500,\"elapsed_us\":256089.5,\"event\":\"response\",\"payload_hex\":\"302c312c32\",\"schema\":\"coaptic-peer/2\"}",
+          "exit": 0,
+          "ns": 443300
+        }
+      ],
+      "verdict": {
+        "status": "PASS",
+        "delivered": "0,1,2",
+        "sent": [
+          "1",
+          "2"
+        ],
+        "teardown_request": false,
+        "reason": "Ordered wrap delivered"
+      }
+    },
+    {
+      "client": "libcoap",
+      "mode": "clean",
+      "ports": {
+        "relay": 63635,
+        "client": 63636
+      },
+      "trace": [
+        {
+          "action": "from_client",
+          "at": 5728400,
+          "local": 63635,
+          "remote": 63636,
+          "wire": "4101d84b016057636f756e746572e4000cc061780e",
+          "ns": 5299800
+        },
+        {
+          "action": "to_client",
+          "at": 11061300,
+          "local": 63635,
+          "remote": 63636,
+          "wire": "6145d84b0163fffffeff30",
+          "ns": 32900
+        },
+        {
+          "action": "to_client",
+          "at": 11103000,
+          "local": 63635,
+          "remote": 63636,
+          "wire": "41452e010163ffffffff31",
+          "ns": 30300
+        },
+        {
+          "action": "from_client",
+          "at": 11134900,
+          "local": 63635,
+          "remote": 63636,
+          "wire": "60002e01",
+          "ns": 20800
+        },
+        {
+          "action": "from_client",
+          "at": 11157900,
+          "local": 63635,
+          "remote": null,
+          "wire": "",
+          "ns": 251777300
+        },
+        {
+          "action": "to_client",
+          "at": 262965600,
+          "local": 63635,
+          "remote": 63636,
+          "wire": "41452e030160ff32",
+          "ns": 60000
+        },
+        {
+          "action": "from_client",
+          "at": 263027600,
+          "local": 63635,
+          "remote": 63636,
+          "wire": "60002e03",
+          "ns": 236200
+        },
+        {
+          "action": "from_client",
+          "at": 263268200,
+          "local": 63635,
+          "remote": 63636,
+          "wire": "5101d84c01610157636f756e746572e4000cc061780e",
+          "ns": 22100
+        },
+        {
+          "action": "receipt",
+          "at": 263334100,
+          "stdout": "{\"schema\":\"coaptic-peer/2\",\"event\":\"response\",\"code\":69,\"payload_hex\":\"302c312c32\",\"elapsed_ns\":254111200,\"elapsed_us\":254111.200,\"clock\":{\"name\":\"QueryPerformanceCounter\",\"resolution_ns\":100}}",
+          "exit": 0,
+          "ns": 1420800
+        }
+      ],
+      "verdict": {
+        "status": "PASS",
+        "delivered": "0,1,2",
+        "sent": [
+          "1",
+          "2"
+        ],
+        "teardown_request": true,
+        "reason": "Ordered wrap delivered"
+      }
+    },
+    {
+      "client": "coaptic",
+      "mode": "stale",
+      "ports": {
+        "relay": 63637,
+        "client": 63638
+      },
+      "trace": [
+        {
+          "action": "from_client",
+          "at": 6283300,
+          "local": 63637,
+          "remote": 63638,
+          "wire": "480184b491e5c1880e47418e6057636f756e746572",
+          "ns": 6215700
+        },
+        {
+          "action": "to_client",
+          "at": 12537600,
+          "local": 63637,
+          "remote": 63638,
+          "wire": "684584b491e5c1880e47418e63fffffeff30",
+          "ns": 47900
+        },
+        {
+          "action": "to_client",
+          "at": 12591800,
+          "local": 63637,
+          "remote": 63638,
+          "wire": "48452e0191e5c1880e47418e63ffffffff31",
+          "ns": 17600
+        },
+        {
+          "action": "from_client",
+          "at": 12610300,
+          "local": 63637,
+          "remote": 63638,
+          "wire": "60002e01",
+          "ns": 1070300
+        },
+        {
+          "action": "from_client",
+          "at": 13684500,
+          "local": 63637,
+          "remote": null,
+          "wire": "",
+          "ns": 255022100
+        },
+        {
+          "action": "to_client",
+          "at": 268729500,
+          "local": 63637,
+          "remote": 63638,
+          "wire": "48452e0291e5c1880e47418e63fffffdff39",
+          "ns": 45100
+        },
+        {
+          "action": "from_client",
+          "at": 268776000,
+          "local": 63637,
+          "remote": 63638,
+          "wire": "60002e02",
+          "ns": 974700
+        },
+        {
+          "action": "from_client",
+          "at": 269754300,
+          "local": 63637,
+          "remote": null,
+          "wire": "",
+          "ns": 255877900
+        },
+        {
+          "action": "to_client",
+          "at": 525659700,
+          "local": 63637,
+          "remote": 63638,
+          "wire": "48452e0391e5c1880e47418e60ff32",
+          "ns": 74900
+        },
+        {
+          "action": "from_client",
+          "at": 525737000,
+          "local": 63637,
+          "remote": 63638,
+          "wire": "60002e03",
+          "ns": 924400
+        },
+        {
+          "action": "from_client",
+          "at": 526665200,
+          "local": 63637,
+          "remote": null,
+          "wire": "",
+          "ns": 262947200
+        },
+        {
+          "action": "receipt",
+          "at": 789624100,
+          "stdout": "{\"clock\":{\"name\":\"std::time::Duration\",\"resolution_ns\":null},\"code\":69,\"echo_retries\":null,\"elapsed_ns\":516168500,\"elapsed_us\":516168.5,\"event\":\"response\",\"payload_hex\":\"302c312c32\",\"schema\":\"coaptic-peer/2\"}",
+          "exit": 0,
+          "ns": 432400
+        }
+      ],
+      "verdict": {
+        "status": "PASS",
+        "delivered": "0,1,2",
+        "sent": [
+          "1",
+          "9",
+          "2"
+        ],
+        "teardown_request": false,
+        "reason": "Ordered wrap delivered"
+      }
+    },
+    {
+      "client": "libcoap",
+      "mode": "stale",
+      "ports": {
+        "relay": 63639,
+        "client": 63640
+      },
+      "trace": [
+        {
+          "action": "from_client",
+          "at": 5726200,
+          "local": 63639,
+          "remote": 63640,
+          "wire": "4101c2bd016057636f756e746572e4000c82f40d29",
+          "ns": 5331500
+        },
+        {
+          "action": "to_client",
+          "at": 11089100,
+          "local": 63639,
+          "remote": 63640,
+          "wire": "6145c2bd0163fffffeff30",
+          "ns": 32800
+        },
+        {
+          "action": "to_client",
+          "at": 11130700,
+          "local": 63639,
+          "remote": 63640,
+          "wire": "41452e010163ffffffff31",
+          "ns": 30500
+        },
+        {
+          "action": "from_client",
+          "at": 11162800,
+          "local": 63639,
+          "remote": 63640,
+          "wire": "60002e01",
+          "ns": 20100
+        },
+        {
+          "action": "from_client",
+          "at": 11184900,
+          "local": 63639,
+          "remote": null,
+          "wire": "",
+          "ns": 251719100
+        },
+        {
+          "action": "to_client",
+          "at": 262930900,
+          "local": 63639,
+          "remote": 63640,
+          "wire": "41452e020163fffffdff39",
+          "ns": 64900
+        },
+        {
+          "action": "from_client",
+          "at": 262998200,
+          "local": 63639,
+          "remote": 63640,
+          "wire": "60002e02",
+          "ns": 308000
+        },
+        {
+          "action": "from_client",
+          "at": 263311400,
+          "local": 63639,
+          "remote": 63640,
+          "wire": "5101c2be01610157636f756e746572e4000c82f40d29",
+          "ns": 25800
+        },
+        {
+          "action": "receipt",
+          "at": 263380600,
+          "stdout": "{\"schema\":\"coaptic-peer/2\",\"event\":\"response\",\"code\":69,\"payload_hex\":\"302c312c39\",\"elapsed_ns\":254057100,\"elapsed_us\":254057.100,\"clock\":{\"name\":\"QueryPerformanceCounter\",\"resolution_ns\":100}}",
+          "exit": 0,
+          "ns": 1691700
+        }
+      ],
+      "verdict": {
+        "status": "FAIL",
+        "delivered": "0,1,9",
+        "sent": [
+          "1",
+          "9"
+        ],
+        "teardown_request": true,
+        "reason": "Stale update delivered to callback"
+      }
+    },
+    {
+      "client": "coaptic",
+      "mode": "pair",
+      "ports": {
+        "relay": 63641,
+        "server": 63642,
+        "writer": 63643,
+        "client": 63644
+      },
+      "trace": [
+        {
+          "action": "from_client",
+          "at": 5916600,
+          "local": 63641,
+          "remote": 63644,
+          "wire": "48017602dc20536d05f134b26057636f756e746572",
+          "ns": 5966700
+        },
+        {
+          "action": "to_server",
+          "at": 11919100,
+          "local": 63641,
+          "remote": 63642,
+          "wire": "48017602dc20536d05f134b26057636f756e746572",
+          "ns": 111900
+        },
+        {
+          "action": "from_server",
+          "at": 12034800,
+          "local": 63641,
+          "remote": 63642,
+          "wire": "68457602dc20536d05f134b26102ff30",
+          "ns": 687400
+        },
+        {
+          "action": "to_client",
+          "at": 12744600,
+          "local": 63641,
+          "remote": 63644,
+          "wire": "68457602dc20536d05f134b26102ff30",
+          "ns": 22800
+        },
+        {
+          "action": "write",
+          "at": 12774900,
+          "local": 63643,
+          "remote": 63642,
+          "wire": "4102697990b7636f756e746572",
+          "ns": 59500
+        },
+        {
+          "action": "read",
+          "at": 12836200,
+          "local": 63643,
+          "remote": 63642,
+          "wire": "6144697990",
+          "ns": 36600
+        },
+        {
+          "action": "from_server",
+          "at": 12877200,
+          "local": 63641,
+          "remote": 63642,
+          "wire": "5845894edc20536d05f134b26103ff31",
+          "ns": 13600
+        },
+        {
+          "action": "to_client",
+          "at": 12911300,
+          "local": 63641,
+          "remote": 63644,
+          "wire": "5845894edc20536d05f134b26103ff31",
+          "ns": 19900
+        },
+        {
+          "action": "write",
+          "at": 12938800,
+          "local": 63643,
+          "remote": 63642,
+          "wire": "4102697a90b7636f756e746572",
+          "ns": 30900
+        },
+        {
+          "action": "read",
+          "at": 12971300,
+          "local": 63643,
+          "remote": 63642,
+          "wire": "6144697a90",
+          "ns": 49400
+        },
+        {
+          "action": "from_server",
+          "at": 13026100,
+          "local": 63641,
+          "remote": 63642,
+          "wire": "5845894fdc20536d05f134b26104ff32",
+          "ns": 18700
+        },
+        {
+          "action": "to_client",
+          "at": 13066000,
+          "local": 63641,
+          "remote": 63644,
+          "wire": "5845894fdc20536d05f134b26104ff32",
+          "ns": 25200
+        },
+        {
+          "action": "from_client",
+          "at": 13092600,
+          "local": 63641,
+          "remote": null,
+          "wire": "",
+          "ns": 2000843100
+        },
+        {
+          "action": "receipt",
+          "at": 2013940700,
+          "stdout": "{\"clock\":{\"name\":\"std::time::Duration\",\"resolution_ns\":null},\"code\":69,\"echo_retries\":null,\"elapsed_ns\":4617600,\"elapsed_us\":4617.6,\"event\":\"response\",\"payload_hex\":\"302c312c32\",\"schema\":\"coaptic-peer/2\"}",
+          "exit": 0,
+          "ns": 397200
+        },
+        {
+          "action": "write",
+          "at": 2014360900,
+          "local": 63643,
+          "remote": 63642,
+          "wire": "4102697b90b7636f756e746572",
+          "ns": 51000
+        },
+        {
+          "action": "read",
+          "at": 2014413300,
+          "local": 63643,
+          "remote": 63642,
+          "wire": "6144697b90",
+          "ns": 73000
+        },
+        {
+          "action": "from_server",
+          "at": 2014493000,
+          "local": 63641,
+          "remote": 63642,
+          "wire": "58458950dc20536d05f134b26105ff33",
+          "ns": 24100
+        },
+        {
+          "action": "write",
+          "at": 2014559000,
+          "local": 63643,
+          "remote": 63642,
+          "wire": "4101697c91b7636f756e746572",
+          "ns": 49900
+        },
+        {
+          "action": "read",
+          "at": 2014611100,
+          "local": 63643,
+          "remote": 63642,
+          "wire": "6145697c91ff33",
+          "ns": 35200
+        }
+      ],
+      "ready": {
+        "schema": "coaptic-peer/2",
+        "event": "ready",
+        "peer": "libcoap",
+        "stack": "libcoap 4.3.5b",
+        "port": 63642,
+        "transport": "udp",
+        "libcoap_patch_sha256": "none"
+      },
+      "verdict": {
+        "status": "PARTIAL",
+        "delivered": "0,1,2",
+        "cancellation": false,
+        "post_exit": true,
+        "serials": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "final": "3",
+        "reason": "Client process exited without sending cancellation"
+      }
+    },
+    {
+      "client": "libcoap",
+      "mode": "pair",
+      "ports": {
+        "relay": 63645,
+        "server": 63646,
+        "writer": 63647,
+        "client": 63648
+      },
+      "trace": [
+        {
+          "action": "from_client",
+          "at": 5973600,
+          "local": 63645,
+          "remote": 63648,
+          "wire": "410162b7016057636f756e746572e4000cd2686fe1",
+          "ns": 5675400
+        },
+        {
+          "action": "to_server",
+          "at": 11678600,
+          "local": 63645,
+          "remote": 63646,
+          "wire": "410162b7016057636f756e746572e4000cd2686fe1",
+          "ns": 97800
+        },
+        {
+          "action": "from_server",
+          "at": 11779200,
+          "local": 63645,
+          "remote": 63646,
+          "wire": "614562b70160ff30",
+          "ns": 1630100
+        },
+        {
+          "action": "to_client",
+          "at": 13427400,
+          "local": 63645,
+          "remote": 63648,
+          "wire": "614562b70160ff30",
+          "ns": 33200
+        },
+        {
+          "action": "write",
+          "at": 13472900,
+          "local": 63647,
+          "remote": 63646,
+          "wire": "4102697990b7636f756e746572",
+          "ns": 64700
+        },
+        {
+          "action": "read",
+          "at": 13538800,
+          "local": 63647,
+          "remote": 63646,
+          "wire": "6144697990",
+          "ns": 1457600
+        },
+        {
+          "action": "from_server",
+          "at": 15001300,
+          "local": 63645,
+          "remote": 63646,
+          "wire": "5145e58e016101ff31",
+          "ns": 1596300
+        },
+        {
+          "action": "to_client",
+          "at": 16619000,
+          "local": 63645,
+          "remote": 63648,
+          "wire": "5145e58e016101ff31",
+          "ns": 33500
+        },
+        {
+          "action": "write",
+          "at": 16662900,
+          "local": 63647,
+          "remote": 63646,
+          "wire": "4102697a90b7636f756e746572",
+          "ns": 23400
+        },
+        {
+          "action": "read",
+          "at": 16687400,
+          "local": 63647,
+          "remote": 63646,
+          "wire": "6144697a90",
+          "ns": 1137900
+        },
+        {
+          "action": "from_server",
+          "at": 17828900,
+          "local": 63645,
+          "remote": 63646,
+          "wire": "5145e58f016102ff32",
+          "ns": 2998283500
+        },
+        {
+          "action": "to_client",
+          "at": 3016159500,
+          "local": 63645,
+          "remote": 63648,
+          "wire": "5145e58f016102ff32",
+          "ns": 53500
+        },
+        {
+          "action": "from_client",
+          "at": 3016216200,
+          "local": 63645,
+          "remote": 63648,
+          "wire": "510162b801610157636f756e746572e4000cd2686fe1",
+          "ns": 310300
+        },
+        {
+          "action": "to_server",
+          "at": 3016562600,
+          "local": 63645,
+          "remote": 63646,
+          "wire": "510162b801610157636f756e746572e4000cd2686fe1",
+          "ns": 40000
+        },
+        {
+          "action": "from_server",
+          "at": 3016604900,
+          "local": 63645,
+          "remote": 63646,
+          "wire": "5145e59001ff32",
+          "ns": 934800
+        },
+        {
+          "action": "receipt",
+          "at": 3017552200,
+          "stdout": "{\"schema\":\"coaptic-peer/2\",\"event\":\"response\",\"code\":69,\"payload_hex\":\"302c312c32\",\"elapsed_ns\":3007192900,\"elapsed_us\":3007192.900,\"clock\":{\"name\":\"QueryPerformanceCounter\",\"resolution_ns\":100}}",
+          "exit": 0,
+          "ns": 980000
+        },
+        {
+          "action": "write",
+          "at": 3018552400,
+          "local": 63647,
+          "remote": 63646,
+          "wire": "4102697b90b7636f756e746572",
+          "ns": 35300
+        },
+        {
+          "action": "read",
+          "at": 3018589100,
+          "local": 63647,
+          "remote": 63646,
+          "wire": "6144697b90",
+          "ns": 204300
+        },
+        {
+          "action": "from_server",
+          "at": 3018797300,
+          "local": 63645,
+          "remote": null,
+          "wire": "",
+          "ns": 5006014300
+        },
+        {
+          "action": "write",
+          "at": 8024840300,
+          "local": 63647,
+          "remote": 63646,
+          "wire": "4101697c91b7636f756e746572",
+          "ns": 57900
+        },
+        {
+          "action": "read",
+          "at": 8024900200,
+          "local": 63647,
+          "remote": 63646,
+          "wire": "6145697c91ff33",
+          "ns": 957400
+        }
+      ],
+      "ready": {
+        "event": "ready",
+        "peer": "coaptic",
+        "port": 63646,
+        "schema": "coaptic-peer/2",
+        "stack": "coaptic UDP",
+        "transport": "udp"
+      },
+      "verdict": {
+        "status": "PASS",
+        "delivered": "0,1,2",
+        "cancellation": true,
+        "post_exit": false,
+        "serials": [
+          0,
+          1,
+          2
+        ],
+        "final": "3",
+        "reason": "Server confirmed NON deregistration and was silent through POST 3"
+      }
+    },
+    {
+      "client": "coaptic",
+      "mode": "command",
+      "ports": {
+        "relay": 49730
+      },
+      "trace": [
+        {
+          "action": "receipt",
+          "at": 6392600,
+          "stdout": "{\"event\":\"error\",\"message\":\"observe-cancel requires a protected counter GET without other modes\",\"schema\":\"coaptic-peer/2\"}",
+          "exit": 1,
+          "ns": 5957300
+        },
+        {
+          "action": "from_client",
+          "at": 12353600,
+          "local": 49730,
+          "remote": null,
+          "wire": "",
+          "ns": 255351200
+        }
+      ],
+      "verdict": {
+        "status": "NOT IMPLEMENTED",
+        "reason": "observe-cancel requires a protected counter GET without other modes"
+      }
+    }
+  ],
+  "policy": {
+    "case": "P-OBSERVE",
+    "role": "client",
+    "obligation": "Conditional",
+    "rfc": [
+      "7641#section-3.1",
+      "7641#section-3.4",
+      "7641#section-3.6",
+      "7641#section-4.1"
+    ],
+    "profile": "Unprotected IPv4 UDP loopback. Fresh process per arm. CON GET /counter, one relation.",
+    "clean": "Independent reference. Initial serial 0xfffffe, then two CON updates 0xffffff, 0. Require empty ACKs and native delivery of 0,1,2.",
+    "stale": "Insert CON serial 0xfffffd with body 9 after 1. ACK it without delivering it. Pause 250 ms after each ACK for teardown. Stop on observed deregistration.",
+    "pair": "Relay registration and two native NON updates unchanged between independent peers. Wait two seconds for deregistration. Forward any NON Observe=1 and check the server reply. After client exit increment again. Check five seconds of silence and independent GET 3.",
+    "command": "Test Coaptic's separate observe-cancel command with UDP on a private reference socket.",
+    "expected": "0,1,2 received in both ordering arms and pair. Same-token cancellation, response without Observe at the relay and verified absence of a third notification.",
+    "oracle": "observe_more.replay using wire.decode, observe_counter, run.expect and native stdout.",
+    "seed": "Fixed reference MIDs, serials and bodies. Native MIDs, tokens and ports retained.",
+    "limits": "Teardown proves server-side removal when a real request and readback are observed. No claim of cancellation response delivery to a terminated process. The relay keeps the server-facing address alive after client exit. No passive RST or timing grade. Stale delivery is attributed to the shipped peer plus its fixture callback. The command restriction concerns this adapter, not the library API."
+  },
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "system": "Windows-11-10.0.26300-SP0",
+  "target": "AMD64",
+  "finished": "2026-12-12T23:09:35.106311+00:00"
+}

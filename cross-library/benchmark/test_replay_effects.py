@@ -49,7 +49,7 @@ def sample(replay_reply=None):
             result = dict(event="response", code=code, payload_hex=body.hex(), elapsed_ns=30)
         else:
             request, reply = PAIRS["accepted"][:2] if name == "duplicate" else (REPLAY, replay_reply)
-            result = dict(start_ns=start+1, end_ns=start+500_000_001, sent=len(request)//2,
+            result = dict(start_ns=start+1, end_ns=start+500_000_011, sent=len(request)//2,
                           received=[reply] if reply else [])
         trace = [dict(direction="request", action="forward", source=client, destination=server,
                       relay=back, hex=request, forwarded_hex=request, time_ns=start+10)]
@@ -115,7 +115,7 @@ class ReplayEffectsTests(unittest.TestCase):
             number = 21111
 
         with patch.object(r.socket, "socket") as factory, patch.object(r.time, "monotonic_ns",
-                side_effect=[0, 1, 499_900_000, 500_000_000, 500_100_000]):
+                side_effect=[0, 1, 519_900_000, 520_000_000, 520_100_000]):
             sock = factory.return_value.__enter__.return_value
             sock.recvfrom.side_effect = TimeoutError
             result = r.probe(Relay(), bytes.fromhex(PAIRS["accepted"][0]), True)

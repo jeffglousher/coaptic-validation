@@ -11,6 +11,7 @@ import extended_profile as wide
 import observe_peer
 import observe_native
 import qblock_campaign
+import state_controls
 import protected_pairs
 import performance_view
 import existing
@@ -28,6 +29,7 @@ import vector_cases
 ROOT = CAPTURE / "extended"
 # SHA-256 after newline normalization and the commit of each collecting program.
 PINS = {
+    **state_controls.PINS,
     "qblock-1": ("31e4e81d94b04e0403114b524df3a7d9bd32740069693ea3c6548771e28c0bdf",
                  "d812fe975d5b55f0bf314a8be03de965409d0dee"),
     "retained-gap-1": ("18f97e762de6fe009870514124830c153eeed912ef8288a2b09a5f4abdff7c6b",
@@ -143,6 +145,7 @@ def observe(docs):
         return key, dict(evidence=name+".json#/"+path, status=status, profile=profile, reason=reason,
                          suite=PINS[name][1], coaptic_core=core if "coaptic" in key[2:] else None)
 
+    yield from state_controls.observe(docs, hit, cell)
     for direction, status in docs["qblock-1"]["grades"].items():
         client, server = direction.split("->")
         for role, key, field in (("client", client, "rows"), ("server", server, "details")):
@@ -218,6 +221,7 @@ def observe(docs):
                   "Authenticated readbacks after wrong-key and unprotected writes")
 
 EXTRA = {
+    "S-OSCORE-REPLAY": ("pair", "S-OSCORE-INTEROP"),
     "P-OBSERVE-RESET": ("client", "P-OBSERVE"),
     "I-BLOCK1": ("pair", "P-BLOCK1"),
     "I-EXT-TOKEN": ("pair", "P-EXT-TOKEN"),
@@ -284,6 +288,9 @@ def build(base, docs):
         if case == "P-EXT-TOKEN-SUFFIX":
             origin = dict(rfc=wide.POLICY["rfc"], level="Token matching control",
                           expect="Ignore the wrong suffix and complete only with the correct response.")
+        if case == "S-OSCORE-REPLAY":
+            origin = dict(rfc=["8613#section-7.4","8613#section-8.2","9175#section-3.2.1"],
+                          level="Established OSCORE counter",expect="No repeated effect, fresh update and read succeed.")
         if case == "P-OBSERVE-RESET":
             origin = dict(rfc="7641#section-3.6", level="Strict fixture diagnostic",
                           expect="Reset both post-cancellation CON probes. Cancellation modes differ.")
@@ -324,8 +331,9 @@ def render(doc):
              ("PASS","FAIL","PARTIAL","NOT TESTED")) + ". A failure remains in view if any trial failed. "
              "Mixed incomplete and passing configurations stay partial. "
              "A dash means no trial for that configuration. Pair counts belong to the initiating client.", "",
-             "Observe client cancellation modes differ. Go explicitly deregistered and passed that exchange. "
-             "aiocoap used passive cancellation and missed its immediate reset target. Both missed the extra "
+             "Observe client modes differ. The explicit App and Go clients both deregistered. "
+             "The older Coaptic peer CLI exited without cancelling. The combined cell stays partial. "
+             "aiocoap used passive cancellation and missed its immediate reset target. Go and aiocoap missed the extra "
              "two-reset control. This does not establish a general RFC violation.", "",
              "All five failing Go Block2 loss trials stopped before the drop. "
              "Server soak rows use the archived 09e8357 core and its 1,800 s policy. "

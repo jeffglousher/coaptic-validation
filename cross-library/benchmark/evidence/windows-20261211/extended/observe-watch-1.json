@@ -1,0 +1,294 @@
+{
+  "suite": "17292eb02cbaf9db2de512f235081f3e867054ad",
+  "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+  "log": "9ac9fd801b6b5fe3b316e4609ffaac681e79154e02a024a3401cc4183afebcb0",
+  "sources": {
+    "cross-library/benchmark/observe_native.py": "e587a54983af173624b78c79de9f6c953cf06293c71745406559bead7cd63c65",
+    "cross-library/benchmark/observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+    "cross-library/benchmark/benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "cross-library/benchmark/wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+    "cross-library/benchmark/replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+    "cross-library/benchmark/cases.json": "933f7bd6be5e8d1683a2cfc263c7a8bbc8eb86252e8e4c9d6cbbc71a3401b2a8",
+    "cross-library/peers/coaptic-udp/examples/coaptic-observe.rs": "048e96d429d4a3c36e1759940b01898ccdb68d7ed5d912da338a70115341cd65",
+    "cross-library/peers/coap-rs-peer/examples/rs-observe.rs": "7c53906ac1b7062d059e88d9fd8e5e66ba3d89b7663e257d4ff7e7c512dba689",
+    "cross-library/peers/coaptic-udp/Cargo.toml": "e6cd6a96d1335557be0a15dcdba68ef96a14cc0e1ff1eac449bcfdab0ff660d3",
+    "cross-library/peers/coap-rs-peer/Cargo.toml": "03b86ad32e3cef3c73bfa1bf600b67b396b3fdda2a7434cc04e8852f9a309a3d",
+    "cross-library/Cargo.lock": "d2b89d22fe04192d5a08c6cc0e518c822fe172a522defb03dc31d3408c1bdbe6",
+    "cross-library/Cargo.toml": "f6acefae91169819484b3e5857b1b6a31378a07d714b3ae2b71351d3ccdb19fb",
+    "cross-library/peers/observe-libcoap.c": "00db531738c078bfb763c5b0f010a89944dd4c9476cc76e54745a93ace14542f",
+    "cross-library/peers/observe-c/CMakeLists.txt": "f63c7815774c2856b4687f7de07890b34ff7d08a35adf7fb8928a6f4bb59d829",
+    "tools/benchmark/peers/libcoap/CMakeLists.txt": "8d52bf8350d1230986d1e4f7fbd590591bf26f17492d88eaad84153e6b9afadd",
+    "tools/benchmark/peers/libcoap/win32_compat.h": "23e0fd301def754d48a874bb4b47bf2b9dae6c79f4e193006fa96b448eaeff9d",
+    "tools/benchmark/peers/go/cmd/observe-coap/main.go": "6a8d6f77cf2529e633c83de4b470ae82e2027fa80252625172ed80bf12d70ceb",
+    "tools/benchmark/peers/go/go.mod": "f00529632e3f74ac8e63033c84877f615a1df4ef437176b3268802c9bc870543",
+    "tools/benchmark/peers/go/go.sum": "e7c06b188d8fa4cba3d9541ca561d907ed7aa7b80ec040b3005d6e0b75a5620b",
+    "tools/interop/observe_controls.py": "92511ceac2f7e5938651d77db9342487b585d2416a12e0b827c9d663babed5b9",
+    "tools/interop/observe_counter.py": "cb2fe6b135b7ff4c2198a4bdb3ae159d5e180568b2f156c4b5a96d252364838e",
+    "tools/interop/run.py": "2e63601c122cc2f270f91d7ac7b90a209c186e4c3166817937132f25df7997ad",
+    "cross-library/benchmark/watch_client.py": "2a10759d489ef1df0ad2e7bd2a57624a83cc195bc81629fc7ebc20903c131aa1",
+    "cross-library/peers/coaptic-udp/examples/coaptic-watch.rs": "390eded985403dee351ca95832a4caac4d5aac5ebb0842a593f2dd8cb4ca735b"
+  },
+  "artifacts": {
+    "coaptic": {
+      "package": "coaptic@0.0.10",
+      "fresh": false,
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 0,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "features": [
+        "oscore",
+        "std"
+      ]
+    },
+    "coaptic-watch": {
+      "package": "0.1.0",
+      "fresh": false,
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 0,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "features": [],
+      "sha256": "b6bc7ab848575a3a19bbb4e5c49a9658159139f9dc10ee3669aa382a2ef265c5"
+    }
+  },
+  "policy": {
+    "case": "P-OBSERVE",
+    "role": "client",
+    "actor": "coaptic",
+    "topology": "Unprotected UDP IPv4 loopback",
+    "profile": "Constrained, deterministic, blockwise disabled, App client with deregister_call",
+    "compiler": "rustc 1.99.0 b940084d7 x86_64-pc-windows-msvc, cargo 1.99.0 5f94df478",
+    "flags": "--release --offline --locked -p coaptic-udp --example coaptic-watch --config profile.release.package.coaptic.codegen-units=11",
+    "rfc": [
+      "7641#section-3.1",
+      "7641#section-3.4",
+      "7641#section-3.5",
+      "7641#section-3.6"
+    ],
+    "oracle": "observe_native.explicit_client",
+    "procedure": "Observe through wrap with one stale CON. Deregister explicitly. Inject two changed CONs after a 250\u2013500 ms guard. Wait five seconds. GET.",
+    "expected": "Ordered delivery 0,1,2. Same-token Observe=1 completed. No stale or late application delivery. GET result 4. Report reset behavior separately.",
+    "limits": "After a completed explicit cancellation extra CONs are diagnostic probes. Their ACK/RST classification does not determine whether deregistration completed."
+  },
+  "row": {
+    "trace": [
+      {
+        "action": "rx",
+        "peer": 56214,
+        "value": "44010001000000016057636f756e746572",
+        "start": 139213419892600,
+        "elapsed": 3561100
+      },
+      {
+        "action": "tx",
+        "peer": 56214,
+        "value": "644500010000000163fffffeff30",
+        "start": 139213423491600,
+        "elapsed": 26600
+      },
+      {
+        "action": "app",
+        "peer": 56214,
+        "value": "INITIAL 69 00000001 16777214 30",
+        "start": 139213423523000,
+        "elapsed": 1020000
+      },
+      {
+        "action": "tx",
+        "peer": 56214,
+        "value": "44452e010000000163ffffffff31",
+        "start": 139213424556700,
+        "elapsed": 29100
+      },
+      {
+        "action": "rx",
+        "peer": 56214,
+        "value": "60002e01",
+        "start": 139213424589700,
+        "elapsed": 1037600
+      },
+      {
+        "action": "app",
+        "peer": 56214,
+        "value": "UPDATE 69 00000001 16777215 31",
+        "start": 139213425638200,
+        "elapsed": 35500
+      },
+      {
+        "action": "tx",
+        "peer": 56214,
+        "value": "44452e020000000163fffffdff39",
+        "start": 139213425683400,
+        "elapsed": 23000
+      },
+      {
+        "action": "rx",
+        "peer": 56214,
+        "value": "60002e02",
+        "start": 139213425709000,
+        "elapsed": 1362300
+      },
+      {
+        "action": "quiet",
+        "peer": 56214,
+        "value": "",
+        "start": 139213427078200,
+        "elapsed": 256365500
+      },
+      {
+        "action": "tx",
+        "peer": 56214,
+        "value": "44452e030000000160ff32",
+        "start": 139213683477800,
+        "elapsed": 46500
+      },
+      {
+        "action": "rx",
+        "peer": 56214,
+        "value": "60002e03",
+        "start": 139213683529400,
+        "elapsed": 911600
+      },
+      {
+        "action": "app",
+        "peer": 56214,
+        "value": "UPDATE 69 00000001 0 32",
+        "start": 139213684452400,
+        "elapsed": 49500
+      },
+      {
+        "action": "rx",
+        "peer": 56214,
+        "value": "4401000200000001610157636f756e746572",
+        "start": 139213684506300,
+        "elapsed": 14700
+      },
+      {
+        "action": "tx",
+        "peer": 56214,
+        "value": "6445000200000001ff32",
+        "start": 139213684550000,
+        "elapsed": 21800
+      },
+      {
+        "action": "app",
+        "peer": 56214,
+        "value": "CANCEL 2",
+        "start": 139213684574200,
+        "elapsed": 1474100
+      },
+      {
+        "action": "quiet",
+        "peer": 56214,
+        "value": "",
+        "start": 139213686052700,
+        "elapsed": 254374500
+      },
+      {
+        "action": "tx",
+        "peer": 56214,
+        "value": "44452e04000000016101ff33",
+        "start": 139213940449000,
+        "elapsed": 40400
+      },
+      {
+        "action": "rx",
+        "peer": 56214,
+        "value": "70002e04",
+        "start": 139213940494200,
+        "elapsed": 448400
+      },
+      {
+        "action": "tx",
+        "peer": 56214,
+        "value": "44452e05000000016102ff34",
+        "start": 139213940969500,
+        "elapsed": 31800
+      },
+      {
+        "action": "rx",
+        "peer": 56214,
+        "value": "70002e05",
+        "start": 139213941005100,
+        "elapsed": 1473700
+      },
+      {
+        "action": "quiet",
+        "peer": 56214,
+        "value": "",
+        "start": 139213942489000,
+        "elapsed": 5005947800
+      },
+      {
+        "action": "command",
+        "peer": 56214,
+        "value": "READ",
+        "start": 139218948448000,
+        "elapsed": 32000
+      },
+      {
+        "action": "rx",
+        "peer": 56214,
+        "value": "4401000300000002b7636f756e746572",
+        "start": 139218948484500,
+        "elapsed": 992100
+      },
+      {
+        "action": "tx",
+        "peer": 56214,
+        "value": "6445000300000002ff34",
+        "start": 139218949525000,
+        "elapsed": 37400
+      },
+      {
+        "action": "app",
+        "peer": 56214,
+        "value": "FINAL 69 00000002 None 34",
+        "start": 139218949566700,
+        "elapsed": 1465900
+      },
+      {
+        "action": "app",
+        "peer": 56214,
+        "value": "COUNT 2",
+        "start": 139218951036600,
+        "elapsed": 28000
+      },
+      {
+        "action": "exit",
+        "peer": 56214,
+        "value": "0",
+        "start": 139218951067100,
+        "elapsed": 1644700
+      }
+    ],
+    "port": 56213,
+    "peer": 56214,
+    "verdict": {
+      "status": "PASS",
+      "reason": "Explicit cancellation confirmed, no further application deliveries",
+      "deregistration_mid": 2,
+      "immediate_reset": "PASS",
+      "post_cancel": [
+        "RST",
+        "RST"
+      ],
+      "received": [
+        "0",
+        "1",
+        "2"
+      ],
+      "final": "4"
+    }
+  },
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "system": "Windows-11-10.0.26300-SP0",
+  "finished": "2026-12-12T23:10:41.078258+00:00"
+}

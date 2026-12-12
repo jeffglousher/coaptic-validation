@@ -76,6 +76,8 @@ def verify(data,base):
         # Earlier source checked for a fixed-size C tag. Keep the acquisition
         # identities, then revalidate the sealed observations with the corrected oracle.
         expected.update({
+            "cross-library/benchmark/check_aiocoap_state.py":
+                "dbfdefb998c3cd6ef033664a5d8b3e69a27c50b59213268e1c623b03d25ccf68",
             "cross-library/benchmark/process_audit.py":
                 "dbe4c148952d547c97a02cd2ef356933431c6b0306c65691ac0b4cf70818b03f",
             "cross-library/benchmark/protected_pairs.py":

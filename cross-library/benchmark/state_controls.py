@@ -1,0 +1,75 @@
+"""Cross-check the remaining native client and volatile replay trials."""
+import observe_more
+import replay_effects
+from replay import require
+import watch_client
+
+PINS = {
+    "observe-more-1": ("cd9afd1a455ce714878e9d0bc360229ea9950bb443f7eac29fec4202007b605c",
+                       "9ee48a5e60409f923f518e5143a05275ca89029d"),
+    "observe-watch-1": ("7c56a17adac5dbae8d51a3b0f056a481eb49abfe416daf2a03e121f9dba0b4c0",
+                        "17292eb02cbaf9db2de512f235081f3e867054ad"),
+    "effects-1": ("f4010e3a60173f249d5b14cf7bb841723e39f9ad874556cce74bd8b531353205",
+                  "17292eb02cbaf9db2de512f235081f3e867054ad"),
+    "effects-2": ("5152d687c02b3061cbbed4aeb4bedc8f280e334e42613cda0092588429f5d1d2",
+                  "0fe1cbbfafa58ee8bbfd5f041e0555f7cb767128"),
+}
+FAILED = "libcoap->coaptic"
+FIRST = "expected four-byte fixture Request-Tag"
+
+
+def check_effects(old, new):
+    replay_effects.verify(new, suite=PINS["effects-2"][1])
+    sources = dict(new["sources"])
+    sources["cross-library/benchmark/process_audit.py"] = (
+        "dbe4c148952d547c97a02cd2ef356933431c6b0306c65691ac0b4cf70818b03f")
+    require(old["sources"] == sources and old["suite"] == PINS["effects-1"][1]
+            and old["diagnostic"] is False and old["finished"] < new["finished"], "previous acquisition")
+    for field in ("schema","policy","core","build","lock","hashes","aiocoap_sha256","packages","python_sha256"):
+        require(old[field] == new[field], "unmatched original replay evidence")
+    require(old["details"][FAILED] == dict(status="FAIL",reason=FIRST), "erased harness rejection")
+    trace = old["rows"][FAILED]["steps"]["initial_read"]["trace"]
+    request, _ = replay_effects.request_plain(bytes.fromhex(trace[0]["hex"]))
+    options = list(request.opt.option_list())
+    require(int(options[-1].number) == 292 and len(options[-1].encode()) == 3, "different tag trigger")
+    current = replay_effects.outcomes(old["rows"])
+    for name, row in old["rows"].items():
+        require(row["steps"]["baseline"]["start_ns"] !=
+                new["rows"][name]["steps"]["baseline"]["start_ns"], "reused acquisition")
+        require(old["grades"][name] == old["details"][name]["status"] and
+                (name == FAILED or old["details"][name] == current["details"][name]), "changed verdict")
+    require(current["grades"][FAILED]=="PASS", "tag correction did not explain rejection")
+    return current
+
+
+def verify(docs):
+    observe_more.verify(docs["observe-more-1"],suite=PINS["observe-more-1"][1])
+    watch_client.verify(docs["observe-watch-1"],PINS["observe-watch-1"][1])
+    return check_effects(docs["effects-1"],docs["effects-2"])
+
+
+def observe(docs, hit, cell):
+    current = verify(docs)
+    for i,row in enumerate(docs["observe-more-1"]["rows"]):
+        mode, client, grade = row["mode"], row["client"], row["verdict"]
+        if mode == "command":
+            continue
+        reason = grade["reason"] + ". Delivered " + grade["delivered"]
+        if mode == "pair" and client == "coaptic":
+            reason += ". The retained CLI supports observe-cancel only with protection. See rows/6."
+        yield hit(cell("P-OBSERVE","client",client),"observe-more-1",f"rows/{i}",grade["status"],
+                  "Process client and callback, "+mode, reason)
+    result = docs["observe-watch-1"]["row"]["verdict"]
+    yield hit(cell("P-OBSERVE","client","coaptic"), "observe-watch-1","row",result["status"],
+              "App explicit cancellation", result["reason"])
+    yield hit(cell("P-OBSERVE-RESET","client","coaptic"), "observe-watch-1","row/verdict/post_cancel",
+              result["immediate_reset"], "After explicit cancellation", ", ".join(result["post_cancel"]))
+    for name, results in (("effects-1", current),("effects-2",docs["effects-2"])):
+        for direction, grade in results["details"].items():
+            reason = grade.get("reason") or (
+                f"Duplicate {grade['duplicate']}, replay {grade['replay']}. Counter {grade['counters']}.")
+            if name=="effects-1" and direction==FAILED:
+                reason += " Original harness FAIL on a valid 3-byte tag. Corrected offline before rerun."
+            yield hit(cell("S-OSCORE-REPLAY","pair",*direction.split("->")), name,
+                      "rows/"+direction, grade["status"], "Regraded original" if name=="effects-1" else "Fresh run",
+                      reason)

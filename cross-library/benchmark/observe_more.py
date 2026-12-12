@@ -82,7 +82,8 @@ def register(packet, client):
         o.read_get(packet, True)
     else:
         require(len(req.options) == 3 and req.options[:2] == [(6, b""), *o.counter.PATH]
-                and req.options[2][0] == 292 and len(req.options[2][1]) == 4, "C registration or Request-Tag")
+                and req.options[2][0] == 292 and len(req.options[2][1]) <= 4
+                and req.options[2][1][:1] != b"\x00", "C registration or Request-Tag")
     return req
 
 
@@ -324,8 +325,12 @@ def collect(rust, native, diagnostic=False):
 
 
 def verify(data, suite=None, diagnostic=False):
+    expected = sources()
+    if data["suite"] == "9ee48a5e60409f923f518e5143a05275ca89029d":
+        expected["cross-library/benchmark/observe_more.py"] = (
+            "5c4d5ee761b3395e5c77ffc6819499060b048ae212522f0a0ef124cd976d8537")
     require(data["schema"] == SCHEMA and data["policy"] == POLICY and data["diagnostic"] is diagnostic
-            and data["sources"] == sources() and data["core"] == CORE and data["build"] == provenance()
+            and data["sources"] == expected and data["core"] == CORE and data["build"] == provenance()
             and data["hashes"] == HASHES and data["versions"] == VERSIONS and re.fullmatch("[0-9a-f]{40}", data["suite"])
             and (suite is None or data["suite"] == suite), "different clients, source or policy")
     require(all(type(data[k]) is str and data[k].strip() for k in ("python", "system", "target"))
