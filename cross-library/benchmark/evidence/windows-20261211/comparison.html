@@ -86,7 +86,7 @@ function coverage(){
  const timed=f==='get'?trials.filter(x=>x.timing):[];
  const work=role==='server'&&['all','none'].includes(sec)?d.workloads.filter(w=>({get:['control','nested','burst'],'not-found':['missing'],discovery:['directory'],'duplicate-request':['duplicate'],block2:['download','parallel']})[f]?.includes(w.key)):[];
  const label=trials.length?trials.filter(x=>x.status==='PASS').length+' / '+trials.length:'—';
- const timedlabel=work.map(w=>sm(num(w.cells[i].p95[0])+' µs · '+w.width+'×)).join('')+(timed.length?sm(timed.length+' timed pairs'):'');
+ const timedlabel=work.map(w=>sm(num(w.cells[i].p95[0])+' µs · '+w.width+'×')).join('')+(timed.length?sm(timed.length+' timed pairs'):'');
  if(!trials.length&&!work.length)return sm('—');
  return cell('<span class="'+(trials.some(x=>x.status!=='PASS')?'fail':'')+'">'+label+'</span>'+timedlabel,()=>{
  show('<h3>'+esc(f)+' · '+peer(k)+' '+role+'</h3>'+

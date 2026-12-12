@@ -1,5 +1,7 @@
 """One comparison model for the offline browser and Markdown release views."""
 import json
+import shutil
+import subprocess
 from pathlib import Path
 from statistics import median
 import sys
@@ -152,6 +154,10 @@ def render_html(record):
     data = json.dumps(model(record), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     template = (HERE/"comparison.html.in").read_text(encoding="utf8")
     require(template.count("__EVIDENCE__") == 1, "template insertion")
+    # A byte-for-byte reproduction can still have a broken interaction script.
+    if node := shutil.which("node"):
+        script = template.split("<script>", 1)[1].split("</script>", 1)[0]
+        subprocess.run([node, "--check", "-"], input=script.encode("utf8"), check=True, timeout=10)
     return template.replace("__EVIDENCE__", data.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026"))
 
 
