@@ -141,6 +141,7 @@ where
             .route("test", get(benchmark_test))
             .route("nested/test", get(benchmark_nested))
             .route("large", get(benchmark_large))
+            .well_known_core()
     } else {
         builder.route("test", get(test))
     };

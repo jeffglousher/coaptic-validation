@@ -186,6 +186,10 @@ def replay_udp(role, case, observed):
         require(observed["blocks"] == len(mids), "wrong block count")
         if role == "server":
             require(observed["assembled_body_sha256"] == sha256(body).hexdigest(), "wrong body hash")
+    if kind == "discovery":
+        from discovery import check_discovery
+        require(role == "server", "invalid discovery role")
+        check_discovery(reply)
     wire.check_response(case, reply.code, body)
     if role != "server":
         parts = observed["client_stdout"].split()

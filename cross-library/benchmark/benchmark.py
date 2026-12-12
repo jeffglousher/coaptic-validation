@@ -309,6 +309,9 @@ def server_exchange(conn, peer, observation, case, request, first=None):
         wire.check(message.token == original.token, "server did not echo the request token")
         if case.get("path") != "large":
             single_block(message)
+        if case.get("kind") == "discovery":
+            from discovery import check_discovery
+            check_discovery(message)
         wire.check_response(case, message.code, message.body)
         if original.type == wire.NON or ack is not None:
             return ack, message
@@ -545,6 +548,9 @@ def run_cell(case, inventory, role, implementation=None, pair=None):
 
     if case.get("pending"):
         return outcome("NOT TESTED", case["pending"])
+    if (case["kind"] == "discovery" and implementation == "coap-lite"
+            and inventory[implementation].get("bundled_adapter")):
+        return outcome("NOT APPLICABLE", "Codec fixture has no server resource directory.")
     keys = pair or (implementation,)
     coap_lite_client = (pair[0] if pair else implementation if role == "client" else None) == "coap-lite"
     if (coap_lite_client and inventory["coap-lite"].get("bundled_adapter")
@@ -627,7 +633,7 @@ def validate_catalog(cases):
             raise ValueError(f"invalid or repeated case: {case}")
         ids.add(case["id"])
         if not case.get("pending"):
-            allowed = {"get": ("both",), "non": ("server",), "separate": ("client",),
+            allowed = {"discovery": ("server",), "get": ("both",), "non": ("server",), "separate": ("client",),
                        "loss": ("client",), "duplicate": ("server",), "pair": ("pair",),
                        "pair-loss": ("pair",), "pair-block2": ("pair",), "pair-block2-loss": ("pair",), "oscore-c1": ("both",), "block2": ("both",),
                        "block2-loss": ("client",)}
@@ -794,7 +800,7 @@ def main():
         "suite_checkout": {"commit": git(SUITE.parent, "rev-parse", "HEAD"),
                            "dirty": bool(suite_status) if suite_status is not None else None},
         "bundled_build": build, "peer_builds": peers,
-        "input_sha256": {path.name: digest(path) for path in inputs + [Path(__file__), HERE / "wire.py", HERE / "report.py"]},
+        "input_sha256": {path.name: digest(path) for path in inputs + [Path(__file__), HERE / "wire.py", HERE / "discovery.py", HERE / "report.py"]},
         "standards": capability_document["standards"], "implementations": inventory, "cases": cases,
         "results": list(run_cases(cases, inventory)),
     }

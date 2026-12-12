@@ -22,7 +22,12 @@ def load(path):
 def verify_catalog(common):
     # The recorded case list is evidence, not its own acceptance policy.
     here = Path(__file__).resolve().parent
-    catalog = load(here / "cases.json")
+    # These frozen runs predate the discovery fixture. Never turn their
+    # untested rows into measured results using a newer case definition.
+    original = common["suite_checkout"]["commit"] in (
+        "bfa243bbf25edfaeb3de768701f49bea256f6dc8", "ec173dd6d39c8a850f7b07efe7476821f24ca3d8",
+    )
+    catalog = load(here / ("evidence/windows-20261211/cases-original.json" if original else "cases.json"))
     inventory = load(here / "capabilities.json")
     if any(common.get(k) != catalog[k] for k in ("schema", "profile", "cases")):
         raise ValueError("case catalog mismatch: use the recorded suite revision")

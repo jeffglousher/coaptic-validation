@@ -109,6 +109,12 @@ def render(report):
          len(row["observed"]["datagrams"]), row["reason"])
         for index, row in enumerate(results) if "observed" in row
     ))
+    if any(case.get("kind") == "discovery" for case in cases):
+        lines.extend(["## Discovery implementation scope", "",
+                      "Bundled Coaptic, aiocoap and libcoap use their resource directories. "
+                      "The bundled coap-rs non-router and Go applications supply static links. "
+                      "A pass covers the configured server returning the declared compact directory. "
+                      "Filtering, multicast, dynamic updates and general link parsing are separate.", ""])
     if "common_recheck" in report:
         from bundle import compare_recheck
         from collections import Counter

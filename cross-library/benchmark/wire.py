@@ -37,6 +37,7 @@ def header(kind, code, mid, token=b""):
 def request(path, kind=CON, mid=REQUEST_MID, token=REQUEST_TOKEN, extra_options=b""):
     # Fixed bytes for the catalog paths, independent of all endpoint encoders.
     options = {
+        ".well-known/core": b"\xbb.well-known\x04core",
         "test": b"\xb4test",
         "missing": b"\xb7missing",
         "nested/test": b"\xb6nested\x04test",

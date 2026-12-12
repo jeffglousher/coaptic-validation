@@ -40,15 +40,18 @@ func serve() error {
 	}
 	routes := mux.NewRouter()
 	for path, body := range map[string][]byte{
-		"/test":        []byte("qualification"),
-		"/nested/test": []byte("nested"),
-		"/large":       large,
+		"/test":             []byte("qualification"),
+		"/nested/test":      []byte("nested"),
+		"/large":            large,
+		"/.well-known/core": []byte("</test>,</nested/test>,</large>"),
 	} {
 		routes.HandleFunc(path, func(w mux.ResponseWriter, r *mux.Message) {
 			var err error
 			switch {
 			case r.Code() != codes.GET:
 				err = w.SetResponse(codes.MethodNotAllowed, message.TextPlain, nil)
+			case path == "/.well-known/core":
+				err = w.SetResponse(codes.Content, message.AppLinkFormat, bytes.NewReader(body))
 			case path == "/large":
 				err = w.SetResponse(codes.Content, message.AppOctets, bytes.NewReader(body), message.Option{ID: message.ETag, Value: []byte("large")})
 			default:

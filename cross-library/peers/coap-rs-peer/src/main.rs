@@ -45,6 +45,13 @@ async fn resource(mut request: Box<CoapRequest<SocketAddr>>) -> Box<CoapRequest<
     if let Some(response) = request.response.as_mut() {
         response.set_status(ResponseType::Content);
         match (method, path.as_str()) {
+            (RequestType::Get, ".well-known/core") => {
+                // Application-provided directory for the non-router endpoint.
+                response
+                    .message
+                    .set_content_format(ContentFormat::ApplicationLinkFormat);
+                response.message.payload = b"</test>,</nested/test>,</large>".to_vec();
+            }
             (RequestType::Get, "test") => response.message.payload = b"qualification".to_vec(),
             (RequestType::Get, "nested/test") => response.message.payload = b"nested".to_vec(),
             (RequestType::Get, "large") => {

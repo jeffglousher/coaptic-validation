@@ -37,6 +37,10 @@ async def serve(benchmark: bool):
             ["large"],
             Fixture(LARGE_BODY, content_format=ContentFormat.OCTETSTREAM, etag=b"large-v1"),
         )
+        root.add_resource(
+            [".well-known", "core"],
+            resource.WKCResource(root.get_resources_as_linkheader, impl_info=None),
+        )
     context = await Context.create_server_context(
         root, bind=("127.0.0.1", 0), transports=["simplesocketserver"]
     )
