@@ -293,8 +293,8 @@ python wait_control.py BIN/coaptic-udp.exe NEW_TRIAL PREFLIGHT/results.json
 python check_wait.py NEW_TRIAL/results.json
 ```
 
-The initial diagnostic at be5fafa measured 41.395?42.332 ms with fixed sleep
-and 1.913?2.152 ms with readiness for the slowest read in each window. Its
+The initial diagnostic at be5fafa measured 41.395 to 42.332 ms with fixed sleep
+and 1.913 to 2.152 ms with readiness for the slowest read in each window. Its
 checker lacked independent build checks and idle normalization. See
 `wait_control` in the recorded results for the reviewed repetition, including
 the preflight cases, exact windows and criterion. Regrade it with
@@ -470,3 +470,8 @@ The five endpoint stacks are required in both applicable roles and every
 directed combination. Keep the separate codec controls and three additional
 candidates visible. Unavailable prerequisites and unreviewed applicability
 remain open. A product FAIL counts as measured evidence for suite coverage.
+
+For the additional [paired C comparison](../../tools/benchmark/host_control.md),
+use the source and stock C build receipts in paired_host. Run
+`python check_paired_host.py evidence/windows-20261211/results.json`
+to recompute the host summary and exercise the negative controls.

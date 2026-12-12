@@ -69,6 +69,17 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
   CPU ticks. Do not use these unresolved readings for a ranking. Keep older
   unpaired windows bounded separately (1 to 165 late finishes).
 
+- Suite 330e5f2 rotated the same client and server against the retained
+  stock libcoap binary. Of 51,200 successful reads, 11 finished at or after
+  the nominal next dispatch. All six Coaptic 64-byte OSCORE misses were in
+  one window. Unprotected median server cycles were higher by 32.21% at
+  64 bytes and 23.02% at 4096 bytes. The OSCORE differences were -26.93%
+  and -37.57%. Only 4096 OSCORE CPU time ranges were disjoint. No ranking.
+- The latest full common run includes 370 required endpoint cells across
+  five stacks. 184 passed, ten failed and 176 are open. Five failures
+  preceded a planned loss. No recovery evidence follows from those rows.
+  The 1,026-cell catalog also retains codec and other candidate observations.
+
 Next isolate native per-datagram work with a fixed client, rotated binaries
 and matched service guarantees. Expand protected pair replay,
 Block1 and Observe in the common adapters. Reconcile the process catalog and

@@ -148,7 +148,7 @@ def render(report):
                       "See `common_recheck.results` for all repeated observations. "
                       "The original common rows and host controls above retain their source identities.", "",
                       ", ".join(f"{count} {status}" for status, count in sorted(totals.items())) + ".",
-                      f"Changed verdicts across the same {len(repeat['results'])} cells ? {len(changes)}.", ""])
+                      f"{len(changes)} verdicts changed across the same {len(repeat['results'])} cells.", ""])
         if changes:
             table(lines, ["Case", "Role", "Endpoint", "Server", "Original", "Repeat"],
                   ((*key, old, new) for key, old, new in changes))
@@ -215,7 +215,7 @@ def render(report):
                       f"{run['id']} / runner `{run['runner'][:12]}` / process suite "
                       f"`{process['capture']['suite_source'][:12]}` / core `{process['capture']['source'][:12]}`. "
                       "Unprotected loopback. " + ", ".join(map(rfc_link, run["rfc"])) + ".", "",
-                      "Procedure ? " + run["procedure"] + ". " + run["expected"], "",
+                      "Procedure. " + run["procedure"] + ". " + run["expected"], "",
                       "M clear on a non-final response signals per-block enactment. This fails the "
                       "atomic profile even when the application counters show deferred processing. "
                       "A smaller block preference can be valid outside this fixed-size fixture. "
@@ -373,6 +373,49 @@ def render(report):
         if late_reads:
             table(lines, ["Profile", "Bytes", "Security", "Width", "Order", "Slot", "Index",
                           "Start delay ns", "Service ns", "Over boundary ns"], late_reads)
+    if "paired_host" in report:
+        from hashlib import sha256
+        import check_paired_host
+        host = report["paired_host"]
+        check_paired_host.verify(host, report["paired_control"])
+        if sha256(json.dumps(host, sort_keys=True).encode()).hexdigest() != "82d920a532a4ef0a1cc7bc21d62b564beb0342b79a1e64e28b0233e4334c7016":
+            raise ValueError("unexpected paired host capture")
+        rows, margins = check_paired_host.tables(host)
+        lines.extend(["## Paired Windows server comparison", "",
+                      f"Suite `{host['build']['sources']['suite']['commit']}`, "
+                      f"core `{host['build']['sources']['core']['commit']}`, "
+                      f"libcoap `{host['c_build']['commit']}`. **PARTIAL**. "
+                      "One Coaptic client, one outstanding CON, 400 reads/s, "
+                      "1,600 verified reads per window after 32 warmups. IPv4 loopback. "
+                      "ABBA then BAAB with A the async Coaptic server and B stock libcoap. "
+                      "Expected piggybacked unprotected and separate CON established volatile OSCORE. "
+                      "Only aggregate packet counts check exchange shape. "
+                      "A late read reaches the next nominal 2.5 ms dispatch. The timeout is 1 second.", "",
+                      "Signed median differences are (Coaptic / libcoap - 1) times 100. "
+                      "Positive means more cost for Coaptic. Overlapping ranges leave direction unresolved. "
+                      "Process CPU is quantized in 15.625 ms increments. Cycles are a separate diagnostic. "
+                      "No ranking follows without matched resource ceilings, independent traffic verification "
+                      "and strongest-peer selection."])
+        table(lines, ["Workload", "Server CPU difference", "Server cycle difference"], margins)
+        lines.extend(["Each timing and cost shows median [min, max] across windows. "
+                      "Counts are totals. See `paired_host.rows` for per-request timing, verified rates, "
+                      "idle and active endpoint counters, memory and packet budgets. "
+                      "Idle client readings include a wait for the start command. "
+                      "Zero server ticks do not establish zero cost."])
+        table(lines, ["Workload", "Server", "Windows", "Late starts", "Late finishes", "Service p99 us",
+                      "Scheduled p99 us", "Service p99-p50 us", "Client CPU us/read", "Server CPU us/read",
+                      "Server cycles/read", "Zero CPU windows"], rows)
+        late = []
+        for window, trial in enumerate(host["rows"]):
+            if trial["status"] != "PASS":
+                continue
+            samples = trial["raw"]["report"]
+            for index, (delay, service) in enumerate(zip(samples["start_delays_ns"], samples["latencies_ns"], strict=True)):
+                if delay + service >= host["period_ns"]:
+                    late.append((window, trial["case"], trial["server"], index, delay, service,
+                                 delay + service - host["period_ns"]))
+        if late:
+            table(lines, ["Window", "Case", "Server", "Dispatch", "Delay ns", "Service ns", "Over boundary ns"], late)
     if "host_control" in report:
         host = report["host_control"]
         lines.extend(["## Paced host CPU and timing", "",
