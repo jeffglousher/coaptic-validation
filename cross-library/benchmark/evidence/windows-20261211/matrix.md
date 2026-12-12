@@ -472,6 +472,18 @@ RFC 6690 Sections 2 and 4, GET /.well-known/core on ephemeral IPv4 loopback port
 | P-DISCOVERY | server | go-coap | None | NOT TESTED | PASS |
 | P-DISCOVERY | server | libcoap | None | NOT TESTED | PASS |
 
+## Classic ESP32 compile checks
+
+Windows x86_64 / classic ESP32. Physical exchanges **NOT TESTED**. Only the independent client was linked with Bluetooth forwarding. Artifact sizes cannot be compared as runtime memory.
+
+
+| Case | Suite / core | Build | Artifact | Bytes | Tools |
+| --- | --- | --- | --- | --- | --- |
+| B-ETH-LIBCOAP | 9d7d8e287437 | PASS | firmware.ota.bin | 1050640 | ESPHome 2026.9.1 / IDF 5.5.5 / esp-14.2.0_20260121 / espressif/coap 4.3.5~8 |
+| B-XTENSA-COAPTIC | c4b55f0f60b1 / 5da2509db031 | PASS | libcoaptic_esphome_probe.a | 2027886 | rustc 1.97.0-nightly 8ea53bcd7 / xtensa-esp32-none-elf / release network,standalone |
+
+Client linker image 1,050,527 of 1,835,008 bytes. Static RAM 64,184 of 124,580 bytes. Heap, task headroom and live scanner performance remain unverified. See `esp32_builds` for procedures, build inputs and output digests.
+
 ## Same-binary grouped CON screen
 
 Driver `0ad0f1cd59e4c2dc4a73891ffb5cb8be8b37c00b`, suite build `f151f4079c41d4e2130b24fe928be875f6b90e51`, Coaptic `5da2509db03142edbeb86e5794e8c32964163935`. Windows IPv4 loopback, async server, one client App, independent UDP sockets, NSTART 1 per endpoint and one shared association for established OSCORE. Each window has 32 warmups, a one-second idle sample, then 800 complete reads at 400/s nominal with a 1 s operation timeout. The same release binaries run ABBA then BAAB. A starts one request per period and B starts two or four together at the same total rate. The client validates each body. The driver checks completion, overlap and packet counts. It has no external packet capture. Passing windows establish execution only. Service time excludes initial pacing delay. Missed starts are separate from failed operations. CPU time is quantized. Zero readings are unresolved. Client slot counts and start spacing vary with width. No cross-library ranking, stability or qualification follows.

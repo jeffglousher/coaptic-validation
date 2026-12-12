@@ -376,3 +376,25 @@ can still contain a missed start. No cross-library or sustained timing verdict.
 Inspect all 64 windows in group_control.rows, including process snapshots and
 warmup durations. Windows CPU increments of 15.625 ms correspond to 19.53125
 microseconds per read in these windows. Zero deltas are unresolved.
+
+## Classic ESP32 build checks
+
+Use the suite and core commits in `esp32_builds` in the saved JSON. These
+are build prerequisites outside the protocol grades. For B-ETH-LIBCOAP use
+the [component instructions](../../tools/esphome/components/libcoap_benchmark/README.md)
+with dummy credentials. Never deploy that image. For B-XTENSA-COAPTIC start
+at the companion root with a clean Coaptic checkout at `coaptic`, the recorded
+Xtensa Rust toolchain and rust-src. Select a fresh output directory.
+
+```sh
+python -B tools/interop/prepare_current.py --esphome --core coaptic --output stage
+CARGO_INCREMENTAL=0 cargo +coaptic-esp-1.97 rustc -Zbuild-std=core --locked --release \
+  --target xtensa-esp32-none-elf --no-default-features --features network,standalone \
+  --manifest-path stage/tools/esphome/rust/Cargo.toml --crate-type staticlib
+```
+
+Compare stage/prepared.json against the recorded inputs. Retain the archive
+digest with the run. Paths and build metadata can change output bytes.
+This checks compilation only. The Coaptic Ethernet entropy source and final
+link remain open. A device run also needs verified rollback, service monitoring
+and an independent completion trace.

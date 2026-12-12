@@ -156,7 +156,35 @@ def render(report):
         ))
         table(lines, ["Case", "Role", "Endpoint", "Server", "Previous", "Discovery run"],
               ((*key, old, new) for key, old, new in changes))
+    if "esp32_builds" in report:
+        from hashlib import sha256
+        builds = report["esp32_builds"]
+        if sha256(json.dumps(builds, sort_keys=True).encode()).hexdigest() != (
+            "b0701346a22f93c2bdb2ed4bbb50a72d5c6729820d3ad28ede8c61a8d665d150"
+        ):
+            raise ValueError("unexpected ESP32 build record")
+        firmware = builds["B-ETH-LIBCOAP"]
+        inputs = builds["B-XTENSA-COAPTIC"]["inputs"]
+        lines.extend(["## Classic ESP32 compile checks", "",
+                      f"{builds['platform']}. Physical exchanges **{builds['physical']}**. "
+                      "Only the independent client was linked with Bluetooth forwarding. "
+                      "Artifact sizes cannot be compared as runtime memory.", ""])
+        table(lines, ["Case", "Suite / core", "Build", "Artifact", "Bytes", "Tools"], (
+            (key, commits, "PASS", row["artifact"]["file"], row["artifact"]["bytes"], row["tools"])
+            for key, commits in (
+                ("B-ETH-LIBCOAP", firmware["suite"][:12]),
+                ("B-XTENSA-COAPTIC", inputs["suite"]["commit"][:12] + " / " + inputs["core"]["commit"][:12]))
+            for row in [builds[key]]
+        ))
+        lines.extend([f"Client linker image {firmware['image']:,} of {firmware['partition']:,} bytes. "
+                      f"Static RAM {firmware['static_ram']:,} of {firmware['ram_limit']:,} bytes. "
+                      "Heap, task headroom and live scanner performance remain unverified. "
+                      "See `esp32_builds` for procedures, build inputs and output digests.", ""])
     if "group_control" in report:
+        import sys
+        peer_tools = str(Path(__file__).resolve().parents[2] / "tools/benchmark")
+        if peer_tools not in sys.path:
+            sys.path.insert(0, peer_tools)
         from group_control import verify
         from statistics import median
         run = report["group_control"]

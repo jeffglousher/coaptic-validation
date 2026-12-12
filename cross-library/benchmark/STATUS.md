@@ -46,6 +46,11 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
   at width four. The harness changes client slots and burst spacing too.
   CPU quantization and shared association preclude a peer ranking.
 
+- Classic ESP32 build checks linked the independent Ethernet client with
+  Bluetooth forwarding and separately built the Coaptic network archive.
+  The original manifest conflicted with current blake3. The staged selection
+  leaves both historical files intact. No physical or memory grade follows.
+
 Next isolate native per-datagram work with a fixed client, rotated binaries
 and matched service guarantees. Expand protected pair replay,
 Block1 and Observe in the common adapters. Reconcile the process catalog and
@@ -56,8 +61,8 @@ release rehearsal before declaring any release profile qualified.
 
 Only loopback is evidenced here. LAN and device-to-cloud testing require
 a named remote endpoint and topology. Physical work remains open under
-[#130](https://github.com/jeffglousher/coaptic/issues/130) pending authorized
-custody, prior state and restoration. No device, persistent security state,
+[#130](https://github.com/jeffglousher/coaptic/issues/130) pending verified
+restoration, original state and safe access. No device, persistent security state,
 deployment, outreach, release or tag was changed. The validation session owns
 the ignored cross-library/target diagnostic outputs until PR settlement and
 evidence retention checks. The shared Cargo lane stays with its existing owners.
