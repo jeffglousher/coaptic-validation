@@ -39,6 +39,17 @@ async fn serve() -> io::Result<()> {
     timeout(Duration::from_secs(1860), server.run(resource)).await?
 }
 
+// Match the other servers' immutable fixture. The upstream reply owns its payload.
+const LARGE_BODY: [u8; 1024] = {
+    let mut bytes = [0; 1024];
+    let mut offset = 0;
+    while offset < bytes.len() {
+        bytes[offset] = ((offset + 53 * (offset / 256)) % 256) as u8;
+        offset += 1;
+    }
+    bytes
+};
+
 async fn resource(mut request: Box<CoapRequest<SocketAddr>>) -> Box<CoapRequest<SocketAddr>> {
     let method = *request.get_method();
     let path = request.get_path();
@@ -61,7 +72,7 @@ async fn resource(mut request: Box<CoapRequest<SocketAddr>>) -> Box<CoapRequest<
                 response
                     .message
                     .add_option(CoapOption::ETag, b"large-v1".to_vec());
-                response.message.payload = (0..1024).map(|i| (i + 53 * (i / 256)) as u8).collect();
+                response.message.payload = LARGE_BODY.to_vec();
             }
             (RequestType::Get, _) => response.set_status(ResponseType::NotFound),
             _ => response.set_status(ResponseType::MethodNotAllowed),
