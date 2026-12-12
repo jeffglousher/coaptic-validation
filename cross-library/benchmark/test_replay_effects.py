@@ -5,6 +5,15 @@ from unittest.mock import patch
 import replay_effects as r
 
 
+class NativeTag(unittest.TestCase):
+    def test_variable_width_counter(self):
+        for width in range(5):
+            r.process_audit.check_native_tag(bytes([1])*width)
+        for invalid in (bytes([0]),bytes([0,1]),bytes([1])*5,None):
+            with self.assertRaises(AssertionError):
+                r.process_audit.check_native_tag(invalid)
+
+
 # Inner operations and receipts are authenticated independently of this table.
 # Only the outer request, reply, and the client-visible code/body are supplied.
 PAIRS = {

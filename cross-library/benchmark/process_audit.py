@@ -96,7 +96,14 @@ def fixture_options(message, client, has_body, echo=False):
     require([int(o.number) for o in options] == expected
             and message.opt.content_format == (42 if has_body else None), "unexpected fixture options")
     if client == "libcoap":
-        require(len(options[-1].encode()) == 4, "expected four-byte fixture Request-Tag")
+        check_native_tag(options[-1].encode())
+
+
+def check_native_tag(value):
+    # RFC 9175 ?3.2.1 permits 0..8 opaque bytes. This particular stock
+    # libcoap client encodes a randomized uint32 with coap_encode_var_safe.
+    require(type(value) is bytes and len(value) <= 4 and value[:1] != b"\x00",
+            "unexpected native Request-Tag encoding")
 
 
 def verify_python_event(event, trace, server, code, body):

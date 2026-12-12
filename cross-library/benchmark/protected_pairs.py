@@ -71,7 +71,17 @@ def native(client, server):
 
 def verify(data,base):
     hashes = data["hashes"]
-    require(data["policy"] == POLICY and data["sources"] == sources() and data["core"] == CORE
+    expected = sources()
+    if data["suite"] == "1fbcbe5e6e9546517328fbd3a0ea1b76ba8da091":
+        # Earlier source checked for a fixed-size C tag. Keep the acquisition
+        # identities, then revalidate the sealed observations with the corrected oracle.
+        expected.update({
+            "cross-library/benchmark/process_audit.py":
+                "dbe4c148952d547c97a02cd2ef356933431c6b0306c65691ac0b4cf70818b03f",
+            "cross-library/benchmark/protected_pairs.py":
+                "1c7fe3596747b45e1fc1fb34c25bd6190a5aa427e4aac75b83aef5291d69f3c7",
+        })
+    require(data["policy"] == POLICY and data["sources"] == expected and data["core"] == CORE
             and data["build"] == BUILD and data["lock"] == LOCK and set(hashes) == set(NATIVE)
             and hashes["libcoap"] == base["candidate_process"]["capture"]["executables"]["libcoap"]["sha256"]
             and data["dependencies"]["aiocoap"] == "0.4.16", "unexpected protected inputs")
