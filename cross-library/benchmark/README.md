@@ -669,3 +669,16 @@ counter. CPU delta covers first to last process samples, excluding launch and
 the final idle tail. Never add these overlapping measures. Nearest-rank p95
 uses 200 steady observations at each end when no request failed. All server
 scores are independent. The machine is shared with ordinary host activity.
+
+## Candidate process comparison
+
+Follow the process commands above at fd13ceb with Coaptic 09e8357. The
+stored Coaptic binary was prepared at 24e0c97 with identical tracked inputs.
+Compare the SHA-256 of the raw NUL-delimited output from
+`git ls-tree -rz REV -- Cargo.toml Cargo.syn3.lock crates vendor/webrtc-dtls tools/interop`
+at both suite commits, excluding tar header metadata. Check against the
+selected_observe.fixed prepared receipt and process_campaign.build controls.
+Keep three iterations per timing pair. Store failures and full receipts,
+removing only executable path fields before local archiving. Run
+`python -B check_candidate.py evidence/windows-20261211/results.json` for
+the saved run. Three process timings do not qualify a performance profile.

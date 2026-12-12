@@ -770,6 +770,20 @@ def render(report):
              row["client"]["recovery_ns"], row["grades"]["client"].get("reason", ""))
             for key, row in campaign["rows"].items()
         ))
+    candidate = None
+    if "candidate_process" in report:
+        from hashlib import sha256
+        import check_candidate
+        run = report["candidate_process"]
+        candidate = check_candidate.verify(report)
+        if sha256(json.dumps(run, sort_keys=True).encode()).hexdigest() != "e6f7b9f8559a34acb60809885ebd797486a8b3276782097cc4ebd96db89a580c":
+            raise ValueError("unexpected candidate record")
+        passed = sum(v == "PASS" for v in candidate.values())
+        lines.extend(["## Candidate process replay", "",
+                      f"{passed}/{len(candidate)} live passes at 09e8357. Build suite 24e0c97, run suite fd13ceb.",
+                      "", run["requirement"], "", run["procedure"], "", run["limits"], "",
+                      "The candidate and historical columns below share case IDs and row indices. "
+                      "Inspect `candidate_process.capture.cases` for candidate evidence.", ""])
     if "process_campaign" in report:
         from process_audit import verify_campaign
         campaign = report["process_campaign"]
@@ -787,9 +801,10 @@ def render(report):
                       "under [RFC 8613 section 8](https://www.rfc-editor.org/rfc/rfc8613#section-8) "
                       "and [Appendix C.1](https://www.rfc-editor.org/rfc/rfc8613#appendix-C.1). "
                       "The unprotected refusal is process evidence only. No physical restart or CPU ranking follows.", ""])
-        table(lines, ["Index", "Case", "Client", "Server", "Link", "Security", "Live verdict"], (
+        table(lines, ["Index", "Case", "Client", "Server", "Link", "Security", "Original", "Candidate"], (
             (i, row["name"], spec["client"], spec["server"], spec["address_family"],
-             spec["security"], "PASS" if row["passed"] else "FAIL")
+             spec["security"], "PASS" if row["passed"] else "FAIL",
+               candidate[row["name"]] if candidate else "NOT TESTED")
             for i, row in enumerate(process["cases"]) for spec in [declared[row["name"]]]
         ))
     lines.append("## Cases and acceptance criteria")

@@ -1179,6 +1179,18 @@ Runner `d3d9aa7a3973406e65e1a9dc41caa6e03f29458e`, binaries from the common rech
 | libcoap | PASS | 1423300 | PASS | 3 | 13976400 |  |
 | go-coap | PASS | 2006200 | FAIL | 1 | 12919600 | Block2 request must clear M |
 
+## Candidate process replay
+
+181/181 live passes at 09e8357. Build suite 24e0c97, run suite fd13ceb.
+
+Repeat the Windows native process campaign after the Observe pacing change. Apply the same live oracles, roles, security profiles, applicability and coverage requirements in process_campaign.manifest.
+
+Run tools/interop/run.py with retained coap-rs and stock libcoap controls, the rebuilt selected_observe.fixed binary and three iterations. Check hashes before and after. Match git ls-tree -rz over prepared suite inputs at build and execution.
+
+Windows IPv4 and applicable IPv6 loopback. Self-pairs remain controls. Two independent OSCORE state traces are authenticated offline. The Coaptic counter Observe trace is also replayed. Other observations retain live grades. No cloud, device, memory, CPU or sustained timing grade.
+
+The candidate and historical columns below share case IDs and row indices. Inspect `candidate_process.capture.cases` for candidate evidence.
+
 ## Independent process fixtures
 
 Windows loopback at suite `03403bb63f8d9ba563e955c634c0b77ecec79781` and Coaptic `41ea693f0537f17447a6643aa45134d352d60d64`. These endpoints use coap-rs 0.28.1 and stock libcoap 4.3.5b with mbedTLS 3.6.7. The common adapter grades above retain their original versions and coverage.
@@ -1186,189 +1198,189 @@ Windows loopback at suite `03403bb63f8d9ba563e955c634c0b77ecec79781` and Coaptic
 Indices select `process_campaign.capture.cases` in [results.json](results.json). Find procedures, expected outcomes and gaps in `process_campaign.manifest`. Each row uses the process runner's live verdict. Only the two independent oscore-state rows also have offline authentication by aiocoap 0.4.16 under [RFC 8613 section 8](https://www.rfc-editor.org/rfc/rfc8613#section-8) and [Appendix C.1](https://www.rfc-editor.org/rfc/rfc8613#appendix-C.1). The unprotected refusal is process evidence only. No physical restart or CPU ranking follows.
 
 
-| Index | Case | Client | Server | Link | Security | Live verdict |
-| --- | --- | --- | --- | --- | --- | --- |
-| 0 | oscore-state:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS |
-| 1 | oscore-state:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | oscore | PASS |
-| 2 | oscore-state:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | oscore | PASS |
-| 3 | oscore-faults:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS |
-| 4 | oscore-block2:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS |
-| 5 | oscore-faults:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | oscore | PASS |
-| 6 | oscore-block2:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | oscore | PASS |
-| 7 | oscore-faults:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | oscore | PASS |
-| 8 | oscore-block2:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | oscore | PASS |
-| 9 | udp:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 10 | udp:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS |
-| 11 | udp:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | none | PASS |
-| 12 | udp:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
-| 13 | udp:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
-| 14 | dtls:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | psk-dtls | PASS |
-| 15 | dtls:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | psk-dtls | PASS |
-| 16 | dtls:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | psk-dtls | PASS |
-| 17 | dtls:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | psk-dtls | PASS |
-| 18 | dtls:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | psk-dtls | PASS |
-| 19 | methods-udp:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 20 | methods-udp:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS |
-| 21 | methods-udp:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | none | PASS |
-| 22 | methods-udp:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
-| 23 | methods-udp:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
-| 24 | methods-dtls:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | psk-dtls | PASS |
-| 25 | methods-dtls:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | psk-dtls | PASS |
-| 26 | methods-dtls:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | psk-dtls | PASS |
-| 27 | methods-dtls:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | psk-dtls | PASS |
-| 28 | methods-dtls:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | psk-dtls | PASS |
-| 29 | methods-ipv6-udp:coaptic->coaptic | coaptic | coaptic | ipv6-loopback | none | PASS |
-| 30 | methods-ipv6-udp:coaptic->coap-rs | coaptic | coap-rs | ipv6-loopback | none | PASS |
-| 31 | methods-ipv6-udp:coap-rs->coaptic | coap-rs | coaptic | ipv6-loopback | none | PASS |
-| 32 | methods-ipv6-udp:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | none | PASS |
-| 33 | methods-ipv6-udp:libcoap->coaptic | libcoap | coaptic | ipv6-loopback | none | PASS |
-| 34 | methods-ipv6-dtls:coaptic->coaptic | coaptic | coaptic | ipv6-loopback | psk-dtls | PASS |
-| 35 | methods-ipv6-dtls:coaptic->coap-rs | coaptic | coap-rs | ipv6-loopback | psk-dtls | PASS |
-| 36 | methods-ipv6-dtls:coap-rs->coaptic | coap-rs | coaptic | ipv6-loopback | psk-dtls | PASS |
-| 37 | methods-ipv6-dtls:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | psk-dtls | PASS |
-| 38 | methods-ipv6-dtls:libcoap->coaptic | libcoap | coaptic | ipv6-loopback | psk-dtls | PASS |
-| 39 | ipv6-udp:coaptic->coaptic | coaptic | coaptic | ipv6-loopback | none | PASS |
-| 40 | ipv6-udp:coaptic->coap-rs | coaptic | coap-rs | ipv6-loopback | none | PASS |
-| 41 | ipv6-udp:coap-rs->coaptic | coap-rs | coaptic | ipv6-loopback | none | PASS |
-| 42 | ipv6-udp:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | none | PASS |
-| 43 | ipv6-udp:libcoap->coaptic | libcoap | coaptic | ipv6-loopback | none | PASS |
-| 44 | ipv6-dtls:coaptic->coaptic | coaptic | coaptic | ipv6-loopback | psk-dtls | PASS |
-| 45 | ipv6-dtls:coaptic->coap-rs | coaptic | coap-rs | ipv6-loopback | psk-dtls | PASS |
-| 46 | ipv6-dtls:coap-rs->coaptic | coap-rs | coaptic | ipv6-loopback | psk-dtls | PASS |
-| 47 | ipv6-dtls:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | psk-dtls | PASS |
-| 48 | ipv6-dtls:libcoap->coaptic | libcoap | coaptic | ipv6-loopback | psk-dtls | PASS |
-| 49 | upload-udp:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 50 | upload-udp:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS |
-| 51 | upload-udp:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | none | PASS |
-| 52 | upload-udp:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
-| 53 | upload-udp:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
-| 54 | upload-dtls:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | psk-dtls | PASS |
-| 55 | upload-dtls:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | psk-dtls | PASS |
-| 56 | upload-dtls:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | psk-dtls | PASS |
-| 57 | upload-dtls:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | psk-dtls | PASS |
-| 58 | upload-dtls:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | psk-dtls | PASS |
-| 59 | upload-ipv6-udp:coaptic->coaptic | coaptic | coaptic | ipv6-loopback | none | PASS |
-| 60 | upload-ipv6-udp:coaptic->coap-rs | coaptic | coap-rs | ipv6-loopback | none | PASS |
-| 61 | upload-ipv6-udp:coap-rs->coaptic | coap-rs | coaptic | ipv6-loopback | none | PASS |
-| 62 | upload-ipv6-udp:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | none | PASS |
-| 63 | upload-ipv6-udp:libcoap->coaptic | libcoap | coaptic | ipv6-loopback | none | PASS |
-| 64 | upload-ipv6-dtls:coaptic->coaptic | coaptic | coaptic | ipv6-loopback | psk-dtls | PASS |
-| 65 | upload-ipv6-dtls:coaptic->coap-rs | coaptic | coap-rs | ipv6-loopback | psk-dtls | PASS |
-| 66 | upload-ipv6-dtls:coap-rs->coaptic | coap-rs | coaptic | ipv6-loopback | psk-dtls | PASS |
-| 67 | upload-ipv6-dtls:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | psk-dtls | PASS |
-| 68 | upload-ipv6-dtls:libcoap->coaptic | libcoap | coaptic | ipv6-loopback | psk-dtls | PASS |
-| 69 | block1-faults:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 70 | block1-scaled:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 71 | qblock1-upload:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 72 | qblock1-missing:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 73 | qblock1-window:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 74 | oscore-qblock1:coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS |
-| 75 | oscore-qblock1-faults:coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS |
-| 76 | oscore-qblock1-recovery:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | oscore | PASS |
-| 77 | no-response:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 78 | no-response-4:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 79 | discovery:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 80 | separate:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 81 | separate:coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS |
-| 82 | separate-client:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS |
-| 83 | separate-loss:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS |
-| 84 | ipv6-separate-loss:coaptic->coap-rs | coaptic | coap-rs | ipv6-loopback | none | PASS |
-| 85 | separate-loss:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 86 | separate-loss:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | none | PASS |
-| 87 | no-response-5:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 88 | observe:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 89 | conditional:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 90 | conditional:libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
-| 91 | merge-patch:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 92 | merge-patch:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
-| 93 | merge-patch:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
-| 94 | merge-patch:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS |
-| 95 | json-patch:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 96 | json-patch:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
-| 97 | json-patch:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
-| 98 | json-patch:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS |
-| 99 | separate-client:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 100 | separate-client:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | none | PASS |
-| 101 | separate-client:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
-| 102 | separate-client:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
-| 103 | con-qblock1-loss:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
-| 104 | relay-cap-256:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
-| 105 | ipv6-relay-cap-256:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | none | PASS |
-| 106 | ipv6-con-qblock1-loss:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | none | PASS |
-| 107 | qblock1-interop:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 108 | qblock1-interop:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
-| 109 | qblock1-interop:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
-| 110 | qblock2-interop:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 111 | qblock2-interop:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
-| 112 | qblock2-interop:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
-| 113 | qblock2-missing:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 114 | qblock2-missing:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
-| 115 | qblock2-missing:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
-| 116 | ipv6-qblock2-loss:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | none | PASS |
-| 117 | ipv6-con-qblock2-loss:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | none | PASS |
-| 118 | con-qblock2-loss:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
-| 119 | qblock2-reorder:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 120 | qblock2-window:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 121 | qblock2-window:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
-| 122 | qblock2-window:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
-| 123 | observe-client:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 124 | observe-client:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
-| 125 | observe-client:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
-| 126 | observe-client:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS |
-| 127 | observe-oscore:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS |
-| 128 | observe-oscore:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | oscore | PASS |
-| 129 | observe-oscore:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | oscore | PASS |
-| 130 | observe-dtls:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | psk-dtls | PASS |
-| 131 | observe-dtls:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | psk-dtls | PASS |
-| 132 | observe-dtls:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | psk-dtls | PASS |
-| 133 | oscore-echo:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS |
-| 134 | oscore-replay-restore:coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS |
-| 135 | concurrent-oscore:coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS |
-| 136 | empty-request-tag:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 137 | problem-details:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 138 | concurrent-counter:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 139 | concurrent-counter:coap-rs | coap-rs | coap-rs | ipv4-loopback | none | PASS |
-| 140 | block1-szx:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 141 | block1-szx:coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS |
-| 142 | block1-szx:libcoap | coaptic | libcoap | ipv4-loopback | none | PASS |
-| 143 | oscore-upload:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS |
-| 144 | oscore-upload-faults:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS |
-| 145 | oscore-upload:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | oscore | PASS |
-| 146 | oscore-upload-faults:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | oscore | PASS |
-| 147 | oscore-upload:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | oscore | PASS |
-| 148 | oscore-upload-faults:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | oscore | PASS |
-| 149 | dtls-reconnect:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | psk-dtls | PASS |
-| 150 | dtls-reconnect:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | psk-dtls | PASS |
-| 151 | dtls-reconnect:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | psk-dtls | PASS |
-| 152 | dtls-churn:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | psk-dtls | PASS |
-| 153 | dtls-reconnect:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | psk-dtls | PASS |
-| 154 | dtls-reconnect:coap-rs->coap-rs | coap-rs | coap-rs | ipv4-loopback | psk-dtls | PASS |
-| 155 | dtls-reconnect:libcoap->coap-rs | libcoap | coap-rs | ipv4-loopback | psk-dtls | PASS |
-| 156 | dtls-churn:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | psk-dtls | PASS |
-| 157 | dtls-clean-reconnect:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | psk-dtls | PASS |
-| 158 | reliability:coaptic->drop-reply | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 159 | reliability:coaptic->duplicate-request | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 160 | reliability:coaptic->blackhole | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 161 | reliability:coaptic->restart | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 162 | reliability:coap-rs->drop-reply | coap-rs | coaptic | ipv4-loopback | none | PASS |
-| 163 | reliability:coap-rs->duplicate-request | coap-rs | coaptic | ipv4-loopback | none | PASS |
-| 164 | reliability:coap-rs->blackhole | coap-rs | coaptic | ipv4-loopback | none | PASS |
-| 165 | reliability:coap-rs->restart | coap-rs | coaptic | ipv4-loopback | none | PASS |
-| 166 | reliability:libcoap->drop-reply | libcoap | coaptic | ipv4-loopback | none | PASS |
-| 167 | reliability:libcoap->duplicate-request | libcoap | coaptic | ipv4-loopback | none | PASS |
-| 168 | reliability:libcoap->blackhole | libcoap | coaptic | ipv4-loopback | none | PASS |
-| 169 | reliability:libcoap->restart | libcoap | coaptic | ipv4-loopback | none | PASS |
-| 170 | reliability:coaptic->coap-rs->drop-reply | coaptic | coap-rs | ipv4-loopback | none | PASS |
-| 171 | reliability:coaptic->coap-rs->duplicate-request | coaptic | coap-rs | ipv4-loopback | none | PASS |
-| 172 | reliability:coaptic->coap-rs->blackhole | coaptic | coap-rs | ipv4-loopback | none | PASS |
-| 173 | reliability:coaptic->coap-rs->restart | coaptic | coap-rs | ipv4-loopback | none | PASS |
-| 174 | reliability:coaptic->libcoap->drop-reply | coaptic | libcoap | ipv4-loopback | none | PASS |
-| 175 | reliability:coaptic->libcoap->duplicate-request | coaptic | libcoap | ipv4-loopback | none | PASS |
-| 176 | reliability:coaptic->libcoap->blackhole | coaptic | libcoap | ipv4-loopback | none | PASS |
-| 177 | reliability:coaptic->libcoap->restart | coaptic | libcoap | ipv4-loopback | none | PASS |
-| 178 | delay-reply:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS |
-| 179 | delay-reply:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | none | PASS |
-| 180 | delay-reply:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS |
+| Index | Case | Client | Server | Link | Security | Original | Candidate |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | oscore-state:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS | PASS |
+| 1 | oscore-state:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | oscore | PASS | PASS |
+| 2 | oscore-state:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | oscore | PASS | PASS |
+| 3 | oscore-faults:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS | PASS |
+| 4 | oscore-block2:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS | PASS |
+| 5 | oscore-faults:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | oscore | PASS | PASS |
+| 6 | oscore-block2:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | oscore | PASS | PASS |
+| 7 | oscore-faults:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | oscore | PASS | PASS |
+| 8 | oscore-block2:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | oscore | PASS | PASS |
+| 9 | udp:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 10 | udp:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS | PASS |
+| 11 | udp:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | none | PASS | PASS |
+| 12 | udp:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS | PASS |
+| 13 | udp:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS | PASS |
+| 14 | dtls:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | psk-dtls | PASS | PASS |
+| 15 | dtls:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | psk-dtls | PASS | PASS |
+| 16 | dtls:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | psk-dtls | PASS | PASS |
+| 17 | dtls:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | psk-dtls | PASS | PASS |
+| 18 | dtls:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | psk-dtls | PASS | PASS |
+| 19 | methods-udp:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 20 | methods-udp:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS | PASS |
+| 21 | methods-udp:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | none | PASS | PASS |
+| 22 | methods-udp:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS | PASS |
+| 23 | methods-udp:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS | PASS |
+| 24 | methods-dtls:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | psk-dtls | PASS | PASS |
+| 25 | methods-dtls:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | psk-dtls | PASS | PASS |
+| 26 | methods-dtls:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | psk-dtls | PASS | PASS |
+| 27 | methods-dtls:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | psk-dtls | PASS | PASS |
+| 28 | methods-dtls:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | psk-dtls | PASS | PASS |
+| 29 | methods-ipv6-udp:coaptic->coaptic | coaptic | coaptic | ipv6-loopback | none | PASS | PASS |
+| 30 | methods-ipv6-udp:coaptic->coap-rs | coaptic | coap-rs | ipv6-loopback | none | PASS | PASS |
+| 31 | methods-ipv6-udp:coap-rs->coaptic | coap-rs | coaptic | ipv6-loopback | none | PASS | PASS |
+| 32 | methods-ipv6-udp:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | none | PASS | PASS |
+| 33 | methods-ipv6-udp:libcoap->coaptic | libcoap | coaptic | ipv6-loopback | none | PASS | PASS |
+| 34 | methods-ipv6-dtls:coaptic->coaptic | coaptic | coaptic | ipv6-loopback | psk-dtls | PASS | PASS |
+| 35 | methods-ipv6-dtls:coaptic->coap-rs | coaptic | coap-rs | ipv6-loopback | psk-dtls | PASS | PASS |
+| 36 | methods-ipv6-dtls:coap-rs->coaptic | coap-rs | coaptic | ipv6-loopback | psk-dtls | PASS | PASS |
+| 37 | methods-ipv6-dtls:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | psk-dtls | PASS | PASS |
+| 38 | methods-ipv6-dtls:libcoap->coaptic | libcoap | coaptic | ipv6-loopback | psk-dtls | PASS | PASS |
+| 39 | ipv6-udp:coaptic->coaptic | coaptic | coaptic | ipv6-loopback | none | PASS | PASS |
+| 40 | ipv6-udp:coaptic->coap-rs | coaptic | coap-rs | ipv6-loopback | none | PASS | PASS |
+| 41 | ipv6-udp:coap-rs->coaptic | coap-rs | coaptic | ipv6-loopback | none | PASS | PASS |
+| 42 | ipv6-udp:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | none | PASS | PASS |
+| 43 | ipv6-udp:libcoap->coaptic | libcoap | coaptic | ipv6-loopback | none | PASS | PASS |
+| 44 | ipv6-dtls:coaptic->coaptic | coaptic | coaptic | ipv6-loopback | psk-dtls | PASS | PASS |
+| 45 | ipv6-dtls:coaptic->coap-rs | coaptic | coap-rs | ipv6-loopback | psk-dtls | PASS | PASS |
+| 46 | ipv6-dtls:coap-rs->coaptic | coap-rs | coaptic | ipv6-loopback | psk-dtls | PASS | PASS |
+| 47 | ipv6-dtls:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | psk-dtls | PASS | PASS |
+| 48 | ipv6-dtls:libcoap->coaptic | libcoap | coaptic | ipv6-loopback | psk-dtls | PASS | PASS |
+| 49 | upload-udp:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 50 | upload-udp:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS | PASS |
+| 51 | upload-udp:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | none | PASS | PASS |
+| 52 | upload-udp:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS | PASS |
+| 53 | upload-udp:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS | PASS |
+| 54 | upload-dtls:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | psk-dtls | PASS | PASS |
+| 55 | upload-dtls:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | psk-dtls | PASS | PASS |
+| 56 | upload-dtls:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | psk-dtls | PASS | PASS |
+| 57 | upload-dtls:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | psk-dtls | PASS | PASS |
+| 58 | upload-dtls:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | psk-dtls | PASS | PASS |
+| 59 | upload-ipv6-udp:coaptic->coaptic | coaptic | coaptic | ipv6-loopback | none | PASS | PASS |
+| 60 | upload-ipv6-udp:coaptic->coap-rs | coaptic | coap-rs | ipv6-loopback | none | PASS | PASS |
+| 61 | upload-ipv6-udp:coap-rs->coaptic | coap-rs | coaptic | ipv6-loopback | none | PASS | PASS |
+| 62 | upload-ipv6-udp:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | none | PASS | PASS |
+| 63 | upload-ipv6-udp:libcoap->coaptic | libcoap | coaptic | ipv6-loopback | none | PASS | PASS |
+| 64 | upload-ipv6-dtls:coaptic->coaptic | coaptic | coaptic | ipv6-loopback | psk-dtls | PASS | PASS |
+| 65 | upload-ipv6-dtls:coaptic->coap-rs | coaptic | coap-rs | ipv6-loopback | psk-dtls | PASS | PASS |
+| 66 | upload-ipv6-dtls:coap-rs->coaptic | coap-rs | coaptic | ipv6-loopback | psk-dtls | PASS | PASS |
+| 67 | upload-ipv6-dtls:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | psk-dtls | PASS | PASS |
+| 68 | upload-ipv6-dtls:libcoap->coaptic | libcoap | coaptic | ipv6-loopback | psk-dtls | PASS | PASS |
+| 69 | block1-faults:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 70 | block1-scaled:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 71 | qblock1-upload:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 72 | qblock1-missing:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 73 | qblock1-window:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 74 | oscore-qblock1:coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS | PASS |
+| 75 | oscore-qblock1-faults:coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS | PASS |
+| 76 | oscore-qblock1-recovery:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | oscore | PASS | PASS |
+| 77 | no-response:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 78 | no-response-4:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 79 | discovery:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 80 | separate:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 81 | separate:coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS | PASS |
+| 82 | separate-client:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS | PASS |
+| 83 | separate-loss:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS | PASS |
+| 84 | ipv6-separate-loss:coaptic->coap-rs | coaptic | coap-rs | ipv6-loopback | none | PASS | PASS |
+| 85 | separate-loss:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 86 | separate-loss:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | none | PASS | PASS |
+| 87 | no-response-5:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 88 | observe:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 89 | conditional:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 90 | conditional:libcoap | coaptic | libcoap | ipv4-loopback | none | PASS | PASS |
+| 91 | merge-patch:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 92 | merge-patch:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS | PASS |
+| 93 | merge-patch:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS | PASS |
+| 94 | merge-patch:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS | PASS |
+| 95 | json-patch:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 96 | json-patch:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS | PASS |
+| 97 | json-patch:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS | PASS |
+| 98 | json-patch:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS | PASS |
+| 99 | separate-client:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 100 | separate-client:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | none | PASS | PASS |
+| 101 | separate-client:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS | PASS |
+| 102 | separate-client:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS | PASS |
+| 103 | con-qblock1-loss:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS | PASS |
+| 104 | relay-cap-256:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS | PASS |
+| 105 | ipv6-relay-cap-256:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | none | PASS | PASS |
+| 106 | ipv6-con-qblock1-loss:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | none | PASS | PASS |
+| 107 | qblock1-interop:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 108 | qblock1-interop:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS | PASS |
+| 109 | qblock1-interop:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS | PASS |
+| 110 | qblock2-interop:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 111 | qblock2-interop:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS | PASS |
+| 112 | qblock2-interop:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS | PASS |
+| 113 | qblock2-missing:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 114 | qblock2-missing:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS | PASS |
+| 115 | qblock2-missing:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS | PASS |
+| 116 | ipv6-qblock2-loss:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | none | PASS | PASS |
+| 117 | ipv6-con-qblock2-loss:coaptic->libcoap | coaptic | libcoap | ipv6-loopback | none | PASS | PASS |
+| 118 | con-qblock2-loss:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS | PASS |
+| 119 | qblock2-reorder:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 120 | qblock2-window:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 121 | qblock2-window:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS | PASS |
+| 122 | qblock2-window:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS | PASS |
+| 123 | observe-client:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 124 | observe-client:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | none | PASS | PASS |
+| 125 | observe-client:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS | PASS |
+| 126 | observe-client:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS | PASS |
+| 127 | observe-oscore:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS | PASS |
+| 128 | observe-oscore:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | oscore | PASS | PASS |
+| 129 | observe-oscore:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | oscore | PASS | PASS |
+| 130 | observe-dtls:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | psk-dtls | PASS | PASS |
+| 131 | observe-dtls:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | psk-dtls | PASS | PASS |
+| 132 | observe-dtls:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | psk-dtls | PASS | PASS |
+| 133 | oscore-echo:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS | PASS |
+| 134 | oscore-replay-restore:coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS | PASS |
+| 135 | concurrent-oscore:coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS | PASS |
+| 136 | empty-request-tag:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 137 | problem-details:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 138 | concurrent-counter:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 139 | concurrent-counter:coap-rs | coap-rs | coap-rs | ipv4-loopback | none | PASS | PASS |
+| 140 | block1-szx:coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 141 | block1-szx:coap-rs | coaptic | coap-rs | ipv4-loopback | none | PASS | PASS |
+| 142 | block1-szx:libcoap | coaptic | libcoap | ipv4-loopback | none | PASS | PASS |
+| 143 | oscore-upload:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS | PASS |
+| 144 | oscore-upload-faults:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | oscore | PASS | PASS |
+| 145 | oscore-upload:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | oscore | PASS | PASS |
+| 146 | oscore-upload-faults:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | oscore | PASS | PASS |
+| 147 | oscore-upload:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | oscore | PASS | PASS |
+| 148 | oscore-upload-faults:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | oscore | PASS | PASS |
+| 149 | dtls-reconnect:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | psk-dtls | PASS | PASS |
+| 150 | dtls-reconnect:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | psk-dtls | PASS | PASS |
+| 151 | dtls-reconnect:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | psk-dtls | PASS | PASS |
+| 152 | dtls-churn:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | psk-dtls | PASS | PASS |
+| 153 | dtls-reconnect:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | psk-dtls | PASS | PASS |
+| 154 | dtls-reconnect:coap-rs->coap-rs | coap-rs | coap-rs | ipv4-loopback | psk-dtls | PASS | PASS |
+| 155 | dtls-reconnect:libcoap->coap-rs | libcoap | coap-rs | ipv4-loopback | psk-dtls | PASS | PASS |
+| 156 | dtls-churn:coaptic->coap-rs | coaptic | coap-rs | ipv4-loopback | psk-dtls | PASS | PASS |
+| 157 | dtls-clean-reconnect:coaptic->libcoap | coaptic | libcoap | ipv4-loopback | psk-dtls | PASS | PASS |
+| 158 | reliability:coaptic->drop-reply | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 159 | reliability:coaptic->duplicate-request | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 160 | reliability:coaptic->blackhole | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 161 | reliability:coaptic->restart | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 162 | reliability:coap-rs->drop-reply | coap-rs | coaptic | ipv4-loopback | none | PASS | PASS |
+| 163 | reliability:coap-rs->duplicate-request | coap-rs | coaptic | ipv4-loopback | none | PASS | PASS |
+| 164 | reliability:coap-rs->blackhole | coap-rs | coaptic | ipv4-loopback | none | PASS | PASS |
+| 165 | reliability:coap-rs->restart | coap-rs | coaptic | ipv4-loopback | none | PASS | PASS |
+| 166 | reliability:libcoap->drop-reply | libcoap | coaptic | ipv4-loopback | none | PASS | PASS |
+| 167 | reliability:libcoap->duplicate-request | libcoap | coaptic | ipv4-loopback | none | PASS | PASS |
+| 168 | reliability:libcoap->blackhole | libcoap | coaptic | ipv4-loopback | none | PASS | PASS |
+| 169 | reliability:libcoap->restart | libcoap | coaptic | ipv4-loopback | none | PASS | PASS |
+| 170 | reliability:coaptic->coap-rs->drop-reply | coaptic | coap-rs | ipv4-loopback | none | PASS | PASS |
+| 171 | reliability:coaptic->coap-rs->duplicate-request | coaptic | coap-rs | ipv4-loopback | none | PASS | PASS |
+| 172 | reliability:coaptic->coap-rs->blackhole | coaptic | coap-rs | ipv4-loopback | none | PASS | PASS |
+| 173 | reliability:coaptic->coap-rs->restart | coaptic | coap-rs | ipv4-loopback | none | PASS | PASS |
+| 174 | reliability:coaptic->libcoap->drop-reply | coaptic | libcoap | ipv4-loopback | none | PASS | PASS |
+| 175 | reliability:coaptic->libcoap->duplicate-request | coaptic | libcoap | ipv4-loopback | none | PASS | PASS |
+| 176 | reliability:coaptic->libcoap->blackhole | coaptic | libcoap | ipv4-loopback | none | PASS | PASS |
+| 177 | reliability:coaptic->libcoap->restart | coaptic | libcoap | ipv4-loopback | none | PASS | PASS |
+| 178 | delay-reply:coaptic->coaptic | coaptic | coaptic | ipv4-loopback | none | PASS | PASS |
+| 179 | delay-reply:coap-rs->coaptic | coap-rs | coaptic | ipv4-loopback | none | PASS | PASS |
+| 180 | delay-reply:libcoap->coaptic | libcoap | coaptic | ipv4-loopback | none | PASS | PASS |
 
 ## Cases and acceptance criteria
 

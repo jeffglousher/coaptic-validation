@@ -23,7 +23,13 @@ service remain untested. No paid resources or public listeners.
   on 09e8357. Gaps after cancellation rose from 4.63 ms to about 3000 ms.
   The C control retained its independent response behavior. The candidate
   passed 933 default, 769 no-default and 990 alloc library tests plus
-  strict library Clippy and formatting. Full candidate replay remains open.
+  strict library Clippy and formatting. The 09e8357 candidate then passed all 181
+  Windows process cases at fd13ceb. The build at 24e0c97 used identical
+  suite input trees. Rechecked both OSCORE state traces and the new Observe
+  counter trace offline. Common matrix, timing and soak still use earlier
+  builds. Rebuild the common adapters for this candidate before crediting
+  any more results. Retain the private D: stage and earlier executables
+  under validation ownership until review and retention checks complete.
 - P-TOKEN-NATIVE at adcce91 reused the 03403bb / 41ea693 native builds.
   Both clients passed 9, 12, 13 and 32 byte GETs plus compact recovery.
   Protected C to Coaptic readbacks were 1, 1, 1, 2 across acceptance,
