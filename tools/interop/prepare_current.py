@@ -132,9 +132,16 @@ def prepare(suite, core, output, expected_suite=None, expected_core=None, esphom
         manifest = output / "tools/esphome/rust/Cargo.toml"
         before = manifest.read_bytes()
         pin = b'blake3 = { version = "=1.8.7"'
-        if before.count(pin) != 1:
+        expected = tomllib.loads(before.decode("utf-8"))
+        dependency = expected.get("dependencies", {}).get("blake3")
+        if before.count(pin) != 1 or dependency != {
+                "version": "=1.8.7", "default-features": False, "optional": True}:
             raise ValueError("unexpected ESPHome manifest pin")
-        manifest.write_bytes(before.replace(pin, pin.replace(b"1.8.7", b"1.8.9")))
+        dependency["version"] = "=1.8.9"
+        selected = before.replace(pin, pin.replace(b"1.8.7", b"1.8.9"))
+        if tomllib.loads(selected.decode("utf-8")) != expected:
+            raise ValueError("unexpected ESPHome manifest delta")
+        manifest.write_bytes(selected)
         lock = manifest.with_name("Cargo.lock")
         lock.write_bytes(selected_lock(lock.read_bytes(), esphome=True))
     else:

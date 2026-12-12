@@ -75,15 +75,17 @@ class PeerPreparationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unexpected commit"):
                 peer.head(self.root, "b" * 40)
 
-    def test_fresh_output_and_receipt(self):
+    def prepare_archive(self, suite_tar, *, esphome=False):
         suite, core = self.root / "suite", self.root / "core"
         suite_sha, core_sha = "a" * 40, "b" * 40
-        suite_tar = archive({"Cargo.toml": b"", "Cargo.syn3.lock": self.lock, "crates/lib.rs": b"",
-                             "vendor/webrtc-dtls/Cargo.toml": b"", "tools/interop/run.py": b""})
-        core_tar = archive({
+        core_files = {
             "Cargo.toml": b'[dependencies]\nblake3={version="=1.8.9"}\nuuid={version="=1.29.3"}',
             "crates/coaptic-io/Cargo.toml": b'[dependencies]\nsyn={version="3"}',
-            "src/lib.rs": b"", "examples/peer.rs": b""})
+            "src/lib.rs": b"", "examples/peer.rs": b""}
+        if esphome:
+            core_files.update({"tools/coaptic-receipts/Cargo.toml": b"",
+                               "tools/coaptic-async-host/Cargo.toml": b""})
+        core_tar = archive(core_files)
 
         def git(root, *args):
             commit = suite_sha if root == suite else core_sha
@@ -97,9 +99,54 @@ class PeerPreparationTests(unittest.TestCase):
             return b""
 
         with patch.object(peer, "git", side_effect=git):
-            receipt = peer.prepare(suite, core, self.output, suite_sha, core_sha)
+            receipt = peer.prepare(suite, core, self.output, suite_sha, core_sha, esphome=esphome)
             with self.assertRaises(FileExistsError):
-                peer.prepare(suite, core, self.output)
+                peer.prepare(suite, core, self.output, esphome=esphome)
+        return receipt
+
+    def esp_archive(self, manifest):
+        return archive({"tools/esphome/rust/Cargo.toml": manifest,
+                        "tools/esphome/rust/Cargo.lock": (peer.SUITE / "tools/esphome/rust/Cargo.lock").read_bytes(),
+                        "crates/qualification-no-std/Cargo.toml": b""})
+
+    def test_esphome_stages_isolated_manifest_and_lock(self):
+        root = Path("tools/esphome/rust")
+        before = (peer.SUITE / root / "Cargo.toml").read_bytes()
+        receipt = self.prepare_archive(self.esp_archive(before), esphome=True)
+        staged = self.output / root
+        selected = (staged / "Cargo.toml").read_bytes()
+        self.assertEqual(selected, before.replace(b'=1.8.7"', b'=1.8.9"'))
+        self.assertEqual(receipt, json.loads((self.output / "prepared.json").read_bytes()))
+        self.assertEqual(receipt["schema"], "coaptic-esphome-inputs/1")
+        self.assertEqual(receipt["source_manifest_sha256"], sha256(before).hexdigest())
+        self.assertEqual(receipt["selected_manifest_sha256"], sha256(selected).hexdigest())
+        self.assertEqual(receipt["source_lock_sha256"], peer.ESP_SOURCE)
+        self.assertEqual(receipt["selected_lock_sha256"], peer.ESP_SELECTED)
+        self.assertEqual(sha256((staged / "Cargo.lock").read_bytes()).hexdigest(), peer.ESP_SELECTED)
+        self.assertFalse((self.output / "Cargo.lock").exists())
+        manifest = tomllib.loads(selected.decode())
+        for table in ("dependencies", "dev-dependencies"):
+            for dependency in manifest[table].values():
+                if isinstance(dependency, dict) and "path" in dependency:
+                    target = (staged / dependency["path"]).resolve()
+                    self.assertTrue(target.is_relative_to(self.output))
+                    self.assertTrue((target / "Cargo.toml").is_file())
+
+    def test_esphome_rejects_commented_pin(self):
+        for active, error in (("=1.8.8", "pin"), ("=1.8.7", "delta")):
+            with self.subTest(active=active):
+                self.output = self.root / active
+                manifest = ('[dependencies]\n# blake3 = { version = "=1.8.7" }\n'
+                            'blake3 = { version="' + active + '", default-features=false, optional=true }\n')
+                with self.assertRaisesRegex(ValueError, "ESPHome manifest " + error):
+                    self.prepare_archive(self.esp_archive(manifest.encode()), esphome=True)
+                self.assertFalse((self.output / "prepared.json").exists())
+
+    def test_fresh_output_and_receipt(self):
+        suite_sha, core_sha = "a" * 40, "b" * 40
+        suite_tar = archive({"Cargo.toml": b"", "Cargo.syn3.lock": self.lock, "crates/lib.rs": b"",
+                             "vendor/webrtc-dtls/Cargo.toml": b"", "tools/interop/run.py": b""})
+        receipt = self.prepare_archive(suite_tar)
         self.assertEqual(receipt, json.loads((self.output / "prepared.json").read_bytes()))
         self.assertEqual(receipt["suite"]["commit"], suite_sha)
         self.assertEqual(receipt["core"]["commit"], core_sha)
