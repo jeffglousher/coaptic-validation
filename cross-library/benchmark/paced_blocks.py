@@ -49,9 +49,58 @@ def identities(base):
     return dict(old,coaptic=current,repeat=current,baseline=old["coaptic"])
 
 
-def sources():
+PHASE_STEP = round(CLOCK / 127)
+PHASE = dict(POLICY, id="WIN-BLOCK2-2X127", step_ns=PHASE_STEP,
+             procedure=POLICY["procedure"].replace("128 groups/s", "127 groups/s") +
+             " Token is MID XOR 0xa5a5. Separates the two ACK fields and walks CPU clock phases.",
+             budget=POLICY["budget"]+" Diagnostic only even above floor. Never pool 127 and 128 Hz.")
+
+
+def sources(archived=False):
+    files = [__file__,five.__file__,b.__file__,wire.__file__,audit_five.__file__]
+    if not archived:
+        import native_diagnostic
+        import soak_audit
+        files.extend([native_diagnostic.__file__, soak_audit.__file__])
     return {p.name: sha256(p.read_bytes().replace(b"\r\n",b"\n")).hexdigest()
-            for p in map(Path,(__file__,five.__file__,b.__file__,wire.__file__,audit_five.__file__))}
+            for p in map(Path,files)}
+
+
+def exercise(sockets, peer, group, base, trace):
+    clock = time.perf_counter_ns
+    deadline = clock()+PHASE["group_timeout_ns"]
+    prior = [None, None]
+    for block in range(16):
+        waiting = {}
+        for lane, sock in enumerate(sockets):
+            packet = five.packet("P-BLOCK2",group,lane,block)
+            token = (int.from_bytes(packet[2:4],"big") ^ 0xa5a5).to_bytes(2,"big")
+            request = packet[:4]+token+packet[6:]
+            stamp = clock()-base
+            require(sock.sendto(request,peer) == len(request), "short send")
+            waiting[sock] = lane,request,stamp
+        while waiting:
+            ready = select.select(list(waiting),[],[],max(0,deadline-clock())/CLOCK)[0]
+            require(ready, "timeout")
+            for sock in ready:
+                lane,sent,stamp = waiting.pop(sock)
+                reply,addr = sock.recvfrom(1473)
+                require(addr == peer and len(reply)<=1472, "wrong peer or length")
+                prior[lane] = five.check("P-BLOCK2",sent,reply,block,prior[lane])
+                trace.append([lane,stamp,clock()-base,reply.hex()])
+    require(clock()<=deadline,"group overrun")
+
+
+def checked_trace(trace, group):
+    """Validate both fields independently, then adapt to the historical body oracle."""
+    result = []
+    for i, (lane, start, end, encoded) in enumerate(trace):
+        packet = bytes.fromhex(encoded)
+        mid = group*64 + lane*16 + i//2 + 1
+        require(len(packet)>=6 and packet.hex()==encoded and packet[2:4]==mid.to_bytes(2,"big")
+                and packet[4:6]==(65535-(mid ^ 0x5a5a)).to_bytes(2,"big"), "wrong MID or token")
+        result.append([lane,start,end,(packet[:4]+packet[2:4]+packet[6:]).hex()])
+    return result
 
 
 def execute(cmd, reader, row):
@@ -72,45 +121,63 @@ def execute(cmd, reader, row):
         row.update(idle_ns=clock()-start,idle_end=snap())
         for group in range(WARM):
             row["warm"].append([])
-            five.exercise(sockets,(b.LOOPBACK,port),"P-BLOCK2",group,start,row["warm"][-1])
+            exercise(sockets,(b.LOOPBACK,port),group,start,row["warm"][-1])
         row.update(before=snap())
         base = clock()
         for group in range(N):
-            while (left:=base+group*STEP-clock()) > 0:
+            while (left:=base+group*PHASE_STEP-clock()) > 0:
                 time.sleep(left/CLOCK)
             row["groups"].append([])
-            five.exercise(sockets,(b.LOOPBACK,port),"P-BLOCK2",group+WARM,base,row["groups"][-1])
-        while (left:=base+N*STEP-clock()) > 0:
+            exercise(sockets,(b.LOOPBACK,port),group+WARM,base,row["groups"][-1])
+        while (left:=base+N*PHASE_STEP-clock()) > 0:
             time.sleep(left/CLOCK)
         row.update(elapsed_ns=clock()-base,after=snap())
         require(not select.select(sockets,[],[],0)[0] and procs["server"].is_running(), "trailing data or dead server")
         row["status"]="complete"
 
 
-def grade(row, cpus):
-    require(row["status"]=="complete" and len(row["warm"])==WARM and len(row["groups"])==N,
+def quantiles_us(times):
+    return [audit_five.pct(times, p) / 1000 for p in (50, 99)]
+
+
+def grade(row, cpus, archived=False):
+    step = STEP if archived else PHASE_STEP
+    require(row["status"]=="complete" and "error" not in row and len(row["warm"])==WARM and len(row["groups"])==N,
             "partial window")
     ports = [row["server_port"],*row["ports"]]
     require(len(ports)==len(set(ports))==3 and all(type(p) is int and 0<p<65536 for p in ports), "ports")
-    require(row["idle_ns"]>=POLICY["idle_ns"] and row["elapsed_ns"]>=N*STEP,"short window")
+    require(type(row["idle_ns"]) is type(row["elapsed_ns"]) is int and
+            POLICY["idle_ns"] <= row["idle_ns"] <= POLICY["idle_ns"]+100_000_000 and
+            row["elapsed_ns"] >= N*step, "wrong window length")
     previous = row["idle_ns"]
     for i, trace in enumerate(row["warm"]):
+        if not archived:
+            trace = checked_trace(trace,i)
         *_,previous = audit_five.group(trace,"P-BLOCK2",2,i,0,previous)
     previous = late = missed = 0
-    latencies = []
+    latencies, service, slip = [], [], []
     for i, trace in enumerate(row["groups"]):
-        target = i*STEP
+        target = i*step
+        if not archived:
+            trace = checked_trace(trace,i+WARM)
         first,last,_,previous = audit_five.group(trace,"P-BLOCK2",2,i+WARM,target,previous)
         for lane in range(2):
-            late += first[lane] >= target+STEP
-            missed += last[lane] >= target+STEP
+            late += first[lane] >= target+step
+            missed += last[lane] >= target+step
             latencies.append(last[lane]-target)
-    require(previous<=row["elapsed_ns"], "late samples discarded")
+            service.append(last[lane]-first[lane])
+            slip.append(first[lane]-target)
+    require(previous <= row["elapsed_ns"] <= max(previous,N*step)+100_000_000, "invalid gate duration")
     counters = audit_five.counters(row,cpus)
-    p50,p99 = [audit_five.pct(latencies,p)/1000 for p in (.5,.99)]
+    p50,p99 = quantiles_us(latencies)
     result = dict(useful=2*N,throughput=2*N*CLOCK/row["elapsed_ns"],p50_us=p50,p99_us=p99,
-                  jitter_us=p99-p50,late_starts=late,missed=missed)
+                  jitter_us=p99-p50,late_starts=late,missed=missed,elapsed_ns=row['elapsed_ns'],
+                  dispatch_p99_us=quantiles_us(slip)[1], service_p99_us=quantiles_us(service)[1],
+                  beyond_200ms=sum(t >= POLICY['group_timeout_ns'] for t in latencies))
     for role,(cpu,cycles) in counters.items():
+        threads = 1 if role=="driver" or row["spec"][1] in ("coaptic","repeat","baseline","libcoap") else cpus
+        require(cpu <= threads*row["elapsed_ns"]/CLOCK + 2*audit_five.TICK and
+                cycles < threads*row["elapsed_ns"]*10, "impossible process counters")
         idle = row["idle_end"][role][0]-row["idle_start"][role][0]
         result[role] = dict(cpu_us=cpu*1e6/(2*N),ticks=int(cpu/audit_five.TICK),
                             cycles=cycles/(2*N),idle_ticks=int(idle/audit_five.TICK),
@@ -118,9 +185,45 @@ def grade(row, cpus):
     return result
 
 
-def replay(directory,base):
-    metadata = json.loads((directory/"manifest.json").read_bytes())
-    require(metadata["policy"]==POLICY and metadata["plan"]==order() and metadata["sources"]==sources()
+ARCHIVE = "2554a7494156f20704be7edf55cf957b459144fb90dc8c9edafe144ec4c8c2fa"
+
+
+def incomplete(row):
+    """Count only the verified prefix of the one archived timed-out window."""
+    require(row["spec"] == [4,"go-coap"] and row["status"] == "partial"
+            and row["error"] == "ValueError timeout" and len(row["groups"]) == 14
+            and len(row["groups"][-1]) == 28 and len(row["warm"]) == WARM
+            and "after" not in row, "unknown partial result")
+    previous = row["idle_ns"]
+    for i, trace in enumerate(row["warm"]):
+        *_,previous = audit_five.group(trace,"P-BLOCK2",2,i,0,previous)
+    previous = 0
+    for i, trace in enumerate(row["groups"][:-1]):
+        *_,previous = audit_five.group(trace,"P-BLOCK2",2,i+WARM,i*STEP,previous)
+    # The unfinished group gets no credit. Validate its recorded replies too.
+    prior = [None, None]
+    for i, (lane, start, end, encoded) in enumerate(row["groups"][-1]):
+        require(lane in (0,1) and 13*STEP <= start < end and previous <= end, "bad partial timing")
+        if i % 2:
+            require(lane != row["groups"][-1][i-1][0], "duplicate socket")
+        packet = five.packet("P-BLOCK2", 13+WARM, lane, i//2)
+        prior[lane] = five.check("P-BLOCK2",packet,bytes.fromhex(encoded),i//2,prior[lane])
+        previous = end
+    return dict(error=row["error"], useful=26, outstanding_replies_logged=28)
+
+
+def replay(directory,base,archived=False):
+    raw = (directory/"manifest.json").read_bytes().replace(b"\r\n", b"\n")
+    metadata = json.loads(raw)
+    expected = sources(archived)
+    if archived:
+        require(sha256(raw).hexdigest() == ARCHIVE and metadata["suite"] ==
+                "e62c12b67c0507bb75dba3bfd8b4ae6f8ef5749e", "changed campaign")
+        expected["paced_blocks.py"] = "ca30b80eb53ec5580fa7417af8dd34a90dde0bdc83823688a660e2d558685f45"
+    require(metadata["core"] == base["udp_features"]["versions"]["core"]
+            and metadata["previous"] == base["five_server"]["inputs"]["core"]
+            and datetime.fromisoformat(metadata["finished"]).tzinfo == timezone.utc, "unsigned run")
+    require(metadata["policy"]==(POLICY if archived else PHASE) and metadata["plan"]==order() and metadata["sources"]==expected
             and metadata["hashes"]==identities(base) and len(metadata["windows"])==len(order()),"profile")
     seen = set()
     for i,spec in enumerate(order()):
@@ -136,9 +239,20 @@ def replay(directory,base):
         require(signature not in seen,"copied timing sequence")
         seen.add(signature)
         if row["status"]=="complete":
-            require(grade(row,metadata["cpus"])==trial["result"],"changed window summary")
+            corrected = grade(row,metadata["cpus"],archived)
+            if archived:
+                # e62c12b used fractions in a percent API. Never serve those three fields.
+                exclude = {"p50_us", "p99_us", "jitter_us"}
+                require(all(corrected[k] == v for k,v in trial["result"].items() if k not in exclude),
+                        "changed archived measurement")
+            else:
+                require(corrected == trial["result"], "changed summary")
+            trial["result"] = corrected
         else:
-            require(trial["result"]=={"error":row["error"]}, "concealed failure")
+            require(row["status"] == "partial" and trial["result"] == {"error":row["error"]},
+                    "concealed failure")
+            if archived:
+                trial["result"] = incomplete(row)
     return metadata
 
 
@@ -156,7 +270,7 @@ def capture(directory,stage,native,python,base):
     require(b.git(b.SUITE,"status","--porcelain","--","benchmark/paced_blocks.py")=="",
             "uncommitted runner")
     directory.mkdir(exist_ok=False)
-    data = dict(policy=POLICY,plan=order(),sources=sources(),suite=b.git(b.SUITE,"rev-parse","HEAD"),
+    data = dict(policy=PHASE,plan=order(),sources=sources(),suite=b.git(b.SUITE,"rev-parse","HEAD"),
                 cpus=psutil.cpu_count(),python=sys.version,system=platform.platform(),processor=platform.processor(),
                 psutil=psutil.__version__,hashes=hashes,windows=[],core=base["udp_features"]["versions"]["core"],
                 previous=base["five_server"]["inputs"]["core"])
@@ -184,10 +298,11 @@ def capture(directory,stage,native,python,base):
 if __name__=="__main__":
     parser=ArgumentParser(description=__doc__)
     parser.add_argument("directory",type=Path)
+    parser.add_argument("--archived",action="store_true")
     parser.add_argument("--capture",type=Path,nargs=3,metavar=("STAGE","NATIVE","PYTHON"))
     args=parser.parse_args()
     base=load_archive()
     if args.capture:
         capture(args.directory,*args.capture,base)
-    doc=replay(args.directory,base)
+    doc=replay(args.directory,base,args.archived)
     print(len(doc["windows"]),"windows verified")
