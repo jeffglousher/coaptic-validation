@@ -700,3 +700,35 @@ were verified by digest, without claiming a fresh build for either.
 The role and pair tables for discovery apply to the candidate only after
 each individual cell matches. The first historical tables include older
 cases, identified by their respective revisions.
+
+### Candidate replay and directed faults
+
+From this directory use the replay environment described above. The release
+audit includes both link acquisitions, the Block1 server profile and host
+controls. For a focused replay, run the following with tools/interop on
+PYTHONPATH (and the pinned replay dependencies).
+
+```text
+python -B check_link.py evidence/windows-20261211/results.json
+python -B check_performance.py evidence/windows-20261211/results.json
+python -B -m unittest test_link_schedule test_block1_server
+```
+
+For new measurements use a clean checkout and fresh output filenames.
+Match candidate_common binaries and Python environment for link_schedule
+and candidate_process executable hashes for the upload fixture.
+
+```text
+python -B link_schedule.py capture RECORD COMMON_BINARY_DIRECTORY NEW_LINK_JSON
+python -B link_schedule.py audit RECORD NEW_LINK_JSON
+python -B block1_server.py RECORD NEW_UPLOAD_JSON --coaptic SERVER --coap-rs SERVER --libcoap SERVER
+```
+
+Acquisition exits nonzero on peer failures. Preserve the resulting JSON.
+The archive checker binds the exact capture revisions and normalized sources.
+In a new campaign, independently review the observations before pinning
+updated digests. Never copy grades from the earlier run. Candidate host
+measurements use development_suite, host_control and dispatch_control under
+tools/benchmark plus the independent ACK counts. The payload is UTF-8 JSON
+compressed with gzip and base64 encoded. Decode with check_performance.unpack.
+Keep raw paths, local identities, diagnostic logs and device data private.

@@ -6,6 +6,19 @@ then source-matched correctness, predictable timing, CPU, memory and sustained
 stability against the strongest eligible peer per profile. See [the recorded
 matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
+**09e8357 additional local evidence.** Runner 75af47b tested six atomic
+uploads (Coaptic 2 PASS, C and coap-rs 2 FAIL each). Its 60 link cases
+had four missing exit receipts. At 8f8b49e all 40 retry trials passed,
+12/20 stale Block2 cases passed, four Go requests failed before injection
+and four coap-rs clients exited early. All 60 fresh requests passed.
+The 64 f601feb paired and dispatch windows verified useful work, with
+higher unprotected async cycle costs and unresolved quantized CPU deltas.
+See the candidate tables for overlap, late finishes and protected results.
+Stability is pending from 75af47b. The local validation session owns the
+finite five-server run and private D-drive captures (2 GiB total budget
+through security review and settlement). The next CPU experiment checks
+the cost of scanning empty Observe slots, retaining C and old binary controls.
+
 **Local only.** The owner has withheld publication pending security review.
 See [device review](DEVICE_REVIEW.md). Keep private branch history local.
 Use the PC as the first LAN endpoint. A separate private route and off-site

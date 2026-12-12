@@ -53,6 +53,66 @@ def render(report):
     else:
         lines.append("This run does not verify a clean checkout for the bundled build. See the recorded executable hashes and build data.")
     lines.append("")
+    if any(key in report for key in ("link_schedule", "atomic_server", "current_performance")):
+        import check_link
+        import check_performance as perf
+        import check_paired_host as paired
+        import check_dispatch as dispatch
+        totals, grades = check_link.verify(report)
+        links = report["link_schedule"]
+        policy = links["policy"]
+        lines.extend(["## Directed link faults on the candidate", "",
+                      f"Runner `{links['runner']}`. " + policy["scope"], "",
+                      policy["seed"], "", policy["obligation"], "", policy["limits"], "",
+                      "See `link_schedule.rows` for timed trial and fresh-client datagrams. "
+                      "A failed request can prevent injection. Fresh success never overrides a failure."])
+        lines.extend(["", "The first run at `75af47b` in `initial_link_schedule` recorded 52 PASS, "
+                      "four FAIL and four PARTIAL. Missing exit codes prevented grading four coap-rs "
+                      "clients. The complete rerun below captured exits before release of block 2. "
+                      "Go sent M=1 before injection. These outcomes apply to the tested client adapters."])
+        table(lines, ["ID", "Procedure", "Requirements", "PASS", "FAIL", "Injected", "Fresh PASS", "Useful"],
+              ((key, case["procedure"], ", ".join(map(rfc_link, case["rfc"])), counts["PASS"],
+                counts["FAIL"], counts["fault_reached"], counts["fresh"], counts["useful"])
+               for key, case in policy["cases"].items() for counts in [totals[key]]))
+        table(lines, ["ID", "Client", "Server", "Trial", "Injected", "Fresh", "Useful"],
+              ((row["case"], row["client"], row["server"], o["status"], o["fault_reached"],
+                o["recovery"], o["useful"]) for row in links["rows"] for o in [row["outcome"]]))
+        profile = report["atomic_server"]["profile"]
+        lines.extend(["## Atomic Block1 server recovery", "", profile["transport"], "",
+                      profile["requirement"], "", profile["gap"], "", profile["reduce"], "",
+                      ", ".join(map(rfc_link, profile["rfc"])), "", profile["limits"], "",
+                      "See `atomic_server.rows` for all indexed issues and wire exchanges."])
+        table(lines, ["Server", "Case", "Grade", "Accepted:called", "Exchanges", "Timeouts", "Issues"],
+              ((name, mode, g["status"], ", ".join(g["counts"]), g["exchanges"], g["timeouts"],
+                ", ".join(dict.fromkeys(reason for _, reason in g["issues"])) or "-")
+               for name, modes in grades.items() for mode, g in modes.items()))
+        section = report["current_performance"]
+        trial = perf.unpack(section["payload"])
+        resources = perf.verify(trial, report["c_mode_control"])
+        lines.extend(["## Candidate Windows timing and storage", "",
+                      f"**{section['status']}**. Core `{perf.CORE}`, runner `{perf.RUNNER}`. ",
+                      "", section["procedure"], "", section["expected"], "", section["limits"], "",
+                      "Decode `current_performance.payload` with `check_performance.unpack` "
+                      "for per-request timings, verified rates, failures, idle cost and process memory."])
+        rows, margins = paired.tables(trial["paired_host"])
+        table(lines, ["Workload", "Server CPU difference", "Server cycle difference"], margins)
+        table(lines, ["Workload", "Server", "Windows", "Late starts", "Late finishes", "Service p99 us",
+                      "Scheduled p99 us", "Service p99-p50 us", "Client CPU us/read", "Server CPU us/read",
+                      "Server cycles/read", "Zero CPU windows"], rows)
+        lines.extend(["### Unprotected dispatch controls", "",
+                      "Four windows per arm and size, rotating order. C handler uses explicit block ranges. "
+                      "The stock path can retain transfer state."])
+        table(lines, ["Bytes", "Server", "C peer", "CPU difference", "Cycle difference", "Scheduled p99 difference"],
+              perf.contrasts(trial["dispatch_control"]))
+        table(lines, ["Bytes", "Server", "Windows", "Late starts", "Late finishes", "Service p99 us",
+                      "Scheduled p99 us", "Client CPU us/read", "Server CPU us/read", "Client cycles/read",
+                      "Server cycles/read"], dispatch.rows(trial["dispatch_control"]))
+        lines.extend(["### Development controls", "",
+                      "Separate 32-read runs. The app includes its adapter. Heap is requested storage. "
+                      "The loop future borrows the app. Neither compiler stack peaks nor allocator overhead "
+                      "can be inferred by adding these columns."])
+        table(lines, ["Profile", "Security", "Mode", "Concurrency", "Peak pending", "Verified",
+                      "Median us", "p95 us", "App B", "Requested heap B", "Borrowing future B"], resources)
     if "candidate_common" in report:
         from hashlib import sha256
         import check_current
