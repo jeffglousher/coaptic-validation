@@ -172,8 +172,9 @@ async def wrong_pin(arguments, wire, fixture, role, previous, context, state, ph
         await wire.quiet(remote, "active-context-replay-refusal")
         await command(fixture, "stats")
         stats = await fixture.event(lambda value: value.get("stats") is True and value.get("sessions") == 1)
-        require(stats.get("handled") == 1 and not stats["candidate"], "replay admitted or refusal outstanding")
         phase["after_replay"] = stats
+        require(stats.get("handled") == 1, "accepted replay in surviving context")
+        require(stats["candidate"] is False, "refusal outstanding after receipt")
         await incoming_application(arguments, wire, fixture, context, remote, previous, 57002, 2)
         await cached_control(arguments, wire, fixture, remote, previous, phase)
         phase["checks"] = phase.get("checks", []) + ["wrong_pin_preserves_live_App_and_replay_state"]

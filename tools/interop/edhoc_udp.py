@@ -509,7 +509,7 @@ async def initiator_refusal(arguments, wire, remote, first, responder_id, record
     """Check this fixture's RFC 9528 6.2 and A.2.1 error after rejected M2."""
     from edhoc_wire_errors import codec
 
-    _, error = await wire.receive(remote, "wrong-pin-initiator-error", arguments.timeout)
+    original, error = await wire.receive(remote, "wrong-pin-initiator-error", arguments.timeout)
     require(error.mid != first.mid, "reused first request MID for EDHOC error")
     payload = validate_bootstrap_request(error, 3, responder_id=responder_id)
     # This is a public fixture diagnostic. Never accept arbitrary POSTs or
@@ -520,6 +520,11 @@ async def initiator_refusal(arguments, wire, remote, first, responder_id, record
         # Resolve the outstanding CON before asking the live peer to recover.
         receipt = aiocoap.Message(code=aiocoap.CHANGED)
         receipt.mtype, receipt.mid, receipt.token = aiocoap.ACK, error.mid, error.token
+        receipt.token = b"" if error.token else b"x"
+        await wire.send(receipt, remote, "wrong-token-error-receipt")
+        retry, _ = await wire.receive(remote, "wrong-pin-error-retry", arguments.timeout)
+        require(retry == original, "wrong-token ACK changed or retired error request")
+        receipt.token = error.token
         await wire.send(receipt, remote, "wrong-pin-error-receipt")
     await no_extra_response(wire, remote)
 
