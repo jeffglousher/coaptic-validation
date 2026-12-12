@@ -63,3 +63,57 @@ A local router simulation can test impairment schedules but cannot certify
 routing on installed equipment. Keep any later off-site VM as an independent
 topology. Do not open the home network to inbound public traffic. Avoid paid
 upgrades, metered resources and automatic fallback from free capacity.
+
+## Predeclared private reachability screen
+
+For the first routed run, retain the LAN server image and one PC client,
+one outstanding request and the same three eight-iteration groups as
+LAN-COAPTIC-GET-02. Record a new server receipt with a per-run identity.
+Keep LAN and routed traces separate. Use a second existing private subnet
+with an authorized path. Establish the route and address family before
+starting a device window. Do not change the live proxy management route.
+If there is no such path, leave the cell untested. For a reversible
+experiment first run the PC peers in two isolated networks with a software
+router between them. Label that result host emulation.
+
+| Case | Procedure | Expected result |
+| --- | --- | --- |
+| NET-PC-LAN | Same LAN control before and after | All three groups complete with exact identity and bodies |
+| NET-PC-ROUTE | Repeat over verified private routing | All 72 reads verify, each within 5 s, each group within 6 s |
+| NET-PC-RETURN | Reverse client and server when both fixtures support the roles | Same limits and independently verified directions |
+| NET-PC-OUTAGE | In emulation only, drop the first request and log the event | One identical repeat, one useful completion, successful fresh read |
+
+Use RFC 7252 sections 4.2, 5.3.2 and 5.8.1 and RFC 7959 section 2.4.
+Measure client and server at the application boundary and record synthetic
+datagram directions at each end. The target counts are deadlines for the
+fixture. A missing reply on a commissioned path fails the reachability
+screen. Never assign a protocol cause from that alone. Distinguish missing
+outbound traffic, missing receipt, missing response and response lost in
+transit. Keep partial traces private. Do not disable a firewall to obtain a
+pass. A tunnel is a separate transport profile. Use pairwise established
+OSCORE when available, provisioning only disposable test contexts.
+
+At every device window record encrypted API response time and loss for
+all controls, scan continuity, reconnects, heap low-water and reset reason
+where available. Return to baseline after the run. Compare the same probe
+cadence in idle and load windows. Quantify overlap from actual intervals.
+Record observation gaps explicitly. Avoid inferring BLE throughput without
+a fixed beacon workload and a receiver-side counter.
+
+## Off-site option for later review
+
+Start with one free VM in a private overlay, acting as the cloud endpoint.
+Keep the home side as the initiator. Bind the service to the overlay only.
+Use a non-upgraded free tenancy and an Always Free eligible shape with a
+single default boot volume. Confirm region capacity and allowances first.
+If a card hold or an unavailable shape is unacceptable, retain local testing.
+No VM, account or tunnel is part of this procedure today.
+
+[Oracle's Always Free resource limits](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)
+list A1 compute, 200 GB of combined volume storage and 10 TB monthly
+outbound transfer. Free capacity can be unavailable or idle instances
+reclaimed. [The signup FAQ](https://www.oracle.com/cloud/free/faq/)
+describes card verification and temporary authorization holds. Recheck
+limits at use. Check applicable service terms before any sustained load.
+Keep CPU rankings on matched hosts and use the VM for interoperability
+and routed timing. Preserve any interruptions in the evidence.
