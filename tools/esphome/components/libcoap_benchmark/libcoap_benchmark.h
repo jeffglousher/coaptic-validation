@@ -18,6 +18,8 @@ public:
   void set_listen_port(uint16_t value) { listen_port_ = value; }
   void set_server(bool value) { server_ = value; }
   void set_start_delay_ms(uint32_t value) { start_delay_ms_ = value; }
+  void require_start() { waiting_ = true; }
+  void start_once();
   void setup() override;
   void loop() override;
 
@@ -32,6 +34,7 @@ protected:
   uint16_t listen_port_{5683};
   uint32_t start_delay_ms_{30000};
   int64_t setup_us_{};
+  bool waiting_{};
   bool launched_{};
   bool server_{};
 };

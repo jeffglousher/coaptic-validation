@@ -59,6 +59,27 @@ def invoke(root, config, generate=False):
 
 
 class LibcoapBenchmarkConfigurationTests(unittest.TestCase):
+    def test_ethernet_server_requires_one_shot_start(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = ethernet_configuration(root)
+            bench = config["libcoap_benchmark"]
+            del bench["ethernet_proxy_client"], bench["server_run_id"]
+            bench.update(id="trial", role="server", ethernet_proxy_server=True)
+            config["api"]["actions"] = [dict(action="start_trial", then=[{"lambda": "id(trial).start_once();"}])]
+            config["ota"] = [dict(platform="esphome", encryption={})]
+            result = invoke(root, config, generate=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            source = root / "build/src"
+            main = (source / "main.cpp").read_text()
+            self.assertIn("trial->require_start()", main)
+            self.assertIn("trial->start_once()", main)
+            flags = (source / "esphome/core/defines.h").read_text().splitlines()
+            for flag in ("USE_API_NOISE", "USE_OTA_ENCRYPTION", "LIBCOAP_BENCH_SERVER", "LIBCOAP_BENCH_PROXY_SERVER", "USE_BLUETOOTH_PROXY"):
+                self.assertIn("#define " + flag, flags)
+            bench["ethernet_proxy_client"] = True
+            self.assertNotEqual(invoke(root, config).returncode, 0)
+
     def test_ethernet_proxy_client_is_explicit_and_preserves_management(self):
         # Generic test values and the public Olimex ESP32-POE-ISO wiring.
         with tempfile.TemporaryDirectory() as directory:

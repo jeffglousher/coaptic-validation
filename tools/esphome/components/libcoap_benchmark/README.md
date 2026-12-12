@@ -192,3 +192,32 @@ scanner availability, detection age, connection errors, API responsiveness,
 heap and task high-water marks during and after each isolated run. Require
 an independent host trace of the verified completions. Never infer received
 bytes from an unsuccessful operation's nominal byte field.
+
+
+### One-shot Ethernet server on a Bluetooth proxy
+
+For the separately authorized classic ESP32 Ethernet server profile, use
+the server settings above with `ethernet_proxy_server: true` and `id: trial`.
+Preserve four active proxy slots and the commissioned identity, encrypted
+API and authenticated OTA. Add this action under the existing encrypted API.
+
+```yaml
+actions:
+  - action: start_trial
+    then:
+      - lambda: id(trial).start_once();
+```
+
+Start only after both the API and scanner have recovered. Use an isolated or
+trusted LAN without port forwarding. The UDP listener binds all interfaces.
+Only the application handlers filter peer IP. Discovery, errors and session
+allocation can precede that check. This is unprotected traffic.
+
+One action starts the delay. Repeated calls have no effect. On reboot the
+server waits for another action. Reject a start 30 seconds past the configured
+delay, below 48 KiB free internal byte-addressable heap or below a 20 KiB
+largest block. These are conservative trial limits for a 16 KiB stack plus
+other users. They do not cap dynamic allocations. Keep the proxy-only image
+available, monitor all proxies before, during and after, and avoid OTA during
+the service window. Confirm terminal cleanup, listener closure, scanner and
+encrypted management recovery. Score verified client bodies separately.

@@ -244,25 +244,53 @@ void server_get(coap_resource_t *resource, coap_session_t *session,
 
 void LibcoapBenchmark::setup() { setup_us_ = esp_timer_get_time(); }
 
+// Both the API action and loop run on ESPHome's main loop. A reboot
+// returns an Ethernet server to idle. Repeated actions cannot extend a run.
+void LibcoapBenchmark::start_once() {
+  if (!waiting_ || launched_)
+    return;
+  setup_us_ = esp_timer_get_time();
+  waiting_ = false;
+}
+
 void LibcoapBenchmark::loop() {
-  if (launched_)
+  if (waiting_ || launched_)
     return;
   const int64_t elapsed_us = esp_timer_get_time() - setup_us_;
   if (elapsed_us < static_cast<int64_t>(start_delay_ms_) * 1000)
     return;
-  if (!network::is_connected()) {
-    if (elapsed_us >= (static_cast<int64_t>(start_delay_ms_) + 30000) * 1000) {
-      launched_ = true;
-      ESP_LOGE(TAG,
-               "LIBCOAP_BENCH_TERMINAL "
-               "{\"passed\":false,\"run_id\":\"%s\",\"completed\":0,\"error\":"
-               "\"network_deadline\"}",
-               run_id_);
-      mark_failed();
-    }
+  if (elapsed_us >= (static_cast<int64_t>(start_delay_ms_) + 30000) * 1000) {
+    launched_ = true;
+    ESP_LOGE(TAG,
+             "LIBCOAP_BENCH_TERMINAL "
+             "{\"passed\":false,\"run_id\":\"%s\",\"completed\":0,\"error\":"
+             "\"network_deadline\"}",
+             run_id_);
+    mark_failed();
     return;
   }
+  if (!network::is_connected())
+    return;
   launched_ = true;
+#ifdef LIBCOAP_BENCH_PROXY_SERVER
+  // Leave room for the existing proxy. These are admission thresholds,
+  // not a guarantee about subsequent dynamic libcoap or BLE allocations.
+  constexpr uint32_t caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+  const size_t internal = heap_caps_get_free_size(caps);
+  const size_t largest = heap_caps_get_largest_free_block(caps);
+  ESP_LOGI(TAG,
+           "LIBCOAP_BENCH_ADMISSION {\"run_id\":\"%s\",\"internal_b\":%u,"
+           "\"largest_b\":%u}",
+           run_id_, static_cast<unsigned>(internal), static_cast<unsigned>(largest));
+  if (internal < STACK_BYTES + 32768 || largest < STACK_BYTES + 4096) {
+    ESP_LOGE(TAG,
+             "LIBCOAP_BENCH_TERMINAL {\"passed\":false,\"run_id\":\"%s\","
+             "\"completed\":0,\"error\":\"proxy_headroom\"}",
+             run_id_);
+    mark_failed();
+    return;
+  }
+#endif
   const size_t heap_before_task = heap_caps_get_free_size(MALLOC_CAP_8BIT);
   const int64_t start_us = esp_timer_get_time();
   TaskHandle_t task = nullptr;

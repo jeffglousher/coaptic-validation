@@ -56,6 +56,7 @@ CONFIG_SCHEMA = cv.All(
         cv.Required("allow_unprotected"): cv.All(cv.boolean, cv.one_of(True)),
         cv.Optional("role", default="client"): cv.one_of("client", "server", lower=True),
         cv.Optional("ethernet_proxy_client", default=False): cv.boolean,
+        cv.Optional("ethernet_proxy_server", default=False): cv.boolean,
         cv.Required("run_id"): identity,
         cv.Optional("server_run_id"): identity,
         cv.Required("peer_address"): private_peer,
@@ -73,10 +74,13 @@ CONFIG_SCHEMA = cv.All(
 
 def network_profile(config):
     full = fv.full_config.get()
-    if config["ethernet_proxy_client"]:
-        if (esp32.get_esp32_variant() != VARIANT_ESP32 or config["role"] != "client"
+    if config["ethernet_proxy_client"] or config["ethernet_proxy_server"]:
+        if config["ethernet_proxy_client"] and config["ethernet_proxy_server"]:
+            raise cv.Invalid("select only one Ethernet role")
+        role = "server" if config["ethernet_proxy_server"] else "client"
+        if (esp32.get_esp32_variant() != VARIANT_ESP32 or config["role"] != role
                 or "ethernet" not in full or "wifi" in full or "bluetooth_proxy" not in full):
-            raise cv.Invalid("ethernet_proxy_client requires a classic ESP32 Ethernet Bluetooth proxy client")
+            raise cv.Invalid("Ethernet role requires matching classic ESP32 Ethernet Bluetooth proxy")
         proxy = full["bluetooth_proxy"]
         if not proxy["active"] or proxy["connection_slots"] != 4:
             raise cv.Invalid("the selected proxy profile requires four active connection slots")
@@ -96,6 +100,9 @@ FINAL_VALIDATE_SCHEMA = network_profile
 async def to_code(config):
     component = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(component, config)
+    if config["ethernet_proxy_server"]:
+        cg.add_define("LIBCOAP_BENCH_PROXY_SERVER")
+        cg.add(component.require_start())
     cg.add(component.set_run_id(config["run_id"]))
     if "server_run_id" in config:
         cg.add(component.set_server_run_id(config["server_run_id"]))
