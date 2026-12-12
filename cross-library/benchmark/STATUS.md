@@ -26,9 +26,10 @@ service remain untested. No paid resources or public listeners.
   strict library Clippy and formatting. The 09e8357 candidate then passed all 181
   Windows process cases at fd13ceb. The build at 24e0c97 used identical
   suite input trees. Rechecked both OSCORE state traces and the new Observe
-  counter trace offline. Common matrix, timing and soak still use earlier
-  builds. Rebuild the common adapters for this candidate before crediting
-  any more results. Retain the private D: stage and earlier executables
+  counter trace offline. The subsequent strict common run
+  e074b50 / 09e8357 matched 4d57037 on all 1026 cells. Ten Go M-bit failures
+  produced exit 1. All 227 passes were replayed. See candidate_common.
+  Timing and soak still use earlier builds. Retain the private D: stage and earlier executables
   under validation ownership until review and retention checks complete.
 - P-TOKEN-NATIVE at adcce91 reused the 03403bb / 41ea693 native builds.
   Both clients passed 9, 12, 13 and 32 byte GETs plus compact recovery.

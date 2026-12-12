@@ -62,8 +62,8 @@ def replay_m_failure(case, row):
         raise ValueError("recorded failure did not recur")
 
 
-def inventory(common):
-    verify_common(common)
+def inventory(common, retained=None):
+    verify_common(common, retained)
     cases = {c["id"]: c for c in common["cases"]}
     counts = {}
     for row in common["results"]:
@@ -74,10 +74,10 @@ def inventory(common):
             require(key == "coap-lite" and cid in CODEC_ONLY and row["reason"] == CODEC_ONLY[cid],
                     "unapproved exclusion")
         if status == "FAIL":
-            require(verified_artifact(common, key), "unidentified failure")
+            require(verified_artifact(common, key, retained), "unidentified failure")
             if server:
-                require(verified_artifact(common, server) and verified_artifact(common, server)
-                        != verified_artifact(common, key), "unidentified failure peer")
+                require(verified_artifact(common, server, retained) and verified_artifact(common, server, retained)
+                        != verified_artifact(common, key, retained), "unidentified failure peer")
             replay_m_failure(cases[cid], row)
         if key not in STACKS or (server and server not in STACKS):
             continue

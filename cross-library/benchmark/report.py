@@ -53,13 +53,32 @@ def render(report):
     else:
         lines.append("This run does not verify a clean checkout for the bundled build. See the recorded executable hashes and build data.")
     lines.append("")
+    if "candidate_common" in report:
+        from hashlib import sha256
+        import check_current
+        current = report["candidate_common"]
+        if sha256(json.dumps(current, sort_keys=True).encode()).hexdigest() != "bf70a4e521410af6e6222d455ea4648ae112c1948d22da62ec77e3f5953afabd":
+            raise ValueError("unexpected current matrix")
+        counts, totals, changes = check_current.verify(report)
+        if counts != report["release_inventory"]["rows"] or changes:
+            raise ValueError("unexpected case changes")
+        lines.extend(["## Current candidate common UDP run", "",
+                      f"Suite {current['suite_checkout']['commit'][:12]}, "
+                      f"Coaptic {current['coaptic_checkout']['candidate_commit'][:12]}. "
+                      + ", ".join(f"{n} {status}" for status, n in sorted(totals.items())) + ".", "",
+                      "All case, role and pair verdicts match the discovery run cell by cell. "
+                      "The required subset table also applies to this repeat. Rust adapters rebuilt. "
+                      "C and Go executable digests match the build receipts in discovery_run. "
+                      "Strict exit 1 preserves ten failed Go client Block2 follow-ups. "
+                      "See `candidate_common.results` for independent observations and reasons. "
+                      "Earlier process, physical and soak results retain their own revisions.", ""])
     if "release_inventory" in report or "paired_control" in report:
         from release_inventory import audit
         plan = audit(report)
         totals = [sum(column) for column in list(zip(*plan["rows"]))[2:]]
         lines.extend(["## Required UDP endpoint subset", "",
                       f"Suite **{report['suite_readiness']}**. Coaptic qualification "
-                      f"**{report['coaptic_qualification']}**. Latest complete catalog run "
+                      f"**{report['coaptic_qualification']}**. Reference catalog run "
                       f"`{plan['suite'][:12]}` against `{plan['core'][:12]}`. "
                       "These counts cover " + ", ".join(plan["stacks"]) + ". "
                       "Each directed pair row requires both directions for each distinct pair. "

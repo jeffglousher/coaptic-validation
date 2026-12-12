@@ -10,7 +10,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parents[1] / "tools"
 CAPTURE = HERE / "evidence/windows-20261211"
-CHECKS = ("check_candidate", "check_soak", "check_selected", "check_tokens", "check_lan_client", "check_ethernet", "process_audit", "check_aiocoap_state", "check_aiocoap_client_state", "check_dispatch", "check_c_mode", "check_inventory",
+CHECKS = ("check_current", "check_candidate", "check_soak", "check_selected", "check_tokens", "check_lan_client", "check_ethernet", "process_audit", "check_aiocoap_state", "check_aiocoap_client_state", "check_dispatch", "check_c_mode", "check_inventory",
           "check_paired_host", "check_observe", "check_upload", "check_group",
           "check_discovery", "check_recovery", "check_wait", "check_bundle",
           "check_process", "check_stability")
@@ -34,7 +34,7 @@ def main():
     args = parser.parse_args()
     source = CAPTURE / "results.json"
     raw = source.read_bytes().replace(b"\r\n", b"\n")
-    if sha256(raw).hexdigest() != "ed622642aa5bd06e5aa09cfa6d11d50c5bc551667065d1f6a1962587fc56aef4":
+    if sha256(raw).hexdigest() != "5996f1bee42b2eb8d370741f53f7e7133a8158298249973c9e5fc26dc1f07441":
         raise ValueError("unexpected archived record for this release rehearsal")
     evidence = json.loads(raw)
     for check in CHECKS:

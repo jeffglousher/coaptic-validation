@@ -56,7 +56,7 @@ def verify_catalog(common):
     return {case["id"]: case for case in catalog["cases"]}
 
 
-def verified_artifact(common, key):
+def verified_artifact(common, key, retained=None):
     impl = common["implementations"][key]
     if (impl["adapter"] != "READY" or not impl.get("observed_version")
             or impl.get("observed_version") != impl.get("expected_version")):
@@ -73,6 +73,12 @@ def verified_artifact(common, key):
         if build.get("exit") != 0 or build.get("verified_clean_checkout") is not True:
             raise ValueError("unverified bundled Rust build")
         artifact = build["artifacts"][rust[key]]
+    elif retained is not None and key in ("go-coap", "libcoap"):
+        expected = verified_artifact(retained, key)
+        if (not expected or impl.get("executable_sha256") != expected
+                or impl.get("built_in_run") or key in common["peer_builds"]):
+            raise ValueError("different retained control")
+        return expected
     else:
         artifact = common["peer_builds"][key]
     if ("error" in artifact or impl.get("built_in_run") is not True
@@ -92,7 +98,7 @@ def combine(common, host):
     return dict(common, host_control=host, suite_readiness="PARTIAL", coaptic_qualification="NOT TESTED")
 
 
-def verify_common(common):
+def verify_common(common, retained=None):
     cases = verify_catalog(common)
     core = common["coaptic_checkout"]["candidate_commit"]
     if (not isinstance(core, str) or len(core) != 40
@@ -100,7 +106,8 @@ def verify_common(common):
             or common["suite_checkout"]["dirty"] is not False
             or common["coaptic_checkout"]["dirty"] is not False):
         raise ValueError("candidate identity mismatch or dirty common source")
-    if common["peer_builds"]["libcoap"].get("commit") != "851533c3cf63d16984d370ce39d586ecb3694971":
+    receipt = common if retained is None else retained
+    if receipt["peer_builds"]["libcoap"].get("commit") != "851533c3cf63d16984d370ce39d586ecb3694971":
         raise ValueError("missing stock C build")
     expected = set()
     for case in common["cases"]:
@@ -138,11 +145,11 @@ def verify_common(common):
             raise ValueError("unmeasured verdict with observations")
         if row["status"] == "PASS":
             case = cases[row["case"]]
-            artifact = verified_artifact(common, key)
+            artifact = verified_artifact(common, key, retained)
             if not artifact:
                 raise ValueError("missing adapter identity")
             if row["role"] == "pair":
-                server = verified_artifact(common, row["server"])
+                server = verified_artifact(common, row["server"], retained)
                 if not server or artifact == server:
                     raise ValueError("missing or identical pair artifacts")
             if row["role"] in ("client", "pair") and case.get("kind") != "oscore-c1":

@@ -22,9 +22,15 @@ A PASS applies to the case, role, adapter and configuration shown. Optional capa
 
 The Coaptic adapter used in this run was built with the lockfile from a clean source checkout at `41df7b75a38667ab0bb181267b3eb94d7104c0d2`.
 
+## Current candidate common UDP run
+
+Suite e074b504b86b, Coaptic 09e83572a908. 10 FAIL, 13 NOT APPLICABLE, 776 NOT TESTED, 227 PASS.
+
+All case, role and pair verdicts match the discovery run cell by cell. The required subset table also applies to this repeat. Rust adapters rebuilt. C and Go executable digests match the build receipts in discovery_run. Strict exit 1 preserves ten failed Go client Block2 follow-ups. See `candidate_common.results` for independent observations and reasons. Earlier process, physical and soak results retain their own revisions.
+
 ## Required UDP endpoint subset
 
-Suite **PARTIAL**. Coaptic qualification **NOT TESTED**. Latest complete catalog run `4d5703754612` against `5da2509db031`. These counts cover coaptic, libcoap, go-coap, coap-rs, aiocoap. Each directed pair row requires both directions for each distinct pair. No exclusions were applied to these endpoints. Unresolved conditional requirements stay open. All ten failures were go-coap client requests with M set on Block2 (RFC 7959 sections 2.2 and 2.3). The relay never forwarded the offending request. Five cases stopped before the planned loss, leaving recovery unmeasured. No server failure follows.
+Suite **PARTIAL**. Coaptic qualification **NOT TESTED**. Reference catalog run `4d5703754612` against `5da2509db031`. These counts cover coaptic, libcoap, go-coap, coap-rs, aiocoap. Each directed pair row requires both directions for each distinct pair. No exclusions were applied to these endpoints. Unresolved conditional requirements stay open. All ten failures were go-coap client requests with M set on Block2 (RFC 7959 sections 2.2 and 2.3). The relay never forwarded the offending request. Five cases stopped before the planned loss, leaving recovery unmeasured. No server failure follows.
 
 This inventory was derived after the run. It does not establish a preregistered release plan. See `discovery_run.results` for the underlying verdicts and reasons. The broader historical tables below also include the codec and additional candidates. Separate process and device observations do not fill these cells. LAN, physical-to-cloud, timing, memory and soak qualification remain open.
 

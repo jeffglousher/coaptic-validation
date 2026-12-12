@@ -682,3 +682,21 @@ Keep three iterations per timing pair. Store failures and full receipts,
 removing only executable path fields before local archiving. Run
 `python -B check_candidate.py evidence/windows-20261211/results.json` for
 the saved run. Three process timings do not qualify a performance profile.
+
+## Common candidate repeat
+
+The later strict run at e074b50 / 09e8357 used the same common setup,
+retaining the discovery-run Go and C binaries by SHA-256. With those
+artifacts verified in BIN, run from this directory
+
+```sh
+python -B benchmark.py --build --bin-dir BIN --strict --out NEW_RUN
+python -B check_current.py evidence/windows-20261211/results.json
+```
+
+The first command exits 1 if the observed Go Block2 issue remains.
+The second replays the archived candidate. The retained C and Go binaries
+were verified by digest, without claiming a fresh build for either.
+The role and pair tables for discovery apply to the candidate only after
+each individual cell matches. The first historical tables include older
+cases, identified by their respective revisions.
