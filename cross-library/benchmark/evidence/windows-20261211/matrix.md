@@ -681,6 +681,49 @@ Each timing and cost shows median [min, max] across windows. Counts are totals. 
 | 13 | HOST-CON-4096-oscore | libcoap | 291 | 2109000 | 560500 | 169500 |
 | 24 | HOST-CON-4096-unprotected | libcoap | 1255 | 2628900 | 211200 | 340100 |
 
+## Independent exchange checks
+
+Suite `45d0796734ab071ccabdd93cb5a29917438ef2a0`. Independent aiocoap 0.4.16 on the paired host binaries after timing. 32 verified reads per case plus four warmups. The driver authenticates protected responses and checks status, representation, format, validator and ACK pattern. These are live counters, not replayable packet captures. See `ack_control` for setup challenges and dependencies.
+
+
+| Case | Verified reads | Requests | Piggyback | Empty ACK | Separate CON | Response ACK |
+| --- | --- | --- | --- | --- | --- | --- |
+| coaptic-unprotected-64-piggyback | 32 | 32 | 32 | 0 | 0 | 0 |
+| libcoap-unprotected-64-piggyback | 32 | 32 | 32 | 0 | 0 | 0 |
+| coaptic-unprotected-64-separate-con | 32 | 32 | 0 | 32 | 32 | 32 |
+| libcoap-handler-unprotected-64-piggyback | 32 | 32 | 32 | 0 | 0 | 0 |
+| libcoap-handler-unprotected-64-separate-con | 32 | 32 | 0 | 32 | 32 | 32 |
+| coaptic-OSCORE-AES-CCM-16-64-128-64-separate-con | 32 | 32 | 0 | 32 | 32 | 32 |
+| libcoap-OSCORE-AES-CCM-16-64-128-64-separate-con | 32 | 32 | 0 | 32 | 32 | 32 |
+| coaptic-OSCORE-AES-CCM-16-64-128-64-piggyback | 32 | 32 | 32 | 0 | 0 | 0 |
+| coaptic-unprotected-4096-piggyback | 32 | 128 | 128 | 0 | 0 | 0 |
+| libcoap-unprotected-4096-piggyback | 32 | 128 | 128 | 0 | 0 | 0 |
+| coaptic-unprotected-4096-separate-con | 32 | 128 | 0 | 128 | 128 | 128 |
+| libcoap-handler-unprotected-4096-piggyback | 32 | 128 | 128 | 0 | 0 | 0 |
+| libcoap-handler-unprotected-4096-separate-con | 32 | 128 | 0 | 128 | 128 | 128 |
+| coaptic-OSCORE-AES-CCM-16-64-128-4096-separate-con | 32 | 128 | 0 | 128 | 128 | 128 |
+| libcoap-OSCORE-AES-CCM-16-64-128-4096-separate-con | 32 | 128 | 0 | 128 | 128 | 128 |
+| coaptic-OSCORE-AES-CCM-16-64-128-4096-piggyback | 32 | 128 | 128 | 0 | 0 | 0 |
+
+On a withheld final ACK, the unprotected C handler repeated the same 1,049-byte block 3 response, refused block 4 and then served blocks 0 through 3.
+
+## Runtime and handler control
+
+Runner `3c668e7af0b0015a7f45b59df5d6db2f668479b7`. Same paired host executable hashes. Unprotected piggyback CON, one outstanding GET, 400/s, 1,600 reads per window. Four orders balance positions and predecessors within each size. Independent 32-read checks on each arm and size preceded timing. See `dispatch_control.wire` and `dispatch_control.rows` for counts and per-window timing. Rust startup ledgers identify the runtime. C mode follows the launch arguments and lacks an independent startup receipt. The handler uses direct data at 64 bytes and explicit range selection for blockwise reads. The stock handler can retain large-transfer state. Neither C path matches bounded pool guarantees.
+
+Median [min, max] over four windows. Miss counts are totals. Compare cycle medians only for disjoint ranges. This is a diagnostic control.
+
+| Bytes | Server | Windows | Late starts | Late finishes | Service p99 us | Scheduled p99 us | Client CPU us/read | Server CPU us/read | Client cycles/read | Server cycles/read |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 64 | coaptic-async | 4 | 0 | 0 | 87.75 [81.70, 105.10] | 669.95 [657.30, 701.60] | 68.36 [9.77, 136.72] | 58.59 [9.77, 78.12] | 204524.88 [202804.69, 208392.38] | 150502.28 [149646.33, 152761.15] |
+| 64 | coaptic-mio | 4 | 0 | 0 | 72.95 [71.70, 75.10] | 645.45 [638.10, 654.00] | 92.77 [78.12, 146.48] | 53.71 [39.06, 107.42] | 178700.49 [177891.83, 181766.55] | 96871.63 [93607.31, 98104.66] |
+| 64 | libcoap | 4 | 1 | 2 | 77.30 [75.40, 84.40] | 653.70 [651.60, 659.80] | 34.18 [19.53, 78.12] | 19.53 [9.77, 39.06] | 197078.77 [193513.34, 197941.62] | 107357.12 [104479.66, 111204.86] |
+| 64 | libcoap-handler | 4 | 1 | 1 | 80.50 [76.60, 103.60] | 657.65 [650.60, 831.60] | 58.59 [19.53, 87.89] | 29.30 [9.77, 39.06] | 192133.15 [185992.11, 203915.00] | 106871.77 [101575.43, 107865.85] |
+| 4096 | coaptic-async | 4 | 0 | 1 | 236.90 [223.10, 335.60] | 973.75 [944.60, 981.10] | 190.43 [87.89, 205.08] | 161.13 [48.83, 195.31] | 567095.03 [554814.55, 572998.60] | 502370.93 [477067.81, 508239.86] |
+| 4096 | coaptic-mio | 4 | 0 | 1 | 212.70 [203.90, 224.00] | 937.35 [894.90, 971.60] | 190.43 [136.72, 224.61] | 107.42 [78.12, 166.02] | 529506.01 [510096.47, 542465.75] | 332534.88 [300830.51, 354571.12] |
+| 4096 | libcoap | 4 | 1 | 1 | 234.80 [229.60, 244.60] | 1047.60 [1003.10, 1061.20] | 136.72 [126.95, 263.67] | 97.66 [78.12, 195.31] | 613297.42 [583316.11, 622554.24] | 413033.81 [373720.78, 421193.06] |
+| 4096 | libcoap-handler | 4 | 0 | 1 | 232.90 [225.40, 247.60] | 1015.95 [977.90, 1043.40] | 161.13 [117.19, 166.02] | 102.54 [87.89, 146.48] | 599315.13 [583548.59, 608634.00] | 389809.89 [375291.36, 407122.59] |
+
 ## Paced host CPU and timing
 
 These server observations are **PARTIAL**. The common Coaptic client verifies content, status and packet totals. Individual exchange shape, capacity parity, the leading peer, device costs and stability remain unverified. Use the rows array under host_control in results.json for raw counters and latency samples.

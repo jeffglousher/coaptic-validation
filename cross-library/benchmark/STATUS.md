@@ -80,8 +80,15 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
   preceded a planned loss. No recovery evidence follows from those rows.
   The 1,026-cell catalog also retains codec and other candidate observations.
 
-Next isolate native per-datagram work with a fixed client, rotated binaries
-and matched service guarantees. Expand protected pair replay,
+- Independent aiocoap check 45d0796 validated 512 reads across 16 shapes
+  and C handler retry/refusal recovery. Four-arm diagnostic 3c668e7 on
+  the same binaries verified 51,200 more unprotected reads. Mio median
+  server cycles fell below both C controls at 64 and 4096 bytes, async
+  stayed above both. C ranges overlapped. The original C executable
+  lacked a startup mode receipt. Keep handler attribution launch-only.
+
+Next verify C mode receipts before the CPU gate and isolate the async
+runtime cost without weakening cooperative scheduling or timer semantics. Expand protected pair replay,
 Block1 and Observe in the common adapters. Reconcile the process catalog and
 its open gaps with exact RFC sections, conditional applicability and errata.
 Expand EDHOC profiles, concurrent load and disruption sweeps,

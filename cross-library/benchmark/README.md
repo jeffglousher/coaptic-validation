@@ -475,3 +475,12 @@ For the additional [paired C comparison](../../tools/benchmark/host_control.md),
 use the source and stock C build receipts in paired_host. Run
 `python check_paired_host.py evidence/windows-20261211/results.json`
 to recompute the host summary and exercise the negative controls.
+
+For independent shape checks, run `compare_ack.py` from tools/benchmark
+with `--coaptic` and `--libcoap` pointing to the two host server binaries,
+`--operations 32 --unprotected-handler`. The saved post-timing check used
+45d0796. The runtime and handler experiment used 3c668e7 and the
+[balanced plan](../../tools/benchmark/host_control.md). Its separate
+wire preflight preceded the timed windows. The original C adapter did
+not report the handler it registered. Use `check_dispatch.py` with the
+canonical record to audit the recorded controls.

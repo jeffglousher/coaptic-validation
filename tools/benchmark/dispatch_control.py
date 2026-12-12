@@ -40,7 +40,14 @@ def validate(raw, spec, host, runner):
             and report["timing_heap_bytes"] >= 24 * OPS and raw["requested_operations_per_second"] == RATE
             and report["dispatch_indices"] == list(range(OPS)) and "scheduled_misses" in summary,
             "wrong resource gate")
-    if name == "coaptic-mio":
+    require(raw["concurrency"] == 1 and raw["independent_endpoints"] is False
+            and raw["message_type"] == "con", "wrong endpoint selection")
+    if name.startswith("coaptic"):
+        ledger = raw["server_resources"]
+        schema = ("coaptic-native-mio-resources/1" if name == "coaptic-mio"
+                  else "coaptic-native-server-resources/2")
+        require(ledger["server_kind"] == name and ledger["schema"] == schema, "runtime mismatch")
+    if name == "coaptic-mio" or (name == "coaptic-async" and "resource_profile" in ledger):
         validate_profile_resources(raw["server_resources"], name, "host-control", spec["bytes"],
                                    spec["security"], 1472)
     if name == "coaptic-async":

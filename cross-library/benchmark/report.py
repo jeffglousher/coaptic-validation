@@ -416,6 +416,38 @@ def render(report):
                                  delay + service - host["period_ns"]))
         if late:
             table(lines, ["Window", "Case", "Server", "Dispatch", "Delay ns", "Service ns", "Over boundary ns"], late)
+    if "dispatch_control" in report or "ack_control" in report:
+        import check_dispatch
+        check_dispatch.check(report)
+        ack = report["ack_control"]
+        run = report["dispatch_control"]
+        lines.extend(["## Independent exchange checks", "",
+                      f"Suite `{ack['runner']}`. Independent aiocoap 0.4.16 on "
+                      "the paired host binaries after timing. 32 verified reads per case plus four warmups. "
+                      "The driver authenticates protected responses and checks status, representation, "
+                      "format, validator and ACK pattern. These are live counters, not replayable packet captures. "
+                      "See `ack_control` for setup challenges and dependencies.", ""])
+        table(lines, ["Case", "Verified reads", "Requests", "Piggyback", "Empty ACK", "Separate CON",
+                      "Response ACK"], ((r["case"], r["verified_reads"], *[r["wire"][k] for k in (
+                          "data_requests", "piggybacked_responses", "matching_empty_acks",
+                          "separate_con_responses", "sent_response_acks")]) for r in ack["runs"]))
+        lines.extend(["On a withheld final ACK, the unprotected C handler repeated the same "
+                      "1,049-byte block 3 response, refused block 4 and then served blocks 0 through 3.",
+                      "", "## Runtime and handler control", "",
+                      f"Runner `{run['runner']}`. Same paired host executable hashes. "
+                      "Unprotected piggyback CON, one outstanding GET, 400/s, 1,600 reads per window. "
+                      "Four orders balance positions and predecessors within each size. Independent "
+                      "32-read checks on each arm and size preceded timing. See `dispatch_control.wire` "
+                      "and `dispatch_control.rows` for counts and per-window timing. "
+                      "Rust startup ledgers identify the runtime. C mode follows the launch arguments "
+                      "and lacks an independent startup receipt. The handler uses direct data at 64 bytes "
+                      "and explicit range selection for blockwise reads. The stock handler can retain "
+                      "large-transfer state. Neither C path matches bounded pool guarantees.", "",
+                      "Median [min, max] over four windows. Miss counts are totals. "
+                      "Compare cycle medians only for disjoint ranges. This is a diagnostic control."])
+        table(lines, ["Bytes", "Server", "Windows", "Late starts", "Late finishes", "Service p99 us",
+                      "Scheduled p99 us", "Client CPU us/read", "Server CPU us/read",
+                      "Client cycles/read", "Server cycles/read"], check_dispatch.rows(run))
     if "host_control" in report:
         host = report["host_control"]
         lines.extend(["## Paced host CPU and timing", "",
