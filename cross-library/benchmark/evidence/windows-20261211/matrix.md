@@ -585,9 +585,44 @@ M clear on a non-final response signals per-block enactment. This fails the atom
 | coap 0.28.1 / webrtc-dtls 0.12.0 | 22 | FAIL | PASS | Block1 echo [4], expected 12 |
 | libcoap 4.3.5b | 22 | PASS | PASS | corrupt rejected, valid accepted, counts 1:2 |
 
+## Physical Ethernet GETs on one ESP32
+
+LAN-ESP32-GET-01 **PASS** / libcoap server `612d07920802` / socket client `a61dbdfb064f`. [RFC 7252, section 4.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.2), [RFC 7252, section 5.2.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.2.1), [RFC 7252, section 5.2.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.2.2), [RFC 7959, section 2.4](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.4).
+
+Correlate each CON GET and ACK by MID and token as applicable. Verify every 2.05 body, Block2 offset, M bit, SZX and fixture ETag. Windows 11 build 26300, CPython 3.14.4, aiocoap 0.4.16 codec and synchronous UDP socket to one Olimex ESP32-POE-ISO on the same IPv4 Ethernet LAN. No injected loss. Unprotected.
+
+ESPHome 2026.9.1, ESP-IDF 5.5.5, xtensa ESP GCC 14.2.0_20260121 -Os, espressif/coap 4.3.5~8, four active Bluetooth slots. Static borrowed representation per block. Four idle sessions, no total session or heap cap.
+
+One 30 s service window. Three groups spaced 8 s apart. Eight alternating rounds per group, each with both response modes and both body sizes. One outstanding read, 2 s receive timeout, no client retry. Identity GETs bracket each group. 96 verified reads of 7 or 2000 bytes, 1024-byte blocks. Identity checks excluded. Device terminal success and no refused peer.
+
+Client elapsed includes encoding, socket calls, verification and final ACK send. Datagram timestamps are relative perf_counter_ns. Device log receipt, group and health times are host wall ns relative to readiness. No synchronized device clock.
+
+| Path | Reply | Verified | Median ms | p95 ms | Max ms |
+| --- | --- | --- | --- | --- | --- |
+| test | piggyback | 24 | 3.301 | 4.357 | 5.047 |
+| test | separate-con | 24 | 4.803 | 6.071 | 6.833 |
+| large | piggyback | 24 | 5.907 | 8.414 | 9.752 |
+| large | separate-con | 24 | 11.356 | 14.15 | 16.581 |
+
+96 verified reads, 6 identity checks, 444 datagrams and 222 handler calls including async reentry. Platform minimum free heap 88540 B. Task stack low watermark 13952 B free of 16384 B. The stack is allocated from heap.
+
+Encrypted device-info RTT every 2.5 s. Scanner status every 20 s in A/B/C order records scanning, mode, last detection age in seconds, failure delta and unchanged scanner start. Limit 10 s age with no restart or failure increase per stable interval.
+
+| Proxy | Before ms | Trial idle ms | Service ms | After ms | OTA misses per 40 probes |
+| --- | --- | --- | --- | --- | --- |
+| A | 3.631 | 3.272 | 3.407 | 3.483 | 0 / 0 |
+| B | 3.686 | 3.317 | 3.379 | 3.478 | 0 / 0 |
+| C | 3.534 | 3.134 | 3.359 | 3.384 | 4 / 4 |
+
+Median management RTT, 24 / 16 / 12 / 40 samples per proxy. All scanner checks passed. Only C ran CoAP. No management sample overlapped a GET burst. Probe misses include timeouts during reboots.
+
+Encrypted app-only OTA. C changed from 2026.9.0 to a rebuilt 2026.9.1 proxy-only image after the trial. Trial action absent. A/B unchanged. Separate identity probe during first reboot failed. Three post-window GET timeouts provide bounded silence evidence.
+
+Single physical server and local host. No cloud, persistence, protected traffic, BLE throughput, Coaptic comparison or sustained qualification. Management samples do not isolate brief bursts. See `ethernet_trial.capture` for receipts, datagrams and anonymous samples.
+
 ## Classic ESP32 compile checks
 
-Windows x86_64 / classic ESP32. Physical exchanges **NOT TESTED**. Only the independent client was linked with Bluetooth forwarding. Artifact sizes cannot be compared as runtime memory.
+Windows x86_64 / classic ESP32. Physical exchanges for these compile-only images **NOT TESTED**. Only the independent client was linked with Bluetooth forwarding. Artifact sizes cannot be compared as runtime memory.
 
 
 | Case | Suite / core | Build | Artifact | Bytes | Tools |

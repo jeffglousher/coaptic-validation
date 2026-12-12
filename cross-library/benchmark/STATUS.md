@@ -108,10 +108,14 @@ Expand EDHOC profiles, concurrent load and disruption sweeps,
 matched body and replay storage accounting, long-duration recovery and fresh
 release rehearsal before declaring any release profile qualified.
 
-Only loopback is evidenced here. LAN and device-to-cloud testing require
-a named remote endpoint and topology. Physical work remains open under
-[#130](https://github.com/jeffglousher/coaptic/issues/130) pending verified
-restoration, original state and safe access. No device, persistent security state,
-deployment, outreach, release or tag was changed. The validation session owns
+LAN-ESP32-GET-01 used one authorized Ethernet proxy running libcoap 4.3.5~8
+and the host socket fixture at a61dbdf. All 96 reads verified. Each proxy
+answered 12 API probes in the 30 s window, none inside the three brief bursts.
+Only C changed firmware, returning to a rebuilt proxy-only ESPHome 2026.9.1
+application after the test. All three scanners and encrypted APIs recovered.
+Manual reinstall by the operator is the fallback. No live trial remains.
+Coaptic Ethernet integration, protected exchanges, a named cloud endpoint,
+and durable-state qualification remain open under
+[#130](https://github.com/jeffglousher/coaptic/issues/130). The validation session owns
 the ignored cross-library/target diagnostic outputs until PR settlement and
 evidence retention checks. The shared Cargo lane stays with its existing owners.

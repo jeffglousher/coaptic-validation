@@ -47,6 +47,12 @@ def read(sock, path, expected, separate, token, mid):
         if path == "large" and (response.opt.etags != (b"large-v1",)
                 or response.opt.block2 != (offset // 1024, offset + len(chunk) < len(expected), 6)):
             raise ValueError("Block2 position, size or ETag mismatch")
+        # Decoding alone can normalize an illegally long Block2 integer.
+        if path == "large":
+            start = 4 + len(token)
+            block_value = 14 if offset == 0 else 22
+            if wire[start:] != b"\x48large-v1\xd1\x06" + bytes([block_value, 255]) + chunk:
+                raise ValueError("unexpected fixture Block2 encoding")
         if response.payload != chunk:
             raise ValueError("representation mismatch")
         lengths.append(len(wire))

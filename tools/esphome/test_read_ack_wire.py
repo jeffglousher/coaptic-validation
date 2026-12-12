@@ -78,6 +78,13 @@ class ReadWireTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "datagram lengths"):
             match_wire(report(4, 1), report(5, 300))
 
+    def test_reject_oversize_block_integer(self):
+        sock = Mock()
+        sock.recv.side_effect = [self.reply(0, False).replace(
+            bytes.fromhex("d1060e"), bytes.fromhex("d4060000000e")), self.reply(1, False)]
+        with self.assertRaisesRegex(ValueError, "Block2 encoding"):
+            read(sock, "large", self.body, False, self.token, 10)
+
     def test_capture_replay(self):
         from copy import deepcopy
         run_id = "a" * 32

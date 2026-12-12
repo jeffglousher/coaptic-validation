@@ -536,3 +536,33 @@ replies with the correct body at the wrong Block2 offset. The client observes
 a 1.5 second deadline without cancelling the native transport's pending future.
 After timeout it requires the explicit library shutdown event within one second
 of closing the context. Each subsequent request uses a new client.
+
+## LAN-ESP32-GET-01
+
+Use the [one-shot Ethernet server](../../tools/esphome/components/libcoap_benchmark/README.md)
+only on an authorized proxy with an accepted reinstall path. The archived
+case uses the pinned package and compiler in `ethernet_trial`, 1500 ms
+start delay, explicit host IPv4, four slots, encrypted management and app-only
+OTA. Keep the trigger idle until scanning resumes. From the repository root,
+run this command at readiness and again at +8 and +16 seconds, keeping each
+output. Supply the 32 lowercase hexadecimal run ID embedded in the image.
+
+```sh
+python -B tools/esphome/read_ack_wire.py DEVICE_IPV4 RUN_ID --rounds 8 --capture
+```
+
+The replay environment checks the anonymized capture with
+`python -B check_ethernet.py evidence/windows-20261211/results.json` from this
+directory. Each group stores trace separately from result. The first request
+supplies the actual seed MID and token prefix. The normalized timing origin
+is one nanosecond before the first socket call. Separate wall timestamps
+use the host receipt of SERVER_READY as zero. Three permitted post-window
+identity probes received no response in one second each.
+
+Health traces contain encrypted device-info samples [relative ns, RTT ns]
+and platform scanner snapshots at 20 s intervals. Reboot series contain
+[start ns, RTT ns or TimeoutError]. They include reconnects and scheduler
+catch-up. Keep the deployment and restoration gaps separate from service
+timing. Local keys, firmware, names, addresses and raw platform diagnostics
+remain private. A single proxy served these requests. No spatial orientation
+or BLE payload rate can be inferred.

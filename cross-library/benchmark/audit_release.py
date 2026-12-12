@@ -10,7 +10,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parents[1] / "tools"
 CAPTURE = HERE / "evidence/windows-20261211"
-CHECKS = ("process_audit", "check_aiocoap_state", "check_aiocoap_client_state", "check_dispatch", "check_c_mode", "check_inventory",
+CHECKS = ("check_ethernet", "process_audit", "check_aiocoap_state", "check_aiocoap_client_state", "check_dispatch", "check_c_mode", "check_inventory",
           "check_paired_host", "check_observe", "check_upload", "check_group",
           "check_discovery", "check_recovery", "check_wait", "check_bundle",
           "check_process", "check_stability")
@@ -34,7 +34,7 @@ def main():
     args = parser.parse_args()
     source = CAPTURE / "results.json"
     raw = source.read_bytes().replace(b"\r\n", b"\n")
-    if sha256(raw).hexdigest() != "833e8b1ef5c86696a37eff37b8fde95072c11f2e52d977386a7c83e90e5eaafc":
+    if sha256(raw).hexdigest() != "8cf7b98901216463647543474caf97b8a3a5380493731cff24ea3b3bc25a1568":
         raise ValueError("unexpected archived record for this release rehearsal")
     evidence = json.loads(raw)
     for check in CHECKS:
@@ -46,6 +46,7 @@ def main():
         raise ValueError("rendered matrix differs from the archive")
     print("Classic trial verified. Matrix reproduced with normalized line endings.")
     for cwd, modules in (
+        (TOOLS / "esphome", ("test_read_ack_wire",)),
         (HERE, ("test_wire", "test_benchmark", "test_discovery")),
         (TOOLS / "interop", ("test_prepare_current", "test_runner", "test_observe_profiles")),
         (TOOLS / "benchmark", ("test_native_diagnostic", "test_paired_timing", "test_host_control")),

@@ -271,6 +271,39 @@ def render(report):
             (row["ready"]["stack"], len(row["events"]), row["verdict"][0],
              row["counters"][0], row["verdict"][1]) for row in run["rows"].values()
         ))
+    if "ethernet_trial" in report:
+        from hashlib import sha256
+        from statistics import median
+        import check_ethernet
+        run = report["ethernet_trial"]
+        cap = run["capture"]
+        ops = check_ethernet.verify(cap)
+        if sha256(json.dumps(run, sort_keys=True).encode()).hexdigest() != (
+            "706fca48fcd9d742948505641266dff9e12bd28a4d69f567f4999a2248ea4c8c"
+        ):
+            raise ValueError("unexpected physical record")
+        lines.extend(["## Physical Ethernet GETs on one ESP32", "",
+                      f"{run['id']} **{run['status']}** / libcoap server `{run['server_source'][:12]}` / "
+                      f"socket client `{run['client_source'][:12]}`. " + ", ".join(map(rfc_link, run["rfc"])) + ".", "",
+                      run["requirement"] + " " + run["applicability"], "", run["build"], "",
+                      run["procedure"] + " " + run["expected"], "", run["timing"]])
+        table(lines, ["Path", "Reply", "Verified", "Median ms", "p95 ms", "Max ms"], check_ethernet.metrics(ops))
+        events = cap["events"]
+        cleanup = events[-2][2]
+        lines.extend([f"{len(ops)} verified reads, 6 identity checks, 444 datagrams and "
+                      f"{events[-1][2]['calls']} handler calls including async reentry. "
+                      f"Platform minimum free heap {cleanup['min_b']} B. Task stack low watermark "
+                      f"{cleanup['stack_free_b']} B free of {cleanup['stack_b']} B. The stack is allocated from heap.", "",
+                      run["health"]])
+        table(lines, ["Proxy", "Before ms", "Trial idle ms", "Service ms", "After ms", "OTA misses per 40 probes"],
+              ((label, *(round(median(n for t, n in cap["health"][phase]["samples"][label]
+                          if phase != "during" or 0 < t < events[-1][0]) / 1e6, 3)
+                          for phase in ("before", "idle", "during", "after")),
+                " / ".join(str(sum(n == "TimeoutError" for _, n in cap["transitions"][phase][i]))
+                           for phase in ("deploy", "restore"))) for i, label in enumerate("ABC")))
+        lines.extend(["Median management RTT, 24 / 16 / 12 / 40 samples per proxy. All scanner checks passed. "
+                      "Only C ran CoAP. No management sample overlapped a GET burst. Probe misses include timeouts during reboots.", "", run["recovery"], "",
+                      run["limits"] + " See `ethernet_trial.capture` for receipts, datagrams and anonymous samples.", ""])
     if "esp32_builds" in report:
         from hashlib import sha256
         builds = report["esp32_builds"]
@@ -281,7 +314,7 @@ def render(report):
         firmware = builds["B-ETH-LIBCOAP"]
         inputs = builds["B-XTENSA-COAPTIC"]["inputs"]
         lines.extend(["## Classic ESP32 compile checks", "",
-                      f"{builds['platform']}. Physical exchanges **{builds['physical']}**. "
+                      f"{builds['platform']}. Physical exchanges for these compile-only images **{builds['physical']}**. "
                       "Only the independent client was linked with Bluetooth forwarding. "
                       "Artifact sizes cannot be compared as runtime memory.", ""])
         table(lines, ["Case", "Suite / core", "Build", "Artifact", "Bytes", "Tools"], (
