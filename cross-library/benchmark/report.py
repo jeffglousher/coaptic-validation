@@ -177,6 +177,28 @@ def render(report):
         ))
         table(lines, ["Case", "Role", "Endpoint", "Server", "Previous", "Discovery run"],
               ((*key, old, new) for key, old, new in changes))
+    if "aiocoap_state" in report:
+        from hashlib import sha256
+        import check_aiocoap_state
+        run = report["aiocoap_state"]
+        process = report["process_campaign"]
+        check_aiocoap_state.verify(run["rows"], process["build"]["binary_hashes"])
+        if sha256(json.dumps(run, sort_keys=True).encode()).hexdigest() != (
+            "276854016237e63952c603f6a87ed3b2d5c829f25be4750c0a5e8cb29ded8df3"
+        ):
+            raise ValueError("unexpected aiocoap state capture")
+        lines.extend(["## OSCORE state preservation on aiocoap", "",
+                      f"{run['id']} / runner `{run['runner'][:12]}` / process suite "
+                      f"`{process['capture']['suite_source'][:12]}` / core `{process['capture']['source'][:12]}`. "
+                      + ", ".join(map(rfc_link, run["rfc"])) + ".", "",
+                      run["requirement"] + " " + run["applicability"], "",
+                      run["procedure"] + " " + run["expected"], "",
+                      run["limitations"] + " See `aiocoap_state.rows` for datagrams and process events."])
+        table(lines, ["Client", "Server state", "Writes", "Protected readbacks", "Client saw after 4.00"],
+              ((name, run["verdict"][name], len(row["updates"]),
+                ", ".join(bytes.fromhex(e["payload_hex"]).decode() for e in row["results"][3:]),
+                row["results"][2].get("message", "4.00 response"))
+               for name, row in run["rows"].items()))
     if "process_observe" in report:
         from hashlib import sha256
         import check_observe

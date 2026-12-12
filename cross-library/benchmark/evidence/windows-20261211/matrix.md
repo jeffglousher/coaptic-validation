@@ -526,6 +526,21 @@ RFC 6690 Sections 2 and 4, GET /.well-known/core on ephemeral IPv4 loopback port
 | P-DISCOVERY | server | go-coap | None | NOT TESTED | PASS |
 | P-DISCOVERY | server | libcoap | None | NOT TESTED | PASS |
 
+## OSCORE state preservation on aiocoap
+
+OSCORE-STATE-AIO-01 / runner `b1f6176e821c` / process suite `03403bb63f8d` / core `41ea693f0537`. [RFC 8613, section 8.2](https://www.rfc-editor.org/rfc/rfc8613.html#section-8.2), [RFC 8613, section 8.3](https://www.rfc-editor.org/rfc/rfc8613.html#section-8.3), [RFC 8613, appendix C.1](https://www.rfc-editor.org/rfc/rfc8613.html#appendix-C.1).
+
+Stop processing when decryption fails (MUST). Require OSCORE for writes by fixture policy. Windows IPv4 loopback, UDP CON, public fixed context, aiocoap 0.4.16 simplesocketserver. Fresh volatile context per client, replay window 64.
+
+GET test, PUT alpha, wrong-key PUT poison, GET, unprotected PUT poison, GET. Request sequences 0, 100, 200, 300 and 400. Wrong-key client budget 1500 ms. One application update. Both protected readbacks return alpha. The fixture returns 4.00 on decryption failure and 4.01 on unprotected PUT.
+
+aiocoap also decodes the trace. The client result for unprotected 4.00 is descriptive. No client security, restart, replay or persistence grade. See `aiocoap_state.rows` for datagrams and process events.
+
+| Client | Server state | Writes | Protected readbacks | Client saw after 4.00 |
+| --- | --- | --- | --- | --- |
+| coaptic | PASS | 1 | alpha, alpha | request timed out |
+| libcoap | PASS | 1 | alpha, alpha | 4.00 response |
+
 ## Observe cancellation on process servers
 
 P-PROCESS-OBSERVE-COUNTER / runner `994349c47636` / process suite `03403bb63f8d` / core `41ea693f0537`. Unprotected loopback. [RFC 7641, section 3.4](https://www.rfc-editor.org/rfc/rfc7641.html#section-3.4), [RFC 7641, section 3.6](https://www.rfc-editor.org/rfc/rfc7641.html#section-3.6), [RFC 7641, section 4.2](https://www.rfc-editor.org/rfc/rfc7641.html#section-4.2), [RFC 7641, section 4.4](https://www.rfc-editor.org/rfc/rfc7641.html#section-4.4), [RFC 7641, section 4.5.1](https://www.rfc-editor.org/rfc/rfc7641.html#section-4.5.1).

@@ -512,3 +512,19 @@ For `c_mode_control`, build the C fixture at the recorded commit. Use
 mode from `check_c_mode.MODES` (64 and 4096 bytes). Use the paired client.
 Pass --server-kind, --security and --expect-exchange from each tuple.
 Audit the saved observations with `python check_c_mode.py` and the record.
+
+## Reproduce the aiocoap process server case
+
+Use the replay environment and the exact process binaries identified in
+`process_campaign.build.binary_hashes`. Supply an unused output path.
+
+```sh
+python -B aiocoap_state.py evidence/windows-20261211/results.json fresh-state.json --coaptic /path/to/peer-coaptic --libcoap /path/to/peer-libcoap
+python -B check_aiocoap_state.py evidence/windows-20261211/results.json
+```
+
+The first command tests live loopback endpoints and writes the raw rows before
+verification. The second checks the archived rows and rejects 22 mutations.
+Use only the public RFC 8613 C.1 fixture here. Reusing its sequence numbers
+across isolated process runs is unsuitable for any deployment. The measured
+server policy, limits and distinct client outcomes appear in the matrix.
