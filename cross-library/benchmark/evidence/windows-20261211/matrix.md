@@ -228,6 +228,53 @@ Separate 32-read runs. The app includes its adapter. Heap is requested storage. 
 | service-allocated | oscore | coaptic-mio | 4 | 4 | 32 | 895.5 | 923.4 | 30712 | 282512 | - |
 | service-allocated | oscore | coaptic-async | 4 | 4 | 32 | 720.25 | 822.5 | 30736 | 282512 | 12136 |
 
+## Empty Observe table experiment
+
+**FAIL** for adopting the shortcut. 64 unprotected cycle improvement not established
+
+Original 09e8357 and experiment 6fa4521. Reuse the original client and libcoap executable. Run 32 independent ACK checks per distinct binary and workload before timing, then rotate ABDC, BCAD, CDBA, DACB. The same 400 Hz workload and 1600 verified reads per window apply. Base and experimental build receipts bind the executable hashes. The checked-out source is the experiment for all windows.
+
+Require strictly lower disjoint server cycles at 64 bytes unprotected, unchanged measured storage and no disjoint increase in server cycles or scheduled p99 for either size or security profile.
+
+Local adoption experiment. Inline sizes exclude runtime, allocator and stack peaks. A concurrent five-server soak ran throughout. CPU time is quantized. Same-binary variation and all individual observations are retained. A failure rejects the optimization for this batch.
+
+Median [min, max] across windows. Positive differences mean higher cost for the first arm. A and D use the exact same original executable, B the experimental executable, C stock libcoap. The original band pools A and D. Differences between D and A show repeat variability.
+
+| Case | Metric | Original | B | C | B vs original | B vs C | D vs A |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 64 unprotected | cycles | 148142.99 [139256.35, 150169.71] | 151181.64 [146086.95, 152591.36] | 108763.77 [106938.50, 110777.74] | +2.05% overlap | +39.00% disjoint | -0.93% overlap |
+| 64 unprotected | scheduled_p99_ns | 650450.00 [640900.00, 678900.00] | 664400.00 [648300.00, 679100.00] | 656850.00 [654700.00, 659600.00] | +2.14% overlap | +1.15% overlap | +0.59% overlap |
+| 64 unprotected | server_cpu_ns | 34179.69 [9765.62, 48828.12] | 29296.88 [9765.62, 39062.50] | 19531.25 [9765.62, 48828.12] | -14.29% overlap | +50.00% overlap | +16.67% overlap |
+| 64 oscore | cycles | 253120.76 [225191.56, 267176.46] | 257780.56 [254073.08, 270560.31] | 378460.91 [344552.60, 403815.24] | +1.84% overlap | -31.89% disjoint | +10.14% disjoint |
+| 64 oscore | scheduled_p99_ns | 783100.00 [752600.00, 889200.00] | 806500.00 [767400.00, 906100.00] | 904400.00 [853300.00, 941400.00] | +2.99% overlap | -10.82% overlap | +10.07% overlap |
+| 64 oscore | server_cpu_ns | 78125.00 [19531.25, 126953.12] | 73242.19 [39062.50, 97656.25] | 141601.56 [39062.50, 185546.88] | -6.25% overlap | -48.28% overlap | +61.54% overlap |
+| 4096 unprotected | cycles | 498767.57 [438879.44, 506781.47] | 492605.60 [463910.88, 507901.35] | 414366.50 [399896.31, 420892.38] | -1.24% overlap | +18.88% disjoint | -2.03% overlap |
+| 4096 unprotected | scheduled_p99_ns | 973600.00 [915900.00, 1008100.00] | 962400.00 [960500.00, 974600.00] | 1003650.00 [956700.00, 1035100.00] | -1.15% overlap | -4.11% overlap | +5.98% overlap |
+| 4096 unprotected | server_cpu_ns | 151367.19 [87890.62, 224609.38] | 112304.69 [107421.88, 156250.00] | 102539.06 [29296.88, 156250.00] | -25.81% overlap | +9.52% overlap | +27.59% overlap |
+| 4096 oscore | cycles | 894079.83 [785434.85, 951981.30] | 920751.56 [880193.49, 955127.36] | 1464512.92 [1230134.66, 1496004.46] | +2.98% overlap | -37.13% disjoint | +1.19% overlap |
+| 4096 oscore | scheduled_p99_ns | 1123300.00 [1092000.00, 1172400.00] | 1108900.00 [1101200.00, 1120800.00] | 1127100.00 [1111400.00, 1150500.00] | -1.28% overlap | -1.61% overlap | +2.08% overlap |
+| 4096 oscore | server_cpu_ns | 273437.50 [205078.12, 322265.62] | 258789.06 [146484.38, 273437.50] | 415039.06 [371093.75, 478515.62] | -5.36% overlap | -37.65% disjoint | -3.57% overlap |
+
+
+| Bytes | Security | Arm | Verified | Late finishes | Service p99 ns | Client CPU ns/read | Client cycles/read | Useful reads/s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 64 | unprotected | A | 6400 | 0 | 80450.00 [76600.00, 81900.00] | 39062.50 [39062.50, 58593.75] | 199555.35 [198279.08, 205488.56] | 400.19 [400.19, 400.20] |
+| 64 | unprotected | B | 6400 | 0 | 79800.00 [77600.00, 94500.00] | 63476.56 [19531.25, 68359.38] | 204801.34 [202197.15, 206469.04] | 400.21 [400.19, 400.24] |
+| 64 | unprotected | C | 6400 | 2 | 76850.00 [75800.00, 78300.00] | 24414.06 [19531.25, 87890.62] | 195548.56 [192481.23, 199002.21] | 400.22 [400.19, 400.23] |
+| 64 | unprotected | D | 6400 | 0 | 78650.00 [76900.00, 79400.00] | 48828.12 [19531.25, 68359.38] | 202228.49 [199709.84, 204306.21] | 400.21 [400.19, 400.24] |
+| 64 | oscore | A | 6400 | 0 | 119900.00 [115500.00, 124300.00] | 73242.19 [29296.88, 87890.62] | 301891.53 [294893.05, 305874.62] | 400.22 [400.18, 400.23] |
+| 64 | oscore | B | 6400 | 2 | 120750.00 [117600.00, 178700.00] | 83007.81 [29296.88, 87890.62] | 313794.08 [311419.60, 318020.28] | 400.21 [400.20, 400.22] |
+| 64 | oscore | C | 6400 | 0 | 173650.00 [169500.00, 179000.00] | 156250.00 [78125.00, 205078.12] | 488726.41 [461060.83, 511484.10] | 400.21 [400.20, 400.21] |
+| 64 | oscore | D | 6400 | 1 | 122000.00 [116500.00, 344200.00] | 97656.25 [78125.00, 126953.12] | 313412.42 [311277.65, 316232.09] | 400.21 [400.20, 400.24] |
+| 4096 | unprotected | A | 6400 | 0 | 220350.00 [204700.00, 226900.00] | 136718.75 [136718.75, 195312.50] | 562762.58 [537042.54, 566208.38] | 400.18 [400.17, 400.23] |
+| 4096 | unprotected | B | 6400 | 0 | 217450.00 [213300.00, 262800.00] | 126953.12 [107421.88, 166015.62] | 563326.66 [537081.00, 573371.32] | 400.19 [400.17, 400.20] |
+| 4096 | unprotected | C | 6400 | 0 | 233350.00 [225600.00, 250400.00] | 151367.19 [78125.00, 205078.12] | 617472.30 [612041.22, 620636.85] | 400.20 [400.17, 400.21] |
+| 4096 | unprotected | D | 6400 | 2 | 232750.00 [217100.00, 244300.00] | 195312.50 [126953.12, 244140.62] | 557100.62 [545456.47, 569506.80] | 400.19 [400.17, 400.23] |
+| 4096 | oscore | A | 6400 | 0 | 361950.00 [345300.00, 392500.00] | 288085.94 [234375.00, 341796.88] | 962928.66 [922032.19, 1000869.26] | 400.18 [400.18, 400.20] |
+| 4096 | oscore | B | 6400 | 0 | 354550.00 [340400.00, 383800.00] | 263671.88 [185546.88, 273437.50] | 982028.27 [946812.88, 1012255.86] | 400.18 [400.15, 400.19] |
+| 4096 | oscore | C | 6400 | 0 | 582100.00 [570100.00, 611200.00] | 512695.31 [458984.38, 537109.38] | 1770680.90 [1508888.98, 1794611.38] | 400.19 [400.18, 400.20] |
+| 4096 | oscore | D | 6400 | 1 | 364350.00 [345400.00, 386300.00] | 312500.00 [234375.00, 341796.88] | 972522.82 [879108.04, 1002734.59] | 400.18 [400.14, 400.18] |
+
 ## Current candidate common UDP run
 
 Suite e074b504b86b, Coaptic 09e83572a908. 10 FAIL, 13 NOT APPLICABLE, 776 NOT TESTED, 227 PASS.

@@ -113,6 +113,28 @@ def render(report):
                       "can be inferred by adding these columns."])
         table(lines, ["Profile", "Security", "Mode", "Concurrency", "Peak pending", "Verified",
                       "Median us", "p95 us", "App B", "Requested heap B", "Borrowing future B"], resources)
+    if "deadline_experiment" in report:
+        import check_deadline
+        item = report["deadline_experiment"]
+        data = perf.unpack(item["payload"])
+        groups = check_deadline.verify(data, trial)
+        result, reasons, comparisons = check_deadline.verdict(groups)
+        if item["status"] != result:
+            raise ValueError("inconsistent deadline experiment verdict")
+        lines.extend(["## Empty Observe table experiment", "",
+                      f"**{result}** for adopting the shortcut. " + (", ".join(reasons) or "All experiment checks met."),
+                      "", item["procedure"], "", item["expected"], "", item["limits"], "",
+                      "Median [min, max] across windows. Positive differences mean higher cost for the first arm. "
+                      "A and D use the exact same original executable, B the experimental executable, C stock libcoap. "
+                      "The original band pools A and D. Differences between D and A show repeat variability."])
+        table(lines, ["Case", "Metric", "Original", "B", "C", "B vs original", "B vs C", "D vs A"],
+              comparisons)
+        table(lines, ["Bytes", "Security", "Arm", "Verified", "Late finishes", "Service p99 ns",
+                      "Client CPU ns/read", "Client cycles/read", "Useful reads/s"],
+              ((size, security, arm, len(stats)*check_deadline.OPS, sum(s["scheduled_misses"] for s in stats),
+                *(paired.band([s[k] for s in stats]) for k in
+                  ("p99_ns", "client_cpu_ns", "client_cycles", "useful_per_second")))
+               for (size, security), arms in groups.items() for arm, stats in sorted(arms.items())))
     if "candidate_common" in report:
         from hashlib import sha256
         import check_current

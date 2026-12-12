@@ -24,6 +24,11 @@ def validate_ledger(raw, build, kind, exchange):
             and raw["python"] == host["python"] and raw["psutil_version"] == host["psutil"]
             and raw["server_kind"] == kind and raw["expected_exchange"] == exchange,
             "timing environment or mode mismatch")
+    require(raw["windows_process_cycles"]["counter"] == "QueryProcessCycleTime",
+            "changed cycle source")
+    for endpoint in ("client", "server"):
+        start, end = (raw[when][endpoint]["process_cycles"] for when in ("before", "after"))
+        require(type(start) is type(end) is int and 0 < start < end, "no cycle measurement")
     ledger = raw["server_resources"]
     require(isinstance(ledger, dict), "missing ledger")
     if kind.startswith("coaptic-"):
@@ -53,14 +58,14 @@ def unpack(value):
     return json.loads(raw)
 
 
-def verify_development(run):
+def verify_development(run, core_commit=CORE, runner_commit=RUNNER):
     build = run["preparation"]
     require(run["schema"] == dev.SCHEMA and run["kind"] == "run" and run["passed"] is True
             and run["not_run"] == [] and run["configuration"] == dev.configuration()
             and run["configuration_sha256"] == dev.fingerprint(dev.configuration())
             and run["client_preparation"] == build and run["host"] == build["host"]
-            and build["sources"]["core"]["commit"] == CORE
-            and build["sources"]["suite"]["commit"] == RUNNER, "development inputs")
+            and build["sources"]["core"]["commit"] == core_commit
+            and build["sources"]["suite"]["commit"] == runner_commit, "development inputs")
     for file in dev.SOURCES:
         lf = (dev.HERE/file).read_bytes().replace(b"\r\n", b"\n")
         require(build["harness"][file] in {sha256(x).hexdigest() for x in

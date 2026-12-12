@@ -9,7 +9,8 @@ import link_schedule
 from replay import require
 
 RUNNER = "75af47bc672efe7200c851cd189854da4699b8da"
-DIGESTS = {'atomic_server': 'c28981a3f38b45bd2ee380f63c8435c2888601281926f82fad8688ea44faccf4',
+DIGESTS = {'deadline_experiment': 'f6b53d33c7c814d9e6b1e9be65047474a98833a5d7241f291a606e15fefaca84',
+           'atomic_server': 'c28981a3f38b45bd2ee380f63c8435c2888601281926f82fad8688ea44faccf4',
  'current_performance': 'b70d9406145db9030bfadaa86368fd34a89ffcd6b049f1e9eabd476532e93139',
  'initial_link_schedule': 'd72e2cc104b3e7788974490fad29806fa716177b23c4829be5eb16c11ed0c1de',
  'link_schedule': 'b24b39aa74c0e12eb6657ee32f8337dcf1ea172128d90dfd15832ea3879ed4fd'}
