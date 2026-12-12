@@ -22,6 +22,60 @@ A PASS applies to the case, role, adapter and configuration shown. Optional capa
 
 The Coaptic adapter used in this run was built with the lockfile from a clean source checkout at `41df7b75a38667ab0bb181267b3eb94d7104c0d2`.
 
+## Required UDP endpoint subset
+
+Suite **PARTIAL**. Coaptic qualification **NOT TESTED**. Latest complete catalog run `4d5703754612` against `5da2509db031`. These counts cover coaptic, libcoap, go-coap, coap-rs, aiocoap. Each directed pair row requires both directions for each distinct pair. No exclusions were applied to these endpoints. Unresolved conditional requirements stay open. All ten failures were go-coap client requests with M set on Block2 (RFC 7959 sections 2.2 and 2.3). The relay never forwarded the offending request. Five cases stopped before the planned loss, leaving recovery unmeasured. No server failure follows.
+
+This inventory was derived after the run. It does not establish a preregistered release plan. See `discovery_run.results` for the underlying verdicts and reasons. The broader historical tables below also include the codec and additional candidates. Separate process and device observations do not fill these cells. LAN, physical-to-cloud, timing, memory and soak qualification remain open.
+
+| case | role | required | PASS | FAIL | PARTIAL | NOT TESTED | NOT IMPLEMENTED | BLOCKED |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| P-GET | client | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| P-GET | server | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| P-MISSING | client | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| P-MISSING | server | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| P-PATH | client | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| P-PATH | server | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| P-NON | server | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| P-SEPARATE | client | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| R-FIRST-LOSS | client | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| R-DUPLICATE | server | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| I-GET | pair | 20 | 20 | 0 | 0 | 0 | 0 | 0 |
+| I-MISSING | pair | 20 | 20 | 0 | 0 | 0 | 0 | 0 |
+| I-PATH | pair | 20 | 20 | 0 | 0 | 0 | 0 | 0 |
+| I-FIRST-LOSS | pair | 20 | 20 | 0 | 0 | 0 | 0 | 0 |
+| I-BLOCK2 | pair | 20 | 16 | 4 | 0 | 0 | 0 | 0 |
+| I-BLOCK2-LOSS | pair | 20 | 16 | 4 | 0 | 0 | 0 | 0 |
+| P-DISCOVERY | server | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| P-OBSERVE | client | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| P-OBSERVE | server | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| P-BLOCK1 | client | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| P-BLOCK1 | server | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| P-BLOCK2 | client | 5 | 4 | 1 | 0 | 0 | 0 | 0 |
+| P-BLOCK2 | server | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| P-EXT-TOKEN | client | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| P-EXT-TOKEN | server | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| P-REQUEST-TAG | client | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| P-REQUEST-TAG | server | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| P-QBLOCK | client | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| P-QBLOCK | server | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| S-OSCORE-KAT | client | 5 | 2 | 0 | 0 | 3 | 0 | 0 |
+| S-OSCORE-KAT | server | 5 | 2 | 0 | 0 | 3 | 0 | 0 |
+| S-OSCORE-INTEROP | pair | 20 | 0 | 0 | 0 | 20 | 0 | 0 |
+| S-EDHOC | pair | 20 | 0 | 0 | 0 | 20 | 0 | 0 |
+| S-EDHOC-COAP | pair | 20 | 0 | 0 | 0 | 20 | 0 | 0 |
+| S-EDHOC-COMBINED | pair | 20 | 0 | 0 | 0 | 20 | 0 | 0 |
+| S-PERSISTENCE | client | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| S-PERSISTENCE | server | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| R-CAPACITY | client | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| R-CAPACITY | server | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| R-BLOCK2-LOSS | client | 5 | 4 | 1 | 0 | 0 | 0 | 0 |
+| R-INTERRUPTION | client | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| R-INTERRUPTION | server | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| R-SOAK | client | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| R-SOAK | server | 5 | 0 | 0 | 0 | 5 | 0 | 0 |
+| Total | all | 370 | 184 | 10 | 0 | 176 | 0 | 0 |
+
 ## Protocol outcomes against the common reference
 
 ### Client

@@ -53,6 +53,27 @@ def render(report):
     else:
         lines.append("This run does not verify a clean checkout for the bundled build. See the recorded executable hashes and build data.")
     lines.append("")
+    if "release_inventory" in report or "paired_control" in report:
+        from release_inventory import audit
+        plan = audit(report)
+        totals = [sum(column) for column in list(zip(*plan["rows"]))[2:]]
+        lines.extend(["## Required UDP endpoint subset", "",
+                      f"Suite **{report['suite_readiness']}**. Coaptic qualification "
+                      f"**{report['coaptic_qualification']}**. Latest complete catalog run "
+                      f"`{plan['suite'][:12]}` against `{plan['core'][:12]}`. "
+                      "These counts cover " + ", ".join(plan["stacks"]) + ". "
+                      "Each directed pair row requires both directions for each distinct pair. "
+                      "No exclusions were applied to these endpoints. Unresolved conditional "
+                      "requirements stay open. All ten failures were go-coap client requests "
+                      "with M set on Block2 (RFC 7959 sections 2.2 and 2.3). The relay never forwarded "
+                      "the offending request. Five cases stopped before the planned loss, leaving "
+                      "recovery unmeasured. No server failure follows.", "",
+                      "This inventory was derived after the run. It does not establish a preregistered "
+                      "release plan. See `discovery_run.results` for the underlying verdicts and reasons. "
+                      "The broader historical tables below also include the codec and additional candidates. "
+                      "Separate process and device observations do not fill these cells. "
+                      "LAN, physical-to-cloud, timing, memory and soak qualification remain open."])
+        table(lines, plan["columns"], [*plan["rows"], ["Total", "all", *totals]])
     standalone = {(row["case"], row["role"], row["implementation"]): row["status"]
                   for row in results if row["role"] != "pair"}
     for group in ("Protocol", "Reliability", "Security"):

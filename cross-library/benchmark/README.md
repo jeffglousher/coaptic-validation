@@ -455,3 +455,18 @@ index permutation, pacing totals, dispatch and completion order, concurrency
 and entire measured interval. Report counts and scheduled p99 separately
 for each width, size, security mode and profile. Use identical group_control
 rotation, operation budget and timeout. No ranking or qualification follows.
+
+## Frozen release inventory audit
+
+Run `python release_inventory.py evidence/windows-20261211/results.json`
+for the retained December campaign and `python check_inventory.py` with
+the same argument for counterexamples. Add `--require-ready` to the first
+command to return nonzero while release evidence is incomplete. This is
+a retrospective audit of the common UDP subset. It has no authority to
+qualify a candidate. The wire replay first validates the initial 64-byte
+fragment, then verifies the offending client request and direction, before
+any relay drop. New failure modes require their own evidence checks.
+The five endpoint stacks are required in both applicable roles and every
+directed combination. Keep the separate codec controls and three additional
+candidates visible. Unavailable prerequisites and unreviewed applicability
+remain open. A product FAIL counts as measured evidence for suite coverage.
