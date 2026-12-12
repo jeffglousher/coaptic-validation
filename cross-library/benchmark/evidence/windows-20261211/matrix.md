@@ -22,6 +22,212 @@ A PASS applies to the case, role, adapter and configuration shown. Optional capa
 
 The Coaptic adapter used in this run was built with the lockfile from a clean source checkout at `41df7b75a38667ab0bb181267b3eb94d7104c0d2`.
 
+## Directed link faults on the candidate
+
+Runner `8f8b49e469a53f369eb6fb8cbd7281b1f2f71000`. IPv4 UDP loopback, unprotected CON, one outstanding request, piggybacked ACK. User-space two-socket relay, no private subnet or physical routing claim.
+
+Fixed zero-based datagram ordinals, no random fault selection. Peer-issued MIDs and tokens.
+
+Fixture requires exact 2.05 and payload. Block2 request M must be zero. One verified application completion per transfer and a fresh GET against the same running server on a different relay socket with a new client process.
+
+Single exchange per profile, no CPU, RTT, durable-state or persistent-client claim. Recorded send times attest relay submission only. Faults before invalid requests are distinct from faults not reached. An outage test alone cannot establish idempotence.
+
+See `link_schedule.rows` for timed trial and fresh-client datagrams. A failed request can prevent injection. Fresh success never overrides a failure.
+
+The first run at `75af47b` in `initial_link_schedule` recorded 52 PASS, four FAIL and four PARTIAL. Missing exit codes prevented grading four coap-rs clients. The complete rerun below captured exits before release of block 2. Go sent M=1 before injection. These outcomes apply to the tested client adapters.
+
+| ID | Procedure | Requirements | PASS | FAIL | Injected | Fresh PASS | Useful |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| NET-PC-OUTAGE | Drop the first GET /test before forwarding. Require one identical retry. | [RFC 7252, section 4.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.2), [RFC 7252, section 5.8.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.8.1) | 20 | 0 | 20 | 20 | 40 |
+| NET-PC-ACK-LOSS | Drop the first valid ACK. Relay the identical retry and verify both replies. | [RFC 7252, section 4.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.2), [RFC 7252, section 4.5](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.5) | 20 | 0 | 20 | 20 | 40 |
+| NET-PC-STALE-BLOCK2 | Retain a copy of the first ACK of a 1024-byte download. After NUM 1 is delivered and NUM 2 ACK received upstream, inject the old NUM 0 ACK. Wait 25 ms without client traffic, release NUM 2, finish 16 x 64 bytes. | [RFC 7252, section 4.5](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.5), [RFC 7959, section 2.2](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.2), [RFC 7959, section 2.4](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.4) | 12 | 8 | 16 | 20 | 32 |
+
+
+| ID | Client | Server | Trial | Injected | Fresh | Useful |
+| --- | --- | --- | --- | --- | --- | --- |
+| NET-PC-OUTAGE | coaptic | libcoap | PASS | True | PASS | 2 |
+| NET-PC-OUTAGE | coaptic | go-coap | PASS | True | PASS | 2 |
+| NET-PC-OUTAGE | coaptic | coap-rs | PASS | True | PASS | 2 |
+| NET-PC-OUTAGE | coaptic | aiocoap | PASS | True | PASS | 2 |
+| NET-PC-OUTAGE | libcoap | coaptic | PASS | True | PASS | 2 |
+| NET-PC-OUTAGE | libcoap | go-coap | PASS | True | PASS | 2 |
+| NET-PC-OUTAGE | libcoap | coap-rs | PASS | True | PASS | 2 |
+| NET-PC-OUTAGE | libcoap | aiocoap | PASS | True | PASS | 2 |
+| NET-PC-OUTAGE | go-coap | coaptic | PASS | True | PASS | 2 |
+| NET-PC-OUTAGE | go-coap | libcoap | PASS | True | PASS | 2 |
+| NET-PC-OUTAGE | go-coap | coap-rs | PASS | True | PASS | 2 |
+| NET-PC-OUTAGE | go-coap | aiocoap | PASS | True | PASS | 2 |
+| NET-PC-OUTAGE | coap-rs | coaptic | PASS | True | PASS | 2 |
+| NET-PC-OUTAGE | coap-rs | libcoap | PASS | True | PASS | 2 |
+| NET-PC-OUTAGE | coap-rs | go-coap | PASS | True | PASS | 2 |
+| NET-PC-OUTAGE | coap-rs | aiocoap | PASS | True | PASS | 2 |
+| NET-PC-OUTAGE | aiocoap | coaptic | PASS | True | PASS | 2 |
+| NET-PC-OUTAGE | aiocoap | libcoap | PASS | True | PASS | 2 |
+| NET-PC-OUTAGE | aiocoap | go-coap | PASS | True | PASS | 2 |
+| NET-PC-OUTAGE | aiocoap | coap-rs | PASS | True | PASS | 2 |
+| NET-PC-ACK-LOSS | coaptic | libcoap | PASS | True | PASS | 2 |
+| NET-PC-ACK-LOSS | coaptic | go-coap | PASS | True | PASS | 2 |
+| NET-PC-ACK-LOSS | coaptic | coap-rs | PASS | True | PASS | 2 |
+| NET-PC-ACK-LOSS | coaptic | aiocoap | PASS | True | PASS | 2 |
+| NET-PC-ACK-LOSS | libcoap | coaptic | PASS | True | PASS | 2 |
+| NET-PC-ACK-LOSS | libcoap | go-coap | PASS | True | PASS | 2 |
+| NET-PC-ACK-LOSS | libcoap | coap-rs | PASS | True | PASS | 2 |
+| NET-PC-ACK-LOSS | libcoap | aiocoap | PASS | True | PASS | 2 |
+| NET-PC-ACK-LOSS | go-coap | coaptic | PASS | True | PASS | 2 |
+| NET-PC-ACK-LOSS | go-coap | libcoap | PASS | True | PASS | 2 |
+| NET-PC-ACK-LOSS | go-coap | coap-rs | PASS | True | PASS | 2 |
+| NET-PC-ACK-LOSS | go-coap | aiocoap | PASS | True | PASS | 2 |
+| NET-PC-ACK-LOSS | coap-rs | coaptic | PASS | True | PASS | 2 |
+| NET-PC-ACK-LOSS | coap-rs | libcoap | PASS | True | PASS | 2 |
+| NET-PC-ACK-LOSS | coap-rs | go-coap | PASS | True | PASS | 2 |
+| NET-PC-ACK-LOSS | coap-rs | aiocoap | PASS | True | PASS | 2 |
+| NET-PC-ACK-LOSS | aiocoap | coaptic | PASS | True | PASS | 2 |
+| NET-PC-ACK-LOSS | aiocoap | libcoap | PASS | True | PASS | 2 |
+| NET-PC-ACK-LOSS | aiocoap | go-coap | PASS | True | PASS | 2 |
+| NET-PC-ACK-LOSS | aiocoap | coap-rs | PASS | True | PASS | 2 |
+| NET-PC-STALE-BLOCK2 | coaptic | libcoap | PASS | True | PASS | 2 |
+| NET-PC-STALE-BLOCK2 | coaptic | go-coap | PASS | True | PASS | 2 |
+| NET-PC-STALE-BLOCK2 | coaptic | coap-rs | PASS | True | PASS | 2 |
+| NET-PC-STALE-BLOCK2 | coaptic | aiocoap | PASS | True | PASS | 2 |
+| NET-PC-STALE-BLOCK2 | libcoap | coaptic | PASS | True | PASS | 2 |
+| NET-PC-STALE-BLOCK2 | libcoap | go-coap | PASS | True | PASS | 2 |
+| NET-PC-STALE-BLOCK2 | libcoap | coap-rs | PASS | True | PASS | 2 |
+| NET-PC-STALE-BLOCK2 | libcoap | aiocoap | PASS | True | PASS | 2 |
+| NET-PC-STALE-BLOCK2 | go-coap | coaptic | FAIL | False | PASS | 1 |
+| NET-PC-STALE-BLOCK2 | go-coap | libcoap | FAIL | False | PASS | 1 |
+| NET-PC-STALE-BLOCK2 | go-coap | coap-rs | FAIL | False | PASS | 1 |
+| NET-PC-STALE-BLOCK2 | go-coap | aiocoap | FAIL | False | PASS | 1 |
+| NET-PC-STALE-BLOCK2 | coap-rs | coaptic | FAIL | True | PASS | 1 |
+| NET-PC-STALE-BLOCK2 | coap-rs | libcoap | FAIL | True | PASS | 1 |
+| NET-PC-STALE-BLOCK2 | coap-rs | go-coap | FAIL | True | PASS | 1 |
+| NET-PC-STALE-BLOCK2 | coap-rs | aiocoap | FAIL | True | PASS | 1 |
+| NET-PC-STALE-BLOCK2 | aiocoap | coaptic | PASS | True | PASS | 2 |
+| NET-PC-STALE-BLOCK2 | aiocoap | libcoap | PASS | True | PASS | 2 |
+| NET-PC-STALE-BLOCK2 | aiocoap | go-coap | PASS | True | PASS | 2 |
+| NET-PC-STALE-BLOCK2 | aiocoap | coap-rs | PASS | True | PASS | 2 |
+
+## Atomic Block1 server recovery
+
+Windows IPv4 loopback, UDP CON, unprotected, NSTART 1, one client socket per case.
+
+Atomic POST /upload, octet-stream, 2000 bytes i modulo 251. Read accepted:called via GET.
+
+R-BLOCK1-GAP. Skip NUM 1..6, send final NUM 7. Require 4.08 and 0:0. Complete a new tagged upload from the same endpoint, ending 1:1.
+
+P-BLOCK1-REDUCE. Send 256 bytes then 128-byte blocks from NUM 2. Require 2.31 with matching NUM, M and SZX before 2.01 and 1:1.
+
+[RFC 7959, section 2.3](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.3), [RFC 7959, section 2.5](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.5), [RFC 7959, section 2.9.2](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.9.2), [RFC 7252, section 5.2.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.2.2)
+
+Finite 2 s response budget including separate replies. An Empty ACK alone earns no completion. Only this atomic profile requires exact sizes and an M-set Continue. No client, long-term cleanup, persistence or throughput claim. Cases are isolated in new server processes.
+
+See `atomic_server.rows` for all indexed issues and wire exchanges.
+
+| Server | Case | Grade | Accepted:called | Exchanges | Timeouts | Issues |
+| --- | --- | --- | --- | --- | --- | --- |
+| coaptic | gap | PASS | 0:0, 0:0, 1:1 | 13 | 0 | - |
+| coaptic | reduce | PASS | 0:0, 1:1 | 17 | 0 | - |
+| coap-rs | gap | FAIL | 0:0, 0:1, 1:2 | 13 | 0 | atomic Continue NUM/M/SZX or payload, expected 136 got 128, expected 0:0 counters, expected 1:1 counters |
+| coap-rs | reduce | FAIL | 0:0, 1:1 | 17 | 0 | atomic Continue NUM/M/SZX or payload |
+| libcoap | gap | FAIL | 0:0, 0:0, 1:1 | 13 | 1 | no separate reply |
+| libcoap | reduce | FAIL | 0:0, 0:0 | 17 | 1 | no separate reply, expected 1:1 counters |
+
+## Candidate Windows timing and storage
+
+**PARTIAL**. Core `09e83572a908938a4053e76baca90761962c8c9f`, runner `f601feb24ad80bc8f131ea407909b6f3ab40e376`.
+
+IPv4 UDP loopback. One client and one outstanding CON, 400 reads/s, 32 warmups, 1600 reads per window. ABBA then BAAB for async Coaptic and stock C. Piggybacked unprotected or separate CON established OSCORE. Four-arm dispatch controls are unprotected. Timing excludes setup.
+
+Verify every read within 1 s and finish before the next 2.5 ms dispatch. Signed median differences are 100 times (Coaptic / peer - 1). Positive means higher cost. Median [minimum, maximum] across windows. Counts are totals.
+
+Windows process CPU ticks are 15.625 ms. Zero ticks can hide work. Overlap leaves direction unresolved. Cycles are diagnostic. ACK counters and aggregate packet counts do not prove every timed exchange. Async timing receipts lack a capacity profile. No ranking or memory parity claim.
+
+Decode `current_performance.payload` with `check_performance.unpack` for per-request timings, verified rates, failures, idle cost and process memory.
+
+| Workload | Server CPU difference | Server cycle difference |
+| --- | --- | --- |
+| HOST-CON-4096-oscore | -48.24% disjoint | -41.05% disjoint |
+| HOST-CON-4096-unprotected | +45.00% overlap | +11.49% disjoint |
+| HOST-CON-64-oscore | -10.53% overlap | -21.39% disjoint |
+| HOST-CON-64-unprotected | -42.86% overlap | +42.96% disjoint |
+
+
+| Workload | Server | Windows | Late starts | Late finishes | Service p99 us | Scheduled p99 us | Service p99-p50 us | Client CPU us/read | Server CPU us/read | Server cycles/read | Zero CPU windows |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| HOST-CON-4096-oscore | coaptic-async | 4 | 1 | 2 | 364.95 [334.50, 387.70] | 1145.80 [1122.30, 1207.40] | 87.12 [47.80, 126.95] | 214.84 [166.02, 302.73] | 214.84 [166.02, 273.44] | 882754.11 [792896.79, 951788.78] | 0 |
+| HOST-CON-4096-oscore | libcoap | 4 | 0 | 1 | 609.35 [590.40, 625.10] | 1137.05 [1097.70, 1162.70] | 70.28 [52.10, 207.80] | 537.11 [400.39, 585.94] | 415.04 [332.03, 498.05] | 1497560.60 [1241007.65, 1539362.96] | 0 |
+| HOST-CON-4096-unprotected | coaptic-async | 4 | 0 | 0 | 233.40 [198.40, 301.70] | 969.75 [907.00, 978.90] | 83.83 [48.40, 150.30] | 175.78 [97.66, 214.84] | 141.60 [68.36, 156.25] | 450856.89 [436062.96, 467549.94] | 0 |
+| HOST-CON-4096-unprotected | libcoap | 4 | 1 | 4 | 228.65 [226.10, 257.00] | 1058.05 [976.30, 1077.10] | 62.10 [61.10, 91.90] | 151.37 [39.06, 224.61] | 97.66 [29.30, 175.78] | 404398.12 [384073.78, 411283.34] | 0 |
+| HOST-CON-64-oscore | coaptic-async | 4 | 1 | 1 | 121.65 [118.20, 134.80] | 799.85 [786.90, 852.90] | 42.20 [38.60, 53.75] | 78.12 [68.36, 136.72] | 83.01 [68.36, 97.66] | 264137.93 [250810.99, 264808.79] | 0 |
+| HOST-CON-64-oscore | libcoap | 4 | 0 | 0 | 176.80 [170.70, 179.60] | 919.15 [859.00, 960.00] | 53.92 [40.05, 63.95] | 146.48 [117.19, 156.25] | 92.77 [78.12, 146.48] | 336022.42 [320518.42, 359983.29] | 0 |
+| HOST-CON-64-unprotected | coaptic-async | 4 | 0 | 0 | 78.60 [78.40, 83.10] | 652.00 [645.90, 660.50] | 30.77 [29.20, 33.70] | 29.30 [9.77, 107.42] | 19.53 [9.77, 48.83] | 149891.44 [147917.21, 151913.70] | 0 |
+| HOST-CON-64-unprotected | libcoap | 4 | 0 | 0 | 78.70 [72.50, 81.00] | 655.80 [639.60, 659.90] | 29.95 [29.40, 30.50] | 48.83 [39.06, 87.89] | 34.18 [19.53, 48.83] | 104848.88 [84671.26, 112310.07] | 0 |
+
+### Unprotected dispatch controls
+
+Four windows per arm and size, rotating order. C handler uses explicit block ranges. The stock path can retain transfer state.
+
+| Bytes | Server | C peer | CPU difference | Cycle difference | Scheduled p99 difference |
+| --- | --- | --- | --- | --- | --- |
+| 64 | coaptic-mio | libcoap | +50.00% overlap | -6.43% overlap | -0.77% overlap |
+| 64 | coaptic-mio | libcoap-handler | +28.57% overlap | -6.94% disjoint | -0.45% overlap |
+| 64 | coaptic-async | libcoap | -16.67% overlap | +42.06% disjoint | -1.27% overlap |
+| 64 | coaptic-async | libcoap-handler | -28.57% overlap | +41.29% disjoint | -0.94% overlap |
+| 4096 | coaptic-mio | libcoap | -15.38% overlap | -5.74% disjoint | -5.62% overlap |
+| 4096 | coaptic-mio | libcoap-handler | -12.00% overlap | -7.27% overlap | -4.28% overlap |
+| 4096 | coaptic-async | libcoap | +7.69% overlap | +23.73% disjoint | -2.33% overlap |
+| 4096 | coaptic-async | libcoap-handler | +12.00% overlap | +21.73% disjoint | -0.93% overlap |
+
+
+| Bytes | Server | Windows | Late starts | Late finishes | Service p99 us | Scheduled p99 us | Client CPU us/read | Server CPU us/read | Client cycles/read | Server cycles/read |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 64 | coaptic-async | 4 | 1 | 1 | 80.80 [78.20, 85.80] | 651.50 [645.30, 657.40] | 34.18 [9.77, 48.83] | 24.41 [0.00, 48.83] | 205701.70 [202441.74, 207895.34] | 150073.24 [147356.64, 154787.98] |
+| 64 | coaptic-mio | 4 | 2 | 2 | 73.40 [70.20, 78.50] | 654.75 [648.60, 665.50] | 58.59 [29.30, 126.95] | 43.95 [19.53, 78.12] | 181681.23 [179158.11, 197110.75] | 98847.56 [97582.12, 101811.30] |
+| 64 | libcoap | 4 | 0 | 0 | 79.85 [78.40, 129.60] | 659.85 [652.60, 741.20] | 58.59 [9.77, 78.12] | 29.30 [9.77, 48.83] | 193474.77 [193100.88, 204631.98] | 105641.61 [97984.39, 109515.06] |
+| 64 | libcoap-handler | 4 | 1 | 1 | 76.65 [76.30, 80.20] | 657.70 [650.00, 668.20] | 48.83 [29.30, 117.19] | 34.18 [9.77, 68.36] | 194012.29 [185722.66, 197961.17] | 106214.51 [101934.12, 108726.90] |
+| 4096 | coaptic-async | 4 | 2 | 2 | 225.60 [216.90, 237.10] | 940.65 [901.20, 996.00] | 170.90 [156.25, 175.78] | 136.72 [107.42, 175.78] | 544038.78 [541722.43, 563544.90] | 464333.43 [449981.08, 503785.86] |
+| 4096 | coaptic-mio | 4 | 0 | 1 | 213.80 [208.90, 234.70] | 908.90 [901.90, 984.80] | 161.13 [146.48, 224.61] | 107.42 [68.36, 166.02] | 545390.71 [488148.84, 556233.41] | 353719.00 [291164.10, 366433.09] |
+| 4096 | libcoap | 4 | 0 | 0 | 230.40 [219.30, 242.60] | 963.05 [929.70, 997.10] | 185.55 [126.95, 205.08] | 126.95 [68.36, 126.95] | 577365.69 [567713.72, 594236.70] | 375270.22 [368356.00, 394154.35] |
+| 4096 | libcoap-handler | 4 | 1 | 3 | 221.80 [217.00, 238.60] | 949.50 [908.20, 1021.50] | 219.73 [195.31, 224.61] | 122.07 [117.19, 146.48] | 595602.76 [569644.71, 601559.03] | 381452.16 [355948.97, 403540.47] |
+
+### Development controls
+
+Separate 32-read runs. The app includes its adapter. Heap is requested storage. The loop future borrows the app. Neither compiler stack peaks nor allocator overhead can be inferred by adding these columns.
+
+| Profile | Security | Mode | Concurrency | Peak pending | Verified | Median us | p95 us | App B | Requested heap B | Borrowing future B |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| small-device | unprotected | coaptic-mio | 1 | 1 | 32 | 33.4 | 43.8 | 12856 | 0 | - |
+| small-device | unprotected | coaptic-async | 1 | 1 | 32 | 17.45 | 53.0 | 12880 | 0 | 12592 |
+| small-device | oscore | coaptic-mio | 1 | 1 | 32 | 39.4 | 60.4 | 12856 | 0 | - |
+| small-device | oscore | coaptic-async | 1 | 1 | 32 | 25.45 | 60.7 | 12880 | 0 | 12592 |
+| small-blockwise | unprotected | coaptic-mio | 1 | 1 | 32 | 112.85 | 124.1 | 26584 | 0 | - |
+| small-blockwise | unprotected | coaptic-async | 1 | 1 | 32 | 106.2 | 162.7 | 26608 | 0 | 11496 |
+| small-blockwise | oscore | coaptic-mio | 1 | 1 | 32 | 138.6 | 190.9 | 26584 | 0 | - |
+| small-blockwise | oscore | coaptic-async | 1 | 1 | 32 | 157.25 | 208.2 | 26608 | 0 | 11496 |
+| small-observe | unprotected | coaptic-mio | 1 | 1 | 32 | 113.55 | 146.7 | 25936 | 0 | - |
+| small-observe | unprotected | coaptic-async | 1 | 1 | 32 | 67.75 | 135.7 | 25960 | 0 | 11496 |
+| small-observe | oscore | coaptic-mio | 1 | 1 | 32 | 137.4 | 180.5 | 25936 | 0 | - |
+| small-observe | oscore | coaptic-async | 1 | 1 | 32 | 167.05 | 221.2 | 25960 | 0 | 11496 |
+| device-fixed | unprotected | coaptic-mio | 2 | 2 | 32 | 85.6 | 151.4 | 54192 | 0 | - |
+| device-fixed | unprotected | coaptic-async | 2 | 2 | 32 | 67.25 | 150.9 | 54216 | 0 | 11560 |
+| device-fixed | oscore | coaptic-mio | 2 | 2 | 32 | 118.7 | 179.6 | 54192 | 0 | - |
+| device-fixed | oscore | coaptic-async | 2 | 2 | 32 | 84.95 | 188.3 | 54216 | 0 | 11560 |
+| gateway-fixed | unprotected | coaptic-mio | 2 | 2 | 32 | 106.7 | 198.1 | 92936 | 0 | - |
+| gateway-fixed | unprotected | coaptic-async | 2 | 2 | 32 | 134.0 | 249.6 | 92960 | 0 | 11752 |
+| gateway-fixed | oscore | coaptic-mio | 2 | 2 | 32 | 162.55 | 274.3 | 92936 | 0 | - |
+| gateway-fixed | oscore | coaptic-async | 2 | 2 | 32 | 165.15 | 256.7 | 92960 | 0 | 11752 |
+| service-datagram | unprotected | coaptic-mio | 4 | 4 | 32 | 34.1 | 83.0 | 169912 | 0 | - |
+| service-datagram | unprotected | coaptic-async | 4 | 4 | 32 | 52.55 | 73.2 | 169936 | 0 | 13552 |
+| service-datagram | oscore | coaptic-mio | 4 | 4 | 32 | 61.6 | 66.1 | 169912 | 0 | - |
+| service-datagram | oscore | coaptic-async | 4 | 4 | 32 | 73.95 | 98.7 | 169936 | 0 | 13552 |
+| service-fixed | unprotected | coaptic-mio | 4 | 4 | 32 | 718.25 | 741.7 | 310696 | 0 | - |
+| service-fixed | unprotected | coaptic-async | 4 | 4 | 32 | 1025.25 | 1049.5 | 310720 | 0 | 12136 |
+| service-fixed | oscore | coaptic-mio | 4 | 4 | 32 | 939.65 | 949.9 | 310696 | 0 | - |
+| service-fixed | oscore | coaptic-async | 4 | 4 | 32 | 696.3 | 860.3 | 310720 | 0 | 12136 |
+| service-allocated | unprotected | coaptic-mio | 4 | 4 | 32 | 436.0 | 518.0 | 30712 | 282512 | - |
+| service-allocated | unprotected | coaptic-async | 4 | 4 | 32 | 594.4 | 683.8 | 30736 | 282512 | 12136 |
+| service-allocated | oscore | coaptic-mio | 4 | 4 | 32 | 895.5 | 923.4 | 30712 | 282512 | - |
+| service-allocated | oscore | coaptic-async | 4 | 4 | 32 | 720.25 | 822.5 | 30736 | 282512 | 12136 |
+
 ## Current candidate common UDP run
 
 Suite e074b504b86b, Coaptic 09e83572a908. 10 FAIL, 13 NOT APPLICABLE, 776 NOT TESTED, 227 PASS.

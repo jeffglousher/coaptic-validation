@@ -90,7 +90,7 @@ def render(report):
         trial = perf.unpack(section["payload"])
         resources = perf.verify(trial, report["c_mode_control"])
         lines.extend(["## Candidate Windows timing and storage", "",
-                      f"**{section['status']}**. Core `{perf.CORE}`, runner `{perf.RUNNER}`. ",
+                      f"**{section['status']}**. Core `{perf.CORE}`, runner `{perf.RUNNER}`.",
                       "", section["procedure"], "", section["expected"], "", section["limits"], "",
                       "Decode `current_performance.payload` with `check_performance.unpack` "
                       "for per-request timings, verified rates, failures, idle cost and process memory."])

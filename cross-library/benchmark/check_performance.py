@@ -90,6 +90,10 @@ def verify_development(run):
             actual = raw["observed_sources"][key]
             require(actual["revision"] == source["commit"] and actual["tree"] == source["tree"]
                     and actual["status"] == "", "changed development source")
+        host = build["host"]
+        require(raw["platform"] == host["platform"] and raw["python"] == host["python"]
+                and raw["psutil_version"] == host["psutil"] and raw["message_type"] == "con"
+                and raw["server_kind"] == kind, "wrong development runtime")
         dev.validate_socket(raw, profile, security, kind)
         ledger = raw["server_resources"]
         validate_size(ledger)
@@ -155,6 +159,8 @@ def tests(data):
     record = unpack(data["current_performance"]["payload"])
     verify(record, control)
     mutations = (
+        lambda d: d["development"]["cells"][0]["socket"].update(platform="other"),
+        lambda d: d["development"]["cells"][0]["socket"].update(message_type="non"),
         lambda d: d["paired_host"].update(platform="unverified"),
         lambda d: d["paired_host"]["rows"][0]["raw"].update(server_resources=None),
         lambda d: d["paired_host"]["rows"][0]["raw"]["server_resources"].update(response_exchange="invalid"),
@@ -183,7 +189,7 @@ def tests(data):
         except (AssertionError, ValueError):
             continue
         raise AssertionError(f"accepted changed performance input {i}")
-    print("Checked development, ACK, paired and dispatch receipts. Rejected 19 changes.")
+    print("Checked development, ACK, paired and dispatch receipts. Rejected 21 changes.")
 
 
 if __name__ == "__main__":
