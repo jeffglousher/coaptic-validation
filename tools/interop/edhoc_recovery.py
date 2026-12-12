@@ -15,7 +15,7 @@ from aiocoap.message import Direction
 
 from edhoc import Peer, binary_field, require, validate_completion
 from edhoc_udp import (
-    Fixture, Wire, VolatileContext, bootstrap_request, bootstrap_response,
+    Fixture, Wire, VolatileContext, bootstrap_request, bootstrap_response, initiator_refusal,
     endpoint_parse, endpoint_text, independent_message, incoming_application,
     metadata, outgoing_application, plain_request, protect,
     validate_bootstrap_request, validate_bootstrap_response,
@@ -159,7 +159,10 @@ async def wrong_pin(arguments, wire, fixture, role, previous, context, state, ph
         failed = await fixture.event(lambda value: value.get("candidate_failed") is True)
         require(failed.get("sessions") == 1 and "Authentication" in failed.get("error", ""), "wrong pin did not fail authentication before handoff")
         phase["failure"] = failed
-        await wire.quiet(remote, "wrong-pin-refusal")
+        if role == "initiator":
+            await initiator_refusal(arguments, wire, remote, request, ids[1], phase)
+        else:
+            await wire.quiet(remote, "wrong-pin-refusal")
         await incoming_application(arguments, wire, fixture, context, remote, previous, 57002, 2)
         await cached_control(arguments, wire, fixture, remote, previous, phase)
         phase["checks"] = phase.get("checks", []) + ["wrong_pin_preserves_live_App_and_replay_state"]

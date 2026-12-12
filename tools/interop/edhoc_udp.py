@@ -505,6 +505,20 @@ async def case(arguments, role, repetition=None, fault=None):
     return record
 
 
+async def initiator_refusal(arguments, wire, remote, first, responder_id, record):
+    """Check this fixture's RFC 9528 6.2 and A.2.1 error after rejected M2."""
+    from edhoc_wire_errors import codec
+
+    _, error = await wire.receive(remote, "wrong-pin-initiator-error", arguments.timeout)
+    require(error.mid != first.mid, "reused first request MID for EDHOC error")
+    payload = validate_bootstrap_request(error, 3, responder_id=responder_id)
+    # This is a public fixture diagnostic. Never accept arbitrary POSTs or
+    # relax quiet() for the other negative probes.
+    require(payload == b"\x01\x6cEDHOC failed", "wrong generic refusal or leaked diagnostic")
+    await codec(arguments, 1, payload, record)
+    await wire.quiet(remote, "wrong-pin-no-extra-application-response")
+
+
 async def wrong_pin_case(arguments, role):
     record = {"name": "wrong-static-pin-same-kid", "coaptic_role": role, "datagrams": [],
               "independent_configuration": "same expected kid, different public test scalar 3"}
@@ -540,7 +554,10 @@ async def wrong_pin_case(arguments, role):
         require(fixture.record["exit_code"] == 1 and fixture.record["stderr"] and "panicked" not in fixture.record["stderr"].lower(), "wrong pin did not produce a clean fixture rejection")
         require("Authentication" in fixture.record["stderr"], "wrong pin failed for a reason other than authentication")
         require(not any(value.get("complete") or value.get("handled") or value.get("response") or "sender_key" in value for value in fixture.record["records"]), "wrong pin admitted a session or application operation")
-        await wire.quiet(remote, "wrong-pin-no-application-response")
+        if role == "initiator":
+            await initiator_refusal(arguments, wire, remote, m1, 1, record)
+        else:
+            await wire.quiet(remote, "wrong-pin-no-application-response")
         record["status"] = "passed"
     except BaseException as error:
         record["status"], record["error"], record["traceback"] = "failed", repr(error), traceback.format_exc()
