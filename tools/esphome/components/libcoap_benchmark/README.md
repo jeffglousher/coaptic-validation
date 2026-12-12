@@ -1,9 +1,9 @@
-# Finite ESP32-S3 libcoap benchmark
+# Finite ESP32 libcoap benchmark
 
 This source fixture uses `espressif/coap ==4.3.5~8` in the existing native
 ESPHome 2026.9.1 / ESP-IDF 5.5.5 shell. Compilation and physical execution are
 separate checks; adding this directory does not qualify either. Retain the
-commissioned WiFi, encrypted API, OTA, partition table, credentials and NVS.
+commissioned network, encrypted API, OTA, partition table, credentials and NVS.
 Do not erase, provision or migrate state for this fixture.
 
 Replace the `coaptic_network` benchmark component selection with this component
@@ -161,3 +161,34 @@ Primary API/build references:
 - [ESP component and supported targets](https://components.espressif.com/components/espressif/coap/versions/4.3.5~8/readme)
 - [Espressif native client example](https://github.com/espressif/idf-extra-components/tree/master/coap/examples/coap_client)
 - [ESPHome 2026.9.1 native component registration](https://github.com/esphome/esphome/blob/2026.9.1/esphome/components/esp32/__init__.py)
+
+## Classic ESP32 Ethernet client
+
+The opt-in `ethernet_proxy_client: true` profile uses the same 24 finite
+unprotected GETs once per boot with a private IPv4 peer. Only the client
+role is allowed. Keep Ethernet, active Bluetooth forwarding with four slots,
+an encrypted ESPHome API and authenticated ESPHome OTA. Active forwarding
+is distinct from active BLE scanning. The comparison uses libcoap only.
+The Wi-Fi entropy checks for Coaptic do not apply to this independent
+client and remain unchanged.
+
+For a build without device access, run from tools/esphome in an ESPHome
+2026.9.1 environment with native ESP-IDF 5.5.5. The configuration uses the
+[public Olimex pin assignment](https://github.com/esphome/bluetooth-proxies/blob/main/olimex/olimex-esp32-poe-iso.yaml)
+and dummy values. Never upload this test build.
+
+```sh
+python -B -m unittest test_libcoap_benchmark
+python -B -c "import json,pathlib,test_libcoap_benchmark as t; p=pathlib.Path('ethernet-test').resolve(); p.mkdir(); c=t.ethernet_configuration(p); c['esphome']['compile_process_limit']=2; (p/'bench.yaml').write_text(json.dumps(c))"
+python -m esphome compile ethernet-test/bench.yaml
+```
+
+Run in a scratch checkout. Confirm that the generated project keeps the
+intended proxy and management configuration. Static RAM and partition figures
+do not establish available heap or successful allocation of the 16 KiB task.
+Before device use, verify the original application image and restoration
+route, partition identity, credentials, OTA and NVS preservation. Monitor
+scanner availability, detection age, connection errors, API responsiveness,
+heap and task high-water marks during and after each isolated run. Require
+an independent host trace of the verified completions. Never infer received
+bytes from an unsuccessful operation's nominal byte field.

@@ -33,6 +33,21 @@ def configuration(root):
     }
 
 
+def ethernet_configuration(root):
+    config = configuration(root)
+    del config["wifi"]
+    config["logger"] = {}
+    config["esp32"]["variant"] = "esp32"
+    config["ethernet"] = dict(type="LAN8720", mdc_pin=23, mdio_pin=18, phy_addr=0,
+                              clk=dict(pin=17, mode="CLK_OUT"),
+                              power_pin=dict(number=12, ignore_strapping_warning=True))
+    config["esp32_ble"] = dict(max_connections=4)
+    config["esp32_ble_tracker"] = dict(scan_parameters=dict(active=True))
+    config["bluetooth_proxy"] = dict(active=True, connection_slots=4)
+    config["libcoap_benchmark"]["ethernet_proxy_client"] = True
+    return config
+
+
 def invoke(root, config, generate=False):
     source = root / "configuration.yaml"
     source.write_text(json.dumps(config), encoding="utf-8")
@@ -44,6 +59,44 @@ def invoke(root, config, generate=False):
 
 
 class LibcoapBenchmarkConfigurationTests(unittest.TestCase):
+    def test_ethernet_proxy_client_is_explicit_and_preserves_management(self):
+        # Generic test values and the public Olimex ESP32-POE-ISO wiring.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = ethernet_configuration(root)
+            result = invoke(root, config, generate=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            build = root / "build"
+            defines = (build / "src/esphome/core/defines.h").read_text()
+            for flag in ("USE_ETHERNET", "USE_API_NOISE", "USE_OTA", "USE_OTA_ENCRYPTION", "USE_BLUETOOTH_PROXY"):
+                self.assertIn("#define " + flag, defines.splitlines())
+            generated = (build / "src/main.cpp").read_text()
+            self.assertIn("bluetooth_proxy_bluetoothproxy_id->set_active(true)", generated)
+            self.assertEqual(generated.count("->register_connection("), 4)
+            self.assertNotIn("#define USE_WIFI\n", defines)
+            self.assertNotIn("#define LIBCOAP_BENCH_SERVER", defines)
+            self.assertIn("CONFIG_COAP_SERVER_SUPPORT=n", (build / "sdkconfig.libcoap-codegen").read_text())
+            for change in ("implicit", "server", "no-proxy", "no-ethernet", "no-encryption", "no-ota",
+                           "unauthenticated", "passive", "slots"):
+                with self.subTest(change=change):
+                    trial = copy.deepcopy(config)
+                    if change == "implicit":
+                        del trial["libcoap_benchmark"]["ethernet_proxy_client"]
+                    elif change == "server":
+                        trial["libcoap_benchmark"]["role"] = "server"
+                    elif change == "unauthenticated":
+                        del trial["ota"][0]["password"]
+                    elif change == "passive":
+                        trial["bluetooth_proxy"] = {"active": False}
+                    elif change == "slots":
+                        trial["bluetooth_proxy"]["connection_slots"] = 3
+                    elif change == "no-encryption":
+                        trial["api"] = {}
+                    else:
+                        del trial[{"no-proxy": "bluetooth_proxy", "no-ethernet": "ethernet",
+                                   "no-ota": "ota"}[change]]
+                    self.assertNotEqual(invoke(root, trial).returncode, 0)
+
     def test_native_codegen_consumes_pinned_idf_component_and_preserves_shell(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -78,12 +131,12 @@ class LibcoapBenchmarkConfigurationTests(unittest.TestCase):
             generated_manifest = yaml.safe_load((build / "src/idf_component.yml").read_text())
             local_dependency = generated_manifest["dependencies"]["coaptic_libcoap_benchmark"]
             self.assertEqual(Path(local_dependency["path"]).resolve(),
-                             (COMPONENTS / "libcoap_benchmark/idf_component").resolve())
-            manifest = (COMPONENTS / "libcoap_benchmark/idf_component/idf_component.yml").read_text()
+                             (COMPONENTS / "libcoap_benchmark/coaptic_libcoap_benchmark").resolve())
+            manifest = (COMPONENTS / "libcoap_benchmark/coaptic_libcoap_benchmark/idf_component.yml").read_text()
             self.assertIn('idf: "==5.5.5"', manifest)
             self.assertIn("espressif/coap:", manifest)
             self.assertIn('version: "==4.3.5~8"', manifest)
-            self.assertIn("REQUIRES espressif__coap", (COMPONENTS / "libcoap_benchmark/idf_component/CMakeLists.txt").read_text())
+            self.assertIn("REQUIRES espressif__coap", (COMPONENTS / "libcoap_benchmark/coaptic_libcoap_benchmark/CMakeLists.txt").read_text())
 
     def test_optional_server_generates_public_block_helpers_and_own_identity(self):
         with tempfile.TemporaryDirectory() as directory:

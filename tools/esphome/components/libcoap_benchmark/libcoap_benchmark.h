@@ -6,7 +6,7 @@
 
 namespace esphome::libcoap_benchmark {
 
-// One finite task. ESPHome continues to own WiFi/API/OTA and NVS.
+// One finite task. ESPHome continues to own network/API/OTA and NVS.
 class LibcoapBenchmark : public Component {
 public:
   void set_run_id(const char *value) { std::memcpy(run_id_, value, 32); }
