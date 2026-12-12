@@ -4,6 +4,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import sys
+import subprocess
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/interop"))
 import run
@@ -37,6 +38,11 @@ def protected(client, server):
         return dict(ready=service.ready, cases=cases)
 
 
+def source_hashes():
+    paths = [Path(__file__), *(Path(m.__file__) for m in (run, profiles, protected_tokens))]
+    return {p.name: sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest() for p in paths}
+
+
 def capture(peers, hashes):
     def check():
         for key, path in peers.items():
@@ -67,5 +73,8 @@ if __name__ == "__main__":
     hashes = json.loads(args.record.read_bytes())["process_campaign"]["build"]["binary_hashes"]
     with args.output.open("x", encoding="utf8") as fp:
         result = capture(dict(coaptic=args.coaptic, libcoap=args.libcoap), hashes)
-        json.dump(result, fp, indent=2)
+        runner = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=Path(__file__).parent,
+                                         text=True).strip()
+        json.dump(dict(rows=result, runner=runner, sources=source_hashes(),
+                       binary_hashes={k: hashes[k] for k in ("coaptic", "libcoap")}), fp, indent=2)
     print("Captured", len(result), "profiles")
