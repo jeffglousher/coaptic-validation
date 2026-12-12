@@ -41,7 +41,7 @@ def exchange_shape(trace, server, index, previous):
     start = len(shape)
     shape.append(request)
     if index == 2:
-        if c_server:
+        if c_server or server == "aiocoap":
             shape.append(("response", 2, 128, start))
     elif c_server:
         shape.extend([("response", 2, 0, start), ("response", 0, 68, None),
@@ -58,8 +58,8 @@ def exchange_shape(trace, server, index, previous):
         require((packet["direction"], int(outer.mtype), int(outer.code)) ==
                 (direction, kind, code), "unexpected exchange shape")
         numbers = [int(option.number) for option in outer.opt.option_list()]
-        require(numbers == ([] if code == 0 else [14] if code == 128 else [9]),
-                "unexpected outer options")
+        expected_options = {0: [], 128: [14] if c_server else []}
+        require(numbers == expected_options.get(code, [9]), "unexpected outer options")
         if code == 128:
             require(outer.payload == b"Decryption failed", "unexpected refusal body")
         if owner is not None:
@@ -88,12 +88,12 @@ def check_event(event, negative=False):
         require(validate_timing(event) <= event["host_total_ns"], "elapsed exceeds process time")
 
 
-def verify_state(evidence, server):
+def verify_state(evidence, server, client=None):
     ready = evidence["server"]
     require(ready["peer"] == server and ready["transport"] == "oscore"
             and ready["event"] == "ready", "server identity")
-    require(ready["schema"] == "coaptic-peer/2" and ready["stack"] == (
-        "libcoap 4.3.5b" if server == "libcoap" else "coaptic OSCORE"), "stack mismatch")
+    stacks = {"libcoap": "libcoap 4.3.5b", "coaptic": "coaptic OSCORE", "aiocoap": "aiocoap 0.4.16"}
+    require(ready["schema"] == "coaptic-peer/2" and ready["stack"] == stacks[server], "stack mismatch")
     if server == "libcoap":
         require(ready["libcoap_patch_sha256"] == "none", "patched library")
     check_event(evidence["plaintext_refusal"])
@@ -106,18 +106,21 @@ def verify_state(evidence, server):
     require(len(traces) == len(results) == len(STEPS), "incomplete state sequence")
     for index, (trace, event, step) in enumerate(zip(traces, results, STEPS)):
         method, path, payload, code, body = step
-        check_event(event, negative=code is None)
+        reported_error = server == "aiocoap" and code is None and event["event"] == "response"
+        check_event(event, negative=code is None and not reported_error)
         previous = exchange_shape(trace, server, index, previous)
         challenge = index == 0 and server == "libcoap"
         if server == "libcoap" and code is not None:
             retries = event["echo_retries"]
             require(type(retries) is int and retries == int(challenge), "wrong Echo retry count")
-        if index == 3:
+        if index == 3 and results[2]["event"] == "error":
             # Fresh process launch and relay setup add time. Allow 50 ms of
             # scheduling variation between timeout start and the first packet.
             require(trace[0]["time_ns"] - traces[2][0]["time_ns"] >= 1_450_000_000,
                     "recovery precedes the refusal deadline")
-        if code is None:
+        if reported_error:
+            expect(event, 128, b"Decryption failed")
+        elif code is None:
             expect_refusal(event)
         else:
             expect(event, code, body)
@@ -148,6 +151,11 @@ def verify_state(evidence, server):
             inner, _ = request_plain(request, wrong_key=code is None)
             require((int(inner.code), inner.opt.uri_path, inner.payload, inner.opt.echo)
                     == (method, (path,), payload, echo), "wrong authenticated request")
+            if server == "aiocoap":
+                options = [int(o.number) for o in inner.opt.option_list()]
+                expected = [11] + ([12] if payload else []) + ([292] if client == "libcoap" else [])
+                require(options == expected and inner.opt.content_format == (42 if payload else None),
+                        "unexpected authenticated options")
             if code is None:
                 try:
                     request_plain(request)
@@ -155,7 +163,7 @@ def verify_state(evidence, server):
                     pass
                 else:
                     raise ValueError("negative request authenticated under the correct key")
-                if server == "libcoap":
+                if server in ("libcoap", "aiocoap"):
                     error = packets[-1][2]
                     require(int(error.code) == 128 and error.opt.oscore is None
                             and error.token == outer.token and error.mid == outer.mid,
@@ -167,6 +175,8 @@ def verify_state(evidence, server):
             if int(response.mtype) == 2:
                 require(response.mid == outer.mid, "piggyback MID mismatch")
             plain = response_plain(reply, request)
+            if server == "aiocoap":
+                require(not list(plain.opt.option_list()), "unexpected reply options")
             if challenge and not attempt:
                 echo = plain.opt.echo
                 require(int(plain.code) == 129 and echo and not plain.payload, "missing challenge")
