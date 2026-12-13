@@ -50,6 +50,19 @@ class QueueTest(unittest.TestCase):
         self.assertEqual((result["completions"],result["queued_timeouts"],
                           result["immediate_refusals"],result["reused"]), (5,2,0,3))
 
+    def test_elapsed_includes_gaps(self):
+        trial = fixture()
+        for e in trial["trace"][13:]:
+            for key in ("start","end","received"):
+                if key in e:
+                    e[key] += 2_100_000_000
+        with self.assertRaises(ValueError):
+            limits.replay(trial)
+        trial = fixture()
+        trial["trace"][0]["end"] = 0
+        with self.assertRaises(ValueError):
+            limits.replay(trial)
+
     def test_invalid_schedules(self):
         row = fixture()
         for i, field, value in (

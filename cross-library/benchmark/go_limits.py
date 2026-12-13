@@ -55,8 +55,9 @@ def exercise(step, seed):
         seen_token.add(token)
 
     def begin(n):
-        step("cmd", f"GET {n}")
+        issued = step("cmd", f"GET {n}")
         event = step("rx")
+        require(event["end"]-issued["start"] <= LIMIT, "late transmission")
         raw = bytes.fromhex(event["value"])
         req = wire.decode(raw)
         path = b"other" if n == 7 else b"test"
@@ -71,9 +72,10 @@ def exercise(step, seed):
         token, body = active.pop(n)
         mid = (0x7b00+n).to_bytes(2, "big")
         sent = step("tx", wire.response(wire.CON, 69, mid, token, body).hex())
-        step("rx", wire.header(wire.ACK, 0, mid).hex())
+        ack = step("rx", wire.header(wire.ACK, 0, mid).hex())
+        require(ack["end"]-sent["start"] <= LIMIT, "late ACK")
         delivered = step("app", f"RESULT {n} 69 {token.hex()} {body.hex()}")
-        require(delivered["received"] >= sent["start"], "premature response")
+        require(0 < delivered["received"]-sent["start"] <= LIMIT, "response timing")
 
     for n in (1, 2):
         begin(n)
@@ -84,7 +86,7 @@ def exercise(step, seed):
         require(match, "wrong native queue response")
         distinct(match[1])
         waits[name] = us = int(match[2])
-        require(390000 <= us <= 1200000 and line["received"]-start >= us*1000-10_000_000,
+        require(390000 <= us <= 1200000 and us*1000-10_000_000 <= line["received"]-start <= LIMIT,
                 "queue time outside observation")
         step("quiet")
     for pair in ((2,1),(6,5),(7,)):
@@ -121,8 +123,8 @@ def replay(row):
         require(event and set(event)==keys and event["action"]==action and
                 (value is None or event["value"]==value), "wrong event or value")
         start, end = event["start"], event["end"]
-        require(type(start) is type(end) is int and previous <= start <= end <= 7_000_000_000
-                and end-start <= LIMIT, "invalid event budget")
+        require(type(start) is type(end) is int and previous <= start < end <= 7_000_000_000
+                and end-previous <= LIMIT, "invalid event budget")
         previous = end
         if action in ("rx","tx"):
             require(type(event["peer"]) is int and event["peer"] == row["peer"] and
@@ -215,13 +217,17 @@ def verify(doc, suite):
     require(set(doc)==fields and datetime.fromisoformat(doc["finished"]).tzinfo==timezone.utc and
             all(isinstance(doc[k],str) and 1<=len(doc[k])<=200 and doc[k].isprintable()
                 for k in ("os","python")), "incomplete build or capture identity")
-    require(doc["suite"] == suite and re.fullmatch("[a-f0-9]{40}",suite) and
+    # Apply stricter timing checks to the original, separately pinned collector too.
+    expected = sources()
+    if suite == "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7":
+        expected["cross-library/benchmark/go_limits.py"] = "e13dc4aa7ec2fa5d26a3b0376751a3b01a411df4eb085edcc7f4a5864e22b4d8"
+    require(doc["os"].startswith("Windows-") and doc["suite"] == suite and re.fullmatch("[a-f0-9]{40}",suite) and
             doc["policy"] == POLICY and doc["version"] == POLICY["version"] and
-            doc["sources"] == sources() and doc["diagnostic"] is False, "unsupported acquisition")
+            doc["sources"] == expected and doc["diagnostic"] is False, "unsupported acquisition")
     for key in ("binary","build","python_sha256"):
         require(re.fullmatch("[a-f0-9]{64}",doc[key]),"bad digest")
     result = replay(doc["row"])
-    require(doc["result"] == result, "changed verdict")
+    require(json.dumps(result,sort_keys=True) == json.dumps(doc["result"],sort_keys=True), "changed verdict")
     return result
 
 
@@ -255,6 +261,7 @@ if __name__ == "__main__":
     if args.capture:
         collect(args.capture, args.record, args.diagnostic)
     else:
-        require(args.suite and args.sha256==observe.digest(args.record) and not args.diagnostic,
+        raw = args.record.read_bytes().replace(b"\r\n", b"\n")
+        require(args.suite and args.sha256==sha256(raw).hexdigest() and not args.diagnostic,
                 "supply the separately pinned release digest and revision")
-        print(verify(b.load(args.record),args.suite))
+        print(verify(json.loads(raw),args.suite))
