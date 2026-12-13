@@ -22,6 +22,11 @@ class Wait(unittest.TestCase):
         root=Path(__file__).resolve().parent/"evidence/windows-20261211/extended"
         latest=wait.latest(root)
         self.assertEqual(len(latest["rows"]),64)
+        self.assertEqual(latest["contrast"]["outcome"],"lower")
+        self.assertEqual(len(latest["summary"]),8)
+        for row in latest["summary"]:
+            self.assertEqual((row["planned"],row["confirmed"],row["missed"]),(144,144,0))
+            self.assertEqual(row["atomic"],0 if row["actor"]=="coap-rs" else 144)
         self.assertNotEqual(latest["core"],self.result["core"])
         self.assertEqual([k for k,v in latest["servers"].items() if self.result["servers"][k]!=v],["coaptic"])
 

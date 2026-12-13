@@ -152,7 +152,10 @@ def lines(run):
     c=run["contrast"]
     title="Candidate timing repeat" if run["name"]=="candidate" else "Fixed-capacity timing control"
     parts=["## "+title,"",c["text"],"",
-           "The two-slot implementation, request schedule, compiler and Coaptic artifacts match. "
+           ("Validation 9753e19 built Coaptic 61683af for collection at 43c4b68. " if run["name"]=="candidate"
+            else "Validation b565bb6 built Coaptic 801e306 for collection at 46722ef. ")+
+           "Within this campaign all four Coaptic arms use one two-slot executable and the same schedule. "
+           "The paired result describes the wait policy within that executable only. "
            "Readiness uses the Coaptic UDP wait helper. Linux and devices are outside this comparison. "
            "Each arm has eight windows. Compare the maximum delay over ten scheduled groups per window. "
            "The repeat bound is the largest absolute difference from an identical-mode control in either mode. "

@@ -155,7 +155,7 @@ The control comparison varies the fixed incoming body count in the same executab
 
 Readiness vs 1 ms sleep at two slots. Worst group time per window was lower. Paired median change -95.24% (-95.75% to -94.49%). Maximum identical-mode difference 2.649 ms. No CPU rank.
 
-The two-slot implementation, request schedule, compiler and Coaptic artifacts match. Readiness uses the Coaptic UDP wait helper. Linux and devices are outside this comparison. Each arm has eight windows. Compare the maximum delay over ten scheduled groups per window. The repeat bound is the largest absolute difference from an identical-mode control in either mode. A direction requires all eight signed differences to clear this bound on the same side of zero. All four Coaptic arms must complete every upload with correct signaling and no deadline miss.
+Validation b565bb6 built Coaptic 801e306 for collection at 46722ef. Within this campaign all four Coaptic arms use one two-slot executable and the same schedule. The paired result describes the wait policy within that executable only. Readiness uses the Coaptic UDP wait helper. Linux and devices are outside this comparison. Each arm has eight windows. Compare the maximum delay over ten scheduled groups per window. The repeat bound is the largest absolute difference from an identical-mode control in either mode. A direction requires all eight signed differences to clear this bound on the same side of zero. All four Coaptic arms must complete every upload with correct signaling and no deadline miss.
 
 | Round | Ready ms | Sleep ms | Ready repeat ms | Sleep repeat ms | Change ms | Change % | Repeat spread ms |
 |---:|---:|---:|---:|---:|---:|---:|---:|
@@ -273,7 +273,7 @@ The two-slot implementation, request schedule, compiler and Coaptic artifacts ma
 
 Readiness vs 1 ms sleep at two slots. Worst group time per window was lower. Paired median change -95.26% (-95.67% to -94.87%). Maximum identical-mode difference 1.177 ms. No CPU rank.
 
-The two-slot implementation, request schedule, compiler and Coaptic artifacts match. Readiness uses the Coaptic UDP wait helper. Linux and devices are outside this comparison. Each arm has eight windows. Compare the maximum delay over ten scheduled groups per window. The repeat bound is the largest absolute difference from an identical-mode control in either mode. A direction requires all eight signed differences to clear this bound on the same side of zero. All four Coaptic arms must complete every upload with correct signaling and no deadline miss.
+Validation 9753e19 built Coaptic 61683af for collection at 43c4b68. Within this campaign all four Coaptic arms use one two-slot executable and the same schedule. The paired result describes the wait policy within that executable only. Readiness uses the Coaptic UDP wait helper. Linux and devices are outside this comparison. Each arm has eight windows. Compare the maximum delay over ten scheduled groups per window. The repeat bound is the largest absolute difference from an identical-mode control in either mode. A direction requires all eight signed differences to clear this bound on the same side of zero. All four Coaptic arms must complete every upload with correct signaling and no deadline miss.
 
 | Round | Ready ms | Sleep ms | Ready repeat ms | Sleep repeat ms | Change ms | Change % | Repeat spread ms |
 |---:|---:|---:|---:|---:|---:|---:|---:|
