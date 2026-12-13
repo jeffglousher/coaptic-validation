@@ -50,11 +50,15 @@ def inputs(stage):
 
 def candidate_inputs(stage):
     import block1_refusal as matched
-    commands,doc=matched.inputs(stage)
+    commands,doc=matched.inputs(stage,reuse=True)
+    old=stage/"upload-wait-1/build.json"
+    require(b.digest(old)==BUILD,"wrong wait control")
+    ref=json.loads(old.read_bytes())
     info=doc["builds"]["new"]
     active=dict(matched.target(doc,"new-two")[1],core=info["core"])
     exe=commands["new-two"][0]
-    require(doc["builds"]["old"]["udp_wait"]==x.c.observe.digest(WAIT)
+    require(ref["udp_wait"]==x.c.observe.digest(WAIT) and info["control"]==BUILD
+            and ref["sizes"]==info["sizes"] and info["binary"]==active["server"]["coaptic"]
             and info["sizes"]["two"]==info["sizes"]["ready"],"different readiness path")
     commands.update({arm:[exe,mode] for arm,mode in MODES.items()})
     sources={p.name:x.c.observe.digest(p) for p in map(Path,(__file__,matched.__file__,slots.__file__,

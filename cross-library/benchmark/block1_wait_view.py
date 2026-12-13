@@ -81,7 +81,9 @@ def verify(doc,control,candidate=False):
     ref=plan["reference"]
     x.equal(ref,slots.pair.retry.header(suite,False),"changed peer controls")
     for path,sha in plan["source"].items():
-        source=x.BASE/"block1-46722ef.py.txt" if not candidate and path=="block1_wait.py" else Path(__file__).with_name(path)
+        source=Path(__file__).with_name(path)
+        if path=="block1_wait.py":
+            source=x.BASE/("block1-wait-43c4b68.py.txt" if candidate else "block1-46722ef.py.txt")
         if path=="block1_paired.py":
             source=x.BASE/"block1-paired-dbdb6f9.py.txt"
         if path=="block1_refusal.py":
