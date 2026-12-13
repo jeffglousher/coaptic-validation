@@ -36,7 +36,7 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
-assert.equal(ids.nav.children.length, 21);
+assert.equal(ids.nav.children.length, 22);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -146,6 +146,20 @@ for (const tab of ids.nav.children) {
     filter("Candidate fixed");assert.equal(rows(),1);
     filter("Recheck esphome");assert.equal(rows(),1);
     assert.ok(all(ids.rows).find(x=>x.href==="esphome-recheck-1.json"));
+  }
+  if(tab.textContent==="Discovery"){
+    assert.equal(rows(),5);
+    const buttons=all(ids.rows).filter(e=>e.tag==="button");
+    assert.equal(buttons.length,29);
+    for (const b of buttons) {
+      b.onclick();
+      assert.ok(ids.detail.open);
+      const receipts=all(ids.info).filter(n=>n.tag==="a"&&n.href==="discovery-roles-1.json");
+      assert.equal(receipts.length,b.textContent.startsWith("3 requests")?3:1);
+      ids.close.onclick();
+    }
+    filter("ignored");assert.equal(rows(),3);
+    filter("filtered");assert.equal(rows(),2);
   }
   if(tab.textContent==="Block2 memory"){
     assert.equal(rows(),4);

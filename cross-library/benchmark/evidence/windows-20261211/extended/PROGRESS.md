@@ -74,6 +74,9 @@ The first five Go Block2 failures stopped before the drop. The same binaries rea
 | P-EXT-TOKEN-SUFFIX | client | PASS | PARTIAL | — | — | — |
 | I-EXT-TOKEN | pair | 1 PASS | 1 PASS | — | — | — |
 | P-BLOCK1-FINAL-ECHO | client | PASS | PASS | PASS | FAIL | PASS |
+| P-DISCOVERY-FILTER | server | PASS | PASS | PASS | PASS | PASS |
+| I-DISCOVERY | pair | 4 PASS | 4 PASS | 4 PASS | 4 PASS | 4 PASS |
+| I-DISCOVERY-QUERY | pair | 4 PASS | — | — | — | — |
 
 ## Supplemental Go security provider tests
 
@@ -355,7 +358,7 @@ The earlier 200 server windows include 27,000 verified completions and 2 late fi
 | Requirement | Coverage | What remains |
 |---|---|---|
 | Sources | PARTIAL | Build and rerun all applicable campaigns from one candidate. Resolve version, feature and errata changes, additional peers and clean dependency preparation. |
-| Protocol | PARTIAL | Complete applicable Plugtest directions, discovery client and queries, option/error boundaries, state-changing effects, Observe loss and re-registration. |
+| Protocol | PARTIAL | Complete applicable Plugtest directions, other query clients, option/error boundaries, state-changing effects, Observe loss and re-registration. |
 | Security | PARTIAL | Resolve independent peer support for OSCORE and EDHOC, including combined requests. Check setup, authenticated failures, replay and recovery for each applicable build. |
 | Reliability | PARTIAL | Confirm capacity ceilings across comparable builds, reconnect, pool reuse and duplicate/reorder schedules across roles. |
 | Performance | PARTIAL | Match control, Block1 and Block2 in both roles with one and concurrent peers. Separate setup from established protection. Measure idle through saturation and recovery. |
@@ -621,3 +624,40 @@ Paths after # are JSON Pointers. Read the configuration before comparing results
 | P-BLOCK1-FINAL-ECHO | aiocoap client | B, omitted with stored | PASS | Exact final receipt | [/rows/9](upload-closure.json) |
 | P-BLOCK1-FINAL-ECHO | aiocoap client | B, omitted with digest | PASS | Exact final receipt | [/rows/18](upload-closure.json) |
 | P-BLOCK1-FINAL-ECHO | aiocoap client | A, echoed with digest | PASS | Exact final receipt | [/rows/19](upload-closure.json) |
+| P-DISCOVERY-FILTER | coaptic server | Baseline, exact href, wildcard, shorter non-match, baseline | PASS | Query ignored, complete directory. Body bytes [31, 31, 31, 31, 31]. | [/rows/0](discovery-roles-1.json) |
+| P-DISCOVERY-FILTER | libcoap server | Baseline, exact href, wildcard, shorter non-match, baseline | PASS | Filter applied. Body bytes [31, 14, 14, 0, 31]. | [/rows/1](discovery-roles-1.json) |
+| P-DISCOVERY-FILTER | go-coap server | Baseline, exact href, wildcard, shorter non-match, baseline | PASS | Query ignored, complete directory. Body bytes [31, 31, 31, 31, 31]. | [/rows/2](discovery-roles-1.json) |
+| P-DISCOVERY-FILTER | coap-rs server | Baseline, exact href, wildcard, shorter non-match, baseline | PASS | Query ignored, complete directory. Body bytes [31, 31, 31, 31, 31]. | [/rows/3](discovery-roles-1.json) |
+| P-DISCOVERY-FILTER | aiocoap server | Baseline, exact href, wildcard, shorter non-match, baseline | PASS | Filter applied. Body bytes [59, 14, 14, 0, 59]. | [/rows/4](discovery-roles-1.json) |
+| I-DISCOVERY | coaptic → libcoap | Native GET /.well-known/core | PASS | Unfiltered directory. Body bytes 31. Client delivered the exact payload. | [/rows/5](discovery-roles-1.json) |
+| I-DISCOVERY | coaptic → go-coap | Native GET /.well-known/core | PASS | Unfiltered directory. Body bytes 31. Client delivered the exact payload. | [/rows/6](discovery-roles-1.json) |
+| I-DISCOVERY | coaptic → coap-rs | Native GET /.well-known/core | PASS | Unfiltered directory. Body bytes 31. Client delivered the exact payload. | [/rows/7](discovery-roles-1.json) |
+| I-DISCOVERY | coaptic → aiocoap | Native GET /.well-known/core | PASS | Unfiltered directory. Body bytes 59. Client delivered the exact payload. | [/rows/8](discovery-roles-1.json) |
+| I-DISCOVERY | libcoap → coaptic | Native GET /.well-known/core | PASS | Unfiltered directory. Body bytes 31. Client delivered the exact payload. | [/rows/9](discovery-roles-1.json) |
+| I-DISCOVERY | libcoap → go-coap | Native GET /.well-known/core | PASS | Unfiltered directory. Body bytes 31. Client delivered the exact payload. | [/rows/10](discovery-roles-1.json) |
+| I-DISCOVERY | libcoap → coap-rs | Native GET /.well-known/core | PASS | Unfiltered directory. Body bytes 31. Client delivered the exact payload. | [/rows/11](discovery-roles-1.json) |
+| I-DISCOVERY | libcoap → aiocoap | Native GET /.well-known/core | PASS | Unfiltered directory. Body bytes 59. Client delivered the exact payload. | [/rows/12](discovery-roles-1.json) |
+| I-DISCOVERY | go-coap → coaptic | Native GET /.well-known/core | PASS | Unfiltered directory. Body bytes 31. Client delivered the exact payload. | [/rows/13](discovery-roles-1.json) |
+| I-DISCOVERY | go-coap → libcoap | Native GET /.well-known/core | PASS | Unfiltered directory. Body bytes 31. Client delivered the exact payload. | [/rows/14](discovery-roles-1.json) |
+| I-DISCOVERY | go-coap → coap-rs | Native GET /.well-known/core | PASS | Unfiltered directory. Body bytes 31. Client delivered the exact payload. | [/rows/15](discovery-roles-1.json) |
+| I-DISCOVERY | go-coap → aiocoap | Native GET /.well-known/core | PASS | Unfiltered directory. Body bytes 59. Client delivered the exact payload. | [/rows/16](discovery-roles-1.json) |
+| I-DISCOVERY | coap-rs → coaptic | Native GET /.well-known/core | PASS | Unfiltered directory. Body bytes 31. Client delivered the exact payload. | [/rows/17](discovery-roles-1.json) |
+| I-DISCOVERY | coap-rs → libcoap | Native GET /.well-known/core | PASS | Unfiltered directory. Body bytes 31. Client delivered the exact payload. | [/rows/18](discovery-roles-1.json) |
+| I-DISCOVERY | coap-rs → go-coap | Native GET /.well-known/core | PASS | Unfiltered directory. Body bytes 31. Client delivered the exact payload. | [/rows/19](discovery-roles-1.json) |
+| I-DISCOVERY | coap-rs → aiocoap | Native GET /.well-known/core | PASS | Unfiltered directory. Body bytes 59. Client delivered the exact payload. | [/rows/20](discovery-roles-1.json) |
+| I-DISCOVERY | aiocoap → coaptic | Native GET /.well-known/core | PASS | Unfiltered directory. Body bytes 31. Client delivered the exact payload. | [/rows/21](discovery-roles-1.json) |
+| I-DISCOVERY | aiocoap → libcoap | Native GET /.well-known/core | PASS | Unfiltered directory. Body bytes 31. Client delivered the exact payload. | [/rows/22](discovery-roles-1.json) |
+| I-DISCOVERY | aiocoap → go-coap | Native GET /.well-known/core | PASS | Unfiltered directory. Body bytes 31. Client delivered the exact payload. | [/rows/23](discovery-roles-1.json) |
+| I-DISCOVERY | aiocoap → coap-rs | Native GET /.well-known/core | PASS | Unfiltered directory. Body bytes 31. Client delivered the exact payload. | [/rows/24](discovery-roles-1.json) |
+| I-DISCOVERY-QUERY | coaptic → libcoap | Native GET /.well-known/core?href=/nested/test | PASS | Filter applied. Body bytes 14. Client delivered the exact payload. | [/rows/25](discovery-roles-1.json) |
+| I-DISCOVERY-QUERY | coaptic → libcoap | Native GET /.well-known/core?href=/nested* | PASS | Filter applied. Body bytes 14. Client delivered the exact payload. | [/rows/26](discovery-roles-1.json) |
+| I-DISCOVERY-QUERY | coaptic → libcoap | Native GET /.well-known/core?href=/nested | PASS | Filter applied. Body bytes 0. Client delivered the exact payload. | [/rows/27](discovery-roles-1.json) |
+| I-DISCOVERY-QUERY | coaptic → go-coap | Native GET /.well-known/core?href=/nested/test | PASS | Query ignored, complete directory. Body bytes 31. Client delivered the exact payload. | [/rows/28](discovery-roles-1.json) |
+| I-DISCOVERY-QUERY | coaptic → go-coap | Native GET /.well-known/core?href=/nested* | PASS | Query ignored, complete directory. Body bytes 31. Client delivered the exact payload. | [/rows/29](discovery-roles-1.json) |
+| I-DISCOVERY-QUERY | coaptic → go-coap | Native GET /.well-known/core?href=/nested | PASS | Query ignored, complete directory. Body bytes 31. Client delivered the exact payload. | [/rows/30](discovery-roles-1.json) |
+| I-DISCOVERY-QUERY | coaptic → coap-rs | Native GET /.well-known/core?href=/nested/test | PASS | Query ignored, complete directory. Body bytes 31. Client delivered the exact payload. | [/rows/31](discovery-roles-1.json) |
+| I-DISCOVERY-QUERY | coaptic → coap-rs | Native GET /.well-known/core?href=/nested* | PASS | Query ignored, complete directory. Body bytes 31. Client delivered the exact payload. | [/rows/32](discovery-roles-1.json) |
+| I-DISCOVERY-QUERY | coaptic → coap-rs | Native GET /.well-known/core?href=/nested | PASS | Query ignored, complete directory. Body bytes 31. Client delivered the exact payload. | [/rows/33](discovery-roles-1.json) |
+| I-DISCOVERY-QUERY | coaptic → aiocoap | Native GET /.well-known/core?href=/nested/test | PASS | Filter applied. Body bytes 14. Client delivered the exact payload. | [/rows/34](discovery-roles-1.json) |
+| I-DISCOVERY-QUERY | coaptic → aiocoap | Native GET /.well-known/core?href=/nested* | PASS | Filter applied. Body bytes 14. Client delivered the exact payload. | [/rows/35](discovery-roles-1.json) |
+| I-DISCOVERY-QUERY | coaptic → aiocoap | Native GET /.well-known/core?href=/nested | PASS | Filter applied. Body bytes 0. Client delivered the exact payload. | [/rows/36](discovery-roles-1.json) |

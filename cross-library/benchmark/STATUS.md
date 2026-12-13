@@ -35,11 +35,16 @@ and all earlier losses. The fixed Block2 comparison saves 32 bytes per
 App on Windows x64 for this candidate. Matched peer memory remains open.
 
 The coverage check at 06165be now requires the directed roster and the
-trial, source and server screening seals. Next extend the discovery
-client and filtered queries across the five endpoints. Continue the
-remaining [review and deployment work](READINESS.md). Validation owns
-the private secure-25207ac and py-agreement captures through review and
-settlement. No device, public service or shared runtime change.
+trial, source and server screening seals. [Unicast discovery](DISCOVERY.md)
+at 00f549e added 29 cells from 37 traces. All 20 directions delivered
+the directory. Five server sequences and 12 native Coaptic client query
+trials distinguish libcoap and aiocoap filtering from permitted unfiltered
+responses in the other three fixtures. The 87 additional checks now have
+64 PASS, 19 FAIL, three PARTIAL and one NOT IMPLEMENTED. Other query clients,
+default port and multicast remain open. Continue the remaining
+[review and deployment work](READINESS.md). Validation owns the private
+discovery-roles, secure-25207ac and py-agreement captures through review
+and settlement. No device, public service or shared runtime change.
 
 At 2d88ff0 all 17 supplemental [protected Go trials](PROVIDERS.md)
 passed. These include Coaptic e07fcad in both sequential EDHOC directions
@@ -145,7 +150,7 @@ At validation 39a18ee the nine Q-Block server checks separate option
 handling and transfers. Go accepted 16 ordinary blocks at 64 bytes and
 explicitly rejected Q1. Coaptic da69b49 returned two complete Q2 bodies.
 The six missing native Q roles stay open. The combined record includes
-58 additional checks outside the 370, with 35 PASS, 19 FAIL, three
+58 earlier additional checks outside the 370, with 35 PASS, 19 FAIL, three
 PARTIAL and one NOT IMPLEMENTED. Validation owns the private q-ext and
 plug-25207ac-1 staging folders through review and settlement.
 

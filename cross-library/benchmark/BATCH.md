@@ -10,6 +10,12 @@ revision for each participating Coaptic build. The original archive stays
 intact. A SHA-256 check detects substitution relative to a trusted checkout.
 It cannot authenticate the person who collected a file.
 
+The [Discovery tab](DISCOVERY.md) compares unicast directory delivery
+and optional filtering. It links all 37 observations, including three
+queries per non-Coaptic server from the native Coaptic client. The two
+filtering fixtures and three fixtures that ignore queries all passed
+the unicast oracle. These are additional checks outside the schedule.
+
 ## Q-Block server observations
 
 The Q-Block servers view separates ordinary control, option handling and

@@ -25,6 +25,53 @@ class Protocol(unittest.TestCase):
         subprocess.run([shutil.which("node"), "test_view.js", progress.ROOT/"index.html"],
                        check=True, timeout=20)
 
+    def test_discovery_roles(self):
+        raw = get("discovery-roles-1")
+        base = progress.load_release()
+        suite = progress.PINS["discovery-roles-1"][1]
+        verify = progress.discovery_roles.verify
+        verify(raw, suite, base)
+        for name in ("guard", "roster", "process", "restart", "quiet", "diagnostics"):
+            doc = deepcopy(raw)
+            row = doc["rows"][0]
+            if name == "guard":
+                pair = doc["cli_checks"]["after"]
+                pair[1] = pair[0] + 49_999_999
+            elif name == "roster":
+                doc["rows"].pop()
+            elif name == "process":
+                row["server"] = doc["rows"][1]["server"]
+            elif name == "restart":
+                row["final_server"] = doc["rows"][1]["final_server"]
+            elif name == "quiet":
+                row["quiet"][1] = row["quiet"][0] + 49_999_999
+            else:
+                row["stderr_empty"] = False
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                verify(doc, suite, base)
+
+        record = json.loads((progress.ROOT/"progress.json").read_bytes())
+        rows = [r for r in record["rows"] if "DISCOVERY" in r["case"] and not r["scheduled"]]
+        self.assertEqual(len(rows), 29)
+        seen = []
+        for r in rows:
+            for t in r["trials"]:
+                file, pointer = t["evidence"].split("#/rows/")
+                self.assertEqual(file, "discovery-roles-1.json")
+                seen.append(int(pointer))
+                actual = raw["rows"][int(pointer)]
+                client, server, query = actual["spec"]
+                self.assertEqual(t["suite"], suite)
+                self.assertEqual(t["body_bytes"], actual["verdict"]["bytes"])
+                self.assertEqual(t["mode"], actual["verdict"]["mode"])
+                self.assertEqual(t["mode"] == "filtered", (bool(query) or client == "reference")
+                                 and server in ("aiocoap", "libcoap"))
+                self.assertEqual((r["actor"], r["server"]),
+                                 (server, "") if client == "reference" else (client, server))
+                self.assertEqual(t["coaptic_core"], raw["client_build"]["core"] if client == "coaptic"
+                                 else raw["original"]["core"] if server == "coaptic" else None)
+        self.assertEqual(sorted(seen), list(range(37)))
+
     def test_independent_campaign(self):
         receipt = get("edhoc-current")
         edhoc_current.verify(receipt)

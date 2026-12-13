@@ -82,7 +82,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery"];
 let page=0;
 for(const [i,name] of pages.entries()){
  const b=el(by("nav"),"button",name);b.onclick=()=>{page=i;by("query").value="";by("status").value="All";draw()}
@@ -377,6 +377,23 @@ function draw(){
    [r.case,r.count,r.reason].forEach(v=>el(tr,"td",v))}
   for(const r of data.gate.axes){if(!match([r.name,r.status,r.remaining].join(" ")))continue;n++;
    const tr=el(by("rows"),"tr","");[r.name,r.status,r.remaining].forEach(v=>el(tr,"td",v))}
+ }else if(page===21){
+  by("intro").textContent="Unicast discovery on Windows loopback. Select a result to inspect the build and receipt. Each server received four native clients and one five-request reference sequence.";
+  by("note").textContent="Body lengths follow full directory, exact href, prefix, shorter non-match and full directory again. Ignoring unicast queries is permitted. Only filtered responses establish filter support. Clients delivered the bytes. The observer parsed the links. The Coaptic client and server use different revisions.";
+  header(["Server","Reference sequence","Body bytes","Full directory by client","Coaptic client queries"]);
+  for(const r of data.rows.filter(x=>x.case==="P-DISCOVERY-FILTER")){
+   const t=r.trials[0], full=data.rows.filter(x=>x.case==="I-DISCOVERY"&&x.server===r.actor);
+   const sub=data.rows.find(x=>x.case==="I-DISCOVERY-QUERY"&&x.server===r.actor);
+   if(!match([r.actor,data.versions[r.actor],t.mode,r.status].join(" ")))continue;
+   n++;const tr=el(by("rows"),"tr","");
+   const button=(td,x,label)=>{el(td,"button",label+" "+x.status,style(x.status)).onclick=()=>detail(x)};
+   el(tr,"td",r.actor+" "+data.versions[r.actor]);
+   button(el(tr,"td",""),r,t.mode||"Unresolved");
+   el(tr,"td",t.body_bytes?t.body_bytes.join(" / "):"Unresolved");
+   const td=el(tr,"td","");for(const x of full)button(td,x,x.actor);
+   if(sub)button(el(tr,"td",""),sub,sub.trials.length+" requests");
+   else el(tr,"td","Same endpoint");
+  }
  }else if(page===20){
   const c=data.layout;
   by("intro").textContent="SmallDevice on Windows x64 · 1,024-byte blocks · 2,000-byte bodies · "+c.saved+" B saved per App at fixed capacities. Each row covers two runs.";

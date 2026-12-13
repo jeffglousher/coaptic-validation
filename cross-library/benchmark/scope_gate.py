@@ -12,7 +12,7 @@ from replay import require
 AXES = (
     ("Sources", "PARTIAL", "Build and rerun all applicable campaigns from one candidate. "
      "Resolve version, feature and errata changes, additional peers and clean dependency preparation."),
-    ("Protocol", "PARTIAL", "Complete applicable Plugtest directions, discovery client and queries, "
+    ("Protocol", "PARTIAL", "Complete applicable Plugtest directions, other query clients, "
      "option/error boundaries, state-changing effects, Observe loss and re-registration."),
     ("Security", "PARTIAL", "Resolve independent peer support for OSCORE and EDHOC, including combined "
      "requests. Check setup, authenticated failures, replay and recovery for each applicable build."),
@@ -47,6 +47,8 @@ VERSIONS = {"coaptic":"0.0.10", "libcoap":"4.3.5", "go-coap":"3.6.0",
 WIDE_TOKEN = ("coaptic","libcoap")
 OTHER_ENDPOINTS = ("go-coap","coap-rs","aiocoap")
 ADDITIONAL = {
+    "I-DISCOVERY": ("pair", VERSIONS),
+    "P-DISCOVERY-FILTER": ("server", VERSIONS),
     "P-OBSERVE-RESET": ("client", ("coaptic",*OTHER_ENDPOINTS)),
     "S-OSCORE-REPLAY": ("pair", (*WIDE_TOKEN,"aiocoap")),
     "P-TOKEN-CONTROL": ("client", OTHER_ENDPOINTS),
@@ -82,11 +84,14 @@ def population():
         yield from expand(case["id"],case["role"],VERSIONS,True)
     for case,(role,stacks) in ADDITIONAL.items():
         yield from expand(case,role,stacks,False)
+    for server in VERSIONS:
+        if server!="coaptic":
+            yield "I-DISCOVERY-QUERY","pair","coaptic",server,False
 
 
 # External seals for this dated replay only. Recompute after independent review
 # of a new release projection, never from the document under evaluation.
-TRIALS="98c8b2ead29b9942b4073264919f1a15796fda62bb7aa6fc755573eced55f5ed"
+TRIALS="c4a7519f3b833b92b1d2218d7e22858c5f37e238950c4cb8a195fcd518df03c6"
 SCREEN="a1d8b2cfb0add92b179a3e9af3b3be78f25b3c704a6f5e93bfd88db95e8ad9b3"
 LOSS={"R-FIRST-LOSS","I-FIRST-LOSS","I-BLOCK2-LOSS","R-BLOCK2-LOSS"}
 
@@ -142,7 +147,7 @@ def evaluate(doc):
     extra = [r for r in doc["rows"] if not r["scheduled"]]
     missed = [r for r in original if r["case"] in LOSS and not reached(r)]
     require(seal(doc["rows"])==TRIALS,"changed trial assignment or provenance")
-    require(seal(provenance(doc))=="b0bcc53267585e966d1a5fc684fda2fc470d42a5e09bd6a4168ee2c483912f51",
+    require(seal(provenance(doc))=="5ffe33c461e90ab557b637d6ce71d7119eeff39e003dda27c452fc991d926de9",
             "changed source manifest or gap explanation")
     controls=doc["servers"]
     windows=[w for profile in controls["rows"] for w in profile["windows"]]

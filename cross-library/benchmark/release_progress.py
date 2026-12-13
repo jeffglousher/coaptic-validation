@@ -22,6 +22,7 @@ import candidate_host
 import inline_body
 import q_wall
 import q2_server
+import discovery_roles
 import long_view
 import secure_view
 import go_limits
@@ -69,6 +70,7 @@ PINS = {
                     "d9f65b6feed12fefbfc8cd3374bb33a4f01c0377"),
     "q2-server-1": ("8feb1a2dda3eee9e39200f6973d284d2b1d5123ae85d8085c14f3d59166a5c4a",
                     "d9f65b6feed12fefbfc8cd3374bb33a4f01c0377"),
+    "discovery-roles-1": ("1624f40934b196af09feede3b35622dd6dbe961947f28bdb4b75d8a5e30ee1fd","00f549e4f681ca0a06bb74d4b1988ad652200d02"),
     "py-agreement-1": ("67e3cffd496892f24d8620458f02a6075a8d84acc93bbaf9edef2cf9aab9f590","a143bfd34ca45e4f6ddd2522b6bdfbf176bdc122"),
     "py-agreement-c-1": ("d8678a44d2115610e75c64aa4d81e7f22cdd382b136a13cafddc049f19de74cb","a143bfd34ca45e4f6ddd2522b6bdfbf176bdc122"),
     "rs-edhoc-1": ("b5870fc8bc6fd87ce162541f23f562ba3f84432bfadd82af6ce4df1d24b3c5be","62ce22f943418b8c84ebe116973aeebbb9355d94"),
@@ -193,6 +195,7 @@ def verify_fresh_c(doc):
 
 
 def verify(base, docs):
+    discovery_roles.verify(docs["discovery-roles-1"],PINS["discovery-roles-1"][1],base)
     candidate_host.verify(docs[candidate_host.KEY],base)
     candidate_host.verify_retry(docs["esphome-recheck-1"],docs[candidate_host.KEY])
     provider_results.verify(docs, PINS)
@@ -518,7 +521,42 @@ def observe(docs):
                   "rows/"+direction, verdict, "Established context, volatile protected PUT and GET",
                   "Authenticated readbacks after wrong-key and unprotected writes")
 
+    # These are additional discovery controls. The original common
+    # server-only cells and their evidence remain unchanged.
+    discovery=docs["discovery-roles-1"]
+    for index, row in enumerate(discovery["rows"]):
+        sender,server,query=row["spec"]
+        verdict=row["verdict"]
+        if sender=="reference":
+            key=cell("P-DISCOVERY-FILTER","server",server)
+            profile="Baseline, exact href, wildcard, shorter non-match, baseline"
+        else:
+            key=cell("I-DISCOVERY-QUERY" if query else "I-DISCOVERY","pair",sender,server)
+            profile="Native GET /.well-known/core"+("?"+query if query else "")
+        if sender=="coaptic":
+            core=discovery["client_build"]["core"]
+        elif server=="coaptic":
+            core=discovery["original"]["core"]
+        else:
+            core=None
+        mode=verdict.get("mode")
+        if mode:
+            detail={"ignored":"Query ignored, complete directory",
+                    "filtered":"Filter applied","full":"Unfiltered directory"}[mode]
+            reason=detail+f". Body bytes {verdict['bytes']}."
+            if sender!="reference":
+                reason+=" Client delivered the exact payload."
+        else:
+            reason=verdict["reason"]
+        yield key,dict(profile=profile,evidence=f"discovery-roles-1.json#/rows/{index}",
+                       suite=discovery["suite"],coaptic_core=core,status=verdict["status"],
+                       reason=reason,mode=mode,body_bytes=verdict.get("bytes"))
+
+
 EXTRA = {
+    "P-DISCOVERY-FILTER": ("server","P-DISCOVERY"),
+    "I-DISCOVERY": ("pair","P-DISCOVERY"),
+    "I-DISCOVERY-QUERY": ("pair","P-DISCOVERY"),
     q1_small.POLICY["case"]: ("server","P-QBLOCK"),
     q1_server.POLICY["case"]: ("server","P-QBLOCK"),
     q2_server.POLICY["case"]: ("server","P-QBLOCK"),
@@ -591,6 +629,10 @@ def build(base, docs):
     rows = []
     for (case, role, actor, other), trials in cells.items():
         origin = cases[EXTRA[case][1] if case in EXTRA else case]
+        if case in ("P-DISCOVERY-FILTER","I-DISCOVERY","I-DISCOVERY-QUERY"):
+            policy=discovery_roles.POLICY
+            origin=dict(rfc=policy["rfc"],level=policy["obligation"],
+                        expect=policy["expected"]+" "+policy["limits"])
         if case == "P-REQUEST-TAG":
             origin = dict(origin,rfc=["9175#section-3.4","9175#section-3.5.2","7959#section-2.5","7252#section-4.2",
                               "7252#section-5.1","7252#section-5.2.2"] if role == "client"
