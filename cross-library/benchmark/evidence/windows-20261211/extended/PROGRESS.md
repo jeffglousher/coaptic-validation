@@ -203,6 +203,27 @@ Public volatile test contexts. The wire decoder shares aiocoap with one endpoint
 | plgd-3.9.2 -> aiocoap | [PASS](plgd-python.json#/runs/plgd-3.9.2->aiocoap) | 6 | 2.05 core-test-payload, empty 2.01, 2.05 alpha. Three authenticated exchanges. |
 | aiocoap -> plgd-3.9.2 | [PASS](plgd-python.json#/runs/aiocoap->plgd-3.9.2) | 6 | 2.05 core-test-payload, empty 2.01, 2.05 alpha. Three authenticated exchanges. |
 
+### Classic Block2 under a single lost request
+
+Suppress the first request for Block2 NUM 1 on a 1,024-byte GET. Check the same request arrives within the fixture window of 1 to 6 seconds. This does not test timer randomization. Read the complete body at the client. The sender must clear M on every Block2 request. Receivers ignore this bit. Count the retransmission separately.
+
+Five Go client checks per version. Origins are controls. The reference is a fixture. Go 3.6.0 received one 64-byte block and delivered no complete body. Same common-coap adapter source and four server binaries. Versions include dependency and toolchain differences. No throughput, CPU, independent server grade or causal attribution.
+
+[RFC 7959 section 2.3](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.3) defines the sender requirement. Coaptic server 09e8357.
+
+| Origin | Go | Sender | Retry ms | Completed blocks | Complete body bytes | Requests with M / sent |
+|---|---|---|---:|---:|---:|---:|
+| reference | 3.6.0 | [FAIL](go-loss-1.json#/rows/reference) | None in 12.5 s | 1 | 0 | 1 / 2 |
+| reference | 3.9.2 | [FAIL](go-loss-392.json#/rows/reference) | 3999.108 | 16 | 1024 | 16 / 17 |
+| coaptic | 3.6.0 | [FAIL](go-loss-1.json#/rows/coaptic) | None in 12.5 s | 1 | 0 | 1 / 2 |
+| coaptic | 3.9.2 | [FAIL](go-loss-392.json#/rows/coaptic) | 3999.978 | 16 | 1024 | 16 / 17 |
+| libcoap | 3.6.0 | [FAIL](go-loss-1.json#/rows/libcoap) | None in 12.5 s | 1 | 0 | 1 / 2 |
+| libcoap | 3.9.2 | [FAIL](go-loss-392.json#/rows/libcoap) | 3998.521 | 16 | 1024 | 16 / 17 |
+| coap-rs | 3.6.0 | [FAIL](go-loss-1.json#/rows/coap-rs) | None in 12.5 s | 1 | 0 | 1 / 2 |
+| coap-rs | 3.9.2 | [FAIL](go-loss-392.json#/rows/coap-rs) | 3999.825 | 16 | 1024 | 16 / 17 |
+| aiocoap | 3.6.0 | [FAIL](go-loss-1.json#/rows/aiocoap) | None in 12.5 s | 1 | 0 | 1 / 2 |
+| aiocoap | 3.9.2 | [FAIL](go-loss-392.json#/rows/aiocoap) | 3999.281 | 16 | 1024 | 16 / 17 |
+
 ## Client endurance across two overlapping runs
 
 Each row is 30 minutes with one native UDP client, 60 single-request losses and 120 subsequent recovery reads. A retry must start at least 1.9 s after the dropped request and complete within 6 s of dispatch. Other reads have a 100 ms limit. Absolute p95 drift must be at most 5 ms and sampled private growth at most 8 MiB. Only the second run checks the socket owner every epoch. Run 1 measured the Python launcher, so its process counters are excluded. Timings include IPC and the test driver. The runs overlapped on this shared host. No CPU, memory or latency ranking. See [limits and reproduction](../../../CLIENT-SOAK.md).

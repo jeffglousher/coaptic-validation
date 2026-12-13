@@ -28,6 +28,7 @@ test_observe_capacity
 test_observe_more
 test_observe_native
 test_observe_peer
+test_plgd_loss
 test_plgd_native
 test_plgd_python
 test_plgd_vectors

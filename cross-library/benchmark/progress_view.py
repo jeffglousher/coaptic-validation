@@ -90,7 +90,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss"];
 let page=0;
 for(const [i,name] of pages.entries()){
  const b=el(by("nav"),"button",name);b.onclick=()=>{page=i;by("query").value="";by("status").value="All";draw()}
@@ -201,6 +201,23 @@ function draw(){
    link(d,r.evidence);
    [x.path,x.mode,x.body,x.count,x.median_ms,x.p95_ms,x.max_ms].forEach(v=>el(tr,"td",v));
    el(tr,"td",r.status,style(r.status));
+  }
+ }else if(page===25){
+  const g=data.plgd_loss;
+  by("intro").textContent=g.procedure;
+  by("note").textContent=g.limits+" Coaptic origin "+g.core.slice(0,7)+". RFC 7959 sections 2.2 and 2.3.";
+  header(["Origin","Go client","Sender grade","Retry ms","Blocks","Complete body bytes","M set / attempts","Evidence"]);
+  for(const r of g.rows){
+   if(!match([r.origin,r.id,r.status,r.version,r.delivered?"delivered":"timeout"].join(" ")))continue;
+   n++;const tr=el(by("rows"),"tr","");
+   el(tr,"td",r.origin);el(tr,"td",r.version);el(tr,"td",r.status,style(r.status));
+   el(tr,"td",r.retry_ns===null?"None in 12.5 s":(r.retry_ns/1e6).toFixed(3));
+   el(tr,"td",r.blocks+" / 16");el(tr,"td",r.useful);
+   const facts=el(el(tr,"td",""),"details","");
+   el(facts,"summary",r.violations+" / "+r.attempts);
+   el(facts,"p","Distinct block numbers with M set "+r.flagged.join(", "));
+   el(facts,"p",r.id+" / validation "+r.suite);
+   link(el(tr,"td",""),r.evidence);
   }
  }else if(page===24){
   const g=data.plgd;

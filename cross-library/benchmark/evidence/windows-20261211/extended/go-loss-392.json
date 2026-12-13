@@ -1,0 +1,2710 @@
+{
+  "core": "09e83572a908938a4053e76baca90761962c8c9f",
+  "original": "e074b504b86b38beed4323993f4ebdb1a90405a0",
+  "versions": {
+    "coaptic": "0.0.10",
+    "go-coap": "3.9.2",
+    "coap-rs": "0.29.0",
+    "libcoap": "4.3.5",
+    "aiocoap": "0.4.16"
+  },
+  "binaries": {
+    "coaptic": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+    "go-coap": "628d52a300ec3aa36d5b5e547979bafe3f99d8074707e8b532780d80ccfe2b92",
+    "coap-rs": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+    "libcoap": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+    "aiocoap": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a"
+  },
+  "adapter": "20c6ba29c723a096607c16f2cd2d3054d167a7ab8f8baee0f59d151a94163d0b",
+  "package_sha256": "bf920ac18e26fc0a4353feb695839db0fea2574f6434fc497916668fccc205bc",
+  "policy": {
+    "cases": [
+      "R-BLOCK2-LOSS",
+      "I-BLOCK2-LOSS"
+    ],
+    "client": "plgd-3.9.2",
+    "rfc": [
+      "7959#section-2.3",
+      "7959#section-2.4",
+      "7252#section-4.2"
+    ],
+    "obligation": "Conditional. Block2 request M MUST be zero. Receivers ignore it.",
+    "procedure": "Retain all four origin binaries. Rebuild only the Go client at 3.9.2. One native GET /large per server and reference. IPv4 loopback, unprotected CON, 16 x 64 B. Drop request for block 1 once. Ignore request M only at the reference and when inspecting transfer progress. Never alter a packet. A dropped request with no retry never reaches the origin.",
+    "expected": "Retry identical request after 1\u20136 s on same socket, exact relay traffic and verified 1024-byte receipt. Any request M violation or missed retry window still fails.",
+    "oracle": "Separate M-bit violation count from retransmission and delivery. Check raw datagrams and native application output. Watch 12.5 s through the native 12 s deadline for a late retry.",
+    "limits": "One native invocation per server. Configured 12 s client deadline. Exit time not measured. Single transfer. No ranking, capacity or endpoint-wide compliance inference.",
+    "budget": "100 ms between driver steps, 24 s total trace, 3 s per ordinary wire operation.",
+    "seed": "Original LARGE_BODY pattern. Native random MID and token."
+  },
+  "sources": {
+    "go_block_loss.py": "63bd1646c2542e8774e1537323615cd985fb52133d1a0d9773cdfa2446838585",
+    "aiocoap_peer.py": "94df89b4f70cd286ddda2e55ebb840e12402d828b5ee85822567b30c2f82713a",
+    "wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+    "observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+    "benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826"
+  },
+  "build": {
+    "version": "3.9.2",
+    "commit": "4ed141d680a666713373aed252a7d95eb6c555cb",
+    "module": "github.com/plgd-dev/go-coap/v3",
+    "sum": "h1:NpUyvKnmA68Wa27D/QvP9MG5Cpv6ZfSDT4kps6kuCs4=",
+    "go": "go version go1.26.9 windows/amd64",
+    "flags": [
+      "build",
+      "-mod=readonly",
+      "-trimpath",
+      "-buildvcs=false",
+      "-p=2"
+    ],
+    "env": {
+      "GOOS": "windows",
+      "GOARCH": "amd64",
+      "GOAMD64": "v1",
+      "GOWORK": "off",
+      "GOTOOLCHAIN": "local",
+      "GOPROXY": "off",
+      "GOENV": "off",
+      "GOMAXPROCS": "2",
+      "CGO_ENABLED": "0",
+      "GOFLAGS": ""
+    }
+  },
+  "source": "c5e4fcf8a5c96ea8d15cb59d24f3e04502cc833a7de3765f50152c9cbaea0d9d",
+  "collector": "23c640c7716ab8a62d98e7b8e23ab2e2a093377fdb10234c3094259a359c81c6",
+  "suite": "5dc97953ed3466f157bece80b270e3ed4682b794",
+  "compiler": [
+    "common-coap.exe: go1.26.9",
+    "\tpath\tcommand-line-arguments",
+    "\tdep\tgithub.com/dsnet/golib/memfile\tv1.0.0\th1:J9pUspY2bDCbF9o+YGwcf3uG6MdyITfh/Fk3/CaEiFs=",
+    "\tdep\tgithub.com/pion/dtls/v3\tv3.1.16\th1:xZgZsNO24nM3wNGHvmKCt/6J6nwy6KORjFY0YlQGDdA=",
+    "\tdep\tgithub.com/pion/logging\tv0.2.4\th1:tTew+7cmQ+Mc1pTBLKH2puKsOvhm32dROumOZ655zB8=",
+    "\tdep\tgithub.com/pion/transport/v5\tv5.1.6\th1:UX28ez9Hn1kwiDEfUd4dB5RC7Ufjv/zhZ6PB0EkxEU4=",
+    "\tdep\tgithub.com/plgd-dev/go-coap/v3\tv3.9.2\th1:NpUyvKnmA68Wa27D/QvP9MG5Cpv6ZfSDT4kps6kuCs4=",
+    "\tdep\tgolang.org/x/crypto\tv0.59.0\th1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=",
+    "\tdep\tgolang.org/x/exp\tv0.0.0-20261201173642-769317750722\th1:VosQxzHsylmMUdAOvSmy86vLnKp0f828pM1YXo1mpy4=",
+    "\tdep\tgolang.org/x/net\tv0.63.0\th1:HCoTmNh9EpD1PpK8gBNFY4gcTY4N+KQEO8ylfIKqFJ0=",
+    "\tdep\tgolang.org/x/sync\tv0.25.0\th1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs=",
+    "\tdep\tgolang.org/x/sys\tv0.50.0\th1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=",
+    "\tbuild\t-buildmode=exe",
+    "\tbuild\t-compiler=gc",
+    "\tbuild\t-trimpath=true",
+    "\tbuild\tCGO_ENABLED=0",
+    "\tbuild\tGOARCH=amd64",
+    "\tbuild\tGOOS=windows",
+    "\tbuild\tGOAMD64=v1"
+  ],
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "driver_sha256": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+  "rows": {
+    "reference": {
+      "trace": [
+        {
+          "start": 5000,
+          "action": "client",
+          "value": "48010dacb33370be5ee104f8b56c61726765c102",
+          "local": 49970,
+          "peer": 49971,
+          "end": 9050900
+        },
+        {
+          "start": 9077000,
+          "action": "deliver",
+          "value": "68450dacb33370be5ee104f8d10a0aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "local": 49970,
+          "peer": 49971,
+          "end": 9119600
+        },
+        {
+          "start": 9153000,
+          "action": "client",
+          "value": "48010dadb33370be5ee104f8b56c61726765c11a",
+          "local": 49970,
+          "peer": 49971,
+          "end": 9459200
+        },
+        {
+          "start": 9475500,
+          "action": "retry",
+          "value": "48010dadb33370be5ee104f8b56c61726765c11a",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4008567700
+        },
+        {
+          "start": 4008587700,
+          "action": "deliver",
+          "value": "68450dadb33370be5ee104f8d10a1aff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4008627600
+        },
+        {
+          "start": 4008665300,
+          "action": "client",
+          "value": "48010daeb33370be5ee104f8b56c61726765c12a",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4008764100
+        },
+        {
+          "start": 4008783400,
+          "action": "deliver",
+          "value": "68450daeb33370be5ee104f8d10a2aff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4008809300
+        },
+        {
+          "start": 4008828400,
+          "action": "client",
+          "value": "48010dafb33370be5ee104f8b56c61726765c13a",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4008877700
+        },
+        {
+          "start": 4008890300,
+          "action": "deliver",
+          "value": "68450dafb33370be5ee104f8d10a3affc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4008914400
+        },
+        {
+          "start": 4008934900,
+          "action": "client",
+          "value": "48010db0b33370be5ee104f8b56c61726765c14a",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4008983000
+        },
+        {
+          "start": 4008994000,
+          "action": "deliver",
+          "value": "68450db0b33370be5ee104f8d10a4aff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4009016200
+        },
+        {
+          "start": 4009033700,
+          "action": "client",
+          "value": "48010db1b33370be5ee104f8b56c61726765c15a",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4009089800
+        },
+        {
+          "start": 4009100700,
+          "action": "deliver",
+          "value": "68450db1b33370be5ee104f8d10a5aff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4009123400
+        },
+        {
+          "start": 4009139900,
+          "action": "client",
+          "value": "48010db2b33370be5ee104f8b56c61726765c16a",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4009184900
+        },
+        {
+          "start": 4009194600,
+          "action": "deliver",
+          "value": "68450db2b33370be5ee104f8d10a6affb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4009215900
+        },
+        {
+          "start": 4009232900,
+          "action": "client",
+          "value": "48010db3b33370be5ee104f8b56c61726765c17a",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4009276000
+        },
+        {
+          "start": 4009285300,
+          "action": "deliver",
+          "value": "68450db3b33370be5ee104f8d10a7afff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4009307100
+        },
+        {
+          "start": 4009324300,
+          "action": "client",
+          "value": "48010db4b33370be5ee104f8b56c61726765c18a",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4009367300
+        },
+        {
+          "start": 4009376700,
+          "action": "deliver",
+          "value": "68450db4b33370be5ee104f8d10a8aff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4009398100
+        },
+        {
+          "start": 4009415300,
+          "action": "client",
+          "value": "48010db5b33370be5ee104f8b56c61726765c19a",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4009458200
+        },
+        {
+          "start": 4009467500,
+          "action": "deliver",
+          "value": "68450db5b33370be5ee104f8d10a9affaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4009488500
+        },
+        {
+          "start": 4009503200,
+          "action": "client",
+          "value": "48010db6b33370be5ee104f8b56c61726765c1aa",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4009554800
+        },
+        {
+          "start": 4009565700,
+          "action": "deliver",
+          "value": "68450db6b33370be5ee104f8d10aaaffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4009588600
+        },
+        {
+          "start": 4009607000,
+          "action": "client",
+          "value": "48010db7b33370be5ee104f8b56c61726765c1ba",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4009651300
+        },
+        {
+          "start": 4009662000,
+          "action": "deliver",
+          "value": "68450db7b33370be5ee104f8d10abaff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4009684400
+        },
+        {
+          "start": 4009701600,
+          "action": "client",
+          "value": "48010db8b33370be5ee104f8b56c61726765c1ca",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4009745100
+        },
+        {
+          "start": 4009754500,
+          "action": "deliver",
+          "value": "68450db8b33370be5ee104f8d10acaff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4009775700
+        },
+        {
+          "start": 4009794200,
+          "action": "client",
+          "value": "48010db9b33370be5ee104f8b56c61726765c1da",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4009835800
+        },
+        {
+          "start": 4009845200,
+          "action": "deliver",
+          "value": "68450db9b33370be5ee104f8d10adaffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4009865900
+        },
+        {
+          "start": 4009881600,
+          "action": "client",
+          "value": "48010dbab33370be5ee104f8b56c61726765c1ea",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4009925800
+        },
+        {
+          "start": 4009934800,
+          "action": "deliver",
+          "value": "68450dbab33370be5ee104f8d10aeaff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4009957000
+        },
+        {
+          "start": 4009973200,
+          "action": "client",
+          "value": "48010dbbb33370be5ee104f8b56c61726765c1fa",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4010016800
+        },
+        {
+          "start": 4010025800,
+          "action": "deliver",
+          "value": "68450dbbb33370be5ee104f8d10af2ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "local": 49970,
+          "peer": 49971,
+          "end": 4010046600
+        },
+        {
+          "start": 4010067100,
+          "action": "receipt",
+          "value": "RESULT 69 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30313233346a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768699fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "end": 4011852400
+        },
+        {
+          "start": 4011853500,
+          "action": "quiet",
+          "value": null,
+          "end": 4136000500
+        }
+      ],
+      "start": 211378185238100,
+      "origin": "reference",
+      "server_sha256": null,
+      "ports": {
+        "down": 49970,
+        "client": 49971
+      },
+      "exit": 0,
+      "verdict": {
+        "status": "FAIL",
+        "m_set": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "drop": 1,
+        "retry_ns": 3999108500,
+        "timely": true,
+        "delivered": true,
+        "blocks": 16,
+        "useful": 1024
+      },
+      "stop": 211382329441500
+    },
+    "coaptic": {
+      "trace": [
+        {
+          "start": 2400,
+          "action": "client",
+          "value": "480138e4583f0e36436b8a60b56c61726765c102",
+          "local": 57022,
+          "peer": 57025,
+          "end": 7578000
+        },
+        {
+          "start": 7587800,
+          "action": "forward",
+          "value": "480138e4583f0e36436b8a60b56c61726765c102",
+          "local": 57023,
+          "peer": 57024,
+          "end": 7693200
+        },
+        {
+          "start": 7695200,
+          "action": "server",
+          "value": "684538e4583f0e36436b8a60486c617267652d7631812ab10aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "local": 57023,
+          "peer": 57024,
+          "end": 7888200
+        },
+        {
+          "start": 7890400,
+          "action": "deliver",
+          "value": "684538e4583f0e36436b8a60486c617267652d7631812ab10aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "local": 57022,
+          "peer": 57025,
+          "end": 7919300
+        },
+        {
+          "start": 7945700,
+          "action": "client",
+          "value": "480138e5583f0e36436b8a60b56c61726765c11a",
+          "local": 57022,
+          "peer": 57025,
+          "end": 8099100
+        },
+        {
+          "start": 8110800,
+          "action": "retry",
+          "value": "480138e5583f0e36436b8a60b56c61726765c11a",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4008076900
+        },
+        {
+          "start": 4008085100,
+          "action": "forward",
+          "value": "480138e5583f0e36436b8a60b56c61726765c11a",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4008128300
+        },
+        {
+          "start": 4008130100,
+          "action": "server",
+          "value": "684538e5583f0e36436b8a60486c617267652d7631812ab11aff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4008254200
+        },
+        {
+          "start": 4008257100,
+          "action": "deliver",
+          "value": "684538e5583f0e36436b8a60486c617267652d7631812ab11aff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4008285100
+        },
+        {
+          "start": 4008317800,
+          "action": "client",
+          "value": "480138e6583f0e36436b8a60b56c61726765c12a",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4008391800
+        },
+        {
+          "start": 4008408000,
+          "action": "forward",
+          "value": "480138e6583f0e36436b8a60b56c61726765c12a",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4008433900
+        },
+        {
+          "start": 4008439800,
+          "action": "server",
+          "value": "684538e6583f0e36436b8a60486c617267652d7631812ab12aff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4008504000
+        },
+        {
+          "start": 4008506300,
+          "action": "deliver",
+          "value": "684538e6583f0e36436b8a60486c617267652d7631812ab12aff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4008540700
+        },
+        {
+          "start": 4008563500,
+          "action": "client",
+          "value": "480138e7583f0e36436b8a60b56c61726765c13a",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4008608400
+        },
+        {
+          "start": 4008619100,
+          "action": "forward",
+          "value": "480138e7583f0e36436b8a60b56c61726765c13a",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4008643300
+        },
+        {
+          "start": 4008644700,
+          "action": "server",
+          "value": "684538e7583f0e36436b8a60486c617267652d7631812ab13affc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4008712600
+        },
+        {
+          "start": 4008714600,
+          "action": "deliver",
+          "value": "684538e7583f0e36436b8a60486c617267652d7631812ab13affc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4008739100
+        },
+        {
+          "start": 4008758800,
+          "action": "client",
+          "value": "480138e8583f0e36436b8a60b56c61726765c14a",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4008812300
+        },
+        {
+          "start": 4008823200,
+          "action": "forward",
+          "value": "480138e8583f0e36436b8a60b56c61726765c14a",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4008847700
+        },
+        {
+          "start": 4008849000,
+          "action": "server",
+          "value": "684538e8583f0e36436b8a60486c617267652d7631812ab14aff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4008915100
+        },
+        {
+          "start": 4008917200,
+          "action": "deliver",
+          "value": "684538e8583f0e36436b8a60486c617267652d7631812ab14aff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4008939900
+        },
+        {
+          "start": 4008960300,
+          "action": "client",
+          "value": "480138e9583f0e36436b8a60b56c61726765c15a",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4008999500
+        },
+        {
+          "start": 4009010100,
+          "action": "forward",
+          "value": "480138e9583f0e36436b8a60b56c61726765c15a",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4009033500
+        },
+        {
+          "start": 4009035200,
+          "action": "server",
+          "value": "684538e9583f0e36436b8a60486c617267652d7631812ab15aff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4009106300
+        },
+        {
+          "start": 4009108700,
+          "action": "deliver",
+          "value": "684538e9583f0e36436b8a60486c617267652d7631812ab15aff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4009134300
+        },
+        {
+          "start": 4009158300,
+          "action": "client",
+          "value": "480138ea583f0e36436b8a60b56c61726765c16a",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4009193600
+        },
+        {
+          "start": 4009203700,
+          "action": "forward",
+          "value": "480138ea583f0e36436b8a60b56c61726765c16a",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4009227500
+        },
+        {
+          "start": 4009228800,
+          "action": "server",
+          "value": "684538ea583f0e36436b8a60486c617267652d7631812ab16affb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4009296700
+        },
+        {
+          "start": 4009298900,
+          "action": "deliver",
+          "value": "684538ea583f0e36436b8a60486c617267652d7631812ab16affb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4009322300
+        },
+        {
+          "start": 4009341800,
+          "action": "client",
+          "value": "480138eb583f0e36436b8a60b56c61726765c17a",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4009381700
+        },
+        {
+          "start": 4009395100,
+          "action": "forward",
+          "value": "480138eb583f0e36436b8a60b56c61726765c17a",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4009419000
+        },
+        {
+          "start": 4009420400,
+          "action": "server",
+          "value": "684538eb583f0e36436b8a60486c617267652d7631812ab17afff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4009488600
+        },
+        {
+          "start": 4009490600,
+          "action": "deliver",
+          "value": "684538eb583f0e36436b8a60486c617267652d7631812ab17afff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4009516400
+        },
+        {
+          "start": 4009536800,
+          "action": "client",
+          "value": "480138ec583f0e36436b8a60b56c61726765c18a",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4009577400
+        },
+        {
+          "start": 4009587500,
+          "action": "forward",
+          "value": "480138ec583f0e36436b8a60b56c61726765c18a",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4009610600
+        },
+        {
+          "start": 4009611800,
+          "action": "server",
+          "value": "684538ec583f0e36436b8a60486c617267652d7631812ab18aff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4009677300
+        },
+        {
+          "start": 4009679600,
+          "action": "deliver",
+          "value": "684538ec583f0e36436b8a60486c617267652d7631812ab18aff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4009703200
+        },
+        {
+          "start": 4009728000,
+          "action": "client",
+          "value": "480138ed583f0e36436b8a60b56c61726765c19a",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4009769700
+        },
+        {
+          "start": 4009780300,
+          "action": "forward",
+          "value": "480138ed583f0e36436b8a60b56c61726765c19a",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4009804300
+        },
+        {
+          "start": 4009805700,
+          "action": "server",
+          "value": "684538ed583f0e36436b8a60486c617267652d7631812ab19affaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4009871700
+        },
+        {
+          "start": 4009873800,
+          "action": "deliver",
+          "value": "684538ed583f0e36436b8a60486c617267652d7631812ab19affaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4009897600
+        },
+        {
+          "start": 4009917200,
+          "action": "client",
+          "value": "480138ee583f0e36436b8a60b56c61726765c1aa",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4009964300
+        },
+        {
+          "start": 4009974300,
+          "action": "forward",
+          "value": "480138ee583f0e36436b8a60b56c61726765c1aa",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4009997900
+        },
+        {
+          "start": 4009999600,
+          "action": "server",
+          "value": "684538ee583f0e36436b8a60486c617267652d7631812ab1aaffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4010064300
+        },
+        {
+          "start": 4010066500,
+          "action": "deliver",
+          "value": "684538ee583f0e36436b8a60486c617267652d7631812ab1aaffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4010089000
+        },
+        {
+          "start": 4010109600,
+          "action": "client",
+          "value": "480138ef583f0e36436b8a60b56c61726765c1ba",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4010143500
+        },
+        {
+          "start": 4010153600,
+          "action": "forward",
+          "value": "480138ef583f0e36436b8a60b56c61726765c1ba",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4010176700
+        },
+        {
+          "start": 4010178000,
+          "action": "server",
+          "value": "684538ef583f0e36436b8a60486c617267652d7631812ab1baff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4010249700
+        },
+        {
+          "start": 4010253000,
+          "action": "deliver",
+          "value": "684538ef583f0e36436b8a60486c617267652d7631812ab1baff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4010284100
+        },
+        {
+          "start": 4010305500,
+          "action": "client",
+          "value": "480138f0583f0e36436b8a60b56c61726765c1ca",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4010363900
+        },
+        {
+          "start": 4010379600,
+          "action": "forward",
+          "value": "480138f0583f0e36436b8a60b56c61726765c1ca",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4010412100
+        },
+        {
+          "start": 4010414100,
+          "action": "server",
+          "value": "684538f0583f0e36436b8a60486c617267652d7631812ab1caff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4010485400
+        },
+        {
+          "start": 4010488800,
+          "action": "deliver",
+          "value": "684538f0583f0e36436b8a60486c617267652d7631812ab1caff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4010520800
+        },
+        {
+          "start": 4010547200,
+          "action": "client",
+          "value": "480138f1583f0e36436b8a60b56c61726765c1da",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4010607700
+        },
+        {
+          "start": 4010619800,
+          "action": "forward",
+          "value": "480138f1583f0e36436b8a60b56c61726765c1da",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4010645300
+        },
+        {
+          "start": 4010646800,
+          "action": "server",
+          "value": "684538f1583f0e36436b8a60486c617267652d7631812ab1daffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4010721000
+        },
+        {
+          "start": 4010724700,
+          "action": "deliver",
+          "value": "684538f1583f0e36436b8a60486c617267652d7631812ab1daffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4010761400
+        },
+        {
+          "start": 4010788800,
+          "action": "client",
+          "value": "480138f2583f0e36436b8a60b56c61726765c1ea",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4010837300
+        },
+        {
+          "start": 4010848800,
+          "action": "forward",
+          "value": "480138f2583f0e36436b8a60b56c61726765c1ea",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4010873800
+        },
+        {
+          "start": 4010875600,
+          "action": "server",
+          "value": "684538f2583f0e36436b8a60486c617267652d7631812ab1eaff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4010941000
+        },
+        {
+          "start": 4010945000,
+          "action": "deliver",
+          "value": "684538f2583f0e36436b8a60486c617267652d7631812ab1eaff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4010974900
+        },
+        {
+          "start": 4011003200,
+          "action": "client",
+          "value": "480138f3583f0e36436b8a60b56c61726765c1fa",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4011073100
+        },
+        {
+          "start": 4011089900,
+          "action": "forward",
+          "value": "480138f3583f0e36436b8a60b56c61726765c1fa",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4011124000
+        },
+        {
+          "start": 4011126500,
+          "action": "server",
+          "value": "684538f3583f0e36436b8a60486c617267652d7631812ab1f2ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "local": 57023,
+          "peer": 57024,
+          "end": 4011186700
+        },
+        {
+          "start": 4011190400,
+          "action": "deliver",
+          "value": "684538f3583f0e36436b8a60486c617267652d7631812ab1f2ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "local": 57022,
+          "peer": 57025,
+          "end": 4011216100
+        },
+        {
+          "start": 4011244500,
+          "action": "receipt",
+          "value": "RESULT 69 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30313233346a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768699fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "end": 4012758700
+        },
+        {
+          "start": 4012759800,
+          "action": "quiet",
+          "value": null,
+          "end": 4135768700
+        }
+      ],
+      "start": 211382329474900,
+      "origin": "coaptic",
+      "server_sha256": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+      "ports": {
+        "down": 57022,
+        "up": 57023,
+        "server": 57024,
+        "client": 57025
+      },
+      "exit": 0,
+      "verdict": {
+        "status": "FAIL",
+        "m_set": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "drop": 1,
+        "retry_ns": 3999977800,
+        "timely": true,
+        "delivered": true,
+        "blocks": 16,
+        "useful": 1024
+      },
+      "stop": 211386507784100
+    },
+    "libcoap": {
+      "trace": [
+        {
+          "start": 3300,
+          "action": "client",
+          "value": "480183ce4bf0e0e5ade50f26b56c61726765c102",
+          "local": 58855,
+          "peer": 58858,
+          "end": 7479300
+        },
+        {
+          "start": 7491200,
+          "action": "forward",
+          "value": "480183ce4bf0e0e5ade50f26b56c61726765c102",
+          "local": 58856,
+          "peer": 58857,
+          "end": 7574500
+        },
+        {
+          "start": 7576600,
+          "action": "server",
+          "value": "684583ce4bf0e0e5ade50f264101812ab10a520400ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "local": 58856,
+          "peer": 58857,
+          "end": 8613500
+        },
+        {
+          "start": 8616400,
+          "action": "deliver",
+          "value": "684583ce4bf0e0e5ade50f264101812ab10a520400ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "local": 58855,
+          "peer": 58858,
+          "end": 8639100
+        },
+        {
+          "start": 8679800,
+          "action": "client",
+          "value": "480183cf4bf0e0e5ade50f26b56c61726765c11a",
+          "local": 58855,
+          "peer": 58858,
+          "end": 8839600
+        },
+        {
+          "start": 8851700,
+          "action": "retry",
+          "value": "480183cf4bf0e0e5ade50f26b56c61726765c11a",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4007360700
+        },
+        {
+          "start": 4007368500,
+          "action": "forward",
+          "value": "480183cf4bf0e0e5ade50f26b56c61726765c11a",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4007399000
+        },
+        {
+          "start": 4007400900,
+          "action": "server",
+          "value": "684583cf4bf0e0e5ade50f264101812ab11a520400ff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4007447700
+        },
+        {
+          "start": 4007450800,
+          "action": "deliver",
+          "value": "684583cf4bf0e0e5ade50f264101812ab11a520400ff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4007470800
+        },
+        {
+          "start": 4007513100,
+          "action": "client",
+          "value": "480183d04bf0e0e5ade50f26b56c61726765c12a",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4007590100
+        },
+        {
+          "start": 4007608200,
+          "action": "forward",
+          "value": "480183d04bf0e0e5ade50f26b56c61726765c12a",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4007636700
+        },
+        {
+          "start": 4007638800,
+          "action": "server",
+          "value": "684583d04bf0e0e5ade50f264101812ab12a520400ff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4007679100
+        },
+        {
+          "start": 4007681500,
+          "action": "deliver",
+          "value": "684583d04bf0e0e5ade50f264101812ab12a520400ff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4007704200
+        },
+        {
+          "start": 4007742200,
+          "action": "client",
+          "value": "480183d14bf0e0e5ade50f26b56c61726765c13a",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4007774600
+        },
+        {
+          "start": 4007786300,
+          "action": "forward",
+          "value": "480183d14bf0e0e5ade50f26b56c61726765c13a",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4007807200
+        },
+        {
+          "start": 4007809000,
+          "action": "server",
+          "value": "684583d14bf0e0e5ade50f264101812ab13a520400ffc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4007843000
+        },
+        {
+          "start": 4007845100,
+          "action": "deliver",
+          "value": "684583d14bf0e0e5ade50f264101812ab13a520400ffc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4007863400
+        },
+        {
+          "start": 4007896000,
+          "action": "client",
+          "value": "480183d24bf0e0e5ade50f26b56c61726765c14a",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4007940800
+        },
+        {
+          "start": 4007954200,
+          "action": "forward",
+          "value": "480183d24bf0e0e5ade50f26b56c61726765c14a",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4007979300
+        },
+        {
+          "start": 4007981200,
+          "action": "server",
+          "value": "684583d24bf0e0e5ade50f264101812ab14a520400ff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4008020600
+        },
+        {
+          "start": 4008023100,
+          "action": "deliver",
+          "value": "684583d24bf0e0e5ade50f264101812ab14a520400ff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4008044300
+        },
+        {
+          "start": 4008079500,
+          "action": "client",
+          "value": "480183d34bf0e0e5ade50f26b56c61726765c15a",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4008111000
+        },
+        {
+          "start": 4008121600,
+          "action": "forward",
+          "value": "480183d34bf0e0e5ade50f26b56c61726765c15a",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4008142000
+        },
+        {
+          "start": 4008143600,
+          "action": "server",
+          "value": "684583d34bf0e0e5ade50f264101812ab15a520400ff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4008174800
+        },
+        {
+          "start": 4008177100,
+          "action": "deliver",
+          "value": "684583d34bf0e0e5ade50f264101812ab15a520400ff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4008195400
+        },
+        {
+          "start": 4008222700,
+          "action": "client",
+          "value": "480183d44bf0e0e5ade50f26b56c61726765c16a",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4008268600
+        },
+        {
+          "start": 4008281100,
+          "action": "forward",
+          "value": "480183d44bf0e0e5ade50f26b56c61726765c16a",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4008305100
+        },
+        {
+          "start": 4008307200,
+          "action": "server",
+          "value": "684583d44bf0e0e5ade50f264101812ab16a520400ffb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4008345400
+        },
+        {
+          "start": 4008347700,
+          "action": "deliver",
+          "value": "684583d44bf0e0e5ade50f264101812ab16a520400ffb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4008370800
+        },
+        {
+          "start": 4008407400,
+          "action": "client",
+          "value": "480183d54bf0e0e5ade50f26b56c61726765c17a",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4008440500
+        },
+        {
+          "start": 4008451100,
+          "action": "forward",
+          "value": "480183d54bf0e0e5ade50f26b56c61726765c17a",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4008471500
+        },
+        {
+          "start": 4008473000,
+          "action": "server",
+          "value": "684583d54bf0e0e5ade50f264101812ab17a520400fff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4008504200
+        },
+        {
+          "start": 4008506400,
+          "action": "deliver",
+          "value": "684583d54bf0e0e5ade50f264101812ab17a520400fff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4008524600
+        },
+        {
+          "start": 4008553200,
+          "action": "client",
+          "value": "480183d64bf0e0e5ade50f26b56c61726765c18a",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4008589200
+        },
+        {
+          "start": 4008599500,
+          "action": "forward",
+          "value": "480183d64bf0e0e5ade50f26b56c61726765c18a",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4008619900
+        },
+        {
+          "start": 4008621500,
+          "action": "server",
+          "value": "684583d64bf0e0e5ade50f264101812ab18a520400ff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4008654600
+        },
+        {
+          "start": 4008656400,
+          "action": "deliver",
+          "value": "684583d64bf0e0e5ade50f264101812ab18a520400ff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4008674600
+        },
+        {
+          "start": 4008703100,
+          "action": "client",
+          "value": "480183d74bf0e0e5ade50f26b56c61726765c19a",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4008739000
+        },
+        {
+          "start": 4008749600,
+          "action": "forward",
+          "value": "480183d74bf0e0e5ade50f26b56c61726765c19a",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4008770400
+        },
+        {
+          "start": 4008772000,
+          "action": "server",
+          "value": "684583d74bf0e0e5ade50f264101812ab19a520400ffaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4008802700
+        },
+        {
+          "start": 4008804900,
+          "action": "deliver",
+          "value": "684583d74bf0e0e5ade50f264101812ab19a520400ffaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4008822800
+        },
+        {
+          "start": 4008850400,
+          "action": "client",
+          "value": "480183d84bf0e0e5ade50f26b56c61726765c1aa",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4008885800
+        },
+        {
+          "start": 4008897100,
+          "action": "forward",
+          "value": "480183d84bf0e0e5ade50f26b56c61726765c1aa",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4008919400
+        },
+        {
+          "start": 4008921100,
+          "action": "server",
+          "value": "684583d84bf0e0e5ade50f264101812ab1aa520400ffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4008953000
+        },
+        {
+          "start": 4008954900,
+          "action": "deliver",
+          "value": "684583d84bf0e0e5ade50f264101812ab1aa520400ffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4008972700
+        },
+        {
+          "start": 4009001200,
+          "action": "client",
+          "value": "480183d94bf0e0e5ade50f26b56c61726765c1ba",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4009037200
+        },
+        {
+          "start": 4009047500,
+          "action": "forward",
+          "value": "480183d94bf0e0e5ade50f26b56c61726765c1ba",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4009068000
+        },
+        {
+          "start": 4009069500,
+          "action": "server",
+          "value": "684583d94bf0e0e5ade50f264101812ab1ba520400ff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4009101200
+        },
+        {
+          "start": 4009103600,
+          "action": "deliver",
+          "value": "684583d94bf0e0e5ade50f264101812ab1ba520400ff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4009121100
+        },
+        {
+          "start": 4009148400,
+          "action": "client",
+          "value": "480183da4bf0e0e5ade50f26b56c61726765c1ca",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4009183500
+        },
+        {
+          "start": 4009193200,
+          "action": "forward",
+          "value": "480183da4bf0e0e5ade50f26b56c61726765c1ca",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4009213900
+        },
+        {
+          "start": 4009215400,
+          "action": "server",
+          "value": "684583da4bf0e0e5ade50f264101812ab1ca520400ff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4009249800
+        },
+        {
+          "start": 4009251900,
+          "action": "deliver",
+          "value": "684583da4bf0e0e5ade50f264101812ab1ca520400ff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4009270100
+        },
+        {
+          "start": 4009299300,
+          "action": "client",
+          "value": "480183db4bf0e0e5ade50f26b56c61726765c1da",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4009332700
+        },
+        {
+          "start": 4009342800,
+          "action": "forward",
+          "value": "480183db4bf0e0e5ade50f26b56c61726765c1da",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4009363300
+        },
+        {
+          "start": 4009365100,
+          "action": "server",
+          "value": "684583db4bf0e0e5ade50f264101812ab1da520400ffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4009395100
+        },
+        {
+          "start": 4009397400,
+          "action": "deliver",
+          "value": "684583db4bf0e0e5ade50f264101812ab1da520400ffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4009414800
+        },
+        {
+          "start": 4009441200,
+          "action": "client",
+          "value": "480183dc4bf0e0e5ade50f26b56c61726765c1ea",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4009477300
+        },
+        {
+          "start": 4009487000,
+          "action": "forward",
+          "value": "480183dc4bf0e0e5ade50f26b56c61726765c1ea",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4009510600
+        },
+        {
+          "start": 4009512400,
+          "action": "server",
+          "value": "684583dc4bf0e0e5ade50f264101812ab1ea520400ff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4009543800
+        },
+        {
+          "start": 4009545800,
+          "action": "deliver",
+          "value": "684583dc4bf0e0e5ade50f264101812ab1ea520400ff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4009563700
+        },
+        {
+          "start": 4009592100,
+          "action": "client",
+          "value": "480183dd4bf0e0e5ade50f26b56c61726765c1fa",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4009629100
+        },
+        {
+          "start": 4009639200,
+          "action": "forward",
+          "value": "480183dd4bf0e0e5ade50f26b56c61726765c1fa",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4009659200
+        },
+        {
+          "start": 4009660900,
+          "action": "server",
+          "value": "684583dd4bf0e0e5ade50f264101812ab1f2520400ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "local": 58856,
+          "peer": 58857,
+          "end": 4009703400
+        },
+        {
+          "start": 4009706100,
+          "action": "deliver",
+          "value": "684583dd4bf0e0e5ade50f264101812ab1f2520400ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "local": 58855,
+          "peer": 58858,
+          "end": 4009736800
+        },
+        {
+          "start": 4009770500,
+          "action": "receipt",
+          "value": "RESULT 69 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30313233346a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768699fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "end": 4011483500
+        },
+        {
+          "start": 4011484700,
+          "action": "quiet",
+          "value": null,
+          "end": 4134994800
+        }
+      ],
+      "start": 211386507810100,
+      "origin": "libcoap",
+      "server_sha256": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+      "ports": {
+        "down": 58855,
+        "up": 58856,
+        "server": 58857,
+        "client": 58858
+      },
+      "exit": 0,
+      "verdict": {
+        "status": "FAIL",
+        "m_set": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "drop": 1,
+        "retry_ns": 3998521100,
+        "timely": true,
+        "delivered": true,
+        "blocks": 16,
+        "useful": 1024
+      },
+      "stop": 211390687895400
+    },
+    "coap-rs": {
+      "trace": [
+        {
+          "start": 2300,
+          "action": "client",
+          "value": "4801e7900b28c7a8bc574f5bb56c61726765c102",
+          "local": 58860,
+          "peer": 58864,
+          "end": 6934700
+        },
+        {
+          "start": 6944800,
+          "action": "forward",
+          "value": "4801e7900b28c7a8bc574f5bb56c61726765c102",
+          "local": 58861,
+          "peer": 58863,
+          "end": 7051900
+        },
+        {
+          "start": 7053800,
+          "action": "server",
+          "value": "6845e7900b28c7a8bc574f5b486c617267652d7631812ab10aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "local": 58861,
+          "peer": 58863,
+          "end": 7307000
+        },
+        {
+          "start": 7309000,
+          "action": "deliver",
+          "value": "6845e7900b28c7a8bc574f5b486c617267652d7631812ab10aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "local": 58860,
+          "peer": 58864,
+          "end": 7336600
+        },
+        {
+          "start": 7366800,
+          "action": "client",
+          "value": "4801e7910b28c7a8bc574f5bb56c61726765c11a",
+          "local": 58860,
+          "peer": 58864,
+          "end": 7520400
+        },
+        {
+          "start": 7531800,
+          "action": "retry",
+          "value": "4801e7910b28c7a8bc574f5bb56c61726765c11a",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4007345800
+        },
+        {
+          "start": 4007354300,
+          "action": "forward",
+          "value": "4801e7910b28c7a8bc574f5bb56c61726765c11a",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4007394300
+        },
+        {
+          "start": 4007396200,
+          "action": "server",
+          "value": "6845e7910b28c7a8bc574f5b486c617267652d7631812ab11aff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4007623000
+        },
+        {
+          "start": 4007628200,
+          "action": "deliver",
+          "value": "6845e7910b28c7a8bc574f5b486c617267652d7631812ab11aff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4007670300
+        },
+        {
+          "start": 4007715500,
+          "action": "client",
+          "value": "4801e7920b28c7a8bc574f5bb56c61726765c12a",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4007795700
+        },
+        {
+          "start": 4007815500,
+          "action": "forward",
+          "value": "4801e7920b28c7a8bc574f5bb56c61726765c12a",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4007864000
+        },
+        {
+          "start": 4007866600,
+          "action": "server",
+          "value": "6845e7920b28c7a8bc574f5b486c617267652d7631812ab12aff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4008027700
+        },
+        {
+          "start": 4008032000,
+          "action": "deliver",
+          "value": "6845e7920b28c7a8bc574f5b486c617267652d7631812ab12aff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4008069500
+        },
+        {
+          "start": 4008104200,
+          "action": "client",
+          "value": "4801e7930b28c7a8bc574f5bb56c61726765c13a",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4008164700
+        },
+        {
+          "start": 4008183100,
+          "action": "forward",
+          "value": "4801e7930b28c7a8bc574f5bb56c61726765c13a",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4008218600
+        },
+        {
+          "start": 4008221800,
+          "action": "server",
+          "value": "6845e7930b28c7a8bc574f5b486c617267652d7631812ab13affc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4008365600
+        },
+        {
+          "start": 4008370000,
+          "action": "deliver",
+          "value": "6845e7930b28c7a8bc574f5b486c617267652d7631812ab13affc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4008405000
+        },
+        {
+          "start": 4008429100,
+          "action": "client",
+          "value": "4801e7940b28c7a8bc574f5bb56c61726765c14a",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4008492300
+        },
+        {
+          "start": 4008504500,
+          "action": "forward",
+          "value": "4801e7940b28c7a8bc574f5bb56c61726765c14a",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4008529000
+        },
+        {
+          "start": 4008531000,
+          "action": "server",
+          "value": "6845e7940b28c7a8bc574f5b486c617267652d7631812ab14aff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4008671900
+        },
+        {
+          "start": 4008675600,
+          "action": "deliver",
+          "value": "6845e7940b28c7a8bc574f5b486c617267652d7631812ab14aff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4008708800
+        },
+        {
+          "start": 4008735800,
+          "action": "client",
+          "value": "4801e7950b28c7a8bc574f5bb56c61726765c15a",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4008775500
+        },
+        {
+          "start": 4008788300,
+          "action": "forward",
+          "value": "4801e7950b28c7a8bc574f5bb56c61726765c15a",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4008812300
+        },
+        {
+          "start": 4008813800,
+          "action": "server",
+          "value": "6845e7950b28c7a8bc574f5b486c617267652d7631812ab15aff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4008925500
+        },
+        {
+          "start": 4008927500,
+          "action": "deliver",
+          "value": "6845e7950b28c7a8bc574f5b486c617267652d7631812ab15aff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4008957800
+        },
+        {
+          "start": 4008984500,
+          "action": "client",
+          "value": "4801e7960b28c7a8bc574f5bb56c61726765c16a",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4009025600
+        },
+        {
+          "start": 4009036600,
+          "action": "forward",
+          "value": "4801e7960b28c7a8bc574f5bb56c61726765c16a",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4009059900
+        },
+        {
+          "start": 4009061400,
+          "action": "server",
+          "value": "6845e7960b28c7a8bc574f5b486c617267652d7631812ab16affb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4009167400
+        },
+        {
+          "start": 4009169400,
+          "action": "deliver",
+          "value": "6845e7960b28c7a8bc574f5b486c617267652d7631812ab16affb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4009191000
+        },
+        {
+          "start": 4009212500,
+          "action": "client",
+          "value": "4801e7970b28c7a8bc574f5bb56c61726765c17a",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4009254300
+        },
+        {
+          "start": 4009264600,
+          "action": "forward",
+          "value": "4801e7970b28c7a8bc574f5bb56c61726765c17a",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4009286500
+        },
+        {
+          "start": 4009287900,
+          "action": "server",
+          "value": "6845e7970b28c7a8bc574f5b486c617267652d7631812ab17afff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4009392300
+        },
+        {
+          "start": 4009398000,
+          "action": "deliver",
+          "value": "6845e7970b28c7a8bc574f5b486c617267652d7631812ab17afff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4009419800
+        },
+        {
+          "start": 4009441600,
+          "action": "client",
+          "value": "4801e7980b28c7a8bc574f5bb56c61726765c18a",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4009487300
+        },
+        {
+          "start": 4009497700,
+          "action": "forward",
+          "value": "4801e7980b28c7a8bc574f5bb56c61726765c18a",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4009520300
+        },
+        {
+          "start": 4009521600,
+          "action": "server",
+          "value": "6845e7980b28c7a8bc574f5b486c617267652d7631812ab18aff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4009626100
+        },
+        {
+          "start": 4009627900,
+          "action": "deliver",
+          "value": "6845e7980b28c7a8bc574f5b486c617267652d7631812ab18aff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4009649400
+        },
+        {
+          "start": 4009674700,
+          "action": "client",
+          "value": "4801e7990b28c7a8bc574f5bb56c61726765c19a",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4009714800
+        },
+        {
+          "start": 4009725100,
+          "action": "forward",
+          "value": "4801e7990b28c7a8bc574f5bb56c61726765c19a",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4009747500
+        },
+        {
+          "start": 4009748800,
+          "action": "server",
+          "value": "6845e7990b28c7a8bc574f5b486c617267652d7631812ab19affaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4009856900
+        },
+        {
+          "start": 4009858800,
+          "action": "deliver",
+          "value": "6845e7990b28c7a8bc574f5b486c617267652d7631812ab19affaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4009880600
+        },
+        {
+          "start": 4009901300,
+          "action": "client",
+          "value": "4801e79a0b28c7a8bc574f5bb56c61726765c1aa",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4009941800
+        },
+        {
+          "start": 4009951900,
+          "action": "forward",
+          "value": "4801e79a0b28c7a8bc574f5bb56c61726765c1aa",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4009973900
+        },
+        {
+          "start": 4009975200,
+          "action": "server",
+          "value": "6845e79a0b28c7a8bc574f5b486c617267652d7631812ab1aaffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4010078700
+        },
+        {
+          "start": 4010080400,
+          "action": "deliver",
+          "value": "6845e79a0b28c7a8bc574f5b486c617267652d7631812ab1aaffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4010101000
+        },
+        {
+          "start": 4010121900,
+          "action": "client",
+          "value": "4801e79b0b28c7a8bc574f5bb56c61726765c1ba",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4010163700
+        },
+        {
+          "start": 4010179900,
+          "action": "forward",
+          "value": "4801e79b0b28c7a8bc574f5bb56c61726765c1ba",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4010203400
+        },
+        {
+          "start": 4010204600,
+          "action": "server",
+          "value": "6845e79b0b28c7a8bc574f5b486c617267652d7631812ab1baff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4010309200
+        },
+        {
+          "start": 4010311100,
+          "action": "deliver",
+          "value": "6845e79b0b28c7a8bc574f5b486c617267652d7631812ab1baff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4010332000
+        },
+        {
+          "start": 4010355200,
+          "action": "client",
+          "value": "4801e79c0b28c7a8bc574f5bb56c61726765c1ca",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4010397600
+        },
+        {
+          "start": 4010407200,
+          "action": "forward",
+          "value": "4801e79c0b28c7a8bc574f5bb56c61726765c1ca",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4010429400
+        },
+        {
+          "start": 4010433000,
+          "action": "server",
+          "value": "6845e79c0b28c7a8bc574f5b486c617267652d7631812ab1caff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4010535100
+        },
+        {
+          "start": 4010536900,
+          "action": "deliver",
+          "value": "6845e79c0b28c7a8bc574f5b486c617267652d7631812ab1caff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4010558700
+        },
+        {
+          "start": 4010580000,
+          "action": "client",
+          "value": "4801e79d0b28c7a8bc574f5bb56c61726765c1da",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4010623100
+        },
+        {
+          "start": 4010633800,
+          "action": "forward",
+          "value": "4801e79d0b28c7a8bc574f5bb56c61726765c1da",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4010661600
+        },
+        {
+          "start": 4010663500,
+          "action": "server",
+          "value": "6845e79d0b28c7a8bc574f5b486c617267652d7631812ab1daffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4010770100
+        },
+        {
+          "start": 4010773300,
+          "action": "deliver",
+          "value": "6845e79d0b28c7a8bc574f5b486c617267652d7631812ab1daffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4010806000
+        },
+        {
+          "start": 4010833200,
+          "action": "client",
+          "value": "4801e79e0b28c7a8bc574f5bb56c61726765c1ea",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4010872700
+        },
+        {
+          "start": 4010886000,
+          "action": "forward",
+          "value": "4801e79e0b28c7a8bc574f5bb56c61726765c1ea",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4010916600
+        },
+        {
+          "start": 4010918500,
+          "action": "server",
+          "value": "6845e79e0b28c7a8bc574f5b486c617267652d7631812ab1eaff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4011023200
+        },
+        {
+          "start": 4011026100,
+          "action": "deliver",
+          "value": "6845e79e0b28c7a8bc574f5b486c617267652d7631812ab1eaff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4011053700
+        },
+        {
+          "start": 4011078000,
+          "action": "client",
+          "value": "4801e79f0b28c7a8bc574f5bb56c61726765c1fa",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4011117200
+        },
+        {
+          "start": 4011128800,
+          "action": "forward",
+          "value": "4801e79f0b28c7a8bc574f5bb56c61726765c1fa",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4011152100
+        },
+        {
+          "start": 4011153500,
+          "action": "server",
+          "value": "6845e79f0b28c7a8bc574f5b486c617267652d7631812ab1f2ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "local": 58861,
+          "peer": 58863,
+          "end": 4011259300
+        },
+        {
+          "start": 4011261300,
+          "action": "deliver",
+          "value": "6845e79f0b28c7a8bc574f5b486c617267652d7631812ab1f2ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "local": 58860,
+          "peer": 58864,
+          "end": 4011284200
+        },
+        {
+          "start": 4011307300,
+          "action": "receipt",
+          "value": "RESULT 69 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30313233346a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768699fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "end": 4012944700
+        },
+        {
+          "start": 4012945600,
+          "action": "quiet",
+          "value": null,
+          "end": 4139977500
+        }
+      ],
+      "start": 211390687914200,
+      "origin": "coap-rs",
+      "server_sha256": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+      "ports": {
+        "down": 58860,
+        "up": 58861,
+        "server": 58863,
+        "client": 58864
+      },
+      "exit": 0,
+      "verdict": {
+        "status": "FAIL",
+        "m_set": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "drop": 1,
+        "retry_ns": 3999825400,
+        "timely": true,
+        "delivered": true,
+        "blocks": 16,
+        "useful": 1024
+      },
+      "stop": 211394868971100
+    },
+    "aiocoap": {
+      "trace": [
+        {
+          "start": 4400,
+          "action": "client",
+          "value": "48011536cd42d6a783365d6cb56c61726765c102",
+          "local": 58865,
+          "peer": 58868,
+          "end": 7484900
+        },
+        {
+          "start": 7499600,
+          "action": "forward",
+          "value": "48011536cd42d6a783365d6cb56c61726765c102",
+          "local": 58866,
+          "peer": 58867,
+          "end": 7578000
+        },
+        {
+          "start": 7579900,
+          "action": "server",
+          "value": "68451536cd42d6a783365d6c486c617267652d7631812ab10aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "local": 58866,
+          "peer": 58867,
+          "end": 8215600
+        },
+        {
+          "start": 8219600,
+          "action": "deliver",
+          "value": "68451536cd42d6a783365d6c486c617267652d7631812ab10aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "local": 58865,
+          "peer": 58868,
+          "end": 8264000
+        },
+        {
+          "start": 8310100,
+          "action": "client",
+          "value": "48011537cd42d6a783365d6cb56c61726765c11a",
+          "local": 58865,
+          "peer": 58868,
+          "end": 8584800
+        },
+        {
+          "start": 8597400,
+          "action": "retry",
+          "value": "48011537cd42d6a783365d6cb56c61726765c11a",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4007866000
+        },
+        {
+          "start": 4007873900,
+          "action": "forward",
+          "value": "48011537cd42d6a783365d6cb56c61726765c11a",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4007917900
+        },
+        {
+          "start": 4007919600,
+          "action": "server",
+          "value": "68451537cd42d6a783365d6c486c617267652d7631812ab11aff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4008571200
+        },
+        {
+          "start": 4008575800,
+          "action": "deliver",
+          "value": "68451537cd42d6a783365d6c486c617267652d7631812ab11aff404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4008623300
+        },
+        {
+          "start": 4008659600,
+          "action": "client",
+          "value": "48011538cd42d6a783365d6cb56c61726765c12a",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4008744500
+        },
+        {
+          "start": 4008763000,
+          "action": "forward",
+          "value": "48011538cd42d6a783365d6cb56c61726765c12a",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4008807700
+        },
+        {
+          "start": 4008809300,
+          "action": "server",
+          "value": "68451538cd42d6a783365d6c486c617267652d7631812ab12aff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4009187300
+        },
+        {
+          "start": 4009190800,
+          "action": "deliver",
+          "value": "68451538cd42d6a783365d6c486c617267652d7631812ab12aff808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4009228300
+        },
+        {
+          "start": 4009256200,
+          "action": "client",
+          "value": "48011539cd42d6a783365d6cb56c61726765c13a",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4009310700
+        },
+        {
+          "start": 4009321600,
+          "action": "forward",
+          "value": "48011539cd42d6a783365d6cb56c61726765c13a",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4009346200
+        },
+        {
+          "start": 4009348100,
+          "action": "server",
+          "value": "68451539cd42d6a783365d6c486c617267652d7631812ab13affc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4009632200
+        },
+        {
+          "start": 4009636100,
+          "action": "deliver",
+          "value": "68451539cd42d6a783365d6c486c617267652d7631812ab13affc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4009670900
+        },
+        {
+          "start": 4009699000,
+          "action": "client",
+          "value": "4801153acd42d6a783365d6cb56c61726765c14a",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4009744800
+        },
+        {
+          "start": 4009759600,
+          "action": "forward",
+          "value": "4801153acd42d6a783365d6cb56c61726765c14a",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4009803500
+        },
+        {
+          "start": 4009805600,
+          "action": "server",
+          "value": "6845153acd42d6a783365d6c486c617267652d7631812ab14aff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4010062900
+        },
+        {
+          "start": 4010066100,
+          "action": "deliver",
+          "value": "6845153acd42d6a783365d6c486c617267652d7631812ab14aff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4010097400
+        },
+        {
+          "start": 4010130000,
+          "action": "client",
+          "value": "4801153bcd42d6a783365d6cb56c61726765c15a",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4010165500
+        },
+        {
+          "start": 4010179300,
+          "action": "forward",
+          "value": "4801153bcd42d6a783365d6cb56c61726765c15a",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4010211100
+        },
+        {
+          "start": 4010213000,
+          "action": "server",
+          "value": "6845153bcd42d6a783365d6c486c617267652d7631812ab15aff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4010457900
+        },
+        {
+          "start": 4010461200,
+          "action": "deliver",
+          "value": "6845153bcd42d6a783365d6c486c617267652d7631812ab15aff75767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4010493300
+        },
+        {
+          "start": 4010520000,
+          "action": "client",
+          "value": "4801153ccd42d6a783365d6cb56c61726765c16a",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4010563400
+        },
+        {
+          "start": 4010576800,
+          "action": "forward",
+          "value": "4801153ccd42d6a783365d6cb56c61726765c16a",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4010609500
+        },
+        {
+          "start": 4010618300,
+          "action": "server",
+          "value": "6845153ccd42d6a783365d6c486c617267652d7631812ab16affb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4010854700
+        },
+        {
+          "start": 4010857700,
+          "action": "deliver",
+          "value": "6845153ccd42d6a783365d6c486c617267652d7631812ab16affb5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4010890500
+        },
+        {
+          "start": 4010922500,
+          "action": "client",
+          "value": "4801153dcd42d6a783365d6cb56c61726765c17a",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4010959600
+        },
+        {
+          "start": 4010974000,
+          "action": "forward",
+          "value": "4801153dcd42d6a783365d6cb56c61726765c17a",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4011007600
+        },
+        {
+          "start": 4011009500,
+          "action": "server",
+          "value": "6845153dcd42d6a783365d6c486c617267652d7631812ab17afff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4011252100
+        },
+        {
+          "start": 4011255500,
+          "action": "deliver",
+          "value": "6845153dcd42d6a783365d6c486c617267652d7631812ab17afff5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031323334",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4011286200
+        },
+        {
+          "start": 4011313300,
+          "action": "client",
+          "value": "4801153ecd42d6a783365d6cb56c61726765c18a",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4011350700
+        },
+        {
+          "start": 4011364400,
+          "action": "forward",
+          "value": "4801153ecd42d6a783365d6cb56c61726765c18a",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4011398900
+        },
+        {
+          "start": 4011400800,
+          "action": "server",
+          "value": "6845153ecd42d6a783365d6c486c617267652d7631812ab18aff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4011644600
+        },
+        {
+          "start": 4011648400,
+          "action": "deliver",
+          "value": "6845153ecd42d6a783365d6c486c617267652d7631812ab18aff6a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4011681000
+        },
+        {
+          "start": 4011713000,
+          "action": "client",
+          "value": "4801153fcd42d6a783365d6cb56c61726765c19a",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4011747900
+        },
+        {
+          "start": 4011761900,
+          "action": "forward",
+          "value": "4801153fcd42d6a783365d6cb56c61726765c19a",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4011794200
+        },
+        {
+          "start": 4011796100,
+          "action": "server",
+          "value": "6845153fcd42d6a783365d6c486c617267652d7631812ab19affaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4012031200
+        },
+        {
+          "start": 4012034200,
+          "action": "deliver",
+          "value": "6845153fcd42d6a783365d6c486c617267652d7631812ab19affaaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4012064200
+        },
+        {
+          "start": 4012090200,
+          "action": "client",
+          "value": "48011540cd42d6a783365d6cb56c61726765c1aa",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4012128600
+        },
+        {
+          "start": 4012141800,
+          "action": "forward",
+          "value": "48011540cd42d6a783365d6cb56c61726765c1aa",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4012173400
+        },
+        {
+          "start": 4012175200,
+          "action": "server",
+          "value": "68451540cd42d6a783365d6c486c617267652d7631812ab1aaffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4012414500
+        },
+        {
+          "start": 4012417500,
+          "action": "deliver",
+          "value": "68451540cd42d6a783365d6c486c617267652d7631812ab1aaffeaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526272829",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4012448100
+        },
+        {
+          "start": 4012479100,
+          "action": "client",
+          "value": "48011541cd42d6a783365d6cb56c61726765c1ba",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4012516100
+        },
+        {
+          "start": 4012529100,
+          "action": "forward",
+          "value": "48011541cd42d6a783365d6cb56c61726765c1ba",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4012560500
+        },
+        {
+          "start": 4012562100,
+          "action": "server",
+          "value": "68451541cd42d6a783365d6c486c617267652d7631812ab1baff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4012804400
+        },
+        {
+          "start": 4012807300,
+          "action": "deliver",
+          "value": "68451541cd42d6a783365d6c486c617267652d7631812ab1baff2a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263646566676869",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4012835700
+        },
+        {
+          "start": 4012859900,
+          "action": "client",
+          "value": "48011542cd42d6a783365d6cb56c61726765c1ca",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4012899900
+        },
+        {
+          "start": 4012912900,
+          "action": "forward",
+          "value": "48011542cd42d6a783365d6cb56c61726765c1ca",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4012946600
+        },
+        {
+          "start": 4012948300,
+          "action": "server",
+          "value": "68451542cd42d6a783365d6c486c617267652d7631812ab1caff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4013182800
+        },
+        {
+          "start": 4013185800,
+          "action": "deliver",
+          "value": "68451542cd42d6a783365d6c486c617267652d7631812ab1caff9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcddde",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4013215600
+        },
+        {
+          "start": 4013245900,
+          "action": "client",
+          "value": "48011543cd42d6a783365d6cb56c61726765c1da",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4013281300
+        },
+        {
+          "start": 4013292800,
+          "action": "forward",
+          "value": "48011543cd42d6a783365d6cb56c61726765c1da",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4013321300
+        },
+        {
+          "start": 4013323000,
+          "action": "server",
+          "value": "68451543cd42d6a783365d6c486c617267652d7631812ab1daffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4013563700
+        },
+        {
+          "start": 4013566700,
+          "action": "deliver",
+          "value": "68451543cd42d6a783365d6c486c617267652d7631812ab1daffdfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4013596800
+        },
+        {
+          "start": 4013622100,
+          "action": "client",
+          "value": "48011544cd42d6a783365d6cb56c61726765c1ea",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4013660500
+        },
+        {
+          "start": 4013673700,
+          "action": "forward",
+          "value": "48011544cd42d6a783365d6cb56c61726765c1ea",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4013707000
+        },
+        {
+          "start": 4013708700,
+          "action": "server",
+          "value": "68451544cd42d6a783365d6c486c617267652d7631812ab1eaff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4013939700
+        },
+        {
+          "start": 4013943200,
+          "action": "deliver",
+          "value": "68451544cd42d6a783365d6c486c617267652d7631812ab1eaff1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4013975100
+        },
+        {
+          "start": 4014008900,
+          "action": "client",
+          "value": "48011545cd42d6a783365d6cb56c61726765c1fa",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4014050200
+        },
+        {
+          "start": 4014064800,
+          "action": "forward",
+          "value": "48011545cd42d6a783365d6cb56c61726765c1fa",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4014099000
+        },
+        {
+          "start": 4014104000,
+          "action": "server",
+          "value": "68451545cd42d6a783365d6c486c617267652d7631812ab1f2ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "local": 58866,
+          "peer": 58867,
+          "end": 4014333500
+        },
+        {
+          "start": 4014337200,
+          "action": "deliver",
+          "value": "68451545cd42d6a783365d6c486c617267652d7631812ab1f2ff5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "local": 58865,
+          "peer": 58868,
+          "end": 4014368800
+        },
+        {
+          "start": 4014397700,
+          "action": "receipt",
+          "value": "RESULT 69 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30313233346a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768699fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "end": 4016203000
+        },
+        {
+          "start": 4016204100,
+          "action": "quiet",
+          "value": null,
+          "end": 4141198400
+        }
+      ],
+      "start": 211394868994300,
+      "origin": "aiocoap",
+      "server_sha256": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+      "ports": {
+        "down": 58865,
+        "up": 58866,
+        "server": 58867,
+        "client": 58868
+      },
+      "exit": 0,
+      "verdict": {
+        "status": "FAIL",
+        "m_set": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "drop": 1,
+        "retry_ns": 3999281200,
+        "timely": true,
+        "delivered": true,
+        "blocks": 16,
+        "useful": 1024
+      },
+      "stop": 211399261030900
+    }
+  },
+  "started": "2026-12-13T19:13:20.124059+00:00",
+  "finished": "2026-12-13T19:13:41.199982+00:00"
+}

@@ -28,6 +28,7 @@ import long_view
 import secure_view
 import plgd_report
 import plgd_python_report
+import plgd_loss_report
 import plug_report
 import go_limits
 import coaptic_limit
@@ -842,6 +843,7 @@ def render(doc):
     lines += provider_results.markdown(doc["security_peers"])
     lines += plgd_report.markdown(doc["plgd"])
     lines += plgd_python_report.markdown(doc["plgd_python"])
+    lines += plgd_loss_report.markdown(doc["plgd_loss"])
     lines += client_results.markdown(doc)
     lines += retry_lines(doc)
     lines += coverage_views.sections(doc)
@@ -910,6 +912,7 @@ def main():
     doc["protected_cpu"] = secure_view.load(ROOT)
     doc["plug_current"] = plug_report.verify(*plug_report.receipts(ROOT),doc["candidate"])
     doc["plgd"] = plgd_report.load(ROOT)
+    doc["plgd_loss"] = plgd_loss_report.load(ROOT,base)
     doc["plgd_python"] = plgd_python_report.load(ROOT)
     doc["gate"] = scope_gate.evaluate(doc)
     doc["readiness"] = doc["gate"]["status"]

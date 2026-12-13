@@ -74,3 +74,25 @@ replay checks the collector, monotonic duration, minimum drain time, and
 the first token shape emitted by each pinned client. No general restriction
 on valid CoAP token formats follows. Neither Coaptic image ran in this pair.
 The original Go 3.6.0 cells and the two other 3.9.2 campaigns stay separate.
+
+## Classic Block2 on both Go releases
+
+Run `go build -mod=readonly -trimpath -buildvcs=false -p=2 -o common-coap.exe PATH_TO_MAIN_GO`
+in the pinned 3.9.2 module. Use the unchanged
+`tools/benchmark/peers/go/cmd/common-coap/main.go` file from e074b50.
+Set GO_TOOL to the pinned Go 1.26.9 executable. With the original binaries
+in ORIGINAL, use `python -B plgd_loss.py ORIGINAL STAGE NEW.json` from the
+benchmark directory. The frozen acquisition is 5dc9795. The established
+Python environment supplies the original base interpreter.
+
+Both releases sent Block2 requests with M set, contrary to
+[RFC 7959 section 2.3](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.3).
+The comparison distinguishes the five Go client results from server
+behavior. Each 3.9.2 transfer retried the dropped request and delivered
+1,024 correct bytes. A payload-only oracle would have passed all five.
+The wire check finds 15 distinct affected block numbers and 16 outgoing
+datagrams with M per transfer, including the retransmission. The receiving
+servers are supposed to ignore the bit. The four-second observations
+meet the fixture window and cannot establish timer randomization. Neither
+CPU nor setup cost is measured. The old and new toolchains and dependency
+sets differ. No change is attributed solely to a library patch.
