@@ -29,6 +29,15 @@ class TokenDiscovery(unittest.TestCase):
     def test_error_still_fails_application_get(self):
         self.assertEqual(self.alter(self.row["events"][1],163), "FAIL")
 
+    def test_vector_source_not_transferable(self):
+        import vector_cases
+        from audit_release import load_archive
+        base = load_archive()
+        doc = get("vectors-1")
+        vector_cases.verify(doc,base)
+        with self.assertRaisesRegex(ValueError,"wrong profile"):
+            vector_cases.verify(dict(doc,suite="1"*40),base)
+
     def test_archived_source_not_transferable(self):
         doc = get("wide-1")
         doc["suite"] = "f"*40

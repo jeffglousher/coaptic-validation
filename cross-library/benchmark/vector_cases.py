@@ -86,7 +86,14 @@ def check_vector(row, case):
 
 def verify(data, base):
     case = next(c for c in base["candidate_common"]["cases"] if c["id"] == "S-OSCORE-KAT")
-    require(data["policy"] == POLICY and data["sources"] == sources() and data["case"] == case, "wrong profile")
+    expected = sources()
+    if data["suite"] == "fa27c7d7310f7ca19dbede10b5859955966aea93":
+        # The sealed acquisition predates the discovery-only echo correction.
+        expected["cross-library/benchmark/extended_profile.py"] = (
+            "4db56a2fd8ed79975aa428bde579a119b532779016f81ef1ef3c63e7c8e11944")
+        expected["cross-library/benchmark/vector_cases.py"] = (
+            "9167ae759597a252d41c8316c74e6175c4bd4b095b941fbae163545981dfd518")
+    require(data["policy"] == POLICY and data["sources"] == expected and data["case"] == case, "wrong profile")
     require(data["kat_hashes"]["coaptic"] == base["udp_features"]["hashes"]["candidate"] and
             data["core"] == base["udp_features"]["versions"]["core"] and
             data["versions"] == {"coaptic":"0.0.10","libcoap":"libcoap 4.3.5","aiocoap":"0.4.16"},

@@ -210,6 +210,11 @@ def identity(stage, diagnostic):
 
 
 def verify(doc, suite):
+    fields = {"suite","policy","diagnostic","sources","binary","build","version","os","python",
+              "python_sha256","row","result","finished"}
+    require(set(doc)==fields and datetime.fromisoformat(doc["finished"]).tzinfo==timezone.utc and
+            all(isinstance(doc[k],str) and 1<=len(doc[k])<=200 and doc[k].isprintable()
+                for k in ("os","python")), "incomplete build or capture identity")
     require(doc["suite"] == suite and re.fullmatch("[a-f0-9]{40}",suite) and
             doc["policy"] == POLICY and doc["version"] == POLICY["version"] and
             doc["sources"] == sources() and doc["diagnostic"] is False, "unsupported acquisition")
@@ -244,9 +249,12 @@ if __name__ == "__main__":
     parser.add_argument("record",type=Path)
     parser.add_argument("--capture",type=Path)
     parser.add_argument("--suite")
+    parser.add_argument("--sha256")
     parser.add_argument("--diagnostic",action="store_true")
     args = parser.parse_args()
     if args.capture:
         collect(args.capture, args.record, args.diagnostic)
     else:
+        require(args.suite and args.sha256==observe.digest(args.record) and not args.diagnostic,
+                "supply the separately pinned release digest and revision")
         print(verify(b.load(args.record),args.suite))
