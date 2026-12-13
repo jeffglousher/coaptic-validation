@@ -1,0 +1,278 @@
+"""Paced complete-operation screen. Loopback only. Never awards qualification."""
+import argparse
+from datetime import datetime, timezone
+import gzip
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+from time import perf_counter_ns as now
+from unittest.mock import patch
+
+import psutil
+import secure_grade as grade
+from replay import require
+import development_suite as dev
+import native_diagnostic as native
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+RUST = "coaptic-async"
+C = "libcoap"
+HOST = "127.0.0.1"
+KINDS = dict(A=RUST,B=C,C=RUST,D=C)
+ORDERS = ("ABDC","BCAD","CDBA","DACB")
+# A and C share one binary, B and D the other. Each label occupies every
+# position, every directed adjacent pair occurs once per payload.
+POLICY = dict(schema="established-screen/1", case="HOST-OSCORE-400", transport="IPv4 UDP loopback",
+    references=["7252#section-5.2.2","7959#section-2.4","8613#section-7.4","8613#section-8"],
+    profile="Volatile established OSCORE AES-CCM-16-64-128, HKDF SHA256, replay 32. "
+            "One outstanding CON GET /bench, empty ACK, separate CON, final ACK. "
+            "64 B control or 4096 B via four 1024 B blocks. Same native spin client.",
+    expected="Check every response code, complete byte pattern, format and ETag outside the server. "
+             "One bootstrap, optional authenticated C Echo retry, 32 warmups and 1 s idle precede "
+             "each fresh timed window. No setup cost mixed into measured work.",
+    limits="Same Coaptic client and security lineage. An independent relay checks separate samples. "
+           "No per-packet independent witness during timing. Different cache retention and runtime "
+           "reservations preclude capacity, memory and product ranking. Idle is OS-accounted, "
+           "not sub-tick precision. The phase timer combines setup and warmup.",
+    decision="Assess payloads separately. Require all verified windows, both endpoints >=20 CPU ticks, "
+             "durations within 1%, starts and completions missing one 2.5 ms period each below 1%, "
+             "maximum scheduled time under 1 s. Compare paired four-label round means. "
+             "Require all four signed server CPU differences to clear both the largest absolute "
+             "same-binary repeat difference and two clock ticks per window, with cycle sign agreement. "
+             "Keep every round and every failed window. Diagnostic direction only.",
+    eligible="Coaptic async and stock libcoap only for this separate CON profile. Piggybacked "
+             "OSCORE and the 64-slot Go composite do not match. All C trials include stock cache.",
+    ops=6400, warmup=32, rate=400, tick_ns=15_625_000, min_ticks=20, timeout_ms=1000,
+    phase_timeout_seconds=45, concurrency=1, block=1024, arms=KINDS, orders=list(ORDERS),
+    budgets="32 windows, one attempt each, no replacement. 1 MiB compressed per window, "
+            "24 MiB per completed campaign. Max outbound datagrams 60000 including setup.")
+CORE="2bcc976d29f089107fd540587a6a479b10e6a3cb"
+BUILT="822ad6426b5fcd7069495e7c5594e541c50a942c"
+LIB="851533c3cf63d16984d370ce39d586ecb3694971"
+HASHES={RUST:"aff180f3d8c7441e795bf7328d298a378af2a54f3b2db7eac7f3e6c9781cd3df",
+        "client":"7d3022f0644c8b80509166af8354620090d90107e68db7b6ad3f156d061f567c",
+        C:"25352bab688d52954de5cf54d1aa6af80ba6f012a3cab79f7f086331fb3a9ec1"}
+BUILD={
+    "secure-window-build/prepared.json":"0d5c1ab3596b9b387b442422afff45cd0d88bf88bde2b65f6bb9829fb9ae390e",
+    "secure-window-build/build.log":"704ef1b773a55248fc8bdf00ac41d6cf9b98913016fd094789703b9d67abf39a",
+    "compile-mode.log":"a6dcbef84b79fb7749c535095900b585f91ade21e1d6567857a34f5dbbbcaff8",
+    "configure-mode-2.log":"5c1bac17e0fe6795704a0d7d4fa453190d698a3080603c5c2c239be060304f32",
+    "mode-build/CMakeCache.txt":"17820365e37598c390f735b833a8e6cd1fb693e8af91fd0461a5cc546b65f8e2",
+    "mode-build/libcoap/Release/coap-3.lib":"7d6f6fda86e4503758c707c4dbb6d1d1c4d06c32ea7a64f560ae37cab0c4da6e",
+    "mode-build/libcoap/coap_config.h":"39623cf31b48d6050bd28d4e7ea1ac7c69c78d03ee21f59c31f616abdfba7939"}
+CRYPTO={"mbedtls.lib":"40fb7109a7664ea27072fd853b9bd716242439f653aa74bf6a541dcc3c56facf",
+        "mbedx509.lib":"11e7f8fe17c92ae480a1939e06aa6fd15440482cf8b6da9af7d6411623ee92bd",
+        "mbedcrypto.lib":"41e3e50c2a57002ffdb93ab4a568694b97ae2f9ecfa15104ecc4da1e7492fe4a"}
+MIB=1024**2
+
+
+def source():
+    files = [Path(__file__),HERE/"secure_grade.py", HERE/"check_performance.py",HERE/"replay.py",
+             *(dev.HERE/name for name in dev.SOURCES),
+             *(dev.HERE/"peers/libcoap"/name for name in ("CMakeLists.txt","server.c","win32_compat.h"))]
+    return {p.relative_to(ROOT).as_posix():sha256(p.read_bytes().replace(b"\r\n",b"\n")).hexdigest()
+            for p in files}
+
+
+def schedule(pilot):
+    rows=[]
+    for turn,order in enumerate(ORDERS):
+        for size in ((64,4096) if turn%2==0 else (4096,64)):
+            for label in order:
+                if pilot and (turn or label not in "AB"):
+                    continue
+                rows.append(dict(slot=len(rows), turn=turn, arm=label, server=KINDS[label],size=size))
+    return rows
+
+
+def tool_inputs(stage):
+    directory=stage/"secure-window-build"
+    require({p:native.digest(stage/p) for p in BUILD}==BUILD, "build receipt changed")
+    build, binaries=dev.verify_prepared(directory)
+    rust, client = Path(binaries["server"]), Path(binaries["client"])
+    paths = {RUST:rust, "client":client, C:stage/"mode-build/Release/bench-libcoap.exe"}
+    require({k:native.digest(p) for k,p in paths.items()}==HASHES,"wrong endpoint binary")
+    require(json.loads(subprocess.check_output([str(paths[C]),"--security-profile"],timeout=5))
+            =={"dtls":True,"oscore":True},"C configuration")
+    cache = (stage/"mode-build/CMakeCache.txt").read_text()
+    def variable(name):
+        found = re.findall("^"+name+":[^=]+=(.+)$",cache,re.M)
+        require(len(found)==1, "CMake cache input")
+        return found[0]
+    lib = Path(variable("LIBCOAP_SOURCE"))
+    require(native.source_identity(lib)["revision"]==LIB and not dev.git(lib,"status","--porcelain")
+            and variable("ENABLE_OSCORE")=="ON" and variable("BENCH_DTLS_BACKEND")=="mbedtls"
+            and variable("CMAKE_C_FLAGS_RELEASE")=="/O2 /Ob2 /DNDEBUG", "different libcoap source/build")
+    crypto = Path(variable("MBEDTLS_LIBRARY")).parent
+    require({k:native.digest(crypto/k) for k in CRYPTO}==CRYPTO,"different crypto archive")
+    sources={k:dict(commit=v["commit"],tree=v["tree"]) for k,v in build["sources"].items()}
+    require(sources["core"]["commit"]==CORE and sources["suite"]["commit"]==BUILT
+            and not dev.git(ROOT,"diff","--name-only",BUILT,"HEAD","--","tools/benchmark/native",
+                            "tools/benchmark/peers/libcoap"),"native sources changed")
+    require(not dev.git(ROOT,"diff","--name-only","f601feb24ad80bc8f131ea407909b6f3ab40e376",
+                        BUILT,"--","tools/benchmark/peers/libcoap"), "C fixture mismatch")
+    rebuilt={}
+    for line in (directory/"build.log").read_text().splitlines():
+        if not line.startswith("{"):
+            continue
+        event=json.loads(line)
+        if event.get("reason")!="compiler-artifact":
+            continue
+        name=event["target"]["name"]
+        if name in ("coaptic","coaptic_tokio","bench-native-client","bench-rust-server"):
+            require(name not in rebuilt and event["fresh"] is False and event["profile"]["opt_level"]=="3",
+                    "missing rebuild")
+            rebuilt[name]=event["features"]
+    require(rebuilt=={"coaptic":["alloc","oscore","std"],"coaptic_tokio":[],
+                      "bench-native-client":[],"bench-rust-server":[]},"wrong native build")
+    host=dict(build["host"])
+    del host["hostname"]
+    public=dict(sources=sources, host=host, tools={k:v["sha256"] for k,v in build["tools"].items()},
+                cargo=build["cargo"],compiler=build["compiler"],profile=build["build_profile"],
+                lock=build["lock"]["selected_sha256"],features=rebuilt, inputs=BUILD, binaries=HASHES,
+                libcoap=LIB, crypto=CRYPTO, crypto_version="Mbed TLS 3.6.7",
+                c_build="VS 2022 x64, MSVC 19.44.35228.0 /O2 /Ob2 /DNDEBUG, static stock 4.3.5b",
+                driver=native.digest(Path(sys.executable)))
+    require(sha256(encoded(public)).hexdigest()=="9ce5337904ed893871b5f18df9be74d77efae78966efac2cd59fe2051faeb141",
+            "changed public build, driver or host")
+    return paths,public
+
+
+def identity(stage):
+    paths,build=tool_inputs(stage)
+    current={name:native.source_identity(root) for name,root in
+             (("core",ROOT/"coaptic"),("suite",ROOT))}
+    require(not any(r["status"] for r in current.values()) and current["core"]["revision"]==CORE,
+            "dirty or changed checkout")
+    return paths,dict(build=build, checkouts=current, sources=source(),policy=POLICY)
+
+
+def identify_process(proc, binary):
+    require(proc.is_running() and proc.ppid()==os.getpid() and
+            Path(proc.exe()).samefile(binary),"unrelated process")
+    bound=proc.net_connections(kind="udp4")
+    require(len(bound)==1 and bound[0].laddr.ip==HOST,"not a single loopback owner")
+    marker=sha256(f"{proc.pid}/{proc.create_time()}".encode()).hexdigest()
+    return dict(port=bound[0].laddr.port,owner=marker,image=native.digest(Path(proc.exe())))
+
+
+def measure(paths, spec, bindings):
+    startup = native.server_resources
+    server = paths[spec["server"]]
+    client = paths["client"]
+    def observe(*args,**kwargs):
+        result=startup(*args,**kwargs)
+        # Attach once after setup and before idle. Leave both timed gates unchanged.
+        children=psutil.Process().children()
+        clients=[p for p in children if Path(p.exe()).samefile(client)]
+        require(len(clients)==1,"client process identity")
+        proc=psutil.Process(kwargs["server"].pid)
+        bindings["server"]=identify_process(proc,server)
+        bindings["client"]=identify_process(clients[0],client)
+        require(str(bindings["server"]["port"])==clients[0].cmdline()[1],"different destination")
+        return result
+    with patch.object(native,"server_resources",observe):
+        return native.measure(server,client,spec["size"],6400,32,1000,"spin","oscore",
+                              server_kind=spec["server"],rate=400,cpu_gated=True,phase_timeout_seconds=45,
+                              windows_process_cycles=True,expect_exchange="separate-con",sample_idle=True)
+
+
+def check_window(row,spec,info,owners,samples):
+    raw=row["raw"]
+    kind=spec["server"]
+    require(grade.same(row["spec"],spec) and set(row)=={"spec","start","end","bindings","raw"},
+            "wrong window")
+    opts=info["checkouts"]
+    env=info["build"]["host"]
+    require(grade.same(raw["observed_sources"],opts) and raw["python"]==env["python"]
+            and raw["platform"]==env["platform"] and raw["psutil_version"]==env["psutil"]
+            and raw["server_sha256"]==HASHES[kind] and raw["client_sha256"]==HASHES["client"]
+            and raw["source_identity_limit"]=="checkout observations, not an independent binary build attestation",
+            "runtime or binary mismatch")
+    observations=row["bindings"]
+    require(set(observations)=={"client","server"} and
+            observations["server"]["port"]!=observations["client"]["port"],"missing or same socket")
+    for role,event in observations.items():
+        tag=event["owner"]
+        require(set(event)=={"owner","image","port"} and event["image"]==raw[role+"_sha256"]
+                and re.fullmatch("[a-f0-9]{64}",tag) and tag not in owners
+                and type(event["port"]) is int and 0<event["port"]<=65535, "endpoint substitution")
+        owners.add(tag)
+    result=grade.grade(raw,kind,spec["size"])
+    report=raw["report"]
+    require(report["pending_call_metadata_bytes"]==352, "different client layout")
+    fingerprint=sha256(json.dumps([report[k] for k in ("latencies_ns","start_delays_ns")]).encode()).digest()
+    require(fingerprint not in samples, "reused samples")
+    samples.add(fingerprint)
+    require(all(type(row[k]) is int and row[k]>0 for k in ("start","end"))
+            and 0<round(raw["phase_durations_seconds"]["total"]*1e9)<=row["end"]-row["start"]<=180*10**9,
+            "window outside host envelope")
+    grade.controls.validate_ledger(raw,dict(host=env,sources={k:dict(commit=v["revision"],tree=v["tree"])
+                                                         for k,v in opts.items()}),kind,"separate-con")
+    return result
+
+
+def encoded(value):
+    return (json.dumps(value,sort_keys=True,separators=(",",":"),allow_nan=False)+"\n").encode()
+
+
+def save(path,data):
+    with path.open("xb") as stream:
+        stream.write(data)
+
+
+def capture(stage,out,pilot):
+    paths,info=identity(stage)
+    plan=schedule(pilot)
+    out.mkdir()
+    doc=dict(info=info,plan=plan,diagnostic=pilot,start=now(),receipts=[])
+    save(out/"plan.json",encoded(doc))
+    used,seen=set(),set()
+    size=0
+    bad=False
+    for spec in plan:
+        row=dict(spec=spec,bindings={},start=now())
+        index=spec["slot"]
+        try:
+            row["raw"]=measure(paths,spec,row["bindings"])
+            row["end"]=now()
+            metrics=check_window(row,spec,info,used,seen)
+        except Exception as exc:
+            # Raw diagnostics stay private. No partial work can qualify a run.
+            error=dict(error=type(exc).__name__,window=row,
+                       reason=str(exc)[:1024],diagnostic=getattr(exc,"diagnostic",None))
+            save(out/f"{index:02}.incomplete.json.gz",gzip.compress(encoded(error),mtime=0))
+            bad=True
+            print(index,"incomplete",type(exc).__name__,str(exc)[:150],flush=True)
+            if pilot:
+                raise
+            continue
+        data=gzip.compress(encoded(row),mtime=0)
+        size+=len(data)
+        require(len(data)<=MIB and size<=24*MIB,"campaign size limit")
+        save(out/f"{index:02}.json.gz",data)
+        doc["receipts"].append(dict(slot=index,sha256=sha256(data).hexdigest(),metrics=metrics))
+        print(index,spec["arm"],spec["size"],metrics["completed"],
+              metrics["server"]["ticks"],metrics["client"]["ticks"],metrics["scheduled_misses"],
+              metrics["timing_eligible"],flush=True)
+    require(grade.same(identity(stage)[1],info),"source changed during capture")
+    doc.update(end=now(),finished=datetime.now(timezone.utc).isoformat())
+    final=out/("incomplete.json" if bad else "campaign.json")
+    save(final,encoded(doc))
+    print(final.name,native.digest(final),flush=True)
+    require(not bad,"retain interrupted windows for diagnosis")
+
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("stage",type=Path)
+    parser.add_argument("output",type=Path)
+    parser.add_argument("--pilot",action="store_true")
+    args=parser.parse_args()
+    require(not args.output.resolve().is_relative_to(ROOT),"store raw trials outside the suite")
+    capture(args.stage.resolve(),args.output.resolve(),args.pilot)
