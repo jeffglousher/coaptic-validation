@@ -13,6 +13,7 @@ import go_block_loss
 import source_limit
 import provider_vectors
 import provider_results
+import aiocoap_token
 import long_view
 import go_limits
 import coaptic_limit
@@ -48,6 +49,8 @@ ROOT = CAPTURE / "extended"
 # SHA-256 after newline normalization and the commit of each collecting program.
 PINS = {
     **state_controls.PINS,
+    "python-token-1": ("217b01a59ca83dfab19bf4738eabd56dd9860757243af90d05f61cfdd118fc13",
+                "d87a5a04d3043af908d9ca0174f55362979ad68a"),
     "handshake-1": ("9e5406fffcdb06424b2862e58dea1637e91bfd56fcf675054f11f955011edcba",
                 "2d88ff0a2934aeef8da2df7f70a1867e827cc82d"),
     "provider-oscore-1": ("b0a76f7ce104c5007d43a3e72de71845c31e8da66385803ea6e72fe241f21fa8",
@@ -161,6 +164,7 @@ def verify_fresh_c(doc):
 
 def verify(base, docs):
     provider_results.verify(docs, PINS)
+    aiocoap_token.verify(docs["python-token-1"],PINS["python-token-1"][1])
     verify_fresh_c(docs["libcoap-source-1"])
     provider_vectors.verify(docs["providers-1"],PINS["providers-1"][1])
     edhoc_current.verify(docs["edhoc-current"])
@@ -277,6 +281,18 @@ def observe(docs):
         yield hit(cell(case,"client",row["client"]), "token-1",f"rows/{i}",row["result"]["status"],
                   f"Client token boundary, {name}", row["result"]["reason"]+
                   f". {len(row['events'])} requests observed. No discovery claim.")
+    for i, row in enumerate(docs["python-token-1"]["rows"]):
+        result = row["result"]
+        actual = result["actual_length"]
+        if row["client"] == aiocoap_token.ADAPTED:
+            case, label = "P-EXT-TOKEN-ADAPTED", "Forced selector"
+        elif result["scheduled"]:
+            case, label = "P-EXT-TOKEN", "Stock managed client"
+        else:
+            case, label = "P-TOKEN-CONTROL", "Ordinary managed GET"
+        profile = f"{label}, initialized {row['length']} B"
+        detail = result["reason"] + (f" Observed token {actual} B." if actual is not None else "")
+        yield hit(cell(case,"client","aiocoap"),"python-token-1",f"rows/{i}",result["status"],profile,detail)
     for direction, row in docs["mapping-1"]["rows"].items():
         client, server = direction.split("->")
         yield hit(cell("S-EDHOC-COAP","pair",client,server), "mapping-1", "rows/"+direction,
@@ -357,6 +373,7 @@ def observe(docs):
                   "Authenticated readbacks after wrong-key and unprotected writes")
 
 EXTRA = {
+    "P-EXT-TOKEN-ADAPTED": ("client", "P-EXT-TOKEN"),
     "P-TOKEN-CONTROL": ("client", "P-EXT-TOKEN"),
     "S-OSCORE-REPLAY": ("pair", "S-OSCORE-INTEROP"),
     "P-OBSERVE-RESET": ("client", "P-OBSERVE"),
@@ -441,6 +458,9 @@ def build(base, docs):
         if case == "P-BLOCK1-FINAL-ECHO":
             origin = dict(rfc=upload_closure.POLICY["rfc"], level="Differential client control",
                           expect=upload_closure.POLICY["requirement"])
+        if case=="P-EXT-TOKEN-ADAPTED":
+            origin = dict(rfc=aiocoap_token.POLICY["rfc"], level="Forced selector diagnostic",
+                          expect="Test native encoding and delivery after overriding token selection. No stock credit.")
         if case == "P-EXT-TOKEN-SUFFIX":
             origin = dict(rfc=wide.POLICY["rfc"], level="Token matching control",
                           expect="Ignore the wrong suffix and complete only with the correct response.")
@@ -448,7 +468,8 @@ def build(base, docs):
             origin = dict(rfc=["7252#section-5.3.1","7252#section-5.3.2"],
                           level="Ordinary token control",expect="Verify a non-extended GET and receipt.")
         if case == "P-EXT-TOKEN" and role == "client":
-            origin = dict(origin,rfc=token_clients.POLICY["rfc"])
+            policy = aiocoap_token.POLICY if actor=="aiocoap" else token_clients.POLICY
+            origin = dict(origin,rfc=policy["rfc"])
         if case in ("I-BLOCK2-LOSS","R-BLOCK2-LOSS"):
             origin = dict(origin,rfc=go_block_loss.POLICY["rfc"])
         if case == "R-CAPACITY" and role == "client":

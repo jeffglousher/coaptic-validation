@@ -2,7 +2,7 @@
 
 Suite **PARTIAL**. Coaptic qualification **NOT TESTED**. These are observations across pinned profiles and revisions. No single candidate has run all of them. See [all trial pointers and revisions](progress.json), [five-server controls](SERVERS.md), [extended rotations](SUSTAINED.md), [Block2 timing](TIMING.md), [Plugtest and original cells](../release-gaps.md), [reproduction and limits](../../../BATCH.md).
 
-Of the 370 original obligations, 242 PASS, 27 FAIL, 7 PARTIAL, 93 NOT TESTED, 1 NOT IMPLEMENTED. A failure remains in view if any trial failed. Mixed incomplete and passing configurations stay partial. A dash means no trial for that configuration. Pair counts belong to the initiating client.
+Of the 370 original obligations, 242 PASS, 27 FAIL, 7 PARTIAL, 92 NOT TESTED, 2 NOT IMPLEMENTED. A failure remains in view if any trial failed. Mixed incomplete and passing configurations stay partial. A dash means no trial for that configuration. Pair counts belong to the initiating client.
 
 Observe client modes differ. The explicit App and Go clients both deregistered. The older Coaptic peer CLI exited without cancelling. The combined cell stays partial. aiocoap used passive cancellation and missed its immediate reset target. Go, coap-rs and aiocoap missed the extra two-reset control. This does not establish a general RFC violation.
 
@@ -35,7 +35,7 @@ The first five Go Block2 failures stopped before the drop. The same binaries rea
 | P-BLOCK1 | server | PASS | PASS | PASS | FAIL | PASS |
 | P-BLOCK2 | client | PASS | PASS | FAIL | PASS | PASS |
 | P-BLOCK2 | server | PASS | PASS | PASS | PASS | PASS |
-| P-EXT-TOKEN | client | PASS | PASS | NOT IMPLEMENTED | FAIL | — |
+| P-EXT-TOKEN | client | PASS | PASS | NOT IMPLEMENTED | FAIL | NOT IMPLEMENTED |
 | P-EXT-TOKEN | server | PARTIAL | PARTIAL | PARTIAL | PARTIAL | FAIL |
 | P-REQUEST-TAG | client | PASS | PASS | FAIL | PASS | PASS |
 | P-REQUEST-TAG | server | PASS | FAIL | PASS | FAIL | PASS |
@@ -64,6 +64,7 @@ The first five Go Block2 failures stopped before the drop. The same binaries rea
 | P-OBSERVE-RESET | client | PASS | — | FAIL | FAIL | FAIL |
 | S-OSCORE-REPLAY | pair | 2 PASS | 2 PASS | — | — | 2 PASS |
 | P-TOKEN-CONTROL | client | — | — | PASS | PASS | PASS |
+| P-EXT-TOKEN-ADAPTED | client | — | — | — | — | FAIL |
 | I-BLOCK1 | pair | 3 PASS · 1 FAIL | 3 PASS · 1 FAIL | 3 PASS · 1 FAIL | 3 PASS · 1 FAIL | 3 PASS · 1 FAIL |
 | P-EXT-TOKEN-SUFFIX | client | PASS | PARTIAL | — | — | — |
 | I-EXT-TOKEN | pair | 1 PASS | 1 PASS | — | — | — |
@@ -136,7 +137,6 @@ Each row is 30 minutes with one native UDP client, 60 single-request losses and 
 
 | Case | Cells | Remaining evidence or applicability decision |
 |---|---:|---|
-| P-EXT-TOKEN | 1 | aiocoap manages its own tokens. An ordinary GET cannot test configured extended lengths. |
 | P-QBLOCK | 6 | No native Q transfer implementation in these Go, coap-rs and Python profiles. Recheck other versions or document approved exclusions. |
 | S-OSCORE-KAT | 4 | No C.1 provider in the selected Go and coap-rs profiles. Separate Aquilliam Go tests and protected roles do not add this feature to the original builds. |
 | S-OSCORE-INTEROP | 14 | Every missing direction includes Go or coap-rs without a comparable OSCORE endpoint in this build. |
@@ -276,6 +276,10 @@ Paths after # are JSON Pointers. Read the configuration before comparing results
 | P-EXT-TOKEN | coaptic client | Wide, clean GET, 12 B | PASS |  | [/gets/2](vectors-1.json) |
 | P-EXT-TOKEN | coaptic client | Wide, clean GET, 13 B | PASS |  | [/gets/3](vectors-1.json) |
 | P-EXT-TOKEN | coaptic client | Wide, clean GET, 32 B | PASS |  | [/gets/4](vectors-1.json) |
+| P-EXT-TOKEN | aiocoap client | Stock managed client, initialized 9 B | NOT IMPLEMENTED | Stock assignment limited to 64 bits. Initialized token replaced. Ordinary managed GET completed. Observed token 2 B. | [/rows/1](python-token-1.json) |
+| P-EXT-TOKEN | aiocoap client | Stock managed client, initialized 12 B | NOT IMPLEMENTED | Stock assignment limited to 64 bits. Initialized token replaced. Ordinary managed GET completed. Observed token 2 B. | [/rows/2](python-token-1.json) |
+| P-EXT-TOKEN | aiocoap client | Stock managed client, initialized 13 B | NOT IMPLEMENTED | Stock assignment limited to 64 bits. Initialized token replaced. Ordinary managed GET completed. Observed token 2 B. | [/rows/3](python-token-1.json) |
+| P-EXT-TOKEN | aiocoap client | Stock managed client, initialized 32 B | NOT IMPLEMENTED | Stock assignment limited to 64 bits. Initialized token replaced. Ordinary managed GET completed. Observed token 2 B. | [/rows/4](python-token-1.json) |
 | P-EXT-TOKEN | coap-rs client | Client token boundary, 9 B | FAIL | No timely exact application receipt after matching ACK. 2 requests observed. No discovery claim. | [/rows/1](token-1.json) |
 | P-EXT-TOKEN | go-coap client | Client token boundary, 9 B | NOT IMPLEMENTED | Native UDP endpoint rejected this token length locally. 0 requests observed. No discovery claim. | [/rows/4](token-1.json) |
 | P-EXT-TOKEN | go-coap client | Client token boundary, 12 B | NOT IMPLEMENTED | Native UDP endpoint rejected this token length locally. 0 requests observed. No discovery claim. | [/rows/5](token-1.json) |
@@ -387,6 +391,14 @@ Paths after # are JSON Pointers. Read the configuration before comparing results
 | P-TOKEN-CONTROL | go-coap client | Client token boundary, 8 B | PASS | Ordinary control only. 1 requests observed. No discovery claim. | [/rows/3](token-1.json) |
 | P-TOKEN-CONTROL | go-coap client | Client token boundary, 8 B | PASS | Ordinary control only. 1 requests observed. No discovery claim. | [/rows/8](token-1.json) |
 | P-TOKEN-CONTROL | aiocoap client | Client token boundary, Context managed | PASS | Ordinary control only. 1 requests observed. No discovery claim. | [/rows/9](token-1.json) |
+| P-TOKEN-CONTROL | aiocoap client | Ordinary managed GET, initialized 8 B | PASS | Ordinary managed GET only Observed token 2 B. | [/rows/0](python-token-1.json) |
+| P-TOKEN-CONTROL | aiocoap client | Ordinary managed GET, initialized 8 B | PASS | Ordinary managed GET only Observed token 2 B. | [/rows/5](python-token-1.json) |
+| P-EXT-TOKEN-ADAPTED | aiocoap client | Forced selector, initialized 8 B | PASS | Adapted selector only, full native echo and delivery Observed token 8 B. | [/rows/6](python-token-1.json) |
+| P-EXT-TOKEN-ADAPTED | aiocoap client | Forced selector, initialized 9 B | PASS | Adapted selector only, full native echo and delivery Observed token 9 B. | [/rows/7](python-token-1.json) |
+| P-EXT-TOKEN-ADAPTED | aiocoap client | Forced selector, initialized 12 B | PASS | Adapted selector only, full native echo and delivery Observed token 12 B. | [/rows/8](python-token-1.json) |
+| P-EXT-TOKEN-ADAPTED | aiocoap client | Forced selector, initialized 13 B | FAIL | Adapted sender omitted the TKL extension at 13 bytes | [/rows/9](python-token-1.json) |
+| P-EXT-TOKEN-ADAPTED | aiocoap client | Forced selector, initialized 32 B | FAIL | Adapted sender wrapped 32 bytes to TKL 0 | [/rows/10](python-token-1.json) |
+| P-EXT-TOKEN-ADAPTED | aiocoap client | Forced selector, initialized 8 B | PASS | Adapted selector only, full native echo and delivery Observed token 8 B. | [/rows/11](python-token-1.json) |
 | I-BLOCK1 | coaptic → libcoap | Atomic PUT, 16 × 64 B | PASS | Exact body and all applicable wire, receipt and effect checks passed. | [/uploads/10](upload-1.json) |
 | I-BLOCK1 | coaptic → go-coap | Atomic PUT, 16 × 64 B | PASS | Exact body and all applicable wire, receipt and effect checks passed. | [/uploads/11](upload-1.json) |
 | I-BLOCK1 | coaptic → coap-rs | Atomic PUT, 16 × 64 B | FAIL | atomic Continue NUM/M/SZX mismatch | [/uploads/12](upload-1.json) |

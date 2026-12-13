@@ -311,6 +311,33 @@ its source, exact procedure and record. This is a separate 17-case population.
 
 ### Native queueing and extended-token controls
 
+The [Python client boundary](evidence/windows-20261211/extended/python-token-1.json)
+at d87a5a0 initialized 8, 9, 12, 13, 32 and 8 bytes in six fresh
+aiocoap 0.4.16 simple6 clients. All completed ordinary GETs using
+their own two-byte tokens. The measured counter, native assignment,
+wire echo and delivered challenge all agreed. The four attempted
+extension sizes receive NOT IMPLEMENTED on this selection path.
+No ordinary control establishes an eight-byte selection.
+
+A separate TokenManager changed only next_token. Both 8-byte controls
+and the 9- and 12-byte exchanges passed. The encoder omitted the extension
+at 13 and wrapped the length to zero at 32. Both failures depend on
+the actual request bytes, with no grade from silence. See
+[RFC 8974 §2.1](https://www.rfc-editor.org/rfc/rfc8974.html#section-2.1).
+These forced requests do not count as native client tests. No maximum
+discovery or negotiation claim. The 32-byte-capable reference origin
+was preconfigured.
+
+From a clean checkout use the replay Python environment and run
+`python -B aiocoap_token.py NEW.json --capture`. Keep the three-second
+process budget, two-second exchange deadline and five-second watchdog.
+A first private diagnostic exceeded the process budget during repeated
+distribution checks. The revised driver checks the full distribution at both campaign
+boundaries and retains per-worker module checks. The second diagnostic
+and the hardened third trial agreed. The reviewer rejected 14 altered
+inputs on the latter, including duplicate and late receipts. No
+comparative startup timing follows.
+
 The [Go client capacity trial](evidence/windows-20261211/extended/queue-1.json)
 reaches two native limits on one UDP connection. With two calls waiting
 for separate responses after Empty ACKs, the same-path request hit its

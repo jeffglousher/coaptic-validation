@@ -1,0 +1,795 @@
+{
+  "diagnostic": false,
+  "finished": "2026-12-13T04:43:08.139678+00:00",
+  "policy": {
+    "adapted": "Separate diagnostic only. Compose Context as protocol.py:143-154,189-203 with a TokenManager subclass overriding only next_token. Keep native request tracking, message manager, Message.encode/decode, simple6, response correlation and delivery.",
+    "case": "P-EXT-TOKEN",
+    "clients": [
+      "aiocoap",
+      "aiocoap-fixed-selector"
+    ],
+    "deadline_ms": 3000,
+    "expected": "Exact request and matched application challenge. A replaced token plus the pinned native selector ceiling establishes absent extended origination on this stock request path. An out-of-profile adapted request fails that diagnostic on its bytes, never on silence.",
+    "flags": "-I -B",
+    "lengths": [
+      8,
+      9,
+      12,
+      13,
+      32,
+      8
+    ],
+    "limits": "Only stock rows above 8 can address the scheduled cell. Stock controls verify ordinary GETs, not actual 8-byte selection. Adapted results cannot grade stock support. No UDP discovery, server, same-session recovery, performance or other transport conclusion.",
+    "max_packets": 8,
+    "native": "Stock Context.create_client_context. Message.token is library managed, not a configuration promise. tokenmanager.py:63-67,231 unconditionally assigns a 64-bit counter token. Confirm overwrite, exact generated token on wire and app completion independently.",
+    "obligation": "Conditional extension",
+    "oracle": "token_clients.decode/reflect/challenge and aiocoap_token.outcome. SHA-256 prefix over a fresh 128-bit nonce, client label, desired length, origin and peer ports, full request.",
+    "procedure": "Fresh isolated -I -B simple6 client for each length. Unprotected IPv4 loopback CON GET /test. Initialize public Message.copy(token=...) with 01 through length, then use Context.request. Record initial and final native token, read-only counter, MID, source port and actual reply. A preconfigured 32-byte-capable origin returns 2.05 only for in-profile requests, including identical retries. RFC 8974 section 2.2.2 is context only. Time the ACK immediately before send. Require app delivery after send starts and within two seconds of submission. Later observed retries leave the sample inconclusive.",
+    "request_wait_ms": 2000,
+    "requirement": "Where supported, originate the chosen extended token and complete an exact echoed GET.",
+    "rfc": [
+      "8974#section-2.1",
+      "8974#section-2.2.2",
+      "7252#section-5.3.1",
+      "7252#section-5.3.2"
+    ],
+    "role": "client",
+    "version": "0.4.16",
+    "watchdog_ms": 5000,
+    "worker_modules": {
+      "message": "5326287eef0b16f1f6e08ef89a42172f41c3894c4982e638d6790523daa28843",
+      "messagemanager": "5edbd8fa9ccd7fed6b96354d8728c4fbe5e5915734efad23cfc2861b98c7ad84",
+      "protocol": "9f638cee767465f2fd6316a2b0578f7b2fdbe3dd309c8d198f6e62c1f010580c",
+      "tokenmanager": "dacde154331bdfdd1423eb97456a0a3d9826516be8e288f87acd789961f7bd54",
+      "transports.simple6": "e5aef1a96900bfdec4a97ad84f0f18b86b2034c8e668b1e7f4fe0156a8cdf201"
+    }
+  },
+  "program": {
+    "executable": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+    "flags": "-I -B",
+    "package": "bf920ac18e26fc0a4353feb695839db0fea2574f6434fc497916668fccc205bc",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.4",
+    "target": "AMD64",
+    "version": "0.4.16"
+  },
+  "rows": [
+    {
+      "client": "aiocoap",
+      "events": [
+        {
+          "end": 302442900,
+          "peer": 55493,
+          "rx": "6245b1fda659ffc7b62ea8a9b85c981e39f66fc38146f3",
+          "send": 302403900,
+          "start": 302369700,
+          "tx": "4201b1fda659b474657374"
+        }
+      ],
+      "exit": 0,
+      "killed": false,
+      "length": 8,
+      "native": {
+        "after": 42585,
+        "before": 42584,
+        "client": "aiocoap",
+        "identity": {
+          "executable": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+          "flags": "-I -B",
+          "platform": "Windows-11-10.0.26300-SP0",
+          "python": "3.14.4",
+          "target": "AMD64",
+          "version": "0.4.16",
+          "worker_modules": {
+            "message": "5326287eef0b16f1f6e08ef89a42172f41c3894c4982e638d6790523daa28843",
+            "messagemanager": "5edbd8fa9ccd7fed6b96354d8728c4fbe5e5915734efad23cfc2861b98c7ad84",
+            "protocol": "9f638cee767465f2fd6316a2b0578f7b2fdbe3dd309c8d198f6e62c1f010580c",
+            "tokenmanager": "dacde154331bdfdd1423eb97456a0a3d9826516be8e288f87acd789961f7bd54",
+            "transports.simple6": "e5aef1a96900bfdec4a97ad84f0f18b86b2034c8e668b1e7f4fe0156a8cdf201"
+          }
+        },
+        "initial": "0102030405060708",
+        "mid": 45565,
+        "observed": 302572600,
+        "peer": 55493,
+        "receipt": {
+          "code": 69,
+          "mid": 45565,
+          "mtype": 2,
+          "payload": "c7b62ea8a9b85c981e39f66fc38146f3",
+          "same_endpoint": true,
+          "same_request": true,
+          "token": "a659"
+        },
+        "selected": "a659",
+        "submitted": 301765400
+      },
+      "nonce": "0347df49860426ffb77b62cfdfee44fd",
+      "ns": 344935000,
+      "port": 55492,
+      "result": {
+        "actual_length": 2,
+        "reason": "Ordinary managed GET only",
+        "scheduled": false,
+        "status": "PASS"
+      },
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "06591f4c0b6171e014529fa1cd92765b5e2965a756f3f36d82b3ae6311166183"
+    },
+    {
+      "client": "aiocoap",
+      "events": [
+        {
+          "end": 308947500,
+          "peer": 55496,
+          "rx": "6245db561b52ff3c572e3166ca4ab7a35cb88ebb040720",
+          "send": 308905700,
+          "start": 308875900,
+          "tx": "4201db561b52b474657374"
+        }
+      ],
+      "exit": 0,
+      "killed": false,
+      "length": 9,
+      "native": {
+        "after": 6994,
+        "before": 6993,
+        "client": "aiocoap",
+        "identity": {
+          "executable": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+          "flags": "-I -B",
+          "platform": "Windows-11-10.0.26300-SP0",
+          "python": "3.14.4",
+          "target": "AMD64",
+          "version": "0.4.16",
+          "worker_modules": {
+            "message": "5326287eef0b16f1f6e08ef89a42172f41c3894c4982e638d6790523daa28843",
+            "messagemanager": "5edbd8fa9ccd7fed6b96354d8728c4fbe5e5915734efad23cfc2861b98c7ad84",
+            "protocol": "9f638cee767465f2fd6316a2b0578f7b2fdbe3dd309c8d198f6e62c1f010580c",
+            "tokenmanager": "dacde154331bdfdd1423eb97456a0a3d9826516be8e288f87acd789961f7bd54",
+            "transports.simple6": "e5aef1a96900bfdec4a97ad84f0f18b86b2034c8e668b1e7f4fe0156a8cdf201"
+          }
+        },
+        "initial": "010203040506070809",
+        "mid": 56150,
+        "observed": 309096000,
+        "peer": 55496,
+        "receipt": {
+          "code": 69,
+          "mid": 56150,
+          "mtype": 2,
+          "payload": "3c572e3166ca4ab7a35cb88ebb040720",
+          "same_endpoint": true,
+          "same_request": true,
+          "token": "1b52"
+        },
+        "selected": "1b52",
+        "submitted": 308042100
+      },
+      "nonce": "ad0560c22c3c5b3b2fb0c4d7793b6034",
+      "ns": 346459300,
+      "port": 55494,
+      "result": {
+        "actual_length": 2,
+        "reason": "Stock assignment limited to 64 bits. Initialized token replaced. Ordinary managed GET completed.",
+        "scheduled": true,
+        "status": "NOT IMPLEMENTED"
+      },
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "92b13fc1f2819477f2ccbd2c871b1f9a49152d3104a20b3f2997950ecad45d20"
+    },
+    {
+      "client": "aiocoap",
+      "events": [
+        {
+          "end": 297054400,
+          "peer": 58608,
+          "rx": "6245be285951ff344aad270b0ebc479868acc4f6395084",
+          "send": 297017000,
+          "start": 296991100,
+          "tx": "4201be285951b474657374"
+        }
+      ],
+      "exit": 0,
+      "killed": false,
+      "length": 12,
+      "native": {
+        "after": 22865,
+        "before": 22864,
+        "client": "aiocoap",
+        "identity": {
+          "executable": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+          "flags": "-I -B",
+          "platform": "Windows-11-10.0.26300-SP0",
+          "python": "3.14.4",
+          "target": "AMD64",
+          "version": "0.4.16",
+          "worker_modules": {
+            "message": "5326287eef0b16f1f6e08ef89a42172f41c3894c4982e638d6790523daa28843",
+            "messagemanager": "5edbd8fa9ccd7fed6b96354d8728c4fbe5e5915734efad23cfc2861b98c7ad84",
+            "protocol": "9f638cee767465f2fd6316a2b0578f7b2fdbe3dd309c8d198f6e62c1f010580c",
+            "tokenmanager": "dacde154331bdfdd1423eb97456a0a3d9826516be8e288f87acd789961f7bd54",
+            "transports.simple6": "e5aef1a96900bfdec4a97ad84f0f18b86b2034c8e668b1e7f4fe0156a8cdf201"
+          }
+        },
+        "initial": "0102030405060708090a0b0c",
+        "mid": 48680,
+        "observed": 297178400,
+        "peer": 58608,
+        "receipt": {
+          "code": 69,
+          "mid": 48680,
+          "mtype": 2,
+          "payload": "344aad270b0ebc479868acc4f6395084",
+          "same_endpoint": true,
+          "same_request": true,
+          "token": "5951"
+        },
+        "selected": "5951",
+        "submitted": 296330000
+      },
+      "nonce": "6b5b9329e73f3086e56c479fa80883e2",
+      "ns": 332747700,
+      "port": 55497,
+      "result": {
+        "actual_length": 2,
+        "reason": "Stock assignment limited to 64 bits. Initialized token replaced. Ordinary managed GET completed.",
+        "scheduled": true,
+        "status": "NOT IMPLEMENTED"
+      },
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "a7b5c6e38effbc6e9e858fc057fd4e3b6a9c6483527edcf8e6d8b60db6ac0c5f"
+    },
+    {
+      "client": "aiocoap",
+      "events": [
+        {
+          "end": 312345500,
+          "peer": 58610,
+          "rx": "62459a533bdeffd80d6a0ae1da22fc92f2ae380b2f2d01",
+          "send": 312312100,
+          "start": 312286200,
+          "tx": "42019a533bdeb474657374"
+        }
+      ],
+      "exit": 0,
+      "killed": false,
+      "length": 13,
+      "native": {
+        "after": 15326,
+        "before": 15325,
+        "client": "aiocoap",
+        "identity": {
+          "executable": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+          "flags": "-I -B",
+          "platform": "Windows-11-10.0.26300-SP0",
+          "python": "3.14.4",
+          "target": "AMD64",
+          "version": "0.4.16",
+          "worker_modules": {
+            "message": "5326287eef0b16f1f6e08ef89a42172f41c3894c4982e638d6790523daa28843",
+            "messagemanager": "5edbd8fa9ccd7fed6b96354d8728c4fbe5e5915734efad23cfc2861b98c7ad84",
+            "protocol": "9f638cee767465f2fd6316a2b0578f7b2fdbe3dd309c8d198f6e62c1f010580c",
+            "tokenmanager": "dacde154331bdfdd1423eb97456a0a3d9826516be8e288f87acd789961f7bd54",
+            "transports.simple6": "e5aef1a96900bfdec4a97ad84f0f18b86b2034c8e668b1e7f4fe0156a8cdf201"
+          }
+        },
+        "initial": "0102030405060708090a0b0c0d",
+        "mid": 39507,
+        "observed": 312489600,
+        "peer": 58610,
+        "receipt": {
+          "code": 69,
+          "mid": 39507,
+          "mtype": 2,
+          "payload": "d80d6a0ae1da22fc92f2ae380b2f2d01",
+          "same_endpoint": true,
+          "same_request": true,
+          "token": "3bde"
+        },
+        "selected": "3bde",
+        "submitted": 311482900
+      },
+      "nonce": "c86932d8a3f4ba0772f6ba69937dc996",
+      "ns": 353707400,
+      "port": 58609,
+      "result": {
+        "actual_length": 2,
+        "reason": "Stock assignment limited to 64 bits. Initialized token replaced. Ordinary managed GET completed.",
+        "scheduled": true,
+        "status": "NOT IMPLEMENTED"
+      },
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "6526ac690486e0af376e33c68e543d2e6777f1f787848b29d166142e1f65dc8b"
+    },
+    {
+      "client": "aiocoap",
+      "events": [
+        {
+          "end": 324270900,
+          "peer": 56544,
+          "rx": "62456bc8c56dfff5e16f0002e17cc83dcfa496b9038e23",
+          "send": 324231200,
+          "start": 324203100,
+          "tx": "42016bc8c56db474657374"
+        }
+      ],
+      "exit": 0,
+      "killed": false,
+      "length": 32,
+      "native": {
+        "after": 50541,
+        "before": 50540,
+        "client": "aiocoap",
+        "identity": {
+          "executable": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+          "flags": "-I -B",
+          "platform": "Windows-11-10.0.26300-SP0",
+          "python": "3.14.4",
+          "target": "AMD64",
+          "version": "0.4.16",
+          "worker_modules": {
+            "message": "5326287eef0b16f1f6e08ef89a42172f41c3894c4982e638d6790523daa28843",
+            "messagemanager": "5edbd8fa9ccd7fed6b96354d8728c4fbe5e5915734efad23cfc2861b98c7ad84",
+            "protocol": "9f638cee767465f2fd6316a2b0578f7b2fdbe3dd309c8d198f6e62c1f010580c",
+            "tokenmanager": "dacde154331bdfdd1423eb97456a0a3d9826516be8e288f87acd789961f7bd54",
+            "transports.simple6": "e5aef1a96900bfdec4a97ad84f0f18b86b2034c8e668b1e7f4fe0156a8cdf201"
+          }
+        },
+        "initial": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+        "mid": 27592,
+        "observed": 324408400,
+        "peer": 56544,
+        "receipt": {
+          "code": 69,
+          "mid": 27592,
+          "mtype": 2,
+          "payload": "f5e16f0002e17cc83dcfa496b9038e23",
+          "same_endpoint": true,
+          "same_request": true,
+          "token": "c56d"
+        },
+        "selected": "c56d",
+        "submitted": 323583700
+      },
+      "nonce": "5d5ea2d68becb7e21de80778d417dceb",
+      "ns": 367757700,
+      "port": 58611,
+      "result": {
+        "actual_length": 2,
+        "reason": "Stock assignment limited to 64 bits. Initialized token replaced. Ordinary managed GET completed.",
+        "scheduled": true,
+        "status": "NOT IMPLEMENTED"
+      },
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "9b240083c6af62c769436bae5425b98aa9754126b6bcff5e619c24e1f3eb93ac"
+    },
+    {
+      "client": "aiocoap",
+      "events": [
+        {
+          "end": 325552100,
+          "peer": 56546,
+          "rx": "62455702553cffb51212ff589b54caa8745e5dd35ba5cb",
+          "send": 325517600,
+          "start": 325487600,
+          "tx": "42015702553cb474657374"
+        }
+      ],
+      "exit": 0,
+      "killed": false,
+      "length": 8,
+      "native": {
+        "after": 21820,
+        "before": 21819,
+        "client": "aiocoap",
+        "identity": {
+          "executable": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+          "flags": "-I -B",
+          "platform": "Windows-11-10.0.26300-SP0",
+          "python": "3.14.4",
+          "target": "AMD64",
+          "version": "0.4.16",
+          "worker_modules": {
+            "message": "5326287eef0b16f1f6e08ef89a42172f41c3894c4982e638d6790523daa28843",
+            "messagemanager": "5edbd8fa9ccd7fed6b96354d8728c4fbe5e5915734efad23cfc2861b98c7ad84",
+            "protocol": "9f638cee767465f2fd6316a2b0578f7b2fdbe3dd309c8d198f6e62c1f010580c",
+            "tokenmanager": "dacde154331bdfdd1423eb97456a0a3d9826516be8e288f87acd789961f7bd54",
+            "transports.simple6": "e5aef1a96900bfdec4a97ad84f0f18b86b2034c8e668b1e7f4fe0156a8cdf201"
+          }
+        },
+        "initial": "0102030405060708",
+        "mid": 22274,
+        "observed": 325681500,
+        "peer": 56546,
+        "receipt": {
+          "code": 69,
+          "mid": 22274,
+          "mtype": 2,
+          "payload": "b51212ff589b54caa8745e5dd35ba5cb",
+          "same_endpoint": true,
+          "same_request": true,
+          "token": "553c"
+        },
+        "selected": "553c",
+        "submitted": 324704400
+      },
+      "nonce": "19a0c9f78a6153e2918c7ab98b7700c3",
+      "ns": 367432600,
+      "port": 56545,
+      "result": {
+        "actual_length": 2,
+        "reason": "Ordinary managed GET only",
+        "scheduled": false,
+        "status": "PASS"
+      },
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "7b9e998c2ae0221d1c5d7e200257f8ab9fd2179f95f3b8b4a9c2cc0017a618c2"
+    },
+    {
+      "client": "aiocoap-fixed-selector",
+      "events": [
+        {
+          "end": 317521800,
+          "peer": 56548,
+          "rx": "684546120102030405060708ff6f4bc749d352fb84fda9923ae753bc01",
+          "send": 317492900,
+          "start": 317465400,
+          "tx": "480146120102030405060708b474657374"
+        }
+      ],
+      "exit": 0,
+      "killed": false,
+      "length": 8,
+      "native": {
+        "after": 53947,
+        "before": 53947,
+        "client": "aiocoap-fixed-selector",
+        "identity": {
+          "executable": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+          "flags": "-I -B",
+          "platform": "Windows-11-10.0.26300-SP0",
+          "python": "3.14.4",
+          "target": "AMD64",
+          "version": "0.4.16",
+          "worker_modules": {
+            "message": "5326287eef0b16f1f6e08ef89a42172f41c3894c4982e638d6790523daa28843",
+            "messagemanager": "5edbd8fa9ccd7fed6b96354d8728c4fbe5e5915734efad23cfc2861b98c7ad84",
+            "protocol": "9f638cee767465f2fd6316a2b0578f7b2fdbe3dd309c8d198f6e62c1f010580c",
+            "tokenmanager": "dacde154331bdfdd1423eb97456a0a3d9826516be8e288f87acd789961f7bd54",
+            "transports.simple6": "e5aef1a96900bfdec4a97ad84f0f18b86b2034c8e668b1e7f4fe0156a8cdf201"
+          }
+        },
+        "initial": "0102030405060708",
+        "mid": 17938,
+        "observed": 317633200,
+        "peer": 56548,
+        "receipt": {
+          "code": 69,
+          "mid": 17938,
+          "mtype": 2,
+          "payload": "6f4bc749d352fb84fda9923ae753bc01",
+          "same_endpoint": true,
+          "same_request": true,
+          "token": "0102030405060708"
+        },
+        "selected": "0102030405060708",
+        "submitted": 316868000
+      },
+      "nonce": "a7b5846ea9da3263e2786e0a57586d80",
+      "ns": 353721000,
+      "port": 56547,
+      "result": {
+        "actual_length": 8,
+        "reason": "Adapted selector only, full native echo and delivery",
+        "scheduled": false,
+        "status": "PASS"
+      },
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "a515ba2e3c5e11b1777ad57086ad54249befa16f03d5b3d43d1080b5c37bb73c"
+    },
+    {
+      "client": "aiocoap-fixed-selector",
+      "events": [
+        {
+          "end": 337321300,
+          "peer": 56550,
+          "rx": "6945c998010203040506070809ff5cd0e5a213e027d0b908ed8c3ab5a7f2",
+          "send": 337281700,
+          "start": 337251800,
+          "tx": "4901c998010203040506070809b474657374"
+        }
+      ],
+      "exit": 0,
+      "killed": false,
+      "length": 9,
+      "native": {
+        "after": 4683,
+        "before": 4683,
+        "client": "aiocoap-fixed-selector",
+        "identity": {
+          "executable": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+          "flags": "-I -B",
+          "platform": "Windows-11-10.0.26300-SP0",
+          "python": "3.14.4",
+          "target": "AMD64",
+          "version": "0.4.16",
+          "worker_modules": {
+            "message": "5326287eef0b16f1f6e08ef89a42172f41c3894c4982e638d6790523daa28843",
+            "messagemanager": "5edbd8fa9ccd7fed6b96354d8728c4fbe5e5915734efad23cfc2861b98c7ad84",
+            "protocol": "9f638cee767465f2fd6316a2b0578f7b2fdbe3dd309c8d198f6e62c1f010580c",
+            "tokenmanager": "dacde154331bdfdd1423eb97456a0a3d9826516be8e288f87acd789961f7bd54",
+            "transports.simple6": "e5aef1a96900bfdec4a97ad84f0f18b86b2034c8e668b1e7f4fe0156a8cdf201"
+          }
+        },
+        "initial": "010203040506070809",
+        "mid": 51608,
+        "observed": 337426300,
+        "peer": 56550,
+        "receipt": {
+          "code": 69,
+          "mid": 51608,
+          "mtype": 2,
+          "payload": "5cd0e5a213e027d0b908ed8c3ab5a7f2",
+          "same_endpoint": true,
+          "same_request": true,
+          "token": "010203040506070809"
+        },
+        "selected": "010203040506070809",
+        "submitted": 336593800
+      },
+      "nonce": "775acf350afdd747f723b75ab70338fb",
+      "ns": 374564700,
+      "port": 56549,
+      "result": {
+        "actual_length": 9,
+        "reason": "Adapted selector only, full native echo and delivery",
+        "scheduled": false,
+        "status": "PASS"
+      },
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "06283867624e2b3558938d76c22c555e42ef88f7e1499e2178a347425c5226f9"
+    },
+    {
+      "client": "aiocoap-fixed-selector",
+      "events": [
+        {
+          "end": 317390900,
+          "peer": 56552,
+          "rx": "6c45a8c40102030405060708090a0b0cff9ffc58c6c8b7a06e08dbc0cf9aec38e9",
+          "send": 317355000,
+          "start": 317327600,
+          "tx": "4c01a8c40102030405060708090a0b0cb474657374"
+        }
+      ],
+      "exit": 0,
+      "killed": false,
+      "length": 12,
+      "native": {
+        "after": 35515,
+        "before": 35515,
+        "client": "aiocoap-fixed-selector",
+        "identity": {
+          "executable": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+          "flags": "-I -B",
+          "platform": "Windows-11-10.0.26300-SP0",
+          "python": "3.14.4",
+          "target": "AMD64",
+          "version": "0.4.16",
+          "worker_modules": {
+            "message": "5326287eef0b16f1f6e08ef89a42172f41c3894c4982e638d6790523daa28843",
+            "messagemanager": "5edbd8fa9ccd7fed6b96354d8728c4fbe5e5915734efad23cfc2861b98c7ad84",
+            "protocol": "9f638cee767465f2fd6316a2b0578f7b2fdbe3dd309c8d198f6e62c1f010580c",
+            "tokenmanager": "dacde154331bdfdd1423eb97456a0a3d9826516be8e288f87acd789961f7bd54",
+            "transports.simple6": "e5aef1a96900bfdec4a97ad84f0f18b86b2034c8e668b1e7f4fe0156a8cdf201"
+          }
+        },
+        "initial": "0102030405060708090a0b0c",
+        "mid": 43204,
+        "observed": 317506800,
+        "peer": 56552,
+        "receipt": {
+          "code": 69,
+          "mid": 43204,
+          "mtype": 2,
+          "payload": "9ffc58c6c8b7a06e08dbc0cf9aec38e9",
+          "same_endpoint": true,
+          "same_request": true,
+          "token": "0102030405060708090a0b0c"
+        },
+        "selected": "0102030405060708090a0b0c",
+        "submitted": 316756200
+      },
+      "nonce": "26326887ca8b74ae928812c30b5c1a86",
+      "ns": 367932900,
+      "port": 56551,
+      "result": {
+        "actual_length": 12,
+        "reason": "Adapted selector only, full native echo and delivery",
+        "scheduled": false,
+        "status": "PASS"
+      },
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "61aae21beb95f253b658067f8f18e6602085fc73b90982359b93722f41157916"
+    },
+    {
+      "client": "aiocoap-fixed-selector",
+      "events": [
+        {
+          "end": 320315800,
+          "peer": 56554,
+          "rx": null,
+          "send": null,
+          "start": 320290500,
+          "tx": "4d018afb0102030405060708090a0b0c0db474657374"
+        }
+      ],
+      "exit": 0,
+      "killed": false,
+      "length": 13,
+      "native": {
+        "after": 25171,
+        "before": 25171,
+        "client": "aiocoap-fixed-selector",
+        "identity": {
+          "executable": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+          "flags": "-I -B",
+          "platform": "Windows-11-10.0.26300-SP0",
+          "python": "3.14.4",
+          "target": "AMD64",
+          "version": "0.4.16",
+          "worker_modules": {
+            "message": "5326287eef0b16f1f6e08ef89a42172f41c3894c4982e638d6790523daa28843",
+            "messagemanager": "5edbd8fa9ccd7fed6b96354d8728c4fbe5e5915734efad23cfc2861b98c7ad84",
+            "protocol": "9f638cee767465f2fd6316a2b0578f7b2fdbe3dd309c8d198f6e62c1f010580c",
+            "tokenmanager": "dacde154331bdfdd1423eb97456a0a3d9826516be8e288f87acd789961f7bd54",
+            "transports.simple6": "e5aef1a96900bfdec4a97ad84f0f18b86b2034c8e668b1e7f4fe0156a8cdf201"
+          }
+        },
+        "initial": "0102030405060708090a0b0c0d",
+        "mid": 35579,
+        "observed": 2333935200,
+        "peer": 56554,
+        "receipt": "timeout",
+        "selected": "0102030405060708090a0b0c0d",
+        "submitted": 319509000
+      },
+      "nonce": "06f57bc3de264096a37dc1c43d173d81",
+      "ns": 2374157000,
+      "port": 56553,
+      "result": {
+        "actual_length": null,
+        "reason": "Adapted sender omitted the TKL extension at 13 bytes",
+        "scheduled": false,
+        "status": "FAIL"
+      },
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "cddc64b5173588c6f4a687b416219753abd4e3996a8031153edc454596621dea"
+    },
+    {
+      "client": "aiocoap-fixed-selector",
+      "events": [
+        {
+          "end": 325481200,
+          "peer": 56557,
+          "rx": null,
+          "send": null,
+          "start": 325455700,
+          "tx": "4001d3630102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20b474657374"
+        }
+      ],
+      "exit": 0,
+      "killed": false,
+      "length": 32,
+      "native": {
+        "after": 53374,
+        "before": 53374,
+        "client": "aiocoap-fixed-selector",
+        "identity": {
+          "executable": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+          "flags": "-I -B",
+          "platform": "Windows-11-10.0.26300-SP0",
+          "python": "3.14.4",
+          "target": "AMD64",
+          "version": "0.4.16",
+          "worker_modules": {
+            "message": "5326287eef0b16f1f6e08ef89a42172f41c3894c4982e638d6790523daa28843",
+            "messagemanager": "5edbd8fa9ccd7fed6b96354d8728c4fbe5e5915734efad23cfc2861b98c7ad84",
+            "protocol": "9f638cee767465f2fd6316a2b0578f7b2fdbe3dd309c8d198f6e62c1f010580c",
+            "tokenmanager": "dacde154331bdfdd1423eb97456a0a3d9826516be8e288f87acd789961f7bd54",
+            "transports.simple6": "e5aef1a96900bfdec4a97ad84f0f18b86b2034c8e668b1e7f4fe0156a8cdf201"
+          }
+        },
+        "initial": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+        "mid": 54115,
+        "observed": 2325361000,
+        "peer": 56557,
+        "receipt": "timeout",
+        "selected": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+        "submitted": 324647600
+      },
+      "nonce": "a6144ae822c655cd393ece53d1661068",
+      "ns": 2367438600,
+      "port": 56556,
+      "result": {
+        "actual_length": null,
+        "reason": "Adapted sender wrapped 32 bytes to TKL 0",
+        "scheduled": false,
+        "status": "FAIL"
+      },
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "cdedd2dee15d01e3d8c2667281dcf225eea52feb96830fd1baae0d986ed9350f"
+    },
+    {
+      "client": "aiocoap-fixed-selector",
+      "events": [
+        {
+          "end": 315989400,
+          "peer": 56560,
+          "rx": "68454de20102030405060708ff92d29b2dbcad8fabbb66afb23fcc38fc",
+          "send": 315953600,
+          "start": 315929600,
+          "tx": "48014de20102030405060708b474657374"
+        }
+      ],
+      "exit": 0,
+      "killed": false,
+      "length": 8,
+      "native": {
+        "after": 13815,
+        "before": 13815,
+        "client": "aiocoap-fixed-selector",
+        "identity": {
+          "executable": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+          "flags": "-I -B",
+          "platform": "Windows-11-10.0.26300-SP0",
+          "python": "3.14.4",
+          "target": "AMD64",
+          "version": "0.4.16",
+          "worker_modules": {
+            "message": "5326287eef0b16f1f6e08ef89a42172f41c3894c4982e638d6790523daa28843",
+            "messagemanager": "5edbd8fa9ccd7fed6b96354d8728c4fbe5e5915734efad23cfc2861b98c7ad84",
+            "protocol": "9f638cee767465f2fd6316a2b0578f7b2fdbe3dd309c8d198f6e62c1f010580c",
+            "tokenmanager": "dacde154331bdfdd1423eb97456a0a3d9826516be8e288f87acd789961f7bd54",
+            "transports.simple6": "e5aef1a96900bfdec4a97ad84f0f18b86b2034c8e668b1e7f4fe0156a8cdf201"
+          }
+        },
+        "initial": "0102030405060708",
+        "mid": 19938,
+        "observed": 316085900,
+        "peer": 56560,
+        "receipt": {
+          "code": 69,
+          "mid": 19938,
+          "mtype": 2,
+          "payload": "92d29b2dbcad8fabbb66afb23fcc38fc",
+          "same_endpoint": true,
+          "same_request": true,
+          "token": "0102030405060708"
+        },
+        "selected": "0102030405060708",
+        "submitted": 315429200
+      },
+      "nonce": "72573df45b6796b9ed9dc661ff45fcc2",
+      "ns": 353656100,
+      "port": 56559,
+      "result": {
+        "actual_length": 8,
+        "reason": "Adapted selector only, full native echo and delivery",
+        "scheduled": false,
+        "status": "PASS"
+      },
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "3924dcc5dd353bc9896af332351b7d6920d0ca0850ae3762bae1e7caff2993e7"
+    }
+  ],
+  "sources": {
+    "aiocoap_token.py": "0dc9f2257c77a2fbc272e4116581ca330786066016b5ae7615db75d9207270ff",
+    "benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+    "replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+    "token_clients.py": "f88727bc7e901554bf583573d5e2419b0f0dfe3a445357be4dc064afe7362848",
+    "wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16"
+  },
+  "suite": "d87a5a04d3043af908d9ca0174f55362979ad68a"
+}

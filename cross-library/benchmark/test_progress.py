@@ -427,7 +427,8 @@ class Protocol(unittest.TestCase):
             (("R-CAPACITY","client","coap-rs",""),"FAIL"),
             (("P-EXT-TOKEN","client","go-coap",""),"NOT IMPLEMENTED"),
             (("P-EXT-TOKEN","client","coap-rs",""),"FAIL"),
-            (("P-EXT-TOKEN","client","aiocoap",""),"NOT TESTED"),
+            (("P-EXT-TOKEN","client","aiocoap",""),"NOT IMPLEMENTED"),
+            (("P-EXT-TOKEN-ADAPTED","client","aiocoap",""),"FAIL"),
             (("R-SOAK","client","go-coap",""),"FAIL"),
             (("S-EDHOC-COAP","pair","aiocoap","coaptic"),"FAIL"),
             (("S-EDHOC-COAP","pair","coaptic","aiocoap"),"FAIL"),
@@ -447,6 +448,13 @@ class Protocol(unittest.TestCase):
             (("I-BLOCK1","pair","coaptic","libcoap"),"PASS"),
         ):
             self.assertEqual(index[key]["status"],verdict)
+        for case,expected in (("P-EXT-TOKEN",["NOT IMPLEMENTED"]*4),
+                              ("P-TOKEN-CONTROL",["PASS"]*2),
+                              ("P-EXT-TOKEN-ADAPTED",["PASS"]*3+["FAIL"]*2+["PASS"])):
+            client = index[case,"client","aiocoap",""]
+            trials = [t for t in client["trials"] if t["evidence"].startswith("python-token-1.")]
+            self.assertEqual([t["status"] for t in trials],expected)
+            self.assertEqual(client["scheduled"],case=="P-EXT-TOKEN")
         capacity=index["R-CAPACITY","client","coaptic",""]
         self.assertEqual(capacity["trials"][-1]["metrics"]["recovered"],3)
         self.assertEqual(capacity["trials"][-1]["coaptic_core"],docs["coaptic-limit-1"]["compiled"])

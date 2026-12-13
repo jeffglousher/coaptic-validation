@@ -3318,6 +3318,11 @@
       "suite": "0fe1cbbfafa58ee8bbfd5f041e0555f7cb767128",
       "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
     },
+    "python-token-1.json": {
+      "sha256": "217b01a59ca83dfab19bf4738eabd56dd9860757243af90d05f61cfdd118fc13",
+      "suite": "d87a5a04d3043af908d9ca0174f55362979ad68a",
+      "core": null
+    },
     "handshake-1.json": {
       "sha256": "9e5406fffcdb06424b2862e58dea1637e91bfd56fcf675054f11f955011edcba",
       "suite": "2d88ff0a2934aeef8da2df7f70a1867e827cc82d",
@@ -8063,7 +8068,7 @@
       ],
       "obligation": "Conditional",
       "requirement": "Exchange a request with an extended token when configured.",
-      "status": "NOT TESTED",
+      "status": "NOT IMPLEMENTED",
       "trials": [
         {
           "profile": "Common archive",
@@ -8071,6 +8076,38 @@
           "status": "NOT TESTED",
           "loss_injected": "",
           "evidence": "../results.json#/candidate_common/results/587"
+        },
+        {
+          "evidence": "python-token-1.json#/rows/1",
+          "status": "NOT IMPLEMENTED",
+          "profile": "Stock managed client, initialized 9 B",
+          "reason": "Stock assignment limited to 64 bits. Initialized token replaced. Ordinary managed GET completed. Observed token 2 B.",
+          "suite": "d87a5a04d3043af908d9ca0174f55362979ad68a",
+          "coaptic_core": null
+        },
+        {
+          "evidence": "python-token-1.json#/rows/2",
+          "status": "NOT IMPLEMENTED",
+          "profile": "Stock managed client, initialized 12 B",
+          "reason": "Stock assignment limited to 64 bits. Initialized token replaced. Ordinary managed GET completed. Observed token 2 B.",
+          "suite": "d87a5a04d3043af908d9ca0174f55362979ad68a",
+          "coaptic_core": null
+        },
+        {
+          "evidence": "python-token-1.json#/rows/3",
+          "status": "NOT IMPLEMENTED",
+          "profile": "Stock managed client, initialized 13 B",
+          "reason": "Stock assignment limited to 64 bits. Initialized token replaced. Ordinary managed GET completed. Observed token 2 B.",
+          "suite": "d87a5a04d3043af908d9ca0174f55362979ad68a",
+          "coaptic_core": null
+        },
+        {
+          "evidence": "python-token-1.json#/rows/4",
+          "status": "NOT IMPLEMENTED",
+          "profile": "Stock managed client, initialized 32 B",
+          "reason": "Stock assignment limited to 64 bits. Initialized token replaced. Ordinary managed GET completed. Observed token 2 B.",
+          "suite": "d87a5a04d3043af908d9ca0174f55362979ad68a",
+          "coaptic_core": null
         }
       ]
     },
@@ -19328,6 +19365,88 @@
           "reason": "Ordinary control only. 1 requests observed. No discovery claim.",
           "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
           "coaptic_core": null
+        },
+        {
+          "evidence": "python-token-1.json#/rows/0",
+          "status": "PASS",
+          "profile": "Ordinary managed GET, initialized 8 B",
+          "reason": "Ordinary managed GET only Observed token 2 B.",
+          "suite": "d87a5a04d3043af908d9ca0174f55362979ad68a",
+          "coaptic_core": null
+        },
+        {
+          "evidence": "python-token-1.json#/rows/5",
+          "status": "PASS",
+          "profile": "Ordinary managed GET, initialized 8 B",
+          "reason": "Ordinary managed GET only Observed token 2 B.",
+          "suite": "d87a5a04d3043af908d9ca0174f55362979ad68a",
+          "coaptic_core": null
+        }
+      ]
+    },
+    {
+      "case": "P-EXT-TOKEN-ADAPTED",
+      "role": "client",
+      "actor": "aiocoap",
+      "server": "",
+      "scheduled": false,
+      "rfc": [
+        "8974#section-2.1",
+        "8974#section-2.2.2",
+        "7252#section-5.3.1",
+        "7252#section-5.3.2"
+      ],
+      "obligation": "Forced selector diagnostic",
+      "requirement": "Test native encoding and delivery after overriding token selection. No stock credit.",
+      "status": "FAIL",
+      "trials": [
+        {
+          "evidence": "python-token-1.json#/rows/6",
+          "status": "PASS",
+          "profile": "Forced selector, initialized 8 B",
+          "reason": "Adapted selector only, full native echo and delivery Observed token 8 B.",
+          "suite": "d87a5a04d3043af908d9ca0174f55362979ad68a",
+          "coaptic_core": null
+        },
+        {
+          "evidence": "python-token-1.json#/rows/7",
+          "status": "PASS",
+          "profile": "Forced selector, initialized 9 B",
+          "reason": "Adapted selector only, full native echo and delivery Observed token 9 B.",
+          "suite": "d87a5a04d3043af908d9ca0174f55362979ad68a",
+          "coaptic_core": null
+        },
+        {
+          "evidence": "python-token-1.json#/rows/8",
+          "status": "PASS",
+          "profile": "Forced selector, initialized 12 B",
+          "reason": "Adapted selector only, full native echo and delivery Observed token 12 B.",
+          "suite": "d87a5a04d3043af908d9ca0174f55362979ad68a",
+          "coaptic_core": null
+        },
+        {
+          "evidence": "python-token-1.json#/rows/9",
+          "status": "FAIL",
+          "profile": "Forced selector, initialized 13 B",
+          "reason": "Adapted sender omitted the TKL extension at 13 bytes",
+          "suite": "d87a5a04d3043af908d9ca0174f55362979ad68a",
+          "coaptic_core": null
+        },
+        {
+          "evidence": "python-token-1.json#/rows/10",
+          "status": "FAIL",
+          "profile": "Forced selector, initialized 32 B",
+          "reason": "Adapted sender wrapped 32 bytes to TKL 0",
+          "suite": "d87a5a04d3043af908d9ca0174f55362979ad68a",
+          "coaptic_core": null
+        },
+        {
+          "evidence": "python-token-1.json#/rows/11",
+          "status": "PASS",
+          "profile": "Forced selector, initialized 8 B",
+          "reason": "Adapted selector only, full native echo and delivery Observed token 8 B.",
+          "suite": "d87a5a04d3043af908d9ca0174f55362979ad68a",
+          "coaptic_core": null
         }
       ]
     },
@@ -20265,11 +20384,6 @@
     }
   ],
   "open": [
-    {
-      "case": "P-EXT-TOKEN",
-      "count": 1,
-      "reason": "aiocoap manages its own tokens. An ordinary GET cannot test configured extended lengths."
-    },
     {
       "case": "P-QBLOCK",
       "count": 6,
@@ -40529,11 +40643,11 @@
       "PASS": 242,
       "FAIL": 27,
       "PARTIAL": 7,
-      "NOT TESTED": 93,
-      "NOT IMPLEMENTED": 1
+      "NOT IMPLEMENTED": 2,
+      "NOT TESTED": 92
     },
     "additional": {
-      "FAIL": 9,
+      "FAIL": 10,
       "PASS": 32,
       "PARTIAL": 1
     },

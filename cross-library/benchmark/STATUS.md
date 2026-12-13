@@ -10,8 +10,10 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 [Combined matrix](evidence/windows-20261211/extended/index.html) · [Remaining work, findings and reproduction](BATCH.md). Rebuild from pinned local captures with `python -B release_progress.py --write` and recheck with `python -B audit_release.py --require-ready`. The new comparison retains the five-source control, interruption failures, OSCORE state, Observe modes, extension trials and scoped soaks. Evidence remains local pending security review.
 
-The updated schedule has 242 PASS, 27 FAIL, 7 PARTIAL, 93 NOT TESTED and one NOT IMPLEMENTED
-across 370 cells. All ten Observe roles have a trial. The Go application's
+The updated schedule has 242 PASS, 27 FAIL, 7 PARTIAL, 92 NOT TESTED and two NOT IMPLEMENTED
+across 370 cells. The stock aiocoap client replaced every initialized
+token with a managed two-byte token. A separate selector override exposed
+malformed 13- and 32-byte requests. All ten Observe roles have a trial. The Go application's
 default writer missed Reset cancellation. Its single-datagram control
 passed. A stale coap-rs notification reached the client callback. The
 new method 3 campaign with independent libedhoc verified 80 controls on
