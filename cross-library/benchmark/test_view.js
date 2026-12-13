@@ -60,16 +60,19 @@ for (const tab of ids.nav.children) {
     filter("repeat");assert.equal(rows(),1);
   }
   if (tab.textContent === "OSCORE CPU") {
-    assert.equal(rows(),8);
+    assert.equal(rows(),12);
     const trials=()=>all(ids.rows).filter(n=>n.tag==="a" && n.href.endsWith(".json.gz"));
-    assert.equal(trials().length,64);
-    assert.equal(new Set(trials().map(n=>n.href)).size,64);
-    assert.equal(all(ids.note).filter(n=>n.tag==="a" && n.href.endsWith(".json.gz")).length,15);
-    filter("4096");assert.equal(rows(),4);
+    assert.equal(trials().length,96);
+    assert.equal(new Set(trials().map(n=>n.href)).size,96);
+    assert.equal(all(ids.note).filter(n=>n.tag==="a" && n.href.endsWith(".json.gz")).length,21);
+    filter("4096");assert.equal(rows(),6);
+    assert.equal(trials().length,48);
+    filter("libcoap");assert.equal(rows(),6);
+    filter("coaptic-async");assert.equal(rows(),6);
+    filter("25207ac");assert.equal(rows(),4);
     assert.equal(trials().length,32);
-    filter("libcoap");assert.equal(rows(),4);
-    filter("coaptic-async");assert.equal(rows(),4);
-    for (const id of ["run-1","run-2"]) {
+    filter("2bcc976");assert.equal(rows(),8);
+    for (const id of ["run-1","run-2","candidate-25207ac"]) {
       filter(id);assert.equal(rows(),4);
       assert.equal(trials().length,32);
       assert.ok(trials().every(n=>n.href.includes("/"+id+"/")));

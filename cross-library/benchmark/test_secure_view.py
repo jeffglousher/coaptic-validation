@@ -15,7 +15,7 @@ class SecureReplay(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.data=view.load(ROOT)
-        cls.repeat,cls.doc=cls.data["campaigns"]
+        cls.candidate,cls.repeat,cls.doc=cls.data["campaigns"]
         cls.manifest=json.loads((ROOT/cls.doc["manifest"]).read_bytes())
         cls.row=json.loads(gzip.decompress((ROOT/cls.doc["windows"][0]["evidence"]).read_bytes()))
 
@@ -35,7 +35,7 @@ class SecureReplay(unittest.TestCase):
                 self.assertEqual(group["direction"],"Inconclusive")
 
     def test_repeat_is_independent_and_cannot_repair_the_interruption(self):
-        self.assertEqual([c["name"] for c in self.data["campaigns"]],["run-2","run-1"])
+        self.assertEqual([c["name"] for c in self.data["campaigns"]],[view.CURRENT,"run-2","run-1"])
         self.assertEqual(self.repeat["failures"],[])
         self.assertEqual(len(self.repeat["windows"]),32)
         self.assertEqual(len(self.repeat["timers"]),5)
@@ -54,6 +54,48 @@ class SecureReplay(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"mixed campaigns"):
             view._compare(self.doc["windows"]+[self.repeat["windows"][19]],64)
         self.assertIn("19.incomplete.json.gz",view.markdown(self.data))
+
+    def test_current_images_are_bound_to_their_own_control(self):
+        current=self.candidate
+        self.assertEqual(current["build"]["sources"]["core"]["commit"],screen.CANDIDATE.core)
+        self.assertEqual(current["build"]["sources"]["suite"]["commit"],screen.CANDIDATE.suite)
+        self.assertEqual(current["build"]["binaries"],screen.CANDIDATE.binaries)
+        self.assertEqual(len(current["timers"]),5)
+        self.assertEqual(len(current["windows"]),32)
+        self.assertEqual(sum(r["completed"] for r in current["windows"]),204800)
+        wire=self.data["candidate_wire"]
+        doc=json.loads((ROOT/current["manifest"]).read_bytes())
+        self.assertEqual(doc["info"]["wire_sha256"],wire["sha256"])
+        self.assertEqual(wire["suite"],current["suite"])
+        self.assertEqual(sum(r["events"] for r in wire["rows"]),1484)
+        self.assertEqual(sum(r["verified_reads"] for r in wire["rows"]),128)
+        proof=view.pinned(ROOT/wire["evidence"],wire["sha256"])
+        with self.assertRaisesRegex(ValueError,"before timing"):
+            view.witness(ROOT,True,before=proof["rows"][-1]["end"])
+        with self.assertRaisesRegex(ValueError,"binary mismatch"):
+            screen.verify_wire(proof,screen.ORIGINAL,current["suite"])
+        for key in ("client","coaptic-async","libcoap"):
+            wrong=deepcopy(proof)
+            if key=="client":
+                wrong["client_sha256"]=screen.ORIGINAL.binaries[key]
+            else:
+                wrong["server_hashes"][key]="0"*64
+            with self.assertRaisesRegex(ValueError,"binary mismatch"):
+                screen.verify_wire(wrong,screen.CANDIDATE,current["suite"])
+        # The correct window must fail the original build check.
+        trial=json.loads(gzip.decompress((ROOT/current["windows"][0]["evidence"]).read_bytes()))
+        with self.assertRaisesRegex(ValueError,"runtime or binary mismatch"):
+            screen.check_window(trial,doc["plan"][0],doc["info"],set(),set(),screen.ORIGINAL)
+        self.assertIn(wire["sha256"],view.markdown(self.data))
+
+    def test_control_swap_even_with_new_info_hash(self):
+        suite,seal,_=view.PROFILES[view.CURRENT]
+        info=view.pinned(ROOT/self.candidate["manifest"],seal)["info"]
+        for key,value in (("wire_sha256",self.data["wire"]["sha256"]),
+                          ("build",self.repeat["build"])):
+            changed=dict(info,**{key:value})
+            with self.assertRaises(ValueError):
+                view.metadata(changed,suite,screen.sha256(screen.encoded(changed)).hexdigest(),False)
 
     def test_wire_evidence_and_preflight_boundary(self):
         rows=self.data["wire"]["rows"]

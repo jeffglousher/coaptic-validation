@@ -11,7 +11,12 @@ from replay import require
 import secure_campaign as run
 
 # Pins are independent of the contents of the submitted directory.
+CURRENT="candidate-25207ac"
+CURRENT_WIRE="b403a42156de818efc56dd8575a63a30857bab3821343ef5bd00bb0c17e4aeec"
 PROFILES = {
+    CURRENT: ("b79da7d6da0dba6dabce37096395e1956887aa32",
+              "39dc0831def1af05693eec707095f55a1295f3db08d4e1a23d4307be07d5c7dd",
+              "7f489c44589ef53c0700633d3cf6c350fb9130b9e1af0fb7420e6b51233d2d9c"),
     "pilot-1": ("acc9c36e82cbe8e836edb3fa9efee3630e17c941",
                 "ebb62cb769c6ccf6b5b79515c0b2fa3ed565455f78b63934af96ca0ef489869f",
                 "be72fd8df8c7c2dcc64c972d4599e2ba708d31e5c7197d19a7ca5402bc0d6f08"),
@@ -70,12 +75,19 @@ def attribution(report):
 
 def metadata(info,suite,pin,pilot):
     require(sha256(run.encoded(info)).hexdigest()==pin, "wrong policy, host or build")
-    require(sha256(run.encoded(info["build"])).hexdigest()==run.PUBLIC_BUILD,
+    candidate = suite==PROFILES[CURRENT][0]
+    pins = run.CANDIDATE if candidate else run.ORIGINAL
+    require(sha256(run.encoded(info["build"])).hexdigest()==pins.public_digest,
             "wrong compiler, source, platform, flags or binaries")
     require(info["checkouts"]["suite"]["revision"]==suite and
-            info["checkouts"]["core"]["revision"]==run.CORE and
+            info["checkouts"]["core"]["revision"]==pins.core and
             all(item["status"]=="" for item in info["checkouts"].values()),"wrong checkout")
     expected=run.source()
+    if candidate:
+        require(not pilot and info["wire_sha256"]==CURRENT_WIRE,"different candidate control")
+        # The subsequent collector also checks the relay's observed hashes
+        # directly at acquisition. Both versions require that check at replay.
+        expected["cross-library/benchmark/secure_campaign.py"]="7b9d2241c09b382c091ff93237683678727ebf09a8de8f87224c1456e728dac6"
     if suite==PROFILES["run-2"][0]:
         expected["cross-library/benchmark/secure_campaign.py"]="0cff80408e9f5c3b0ec3d4115021c35356f58ecb973692198c26513b7461a053"
     if suite in (PROFILES["pilot-1"][0],PROFILES["run-1"][0]):
@@ -115,22 +127,30 @@ def verify_interruption(event,spec,fault,last):
     return window["start"]
 
 
-def witness(root):
-    import secure_wire
+def witness(root, candidate=False, before=None):
     path=FOLDER+"/wire.json.gz"
     pin="6e5d1fee4430c4a375c7f7d605348ee22749e953a2244ed533d2f399605a9741"
     suite="7b06e036689d1bb1ae6c030b2f0a3c81dc67e982"
+    pins=run.ORIGINAL
+    if candidate:
+        path=FOLDER+"/"+CURRENT+"-wire.json.gz"
+        pin=CURRENT_WIRE
+        suite=PROFILES[CURRENT][0]
+        pins=run.CANDIDATE
     doc=pinned(root/path,pin)
-    grades=secure_wire.verify(doc,{k:run.HASHES[k] for k in (run.RUST,run.C)},
-                              run.HASHES["client"],suite)
+    grades=run.verify_wire(doc,pins,suite)
+    if candidate:
+        require(type(before) is int and doc["rows"][-1]["end"] < before,
+                "wire control must finish before timing")
     summary=[]
     for row,grade in zip(doc["rows"],grades,strict=True):
         summary.append(dict(grade,server=row["server"],size=row["size"],events=len(row["events"])))
-    return dict(rows=summary,policy=doc["policy"],evidence=path,suite=suite,sha256=pin)
+    return dict(rows=summary,policy=doc["policy"],evidence=path,suite=suite,sha256=pin,core=pins.core)
 
 
 def read(root,name,owners,samples):
     pilot=name=="pilot-1"
+    pins=run.CANDIDATE if name==CURRENT else run.ORIGINAL
     suite,seal,profile=PROFILES[name]
     relative=FOLDER+"/"+name+"/"
     folder=root/relative
@@ -155,6 +175,8 @@ def read(root,name,owners,samples):
     rows,timers,failures=[],[],[]
     last=doc["start"]
     require(type(last) is int and last>0,"campaign start")
+    if name==CURRENT:
+        control=witness(root,True,before=last)
     if not pilot:
         require(len(doc["timers"])==5,"missing clock control")
 
@@ -192,7 +214,7 @@ def read(root,name,owners,samples):
         row=pinned(folder/label,trial["sha256"])
         last=clock(row["start"],row["end"],last)
         run.check_layout(row)
-        result=run.check_window(row,spec,doc["info"],owners,samples)
+        result=run.check_window(row,spec,doc["info"],owners,samples,pins)
         require(same(result,trial["metrics"]),"changed window counters")
         raw=row["raw"]
         metrics=attribution(raw["report"])
@@ -206,6 +228,7 @@ def read(root,name,owners,samples):
     require({p.name for p in folder.iterdir()}==roster and
             sum((folder/f).stat().st_size for f in roster)<=24*run.MIB,"missing or unexpected evidence")
     return dict(name=name,pilot=pilot,suite=suite,manifest=relative+manifest,failures=failures,sha256=seal,
+                **({"candidate_wire":control} if name==CURRENT else {}),
                 build=doc["info"]["build"],policy=doc["info"]["policy"],timers=timers,windows=rows)
 
 
@@ -288,13 +311,23 @@ def load(root):
     owners,samples=set(),set()
     pilot=read(root,"pilot-1",owners,samples)
     campaigns=[]
-    for name,startup in (("run-2","Passive owner check"),("run-1","Original bind probe")):
+    for name,startup in ((CURRENT,"Rebuilt candidate"), ("run-2","Passive owner check"),
+                         ("run-1","Original bind probe")):
         doc=read(root,name,owners,samples)
-        require(same(doc["build"],pilot["build"]),"different campaign binaries")
+        if name==CURRENT:
+            prior=pilot["build"]
+            fresh=doc["build"]
+            require(same(doc["policy"],run.POLICY) and
+                    all(same(fresh[k],prior[k]) for k in prior if k not in ("binaries","inputs","sources"))
+                    and fresh["binaries"][run.C]==prior["binaries"][run.C],
+                    "different policy, platform, compiler, lock, C baseline or driver")
+        else:
+            require(same(doc["build"],pilot["build"]),"different campaign binaries")
         doc["startup"]=startup
         doc["comparisons"]=[_compare(doc["windows"],n,doc["failures"]) for n in (64,4096)]
         campaigns.append(doc)
-    return dict(wire=witness(root),pilot=pilot,campaigns=campaigns)
+    return dict(wire=witness(root),candidate_wire=campaigns[0].pop("candidate_wire"),
+                pilot=pilot,campaigns=campaigns)
 
 
 def span(values,scale=1):
@@ -308,13 +341,13 @@ def markdown(data):
     campaigns=data["campaigns"]
     policy=campaigns[0]["policy"]
     lines=["# Established OSCORE on Windows loopback","",
-           f"Native build {run.BUILT}. "
-           f"Coaptic {run.CORE}. libcoap {run.LIB}. See [procedure and exclusions](../../../SECURE.md).",
+           f"Stock libcoap {run.LIB}. See [procedure and exclusions](../../../SECURE.md).",
            "",policy["profile"],"",policy["expected"],"",policy["limits"],"",policy["decision"],"",
            "Positive deltas mean Coaptic used more server CPU than libcoap. "
            "Per-stack values give the median [minimum, maximum] across completed windows only. "
            "Paired changes use complete four-arm rounds only. An interrupted attempt vetoes direction. No pooling between payload sizes.","",
-           "The repeat used passive UDP ownership checks. Run 1 retained the original bind probe. "
+           "The candidate and run 2 used passive UDP ownership checks. Run 1 retained the original bind probe. "
+           "Both Rust binaries changed in the candidate. Changes across runs cannot be attributed to the server alone. "
            "Each campaign has separate arms, controls and decisions. See the trial ledger for the interrupted attempt.",""]
     for doc in campaigns:
         lines+=campaign_table(doc)
@@ -322,7 +355,9 @@ def markdown(data):
 
 
 def campaign_table(primary):
+    build=primary["build"]["sources"]
     lines=[f"## {primary['startup']} · [{primary['suite']}]({primary['manifest']})","",
+           f"Coaptic {build['core']['commit']}. Native build {build['suite']['commit']}.","",
            "| Bytes | Server | Verified | Deadline misses | Timing eligible | Both CPU floors | Useful/s | Service p99 ms | Scheduled p99 ms | Scheduled jitter ms | Server µs/GET | Client µs/GET |",
            "|---:|---|---:|---:|---:|---:|---|---|---|---|---|---|"]
     for comp in primary["comparisons"]:
@@ -350,11 +385,9 @@ def campaign_table(primary):
     return lines+[""]
 
 
-def controls(data):
-    policy=data["campaigns"][0]["policy"]
-    lines=[]
-    wire=data["wire"]
-    lines+=["","## Separate authenticated wire control","",
+def wire_table(wire):
+    lines=["","## Separate authenticated wire control","",
+           f"Coaptic {wire['core']}. SHA-256 {wire['sha256']}.","",
             f"[Wire proof]({wire['evidence']}) at {wire['suite']}. "+wire["policy"]["oracle"],"",
             wire["policy"]["limits"],"",
             "| Server | Bytes | Measured reads | Data requests | Separate responses | Bootstrap Echo | All datagrams |",
@@ -363,6 +396,12 @@ def controls(data):
         v=r["measured_wire"]
         lines.append(f"| {r['server']} | {r['size']} | {r['verified_reads']} | {v['data_requests']} | "
                      f"{v['separate_con_responses']} | {r['bootstrap_echo_challenges']} | {r['events']} |")
+    return lines
+
+
+def controls(data):
+    policy=data["campaigns"][0]["policy"]
+    lines=wire_table(data["candidate_wire"])+wire_table(data["wire"])
     lines+=["","## Timer without sockets","",policy["timer"],"",
             "| Run | Sample | Late starts | Median ms | p99 ms | Maximum ms |","|---|---|---:|---:|---:|---:|"]
     for doc in data["campaigns"]:

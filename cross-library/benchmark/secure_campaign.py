@@ -286,11 +286,20 @@ def check_layout(row):
     require(sha256(encoded(layout)).hexdigest()==LAYOUT[key],"changed application layout")
 
 
+def verify_wire(proof, pins, suite):
+    import secure_wire
+    # The relay observes its own processes. Bind those observations to the
+    # separately prepared binaries before they can authorize a timed trial.
+    return secure_wire.verify(proof, {k:pins.binaries[k] for k in (RUST,C)},
+                              pins.binaries["client"], suite)
+
+
 def control_wire(stage, out, pins):
     import secure_wire
     paths, info = identity(stage, pins)
     servers = {k:paths[k] for k in (RUST,C)}
     proof = secure_wire.acquire(servers, paths["client"], info["checkouts"]["suite"]["revision"])
+    verify_wire(proof, pins, info["checkouts"]["suite"]["revision"])
     require(grade.same(identity(stage,pins)[1],info), "changed inputs during control")
     data = gzip.compress(encoded(proof),mtime=0)
     require(len(data)<=MIB, "wire budget")

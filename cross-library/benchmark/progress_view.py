@@ -263,7 +263,7 @@ function draw(){
   };
   for(const run of s.campaigns)for(const p of run.comparisons){
    for(const [kind,v] of Object.entries(p.totals)){
-    if(!match([run.name,run.startup,run.suite,p.size,kind,p.direction,...p.reasons].join(" ")))continue;
+    if(!match([run.name,run.startup,run.suite,run.build.sources.core.commit,p.size,kind,p.direction,...p.reasons].join(" ")))continue;
     n++;const tr=el(by("rows"),"tr","");
     el(tr,"td",run.name+" · "+run.startup);el(tr,"td",p.size);
     const d=el(el(tr,"td",""),"details","");
@@ -274,6 +274,8 @@ function draw(){
      el(miss,"summary","Window "+f.slot+" · "+f.arm+" · "+f.status,"fail");
      el(miss,"p",f.reason);link(miss,f.evidence);
     }
+    el(d,"p","Coaptic "+run.build.sources.core.commit+" / libcoap "+run.build.libcoap);
+    el(d,"p","Native build "+run.build.sources.suite.commit+" / capture "+run.suite);
     for(const r of rows)windowDetail(d,r);
     for(const x of [v.completed,v.scheduled_misses,v.timing+"/8",v.resolved+"/8",span(v.useful_per_second),span(v.service_p99_ns,1e6),span(v.scheduled_p99_ns,1e6),span(v.scheduled_jitter_ns,1e6),span(v.server_cpu_ns_per_completion,1e3),span(v.client_cpu_ns_per_completion,1e3)])el(tr,"td",x);
     el(tr,"td",kind==="libcoap"?"Reference":span(p.median_delta_percent));
@@ -297,9 +299,11 @@ function draw(){
   }
   el(more,"p","Excluded pilot · "+s.pilot.suite);link(more,s.pilot.manifest);
   for(const r of s.pilot.windows)windowDetail(more,r);
-  el(more,"p","Separate authenticated wire control · "+s.wire.suite);
-  for(const r of s.wire.rows)el(more,"p",r.server+" · "+r.size+" B · "+r.verified_reads+" measured GETs · "+r.events+" total datagrams · "+r.bootstrap_echo_challenges+" Echo");
-  el(more,"p",s.wire.policy.limits);link(more,s.wire.evidence);
+  for(const wire of [s.candidate_wire,s.wire]){
+   el(more,"p","Separate authenticated wire control · "+wire.suite+" / Coaptic "+wire.core);
+   for(const r of wire.rows)el(more,"p",r.server+" · "+r.size+" B · "+r.verified_reads+" measured GETs · "+r.events+" total datagrams · "+r.bootstrap_echo_challenges+" Echo");
+   el(more,"p",wire.policy.limits);link(more,wire.evidence);
+  }
  }else if(page===16){
   const s=data.security_peers;
   by("intro").textContent=s.limits;
