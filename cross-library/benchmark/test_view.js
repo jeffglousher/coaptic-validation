@@ -36,7 +36,7 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
-assert.equal(ids.nav.children.length, 28);
+assert.equal(ids.nav.children.length, 29);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -108,6 +108,31 @@ for (const tab of ids.nav.children) {
       assert.ok(trials().every(n=>n.href.includes("/"+id+"/")));
       assert.equal(trials().filter(n=>n.href.endsWith(".incomplete.json.gz")).length,id==="run-1"?1:0);
     }
+  }
+  if(tab.textContent==="October benchmarks"){
+    assert.equal(rows(),72);
+    const cells=()=>all(ids.rows).filter(n=>n.tag==="summary");
+    assert.equal(cells().length,396);
+    assert.equal(all(ids.rows).filter(n=>n.tag==="p" && n.textContent.startsWith("Original comparison excluded")).length,3);
+    assert.equal(all(ids.rows).filter(n=>n.tag==="p" && n.textContent.startsWith("Window 0 ")).length,396);
+    assert.equal(all(ids.rows).filter(n=>n.tag==="p" && n.textContent.includes(" ms · p99 ")).length,1977);
+    assert.equal(cells().filter(n=>n.textContent.includes("invalid")).length,2);
+    assert.equal(cells().filter(n=>n.textContent.includes("failed")).length,1);
+    for(const m of ids.metric.children){
+      ids.metric.value=m.textContent;
+      ids.metric.onchange();
+      assert.ok(cells().every(c=>!(/NaN|undefined|Infinity/.test(c.textContent))));
+    }
+    for(const driver of ids.driver.children.slice(1)){
+      ids.driver.value=driver.textContent;ids.driver.onchange();
+      assert.equal(rows(),18);
+      assert.equal(cells().length,driver.textContent.endsWith("UDP")?126:72);
+    }
+    ids.driver.value="All drivers";ids.driver.onchange();
+    filter("PARTIAL");assert.equal(rows(),2);
+    filter("FAIL");assert.equal(rows(),1);
+    filter("codec fixture");assert.equal(cells().length,36);
+    filter("test DTLS adapter");assert.equal(cells().length,36);
   }
   if (tab.textContent === "Profile history") {
     assert.equal(rows(),33);

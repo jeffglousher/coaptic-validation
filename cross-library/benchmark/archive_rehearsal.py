@@ -12,7 +12,8 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-EXCLUDE = "tools/benchmark/evidence"
+ARCHIVES = "tools/benchmark/evidence"
+INCLUDE = {"comprehensive-windows-20261022"}
 LIMIT = 168*1024*1024
 
 
@@ -21,10 +22,16 @@ def rehearsal(stage):
     target = stage / ("rehearsal-"+revision[:12]+".json")
     if target.exists():
         raise FileExistsError(target)
+    names = subprocess.check_output(["git","ls-tree","-z","--name-only",revision+":"+ARCHIVES],
+                                    cwd=ROOT).decode("utf8").rstrip("\0").split("\0")
+    if not INCLUDE.issubset(names):
+        raise ValueError("missing historical benchmark dependency")
+    excluded = [ARCHIVES+"/"+name for name in names if name not in INCLUDE]
+    exclusions = [":(exclude,literal)"+name for name in excluded]
     with tempfile.TemporaryDirectory(prefix="audit-export-",dir=stage) as tmp:
         tree = Path(tmp)
         size = entries = 0
-        with subprocess.Popen(["git","archive","--format=tar",revision,"--",".",":(exclude)"+EXCLUDE],
+        with subprocess.Popen(["git","archive","--format=tar",revision,"--",".",*exclusions],
                               cwd=ROOT,stdout=subprocess.PIPE) as source:
             try:
                 with tarfile.open(fileobj=source.stdout,mode="r|") as tar:
@@ -48,7 +55,7 @@ def rehearsal(stage):
                               env=env,cwd=base,capture_output=True,text=True,encoding="utf8",timeout=480)
         summary = [line for line in proc.stdout.splitlines()
                    if line.startswith(("Ran ","Original obligations","Additional profiles","Replay succeeded."))]
-        report = dict(source=revision,excluded=EXCLUDE,entries=entries,size=size,
+        report = dict(source=revision,excluded=excluded,included_archives=sorted(INCLUDE),entries=entries,size=size,
                       status=proc.returncode,summary=summary,
                       tests=sum(map(int,re.findall(r"(?m)^Ran (\d+) tests?",proc.stdout))),
                       finished=datetime.now(timezone.utc).isoformat(),

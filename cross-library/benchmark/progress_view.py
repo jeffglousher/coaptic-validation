@@ -26,7 +26,7 @@ button,input,select{background:Canvas;color:CanvasText;border:1px solid var(--li
 button{cursor:pointer}button[aria-pressed=true]{background:CanvasText;color:Canvas}
 table{border-collapse:collapse;width:100%;font-size:.94em;font-variant-numeric:tabular-nums}
 th,td{border-bottom:1px solid var(--line);padding:.58em;text-align:left;vertical-align:top}
-th{position:sticky;top:0;background:Canvas;z-index:1}td button{padding:3px 6px;text-align:left;white-space:nowrap}
+thead th{position:sticky;top:0;background:Canvas;z-index:1}td button{padding:3px 6px;text-align:left;white-space:nowrap}
 .pass{color:var(--pass)}.fail{color:var(--fail)}.partial{color:var(--part)}
 .dim,small{color:var(--dim)}.wrap{overflow:auto;max-height:68vh;border-bottom:1px solid var(--line)}
 summary{cursor:pointer}dialog{max-width:min(50rem,88vw);border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
@@ -38,7 +38,7 @@ dialog::backdrop{background:#0006}dialog button{float:right}code{font-size:13px}
 <nav id="nav"></nav>
 <h2 id="title"></h2><p id="intro"></p>
 <div class="tools"><label>Find <input type="search" id="query" placeholder="Case, role or stack"></label>
-<label id="statusLabel">Result <select id="status"></select></label><span id="count" aria-live="polite"></span></div>
+<label id="statusLabel">Result <select id="status"></select></label><span id="archived" hidden><label>Driver <select id="driver"></select></label> <label>Measure <select id="metric"></select></label></span><span id="count" aria-live="polite"></span></div>
 <p id="note"></p><div class="wrap"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
 <p><a href="progress.json">Full record</a> · <a href="PROGRESS.md">Trial details</a> ·
 <a href="CURRENT-BLOCK2.md">Current Block2</a> · <a href="SUSTAINED.md">Sustained Block2</a> · <a href="SERVERS.md">Server workload tables</a> · <a href="TIMING.md">Block2 rotations</a> · <a href="../comparison.html">Earlier benchmarks and capability sources</a> ·
@@ -92,7 +92,11 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks"];
+const metrics={"Completions/s":["rate",1,1],"Completed / planned":["done",1,0],"p50 ms":["p50",1e6,3],"p99 ms":["p99",1e6,3],"Raw server tree CPU ms":["cpu_ms",1,2],"Final private KiB":["private",1024,0]};
+for(const s of Object.keys(metrics))el(by("metric"),"option",s);
+for(const s of ["All drivers",...Object.values(data.benchmark_archive.strata)])el(by("driver"),"option",s);
+by("metric").onchange=draw;by("driver").onchange=draw;
 let page=0;
 for(const [i,name] of pages.entries()){
  const b=el(by("nav"),"button",name);b.onclick=()=>{page=i;by("query").value="";by("status").value="All";draw()}
@@ -105,6 +109,7 @@ function draw(){
  const q=by("query").value.trim().toLowerCase(),f=by("status").value;
  const match=s=>s.toLowerCase().includes(q);
  [...by("nav").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===page));
+ by("archived").hidden=page!==28;
  by("statusLabel").hidden=page>1;by("title").textContent=pages[page];let n=0;
  if(page<=1){
   by("intro").textContent="Each column is the endpoint under test or the initiating client. Each directed result names its server. A past failure remains visible. Partial includes mixed configurations. A blank cell has no matching selection.";
@@ -206,6 +211,47 @@ function draw(){
    link(d,r.evidence);
    [x.path,x.mode,x.body,x.count,x.median_ms,x.p95_ms,x.max_ms].forEach(v=>el(tr,"td",v));
    el(tr,"td",r.status,style(r.status));
+  }
+ }else if(page===28){
+  const a=data.benchmark_archive;
+  const [metric,scale,precision]=metrics[by("metric").value];
+  const cols=Object.keys(a.versions);
+  const groups=new Map(),stratum=by("driver").value;
+  const fmt=v=>(v/scale).toFixed(precision);
+  by("intro").textContent="Coaptic "+a.core.slice(0,9)+" · validation "+a.suite.slice(0,9)+". "+a.limits;
+  by("note").textContent="Median [min, max] across windows with samples. Open a value for all five attempts. A dash means filtered out or unmeasured. "+a.resources+" ";
+  link(by("note"),"OCTOBER.md");
+  for(const r of a.rows){
+   const driver=a.strata[r.category];
+   if(stratum!=="All drivers" && driver!==stratum)continue;
+   const key=driver+" · "+r.mode.toUpperCase()+" · "+r.size+" B · C"+r.concurrency;
+   if(!match([key,r.case,r.peer,r.kind,r.status,r.security,r.version].join(" ")))continue;
+   if(!groups.has(key))groups.set(key,new Map());
+   groups.get(key).set(r.peer.replace(/-(oscore|dtls)$/,""),r);
+  }
+  header(["Driver · message · size · concurrency",...cols.map(c=>c+" "+a.versions[c])]);
+  for(const [key,group] of groups){
+   n++;const tr=el(by("rows"),"tr","");
+   el(tr,"th",key).setAttribute("scope","row");
+   for(const id of cols){
+    const r=group.get(id),td=el(tr,"td","");
+    if(!r){td.textContent="—";continue}
+    const d=el(td,"details",""),m=r[metric];
+    const warning=r.failed?" · "+r.failed+" failed":r.invalid?" · "+r.invalid+" invalid":"";
+    const value=metric==="done"?r.done+" / "+r.planned:metric==="cpu_ms" && m[0]===0?"0.00 (unresolved)":fmt(m[0]);
+    el(d,"summary",value+warning,r.status==="PASS"?"":style(r.status));
+    if(metric!=="done")el(td,"small","["+fmt(m[1])+", "+fmt(m[2])+"]");
+    el(d,"p",r.kind+" · "+r.peer+" · "+r.security);
+    el(d,"p",r.original_eligible?"Original comparison included. Self-controls and codec fixtures are separate.":"Original comparison excluded · "+r.excluded_pairs+" of 5 pairs affected.");
+    el(d,"p",r.done+" complete, "+r.failed+" failed, "+r.unaccounted+" unaccounted. "+r.invalid+" invalid windows.");
+    for(const w of r.windows){
+     const loc="Window "+w.window+" · ";
+     if(w.status==="BLOCKED"){el(d,"p",loc+"invalid sample · "+w.unaccounted+" unaccounted");continue}
+     el(d,"p",loc+w.done+" / "+w.planned+" · "+w.rate.toFixed(1)+"/s · p50 "+(w.p50/1e6).toFixed(3)+" ms · p99 "+(w.p99/1e6).toFixed(3)+" ms · "+w.cpu_ms.toFixed(2)+" ms CPU · "+(w.private/1024).toFixed(0)+" KiB private");
+    }
+    el(d,"code","comparison-data.json#"+r.pointer);
+    link(d,a.evidence);
+   }
   }
  }else if(page===27){
   const log=data.profile_history;

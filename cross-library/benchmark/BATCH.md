@@ -20,6 +20,33 @@ C, Go and coap-rs query adapters use separate images from full-directory
 clients. The earlier timing observations use different builds. The 45
 additional discovery checks carry no performance or parser grade.
 
+## October benchmark archive
+
+[October benchmarks](evidence/windows-20261211/extended/OCTOBER.md)
+rebuilds the CoAP portion of the October 22 Windows campaign from its
+three archived plans and all 1,980 server windows. The benchmark reads
+the pinned archive in memory. It verifies ten files and 2,289 indexed
+members, checks the schedule, readiness and work counters, and
+reconstructs 396 configuration summaries from the original timings.
+The offline view provides 72 combinations of driver, message type,
+payload and concurrency. Select a metric and expand the cell to see
+every scheduled attempt. Window indices start at zero in both views.
+
+Of 264,000 planned operations, 263,945 completed. Go 3.5.4 missed seven
+NON requests in one Rust-driven window. Two invalid Python-driven
+windows and one invalid DTLS window left 48 operations unaccounted.
+No credit comes from the patched compiler control. HTTP/3 stays outside
+the totals. The original 393 eligible rows include the reference and
+codec fixtures. No new ranking follows. In 510 of 1,977 windows with
+samples, the coarse server-tree CPU difference was zero. The driver
+wall interval covers process setup and warmup. Never turn these samples
+into a per-operation CPU or memory claim.
+
+The clean export includes the exact comprehensive-windows-20261022
+directory required by the replay. Other historical benchmark directories
+remain separate. The export uses a temporary folder with a 168 MiB cap.
+The strict gate must still report incomplete coverage while work remains.
+
 ## Earlier independent profiles
 
 The Profile history tab and [per-attempt table](evidence/windows-20261211/extended/PROGRESS.md)
