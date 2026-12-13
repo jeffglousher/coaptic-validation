@@ -22,6 +22,31 @@ class Schedule(unittest.TestCase):
         self.assertEqual([r["size"] for r in plan[::8]],[64,4096,64,4096])
         self.assertEqual(sec.KINDS,dict(A="coaptic-async",B="libcoap",C="coaptic-async",D="libcoap"))
 
+    def test_distinct_builds_reuse_only_the_stock_server(self):
+        old,new=sec.ORIGINAL,sec.CANDIDATE
+        self.assertNotEqual(old.core,new.core)
+        self.assertNotEqual(old.public_digest,new.public_digest)
+        self.assertEqual(old.binaries[sec.C],new.binaries[sec.C])
+        for role in (sec.RUST,"client"):
+            self.assertNotEqual(old.binaries[role],new.binaries[role])
+        def shared(pins):
+            return {k:v for k,v in pins.inputs.items() if not k.startswith(pins.directory+"/")}
+        self.assertEqual(shared(old),shared(new))
+
+    def test_no_timing_after_failed_wire_control(self):
+        import tempfile
+        from unittest.mock import patch
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            out=Path(tmp)/"trial"
+            with patch.object(sec,"identity",return_value=({},{})), \
+                 patch.object(sec,"control_wire",side_effect=ValueError("wire failure")), \
+                 patch.object(sec,"measure") as measure:
+                with self.assertRaisesRegex(ValueError,"wire failure"):
+                    sec.capture(Path(tmp),out,False,sec.CANDIDATE)
+                measure.assert_not_called()
+                self.assertFalse(out.exists())
+
     def test_timer_rejects_impossible_releases(self):
         e=sec.grade.PERIOD
         ticks=[i*e for i in range(6400)]

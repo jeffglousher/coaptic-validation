@@ -35,6 +35,27 @@ for every workload.
   cover replay and protected message processing. No power-loss, persistent
   sequence, discovery, rekey or handshake latency inference follows.
 
+## Frozen repeat on 25207ac
+
+Keep both earlier campaigns intact. Prepare the native Rust binaries on
+9290ee1. The first attempt reused the shared cache for all four targets.
+Reject that attempt for this repeat. Require an actual compile of all four,
+the same flags, compiler, lock, runtime, capacities and stock C artifact,
+and the independent untimed OSCORE control before opening the schedule.
+Use the same 32 windows, five socket-free controls, clock floor, missed
+period budget, byte limits and paired decision. No substitutions or
+cross-revision pooling. Include the common native client cost in each row.
+The refreshed client precludes attributing between-run changes to the server.
+
+From this folder with the prepared private inputs on the recorded host,
+choose a fresh output directory outside the checkout. The driver verifies
+the separate wire control first and binds WINDOWS-wire.json.gz to the plan.
+A failed control stops the driver before any timing window opens.
+
+```text
+python secure_campaign.py STAGE WINDOWS --candidate
+```
+
 ## Candidate and provenance
 
 Coaptic 2bcc976 built from the local clean checkout. The compiler receipt

@@ -76,6 +76,8 @@ def metadata(info,suite,pin,pilot):
             info["checkouts"]["core"]["revision"]==run.CORE and
             all(item["status"]=="" for item in info["checkouts"].values()),"wrong checkout")
     expected=run.source()
+    if suite==PROFILES["run-2"][0]:
+        expected["cross-library/benchmark/secure_campaign.py"]="0cff80408e9f5c3b0ec3d4115021c35356f58ecb973692198c26513b7461a053"
     if suite in (PROFILES["pilot-1"][0],PROFILES["run-1"][0]):
         # Earlier releases used the active bind probe. Only these exact
         # externally pinned acquisitions can use that harness.

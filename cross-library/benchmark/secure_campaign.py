@@ -1,5 +1,6 @@
 """Paced complete-operation screen. Loopback only. Never awards qualification."""
 import argparse
+from dataclasses import dataclass
 from datetime import datetime, timezone
 import gzip
 from hashlib import sha256
@@ -86,6 +87,30 @@ POLICY.update(timer="6,400 absolute releases at 2.5 ms without sockets. Run befo
 
 
 
+@dataclass(frozen=True)
+class Build:
+    directory: str
+    core: str
+    suite: str
+    inputs: dict
+    binaries: dict
+    public_digest: str
+
+
+ORIGINAL = Build("secure-window-build", CORE, BUILT, BUILD, HASHES, PUBLIC_BUILD)
+CANDIDATE = Build(
+    "secure-25207ac-built",
+    "25207ace119e793bd552b4d88f49561c1dea8190",
+    "9290ee13359fd3d256fde931417a91beed977062",
+    {**{k:v for k,v in BUILD.items() if not k.startswith(ORIGINAL.directory+"/")},
+     "secure-25207ac-built/prepared.json":"922ba1404a5e19c777de8e63af5a7040c5720f42dfec680c7ce2df1bc5f7a350",
+     "secure-25207ac-built/build.log":"8b748dffcddb46d31d6912826e8005b6d74dad5aa2764188a20f102536dda8cd"},
+    {C:HASHES[C],
+     RUST:"0e2162979c37831591404a4ee37606aa51c80c08cf82b85bbb20e18f376502d3",
+     "client":"27939e83f9fe5dd85f96b87f44ba82a9300ab7d6af606fa014834e3574b6b324"},
+    "c1519c3c4d21eb27073040af8a2941e39ee06d243d18b79cbf9a35f605d90d69")
+
+
 def source():
     files = [Path(__file__),HERE/"paced_clock.rs",HERE/"secure_grade.py", HERE/"check_performance.py",HERE/"replay.py",
              *(dev.HERE/name for name in dev.SOURCES),
@@ -105,17 +130,16 @@ def schedule(pilot):
     return rows
 
 
-def tool_inputs(stage):
-    directory=stage/"secure-window-build"
-    require({p:native.digest(stage/p) for p in BUILD}==BUILD, "build receipt changed")
-    # The images predate passive readiness. Bind the exact old receipt, and
-    # record this acquisition separately so driver changes cannot rewrite it.
+def tool_inputs(stage, pins=ORIGINAL):
+    directory=stage/pins.directory
+    require({p:native.digest(stage/p) for p in pins.inputs}==pins.inputs, "build receipt changed")
+    # Capture and preparation can use different suite commits. Bind both.
     raw=(directory/"prepared.json").read_bytes()
-    require(sha256(raw).hexdigest()==BUILD["secure-window-build/prepared.json"],"changed build receipt")
+    require(sha256(raw).hexdigest()==pins.inputs[pins.directory+"/prepared.json"],"changed build receipt")
     build,binaries=dev.verify_prepared_images(directory,json.loads(raw))
     rust, client = Path(binaries["server"]), Path(binaries["client"])
     paths = {RUST:rust, "client":client, C:stage/"mode-build/Release/bench-libcoap.exe"}
-    require({k:native.digest(p) for k,p in paths.items()}==HASHES,"wrong endpoint binary")
+    require({k:native.digest(p) for k,p in paths.items()}==pins.binaries,"wrong endpoint binary")
     require(json.loads(subprocess.check_output([str(paths[C]),"--security-profile"],timeout=5))
             =={"dtls":True,"oscore":True},"C configuration")
     cache = (stage/"mode-build/CMakeCache.txt").read_text()
@@ -130,11 +154,11 @@ def tool_inputs(stage):
     crypto = Path(variable("MBEDTLS_LIBRARY")).parent
     require({k:native.digest(crypto/k) for k in CRYPTO}==CRYPTO,"different crypto archive")
     sources={k:dict(commit=v["commit"],tree=v["tree"]) for k,v in build["sources"].items()}
-    require(sources["core"]["commit"]==CORE and sources["suite"]["commit"]==BUILT
-            and not dev.git(ROOT,"diff","--name-only",BUILT,"HEAD","--","tools/benchmark/native",
+    require(sources["core"]["commit"]==pins.core and sources["suite"]["commit"]==pins.suite
+            and not dev.git(ROOT,"diff","--name-only",pins.suite,"HEAD","--","tools/benchmark/native",
                             "tools/benchmark/peers/libcoap"),"native sources changed")
     require(not dev.git(ROOT,"diff","--name-only","f601feb24ad80bc8f131ea407909b6f3ab40e376",
-                        BUILT,"--","tools/benchmark/peers/libcoap"), "C fixture mismatch")
+                        pins.suite,"--","tools/benchmark/peers/libcoap"), "C fixture mismatch")
     rebuilt={}
     for line in (directory/"build.log").read_text().splitlines():
         if not line.startswith("{"):
@@ -153,19 +177,19 @@ def tool_inputs(stage):
     del host["hostname"]
     public=dict(sources=sources, host=host, tools={k:v["sha256"] for k,v in build["tools"].items()},
                 cargo=build["cargo"],compiler=build["compiler"],profile=build["build_profile"],
-                lock=build["lock"]["selected_sha256"],features=rebuilt, inputs=BUILD, binaries=HASHES,
+                lock=build["lock"]["selected_sha256"],features=rebuilt, inputs=pins.inputs, binaries=pins.binaries,
                 libcoap=LIB, crypto=CRYPTO, crypto_version="Mbed TLS 3.6.7",
                 c_build="VS 2022 x64, MSVC 19.44.35228.0 /O2 /Ob2 /DNDEBUG, static stock 4.3.5b",
                 driver=native.digest(Path(sys.executable)))
-    require(sha256(encoded(public)).hexdigest()==PUBLIC_BUILD, "changed public build, driver or host")
+    require(sha256(encoded(public)).hexdigest()==pins.public_digest, "changed public build, driver or host")
     return paths,public
 
 
-def identity(stage):
-    paths,build=tool_inputs(stage)
+def identity(stage, pins=ORIGINAL):
+    paths,build=tool_inputs(stage,pins)
     current={name:native.source_identity(root) for name,root in
              (("core",ROOT/"coaptic"),("suite",ROOT))}
-    require(not any(r["status"] for r in current.values()) and current["core"]["revision"]==CORE,
+    require(not any(r["status"] for r in current.values()) and current["core"]["revision"]==pins.core,
             "dirty or changed checkout")
     return paths,dict(build=build, checkouts=current, sources=source(),policy=POLICY)
 
@@ -200,7 +224,7 @@ def measure(paths, spec, bindings):
                               windows_process_cycles=True,expect_exchange="separate-con",sample_idle=True)
 
 
-def check_window(row,spec,info,owners,samples):
+def check_window(row,spec,info,owners,samples,pins=ORIGINAL):
     raw=row["raw"]
     kind=spec["server"]
     require(grade.same(row["spec"],spec) and set(row)=={"spec","start","end","bindings","raw"},
@@ -209,7 +233,7 @@ def check_window(row,spec,info,owners,samples):
     env=info["build"]["host"]
     require(grade.same(raw["observed_sources"],opts) and raw["python"]==env["python"]
             and raw["platform"]==env["platform"] and raw["psutil_version"]==env["psutil"]
-            and raw["server_sha256"]==HASHES[kind] and raw["client_sha256"]==HASHES["client"]
+            and raw["server_sha256"]==pins.binaries[kind] and raw["client_sha256"]==pins.binaries["client"]
             and raw["source_identity_limit"]=="checkout observations, not an independent binary build attestation",
             "runtime or binary mismatch")
     observations=row["bindings"]
@@ -262,8 +286,28 @@ def check_layout(row):
     require(sha256(encoded(layout)).hexdigest()==LAYOUT[key],"changed application layout")
 
 
-def capture(stage,out,pilot):
-    paths,info=identity(stage)
+def control_wire(stage, out, pins):
+    import secure_wire
+    paths, info = identity(stage, pins)
+    servers = {k:paths[k] for k in (RUST,C)}
+    proof = secure_wire.acquire(servers, paths["client"], info["checkouts"]["suite"]["revision"])
+    require(grade.same(identity(stage,pins)[1],info), "changed inputs during control")
+    data = gzip.compress(encoded(proof),mtime=0)
+    require(len(data)<=MIB, "wire budget")
+    save(out,data)
+    fingerprint = sha256(data).hexdigest()
+    print(out.name,fingerprint,flush=True)
+    return fingerprint
+
+
+def capture(stage,out,pilot,pins=ORIGINAL):
+    paths,info=identity(stage,pins)
+    if pins == CANDIDATE:
+        require(not out.exists() and not pilot, "expected a new full campaign")
+        wire = out.with_name(out.name+"-wire.json.gz")
+        fingerprint = control_wire(stage,wire,pins)
+        require(grade.same(identity(stage,pins)[1],info),"source changed before capture")
+        info = dict(info, wire_sha256=fingerprint)
     timer=stage/"secure-windows-clock.exe"
     require(native.digest(timer)==CLOCK and
             info["sources"]["cross-library/benchmark/paced_clock.rs"]==CLOCK_SOURCE,"timer inputs")
@@ -303,7 +347,7 @@ def capture(stage,out,pilot):
         try:
             row["raw"]=measure(paths,spec,row["bindings"])
             row["end"]=now()
-            metrics=check_window(row,spec,info,used,seen)
+            metrics=check_window(row,spec,info,used,seen,pins)
             check_layout(row)
         except Exception as exc:
             # Never substitute a repeat for an interrupted window.
@@ -325,7 +369,10 @@ def capture(stage,out,pilot):
               metrics["server"]["ticks"],metrics["client"]["ticks"],metrics["scheduled_misses"],
               metrics["timing_eligible"],flush=True)
     control()
-    require(grade.same(identity(stage)[1],info),"source changed during capture")
+    after = identity(stage,pins)[1]
+    if pins == CANDIDATE:
+        after["wire_sha256"] = native.digest(wire)
+    require(grade.same(after,info),"source or control changed during capture")
     doc.update(end=now(),finished=datetime.now(timezone.utc).isoformat())
     name="incomplete.json" if bad else "campaign.json"
     print(name,write(name,encoded(doc)),flush=True)
@@ -336,7 +383,10 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage",type=Path)
     parser.add_argument("output",type=Path)
-    parser.add_argument("--pilot",action="store_true")
+    group=parser.add_mutually_exclusive_group()
+    group.add_argument("--pilot",action="store_true")
+    group.add_argument("--candidate",action="store_true")
     args=parser.parse_args()
     require(not args.output.resolve().is_relative_to(ROOT),"store raw trials outside the suite")
-    capture(args.stage.resolve(),args.output.resolve(),args.pilot)
+    pins=CANDIDATE if args.candidate else ORIGINAL
+    capture(args.stage.resolve(),args.output.resolve(),args.pilot,pins)
