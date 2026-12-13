@@ -102,19 +102,43 @@ def test_lists(text, python):
             for key, flag in zip(("passed", "failed", "skipped"), fields)}
 
 
-def td_matrix(section):
-    jobs = section["jobs"]
-    engine, app = jobs["engine"], jobs["app"]
-    defs = fixtures()
-    rows = {k: dict(id=k, **item, cells=[]) for k, item in defs.items()}
+CARGO_BLOCKED = "Cargo failed before any test ran"
+
+
+def blocked(name, job):
+    """Accept only a failed setup receipt with no test or measurement fields."""
+    if "blocked" not in job:
+        return False
+    reason = job["blocked"]
+    cargo = reason == CARGO_BLOCKED and not name.startswith(("dogfood", "python-"))
+    preparation = (name in ("durable", "python-esphome") and job["exit"] == 2
+                   and isinstance(reason, str) and reason.startswith(name+" preparation failed (")
+                   and reason.endswith(")"))
+    need(set(job) == {"cwd", "command", "elapsed_ns", "log_sha256", "exit", "blocked"}
+         and type(job["exit"]) is int and job["exit"] != 0 and (cargo or preparation),
+         name+" invalid blocked receipt")
+    return True
+
+
+def check_engine(engine, defs):
     need(set(engine["passed"]) >= {"inventory", "catalog_matches_vendored_yaml",
          "deferred_dtls_skipped", "backlog_6lowpan_skipped"}, "Engine catalog checks")
-    need(set(app["passed"]) >= {"inventory", "catalog_matches_vendored_yaml",
-         "golden_catalog_parses_and_covers_tds", "out_of_scope_6lowpan_scenarios_are_explicitly_skipped",
-         "unqualified_scenarios_cannot_report_pass"}, "App catalog checks")
     inventory = engine["inventory"]
     plan = {k for k, x in defs.items() if x["group"] not in ("DTLS", "6LoWPAN")}
     need(len(inventory) == len(plan) and set(inventory) == plan, "Engine run inventory")
+    need(set(engine["passed"] + engine["failed"]) >= {
+         "sweep_classic_block1_incoming", "sweep_classic_block1_outgoing",
+         "sweep_classic_block2_incoming", "sweep_classic_block2_outgoing",
+         "sweep_q_block1_incoming_windowed", "sweep_q_block1_outgoing_windowed",
+         "sweep_q_block2_incoming_windowed", "sweep_q_block2_outgoing_windowed",
+         "sweep_axes_are_dynamic", "overflow_beyond_sweep_capacity_fails_loudly",
+         "bert_three_blocks_one_datagram", "request_tag_mismatch_is_a_new_body"}, "missing block sweep")
+
+
+def app_observations(app, defs):
+    need(set(app["passed"]) >= {"inventory", "catalog_matches_vendored_yaml",
+         "golden_catalog_parses_and_covers_tds", "out_of_scope_6lowpan_scenarios_are_explicitly_skipped",
+         "unqualified_scenarios_cannot_report_pass"}, "App catalog checks")
     need(app["pairs"], "missing App observations")
     observed = {}
     for group, case, pair, status, reason in app["pairs"]:
@@ -138,6 +162,18 @@ def td_matrix(section):
     for pair in PAIRS:
         need(observed["CORE_01", "TD_COAP_CORE_01", pair][0] == observed["CORE", "TD_COAP_CORE_01", pair][0],
              "smoke control disagreement")
+    return observed
+
+
+def td_matrix(section):
+    jobs = section["jobs"]
+    engine, app = jobs["engine"], jobs["app"]
+    defs = fixtures()
+    rows = {k: dict(id=k, **item, cells=[]) for k, item in defs.items()}
+    engine_blocked = blocked("engine", engine)
+    if not engine_blocked:
+        check_engine(engine, defs)
+    observed = None if blocked("app", app) else app_observations(app, defs)
     for case, row in rows.items():
         group = row["group"]
         if group == "6LoWPAN":
@@ -145,12 +181,17 @@ def td_matrix(section):
             continue
         if group == "DTLS":
             row["cells"].append(["NOT APPLICABLE", "Engine uses memory only. No DTLS transport."])
+        elif engine_blocked:
+            row["cells"].append(["BLOCKED", engine["blocked"]])
         else:
             fn = "td_coap_"+group.lower()+"_all"
             need(fn in engine["passed"]+engine["failed"], "missing Engine group "+fn)
             row["cells"].append([PASS if fn in engine["passed"] else "PARTIAL",
                                  "Grouped Engine assertion in "+fn+". No independent socket peer."])
         for pair in PAIRS:
+            if observed is None:
+                row["cells"].append(["BLOCKED", app["blocked"]])
+                continue
             status, reason = observed[group, case, pair]
             row["cells"].append([SKIP if status == "SKIP" else status,
                                  reason or "App loopback exchange accepted by the fixture grader."])
@@ -175,9 +216,7 @@ def validate_job(name, job, folder, argv):
     need(job["command"] == argv and job["cwd"] == folder, name+" command")
     need(type(job["exit"]) is int and type(job["elapsed_ns"]) is int and job["elapsed_ns"] > 0
          and re.fullmatch("[a-f0-9]{64}", job["log_sha256"]), name+" receipt")
-    if job.get("blocked"):
-        need(job["exit"] != 0 and not any(k in job for k in ("passed", "timings", "pairs")),
-             name+" blocked")
+    if blocked(name, job):
         return
     fields = [job[k] for k in ("passed", "failed", "skipped")]
     need(all(isinstance(items, list) and all(isinstance(t, str) and t for t in items) for items in fields),
@@ -198,7 +237,8 @@ def validate_recheck(section, attempt):
     first = section["jobs"]["app"]
     app = attempt["app"]
     name = "dtls::loss::dtls03_final_flight_loss_recovers_same_connection"
-    need(first["failed"] == [name], "prior control failure")
+    need("blocked" not in first and "blocked" not in app and first["failed"] == [name],
+         "prior control failure")
     need(attempt["source"]["core"] == section["source"]["core"] and
          attempt["source"]["suite"]["prepared_checkpoint"]["locks"] ==
          section["source"]["suite"]["prepared_checkpoint"]["locks"], "recheck inputs")
@@ -285,11 +325,18 @@ def dogfood(name, value):
 def load_job(entry, name, path):
     raw = path.read_bytes()
     need(sha256(raw).hexdigest() == entry["log_sha256"], name+" changed log")
-    if entry.get("blocked"):
-        return
-    if entry["exit"] and b"running " not in raw and not name.startswith(("dogfood", "python-")):
-        entry["blocked"] = "Cargo failed before any test ran"
-        return
+    # An interrupted test or a truncated libtest transcript is not a setup failure.
+    # A pre-filled marker must not bypass parsing a log with evidence of test work.
+    if "blocked" in entry or (entry["exit"] and not name.startswith(("dogfood", "python-"))):
+        started = re.search(rb"^(?:running \d+ tests?\b|test (?:result:|.+ \.\.\. )|(?:RUN|PASS|FAIL|SKIP)\s+)",
+                            raw, re.M)
+        if "blocked" in entry:
+            need(blocked(name, entry) and not started
+                 and (entry["blocked"] == CARGO_BLOCKED or not raw), name+" blocked log")
+            return
+        if not started:
+            entry["blocked"] = CARGO_BLOCKED
+            return
     entry.update(parse_log(name, raw, entry["exit"]))
 
 
@@ -365,13 +412,6 @@ def verify(section):
             # Fresh runs always use every discovered module.
             argv = [arg for arg in argv if arg != "test_udp_readiness"]
         validate_job(name, jobs[name], folder, argv)
-    need(set(jobs["engine"]["passed"] + jobs["engine"]["failed"]) >= {
-         "sweep_classic_block1_incoming", "sweep_classic_block1_outgoing",
-         "sweep_classic_block2_incoming", "sweep_classic_block2_outgoing",
-         "sweep_q_block1_incoming_windowed", "sweep_q_block1_outgoing_windowed",
-         "sweep_q_block2_incoming_windowed", "sweep_q_block2_outgoing_windowed",
-         "sweep_axes_are_dynamic", "overflow_beyond_sweep_capacity_fails_loudly",
-         "bert_three_blocks_one_datagram", "request_tag_mismatch_is_a_new_body"}, "missing block sweep")
     if "durable_recheck" in section:
         retry = section["durable_recheck"]
         need(retry["input"]["core"]["commit"] == source["core"]["revision"]

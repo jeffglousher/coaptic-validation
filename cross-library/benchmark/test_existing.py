@@ -2,7 +2,9 @@
 import copy
 import json
 import unittest
+from unittest.mock import Mock
 
+import check_replay_plug
 import existing as g
 import run_existing
 
@@ -115,6 +117,96 @@ class ExistingTests(unittest.TestCase):
         self.assertIn("test_udp_readiness", jobs["python-benchmark"])
         self.assertIn("--ignored", jobs["idle"])
         self.assertIn("dtls,oscore", jobs["app"])
+
+
+class BlockedHostTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        root = g.HERE / "evidence/windows-20261211"
+        archive = json.loads((root/"results.json").read_bytes())
+        cls.rerun = archive["replay_plug"]
+        cls.legacy = archive["existing"]
+        cls.host = json.loads((root/"extended/candidate-host-1.json").read_bytes())["receipt"]
+
+    def setUp(self):
+        self.record = copy.deepcopy(self.host)
+
+    def block(self, name):
+        old = self.record["jobs"][name]
+        raw = b"error: failed to select a version for the requirement\n"
+        job = dict(command=old["command"], cwd=old["cwd"], elapsed_ns=1,
+                   exit=101, log_sha256=g.sha256(raw).hexdigest())
+        g.load_job(job, name, Mock(read_bytes=lambda: raw))
+        self.record["jobs"][name] = job
+        return job
+
+    def test_pretest_failures_only_block_the_affected_host_columns(self):
+        expected = g.verify(self.host)
+        for blocked in (("engine",), ("app",), ("engine", "app")):
+            with self.subTest(blocked=blocked):
+                self.record = copy.deepcopy(self.host)
+                for name in blocked:
+                    self.block(name)
+                summary = g.summary(self.record)
+                self.assertEqual(len(summary["rows"]), 88)
+                for old, new in zip(expected, summary["rows"], strict=True):
+                    self.assertEqual(new["id"], old["id"])
+                    for i, cell in enumerate(old["cells"]):
+                        name = "app" if i else "engine"
+                        if name in blocked and old["group"] != "6LoWPAN" and cell[0] != "NOT APPLICABLE":
+                            self.assertEqual(new["cells"][i],
+                                             ["BLOCKED", "Cargo failed before any test ran"])
+                        else:
+                            self.assertEqual(new["cells"][i], cell)
+                self.assertEqual({j["name"] for j in summary["jobs"] if j["blocked"]}, set(blocked))
+                history = check_replay_plug.verify(dict(existing=self.record, replay_plug=self.rerun))
+                self.assertFalse(history["matched"])
+                self.assertEqual((history["enginePassed"], history["appPass"]), (52, 138))
+
+    def test_other_job_is_still_verified(self):
+        self.block("engine")
+        self.record["jobs"]["app"]["pairs"].pop()
+        with self.assertRaises(ValueError):
+            g.verify(self.record)
+        self.record = copy.deepcopy(self.host)
+        self.block("app")
+        self.record["jobs"]["engine"]["passed"].remove("sweep_classic_block1_incoming")
+        with self.assertRaises(ValueError):
+            g.verify(self.record)
+
+    def test_blocked_receipt_cannot_claim_results_or_a_successful_exit(self):
+        for name in ("engine", "app"):
+            for change in (dict(exit=0), dict(exit=True), dict(blocked=False), dict(blocked=""),
+                           dict(blocked="unverified"), dict(passed=[]), dict(failed=["test"]),
+                           dict(skipped=[]), dict(inventory=[]), dict(pairs=[]), dict(units=[])):
+                with self.subTest(name=name, change=change):
+                    self.block(name).update(change)
+                    with self.assertRaises(ValueError):
+                        g.verify(self.record)
+
+    def test_started_job_cannot_be_reclassified_as_blocked(self):
+        for raw in (b"running 1 test\n", b"test t ... FAILED\n", b"FAIL  CORE TD_COAP_CORE_01\n"):
+            for marked in (False, True):
+                with self.subTest(raw=raw, marked=marked):
+                    job = self.block("engine")
+                    if not marked:
+                        del job["blocked"]
+                    job["log_sha256"] = g.sha256(raw).hexdigest()
+                    with self.assertRaises(ValueError):
+                        g.load_job(job, "engine", Mock(read_bytes=lambda: raw))
+
+    def test_archived_outcomes_stay_bound_even_with_a_blocked_fresh_run(self):
+        self.block("app")
+        for baseline in (self.legacy, self.host, self.record):
+            rerun = copy.deepcopy(self.rerun)
+            rerun["jobs"]["app"]["log"] = "0"*64
+            with self.assertRaises(ValueError):
+                check_replay_plug.verify(dict(existing=baseline, replay_plug=rerun))
+        for baseline in (self.legacy, self.host):
+            counts = check_replay_plug.verify(dict(existing=baseline, replay_plug=self.rerun))
+            self.assertTrue(counts["matched"])
+            self.assertEqual((counts["enginePassed"], counts["appPass"], counts["appSkip"]),
+                             (52, 138, 39))
 
 
 if __name__ == "__main__":

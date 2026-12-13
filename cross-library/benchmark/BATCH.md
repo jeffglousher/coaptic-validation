@@ -702,7 +702,12 @@ cross-library/benchmark. Python 3.14.4 was used here. The audit sets
 PYTHONPATH to tools/interop. For standalone scripts add that directory
 explicitly. Use python -B release_progress.py --write to regenerate the
 offline page, Markdown and machine views. The default invocation checks
-all of them without writing. The strict gate checks the original archive,
+all of them without writing. The benchmark audit runs every top-level test_*.py and *_tests.py module.
+The required inventory in audit_modules.txt also detects lost modules.
+Node is needed for the interactive control checks. A skipped test, empty
+group or missing module fails the audit. The separately selected tool
+checks here supplement the full host jobs in run_existing.py.
+The strict gate checks the original archive,
 receiver supplement, Plugtest and existing jobs, all extended captures,
 the timing windows and altered evidence. Exit 3 signals an incomplete
 suite after successful verification. Other nonzero exits are audit errors.

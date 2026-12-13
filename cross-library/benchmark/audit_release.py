@@ -27,6 +27,24 @@ def run(cwd, *args):
     return proc
 
 
+
+def benchmark_modules(directory):
+    """Run new modules automatically and refuse loss of a baseline module."""
+    baseline = set((directory/"audit_modules.txt").read_text(encoding="ascii").split())
+    present = {p.stem for pattern in ("test_*.py","*_tests.py") for p in directory.glob(pattern)}
+    if not baseline or baseline-present:
+        raise ValueError("missing benchmark modules "+str(sorted(baseline-present)))
+    return tuple(sorted(present))
+
+
+def verify_summary(summary):
+    import re
+    counts = re.findall(r"^Ran ([1-9]\d*) tests? in [^\n]+$",summary,re.M)
+    if len(counts)!=1 or summary.strip().splitlines()[-1]!="OK":
+        raise ValueError("missing, skipped or incomplete release tests")
+    return int(counts[0])
+
+
 def load_archive():
     source = CAPTURE / "results.json"
     raw = source.read_bytes().replace(b"\r\n", b"\n")
@@ -67,12 +85,13 @@ def main():
     print("Classic trial verified. Matrix reproduced with normalized line endings.")
     for cwd, modules in (
         (TOOLS / "esphome", ("test_read_ack_wire",)),
-        (HERE, ("test_source_limit", "test_bootstrap_limit", "test_aiocoap_token", "test_provider_vectors", "test_provider_build", "test_provider_handshake", "test_provider_oscore", "test_cgo_handshake", "test_cgo_application", "test_reverse_handshake", "test_rs_live", "test_rs_handshake", "test_ack_recheck", "test_py_agreement", "test_long_blocks", "test_coaptic_limit", "test_aiocoap_limit", "test_libcoap_limit", "test_rs_limit", "test_go_block_loss", "test_client_soak", "test_discovery_echo", "test_token_clients", "test_limits", "test_edhoc_aiocoap", "test_progress", "test_observe_capacity", "test_observe_more", "test_replay_effects", "test_observe_native", "test_observe_peer", "test_qblock_campaign", "test_q_ext", "test_q1_server", "test_q1_small", "test_q2_server", "test_secure_grade", "test_secure_campaign", "test_secure_view", "test_secure_wire", "test_readiness", "test_method", "test_candidate_host", "test_inline_body", "test_existing", "test_link_schedule", "test_block1_server", "test_wire", "test_benchmark", "test_discovery", "test_discovery_roles")),
+        (HERE, benchmark_modules(HERE)),
         (TOOLS / "interop", ("test_prepare_current", "test_runner", "test_observe_profiles")),
         (TOOLS / "benchmark", ("test_native_diagnostic", "test_udp_readiness", "test_development_suite", "test_paired_timing", "test_host_control")),
     ):
         proc = run(cwd, "-m", "unittest", *modules)
         print(proc.stderr.strip(), flush=True)
+        verify_summary(proc.stderr)
     import scope_gate
     index = json.loads((CAPTURE/"extended/progress.json").read_bytes())
     gate = scope_gate.evaluate(index)

@@ -26,20 +26,33 @@ def collect(root, app_exit):
                         "--select-macro-locks against the candidate in an isolated local checkout.")
 
 
+def digest(value):
+    return sha256(json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+
+
 def verify(record):
+    # Fresh existing-test runs replace only the comparison column. Always
+    # check the archived rerun digest independently of its available counterpart.
     section = record["replay_plug"]
+    require(digest(section) == "762d124930f70036fe7cc0f6fc6f4eb0dc5d4d7463c1f3c0c2d7854c1f1e8a71",
+            "changed archived Plugtest rerun")
+    if record["existing"]["schema"] == 1:
+        require(digest(record["existing"]) == "0b9a3472dbf6d74aa2e1525236bc1906928b5ba1fce1806a420486c5d4c37f4a",
+                "changed archived host results")
     jobs = section["jobs"]
     require(section["suite"] == SUITE and section["core"] == CORE and
             section["lock"] == "fd1fd2e52adbb36a9423fa40a0dea4c4cecbd71c43bd1e415933a1988dcc854b",
             "wrong candidate revision or prepared lock")
     current = existing.td_matrix(section)
-    previous = existing.td_matrix(record["existing"])
+    previous = existing.verify(record["existing"])
     def names(job):
         return Counter(job["passed"]+job["failed"]+job["skipped"])
 
     for name in ("engine", "app"):
         job = jobs[name]
         reference = record["existing"]["jobs"][name]
+        if "blocked" in reference:
+            continue
         require(names(job) == names(reference) and len(bytes.fromhex(job["log"])) == 32
                 and job["exit"] == (101 if job["failed"] else 0)
                 and sorted(job["skipped"]) == sorted(reference["skipped"]), "changed test roster or outcome")
