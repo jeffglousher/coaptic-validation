@@ -193,7 +193,8 @@ def verify(name,doc):
         active={**active,"server":{**active["server"],"coaptic":build["binary"]},"core":build["core"]}
         x.equal(plan["active"],active,"different active server identities")
     for path,expected in plan["source"].items():
-        require(x.c.observe.digest(Path(__file__).with_name(path))==expected,"changed collection driver")
+        source=x.BASE/"block1-paired-dbdb6f9.py.txt" if path=="block1_paired.py" else Path(__file__).with_name(path)
+        require(x.c.observe.digest(source)==expected,"changed collection driver")
     rows=[]
     workers=set()
     births=[]

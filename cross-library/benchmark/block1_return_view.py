@@ -104,8 +104,7 @@ def verify_builds(plan,previous,limit=False):
     builds=plan["builds"]
     old,new=builds["old"],builds["new"]
     if limit:
-        import block1_refusal_build as builder
-        require(new["compiler_driver"]==x.c.observe.digest(Path(builder.__file__)) and
+        require(new["compiler_driver"]==x.c.observe.digest(x.BASE/"block1-refusal-build-206d864.py.txt") and
                 new["suite"]=="206d8647d6afc2207411ce487df8cb3bc007cccf" and
                 old["core"]!=new["core"] and old["control"]==new["control"] and
                 set(new["changed"])=={"src/app/mod.rs","src/app/notification_scratch_tests.rs","src/app/tests.rs"},
@@ -133,7 +132,11 @@ def verify(doc,previous,limit=False):
     builds=verify_builds(plan,previous,limit)
     x.equal(plan["reference"],pair.retry.header(suite,False),"wrong peers")
     for path,sha in plan["sources"].items():
-        source=x.BASE/"block1-refusal-451e3be.py.txt" if not limit and path=="block1_refusal.py" else Path(__file__).with_name(path)
+        source=Path(__file__).with_name(path)
+        if path=="block1_refusal.py":
+            source=x.BASE/("block1-refusal-a790b3e.py.txt" if limit else "block1-refusal-451e3be.py.txt")
+        if path=="block1_paired.py":
+            source=x.BASE/"block1-paired-dbdb6f9.py.txt"
         require(x.c.observe.digest(source)==sha,"changed trial source")
     seen=set()
     births=[]

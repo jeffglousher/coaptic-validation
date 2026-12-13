@@ -15,7 +15,7 @@ def identity(before):
             "use clean checkouts")
     revision=b.git(core,"rev-parse","HEAD")
     changed=b.git(core,"diff","--name-only",before["core"],revision).splitlines()
-    require(set(changed)-{"PLAN.md"}=={"src/app/mod.rs","src/app/tests.rs","src/app/notification_scratch_tests.rs"},"unexpected core changes")
+    require(set(changed)-{"PLAN.md"}=={"src/app/mod.rs","src/app/tests.rs","src/app/notification_scratch_tests.rs","src/storage/engine.rs"},"unexpected core changes")
     require(b.digest(b.SUITE/"Cargo.lock")==before["lock"] and before["source"]==x.c.observe.digest(build.SOURCE)
             and before["args"]==build.ARGS and b.capture(["cargo","+1.99.0","-V"])==before["cargo"] and
             b.capture(["rustc","+1.99.0","-vV"])==before["rust"] and

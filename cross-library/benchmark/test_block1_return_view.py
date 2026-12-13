@@ -105,6 +105,19 @@ class Return(unittest.TestCase):
             self.assertNotEqual(check.post_verdict(dict(ok,**change),500_000_000),"PASS")
         self.assertEqual(check.post_verdict(dict(ok,final=0),500_000_000),"FAIL")
 
+    def test_other_size1_refusals_are_still_refusals(self):
+        root=Path(__file__).resolve().parent/"evidence/windows-20261211/extended"
+        with gzip.open(root/check.LIMIT_FILE,"rb") as stream:
+            row=json.load(stream)["windows"][25]
+        e=row["events"][67]
+        self.assertIn("c20101ff",e[4])
+        e[4]=e[4].replace("c20101ff","c20101d2231000ff")
+        data=check.post_result(check.recovery(row,True,True),row["events"],500_000_000)
+        self.assertEqual(data["post_status"],"FAIL")
+        self.assertEqual(data["post_errors"][0]["size1"],4096)
+        self.assertEqual(check.pair.receipt(bytes.fromhex(e[2]),bytes.fromhex(e[4]),0,e[3]-e[1]),"4.13")
+        self.assertEqual(check.size_verdict(data,4096),"PASS")
+
     def test_refused_port_must_do_new_work(self):
         row=self.doc["windows"][21]
         for edit in (lambda events:events.pop(),

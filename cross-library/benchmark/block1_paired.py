@@ -53,9 +53,22 @@ def put(group,lane,index):
                           [(11,b"sink"),(12,b"*"),(27,value),(292,bytes([1+group*2+lane]))],part)
 
 
-def receipt(req,raw,step,elapsed):
+def upload_response(req,raw,elapsed):
     require(0<elapsed<=LIMIT,"invalid exchange duration")
-    msg=u.reply(dict(tx=req.hex(),rx=raw.hex(),ns=elapsed),req)
+    if raw[1:2]!=b"\x8d":
+        return u.reply(dict(tx=req.hex(),rx=raw.hex(),ns=elapsed),req)
+    # Retain Size1 on any 4.13, including temporary slot refusals. Only
+    # the declared byte-limit case has a size target. The decoder checks
+    # option lengths and uniqueness before any value is interpreted.
+    msg=wire.decode(raw,block1_response=True)
+    require(msg.type==wire.ACK and msg.mid==req[2:4] and msg.token==req[4:4+(req[0]&15)]
+            and all(n in (27,60) or n==12 and v in (b"",b"\x01\x01") for n,v in msg.options),
+            "bad limit response")
+    return msg
+
+
+def receipt(req,raw,step,elapsed):
+    msg=upload_response(req,raw,elapsed)
     opt=dict(msg.options).get(27)
     if step is None:
         wire.check(msg.code==69 and opt is None and msg.body.isdigit() and

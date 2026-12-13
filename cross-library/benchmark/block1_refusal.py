@@ -141,16 +141,7 @@ def overflow(exchange,post=False):
 
 def response(req,raw,step,duration,large):
     if large and step is not None and req[2]==0x71:
-        # Size1 is meaningful on a 4.13. Keep other Block1 profiles and
-        # the complete saved reply unchanged, including its option bytes.
-        msg=wire.decode(raw,block1_response=True)
-        if msg.code==141 and 60 in dict(msg.options):
-            require(0<duration<=pair.LIMIT and msg.type==wire.ACK and msg.mid==req[2:4]
-                    and msg.token==req[4:4+(req[0]&15)] and
-                    all(n in (27,60) or n==12 and v in (b"",b"\x01\x01") for n,v in msg.options),
-                    "bad limit response")
-        else:
-            msg=pair.u.reply(dict(tx=req.hex(),rx=raw.hex(),ns=duration),req)
+        msg=pair.upload_response(req,raw,duration)
         if msg.code>=128:
             return f"{msg.code>>5}.{msg.code&31:02d}"
         opt=dict(msg.options).get(27)
