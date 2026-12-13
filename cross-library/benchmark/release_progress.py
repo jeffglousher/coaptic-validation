@@ -70,6 +70,7 @@ PINS = {
                     "d9f65b6feed12fefbfc8cd3374bb33a4f01c0377"),
     "q2-server-1": ("8feb1a2dda3eee9e39200f6973d284d2b1d5123ae85d8085c14f3d59166a5c4a",
                     "d9f65b6feed12fefbfc8cd3374bb33a4f01c0377"),
+    "discovery-queries-1": ("374aa6a1f5a17505d515610407d366fe0cf2bc0a63db542433266eed9e4100c6","8116fba7dd783ccc78a6f3dfce52f1df18ff4f98"),
     "discovery-roles-1": ("1624f40934b196af09feede3b35622dd6dbe961947f28bdb4b75d8a5e30ee1fd","00f549e4f681ca0a06bb74d4b1988ad652200d02"),
     "py-agreement-1": ("67e3cffd496892f24d8620458f02a6075a8d84acc93bbaf9edef2cf9aab9f590","a143bfd34ca45e4f6ddd2522b6bdfbf176bdc122"),
     "py-agreement-c-1": ("d8678a44d2115610e75c64aa4d81e7f22cdd382b136a13cafddc049f19de74cb","a143bfd34ca45e4f6ddd2522b6bdfbf176bdc122"),
@@ -195,6 +196,7 @@ def verify_fresh_c(doc):
 
 
 def verify(base, docs):
+    discovery_roles.verify_queries(docs["discovery-queries-1"],PINS["discovery-queries-1"][1],base)
     discovery_roles.verify(docs["discovery-roles-1"],PINS["discovery-roles-1"][1],base)
     candidate_host.verify(docs[candidate_host.KEY],base)
     candidate_host.verify_retry(docs["esphome-recheck-1"],docs[candidate_host.KEY])
@@ -523,7 +525,11 @@ def observe(docs):
 
     # These are additional discovery controls. The original common
     # server-only cells and their evidence remain unchanged.
-    discovery=docs["discovery-roles-1"]
+    for name in ("discovery-roles-1","discovery-queries-1"):
+        yield from directory_trials(name,docs[name])
+
+
+def directory_trials(name,discovery):
     for index, row in enumerate(discovery["rows"]):
         sender,server,query=row["spec"]
         verdict=row["verdict"]
@@ -548,7 +554,7 @@ def observe(docs):
                 reason+=" Client delivered the exact payload."
         else:
             reason=verdict["reason"]
-        yield key,dict(profile=profile,evidence=f"discovery-roles-1.json#/rows/{index}",
+        yield key,dict(profile=profile,evidence=f"{name}.json#/rows/{index}",
                        suite=discovery["suite"],coaptic_core=core,status=verdict["status"],
                        reason=reason,mode=mode,body_bytes=verdict.get("bytes"))
 
@@ -574,10 +580,14 @@ EXTRA = {
 
 
 def record_builds(doc):
-    if doc.get("schema") == "discovery-roles/1":
-        return dict(core=None, original_suite=doc["original"]["original"],
-                    server_core=doc["original"]["core"], client_core=doc["client_build"]["core"],
-                    client_suite=doc["client_build"]["suite"])
+    if doc.get("schema") in ("discovery-roles/1","discovery-queries/1"):
+        builds = dict(core=None, original_suite=doc["original"]["original"],
+                      server_core=doc["original"]["core"], client_core=doc["client_build"]["core"],
+                      client_suite=doc["client_build"]["suite"])
+        if "query_build" in doc:
+            builds["query_suite"] = doc["query_build"]["suite"]
+            builds["query_clients"] = sorted(doc["query_build"]["images"])
+        return builds
     return dict(core=record_core(doc))
 
 
@@ -638,7 +648,7 @@ def build(base, docs):
     for (case, role, actor, other), trials in cells.items():
         origin = cases[EXTRA[case][1] if case in EXTRA else case]
         if case in ("P-DISCOVERY-FILTER","I-DISCOVERY","I-DISCOVERY-QUERY"):
-            policy=discovery_roles.POLICY
+            policy=(discovery_roles.POLICY if case=="I-DISCOVERY" else discovery_roles.QUERY_POLICY)
             origin=dict(rfc=policy["rfc"],level=policy["obligation"],
                         expect=policy["expected"]+" "+policy["limits"])
         if case == "P-REQUEST-TAG":
@@ -751,7 +761,9 @@ def render(doc):
         subset = [r for r in rows if r["scheduled"] == planned]
         if not planned:
             lines += ["Unicast discovery permits ignoring queries. Only filtered responses demonstrate "
-                      "filter support. The observer parsed the directory. The earlier server timing "
+                      "filter support. Each client now has three queries against each of the four other servers. "
+                      "The second run repeated the Coaptic queries. C, Go and coap-rs used dedicated "
+                      "query clients at 20eb568. The observer parsed the directory. The earlier server timing "
                       "campaign used different builds. See [discovery limits](../../../DISCOVERY.md).",""]
         lines += ["## " + ("Original schedule" if planned else "Additional directed trials and controls"), "",
                   "| Case | Role | " + " | ".join(f"{k} {v}" for k,v in actors.items()) + " |",

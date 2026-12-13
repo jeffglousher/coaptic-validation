@@ -58,16 +58,22 @@ class Protocol(unittest.TestCase):
         self.assertEqual(manifest["client_core"], raw["client_build"]["core"])
         self.assertEqual(manifest["client_suite"], raw["client_build"]["suite"])
         self.assertEqual(manifest["original_suite"], raw["original"]["original"])
-        self.assertEqual(len(rows), 29)
-        seen = []
+        self.assertEqual(len(rows), 45)
+        queries = get("discovery-queries-1")
+        manifest = record["files"]["discovery-queries-1.json"]
+        self.assertIsNone(manifest["core"])
+        self.assertEqual(manifest["query_clients"], ["coap-rs", "go-coap", "libcoap"])
+        self.assertEqual(manifest["query_suite"], queries["query_build"]["suite"])
+        seen = {"discovery-roles-1.json": [], "discovery-queries-1.json": []}
         for r in rows:
             for t in r["trials"]:
                 file, pointer = t["evidence"].split("#/rows/")
-                self.assertEqual(file, "discovery-roles-1.json")
-                seen.append(int(pointer))
-                actual = raw["rows"][int(pointer)]
+                seen[file].append(int(pointer))
+                receipt = raw if file == "discovery-roles-1.json" else queries
+                actual = receipt["rows"][int(pointer)]
                 client, server, query = actual["spec"]
-                self.assertEqual(t["suite"], suite)
+                self.assertEqual(t["suite"], receipt["suite"])
+                self.assertIn(query, t["profile"])
                 self.assertEqual(t["body_bytes"], actual["verdict"]["bytes"])
                 self.assertEqual(t["mode"], actual["verdict"]["mode"])
                 self.assertEqual(t["mode"] == "filtered", (bool(query) or client == "reference")
@@ -76,7 +82,37 @@ class Protocol(unittest.TestCase):
                                  (server, "") if client == "reference" else (client, server))
                 self.assertEqual(t["coaptic_core"], raw["client_build"]["core"] if client == "coaptic"
                                  else raw["original"]["core"] if server == "coaptic" else None)
-        self.assertEqual(sorted(seen), list(range(37)))
+        self.assertEqual(sorted(seen["discovery-roles-1.json"]), list(range(37)))
+        self.assertEqual(sorted(seen["discovery-queries-1.json"]), list(range(65)))
+
+    def test_discovery_query_binding(self):
+        queries = get("discovery-queries-1")
+        base = progress.load_release()
+        suite = progress.PINS["discovery-queries-1"][1]
+        verify = progress.discovery_roles.verify_queries
+        verify(queries, suite, base)
+        for name in ("image", "adapter", "log", "receipt", "repeat", "protocol", "role", "pilot"):
+            doc = deepcopy(queries)
+            row = next(r for r in doc["rows"] if r["spec"][0] == "coap-rs")
+            if name == "image":
+                row["client"]["image"] = doc["original"]["binaries"]["coap-rs"]
+                row["client"]["binding"] = progress.discovery_roles.binding("client", row["client"])
+            elif name == "adapter":
+                doc["query_build"]["images"]["coap-rs"] = row["server"]["image"]
+            elif name == "log":
+                del doc["query_build"]["logs"]["go.log"]
+            elif name == "receipt":
+                row["result"] = "RESULT 69 00"
+            elif name == "repeat":
+                doc["rows"] = [r for r in doc["rows"] if r["spec"][0] != "coaptic"]
+            elif name == "protocol":
+                row["verdict"]["mode"] = "filtered"
+            elif name == "role":
+                row["spec"][0] = "aiocoap"
+            else:
+                doc["diagnostic"] = True
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                verify(doc, suite, base)
 
     def test_independent_campaign(self):
         receipt = get("edhoc-current")

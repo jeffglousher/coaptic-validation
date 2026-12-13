@@ -63,6 +63,8 @@ function detail(r){
   const file=data.files[t.evidence.split("#")[0]];
   if(file?.original_suite){
    el(a,"p","Original adapters "+file.original_suite,"dim");
+   if(r.role==="pair"&&file.query_clients?.includes(r.actor))
+    el(a,"p",r.actor+" query client build "+file.query_suite,"dim");
    if(r.actor==="coaptic"&&r.role==="pair")el(a,"p","Coaptic client build "+file.client_suite,"dim");
   }
   if(t.profile==="Common archive" && [r.actor,r.server].includes("coaptic"))core=data.archive_core;
@@ -384,12 +386,12 @@ function draw(){
   for(const r of data.gate.axes){if(!match([r.name,r.status,r.remaining].join(" ")))continue;n++;
    const tr=el(by("rows"),"tr","");[r.name,r.status,r.remaining].forEach(v=>el(tr,"td",v))}
  }else if(page===21){
-  by("intro").textContent="Unicast discovery on Windows loopback. Select a result to inspect the build and receipt. Each server received four native clients and one five-request reference sequence.";
-  by("note").textContent="Body lengths follow full directory, exact href, prefix, shorter non-match and full directory again. Ignoring unicast queries is permitted. Only filtered responses establish filter support. Clients delivered the bytes. The observer parsed the links. The Coaptic client and server use different revisions. The earlier server benchmark used other builds and directory sizes. These checks award no timing or CPU credit.";
-  header(["Server","Reference sequence","Body bytes","Full directory by client","Coaptic client queries"]);
+  by("intro").textContent="Unicast discovery on Windows loopback. Select a result to inspect the build and receipt. All 20 directions delivered a full directory and three queries. Two five-request reference sequences per server. Coaptic sent its three queries twice per peer.";
+  by("note").textContent="Body lengths follow full directory, exact href, prefix, shorter non-match and full directory again. Ignoring unicast queries is permitted. Only filtered responses establish filter support. Clients delivered the bytes. The observer parsed the links. The query runs used dedicated C, Go and coap-rs clients. Coaptic used different client and server revisions. The earlier server benchmark used other builds and directory sizes. These checks award no timing or CPU credit.";
+  header(["Server","Reference sequence","Body bytes","Full directory by client","Query receipts by client"]);
   for(const r of data.rows.filter(x=>x.case==="P-DISCOVERY-FILTER")){
    const t=r.trials[0], full=data.rows.filter(x=>x.case==="I-DISCOVERY"&&x.server===r.actor);
-   const sub=data.rows.find(x=>x.case==="I-DISCOVERY-QUERY"&&x.server===r.actor);
+   const sub=data.rows.filter(x=>x.case==="I-DISCOVERY-QUERY"&&x.server===r.actor);
    if(!match([r.actor,data.versions[r.actor],t.mode,r.status].join(" ")))continue;
    n++;const tr=el(by("rows"),"tr","");
    const button=(td,x,label)=>{el(td,"button",label+" "+x.status,style(x.status)).onclick=()=>detail(x)};
@@ -397,8 +399,8 @@ function draw(){
    button(el(tr,"td",""),r,t.mode||"Unresolved");
    el(tr,"td",t.body_bytes?t.body_bytes.join(" / "):"Unresolved");
    const td=el(tr,"td","");for(const x of full)button(td,x,x.actor);
-   if(sub)button(el(tr,"td",""),sub,sub.trials.length+" requests");
-   else el(tr,"td","Same endpoint");
+   const queries=el(tr,"td","");
+   for(const x of sub)button(queries,x,x.actor+" ("+x.trials.length+")");
   }
  }else if(page===20){
   const c=data.layout;

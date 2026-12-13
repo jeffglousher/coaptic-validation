@@ -8161,6 +8161,21 @@
       "suite": "d9f65b6feed12fefbfc8cd3374bb33a4f01c0377",
       "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
     },
+    "discovery-queries-1.json": {
+      "sha256": "374aa6a1f5a17505d515610407d366fe0cf2bc0a63db542433266eed9e4100c6",
+      "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+      "core": null,
+      "original_suite": "e074b504b86b38beed4323993f4ebdb1a90405a0",
+      "server_core": "09e83572a908938a4053e76baca90761962c8c9f",
+      "client_core": "d8ed1d9a53f07e30c8ec862e2e281a8fe5a497d2",
+      "client_suite": "19239964240b680d0f2aacb4bf534a91d4a17179",
+      "query_suite": "20eb56815ccba74d7c5ca62495e8fa99cc1c5a2d",
+      "query_clients": [
+        "coap-rs",
+        "go-coap",
+        "libcoap"
+      ]
+    },
     "discovery-roles-1.json": {
       "sha256": "1624f40934b196af09feede3b35622dd6dbe961947f28bdb4b75d8a5e30ee1fd",
       "suite": "00f549e4f681ca0a06bb74d4b1988ad652200d02",
@@ -25850,13 +25865,29 @@
         "7959#section-4"
       ],
       "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
-      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. No endpoint Link Format parser, default-port, multicast, protected or speed grade. Go and coap-rs use application directories. Only the Coaptic client is a new build. Its original CLI refused the discovery route before sending. Server revisions are unchanged.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
       "status": "PASS",
       "trials": [
         {
           "profile": "Baseline, exact href, wildcard, shorter non-match, baseline",
           "evidence": "discovery-roles-1.json#/rows/0",
           "suite": "00f549e4f681ca0a06bb74d4b1988ad652200d02",
+          "coaptic_core": "09e83572a908938a4053e76baca90761962c8c9f",
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes [31, 31, 31, 31, 31].",
+          "mode": "ignored",
+          "body_bytes": [
+            31,
+            31,
+            31,
+            31,
+            31
+          ]
+        },
+        {
+          "profile": "Baseline, exact href, wildcard, shorter non-match, baseline",
+          "evidence": "discovery-queries-1.json#/rows/0",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
           "coaptic_core": "09e83572a908938a4053e76baca90761962c8c9f",
           "status": "PASS",
           "reason": "Query ignored, complete directory. Body bytes [31, 31, 31, 31, 31].",
@@ -25890,13 +25921,29 @@
         "7959#section-4"
       ],
       "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
-      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. No endpoint Link Format parser, default-port, multicast, protected or speed grade. Go and coap-rs use application directories. Only the Coaptic client is a new build. Its original CLI refused the discovery route before sending. Server revisions are unchanged.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
       "status": "PASS",
       "trials": [
         {
           "profile": "Baseline, exact href, wildcard, shorter non-match, baseline",
           "evidence": "discovery-roles-1.json#/rows/1",
           "suite": "00f549e4f681ca0a06bb74d4b1988ad652200d02",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes [31, 14, 14, 0, 31].",
+          "mode": "filtered",
+          "body_bytes": [
+            31,
+            14,
+            14,
+            0,
+            31
+          ]
+        },
+        {
+          "profile": "Baseline, exact href, wildcard, shorter non-match, baseline",
+          "evidence": "discovery-queries-1.json#/rows/1",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
           "coaptic_core": null,
           "status": "PASS",
           "reason": "Filter applied. Body bytes [31, 14, 14, 0, 31].",
@@ -25930,13 +25977,29 @@
         "7959#section-4"
       ],
       "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
-      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. No endpoint Link Format parser, default-port, multicast, protected or speed grade. Go and coap-rs use application directories. Only the Coaptic client is a new build. Its original CLI refused the discovery route before sending. Server revisions are unchanged.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
       "status": "PASS",
       "trials": [
         {
           "profile": "Baseline, exact href, wildcard, shorter non-match, baseline",
           "evidence": "discovery-roles-1.json#/rows/2",
           "suite": "00f549e4f681ca0a06bb74d4b1988ad652200d02",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes [31, 31, 31, 31, 31].",
+          "mode": "ignored",
+          "body_bytes": [
+            31,
+            31,
+            31,
+            31,
+            31
+          ]
+        },
+        {
+          "profile": "Baseline, exact href, wildcard, shorter non-match, baseline",
+          "evidence": "discovery-queries-1.json#/rows/2",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
           "coaptic_core": null,
           "status": "PASS",
           "reason": "Query ignored, complete directory. Body bytes [31, 31, 31, 31, 31].",
@@ -25970,13 +26033,29 @@
         "7959#section-4"
       ],
       "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
-      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. No endpoint Link Format parser, default-port, multicast, protected or speed grade. Go and coap-rs use application directories. Only the Coaptic client is a new build. Its original CLI refused the discovery route before sending. Server revisions are unchanged.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
       "status": "PASS",
       "trials": [
         {
           "profile": "Baseline, exact href, wildcard, shorter non-match, baseline",
           "evidence": "discovery-roles-1.json#/rows/3",
           "suite": "00f549e4f681ca0a06bb74d4b1988ad652200d02",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes [31, 31, 31, 31, 31].",
+          "mode": "ignored",
+          "body_bytes": [
+            31,
+            31,
+            31,
+            31,
+            31
+          ]
+        },
+        {
+          "profile": "Baseline, exact href, wildcard, shorter non-match, baseline",
+          "evidence": "discovery-queries-1.json#/rows/3",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
           "coaptic_core": null,
           "status": "PASS",
           "reason": "Query ignored, complete directory. Body bytes [31, 31, 31, 31, 31].",
@@ -26010,13 +26089,29 @@
         "7959#section-4"
       ],
       "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
-      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. No endpoint Link Format parser, default-port, multicast, protected or speed grade. Go and coap-rs use application directories. Only the Coaptic client is a new build. Its original CLI refused the discovery route before sending. Server revisions are unchanged.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
       "status": "PASS",
       "trials": [
         {
           "profile": "Baseline, exact href, wildcard, shorter non-match, baseline",
           "evidence": "discovery-roles-1.json#/rows/4",
           "suite": "00f549e4f681ca0a06bb74d4b1988ad652200d02",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes [59, 14, 14, 0, 59].",
+          "mode": "filtered",
+          "body_bytes": [
+            59,
+            14,
+            14,
+            0,
+            59
+          ]
+        },
+        {
+          "profile": "Baseline, exact href, wildcard, shorter non-match, baseline",
+          "evidence": "discovery-queries-1.json#/rows/4",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
           "coaptic_core": null,
           "status": "PASS",
           "reason": "Filter applied. Body bytes [59, 14, 14, 0, 59].",
@@ -26730,7 +26825,7 @@
         "7959#section-4"
       ],
       "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
-      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. No endpoint Link Format parser, default-port, multicast, protected or speed grade. Go and coap-rs use application directories. Only the Coaptic client is a new build. Its original CLI refused the discovery route before sending. Server revisions are unchanged.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
       "status": "PASS",
       "trials": [
         {
@@ -26762,6 +26857,36 @@
           "reason": "Filter applied. Body bytes 0. Client delivered the exact payload.",
           "mode": "filtered",
           "body_bytes": 0
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested/test",
+          "evidence": "discovery-queries-1.json#/rows/5",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "d8ed1d9a53f07e30c8ec862e2e281a8fe5a497d2",
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 14. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 14
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested*",
+          "evidence": "discovery-queries-1.json#/rows/6",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "d8ed1d9a53f07e30c8ec862e2e281a8fe5a497d2",
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 14. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 14
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested",
+          "evidence": "discovery-queries-1.json#/rows/7",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "d8ed1d9a53f07e30c8ec862e2e281a8fe5a497d2",
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 0. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 0
         }
       ]
     },
@@ -26784,7 +26909,7 @@
         "7959#section-4"
       ],
       "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
-      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. No endpoint Link Format parser, default-port, multicast, protected or speed grade. Go and coap-rs use application directories. Only the Coaptic client is a new build. Its original CLI refused the discovery route before sending. Server revisions are unchanged.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
       "status": "PASS",
       "trials": [
         {
@@ -26816,6 +26941,36 @@
           "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
           "mode": "ignored",
           "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested/test",
+          "evidence": "discovery-queries-1.json#/rows/8",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "d8ed1d9a53f07e30c8ec862e2e281a8fe5a497d2",
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested*",
+          "evidence": "discovery-queries-1.json#/rows/9",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "d8ed1d9a53f07e30c8ec862e2e281a8fe5a497d2",
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested",
+          "evidence": "discovery-queries-1.json#/rows/10",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "d8ed1d9a53f07e30c8ec862e2e281a8fe5a497d2",
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
         }
       ]
     },
@@ -26838,7 +26993,7 @@
         "7959#section-4"
       ],
       "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
-      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. No endpoint Link Format parser, default-port, multicast, protected or speed grade. Go and coap-rs use application directories. Only the Coaptic client is a new build. Its original CLI refused the discovery route before sending. Server revisions are unchanged.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
       "status": "PASS",
       "trials": [
         {
@@ -26870,6 +27025,36 @@
           "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
           "mode": "ignored",
           "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested/test",
+          "evidence": "discovery-queries-1.json#/rows/11",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "d8ed1d9a53f07e30c8ec862e2e281a8fe5a497d2",
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested*",
+          "evidence": "discovery-queries-1.json#/rows/12",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "d8ed1d9a53f07e30c8ec862e2e281a8fe5a497d2",
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested",
+          "evidence": "discovery-queries-1.json#/rows/13",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "d8ed1d9a53f07e30c8ec862e2e281a8fe5a497d2",
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
         }
       ]
     },
@@ -26892,7 +27077,7 @@
         "7959#section-4"
       ],
       "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
-      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. No endpoint Link Format parser, default-port, multicast, protected or speed grade. Go and coap-rs use application directories. Only the Coaptic client is a new build. Its original CLI refused the discovery route before sending. Server revisions are unchanged.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
       "status": "PASS",
       "trials": [
         {
@@ -26924,6 +27109,900 @@
           "reason": "Filter applied. Body bytes 0. Client delivered the exact payload.",
           "mode": "filtered",
           "body_bytes": 0
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested/test",
+          "evidence": "discovery-queries-1.json#/rows/14",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "d8ed1d9a53f07e30c8ec862e2e281a8fe5a497d2",
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 14. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 14
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested*",
+          "evidence": "discovery-queries-1.json#/rows/15",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "d8ed1d9a53f07e30c8ec862e2e281a8fe5a497d2",
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 14. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 14
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested",
+          "evidence": "discovery-queries-1.json#/rows/16",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "d8ed1d9a53f07e30c8ec862e2e281a8fe5a497d2",
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 0. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 0
+        }
+      ]
+    },
+    {
+      "case": "I-DISCOVERY-QUERY",
+      "role": "pair",
+      "actor": "libcoap",
+      "server": "coaptic",
+      "scheduled": false,
+      "rfc": [
+        "6690#section-2",
+        "6690#section-4",
+        "6690#section-4.1",
+        "7252#section-5.3.1",
+        "7252#section-5.8.1",
+        "7252#section-5.10.1",
+        "7252#section-5.10.3",
+        "7252#section-5.10.4",
+        "7959#section-2.4",
+        "7959#section-4"
+      ],
+      "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
+      "status": "PASS",
+      "trials": [
+        {
+          "profile": "Native GET /.well-known/core?href=/nested/test",
+          "evidence": "discovery-queries-1.json#/rows/17",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "09e83572a908938a4053e76baca90761962c8c9f",
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested*",
+          "evidence": "discovery-queries-1.json#/rows/18",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "09e83572a908938a4053e76baca90761962c8c9f",
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested",
+          "evidence": "discovery-queries-1.json#/rows/19",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "09e83572a908938a4053e76baca90761962c8c9f",
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        }
+      ]
+    },
+    {
+      "case": "I-DISCOVERY-QUERY",
+      "role": "pair",
+      "actor": "libcoap",
+      "server": "go-coap",
+      "scheduled": false,
+      "rfc": [
+        "6690#section-2",
+        "6690#section-4",
+        "6690#section-4.1",
+        "7252#section-5.3.1",
+        "7252#section-5.8.1",
+        "7252#section-5.10.1",
+        "7252#section-5.10.3",
+        "7252#section-5.10.4",
+        "7959#section-2.4",
+        "7959#section-4"
+      ],
+      "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
+      "status": "PASS",
+      "trials": [
+        {
+          "profile": "Native GET /.well-known/core?href=/nested/test",
+          "evidence": "discovery-queries-1.json#/rows/20",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested*",
+          "evidence": "discovery-queries-1.json#/rows/21",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested",
+          "evidence": "discovery-queries-1.json#/rows/22",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        }
+      ]
+    },
+    {
+      "case": "I-DISCOVERY-QUERY",
+      "role": "pair",
+      "actor": "libcoap",
+      "server": "coap-rs",
+      "scheduled": false,
+      "rfc": [
+        "6690#section-2",
+        "6690#section-4",
+        "6690#section-4.1",
+        "7252#section-5.3.1",
+        "7252#section-5.8.1",
+        "7252#section-5.10.1",
+        "7252#section-5.10.3",
+        "7252#section-5.10.4",
+        "7959#section-2.4",
+        "7959#section-4"
+      ],
+      "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
+      "status": "PASS",
+      "trials": [
+        {
+          "profile": "Native GET /.well-known/core?href=/nested/test",
+          "evidence": "discovery-queries-1.json#/rows/23",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested*",
+          "evidence": "discovery-queries-1.json#/rows/24",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested",
+          "evidence": "discovery-queries-1.json#/rows/25",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        }
+      ]
+    },
+    {
+      "case": "I-DISCOVERY-QUERY",
+      "role": "pair",
+      "actor": "libcoap",
+      "server": "aiocoap",
+      "scheduled": false,
+      "rfc": [
+        "6690#section-2",
+        "6690#section-4",
+        "6690#section-4.1",
+        "7252#section-5.3.1",
+        "7252#section-5.8.1",
+        "7252#section-5.10.1",
+        "7252#section-5.10.3",
+        "7252#section-5.10.4",
+        "7959#section-2.4",
+        "7959#section-4"
+      ],
+      "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
+      "status": "PASS",
+      "trials": [
+        {
+          "profile": "Native GET /.well-known/core?href=/nested/test",
+          "evidence": "discovery-queries-1.json#/rows/26",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 14. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 14
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested*",
+          "evidence": "discovery-queries-1.json#/rows/27",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 14. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 14
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested",
+          "evidence": "discovery-queries-1.json#/rows/28",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 0. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 0
+        }
+      ]
+    },
+    {
+      "case": "I-DISCOVERY-QUERY",
+      "role": "pair",
+      "actor": "go-coap",
+      "server": "coaptic",
+      "scheduled": false,
+      "rfc": [
+        "6690#section-2",
+        "6690#section-4",
+        "6690#section-4.1",
+        "7252#section-5.3.1",
+        "7252#section-5.8.1",
+        "7252#section-5.10.1",
+        "7252#section-5.10.3",
+        "7252#section-5.10.4",
+        "7959#section-2.4",
+        "7959#section-4"
+      ],
+      "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
+      "status": "PASS",
+      "trials": [
+        {
+          "profile": "Native GET /.well-known/core?href=/nested/test",
+          "evidence": "discovery-queries-1.json#/rows/29",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "09e83572a908938a4053e76baca90761962c8c9f",
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested*",
+          "evidence": "discovery-queries-1.json#/rows/30",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "09e83572a908938a4053e76baca90761962c8c9f",
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested",
+          "evidence": "discovery-queries-1.json#/rows/31",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "09e83572a908938a4053e76baca90761962c8c9f",
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        }
+      ]
+    },
+    {
+      "case": "I-DISCOVERY-QUERY",
+      "role": "pair",
+      "actor": "go-coap",
+      "server": "libcoap",
+      "scheduled": false,
+      "rfc": [
+        "6690#section-2",
+        "6690#section-4",
+        "6690#section-4.1",
+        "7252#section-5.3.1",
+        "7252#section-5.8.1",
+        "7252#section-5.10.1",
+        "7252#section-5.10.3",
+        "7252#section-5.10.4",
+        "7959#section-2.4",
+        "7959#section-4"
+      ],
+      "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
+      "status": "PASS",
+      "trials": [
+        {
+          "profile": "Native GET /.well-known/core?href=/nested/test",
+          "evidence": "discovery-queries-1.json#/rows/32",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 14. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 14
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested*",
+          "evidence": "discovery-queries-1.json#/rows/33",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 14. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 14
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested",
+          "evidence": "discovery-queries-1.json#/rows/34",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 0. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 0
+        }
+      ]
+    },
+    {
+      "case": "I-DISCOVERY-QUERY",
+      "role": "pair",
+      "actor": "go-coap",
+      "server": "coap-rs",
+      "scheduled": false,
+      "rfc": [
+        "6690#section-2",
+        "6690#section-4",
+        "6690#section-4.1",
+        "7252#section-5.3.1",
+        "7252#section-5.8.1",
+        "7252#section-5.10.1",
+        "7252#section-5.10.3",
+        "7252#section-5.10.4",
+        "7959#section-2.4",
+        "7959#section-4"
+      ],
+      "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
+      "status": "PASS",
+      "trials": [
+        {
+          "profile": "Native GET /.well-known/core?href=/nested/test",
+          "evidence": "discovery-queries-1.json#/rows/35",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested*",
+          "evidence": "discovery-queries-1.json#/rows/36",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested",
+          "evidence": "discovery-queries-1.json#/rows/37",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        }
+      ]
+    },
+    {
+      "case": "I-DISCOVERY-QUERY",
+      "role": "pair",
+      "actor": "go-coap",
+      "server": "aiocoap",
+      "scheduled": false,
+      "rfc": [
+        "6690#section-2",
+        "6690#section-4",
+        "6690#section-4.1",
+        "7252#section-5.3.1",
+        "7252#section-5.8.1",
+        "7252#section-5.10.1",
+        "7252#section-5.10.3",
+        "7252#section-5.10.4",
+        "7959#section-2.4",
+        "7959#section-4"
+      ],
+      "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
+      "status": "PASS",
+      "trials": [
+        {
+          "profile": "Native GET /.well-known/core?href=/nested/test",
+          "evidence": "discovery-queries-1.json#/rows/38",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 14. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 14
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested*",
+          "evidence": "discovery-queries-1.json#/rows/39",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 14. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 14
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested",
+          "evidence": "discovery-queries-1.json#/rows/40",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 0. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 0
+        }
+      ]
+    },
+    {
+      "case": "I-DISCOVERY-QUERY",
+      "role": "pair",
+      "actor": "coap-rs",
+      "server": "coaptic",
+      "scheduled": false,
+      "rfc": [
+        "6690#section-2",
+        "6690#section-4",
+        "6690#section-4.1",
+        "7252#section-5.3.1",
+        "7252#section-5.8.1",
+        "7252#section-5.10.1",
+        "7252#section-5.10.3",
+        "7252#section-5.10.4",
+        "7959#section-2.4",
+        "7959#section-4"
+      ],
+      "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
+      "status": "PASS",
+      "trials": [
+        {
+          "profile": "Native GET /.well-known/core?href=/nested/test",
+          "evidence": "discovery-queries-1.json#/rows/41",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "09e83572a908938a4053e76baca90761962c8c9f",
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested*",
+          "evidence": "discovery-queries-1.json#/rows/42",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "09e83572a908938a4053e76baca90761962c8c9f",
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested",
+          "evidence": "discovery-queries-1.json#/rows/43",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "09e83572a908938a4053e76baca90761962c8c9f",
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        }
+      ]
+    },
+    {
+      "case": "I-DISCOVERY-QUERY",
+      "role": "pair",
+      "actor": "coap-rs",
+      "server": "libcoap",
+      "scheduled": false,
+      "rfc": [
+        "6690#section-2",
+        "6690#section-4",
+        "6690#section-4.1",
+        "7252#section-5.3.1",
+        "7252#section-5.8.1",
+        "7252#section-5.10.1",
+        "7252#section-5.10.3",
+        "7252#section-5.10.4",
+        "7959#section-2.4",
+        "7959#section-4"
+      ],
+      "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
+      "status": "PASS",
+      "trials": [
+        {
+          "profile": "Native GET /.well-known/core?href=/nested/test",
+          "evidence": "discovery-queries-1.json#/rows/44",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 14. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 14
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested*",
+          "evidence": "discovery-queries-1.json#/rows/45",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 14. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 14
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested",
+          "evidence": "discovery-queries-1.json#/rows/46",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 0. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 0
+        }
+      ]
+    },
+    {
+      "case": "I-DISCOVERY-QUERY",
+      "role": "pair",
+      "actor": "coap-rs",
+      "server": "go-coap",
+      "scheduled": false,
+      "rfc": [
+        "6690#section-2",
+        "6690#section-4",
+        "6690#section-4.1",
+        "7252#section-5.3.1",
+        "7252#section-5.8.1",
+        "7252#section-5.10.1",
+        "7252#section-5.10.3",
+        "7252#section-5.10.4",
+        "7959#section-2.4",
+        "7959#section-4"
+      ],
+      "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
+      "status": "PASS",
+      "trials": [
+        {
+          "profile": "Native GET /.well-known/core?href=/nested/test",
+          "evidence": "discovery-queries-1.json#/rows/47",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested*",
+          "evidence": "discovery-queries-1.json#/rows/48",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested",
+          "evidence": "discovery-queries-1.json#/rows/49",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        }
+      ]
+    },
+    {
+      "case": "I-DISCOVERY-QUERY",
+      "role": "pair",
+      "actor": "coap-rs",
+      "server": "aiocoap",
+      "scheduled": false,
+      "rfc": [
+        "6690#section-2",
+        "6690#section-4",
+        "6690#section-4.1",
+        "7252#section-5.3.1",
+        "7252#section-5.8.1",
+        "7252#section-5.10.1",
+        "7252#section-5.10.3",
+        "7252#section-5.10.4",
+        "7959#section-2.4",
+        "7959#section-4"
+      ],
+      "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
+      "status": "PASS",
+      "trials": [
+        {
+          "profile": "Native GET /.well-known/core?href=/nested/test",
+          "evidence": "discovery-queries-1.json#/rows/50",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 14. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 14
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested*",
+          "evidence": "discovery-queries-1.json#/rows/51",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 14. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 14
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested",
+          "evidence": "discovery-queries-1.json#/rows/52",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 0. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 0
+        }
+      ]
+    },
+    {
+      "case": "I-DISCOVERY-QUERY",
+      "role": "pair",
+      "actor": "aiocoap",
+      "server": "coaptic",
+      "scheduled": false,
+      "rfc": [
+        "6690#section-2",
+        "6690#section-4",
+        "6690#section-4.1",
+        "7252#section-5.3.1",
+        "7252#section-5.8.1",
+        "7252#section-5.10.1",
+        "7252#section-5.10.3",
+        "7252#section-5.10.4",
+        "7959#section-2.4",
+        "7959#section-4"
+      ],
+      "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
+      "status": "PASS",
+      "trials": [
+        {
+          "profile": "Native GET /.well-known/core?href=/nested/test",
+          "evidence": "discovery-queries-1.json#/rows/53",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "09e83572a908938a4053e76baca90761962c8c9f",
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested*",
+          "evidence": "discovery-queries-1.json#/rows/54",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "09e83572a908938a4053e76baca90761962c8c9f",
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested",
+          "evidence": "discovery-queries-1.json#/rows/55",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": "09e83572a908938a4053e76baca90761962c8c9f",
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        }
+      ]
+    },
+    {
+      "case": "I-DISCOVERY-QUERY",
+      "role": "pair",
+      "actor": "aiocoap",
+      "server": "libcoap",
+      "scheduled": false,
+      "rfc": [
+        "6690#section-2",
+        "6690#section-4",
+        "6690#section-4.1",
+        "7252#section-5.3.1",
+        "7252#section-5.8.1",
+        "7252#section-5.10.1",
+        "7252#section-5.10.3",
+        "7252#section-5.10.4",
+        "7959#section-2.4",
+        "7959#section-4"
+      ],
+      "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
+      "status": "PASS",
+      "trials": [
+        {
+          "profile": "Native GET /.well-known/core?href=/nested/test",
+          "evidence": "discovery-queries-1.json#/rows/56",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 14. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 14
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested*",
+          "evidence": "discovery-queries-1.json#/rows/57",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 14. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 14
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested",
+          "evidence": "discovery-queries-1.json#/rows/58",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Filter applied. Body bytes 0. Client delivered the exact payload.",
+          "mode": "filtered",
+          "body_bytes": 0
+        }
+      ]
+    },
+    {
+      "case": "I-DISCOVERY-QUERY",
+      "role": "pair",
+      "actor": "aiocoap",
+      "server": "go-coap",
+      "scheduled": false,
+      "rfc": [
+        "6690#section-2",
+        "6690#section-4",
+        "6690#section-4.1",
+        "7252#section-5.3.1",
+        "7252#section-5.8.1",
+        "7252#section-5.10.1",
+        "7252#section-5.10.3",
+        "7252#section-5.10.4",
+        "7959#section-2.4",
+        "7959#section-4"
+      ],
+      "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
+      "status": "PASS",
+      "trials": [
+        {
+          "profile": "Native GET /.well-known/core?href=/nested/test",
+          "evidence": "discovery-queries-1.json#/rows/59",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested*",
+          "evidence": "discovery-queries-1.json#/rows/60",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested",
+          "evidence": "discovery-queries-1.json#/rows/61",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        }
+      ]
+    },
+    {
+      "case": "I-DISCOVERY-QUERY",
+      "role": "pair",
+      "actor": "aiocoap",
+      "server": "coap-rs",
+      "scheduled": false,
+      "rfc": [
+        "6690#section-2",
+        "6690#section-4",
+        "6690#section-4.1",
+        "7252#section-5.3.1",
+        "7252#section-5.8.1",
+        "7252#section-5.10.1",
+        "7252#section-5.10.3",
+        "7252#section-5.10.4",
+        "7959#section-2.4",
+        "7959#section-4"
+      ],
+      "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
+      "requirement": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set. Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
+      "status": "PASS",
+      "trials": [
+        {
+          "profile": "Native GET /.well-known/core?href=/nested/test",
+          "evidence": "discovery-queries-1.json#/rows/62",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested*",
+          "evidence": "discovery-queries-1.json#/rows/63",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
+        },
+        {
+          "profile": "Native GET /.well-known/core?href=/nested",
+          "evidence": "discovery-queries-1.json#/rows/64",
+          "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+          "coaptic_core": null,
+          "status": "PASS",
+          "reason": "Query ignored, complete directory. Body bytes 31. Client delivered the exact payload.",
+          "mode": "ignored",
+          "body_bytes": 31
         }
       ]
     }
@@ -57805,7 +58884,7 @@
     },
     "additional": {
       "FAIL": 19,
-      "PASS": 64,
+      "PASS": 80,
       "PARTIAL": 3,
       "NOT IMPLEMENTED": 1
     },
@@ -57820,7 +58899,7 @@
       {
         "name": "Protocol",
         "status": "PARTIAL",
-        "remaining": "Complete applicable Plugtest directions, other query clients, option/error boundaries, state-changing effects, Observe loss and re-registration."
+        "remaining": "Complete applicable Plugtest directions, native directory parsing, option/error boundaries, state-changing effects, Observe loss and re-registration."
       },
       {
         "name": "Security",

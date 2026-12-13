@@ -154,14 +154,22 @@ for (const tab of ids.nav.children) {
   if(tab.textContent==="Discovery"){
     assert.equal(rows(),5);
     const buttons=all(ids.rows).filter(e=>e.tag==="button");
-    assert.equal(buttons.length,29);
+    assert.equal(buttons.length,45);
+    let allTrials=0,updated=0,original=0;
     for (const b of buttons) {
       b.onclick();
       assert.ok(ids.detail.open);
-      const receipts=all(ids.info).filter(n=>n.tag==="a"&&n.href==="discovery-roles-1.json");
-      assert.equal(receipts.length,b.textContent.startsWith("3 requests")?3:1);
+      const details=all(ids.info);
+      const receipts=details.filter(n=>n.tag==="a"&&n.href.startsWith("discovery-"));
+      const count=b.textContent.includes("(6)")?6:b.textContent.includes("(3)")?3:
+          /^(filtered|ignored)/.test(b.textContent)?2:1;
+      assert.equal(receipts.length,count);
+      allTrials+=count;
+      updated+=details.filter(n=>n.textContent.includes("query client build 20eb568")).length;
+      original+=details.filter(n=>n.textContent.includes("Coaptic client build 1923996")).length;
       ids.close.onclick();
     }
+    assert.deepEqual([allTrials,updated,original],[102,36,28]);
     filter("ignored");assert.equal(rows(),3);
     filter("filtered");assert.equal(rows(),2);
   }

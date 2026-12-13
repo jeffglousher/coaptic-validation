@@ -11,10 +11,14 @@ intact. A SHA-256 check detects substitution relative to a trusted checkout.
 It cannot authenticate the person who collected a file.
 
 The [Discovery tab](DISCOVERY.md) compares unicast directory delivery
-and optional filtering. It links all 37 observations, including three
-queries per non-Coaptic server from the native Coaptic client. The two
-filtering fixtures and three fixtures that ignore queries all passed
-the unicast oracle. These are additional checks outside the schedule.
+and optional filtering. The 37 initial observations include three queries
+per non-Coaptic server from the native Coaptic client. A further 65
+observations cover every query direction at 8116fba with fresh reference
+sequences. Coaptic repeats stay attached to the same cells. All five
+servers passed. Only libcoap and aiocoap demonstrated filtering. The
+C, Go and coap-rs query adapters use separate images from full-directory
+clients. The earlier timing observations use different builds. The 45
+additional discovery checks carry no performance or parser grade.
 
 ## Q-Block server observations
 

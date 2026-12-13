@@ -1,0 +1,5226 @@
+{
+  "cli_checks": {
+    "after": [
+      204182119051000,
+      204182178650100
+    ],
+    "before": [
+      204168420224600,
+      204168470295400
+    ]
+  },
+  "client_build": {
+    "binary": "0950cba237a90b22705dbf0e60a4b53cd3eeaf8d0d53b575ee701edbef99a71f",
+    "command": "cargo build --locked --offline --message-format=json-render-diagnostics -p coaptic-udp --example coaptic-discovery",
+    "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13) x86_64-pc-windows-msvc",
+    "core": "d8ed1d9a53f07e30c8ec862e2e281a8fe5a497d2",
+    "lock": "d2b89d22fe04192d5a08c6cc0e518c822fe172a522defb03dc31d3408c1bdbe6",
+    "log": "381c9954fd8942c6dccf134b41ebf158fc78e11feae8108f49efaa3a94454766",
+    "profile": "dev opt-level 0, std + oscore, defaults off, Constrained, Blockwise off",
+    "suite": "19239964240b680d0f2aacb4bf534a91d4a17179"
+  },
+  "diagnostic": false,
+  "driver": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+  "finished": "2026-12-13T17:13:24.141103+00:00",
+  "original": {
+    "adapter": "20c6ba29c723a096607c16f2cd2d3054d167a7ab8f8baee0f59d151a94163d0b",
+    "binaries": {
+      "aiocoap": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+      "coap-rs": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+      "coaptic": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+      "go-coap": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+      "libcoap": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a"
+    },
+    "core": "09e83572a908938a4053e76baca90761962c8c9f",
+    "original": "e074b504b86b38beed4323993f4ebdb1a90405a0",
+    "package_sha256": "bf920ac18e26fc0a4353feb695839db0fea2574f6434fc497916668fccc205bc",
+    "versions": {
+      "aiocoap": "0.4.16",
+      "coap-rs": "0.29.0",
+      "coaptic": "0.0.10",
+      "go-coap": "3.6.0",
+      "libcoap": "4.3.5"
+    }
+  },
+  "original_cli": {
+    "actor": "coaptic",
+    "diagnostic": "unsupported fixture path .well-known/core",
+    "exit": 2,
+    "packets": 0,
+    "path": ".well-known/core",
+    "quiet_ms": 50,
+    "scope": "adapter only"
+  },
+  "policy": {
+    "budget": "60 relay attempts, five sequences of five reference reads. No observer retries. 30 seconds per trial, one MiB retained. Live socket timeouts only, 2 s per server reply, 3 s for client send. Check 50 ms final silence. Replay cannot independently establish OS ownership.",
+    "expected": "Piggybacked 2.05 ACK, matching MID and token, complete application/link-format, identical bytes exposed at the client. Coherent filtered or ignored queries. Allow absent Content-Format only on an empty match set.",
+    "limits": "Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust client adapters plus the earlier Coaptic discovery client and original Python CLI. No parser, multicast, default port, protection, timing or CPU conclusion. Go and coap-rs serve application directories.",
+    "obligation": "Compact unicast GET fixture. Filtering is optional. A server without it must ignore the unicast query and return the complete resource.",
+    "oracle": "Independent compact directory parser, per-process UDP owners, both relay legs, exact client result and a search set derived from the server's own directory.",
+    "procedure": "Repeat the five reference sequences, then issue exact href, prefix and near miss queries from each native client to the other four servers through a two-socket relay.",
+    "profile": "Unprotected IPv4 UDP on Windows loopback, ephemeral ports. Fresh native processes per pair. The five reference controls each reuse one server and one socket.",
+    "rfc": [
+      "6690#section-2",
+      "6690#section-4",
+      "6690#section-4.1",
+      "7252#section-5.3.1",
+      "7252#section-5.8.1",
+      "7252#section-5.10.1",
+      "7252#section-5.10.3",
+      "7252#section-5.10.4",
+      "7959#section-2.4",
+      "7959#section-4"
+    ],
+    "seed": "Reference IDs 0x4200 + 16*server + step, tokens 0x7100 + offset. Native MID and token policies."
+  },
+  "psutil": "7.2.2",
+  "python": "3.14.4",
+  "query_build": {
+    "c_profile": "Release x64",
+    "cargo": [
+      "cargo",
+      "build",
+      "--locked",
+      "--offline",
+      "--message-format=json-render-diagnostics",
+      "-p",
+      "coap-rs-peer",
+      "--example",
+      "rs-discovery"
+    ],
+    "cgo": "1",
+    "checksum": "h1:GczDqDxS2ZKBfaXD4LkCOuJ8WH+1HLJd3igqgtPNeQI=",
+    "cmake": "4.4.3",
+    "compiler": "MSVC 19.44.35228.0",
+    "go": "go1.26.9 windows/amd64",
+    "go_compiler": "5b25a4a434c7bbba11112a94c3fa9c1502c0f377bd971705ee8e07b8e3c12620",
+    "go_flags": [
+      "build",
+      "-mod=readonly",
+      "-trimpath",
+      "-buildvcs=false"
+    ],
+    "images": {
+      "coap-rs": "62d51b8cea92109e80068de4b7aefe932e97d6083cdc774c2f70983e2c70e159",
+      "go-coap": "3333ecaefee9b0e1b6b7d31b09dcc3d3ff66837346673b45357177877e1075fe",
+      "libcoap": "d5b5307319c81a3148b4c3582464a3b37d47e8211972c2c5d1a1ff7616bec4fa"
+    },
+    "logs": {
+      "cargo.log": "a02ac01f613367aae16934c79537c5d6a0726b8350f80cb85e7ae0138c0d3df1",
+      "cmake.log": "238db2aec559d9e107133da7faf3f9eda0b15f599fcded18b05545182068b0d1",
+      "go.log": "f83d1a5fcb9f31bdad1131fda418c79d0e44aceff9a4619a6547c55defe1e60b"
+    },
+    "module": "github.com/plgd-dev/go-coap/v3",
+    "rust_profile": "dev, opt 0, no coap default features",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "sources": {
+      "cross-library/Cargo.lock": "d2b89d22fe04192d5a08c6cc0e518c822fe172a522defb03dc31d3408c1bdbe6",
+      "cross-library/Cargo.toml": "f6acefae91169819484b3e5857b1b6a31378a07d714b3ae2b71351d3ccdb19fb",
+      "cross-library/benchmark/query_build.py": "9da9deb30cde34992df55b2bdb4c780bd4e01b11431af48f2da597a82943c0a6",
+      "cross-library/peers/coap-rs-peer/Cargo.toml": "03b86ad32e3cef3c73bfa1bf600b67b396b3fdda2a7434cc04e8852f9a309a3d",
+      "cross-library/peers/coap-rs-peer/examples/rs-discovery.rs": "30f47a672f84f8cc52fb66dc171b75e8830940e4fc1d6df168376285fa2e8bef",
+      "cross-library/peers/discovery-c/CMakeLists.txt": "4f825b94772575fdc77e200cc461664b7136aa1b2eab1ec840953727a245f735",
+      "cross-library/peers/discovery-c/discovery-libcoap.c": "424ee7339e60f720675581123e25516be3e7a880c57f1016a543fe5f8e3ba6ec",
+      "cross-library/peers/discovery-go/main.go": "618549bba7a0ecfff33c16fa71fbe496a5eca1e3760d9686b1db881a9d4f9711",
+      "tools/benchmark/peers/go/go.mod": "f00529632e3f74ac8e63033c84877f615a1df4ef437176b3268802c9bc870543",
+      "tools/benchmark/peers/go/go.sum": "e7c06b188d8fa4cba3d9541ca561d907ed7aa7b80ec040b3005d6e0b75a5620b"
+    },
+    "stock": {
+      "cache": {
+        "BENCH_COMMON_PEER": "ON",
+        "BENCH_ENABLE_SECURITY": "OFF",
+        "BUILD_SHARED_LIBS": "OFF",
+        "CMAKE_C_FLAGS": "/DWIN32 /D_WINDOWS",
+        "CMAKE_C_FLAGS_RELEASE": "/O2 /Ob2 /DNDEBUG",
+        "CMAKE_GENERATOR": "Visual Studio 17 2022",
+        "CMAKE_GENERATOR_PLATFORM": "x64",
+        "ENABLE_CLIENT_MODE": "ON",
+        "ENABLE_DOCS": "OFF",
+        "ENABLE_DTLS": "OFF",
+        "ENABLE_EXAMPLES": "OFF",
+        "ENABLE_IPV4": "ON",
+        "ENABLE_OSCORE": "OFF",
+        "ENABLE_Q_BLOCK": "ON",
+        "ENABLE_SERVER_MODE": "ON",
+        "ENABLE_SMALL_STACK": "OFF",
+        "ENABLE_TESTS": "OFF",
+        "ENABLE_THREAD_SAFE": "ON"
+      },
+      "cmake": "4.4.3",
+      "compiler": "MSVC 19.44.35228.0",
+      "files": {
+        "CMakeCache.txt": "1a2087f1775a522e9fd9356a688ff99da7309af9bf637c5f62b3720ccdb3c1a8",
+        "Release/common-libcoap.exe": "dd397e5b386b4c2313eb247744aff572ad7493c79599a090c77d36b12fbed48d",
+        "Release/limit-libcoap.exe": "e5878cd0b8fd0b0217e008af00cb208f2ea3c446ed9730c517eab1ac6045da8f",
+        "build.log": "55e061234f1edc0a0d3c85fdc7e8e3873fdcce78068daeb93266c43b3cca9c13",
+        "native/libcoap/Release/coap-3.lib": "6dfd8317b36766a7d851069f5647d02b3df02b7d959504c8239e347e65dd7628",
+        "native/libcoap/coap_config.h": "39623cf31b48d6050bd28d4e7ea1ac7c69c78d03ee21f59c31f616abdfba7939",
+        "native/libcoap/include/coap3/coap_defines.h": "f68cdc1548cb0d0f6e61321394c4c66d877e1da3094bfaeffdf98f1061cc0f4b"
+      },
+      "revision": "851533c3cf63d16984d370ce39d586ecb3694971",
+      "schema": "libcoap-source-build/1",
+      "sources": {
+        "cross-library/benchmark/bootstrap_limit.py": "11a9339a862adae89a2ed40c591c2567f06e9c90494775a8ca63bd8238e1c3e5",
+        "cross-library/peers/common-libcoap.c": "7b3ad13c2f5d84a1ae7c288b92082e00b02f49b5daa3e5f4fd244395596db437",
+        "cross-library/peers/limit-c/CMakeLists.txt": "6f2d88adb43c56b99f86409ef2aadba872dedafe4b6d2e3e63fb5379d3a5b061",
+        "cross-library/peers/limit-c/limit-libcoap.c": "dd25aa945142ad836b62e84e0e157cb5799a257ffc208481673a83671f1b3a6a",
+        "tools/benchmark/peers/libcoap/CMakeLists.txt": "8d52bf8350d1230986d1e4f7fbd590591bf26f17492d88eaad84153e6b9afadd",
+        "tools/benchmark/peers/libcoap/win32_compat.h": "23e0fd301def754d48a874bb4b47bf2b9dae6c79f4e193006fa96b448eaeff9d"
+      },
+      "tree": "39de87551c2915cbe2af63fe69c06a1445dff2ab",
+      "version": "libcoap 4.3.5"
+    },
+    "suite": "20eb56815ccba74d7c5ca62495e8fa99cc1c5a2d",
+    "target": "x86_64-pc-windows-msvc",
+    "version": "v3.6.0"
+  },
+  "rows": [
+    {
+      "end": 204168608724800,
+      "final_server": {
+        "at": 204168606458400,
+        "binding": "20c9007a887f9b1d2dc06805be35dbd78aa81ee379ee2ce1c4d59a237034cc11",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "10a1860a1dcb4654645bac047d6fa3da669c31564b32b1b0c13fbddbca0e0c12",
+        "port": 59140
+      },
+      "marks": [
+        204168542366500,
+        204168542526700,
+        204168542568300,
+        204168542619900,
+        204168542654400,
+        204168542705600,
+        204168542738500,
+        204168542785800,
+        204168542817500,
+        204168542872900
+      ],
+      "packets": [
+        {
+          "direction": "probe",
+          "hex": "420142007100bb2e77656c6c2d6b6e6f776e04636f7265",
+          "local_port": 59141,
+          "peer_port": 59140
+        },
+        {
+          "direction": "response",
+          "hex": "62454200710044107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59141,
+          "peer_port": 59140
+        },
+        {
+          "direction": "probe",
+          "hex": "420142017101bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59141,
+          "peer_port": 59140
+        },
+        {
+          "direction": "response",
+          "hex": "62454201710144107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59141,
+          "peer_port": 59140
+        },
+        {
+          "direction": "probe",
+          "hex": "420142027102bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59141,
+          "peer_port": 59140
+        },
+        {
+          "direction": "response",
+          "hex": "62454202710244107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59141,
+          "peer_port": 59140
+        },
+        {
+          "direction": "probe",
+          "hex": "420142037103bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59141,
+          "peer_port": 59140
+        },
+        {
+          "direction": "response",
+          "hex": "62454203710344107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59141,
+          "peer_port": 59140
+        },
+        {
+          "direction": "probe",
+          "hex": "420142047104bb2e77656c6c2d6b6e6f776e04636f7265",
+          "local_port": 59141,
+          "peer_port": 59140
+        },
+        {
+          "direction": "response",
+          "hex": "62454204710444107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59141,
+          "peer_port": 59140
+        }
+      ],
+      "quiet": [
+        204168542875900,
+        204168595272800
+      ],
+      "server": {
+        "at": 204168542185100,
+        "binding": "5281df48b940c6f333110d315e42fdd0064318cc65532f7cbd3a74c206f10d8e",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "10a1860a1dcb4654645bac047d6fa3da669c31564b32b1b0c13fbddbca0e0c12",
+        "port": 59140
+      },
+      "spec": [
+        "reference",
+        "coaptic",
+        ""
+      ],
+      "start": 204168495592100,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": [
+          31,
+          31,
+          31,
+          31,
+          31
+        ],
+        "links": [
+          "</large>",
+          "</nested/test>",
+          "</test>"
+        ],
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "end": 204168718251800,
+      "final_server": {
+        "at": 204168716253100,
+        "binding": "e225b1cb9079f42e69dd4bdddb4b59d33f3303cdb83c77fe4416b97d369f1219",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "77220f6bb19c52f2c963feb1bb375e56da5dc6170ebbb5e45d646728f42c4073",
+        "port": 59142
+      },
+      "marks": [
+        204168649179100,
+        204168650452500,
+        204168650489600,
+        204168650540700,
+        204168650572100,
+        204168650614500,
+        204168650685400,
+        204168650701600,
+        204168650736800,
+        204168650790000
+      ],
+      "packets": [
+        {
+          "direction": "probe",
+          "hex": "420142107110bb2e77656c6c2d6b6e6f776e04636f7265",
+          "local_port": 59143,
+          "peer_port": 59142
+        },
+        {
+          "direction": "response",
+          "hex": "624542107110c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59143,
+          "peer_port": 59142
+        },
+        {
+          "direction": "probe",
+          "hex": "420142117111bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59143,
+          "peer_port": 59142
+        },
+        {
+          "direction": "response",
+          "hex": "624542117111c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59143,
+          "peer_port": 59142
+        },
+        {
+          "direction": "probe",
+          "hex": "420142127112bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59143,
+          "peer_port": 59142
+        },
+        {
+          "direction": "response",
+          "hex": "624542127112c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59143,
+          "peer_port": 59142
+        },
+        {
+          "direction": "probe",
+          "hex": "420142137113bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59143,
+          "peer_port": 59142
+        },
+        {
+          "direction": "response",
+          "hex": "624542137113c128",
+          "local_port": 59143,
+          "peer_port": 59142
+        },
+        {
+          "direction": "probe",
+          "hex": "420142147114bb2e77656c6c2d6b6e6f776e04636f7265",
+          "local_port": 59143,
+          "peer_port": 59142
+        },
+        {
+          "direction": "response",
+          "hex": "624542147114c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59143,
+          "peer_port": 59142
+        }
+      ],
+      "quiet": [
+        204168650793700,
+        204168706415100
+      ],
+      "server": {
+        "at": 204168649005800,
+        "binding": "1c5c6fd43546f30ed98a4789b8ce0c3c554efcabff9ba920abdc97102884f16e",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "77220f6bb19c52f2c963feb1bb375e56da5dc6170ebbb5e45d646728f42c4073",
+        "port": 59142
+      },
+      "spec": [
+        "reference",
+        "libcoap",
+        ""
+      ],
+      "start": 204168609162400,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": [
+          31,
+          14,
+          14,
+          0,
+          31
+        ],
+        "links": [
+          "</large>",
+          "</nested/test>",
+          "</test>"
+        ],
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "end": 204168840849200,
+      "final_server": {
+        "at": 204168837801900,
+        "binding": "5aa407cef2f3ec828701c52193d88c1614c2c4444ec446a0efa1635923ea3a50",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "623c071e113b2f13beb1e4de7a891c8d9accbed099ee164ffb76ac50bc3323c2",
+        "port": 59144
+      },
+      "marks": [
+        204168767025100,
+        204168767388800,
+        204168767424700,
+        204168767508100,
+        204168767550300,
+        204168767681600,
+        204168767714300,
+        204168767778900,
+        204168767810300,
+        204168767866600
+      ],
+      "packets": [
+        {
+          "direction": "probe",
+          "hex": "420142207120bb2e77656c6c2d6b6e6f776e04636f7265",
+          "local_port": 59145,
+          "peer_port": 59144
+        },
+        {
+          "direction": "response",
+          "hex": "624542207120c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59145,
+          "peer_port": 59144
+        },
+        {
+          "direction": "probe",
+          "hex": "420142217121bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59145,
+          "peer_port": 59144
+        },
+        {
+          "direction": "response",
+          "hex": "624542217121c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59145,
+          "peer_port": 59144
+        },
+        {
+          "direction": "probe",
+          "hex": "420142227122bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59145,
+          "peer_port": 59144
+        },
+        {
+          "direction": "response",
+          "hex": "624542227122c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59145,
+          "peer_port": 59144
+        },
+        {
+          "direction": "probe",
+          "hex": "420142237123bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59145,
+          "peer_port": 59144
+        },
+        {
+          "direction": "response",
+          "hex": "624542237123c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59145,
+          "peer_port": 59144
+        },
+        {
+          "direction": "probe",
+          "hex": "420142247124bb2e77656c6c2d6b6e6f776e04636f7265",
+          "local_port": 59145,
+          "peer_port": 59144
+        },
+        {
+          "direction": "response",
+          "hex": "624542247124c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59145,
+          "peer_port": 59144
+        }
+      ],
+      "quiet": [
+        204168767869500,
+        204168824485200
+      ],
+      "server": {
+        "at": 204168766794700,
+        "binding": "15cfef05583a83a265da6328413b05fbc35fa8cdc67a1bfed964af0e74a2592b",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "623c071e113b2f13beb1e4de7a891c8d9accbed099ee164ffb76ac50bc3323c2",
+        "port": 59144
+      },
+      "spec": [
+        "reference",
+        "go-coap",
+        ""
+      ],
+      "start": 204168718599600,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": [
+          31,
+          31,
+          31,
+          31,
+          31
+        ],
+        "links": [
+          "</large>",
+          "</nested/test>",
+          "</test>"
+        ],
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "end": 204168947225600,
+      "final_server": {
+        "at": 204168945243500,
+        "binding": "61866020d2326466ed6b9967c35b166c4aeba1999d452e0d57cded5b2217b19a",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "260a9fdeb2e9234c62dc939fa7edc6f341314525f1a169faa6666b747666cc86",
+        "port": 59147
+      },
+      "marks": [
+        204168883394700,
+        204168883627300,
+        204168883661000,
+        204168883774300,
+        204168883804800,
+        204168883912900,
+        204168883942300,
+        204168884047800,
+        204168884075800,
+        204168884180600
+      ],
+      "packets": [
+        {
+          "direction": "probe",
+          "hex": "420142307130bb2e77656c6c2d6b6e6f776e04636f7265",
+          "local_port": 59148,
+          "peer_port": 59147
+        },
+        {
+          "direction": "response",
+          "hex": "624542307130c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59148,
+          "peer_port": 59147
+        },
+        {
+          "direction": "probe",
+          "hex": "420142317131bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59148,
+          "peer_port": 59147
+        },
+        {
+          "direction": "response",
+          "hex": "624542317131c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59148,
+          "peer_port": 59147
+        },
+        {
+          "direction": "probe",
+          "hex": "420142327132bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59148,
+          "peer_port": 59147
+        },
+        {
+          "direction": "response",
+          "hex": "624542327132c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59148,
+          "peer_port": 59147
+        },
+        {
+          "direction": "probe",
+          "hex": "420142337133bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59148,
+          "peer_port": 59147
+        },
+        {
+          "direction": "response",
+          "hex": "624542337133c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59148,
+          "peer_port": 59147
+        },
+        {
+          "direction": "probe",
+          "hex": "420142347134bb2e77656c6c2d6b6e6f776e04636f7265",
+          "local_port": 59148,
+          "peer_port": 59147
+        },
+        {
+          "direction": "response",
+          "hex": "624542347134c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59148,
+          "peer_port": 59147
+        }
+      ],
+      "quiet": [
+        204168884183000,
+        204168935681600
+      ],
+      "server": {
+        "at": 204168883234400,
+        "binding": "b7af95565630a5895fba8a96638848a9b3447e99dd7b25f5c9a0231f54c301c1",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "260a9fdeb2e9234c62dc939fa7edc6f341314525f1a169faa6666b747666cc86",
+        "port": 59147
+      },
+      "spec": [
+        "reference",
+        "coap-rs",
+        ""
+      ],
+      "start": 204168841089700,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": [
+          31,
+          31,
+          31,
+          31,
+          31
+        ],
+        "links": [
+          "</large>",
+          "</nested/test>",
+          "</test>"
+        ],
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "end": 204169259597100,
+      "final_server": {
+        "at": 204169256172900,
+        "binding": "bb2c8de8c87c0618a3f1cc3ed7da664c69016ac77a7ca5b286852b57aeec1daa",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "7912f9b87dd6d4211161adc6d89337a892c0d3a737173123802a2c805030d046",
+        "port": 59149
+      },
+      "marks": [
+        204169194813700,
+        204169195246300,
+        204169195281600,
+        204169195624600,
+        204169195656600,
+        204169195922700,
+        204169195952100,
+        204169196176900,
+        204169196207900,
+        204169196415600
+      ],
+      "packets": [
+        {
+          "direction": "probe",
+          "hex": "420142407140bb2e77656c6c2d6b6e6f776e04636f7265",
+          "local_port": 59150,
+          "peer_port": 59149
+        },
+        {
+          "direction": "response",
+          "hex": "624542407140c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e2c3c2f2e77656c6c2d6b6e6f776e2f636f72653e3b63743d22343022",
+          "local_port": 59150,
+          "peer_port": 59149
+        },
+        {
+          "direction": "probe",
+          "hex": "420142417141bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59150,
+          "peer_port": 59149
+        },
+        {
+          "direction": "response",
+          "hex": "624542417141c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59150,
+          "peer_port": 59149
+        },
+        {
+          "direction": "probe",
+          "hex": "420142427142bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59150,
+          "peer_port": 59149
+        },
+        {
+          "direction": "response",
+          "hex": "624542427142c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59150,
+          "peer_port": 59149
+        },
+        {
+          "direction": "probe",
+          "hex": "420142437143bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59150,
+          "peer_port": 59149
+        },
+        {
+          "direction": "response",
+          "hex": "624542437143c128",
+          "local_port": 59150,
+          "peer_port": 59149
+        },
+        {
+          "direction": "probe",
+          "hex": "420142447144bb2e77656c6c2d6b6e6f776e04636f7265",
+          "local_port": 59150,
+          "peer_port": 59149
+        },
+        {
+          "direction": "response",
+          "hex": "624542447144c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e2c3c2f2e77656c6c2d6b6e6f776e2f636f72653e3b63743d22343022",
+          "local_port": 59150,
+          "peer_port": 59149
+        }
+      ],
+      "quiet": [
+        204169196418000,
+        204169248034900
+      ],
+      "server": {
+        "at": 204169194662600,
+        "binding": "e64728a83193145d6c9486db464023d985b1d1eb56b1a6faef477fafb26d5e97",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "7912f9b87dd6d4211161adc6d89337a892c0d3a737173123802a2c805030d046",
+        "port": 59149
+      },
+      "spec": [
+        "reference",
+        "aiocoap",
+        ""
+      ],
+      "start": 204168947496900,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": [
+          59,
+          14,
+          14,
+          0,
+          59
+        ],
+        "links": [
+          "</.well-known/core>;ct=\"40\"",
+          "</large>",
+          "</nested/test>",
+          "</test>"
+        ],
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204169315778500,
+        "binding": "dc1838c9fd90a1b9b8f6129c90c4c1b7b940c88eac56ed22c4d6c3deb637cda2",
+        "image": "0950cba237a90b22705dbf0e60a4b53cd3eeaf8d0d53b575ee701edbef99a71f",
+        "owner": "f63829f3cf905ba567178957ec812be0af70454728e9f7e52d2627c9b494fa60",
+        "port": 59154
+      },
+      "end": 204169381184700,
+      "exit": 0,
+      "final_server": {
+        "at": 204169379395600,
+        "binding": "c75fd735bdce50da551c6c4b395fd60f275e1351a9ddd466ea7c2489fc75b2d4",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "39fde5752adb09e783ad17cd23443489b066761bb65060af2e76b2a37bbaa0d6",
+        "port": 59151
+      },
+      "marks": [
+        204169308731700,
+        204169315887400,
+        204169317052600,
+        204169317080400
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59153,
+          "peer_port": 59154
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59152,
+          "peer_port": 59151
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6445000100000001c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59152,
+          "peer_port": 59151
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6445000100000001c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59153,
+          "peer_port": 59154
+        }
+      ],
+      "quiet": [
+        204169321422900,
+        204169373033700
+      ],
+      "result": "RESULT 69 3c2f6e65737465642f746573743e",
+      "server": {
+        "at": 204169298339200,
+        "binding": "37541d663319b17d610e03c312bd810144df235d2957778dffe06f0aa1223773",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "39fde5752adb09e783ad17cd23443489b066761bb65060af2e76b2a37bbaa0d6",
+        "port": 59151
+      },
+      "spec": [
+        "coaptic",
+        "libcoap",
+        "href=/nested/test"
+      ],
+      "start": 204169259888900,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 14,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204169434846400,
+        "binding": "6efab0d0e51c13e270cae7f7ae9553d33968c4c8051513c55b16953723dc5f41",
+        "image": "0950cba237a90b22705dbf0e60a4b53cd3eeaf8d0d53b575ee701edbef99a71f",
+        "owner": "c602d734d533d58966f3210185ed1680e55e24f4dd19cb0711584e48ca954f4e",
+        "port": 59158
+      },
+      "end": 204169500356900,
+      "exit": 0,
+      "final_server": {
+        "at": 204169498670200,
+        "binding": "d08369e443c02a974d78cf8181758f16800cd79d3c6e21b2b49ac98f7fcf4fa0",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "7d8d498762a9354e48710f29f5520ca1cbe2b4df222a1bca397fd3598cadd985",
+        "port": 59155
+      },
+      "marks": [
+        204169427934700,
+        204169434950300,
+        204169436158100,
+        204169436188900
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59157,
+          "peer_port": 59158
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59156,
+          "peer_port": 59155
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6445000100000001c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59156,
+          "peer_port": 59155
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6445000100000001c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59157,
+          "peer_port": 59158
+        }
+      ],
+      "quiet": [
+        204169440290100,
+        204169491144100
+      ],
+      "result": "RESULT 69 3c2f6e65737465642f746573743e",
+      "server": {
+        "at": 204169417571100,
+        "binding": "dcd045830881e645ad67bd5f35b8729206edf72a2bb4049c2f39e42e5b472d19",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "7d8d498762a9354e48710f29f5520ca1cbe2b4df222a1bca397fd3598cadd985",
+        "port": 59155
+      },
+      "spec": [
+        "coaptic",
+        "libcoap",
+        "href=/nested*"
+      ],
+      "start": 204169381283800,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 14,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204169556154700,
+        "binding": "de78d066631b746e86ebedeb2cf6e537308374bfc9cfdbe6d5283833d868f3e1",
+        "image": "0950cba237a90b22705dbf0e60a4b53cd3eeaf8d0d53b575ee701edbef99a71f",
+        "owner": "6c4d80cd114e0cea79a7ac7be7045f55a51fdaaeca71c899b140f91a951439ac",
+        "port": 59162
+      },
+      "end": 204169624139500,
+      "exit": 0,
+      "final_server": {
+        "at": 204169622204800,
+        "binding": "4abec027a2da27641da88c854d62a1aa91b6f62162db78df48c70a91d209ddfc",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "b14a72b33b9c534f99bb79d019d678c0f456c58b9b43337420ba4c2d808ca84b",
+        "port": 59159
+      },
+      "marks": [
+        204169548333600,
+        204169556275200,
+        204169557492000,
+        204169557520600
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59161,
+          "peer_port": 59162
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59160,
+          "peer_port": 59159
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6445000100000001c128",
+          "local_port": 59160,
+          "peer_port": 59159
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6445000100000001c128",
+          "local_port": 59161,
+          "peer_port": 59162
+        }
+      ],
+      "quiet": [
+        204169561084400,
+        204169616087100
+      ],
+      "result": "RESULT 69",
+      "server": {
+        "at": 204169537315200,
+        "binding": "b6a51602a8b05333a521989eff88318dc10ae1d461e9dc81dde20915d4ccae03",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "b14a72b33b9c534f99bb79d019d678c0f456c58b9b43337420ba4c2d808ca84b",
+        "port": 59159
+      },
+      "spec": [
+        "coaptic",
+        "libcoap",
+        "href=/nested"
+      ],
+      "start": 204169500455100,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 0,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204169686534500,
+        "binding": "89f567eba468f0765d6439b3ab650db7e76779de5a6f1fe6313a9f2fb13b4ce1",
+        "image": "0950cba237a90b22705dbf0e60a4b53cd3eeaf8d0d53b575ee701edbef99a71f",
+        "owner": "df7e88b1e724714b779b1829961b58acffd63bf00d7d4b028be8cabf218e225d",
+        "port": 59166
+      },
+      "end": 204169754695800,
+      "exit": 0,
+      "final_server": {
+        "at": 204169752301900,
+        "binding": "0dd93f3707bee8df6b63dad87174122b1306aaca5a74d9498fb59d00455d4d6f",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "6ba89d12b54f1c0d8d6d92d7278aabf03811d377e5add45d1d8d33d886b2bf40",
+        "port": 59163
+      },
+      "marks": [
+        204169677702700,
+        204169686662900,
+        204169687008500,
+        204169687037500
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59165,
+          "peer_port": 59166
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59164,
+          "peer_port": 59163
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6445000100000001c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59164,
+          "peer_port": 59163
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6445000100000001c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59165,
+          "peer_port": 59166
+        }
+      ],
+      "quiet": [
+        204169690523800,
+        204169741259700
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204169666840500,
+        "binding": "8791e38be245df1b6239dd238e8d5249c7e778e33a3bb15c1ad67b6b21782f92",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "6ba89d12b54f1c0d8d6d92d7278aabf03811d377e5add45d1d8d33d886b2bf40",
+        "port": 59163
+      },
+      "spec": [
+        "coaptic",
+        "go-coap",
+        "href=/nested/test"
+      ],
+      "start": 204169624228600,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204169817331000,
+        "binding": "9655ebe8bb282a2af79a55b980ee7b41978a7669b7be34b72a2c30dace6fbd71",
+        "image": "0950cba237a90b22705dbf0e60a4b53cd3eeaf8d0d53b575ee701edbef99a71f",
+        "owner": "67bb0b54bd3e7c35e61d7a92d512b82ddbe87edbe27eb0bb0ea36aa2980d0b81",
+        "port": 59171
+      },
+      "end": 204169889148800,
+      "exit": 0,
+      "final_server": {
+        "at": 204169886512800,
+        "binding": "500189b2e764a486a006acdc589327911635aa344affab4a2364c88fdfe7c639",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "bde436c8f2a01f8537d5b3726df2342bbbbef8e71fe650c918b15ed48e35fbec",
+        "port": 59167
+      },
+      "marks": [
+        204169809633500,
+        204169817477200,
+        204169817912200,
+        204169817948900
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59170,
+          "peer_port": 59171
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59169,
+          "peer_port": 59167
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6445000100000001c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59169,
+          "peer_port": 59167
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6445000100000001c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59170,
+          "peer_port": 59171
+        }
+      ],
+      "quiet": [
+        204169821938800,
+        204169873053300
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204169798305200,
+        "binding": "721f8016d4acfbee10bf442965330b1da8bf7468ff884cd7932ecf6637178acb",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "bde436c8f2a01f8537d5b3726df2342bbbbef8e71fe650c918b15ed48e35fbec",
+        "port": 59167
+      },
+      "spec": [
+        "coaptic",
+        "go-coap",
+        "href=/nested*"
+      ],
+      "start": 204169754838000,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204169953128300,
+        "binding": "ce30811dab9885e2dc455803104004b532fa9714fdbb0cd226a9a4d4ea0242f6",
+        "image": "0950cba237a90b22705dbf0e60a4b53cd3eeaf8d0d53b575ee701edbef99a71f",
+        "owner": "127583be955f1a7150ca3f70ca4743eb3df7cda2c3e0a5bcf83c3dcda312ec25",
+        "port": 59175
+      },
+      "end": 204170027077400,
+      "exit": 0,
+      "final_server": {
+        "at": 204170024153900,
+        "binding": "cbbf2fab74c7ea74bd4d8c07b88f76a4d9afe5b257d4e26cb9e99a862f86117a",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "c7fe04af9b45c92f9fa554c297a341906f589594fd410fd20aea13c818820066",
+        "port": 59172
+      },
+      "marks": [
+        204169944650800,
+        204169953270400,
+        204169953643900,
+        204169953669200
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59174,
+          "peer_port": 59175
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59173,
+          "peer_port": 59172
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6445000100000001c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59173,
+          "peer_port": 59172
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6445000100000001c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59174,
+          "peer_port": 59175
+        }
+      ],
+      "quiet": [
+        204169957174500,
+        204170011945800
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204169932923200,
+        "binding": "06cb02cd879d8df3efd1f90338bfadc79c03ae944695fd56bc12fc842efb3272",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "c7fe04af9b45c92f9fa554c297a341906f589594fd410fd20aea13c818820066",
+        "port": 59172
+      },
+      "spec": [
+        "coaptic",
+        "go-coap",
+        "href=/nested"
+      ],
+      "start": 204169889298700,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204170087150100,
+        "binding": "0abbd09c5eba216f90309a87c22c425e84f826a5be277be525e833cc5c77b46d",
+        "image": "0950cba237a90b22705dbf0e60a4b53cd3eeaf8d0d53b575ee701edbef99a71f",
+        "owner": "29bc2451ac136d9e943668c9b6f7a90bbab4d8ea51bdd35db12501c60a06ff0a",
+        "port": 59180
+      },
+      "end": 204170154180600,
+      "exit": 0,
+      "final_server": {
+        "at": 204170152321500,
+        "binding": "606abac1bd03c6d131e41f157dfa26e8d93cf5c177c299da6e39b15971449709",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "d613b3dee2dbf87d9fd24842b36e6dd1888b1a690f5f98a7cb3902cad8a33077",
+        "port": 59177
+      },
+      "marks": [
+        204170079483900,
+        204170087279100,
+        204170087555300,
+        204170087583500
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59179,
+          "peer_port": 59180
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59178,
+          "peer_port": 59177
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6445000100000001c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59178,
+          "peer_port": 59177
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6445000100000001c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59179,
+          "peer_port": 59180
+        }
+      ],
+      "quiet": [
+        204170092210100,
+        204170143894800
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204170068015100,
+        "binding": "f21d595ecae346599b4a4247097486ff927e9d836f71c4325f1fb3b561e7ec8c",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "d613b3dee2dbf87d9fd24842b36e6dd1888b1a690f5f98a7cb3902cad8a33077",
+        "port": 59177
+      },
+      "spec": [
+        "coaptic",
+        "coap-rs",
+        "href=/nested/test"
+      ],
+      "start": 204170027190700,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204170214882500,
+        "binding": "c8942dc322b18c1922bbc28eeceffb54aba9d80dc5bbb5836c46df40267fc14b",
+        "image": "0950cba237a90b22705dbf0e60a4b53cd3eeaf8d0d53b575ee701edbef99a71f",
+        "owner": "d385419947c0366ee262d178645a444b08a069744e494be3113eb282e9442f1c",
+        "port": 59185
+      },
+      "end": 204170280379300,
+      "exit": 0,
+      "final_server": {
+        "at": 204170278412800,
+        "binding": "037e74a68b16c928018aaa8b2a2439cef57c5e6944ce7eb381b3e03155e52567",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "36751fc147815d56651f54b7a6cb338405f6036375c8aa8f56c965e868254280",
+        "port": 59182
+      },
+      "marks": [
+        204170206309600,
+        204170215023400,
+        204170215294900,
+        204170215328300
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59184,
+          "peer_port": 59185
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59183,
+          "peer_port": 59182
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6445000100000001c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59183,
+          "peer_port": 59182
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6445000100000001c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59184,
+          "peer_port": 59185
+        }
+      ],
+      "quiet": [
+        204170218934400,
+        204170269090500
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204170195584200,
+        "binding": "3792040792b7dfc3d87155f45fa7da28250428c5fc60be0355c7d4a5aded31fc",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "36751fc147815d56651f54b7a6cb338405f6036375c8aa8f56c965e868254280",
+        "port": 59182
+      },
+      "spec": [
+        "coaptic",
+        "coap-rs",
+        "href=/nested*"
+      ],
+      "start": 204170154321700,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204170340547900,
+        "binding": "5197f4cc5db455251e2867f3e133971889b9b981f163c37ec76e84288a2a4bb6",
+        "image": "0950cba237a90b22705dbf0e60a4b53cd3eeaf8d0d53b575ee701edbef99a71f",
+        "owner": "c8f81784e6e0aa1b8dd9b52ca2c851113246e37a52872db8e9c1db30da220a3c",
+        "port": 59190
+      },
+      "end": 204170411724400,
+      "exit": 0,
+      "final_server": {
+        "at": 204170409894800,
+        "binding": "05a6264f8643929d76d3f132c9d92cbc9806f7ae687cb9ad054495de00a830b0",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "70900f828c4976eb0fd5d3e92f3572a722086066313d792ec2d49e459a1813fb",
+        "port": 59187
+      },
+      "marks": [
+        204170331643200,
+        204170340686000,
+        204170340962900,
+        204170341001600
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59189,
+          "peer_port": 59190
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59188,
+          "peer_port": 59187
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6445000100000001c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59188,
+          "peer_port": 59187
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6445000100000001c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59189,
+          "peer_port": 59190
+        }
+      ],
+      "quiet": [
+        204170344142800,
+        204170400991700
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204170320307900,
+        "binding": "4bfb3c76cc18b784e9d9a0d90b1626f74b311d1a6995e7c07caa53c1c6963943",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "70900f828c4976eb0fd5d3e92f3572a722086066313d792ec2d49e459a1813fb",
+        "port": 59187
+      },
+      "spec": [
+        "coaptic",
+        "coap-rs",
+        "href=/nested"
+      ],
+      "start": 204170280517400,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204170679441200,
+        "binding": "5beb124e705066a25412ee8964db6d5e859cb83fbc24331e82679dabc18aa848",
+        "image": "0950cba237a90b22705dbf0e60a4b53cd3eeaf8d0d53b575ee701edbef99a71f",
+        "owner": "8eee71626b97ce3b5b1a6893c80acc55a71a1a25d53d9721c00decfdfd103c4a",
+        "port": 59194
+      },
+      "end": 204170753386500,
+      "exit": 0,
+      "final_server": {
+        "at": 204170749371100,
+        "binding": "21a60065f4586c05a1a35a9bfbd7e35174937fa1c4e84da50b59c963432905f5",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "d4587cdee19467af7532a2ba5ebaa9e3fdf6dd8041f0f0288f7298235323cbb3",
+        "port": 59191
+      },
+      "marks": [
+        204170669038400,
+        204170679623200,
+        204170680117500,
+        204170680148800
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59193,
+          "peer_port": 59194
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59192,
+          "peer_port": 59191
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6445000100000001c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59192,
+          "peer_port": 59191
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6445000100000001c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59193,
+          "peer_port": 59194
+        }
+      ],
+      "quiet": [
+        204170686937900,
+        204170741151600
+      ],
+      "result": "RESULT 69 3c2f6e65737465642f746573743e",
+      "server": {
+        "at": 204170657266700,
+        "binding": "3a7e44ac620d2aad383ded53add7676388b041954f9ef8033b197abb888a69af",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "d4587cdee19467af7532a2ba5ebaa9e3fdf6dd8041f0f0288f7298235323cbb3",
+        "port": 59191
+      },
+      "spec": [
+        "coaptic",
+        "aiocoap",
+        "href=/nested/test"
+      ],
+      "start": 204170411859100,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 14,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204171018319700,
+        "binding": "f6db97a20bfaaeff83127d0316115bb6664a29c0e2de6bf264b52b9903366f52",
+        "image": "0950cba237a90b22705dbf0e60a4b53cd3eeaf8d0d53b575ee701edbef99a71f",
+        "owner": "f8d4a890d0471e6e77ddde011cfffe5f69c9b3d6f8bc174ee43b091a38a207bb",
+        "port": 59198
+      },
+      "end": 204171088692600,
+      "exit": 0,
+      "final_server": {
+        "at": 204171084794800,
+        "binding": "3522d0e10b3a781de6d0f2dfd4aa94b69f5876e0cf16d658ebd1bc98cc912dd6",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "1dceeaaba15ef5f7ad0c5a558b999568c7af825bda5d570dd115ac967e5a7fc1",
+        "port": 59195
+      },
+      "marks": [
+        204171008945600,
+        204171018484600,
+        204171019211700,
+        204171019244200
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59197,
+          "peer_port": 59198
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59196,
+          "peer_port": 59195
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6445000100000001c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59196,
+          "peer_port": 59195
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6445000100000001c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59197,
+          "peer_port": 59198
+        }
+      ],
+      "quiet": [
+        204171021515300,
+        204171074528400
+      ],
+      "result": "RESULT 69 3c2f6e65737465642f746573743e",
+      "server": {
+        "at": 204170997711600,
+        "binding": "6c55fd9730f8a8745af0549de45770fec77823dc30ff81ca01ca28a6caad3187",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "1dceeaaba15ef5f7ad0c5a558b999568c7af825bda5d570dd115ac967e5a7fc1",
+        "port": 59195
+      },
+      "spec": [
+        "coaptic",
+        "aiocoap",
+        "href=/nested*"
+      ],
+      "start": 204170753515000,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 14,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204171371765300,
+        "binding": "1c70d610e61ff988cc35cf62a4b76c612dd54cd314555316d9fec49fb1fb1c74",
+        "image": "0950cba237a90b22705dbf0e60a4b53cd3eeaf8d0d53b575ee701edbef99a71f",
+        "owner": "84a8cb87cf0497c001d695e9afcf74f9d5aabb1070b5092a13f558c479aac603",
+        "port": 59202
+      },
+      "end": 204171438418600,
+      "exit": 0,
+      "final_server": {
+        "at": 204171434922100,
+        "binding": "9f9321f9c5e6865481c4388c89dfc6eb69a9b59ebcc8f73a713b48b277a576cd",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "1cd9fc4bf6c454df3a57b175b41f3c7151d86f5afac2e1f77955711764c00e5a",
+        "port": 59199
+      },
+      "marks": [
+        204171363267800,
+        204171371943700,
+        204171372437100,
+        204171372466800
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59201,
+          "peer_port": 59202
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4401000100000001bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59200,
+          "peer_port": 59199
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6445000100000001c128",
+          "local_port": 59200,
+          "peer_port": 59199
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6445000100000001c128",
+          "local_port": 59201,
+          "peer_port": 59202
+        }
+      ],
+      "quiet": [
+        204171375602100,
+        204171428672600
+      ],
+      "result": "RESULT 69",
+      "server": {
+        "at": 204171352948000,
+        "binding": "9c9c57592539e9c4b9ae1c3348f3d1040d3d22e9bf22778e9dfc2f26d0633711",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "1cd9fc4bf6c454df3a57b175b41f3c7151d86f5afac2e1f77955711764c00e5a",
+        "port": 59199
+      },
+      "spec": [
+        "coaptic",
+        "aiocoap",
+        "href=/nested"
+      ],
+      "start": 204171088803700,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 0,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204171491550400,
+        "binding": "4f0dfe1b3e6046878dd4ce32ea5258b1b3e8abc5953a1c87c935898398adc497",
+        "image": "d5b5307319c81a3148b4c3582464a3b37d47e8211972c2c5d1a1ff7616bec4fa",
+        "owner": "da6d0c32b1cbb471ed7775ea6b091038d49654ca5a0f1920034dfdeec05a8fc7",
+        "port": 59206
+      },
+      "end": 204171555636000,
+      "exit": 0,
+      "final_server": {
+        "at": 204171554208400,
+        "binding": "676a3a09103f7eb3fc5de266cfaff0b998229e18824f14367649152a2a90c4ff",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "8ff72b300f4e21ce55657f682839677acdbe3154d7bb347f7a56576ee595059f",
+        "port": 59203
+      },
+      "marks": [
+        204171485194200,
+        204171491674500,
+        204171491839400,
+        204171491872800
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "410146f301bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374e40008ac0702b2",
+          "local_port": 59205,
+          "peer_port": 59206
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "410146f301bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374e40008ac0702b2",
+          "local_port": 59204,
+          "peer_port": 59203
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "614546f30144107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59204,
+          "peer_port": 59203
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "614546f30144107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59205,
+          "peer_port": 59206
+        }
+      ],
+      "quiet": [
+        204171493100800,
+        204171546767600
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204171475191900,
+        "binding": "fe409293c5c781f3ce15b0cd5f7342fe589d5f03deb7292b84f2819d1a397a83",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "8ff72b300f4e21ce55657f682839677acdbe3154d7bb347f7a56576ee595059f",
+        "port": 59203
+      },
+      "spec": [
+        "libcoap",
+        "coaptic",
+        "href=/nested/test"
+      ],
+      "start": 204171438512500,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204171608022300,
+        "binding": "98b7611ed9a213cbb0991215f02ab9408cffb3416fbc16313050e54c69322515",
+        "image": "d5b5307319c81a3148b4c3582464a3b37d47e8211972c2c5d1a1ff7616bec4fa",
+        "owner": "293f3e3c2978e102c444d039614af7c98d917b8c1c0ef0966d98be8975ec3cc2",
+        "port": 59210
+      },
+      "end": 204171673596000,
+      "exit": 0,
+      "final_server": {
+        "at": 204171672151100,
+        "binding": "a0d26716a56be7f26fb17d7c624149e8d208a99219f605695c6b8eddd105281c",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "502087dffadbaa1762c26ab9fcfde3b1889a0f31630088c35da8e1e072ede727",
+        "port": 59207
+      },
+      "marks": [
+        204171601823700,
+        204171608130100,
+        204171608268900,
+        204171608295400
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "41016b0101bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642ae40008604e206d",
+          "local_port": 59209,
+          "peer_port": 59210
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "41016b0101bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642ae40008604e206d",
+          "local_port": 59208,
+          "peer_port": 59207
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "61456b010144107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59208,
+          "peer_port": 59207
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "61456b010144107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59209,
+          "peer_port": 59210
+        }
+      ],
+      "quiet": [
+        204171609592100,
+        204171664859900
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204171592469600,
+        "binding": "316b39dc41830f672fe06b78a8936e50edd9f134ba783c26b255a83ad8377cc5",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "502087dffadbaa1762c26ab9fcfde3b1889a0f31630088c35da8e1e072ede727",
+        "port": 59207
+      },
+      "spec": [
+        "libcoap",
+        "coaptic",
+        "href=/nested*"
+      ],
+      "start": 204171555743800,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204171726699000,
+        "binding": "722c16f60826411b7698e56c6ae2791af93bbe3161c0a41a5497ac4d339e651d",
+        "image": "d5b5307319c81a3148b4c3582464a3b37d47e8211972c2c5d1a1ff7616bec4fa",
+        "owner": "be9a8ff9073590b3e9287eee86986feea7b1a3ce1dcb4ca1569c1c33ad95f6db",
+        "port": 59214
+      },
+      "end": 204171792077800,
+      "exit": 0,
+      "final_server": {
+        "at": 204171790618700,
+        "binding": "b032267de0c940d4e94eeb395f04a79b2053e91854ddb25a20c58787332fdf88",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "42b07de1a4ff3b39eba0f9bce44d3e5d278de5335e3b15d671a16da38d704289",
+        "port": 59211
+      },
+      "marks": [
+        204171720728200,
+        204171726804100,
+        204171726946700,
+        204171726978500
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4101783301bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564e40008b4670be9",
+          "local_port": 59213,
+          "peer_port": 59214
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4101783301bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564e40008b4670be9",
+          "local_port": 59212,
+          "peer_port": 59211
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "614578330144107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59212,
+          "peer_port": 59211
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "614578330144107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59213,
+          "peer_port": 59214
+        }
+      ],
+      "quiet": [
+        204171728355400,
+        204171783198700
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204171711084100,
+        "binding": "e5ab940824594a296f7b0e5d06f9bcf021da77883545c0f782da6b9e75fb7798",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "42b07de1a4ff3b39eba0f9bce44d3e5d278de5335e3b15d671a16da38d704289",
+        "port": 59211
+      },
+      "spec": [
+        "libcoap",
+        "coaptic",
+        "href=/nested"
+      ],
+      "start": 204171673700100,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204171848752100,
+        "binding": "2d1384eed85d64d0f85ff51c216490ad32314aecaf61fa2c08c53bb15a05362a",
+        "image": "d5b5307319c81a3148b4c3582464a3b37d47e8211972c2c5d1a1ff7616bec4fa",
+        "owner": "0f57736f89e793d6e7afe98e14dc4d7106a23b18e77e4ddb1ba52cfdeb220d79",
+        "port": 59218
+      },
+      "end": 204171913097700,
+      "exit": 0,
+      "final_server": {
+        "at": 204171911072200,
+        "binding": "1304f7c52d24c0835e7ef339355c9b2230efb34db0f10a85d10ae27fb4cdb59e",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "64f76135d379ee3a72241a25a7c016b1069e651dee965c4bdca23546acc6dfaa",
+        "port": 59215
+      },
+      "marks": [
+        204171842757300,
+        204171848857500,
+        204171849170100,
+        204171849196000
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4101de8301bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374e40008142fa11f",
+          "local_port": 59217,
+          "peer_port": 59218
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4101de8301bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374e40008142fa11f",
+          "local_port": 59216,
+          "peer_port": 59215
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6145de8301c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59216,
+          "peer_port": 59215
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6145de8301c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59217,
+          "peer_port": 59218
+        }
+      ],
+      "quiet": [
+        204171850387400,
+        204171900914100
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204171833046400,
+        "binding": "d13d16257a582ad35674a045835964bb83dde32106de7137bcd23de6adbb77d6",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "64f76135d379ee3a72241a25a7c016b1069e651dee965c4bdca23546acc6dfaa",
+        "port": 59215
+      },
+      "spec": [
+        "libcoap",
+        "go-coap",
+        "href=/nested/test"
+      ],
+      "start": 204171792182500,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204171969305400,
+        "binding": "6db17368e3ca6635480d6873cbb817cb7a978b52010112e8809d56145f975c60",
+        "image": "d5b5307319c81a3148b4c3582464a3b37d47e8211972c2c5d1a1ff7616bec4fa",
+        "owner": "74e8060a3cd876ac77e995e305c5e64b7f79e236a05f6f3c9a6e3a20a5404fcd",
+        "port": 59222
+      },
+      "end": 204172038484600,
+      "exit": 0,
+      "final_server": {
+        "at": 204172036409000,
+        "binding": "6495120667f2f5ae6c92764340b7114b1cb1c63a0c15c58f66c3adca0808953e",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "c4707166eb86fd63a6d12db87300dc62202be318a5c8298eb20c4e4f14f5dc42",
+        "port": 59219
+      },
+      "marks": [
+        204171963179300,
+        204171969413000,
+        204171969719300,
+        204171969745400
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4101672401bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642ae4000863eef153",
+          "local_port": 59221,
+          "peer_port": 59222
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4101672401bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642ae4000863eef153",
+          "local_port": 59220,
+          "peer_port": 59219
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6145672401c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59220,
+          "peer_port": 59219
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6145672401c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59221,
+          "peer_port": 59222
+        }
+      ],
+      "quiet": [
+        204171971091300,
+        204172026027400
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204171953513100,
+        "binding": "d15532b58934641ef04b041cb6c3b9888d2bf4ef63c9bc82a540e84df5ea9373",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "c4707166eb86fd63a6d12db87300dc62202be318a5c8298eb20c4e4f14f5dc42",
+        "port": 59219
+      },
+      "spec": [
+        "libcoap",
+        "go-coap",
+        "href=/nested*"
+      ],
+      "start": 204171913199600,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204172094357500,
+        "binding": "e941f559407d536e5de664879593382f15c9592e520e04791a5773964ef30657",
+        "image": "d5b5307319c81a3148b4c3582464a3b37d47e8211972c2c5d1a1ff7616bec4fa",
+        "owner": "d2a95a514346214ca787d3a84167acc86ef286abc0e9101648c805b56a6ba8dd",
+        "port": 59226
+      },
+      "end": 204172163642200,
+      "exit": 0,
+      "final_server": {
+        "at": 204172161479400,
+        "binding": "539fe56d823693a71b9dd097dc86ea9bcfbf9b10d277e8734cd4ddaab434c758",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "f0d645f7040c3e005f31b994531f1601148d2e9cbfe7afa2f9e9a506fe8c7436",
+        "port": 59223
+      },
+      "marks": [
+        204172088174300,
+        204172094463800,
+        204172094779100,
+        204172094805800
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4101ef8001bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564e40008d40cac2d",
+          "local_port": 59225,
+          "peer_port": 59226
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4101ef8001bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564e40008d40cac2d",
+          "local_port": 59224,
+          "peer_port": 59223
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6145ef8001c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59224,
+          "peer_port": 59223
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6145ef8001c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59225,
+          "peer_port": 59226
+        }
+      ],
+      "quiet": [
+        204172096144700,
+        204172150929600
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204172078450000,
+        "binding": "e1ace24393c99d1b01adc80970cdb75272d071e341f5d808379aa318bda7cf39",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "f0d645f7040c3e005f31b994531f1601148d2e9cbfe7afa2f9e9a506fe8c7436",
+        "port": 59223
+      },
+      "spec": [
+        "libcoap",
+        "go-coap",
+        "href=/nested"
+      ],
+      "start": 204172038586700,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204172219081500,
+        "binding": "bd25d3f1db7194a7f9358b48e804e2101cfae6860b36b8afbd6e79cb66a61cfb",
+        "image": "d5b5307319c81a3148b4c3582464a3b37d47e8211972c2c5d1a1ff7616bec4fa",
+        "owner": "074c50b3292f9867a49b8c7ccab823babb15d62a4b8efa3b2fea7a80a79a3b61",
+        "port": 59231
+      },
+      "end": 204172285537900,
+      "exit": 0,
+      "final_server": {
+        "at": 204172283982100,
+        "binding": "8c18701cfc71dd58529e66b74757506ebc1c56896b62fbff3195692924ea8cc5",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "c57597402720126ed4bb3b448ea65c9d95672ae9be700dd5fee826835d2dc9ed",
+        "port": 59228
+      },
+      "marks": [
+        204172212480400,
+        204172219201400,
+        204172219475900,
+        204172219509200
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4101735e01bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374e40008c1b58b85",
+          "local_port": 59230,
+          "peer_port": 59231
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4101735e01bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374e40008c1b58b85",
+          "local_port": 59229,
+          "peer_port": 59228
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6145735e01c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59229,
+          "peer_port": 59228
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6145735e01c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59230,
+          "peer_port": 59231
+        }
+      ],
+      "quiet": [
+        204172220775700,
+        204172276095400
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204172202262500,
+        "binding": "52cf55e879312c08c0a631d61cd6eac70ecf8a45e0fadbe2f392bb5059cfd778",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "c57597402720126ed4bb3b448ea65c9d95672ae9be700dd5fee826835d2dc9ed",
+        "port": 59228
+      },
+      "spec": [
+        "libcoap",
+        "coap-rs",
+        "href=/nested/test"
+      ],
+      "start": 204172163746700,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204172339636300,
+        "binding": "f5d89b8236f378d3bd2d6c03c9d767e6b2858783087734af34b9001584984e56",
+        "image": "d5b5307319c81a3148b4c3582464a3b37d47e8211972c2c5d1a1ff7616bec4fa",
+        "owner": "70fcbf1383c7ebd6325c11afeffd1ef0d509bcb9b4df5fcc32271de5cb521a4a",
+        "port": 59236
+      },
+      "end": 204172402587100,
+      "exit": 0,
+      "final_server": {
+        "at": 204172401022200,
+        "binding": "fdca3ec38a5836db4c776df16466279b97b42aa5db9f34ef7b44269cb9cffc6a",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "b2bc654361801c6fc7353dc2781bb05c10f8eb1f0bbe4942bb94e8de0fa11d0f",
+        "port": 59233
+      },
+      "marks": [
+        204172333262500,
+        204172339750500,
+        204172339980900,
+        204172340013800
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "41011ff101bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642ae400083ad246cb",
+          "local_port": 59235,
+          "peer_port": 59236
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "41011ff101bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642ae400083ad246cb",
+          "local_port": 59234,
+          "peer_port": 59233
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "61451ff101c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59234,
+          "peer_port": 59233
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "61451ff101c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59235,
+          "peer_port": 59236
+        }
+      ],
+      "quiet": [
+        204172341191900,
+        204172393959000
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204172323477400,
+        "binding": "f2cdd37b1c5266ff694869f1733f7e42ad052cd5d4f7d07f25dd279b393769aa",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "b2bc654361801c6fc7353dc2781bb05c10f8eb1f0bbe4942bb94e8de0fa11d0f",
+        "port": 59233
+      },
+      "spec": [
+        "libcoap",
+        "coap-rs",
+        "href=/nested*"
+      ],
+      "start": 204172285644000,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204172454567900,
+        "binding": "04771e4550e3fc0cb5205d9f27e6217d7bb41104b6abb98514a6ca836eda6cc3",
+        "image": "d5b5307319c81a3148b4c3582464a3b37d47e8211972c2c5d1a1ff7616bec4fa",
+        "owner": "5fbeeaee12565b9be143fef64ca904479d2f7cdcf47182725fde4ef4fa4e2226",
+        "port": 59241
+      },
+      "end": 204172520627800,
+      "exit": 0,
+      "final_server": {
+        "at": 204172519037600,
+        "binding": "6c5da3149acda7ae337d1315d9dbb12f40b8c30f7b51d1e2aed0d25ccbbc7d17",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "b310662e59909d831a8d0f14f5b8e01c25f39b7b5030f4e959d8898d0c07e773",
+        "port": 59238
+      },
+      "marks": [
+        204172448424600,
+        204172454673000,
+        204172454897800,
+        204172454933000
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4101880001bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564e40008775cabe5",
+          "local_port": 59240,
+          "peer_port": 59241
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4101880001bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564e40008775cabe5",
+          "local_port": 59239,
+          "peer_port": 59238
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6145880001c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59239,
+          "peer_port": 59238
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6145880001c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59240,
+          "peer_port": 59241
+        }
+      ],
+      "quiet": [
+        204172456100000,
+        204172512023600
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204172438936900,
+        "binding": "4dff1145af34d52b4d4e8e27f7a0031c1ed35b20252a15668e47648c9e8ad093",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "b310662e59909d831a8d0f14f5b8e01c25f39b7b5030f4e959d8898d0c07e773",
+        "port": 59238
+      },
+      "spec": [
+        "libcoap",
+        "coap-rs",
+        "href=/nested"
+      ],
+      "start": 204172402689800,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204172737174800,
+        "binding": "f1035353cbe61916f48924a17f05d63a56c4fa52684fc28151a678cb445f30e4",
+        "image": "d5b5307319c81a3148b4c3582464a3b37d47e8211972c2c5d1a1ff7616bec4fa",
+        "owner": "18a9596a7181d302bfc2491a859f1d887c5248e3e2597ad2e5c54e48252c499c",
+        "port": 59245
+      },
+      "end": 204172799203600,
+      "exit": 0,
+      "final_server": {
+        "at": 204172796097800,
+        "binding": "591180dc5eb688f3bc5e05097c38f56af6ab588966bd6d7e6562573d7d35ae7f",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "95cd43f58a97dc76b5cccd250ac648845a24a120d80c804ec6c4047889caf06b",
+        "port": 59242
+      },
+      "marks": [
+        204172730952900,
+        204172737270200,
+        204172737698800,
+        204172737731200
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "41015cbd01bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374e4000898f5b8e0",
+          "local_port": 59244,
+          "peer_port": 59245
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "41015cbd01bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374e4000898f5b8e0",
+          "local_port": 59243,
+          "peer_port": 59242
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "61455cbd01c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59243,
+          "peer_port": 59242
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "61455cbd01c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59244,
+          "peer_port": 59245
+        }
+      ],
+      "quiet": [
+        204172738932400,
+        204172789802900
+      ],
+      "result": "RESULT 69 3c2f6e65737465642f746573743e",
+      "server": {
+        "at": 204172721051400,
+        "binding": "3baaae313dcc9682c0614d173c1017263e49f85aa00c3c26b687c0f840833de5",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "95cd43f58a97dc76b5cccd250ac648845a24a120d80c804ec6c4047889caf06b",
+        "port": 59242
+      },
+      "spec": [
+        "libcoap",
+        "aiocoap",
+        "href=/nested/test"
+      ],
+      "start": 204172520728900,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 14,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204173017668800,
+        "binding": "0c2380a229662bdb85b2fb63642887af11d9522b99c449e8c8f8e784924fffb2",
+        "image": "d5b5307319c81a3148b4c3582464a3b37d47e8211972c2c5d1a1ff7616bec4fa",
+        "owner": "a81d483674e9de8188995dca51858a3b5efcb44ade18f05a3d92f66e3008a45f",
+        "port": 59249
+      },
+      "end": 204173084050300,
+      "exit": 0,
+      "final_server": {
+        "at": 204173080763000,
+        "binding": "096b2b26f1dea2eca70e9eb8460780cb6f0aefc887617568a01de3598917ae9a",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "261f1ef05419f0663943e86553fb3e6ad734385bec8fdef0307bc372b73dfcbf",
+        "port": 59246
+      },
+      "marks": [
+        204173011408400,
+        204173017765700,
+        204173018201100,
+        204173018234400
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "410110a301bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642ae400086bc4496b",
+          "local_port": 59248,
+          "peer_port": 59249
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "410110a301bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642ae400086bc4496b",
+          "local_port": 59247,
+          "peer_port": 59246
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "614510a301c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59247,
+          "peer_port": 59246
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "614510a301c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59248,
+          "peer_port": 59249
+        }
+      ],
+      "quiet": [
+        204173019670200,
+        204173074656300
+      ],
+      "result": "RESULT 69 3c2f6e65737465642f746573743e",
+      "server": {
+        "at": 204173001491500,
+        "binding": "063f342445a1697b6a3287e4a89f2504fb4afcb1142c0ecb536fd75156a9fda0",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "261f1ef05419f0663943e86553fb3e6ad734385bec8fdef0307bc372b73dfcbf",
+        "port": 59246
+      },
+      "spec": [
+        "libcoap",
+        "aiocoap",
+        "href=/nested*"
+      ],
+      "start": 204172799295800,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 14,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204173321993100,
+        "binding": "da36c11243a471ea8422c326fc6ba38e0ef43922060d9c8a8607f7ae19ee9fd0",
+        "image": "d5b5307319c81a3148b4c3582464a3b37d47e8211972c2c5d1a1ff7616bec4fa",
+        "owner": "d9ecdb095b1cb4f251211e8ad32b3c111ce362b8e0286de4552e2cc4abbfa697",
+        "port": 59253
+      },
+      "end": 204173389847600,
+      "exit": 0,
+      "final_server": {
+        "at": 204173386501200,
+        "binding": "4c38878ec1a1cc75f71cfa85c6ab4a868242251c722cad8b89ff5d5a2af138a1",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "dc804943cc8273337043a4856bc8d656f67a937d30c87bfaca0798707cc803c3",
+        "port": 59250
+      },
+      "marks": [
+        204173315496600,
+        204173322088200,
+        204173322571200,
+        204173322605400
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "41016cc101bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564e4000887444138",
+          "local_port": 59252,
+          "peer_port": 59253
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "41016cc101bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564e4000887444138",
+          "local_port": 59251,
+          "peer_port": 59250
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "61456cc101c128",
+          "local_port": 59251,
+          "peer_port": 59250
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "61456cc101c128",
+          "local_port": 59252,
+          "peer_port": 59253
+        }
+      ],
+      "quiet": [
+        204173323835000,
+        204173380196100
+      ],
+      "result": "RESULT 69",
+      "server": {
+        "at": 204173305649300,
+        "binding": "8df11ca06b71c93565262d9aba3aacb4eaa4d45a4322128855f38b8e3e122ba7",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "dc804943cc8273337043a4856bc8d656f67a937d30c87bfaca0798707cc803c3",
+        "port": 59250
+      },
+      "spec": [
+        "libcoap",
+        "aiocoap",
+        "href=/nested"
+      ],
+      "start": 204173084156200,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 0,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204173450021700,
+        "binding": "5756e42f1f7250e87bd840b2cd99277a27cccef8bcb6c8bc7775b57b4d05455e",
+        "image": "3333ecaefee9b0e1b6b7d31b09dcc3d3ff66837346673b45357177877e1075fe",
+        "owner": "0bdab9009d99694955a5e7c26fb32a6a92fe9e09398d92a485c0a1b8e5051dd4",
+        "port": 59257
+      },
+      "end": 204173514080700,
+      "exit": 0,
+      "final_server": {
+        "at": 204173512639700,
+        "binding": "ade09012fdb6640c048549e1f06af9f32a48ef901b15dd59807546bdf4b070f5",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "2701268a16b5436debc7daccc3b6657d24fed5f52991afa99849a3b6d7746888",
+        "port": 59254
+      },
+      "marks": [
+        204173439309900,
+        204173450216900,
+        204173450402700,
+        204173450444800
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4801801c529a865e2b27a76fbb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59256,
+          "peer_port": 59257
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4801801c529a865e2b27a76fbb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59255,
+          "peer_port": 59254
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6845801c529a865e2b27a76f44107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59255,
+          "peer_port": 59254
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6845801c529a865e2b27a76f44107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59256,
+          "peer_port": 59257
+        }
+      ],
+      "quiet": [
+        204173451923300,
+        204173505104500
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204173426783700,
+        "binding": "2bb7d92138492f5abc41d5b5d62b644c991cbf8ae5fab3af2977a0a9e2b0d70e",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "2701268a16b5436debc7daccc3b6657d24fed5f52991afa99849a3b6d7746888",
+        "port": 59254
+      },
+      "spec": [
+        "go-coap",
+        "coaptic",
+        "href=/nested/test"
+      ],
+      "start": 204173389959300,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204173574453300,
+        "binding": "ab076afb3c82eb7b72a8f8fc69e07922f032acfa6e7a32837dda61c779d591e0",
+        "image": "3333ecaefee9b0e1b6b7d31b09dcc3d3ff66837346673b45357177877e1075fe",
+        "owner": "21041777f292b6ea0048e15db80080a8389434b64789b6f8fb56ff7dfed8c6a0",
+        "port": 59261
+      },
+      "end": 204173638995300,
+      "exit": 0,
+      "final_server": {
+        "at": 204173637526000,
+        "binding": "164401c915c839f8f1a655b59e234986ee605fa7696cf3086463689771109d17",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "c979e61ebd0ae43f969c6bf65938fdd6c6f9bb0706e82c2de58acfd5c8149eab",
+        "port": 59258
+      },
+      "marks": [
+        204173564341100,
+        204173574701400,
+        204173574941100,
+        204173574989600
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "480111de13686729425847e1bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59260,
+          "peer_port": 59261
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "480111de13686729425847e1bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59259,
+          "peer_port": 59258
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "684511de13686729425847e144107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59259,
+          "peer_port": 59258
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "684511de13686729425847e144107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59260,
+          "peer_port": 59261
+        }
+      ],
+      "quiet": [
+        204173576473600,
+        204173630223800
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204173551455400,
+        "binding": "5e6ae2fd1ad26ffe269779c5ed1268cf9807c8ef73237b7eaa5f62d24377945f",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "c979e61ebd0ae43f969c6bf65938fdd6c6f9bb0706e82c2de58acfd5c8149eab",
+        "port": 59258
+      },
+      "spec": [
+        "go-coap",
+        "coaptic",
+        "href=/nested*"
+      ],
+      "start": 204173514183600,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204173699813900,
+        "binding": "83372a4a2f9223e98d4f26bf5506ebde60d74f1508f440e34d4d00a7e8fdfa7e",
+        "image": "3333ecaefee9b0e1b6b7d31b09dcc3d3ff66837346673b45357177877e1075fe",
+        "owner": "5b1398df8983db6a102887696dea2580046c59bc2209e0a40e5a134ba900c5ac",
+        "port": 59265
+      },
+      "end": 204173763987300,
+      "exit": 0,
+      "final_server": {
+        "at": 204173762412700,
+        "binding": "11c8b2a2b835a614eb040d905a1ea1a65ae14e4c1aa7a9ef5a6fdccaa202647c",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "18dadbe66e931e49233cb948e3525dc653c8d978fc30b84c50b29380d2a482da",
+        "port": 59262
+      },
+      "marks": [
+        204173689617700,
+        204173699994300,
+        204173700176400,
+        204173700209000
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "48015f76408baba4ef33bf14bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59264,
+          "peer_port": 59265
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "48015f76408baba4ef33bf14bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59263,
+          "peer_port": 59262
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "68455f76408baba4ef33bf1444107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59263,
+          "peer_port": 59262
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "68455f76408baba4ef33bf1444107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59264,
+          "peer_port": 59265
+        }
+      ],
+      "quiet": [
+        204173701647700,
+        204173755059100
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204173676932300,
+        "binding": "85ed2c83a166f044475f26a40dc591929cd116b55923a8a0049607e17fe80ed8",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "18dadbe66e931e49233cb948e3525dc653c8d978fc30b84c50b29380d2a482da",
+        "port": 59262
+      },
+      "spec": [
+        "go-coap",
+        "coaptic",
+        "href=/nested"
+      ],
+      "start": 204173639093800,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204173824328000,
+        "binding": "587d1489b1c4cf8482ef3d6b7a5a58cfedb2e270ad61d24d0ac8409fd5c6e2b3",
+        "image": "3333ecaefee9b0e1b6b7d31b09dcc3d3ff66837346673b45357177877e1075fe",
+        "owner": "fec659e74c29f8a96f5808e44ab696caeaa70c14533d8fd2c265ff0b256671e4",
+        "port": 59269
+      },
+      "end": 204173887763700,
+      "exit": 0,
+      "final_server": {
+        "at": 204173886037700,
+        "binding": "fc89eb60a19a576cab7cb76ba220ded7202098bdbb8c45cf9316cd0e92c02142",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "df00cfc37ecb9d286a2283e428440c0524a641bf8f891a20f3707497ae73a5f7",
+        "port": 59266
+      },
+      "marks": [
+        204173814062100,
+        204173824529900,
+        204173825851100,
+        204173825880600
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4801aaeabfdead713e67f302bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59268,
+          "peer_port": 59269
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4801aaeabfdead713e67f302bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59267,
+          "peer_port": 59266
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6845aaeabfdead713e67f302c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59267,
+          "peer_port": 59266
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6845aaeabfdead713e67f302c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59268,
+          "peer_port": 59269
+        }
+      ],
+      "quiet": [
+        204173827315100,
+        204173880069900
+      ],
+      "result": "RESULT 69 3c2f6e65737465642f746573743e",
+      "server": {
+        "at": 204173798326000,
+        "binding": "3928c0e1fffc532291eb37f916941ad943235e970e5a5e1cf854e48ce0581305",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "df00cfc37ecb9d286a2283e428440c0524a641bf8f891a20f3707497ae73a5f7",
+        "port": 59266
+      },
+      "spec": [
+        "go-coap",
+        "libcoap",
+        "href=/nested/test"
+      ],
+      "start": 204173764088700,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 14,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204173945700600,
+        "binding": "731be658b0c1e7204d5bf6693b40453b3fcd3c60f1f7dc864b29e78cb7b4e3bb",
+        "image": "3333ecaefee9b0e1b6b7d31b09dcc3d3ff66837346673b45357177877e1075fe",
+        "owner": "eec5a14df491b3b5c112b04c18532a3ae08537d570b910dc9ab9848d2245ff94",
+        "port": 59273
+      },
+      "end": 204174012833200,
+      "exit": 0,
+      "final_server": {
+        "at": 204174011241300,
+        "binding": "e0d031b0b0fe33adaa8671ddf1ec4040842b2405f6c4bab9774a8bc72561a57d",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "12bb3a7ceec5bf405cedd2e0f316dfcfebdc662c6893762288fbcc1f3429a391",
+        "port": 59270
+      },
+      "marks": [
+        204173935522500,
+        204173945881200,
+        204173946988400,
+        204173947016900
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4801d8b845f49441cb14ef07bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59272,
+          "peer_port": 59273
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4801d8b845f49441cb14ef07bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59271,
+          "peer_port": 59270
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6845d8b845f49441cb14ef07c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59271,
+          "peer_port": 59270
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6845d8b845f49441cb14ef07c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59272,
+          "peer_port": 59273
+        }
+      ],
+      "quiet": [
+        204173948493200,
+        204174005192700
+      ],
+      "result": "RESULT 69 3c2f6e65737465642f746573743e",
+      "server": {
+        "at": 204173923157000,
+        "binding": "4b923c9b6f145ee2ba6bb25523c2e57cffc97802d192a0ff9ef11237ce0848a9",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "12bb3a7ceec5bf405cedd2e0f316dfcfebdc662c6893762288fbcc1f3429a391",
+        "port": 59270
+      },
+      "spec": [
+        "go-coap",
+        "libcoap",
+        "href=/nested*"
+      ],
+      "start": 204173887856000,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 14,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204174069413400,
+        "binding": "1d8c2500269870587f23b01c24fc9fdd21631ba569cdb70376ca280fc08fb4c8",
+        "image": "3333ecaefee9b0e1b6b7d31b09dcc3d3ff66837346673b45357177877e1075fe",
+        "owner": "c635fd360c1470ed0397fd7f22901c3ef165e8278a4c6bbf34708f04e9eb7a7e",
+        "port": 59277
+      },
+      "end": 204174131298600,
+      "exit": 0,
+      "final_server": {
+        "at": 204174129472200,
+        "binding": "a770045ebd3acd63d252592bd746e06e7cb2463cb94b46bec100b8423369ba4f",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "6fdd675c1e0251d576d53952079a51697efa71b621685bc28bbb3dc44aa8b6a8",
+        "port": 59274
+      },
+      "marks": [
+        204174059495800,
+        204174069597900,
+        204174070731900,
+        204174070766800
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "480134bd47dc7ba48906645abb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59276,
+          "peer_port": 59277
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "480134bd47dc7ba48906645abb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59275,
+          "peer_port": 59274
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "684534bd47dc7ba48906645ac128",
+          "local_port": 59275,
+          "peer_port": 59274
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "684534bd47dc7ba48906645ac128",
+          "local_port": 59276,
+          "peer_port": 59277
+        }
+      ],
+      "quiet": [
+        204174072156000,
+        204174123332500
+      ],
+      "result": "RESULT 69",
+      "server": {
+        "at": 204174047111700,
+        "binding": "650d5491332b21332bdf861d8ed289925db737b36e909e2627772fcdf0491858",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "6fdd675c1e0251d576d53952079a51697efa71b621685bc28bbb3dc44aa8b6a8",
+        "port": 59274
+      },
+      "spec": [
+        "go-coap",
+        "libcoap",
+        "href=/nested"
+      ],
+      "start": 204174012924700,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 0,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204174194545500,
+        "binding": "fcba9d2a872ae2445c160e3acd7433ff1a46857e9514af3e6a3255910ead1f48",
+        "image": "3333ecaefee9b0e1b6b7d31b09dcc3d3ff66837346673b45357177877e1075fe",
+        "owner": "846084c98c81ea71df2ede240c7053a5400691f7cbf53e0d9f5c883e33fda433",
+        "port": 59282
+      },
+      "end": 204174257698700,
+      "exit": 0,
+      "final_server": {
+        "at": 204174256025600,
+        "binding": "0ed13ac79ec3577388a3ea6e8e83c131029b8f7a57043e07a4edc30692ee4ce3",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "9b9527ba7cb66f32614d9200dac1d7c5eab54ce813dde4ccbd7b67a13b8e6142",
+        "port": 59279
+      },
+      "marks": [
+        204174182625500,
+        204174194760100,
+        204174195050100,
+        204174195086200
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4801507fc85fa7300cf2f9e2bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59281,
+          "peer_port": 59282
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4801507fc85fa7300cf2f9e2bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59280,
+          "peer_port": 59279
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6845507fc85fa7300cf2f9e2c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59280,
+          "peer_port": 59279
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6845507fc85fa7300cf2f9e2c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59281,
+          "peer_port": 59282
+        }
+      ],
+      "quiet": [
+        204174197079800,
+        204174248149300
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204174168729300,
+        "binding": "212604d55375f856c633ef14bdfb3aa94c9c8ccf8a82cda27b48d667293ac0b3",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "9b9527ba7cb66f32614d9200dac1d7c5eab54ce813dde4ccbd7b67a13b8e6142",
+        "port": 59279
+      },
+      "spec": [
+        "go-coap",
+        "coap-rs",
+        "href=/nested/test"
+      ],
+      "start": 204174131390600,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204174317935900,
+        "binding": "18270fb8ba45b663bb38ea4bc1b56643d350253cff7fb9d5ddb033f4b460c892",
+        "image": "3333ecaefee9b0e1b6b7d31b09dcc3d3ff66837346673b45357177877e1075fe",
+        "owner": "9c93a41cad2293633040e10a42faca117de120196869e1ea48313e53ee2b12aa",
+        "port": 59287
+      },
+      "end": 204174382151300,
+      "exit": 0,
+      "final_server": {
+        "at": 204174380607000,
+        "binding": "7401350b6d29656bc3311483cfec1ff9e0e3d76f26b47dacd4fabdad52a460fc",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "2bc063187f9287f9c92c4c1c6272ca2f01672d0a53fe10485526578a2e814bd5",
+        "port": 59284
+      },
+      "marks": [
+        204174307468200,
+        204174318126500,
+        204174318439100,
+        204174318481100
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "48018a5cd90d676fd6082080bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59286,
+          "peer_port": 59287
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "48018a5cd90d676fd6082080bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59285,
+          "peer_port": 59284
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "68458a5cd90d676fd6082080c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59285,
+          "peer_port": 59284
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "68458a5cd90d676fd6082080c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59286,
+          "peer_port": 59287
+        }
+      ],
+      "quiet": [
+        204174319909200,
+        204174373181900
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204174294828300,
+        "binding": "0d9311d5111655b356b181f377c9f7bd1c3e35dad66ff99cb8e5fed555dc341d",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "2bc063187f9287f9c92c4c1c6272ca2f01672d0a53fe10485526578a2e814bd5",
+        "port": 59284
+      },
+      "spec": [
+        "go-coap",
+        "coap-rs",
+        "href=/nested*"
+      ],
+      "start": 204174257803800,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204174441732100,
+        "binding": "9b9505b96fab04d6237a36d2083b603be61426f43171d07095481d04e669b871",
+        "image": "3333ecaefee9b0e1b6b7d31b09dcc3d3ff66837346673b45357177877e1075fe",
+        "owner": "81468128a77f048f51cf801eb6af0771f107e9c40160dcb00a9028a812d3af6b",
+        "port": 59292
+      },
+      "end": 204174506932100,
+      "exit": 0,
+      "final_server": {
+        "at": 204174505481300,
+        "binding": "4a4c205855c4119580267eae6a240e2192104730773d6b4e41a2f24a38c08700",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "7db8762f3076ddce101c6175624661c3f46bafca398dfa125cccaf423accf0b3",
+        "port": 59289
+      },
+      "marks": [
+        204174431491900,
+        204174441907200,
+        204174442169800,
+        204174442202500
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "480155f9390a4f244c5c3b00bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59291,
+          "peer_port": 59292
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "480155f9390a4f244c5c3b00bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59290,
+          "peer_port": 59289
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "684555f9390a4f244c5c3b00c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59290,
+          "peer_port": 59289
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "684555f9390a4f244c5c3b00c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59291,
+          "peer_port": 59292
+        }
+      ],
+      "quiet": [
+        204174443902200,
+        204174498234200
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204174418757200,
+        "binding": "800f233081fb3467599f9fa33bb7eb4f419b0409858643ff2c8a905dd981090f",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "7db8762f3076ddce101c6175624661c3f46bafca398dfa125cccaf423accf0b3",
+        "port": 59289
+      },
+      "spec": [
+        "go-coap",
+        "coap-rs",
+        "href=/nested"
+      ],
+      "start": 204174382251900,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204174731156000,
+        "binding": "4326c30e3fbc1ba01cd75246dee3e85aee944cb016ac5f63439fcd585dfb3444",
+        "image": "3333ecaefee9b0e1b6b7d31b09dcc3d3ff66837346673b45357177877e1075fe",
+        "owner": "6b3ac0aa5384cdf7b34d6a881a8a6dc7742eb41783c9887d348cd0f057904992",
+        "port": 59296
+      },
+      "end": 204174799779700,
+      "exit": 0,
+      "final_server": {
+        "at": 204174796202900,
+        "binding": "4bc89af500756a33b36f33b38c62eddca51d68c6332296ca4a634654778f808a",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "008d09ad5235df30871fd218bef29f97339c18179a7193a8275a1d0872c594e6",
+        "port": 59293
+      },
+      "marks": [
+        204174719989800,
+        204174731339400,
+        204174731924600,
+        204174731953000
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4801b3e4021e0d335b90071cbb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59295,
+          "peer_port": 59296
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4801b3e4021e0d335b90071cbb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59294,
+          "peer_port": 59293
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6845b3e4021e0d335b90071cc128ff3c2f6e65737465642f746573743e",
+          "local_port": 59294,
+          "peer_port": 59293
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6845b3e4021e0d335b90071cc128ff3c2f6e65737465642f746573743e",
+          "local_port": 59295,
+          "peer_port": 59296
+        }
+      ],
+      "quiet": [
+        204174733473900,
+        204174789827500
+      ],
+      "result": "RESULT 69 3c2f6e65737465642f746573743e",
+      "server": {
+        "at": 204174706683500,
+        "binding": "51e0416462f6ba0ce8c4086ee3af90728d0dddab94c9f27e6c2c41ae02525ea4",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "008d09ad5235df30871fd218bef29f97339c18179a7193a8275a1d0872c594e6",
+        "port": 59293
+      },
+      "spec": [
+        "go-coap",
+        "aiocoap",
+        "href=/nested/test"
+      ],
+      "start": 204174507028800,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 14,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204175026476000,
+        "binding": "0c308edb5f44edd7f6664c28f12697e0b70e3fafc91b23cafee9abbc4181f35e",
+        "image": "3333ecaefee9b0e1b6b7d31b09dcc3d3ff66837346673b45357177877e1075fe",
+        "owner": "f65705dd602f9e42301af85ed7ad193ec9adad315844bf34817c581af8c914fb",
+        "port": 59300
+      },
+      "end": 204175090888000,
+      "exit": 0,
+      "final_server": {
+        "at": 204175087669600,
+        "binding": "f541b6633c72c9debf788eb36564bc8af8180e37b22c69a14ee12548d0cd49f4",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "ea3d19b08716c67af1b00e3af687418dbd78bfda0aeaad2bb9e9efe00ca66169",
+        "port": 59297
+      },
+      "marks": [
+        204175015517300,
+        204175026683300,
+        204175027147200,
+        204175027188200
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4801c4ed31b729314fb6cb75bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59299,
+          "peer_port": 59300
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4801c4ed31b729314fb6cb75bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59298,
+          "peer_port": 59297
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6845c4ed31b729314fb6cb75c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59298,
+          "peer_port": 59297
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6845c4ed31b729314fb6cb75c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59299,
+          "peer_port": 59300
+        }
+      ],
+      "quiet": [
+        204175028678500,
+        204175081562600
+      ],
+      "result": "RESULT 69 3c2f6e65737465642f746573743e",
+      "server": {
+        "at": 204175001937400,
+        "binding": "f6f68934ff7c2e37b50dcdedb7937a7ca3da06ae9ccfdffedf61d2dc851aee88",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "ea3d19b08716c67af1b00e3af687418dbd78bfda0aeaad2bb9e9efe00ca66169",
+        "port": 59297
+      },
+      "spec": [
+        "go-coap",
+        "aiocoap",
+        "href=/nested*"
+      ],
+      "start": 204174799894300,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 14,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204175335665200,
+        "binding": "8cb5aa23c1fc7846f99562f46b88a5a4dc454ad1d1e3f448ebd7d89c09a5bc84",
+        "image": "3333ecaefee9b0e1b6b7d31b09dcc3d3ff66837346673b45357177877e1075fe",
+        "owner": "680db18d73ddb00be5f5a295cfa6ec596bb966ef6cd8d308527230e922fa6c6c",
+        "port": 59304
+      },
+      "end": 204175403819200,
+      "exit": 0,
+      "final_server": {
+        "at": 204175400407800,
+        "binding": "be489acd187855b08a744f328f4cc320d6dd612201220ed01a4cea837e2cd015",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "e7d32e17b00a1af10050b8a1139cbf94bf2d2b1c704b4d9fab6261519c1ccdc0",
+        "port": 59301
+      },
+      "marks": [
+        204175324796500,
+        204175335853000,
+        204175336326100,
+        204175336361300
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "480160acb77c8abfb931ffffbb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59303,
+          "peer_port": 59304
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "480160acb77c8abfb931ffffbb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59302,
+          "peer_port": 59301
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "684560acb77c8abfb931ffffc128",
+          "local_port": 59302,
+          "peer_port": 59301
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "684560acb77c8abfb931ffffc128",
+          "local_port": 59303,
+          "peer_port": 59304
+        }
+      ],
+      "quiet": [
+        204175337928200,
+        204175394084500
+      ],
+      "result": "RESULT 69",
+      "server": {
+        "at": 204175311455000,
+        "binding": "69aff0d9de6289ea37a8a962a7ef7920cb8b3d20a926be24f275cf8e36098200",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "e7d32e17b00a1af10050b8a1139cbf94bf2d2b1c704b4d9fab6261519c1ccdc0",
+        "port": 59301
+      },
+      "spec": [
+        "go-coap",
+        "aiocoap",
+        "href=/nested"
+      ],
+      "start": 204175090998000,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 0,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204175457966100,
+        "binding": "a7dfbf783985ded8e026771e25ae5efc290c79926c46c48b393a15b38c1b02e8",
+        "image": "62d51b8cea92109e80068de4b7aefe932e97d6083cdc774c2f70983e2c70e159",
+        "owner": "61cdacc6493c13a34d7991b0388b8f5e382a7a2df804900df85f2f763920e12f",
+        "port": 59309
+      },
+      "end": 204175520972800,
+      "exit": 0,
+      "final_server": {
+        "at": 204175519528200,
+        "binding": "6a53e9f717b466ea1719eb684518e36a6533a41f21ad3eef651e0ce94cdc994b",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "0e0e572457bdafe4693a781ab9a09f7020f42ba98ebffc2b5b1fba220ef0174a",
+        "port": 59305
+      },
+      "marks": [
+        204175451007100,
+        204175458143500,
+        204175458290800,
+        204175458317300
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "420123873192bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59307,
+          "peer_port": 59309
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "420123873192bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59306,
+          "peer_port": 59305
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "62452387319244107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59306,
+          "peer_port": 59305
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "62452387319244107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59307,
+          "peer_port": 59309
+        }
+      ],
+      "quiet": [
+        204175459904900,
+        204175512060400
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204175440676100,
+        "binding": "fa820178a7a83370f14a235e15c1b1271b022c80e6abe9fd49437786ba27eb8f",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "0e0e572457bdafe4693a781ab9a09f7020f42ba98ebffc2b5b1fba220ef0174a",
+        "port": 59305
+      },
+      "spec": [
+        "coap-rs",
+        "coaptic",
+        "href=/nested/test"
+      ],
+      "start": 204175403928900,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204175575063400,
+        "binding": "f2c7848667c8b8a9d0efb32221c6fbb69f172b77383557163da6c2e0236dbf99",
+        "image": "62d51b8cea92109e80068de4b7aefe932e97d6083cdc774c2f70983e2c70e159",
+        "owner": "2375438cf2e557f2a532ac9aecf2afb72cd58d7525d69fcd50895875c7bb1707",
+        "port": 59314
+      },
+      "end": 204175644193300,
+      "exit": 0,
+      "final_server": {
+        "at": 204175642039300,
+        "binding": "ddacb5675e9d3a14821f6e68ac09a03f50231a5e7cb7ce1cbc950125ec2d4b02",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "8e8a27891c4e8217609cbc2ed6f27462fedfc25a138db2accb7d590a5e2bf1ed",
+        "port": 59310
+      },
+      "marks": [
+        204175568331100,
+        204175575184700,
+        204175575341500,
+        204175575378800
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4201c9003192bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59312,
+          "peer_port": 59314
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4201c9003192bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59311,
+          "peer_port": 59310
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6245c900319244107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59311,
+          "peer_port": 59310
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6245c900319244107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59312,
+          "peer_port": 59314
+        }
+      ],
+      "quiet": [
+        204175576816800,
+        204175630278500
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204175558319800,
+        "binding": "dc6c66165efded4c9ece19baa06e434e9ad97f66e7e563605f1c8527d9caa501",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "8e8a27891c4e8217609cbc2ed6f27462fedfc25a138db2accb7d590a5e2bf1ed",
+        "port": 59310
+      },
+      "spec": [
+        "coap-rs",
+        "coaptic",
+        "href=/nested*"
+      ],
+      "start": 204175521076600,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204175711009900,
+        "binding": "ab0ad9fb9806bd98d0763057d99d0a5cdc6bffa3d755773243008d16bd5d84ec",
+        "image": "62d51b8cea92109e80068de4b7aefe932e97d6083cdc774c2f70983e2c70e159",
+        "owner": "9afed0a099b7ade755d299c4d1f9224e118d9429d5f9196ee37d03b4d85f1b6d",
+        "port": 59319
+      },
+      "end": 204175780539900,
+      "exit": 0,
+      "final_server": {
+        "at": 204175778537100,
+        "binding": "d8e764baf1fa7a195631dd55ae9178117abcde23ab248569bdfcdcce09a06e16",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "6f71f282b997701c23d8d0530ea0c6dd87c6b5cc5f430003cea01950d425868f",
+        "port": 59315
+      },
+      "marks": [
+        204175700716200,
+        204175711167400,
+        204175711343800,
+        204175711375600
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "420122773192bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59317,
+          "peer_port": 59319
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "420122773192bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59316,
+          "peer_port": 59315
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "62452277319244107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59316,
+          "peer_port": 59315
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "62452277319244107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59317,
+          "peer_port": 59319
+        }
+      ],
+      "quiet": [
+        204175713193300,
+        204175769030700
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204175688934300,
+        "binding": "6c2983d73591bb72d8f17da4ca21de89017a1701f57be2b60f26e8ed967b3a5a",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "6f71f282b997701c23d8d0530ea0c6dd87c6b5cc5f430003cea01950d425868f",
+        "port": 59315
+      },
+      "spec": [
+        "coap-rs",
+        "coaptic",
+        "href=/nested"
+      ],
+      "start": 204175644353500,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204175840040700,
+        "binding": "bae57477035990590b7a5ed23d5f02c70f2fa87246efc33c744b62c5920ab624",
+        "image": "62d51b8cea92109e80068de4b7aefe932e97d6083cdc774c2f70983e2c70e159",
+        "owner": "d47a8b5f4b9e9fabc84b6dc176b30ddc9eef8d951adf12fcd660300f0f2121c7",
+        "port": 59324
+      },
+      "end": 204175902729900,
+      "exit": 0,
+      "final_server": {
+        "at": 204175900970800,
+        "binding": "074469d4b0bf9c8b912181b408348a0f379741021aeab1aa0ce779540069031c",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "84a2d615ddf027c76a9d0f9264299f3834447159cdd9c3d556c22eed3297a1b2",
+        "port": 59320
+      },
+      "marks": [
+        204175832287900,
+        204175840182600,
+        204175841451000,
+        204175841483000
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "420180b73192bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59322,
+          "peer_port": 59324
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "420180b73192bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59321,
+          "peer_port": 59320
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "624580b73192c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59321,
+          "peer_port": 59320
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "624580b73192c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59322,
+          "peer_port": 59324
+        }
+      ],
+      "quiet": [
+        204175843528200,
+        204175894004100
+      ],
+      "result": "RESULT 69 3c2f6e65737465642f746573743e",
+      "server": {
+        "at": 204175819825500,
+        "binding": "31c3723e1ea65b66617623baf6d77934dde2d489b15791356c3dda907597bf3f",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "84a2d615ddf027c76a9d0f9264299f3834447159cdd9c3d556c22eed3297a1b2",
+        "port": 59320
+      },
+      "spec": [
+        "coap-rs",
+        "libcoap",
+        "href=/nested/test"
+      ],
+      "start": 204175780651000,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 14,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204175956863400,
+        "binding": "5a7f1fc3c4caa60dcf832b06d4a3fe6e36cafef17909993149d18cd246a741c4",
+        "image": "62d51b8cea92109e80068de4b7aefe932e97d6083cdc774c2f70983e2c70e159",
+        "owner": "f6fd408d9496c81612ccd3bc728cf0a98a7185ac5c200cafaf6d42169a98d62f",
+        "port": 59329
+      },
+      "end": 204176020235500,
+      "exit": 0,
+      "final_server": {
+        "at": 204176018497900,
+        "binding": "bd237d7bdc8e3cb15c1c7f724c9be1777d466b3c1382c595f42b42ab9b709bc8",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "55d6779da435e7014d05731be6079d6e14468afab27cc4fd718eab758ef38622",
+        "port": 59325
+      },
+      "marks": [
+        204175949271500,
+        204175956991000,
+        204175958088100,
+        204175958116900
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "420107703192bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59327,
+          "peer_port": 59329
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "420107703192bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59326,
+          "peer_port": 59325
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "624507703192c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59326,
+          "peer_port": 59325
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "624507703192c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59327,
+          "peer_port": 59329
+        }
+      ],
+      "quiet": [
+        204175959662500,
+        204176012195600
+      ],
+      "result": "RESULT 69 3c2f6e65737465642f746573743e",
+      "server": {
+        "at": 204175938443000,
+        "binding": "7676e40f6f99d2359891937e50a79a97219115d3d63c13487dd3e4a4d61db767",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "55d6779da435e7014d05731be6079d6e14468afab27cc4fd718eab758ef38622",
+        "port": 59325
+      },
+      "spec": [
+        "coap-rs",
+        "libcoap",
+        "href=/nested*"
+      ],
+      "start": 204175902828400,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 14,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204176071445000,
+        "binding": "38a62f87addf13f63bca53257ad5ad2679398288f0ff22c1bff3e810ddbc7ffb",
+        "image": "62d51b8cea92109e80068de4b7aefe932e97d6083cdc774c2f70983e2c70e159",
+        "owner": "5286f3c85c0526b84539ff54994b6b186bb3e4c397dba7ecc03c8ebe68007caf",
+        "port": 59334
+      },
+      "end": 204176138050700,
+      "exit": 0,
+      "final_server": {
+        "at": 204176136247500,
+        "binding": "ef6b72e3d6b412bb10a4f1843c296854a6829c27f05cbb4551010c722888750a",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "e516ac76cbee964ab9ce384a341906742bb619a00493db20d97aa9a7450b04f3",
+        "port": 59330
+      },
+      "marks": [
+        204176064733400,
+        204176071546500,
+        204176072558600,
+        204176072584800
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4201b77f3192bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59332,
+          "peer_port": 59334
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4201b77f3192bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59331,
+          "peer_port": 59330
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6245b77f3192c128",
+          "local_port": 59331,
+          "peer_port": 59330
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6245b77f3192c128",
+          "local_port": 59332,
+          "peer_port": 59334
+        }
+      ],
+      "quiet": [
+        204176074071700,
+        204176130135000
+      ],
+      "result": "RESULT 69",
+      "server": {
+        "at": 204176054872700,
+        "binding": "945e00116eebcbc67401858c22aac36c2b6ded99638aa8a0e79f353cf198d304",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "e516ac76cbee964ab9ce384a341906742bb619a00493db20d97aa9a7450b04f3",
+        "port": 59330
+      },
+      "spec": [
+        "coap-rs",
+        "libcoap",
+        "href=/nested"
+      ],
+      "start": 204176020328000,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 0,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204176198207300,
+        "binding": "1c575e99c64cec637c54512a12ce9c70a5af7a50e0ee34dae9050238176273aa",
+        "image": "62d51b8cea92109e80068de4b7aefe932e97d6083cdc774c2f70983e2c70e159",
+        "owner": "d2251d67661d866a582f8cd005ddd8db7598be26369e657de2189f02db9c7dd9",
+        "port": 59339
+      },
+      "end": 204176269196200,
+      "exit": 0,
+      "final_server": {
+        "at": 204176266732400,
+        "binding": "d606958d9ae8b1d0279a9fc7fb11754d1a3c39d1350286ad960639dc6a434284",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "34dc7337f42b148f04db8da800ae1c33c555d28b7f899a177af31975d95a1350",
+        "port": 59335
+      },
+      "marks": [
+        204176190137200,
+        204176198322300,
+        204176198718600,
+        204176198757300
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "42011a153192bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59337,
+          "peer_port": 59339
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "42011a153192bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59336,
+          "peer_port": 59335
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "62451a153192c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59336,
+          "peer_port": 59335
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "62451a153192c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59337,
+          "peer_port": 59339
+        }
+      ],
+      "quiet": [
+        204176200912600,
+        204176255327300
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204176179340800,
+        "binding": "30397452ce3d7d745ad3fdd3e16e91b4fc05456a55b1e1e28ec040101c341862",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "34dc7337f42b148f04db8da800ae1c33c555d28b7f899a177af31975d95a1350",
+        "port": 59335
+      },
+      "spec": [
+        "coap-rs",
+        "go-coap",
+        "href=/nested/test"
+      ],
+      "start": 204176138160100,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204176328635100,
+        "binding": "608ed29a11a40a4b782d3c8da6db5cc473f6fa7829756594ae31a44bb2e08048",
+        "image": "62d51b8cea92109e80068de4b7aefe932e97d6083cdc774c2f70983e2c70e159",
+        "owner": "1d1b0e979690bea7f15cfbf615ae022238c612b93efb53d2c22f54c0ee1eafe8",
+        "port": 59344
+      },
+      "end": 204176399904800,
+      "exit": 0,
+      "final_server": {
+        "at": 204176397763900,
+        "binding": "c122c7dbdc4b307c5e36a0303d6cd661e4e3a1a631a74732dd22a2f8a1ea8c3f",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "4a538acc65e9ca21a74553ee841664f08f6243ca532e1bc0e5aea658bc0695b3",
+        "port": 59340
+      },
+      "marks": [
+        204176321544000,
+        204176328745300,
+        204176329057400,
+        204176329084600
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "42019b383192bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59342,
+          "peer_port": 59344
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "42019b383192bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59341,
+          "peer_port": 59340
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "62459b383192c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59341,
+          "peer_port": 59340
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "62459b383192c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59342,
+          "peer_port": 59344
+        }
+      ],
+      "quiet": [
+        204176330577500,
+        204176387123200
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204176311161300,
+        "binding": "2e56b3ba08093728d05a25f1beb3081e60cc38fe5f6c0a9c171981e6c4d559b6",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "4a538acc65e9ca21a74553ee841664f08f6243ca532e1bc0e5aea658bc0695b3",
+        "port": 59340
+      },
+      "spec": [
+        "coap-rs",
+        "go-coap",
+        "href=/nested*"
+      ],
+      "start": 204176269354300,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204176457984400,
+        "binding": "aa8b66f2f1101628e1a07084c7a1d95ba4871480186484f1bf0696967846e558",
+        "image": "62d51b8cea92109e80068de4b7aefe932e97d6083cdc774c2f70983e2c70e159",
+        "owner": "bbb62c6b5a4bbae7df80d14339f15c4cdd6a307aa916588a627accf23d7b2102",
+        "port": 59349
+      },
+      "end": 204176529947500,
+      "exit": 0,
+      "final_server": {
+        "at": 204176527617600,
+        "binding": "a4655a21f9de8b034ff8bec2ef900b19caddf76127f869a6a42eab726249e4fa",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "f7410f96f6c63de9783862436551dd5ef39c9319aa0c2b209f026b56d0ec96ad",
+        "port": 59345
+      },
+      "marks": [
+        204176450544300,
+        204176458116500,
+        204176458439600,
+        204176458467100
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "420132e83192bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59347,
+          "peer_port": 59349
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "420132e83192bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59346,
+          "peer_port": 59345
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "624532e83192c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59346,
+          "peer_port": 59345
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "624532e83192c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59347,
+          "peer_port": 59349
+        }
+      ],
+      "quiet": [
+        204176460045200,
+        204176512433400
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204176440328300,
+        "binding": "88c12acd6d37377f04ed71f43e489598c666306b955ff00043cc5a530b8ec6f2",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "f7410f96f6c63de9783862436551dd5ef39c9319aa0c2b209f026b56d0ec96ad",
+        "port": 59345
+      },
+      "spec": [
+        "coap-rs",
+        "go-coap",
+        "href=/nested"
+      ],
+      "start": 204176400004200,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204176813792500,
+        "binding": "11baeaf341d77ff7d7998b66987afa04d6df2b915b044a2dfb6cd93c1b89cb10",
+        "image": "62d51b8cea92109e80068de4b7aefe932e97d6083cdc774c2f70983e2c70e159",
+        "owner": "f3649c1e111593e1e11ca2e4fbfe270bf5ee0e9ca5963795f365235fad756147",
+        "port": 59354
+      },
+      "end": 204176876505500,
+      "exit": 0,
+      "final_server": {
+        "at": 204176873020700,
+        "binding": "aca72f29b46889a3d9cffc909165c7229ad293536e8a6374960954649037e629",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "b64fecef6ec3438a8ab6e11f1d7da3d5a31760af1699cb7c8e203cd08eff682c",
+        "port": 59350
+      },
+      "marks": [
+        204176806124700,
+        204176813900000,
+        204176814373500,
+        204176814407600
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4201e2df3192bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59352,
+          "peer_port": 59354
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4201e2df3192bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59351,
+          "peer_port": 59350
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6245e2df3192c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59351,
+          "peer_port": 59350
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6245e2df3192c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59352,
+          "peer_port": 59354
+        }
+      ],
+      "quiet": [
+        204176816150200,
+        204176866266300
+      ],
+      "result": "RESULT 69 3c2f6e65737465642f746573743e",
+      "server": {
+        "at": 204176794507800,
+        "binding": "b5baecdc2aa4b83e69d33fffb7f00f3b55d9dfd3a054062b0a3b63cd4582c2d1",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "b64fecef6ec3438a8ab6e11f1d7da3d5a31760af1699cb7c8e203cd08eff682c",
+        "port": 59350
+      },
+      "spec": [
+        "coap-rs",
+        "aiocoap",
+        "href=/nested/test"
+      ],
+      "start": 204176530054200,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 14,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204177145454700,
+        "binding": "8f5d5dac0abaf260dde4554c9e5e84e70636b67802768cd65bc3924d22858e49",
+        "image": "62d51b8cea92109e80068de4b7aefe932e97d6083cdc774c2f70983e2c70e159",
+        "owner": "26c096af1331d40c9e0fa590eadf5a822679fbc03e779bf7feb5b46b49514109",
+        "port": 59359
+      },
+      "end": 204177211387100,
+      "exit": 0,
+      "final_server": {
+        "at": 204177206950100,
+        "binding": "7742071d76167bbc4770efc7264b71cab442786cf5c469ed621c4569c5bc1926",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "bca67133f7189e088e17ef691d35b1af9ef1dbc13c226767c328a53adc4d96a6",
+        "port": 59355
+      },
+      "marks": [
+        204177134408100,
+        204177145670600,
+        204177146441200,
+        204177146482100
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "420174843192bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59357,
+          "peer_port": 59359
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "420174843192bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59356,
+          "peer_port": 59355
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "624574843192c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59356,
+          "peer_port": 59355
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "624574843192c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59357,
+          "peer_port": 59359
+        }
+      ],
+      "quiet": [
+        204177148364800,
+        204177199223700
+      ],
+      "result": "RESULT 69 3c2f6e65737465642f746573743e",
+      "server": {
+        "at": 204177121679200,
+        "binding": "0e364ebdaec1e458c93b8548a021ef4e01a9010122aad56582d0a7e205c0261a",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "bca67133f7189e088e17ef691d35b1af9ef1dbc13c226767c328a53adc4d96a6",
+        "port": 59355
+      },
+      "spec": [
+        "coap-rs",
+        "aiocoap",
+        "href=/nested*"
+      ],
+      "start": 204176876598400,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 14,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204177494992500,
+        "binding": "1fc9ab9435adc78769a1e06e8d5820acc73a11fbcc0eb347eba777725b64ba82",
+        "image": "62d51b8cea92109e80068de4b7aefe932e97d6083cdc774c2f70983e2c70e159",
+        "owner": "527972c1a203a72343110c4b6c9b2d05d8ecfafbff4cfacf97bb97842853ce4f",
+        "port": 59364
+      },
+      "end": 204177564367600,
+      "exit": 0,
+      "final_server": {
+        "at": 204177560690500,
+        "binding": "235e5ae96dbff1a7b6bbf75536b561add257fcea0b4b1a113e1210c7a079b7c9",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "7e58a675b753ea737e78dcc6784b403938a004d2c45493ee0b2c6c89c0fa9299",
+        "port": 59360
+      },
+      "marks": [
+        204177486318300,
+        204177495135500,
+        204177495734100,
+        204177495773200
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "420184653192bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59362,
+          "peer_port": 59364
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "420184653192bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59361,
+          "peer_port": 59360
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "624584653192c128",
+          "local_port": 59361,
+          "peer_port": 59360
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "624584653192c128",
+          "local_port": 59362,
+          "peer_port": 59364
+        }
+      ],
+      "quiet": [
+        204177497422700,
+        204177553781400
+      ],
+      "result": "RESULT 69",
+      "server": {
+        "at": 204177474649800,
+        "binding": "fe94109bbc5ebbb008b2735a51908467274340be4847cf28c86380a360454da4",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "7e58a675b753ea737e78dcc6784b403938a004d2c45493ee0b2c6c89c0fa9299",
+        "port": 59360
+      },
+      "spec": [
+        "coap-rs",
+        "aiocoap",
+        "href=/nested"
+      ],
+      "start": 204177211533600,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 0,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204177846716000,
+        "binding": "453e72b6b5832c150df01b1daaf5dd393c52ac9ae55ffa5fa104c69f60d0fe34",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "354b94902706e2953cce1024b43b98046597444e7a55d5eee87e67e4367b298b",
+        "port": 59368
+      },
+      "end": 204177933366300,
+      "exit": 0,
+      "final_server": {
+        "at": 204177931350300,
+        "binding": "682f388d9ba9a22b610dd3de5e1ac417b0bbd6cd954add43bcbf51055fb7d897",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "396e4ac0c0f6656c7aeeede0d07501496d233ea4c81f2fd7474afdced3354039",
+        "port": 59365
+      },
+      "marks": [
+        204177837483800,
+        204177846855300,
+        204177847070600,
+        204177847100100
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4201b195e238bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59367,
+          "peer_port": 59368
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4201b195e238bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59366,
+          "peer_port": 59365
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6245b195e23844107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59366,
+          "peer_port": 59365
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6245b195e23844107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59367,
+          "peer_port": 59368
+        }
+      ],
+      "quiet": [
+        204177865089300,
+        204177922289100
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204177602641300,
+        "binding": "f3614c50e995506b082bcb2d73795bc8b2409d110e21def2753af75de78a3236",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "396e4ac0c0f6656c7aeeede0d07501496d233ea4c81f2fd7474afdced3354039",
+        "port": 59365
+      },
+      "spec": [
+        "aiocoap",
+        "coaptic",
+        "href=/nested/test"
+      ],
+      "start": 204177564490400,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204178213436100,
+        "binding": "410bbab82c0d1a0a19b348332645610cb0a9dee2bb43e3ee8fd32868bab500f1",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "70f720c2182bbd60bb83333b0971a9d7bc1ba3ec62d684c3fc41cf1759ae4972",
+        "port": 59372
+      },
+      "end": 204178292996100,
+      "exit": 0,
+      "final_server": {
+        "at": 204178291093600,
+        "binding": "535ea2c07b17bb5805c90e5c065f18eea36aefe4e586307f088a84a47f5a844b",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "bfbbb583bca86329eeb28219e2dc3ac631a7670b9f1238d60ce6716f0a26546b",
+        "port": 59369
+      },
+      "marks": [
+        204178205172500,
+        204178213600700,
+        204178213841800,
+        204178213883500
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4201bd327ddbbb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59371,
+          "peer_port": 59372
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4201bd327ddbbb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59370,
+          "peer_port": 59369
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6245bd327ddb44107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59370,
+          "peer_port": 59369
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6245bd327ddb44107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59371,
+          "peer_port": 59372
+        }
+      ],
+      "quiet": [
+        204178230084900,
+        204178283006500
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204177972064900,
+        "binding": "dc96b4e8f89e6daa27108a6c9f687a757d635453e03f2be9fcaed8f1b503da7d",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "bfbbb583bca86329eeb28219e2dc3ac631a7670b9f1238d60ce6716f0a26546b",
+        "port": 59369
+      },
+      "spec": [
+        "aiocoap",
+        "coaptic",
+        "href=/nested*"
+      ],
+      "start": 204177933474600,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204178557830400,
+        "binding": "c8759014b4d1bcc8de0ae468bd6780ee0ed7e868737dbbaac35188ee54f9e8b3",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "0c870ed0b4e92ccb614fec53a5f9368cc8c5cd9d730b3233f0771eb8d7cc6f51",
+        "port": 59376
+      },
+      "end": 204178633435300,
+      "exit": 0,
+      "final_server": {
+        "at": 204178631640800,
+        "binding": "b2c1acc25addcd6fa72970779e90ba8363135fa58cb85599f10414cefd550098",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "0a66ea08601f2f9fdca0500add1605537296a2d5f6e7283ebd4e814ffa84503a",
+        "port": 59373
+      },
+      "marks": [
+        204178549886700,
+        204178557945300,
+        204178558111000,
+        204178558143800
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4201e40849f8bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59375,
+          "peer_port": 59376
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4201e40849f8bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59374,
+          "peer_port": 59373
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6245e40849f844107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59374,
+          "peer_port": 59373
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6245e40849f844107237c58128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59375,
+          "peer_port": 59376
+        }
+      ],
+      "quiet": [
+        204178570443200,
+        204178623456000
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204178334302000,
+        "binding": "87bd8224d9e4e5c0cdc729e3c8383e4453d7a0d8deb3556a2f94b4803fcb32de",
+        "image": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+        "owner": "0a66ea08601f2f9fdca0500add1605537296a2d5f6e7283ebd4e814ffa84503a",
+        "port": 59373
+      },
+      "spec": [
+        "aiocoap",
+        "coaptic",
+        "href=/nested"
+      ],
+      "start": 204178293100100,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204178900871400,
+        "binding": "5204bd668e6cbc35205e30e0ae15ba274b61a53b776f0053f95e38952aecd33f",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "f9bf2dc72dd287402719433a3fac1700b98b5caffae99dce5ee58218a01bfff0",
+        "port": 59380
+      },
+      "end": 204178980822500,
+      "exit": 0,
+      "final_server": {
+        "at": 204178978875500,
+        "binding": "3f2e01910cfdf59464074a9cb917bbcf64c7986a98530a3633a05fa58ee650ae",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "970d31fe9371f95ead24f0ce2633baaa878104bee8714aa22bac305d073a5041",
+        "port": 59377
+      },
+      "marks": [
+        204178892878700,
+        204178901027900,
+        204178902393000,
+        204178902433600
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "42011e6f5bc8bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59379,
+          "peer_port": 59380
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "42011e6f5bc8bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59378,
+          "peer_port": 59377
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "62451e6f5bc8c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59378,
+          "peer_port": 59377
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "62451e6f5bc8c128ff3c2f6e65737465642f746573743e",
+          "local_port": 59379,
+          "peer_port": 59380
+        }
+      ],
+      "quiet": [
+        204178917265400,
+        204178970504300
+      ],
+      "result": "RESULT 69 3c2f6e65737465642f746573743e",
+      "server": {
+        "at": 204178671772000,
+        "binding": "db18dd10ff3e8ff51746e1f7768ae9742a8e962f68c1f0b82776c2219a74b693",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "970d31fe9371f95ead24f0ce2633baaa878104bee8714aa22bac305d073a5041",
+        "port": 59377
+      },
+      "spec": [
+        "aiocoap",
+        "libcoap",
+        "href=/nested/test"
+      ],
+      "start": 204178633571600,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 14,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204179262579200,
+        "binding": "5501311d396dd46d8bdfc72c7d5ebf79bd48b0ca8c366394065db7df06f2b3a5",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "e4034a9a2798243cc8a64d3e0b0c2904e696d3f6a43c8fee19786bd9308016b8",
+        "port": 59385
+      },
+      "end": 204179348452900,
+      "exit": 0,
+      "final_server": {
+        "at": 204179346755600,
+        "binding": "fdc341dfaa39baa27f0a39966ceda6b9344837b4755bb3019316b4ed727c8e74",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "c9eda4a07341d9a1617ac2d7e390af2a9461749ed8daebd32186eedfe3e7cd1f",
+        "port": 59382
+      },
+      "marks": [
+        204179253567800,
+        204179262702800,
+        204179264133500,
+        204179264169100
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "42015e9cda7fbb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59384,
+          "peer_port": 59385
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "42015e9cda7fbb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59383,
+          "peer_port": 59382
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "62455e9cda7fc128ff3c2f6e65737465642f746573743e",
+          "local_port": 59383,
+          "peer_port": 59382
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "62455e9cda7fc128ff3c2f6e65737465642f746573743e",
+          "local_port": 59384,
+          "peer_port": 59385
+        }
+      ],
+      "quiet": [
+        204179283258400,
+        204179338589900
+      ],
+      "result": "RESULT 69 3c2f6e65737465642f746573743e",
+      "server": {
+        "at": 204179020210300,
+        "binding": "854a7d49c673a66d82a5ecbfb84ce83a68d2525755a9ade40203dd25544e7de8",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "c9eda4a07341d9a1617ac2d7e390af2a9461749ed8daebd32186eedfe3e7cd1f",
+        "port": 59382
+      },
+      "spec": [
+        "aiocoap",
+        "libcoap",
+        "href=/nested*"
+      ],
+      "start": 204178981005800,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 14,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204179578221200,
+        "binding": "7e6a172a5e9b4a1d110b7cf519926cc65974d3ce3b0318e16e91053ce9ce351c",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "578d4c3c348f01be9f249fdf5c79d3f1fdc73ef742677e8f60c2ef03ea440a6d",
+        "port": 59389
+      },
+      "end": 204179653075900,
+      "exit": 0,
+      "final_server": {
+        "at": 204179651419200,
+        "binding": "4178ffb3ac29dee958c17abdf24559ad40128c2276546df1be5b69b05bf91845",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "20879bfa05e1c378060a8d5d9eaf42f06834688fc759d36e204897733c8d4495",
+        "port": 59386
+      },
+      "marks": [
+        204179570305800,
+        204179578329300,
+        204179579404900,
+        204179579434000
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4201ec588ae2bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59388,
+          "peer_port": 59389
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4201ec588ae2bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 59387,
+          "peer_port": 59386
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6245ec588ae2c128",
+          "local_port": 59387,
+          "peer_port": 59386
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6245ec588ae2c128",
+          "local_port": 59388,
+          "peer_port": 59389
+        }
+      ],
+      "quiet": [
+        204179591203900,
+        204179644041100
+      ],
+      "result": "RESULT 69",
+      "server": {
+        "at": 204179384745600,
+        "binding": "042a8f90006dd35abf24d864ce7cbf3648346a3280284672fa26dd74aea891c7",
+        "image": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "owner": "20879bfa05e1c378060a8d5d9eaf42f06834688fc759d36e204897733c8d4495",
+        "port": 59386
+      },
+      "spec": [
+        "aiocoap",
+        "libcoap",
+        "href=/nested"
+      ],
+      "start": 204179348552100,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 0,
+        "mode": "filtered",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204179885097600,
+        "binding": "55f40be84dfcd8ed4d1af29a1c502cb631503da3fbe5658916f57e4842d12f23",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "a4b32da9fc512e8431e04631af6aa7039033e958c7289509718927ef0a3f8de1",
+        "port": 59393
+      },
+      "end": 204179963820400,
+      "exit": 0,
+      "final_server": {
+        "at": 204179961289500,
+        "binding": "69237bc1b35637ce7504f85119bbb9968c5780f6ccdabb9944783d2bad00ebf2",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "d21b86de334e5fc2eb177610e874139915b49263b45dcf0b7b9e3fd93d479c4a",
+        "port": 59390
+      },
+      "marks": [
+        204179877442900,
+        204179885213000,
+        204179885569400,
+        204179885598600
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "42017ef73de0bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59392,
+          "peer_port": 59393
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "42017ef73de0bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 59391,
+          "peer_port": 59390
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "62457ef73de0c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59391,
+          "peer_port": 59390
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "62457ef73de0c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59392,
+          "peer_port": 59393
+        }
+      ],
+      "quiet": [
+        204179896968600,
+        204179949611000
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204179693989100,
+        "binding": "1e5eda031b293bcf1e8269cdb5d4b97af18c178ea3add09a232faea498cc4810",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "d21b86de334e5fc2eb177610e874139915b49263b45dcf0b7b9e3fd93d479c4a",
+        "port": 59390
+      },
+      "spec": [
+        "aiocoap",
+        "go-coap",
+        "href=/nested/test"
+      ],
+      "start": 204179653167200,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204180214840100,
+        "binding": "5aad5efce1013d4e46ba0817a11e765e5314fd169cbd285478af0ba1bf993ee7",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "fe9c1df5eb13b471d5f0ac90968e4556cf9a774fe9ed9025fc9b6280c3e6c215",
+        "port": 49824
+      },
+      "end": 204180297531200,
+      "exit": 0,
+      "final_server": {
+        "at": 204180295081700,
+        "binding": "2bb20e47c777cc83f18b1b7fd2ce79ed61363e9c2ba364ef6fbf58f1aeed2cd5",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "536d8e83dfae468d471ba223964c7193ddc2f3a58b9b4c2e22d16704c0a7e145",
+        "port": 59394
+      },
+      "marks": [
+        204180203720600,
+        204180214975400,
+        204180215346400,
+        204180215378900
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4201519e17d4bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59396,
+          "peer_port": 49824
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4201519e17d4bb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 59395,
+          "peer_port": 59394
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6245519e17d4c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59395,
+          "peer_port": 59394
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6245519e17d4c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 59396,
+          "peer_port": 49824
+        }
+      ],
+      "quiet": [
+        204180229150100,
+        204180282796900
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204180006391200,
+        "binding": "ae1866dea0f560829abe401ccb0b5eb2c2f0d0be03fec0ebcc09df57cb4d1c83",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "536d8e83dfae468d471ba223964c7193ddc2f3a58b9b4c2e22d16704c0a7e145",
+        "port": 59394
+      },
+      "spec": [
+        "aiocoap",
+        "go-coap",
+        "href=/nested*"
+      ],
+      "start": 204179963955300,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204180532918800,
+        "binding": "b7dc7d6cbe04417851575692079c7fef2978e775c7dd76756f2ac97914c275a1",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "cb3bf6e0b7d5a7b9940edb5c68b6d748ae65e87dad87bb9e7ba2f7fd462789ee",
+        "port": 49828
+      },
+      "end": 204180610004200,
+      "exit": 0,
+      "final_server": {
+        "at": 204180607508100,
+        "binding": "270cada1259047bd4e76226a0ab6336c7cdb1fbe9762dab2c030e9ec29de3fad",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "dcc996eb7eb7d65dfdd25921014251a7c5b5058d3bdfc3181ad89dda6b2fb8d3",
+        "port": 49825
+      },
+      "marks": [
+        204180524592600,
+        204180533076300,
+        204180533517400,
+        204180533555900
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4201cd4e09debb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 49827,
+          "peer_port": 49828
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4201cd4e09debb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 49826,
+          "peer_port": 49825
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6245cd4e09dec128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 49826,
+          "peer_port": 49825
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6245cd4e09dec128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 49827,
+          "peer_port": 49828
+        }
+      ],
+      "quiet": [
+        204180545203400,
+        204180595246800
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204180338260300,
+        "binding": "2cc8cf8a9d8a7f09d82ff3c72fbda7cefe615c70f62386d7836e6e64d28e5b83",
+        "image": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+        "owner": "dcc996eb7eb7d65dfdd25921014251a7c5b5058d3bdfc3181ad89dda6b2fb8d3",
+        "port": 49825
+      },
+      "spec": [
+        "aiocoap",
+        "go-coap",
+        "href=/nested"
+      ],
+      "start": 204180297630500,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204180847253300,
+        "binding": "a4dc71fb88a5a4f008be73732b04ff67b98f291f0b0e805a96e15ae8249e9d16",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "2c2308ae596aa34215e6ca2e57fd9c22462e9721aad24b0aa5f0d72e0af5bf7c",
+        "port": 49833
+      },
+      "end": 204180932544300,
+      "exit": 0,
+      "final_server": {
+        "at": 204180930865000,
+        "binding": "0b91f1b416f77b429f8b9e126e741966253315dc99cb8e7e29e177a0d2ec0748",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "d32145c6c8e9ebb3e83679985938471270209b70483b0e1d417b1338c4719082",
+        "port": 49830
+      },
+      "marks": [
+        204180836562200,
+        204180847413100,
+        204180847780200,
+        204180847822200
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4201e9d89018bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 49832,
+          "peer_port": 49833
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4201e9d89018bb2e77656c6c2d6b6e6f776e04636f72654d04687265663d2f6e65737465642f74657374",
+          "local_port": 49831,
+          "peer_port": 49830
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6245e9d89018c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 49831,
+          "peer_port": 49830
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6245e9d89018c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 49832,
+          "peer_port": 49833
+        }
+      ],
+      "quiet": [
+        204180864948600,
+        204180921697900
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204180647649700,
+        "binding": "9b66d3d0c16a709ae5679fda734dc76d32d2016af9ae51a58f9e7d9f5914923f",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "d32145c6c8e9ebb3e83679985938471270209b70483b0e1d417b1338c4719082",
+        "port": 49830
+      },
+      "spec": [
+        "aiocoap",
+        "coap-rs",
+        "href=/nested/test"
+      ],
+      "start": 204180610136400,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204181165089600,
+        "binding": "748739cf95375487a7d9c36962c3d2cb0e588e84a459669e2319277d9dc55179",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "3651c9d036a748a9830f4c2362ea0898d292625d22e087a448edd3a8e0a8012b",
+        "port": 49838
+      },
+      "end": 204181245979000,
+      "exit": 0,
+      "final_server": {
+        "at": 204181243748100,
+        "binding": "1533fc2b712566dfbb21f49a87507809ce94749aa2614b50e077338a79bd0129",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "895f924918d589324ac1b06babdbdbf8bed5b02f90d131eee982812117127ef6",
+        "port": 49835
+      },
+      "marks": [
+        204181157081000,
+        204181165233000,
+        204181165583900,
+        204181165633500
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "4201a2d450eebb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 49837,
+          "peer_port": 49838
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "4201a2d450eebb2e77656c6c2d6b6e6f776e04636f72654d00687265663d2f6e65737465642a",
+          "local_port": 49836,
+          "peer_port": 49835
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "6245a2d450eec128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 49836,
+          "peer_port": 49835
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "6245a2d450eec128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 49837,
+          "peer_port": 49838
+        }
+      ],
+      "quiet": [
+        204181178026400,
+        204181234134100
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204180971342600,
+        "binding": "557d61efe31decae57be9b8b2af32f3110291343fbd1b576fa129414314c5630",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "895f924918d589324ac1b06babdbdbf8bed5b02f90d131eee982812117127ef6",
+        "port": 49835
+      },
+      "spec": [
+        "aiocoap",
+        "coap-rs",
+        "href=/nested*"
+      ],
+      "start": 204180932650400,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    },
+    {
+      "client": {
+        "at": 204181482874600,
+        "binding": "dc369f33e3267254827b9e08f0da398d1b761e83b30b3ec58017e54457236a04",
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "owner": "a51b89d0e590d2e4a9fffd338e1cf957e75fe41ed92b37283dffdbbf1126c6dc",
+        "port": 49843
+      },
+      "end": 204181564117100,
+      "exit": 0,
+      "final_server": {
+        "at": 204181562482200,
+        "binding": "d633dda9db7722f1accedc3043457f8eb0773c0b52ccbf9efb7172a98a79e388",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "9fc3a70e91bd409ea92210c78e0a0717adcd40beff8d5af066f27922bdf0bcd8",
+        "port": 49840
+      },
+      "marks": [
+        204181473267700,
+        204181482992200,
+        204181483270100,
+        204181483305900
+      ],
+      "packets": [
+        {
+          "direction": "client-to-relay",
+          "hex": "420142505d27bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 49842,
+          "peer_port": 49843
+        },
+        {
+          "direction": "relay-to-server",
+          "hex": "420142505d27bb2e77656c6c2d6b6e6f776e04636f72654c687265663d2f6e6573746564",
+          "local_port": 49841,
+          "peer_port": 49840
+        },
+        {
+          "direction": "server-to-relay",
+          "hex": "624542505d27c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 49841,
+          "peer_port": 49840
+        },
+        {
+          "direction": "relay-to-client",
+          "hex": "624542505d27c128ff3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+          "local_port": 49842,
+          "peer_port": 49843
+        }
+      ],
+      "quiet": [
+        204181499226300,
+        204181553613500
+      ],
+      "result": "RESULT 69 3c2f746573743e2c3c2f6e65737465642f746573743e2c3c2f6c617267653e",
+      "server": {
+        "at": 204181283589900,
+        "binding": "9c9bd3a216598ebbff88f15359770296af0a0a71369cd3f1cce53d375fd87bf4",
+        "image": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+        "owner": "9fc3a70e91bd409ea92210c78e0a0717adcd40beff8d5af066f27922bdf0bcd8",
+        "port": 49840
+      },
+      "spec": [
+        "aiocoap",
+        "coap-rs",
+        "href=/nested"
+      ],
+      "start": 204181246106000,
+      "stderr_empty": true,
+      "verdict": {
+        "bytes": 31,
+        "mode": "ignored",
+        "status": "PASS"
+      }
+    }
+  ],
+  "schema": "discovery-queries/1",
+  "sources": {
+    "Cargo.lock": "d2b89d22fe04192d5a08c6cc0e518c822fe172a522defb03dc31d3408c1bdbe6",
+    "Cargo.toml": "f6acefae91169819484b3e5857b1b6a31378a07d714b3ae2b71351d3ccdb19fb",
+    "benchmark/benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "benchmark/discovery.py": "47112338e05f7eec52fc2e3d5e17bd70bf4a5421d3bfa456f3f9d31b9bceff50",
+    "benchmark/discovery_roles.py": "f130b0b9e01b0504ba7d31e3e29bd75a1f32b3cf476069f64a25c11bf76c244d",
+    "benchmark/go_block_loss.py": "63bd1646c2542e8774e1537323615cd985fb52133d1a0d9773cdfa2446838585",
+    "benchmark/observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+    "benchmark/replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+    "benchmark/wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+    "peers/coaptic-udp/Cargo.toml": "e6cd6a96d1335557be0a15dcdba68ef96a14cc0e1ff1eac449bcfdab0ff660d3",
+    "peers/coaptic-udp/examples/coaptic-discovery.rs": "c467471f6d7f1588c371075e04d880465fa43e06fcf9f3ecd59124724f336a2d"
+  },
+  "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
+  "windows": 26300
+}

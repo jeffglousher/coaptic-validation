@@ -39,11 +39,15 @@ trial, source and server screening seals. [Unicast discovery](DISCOVERY.md)
 at 00f549e added 29 cells from 37 traces. All 20 directions delivered
 the directory. Five server sequences and 12 native Coaptic client query
 trials distinguish libcoap and aiocoap filtering from permitted unfiltered
-responses in the other three fixtures. The 87 additional checks now have
-64 PASS, 19 FAIL, three PARTIAL and one NOT IMPLEMENTED. Other query clients,
+responses in the other three fixtures. At 8116fba all 20 directions ran
+the same three queries, including the Coaptic repeat. Of 60 requests,
+24 received filtered answers and 36 received full directories. Dedicated
+query adapters at 20eb568 cover libcoap, Go and coap-rs. All 102 traces
+map to 45 additional cells. The 103 additional checks now have 80 PASS,
+19 FAIL, three PARTIAL and one NOT IMPLEMENTED. Endpoint directory parsing,
 default port and multicast remain open. Continue the remaining
 [review and deployment work](READINESS.md). Validation owns the private
-discovery-roles, secure-25207ac and py-agreement captures through review
+query-roles, discovery-roles, secure-25207ac and py-agreement captures through review
 and settlement. No device, public service or shared runtime change.
 
 At 2d88ff0 all 17 supplemental [protected Go trials](PROVIDERS.md)

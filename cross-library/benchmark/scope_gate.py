@@ -12,7 +12,7 @@ from replay import require
 AXES = (
     ("Sources", "PARTIAL", "Build and rerun all applicable campaigns from one candidate. "
      "Resolve version, feature and errata changes, additional peers and clean dependency preparation."),
-    ("Protocol", "PARTIAL", "Complete applicable Plugtest directions, other query clients, "
+    ("Protocol", "PARTIAL", "Complete applicable Plugtest directions, native directory parsing, "
      "option/error boundaries, state-changing effects, Observe loss and re-registration."),
     ("Security", "PARTIAL", "Resolve independent peer support for OSCORE and EDHOC, including combined "
      "requests. Check setup, authenticated failures, replay and recovery for each applicable build."),
@@ -48,6 +48,7 @@ WIDE_TOKEN = ("coaptic","libcoap")
 OTHER_ENDPOINTS = ("go-coap","coap-rs","aiocoap")
 ADDITIONAL = {
     "I-DISCOVERY": ("pair", VERSIONS),
+    "I-DISCOVERY-QUERY": ("pair", VERSIONS),
     "P-DISCOVERY-FILTER": ("server", VERSIONS),
     "P-OBSERVE-RESET": ("client", ("coaptic",*OTHER_ENDPOINTS)),
     "S-OSCORE-REPLAY": ("pair", (*WIDE_TOKEN,"aiocoap")),
@@ -84,14 +85,11 @@ def population():
         yield from expand(case["id"],case["role"],VERSIONS,True)
     for case,(role,stacks) in ADDITIONAL.items():
         yield from expand(case,role,stacks,False)
-    for server in VERSIONS:
-        if server!="coaptic":
-            yield "I-DISCOVERY-QUERY","pair","coaptic",server,False
 
 
 # External seals for this dated replay only. Recompute after independent review
 # of a new release projection, never from the document under evaluation.
-TRIALS="c4a7519f3b833b92b1d2218d7e22858c5f37e238950c4cb8a195fcd518df03c6"
+TRIALS="82904ae1622987bc701c573dda870dc3e9998e47f5a8f167eb87065e53ae9526"
 SCREEN="a1d8b2cfb0add92b179a3e9af3b3be78f25b3c704a6f5e93bfd88db95e8ad9b3"
 LOSS={"R-FIRST-LOSS","I-FIRST-LOSS","I-BLOCK2-LOSS","R-BLOCK2-LOSS"}
 
@@ -147,7 +145,7 @@ def evaluate(doc):
     extra = [r for r in doc["rows"] if not r["scheduled"]]
     missed = [r for r in original if r["case"] in LOSS and not reached(r)]
     require(seal(doc["rows"])==TRIALS,"changed trial assignment or provenance")
-    require(seal(provenance(doc))=="c2026d8321e8d8287b7c8b0fee17a6183d1e191a04ac7b145c4815daaf91f434",
+    require(seal(provenance(doc))=="1871cb151e21f6a2523bcaea916108adb9023af023c85ea11f626c25107e5c07",
             "changed source manifest or gap explanation")
     controls=doc["servers"]
     windows=[w for profile in controls["rows"] for w in profile["windows"]]
