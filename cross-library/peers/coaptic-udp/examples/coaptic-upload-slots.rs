@@ -2,6 +2,10 @@
 //! poll interval and per-body capacity as the original upload fixture.
 #![forbid(unsafe_code)]
 
+#[cfg(any(unix, windows))]
+#[path = "../../../../coaptic-benchmark-source/examples/support/udp_wait.rs"]
+mod udp_wait;
+
 use std::io::{self, Write};
 use std::net::UdpSocket;
 use std::process::ExitCode;
@@ -60,7 +64,7 @@ fn loopback() -> UdpSocket {
 
 // Keep the two concrete App types monomorphized with the same setup and loop.
 macro_rules! server {
-    ($profile:ty, $mode:expr) => {{
+    ($profile:ty, $mode:expr, $ready:expr) => {{
         let socket = loopback();
         let port = socket.local_addr().expect("address").port();
         let io = UdpSocketIo::new(socket, [0; SCRATCH]).expect("UDP");
@@ -79,8 +83,14 @@ macro_rules! server {
         io::stdout().flush().expect("ready output");
         let clock = Instant::now();
         while clock.elapsed() < Duration::from_secs(120) {
-            app.poll(clock.elapsed().as_millis() as u64)
-                .expect("server poll");
+            let now = clock.elapsed().as_millis() as u64;
+            app.poll(now).expect("server poll");
+            #[cfg(any(unix, windows))]
+            if $ready {
+                let due = app.next_poll_at(now).unwrap_or(120_000).min(120_000);
+                udp_wait::wait([app.transport().socket()], clock, Some(due)).expect("UDP wait");
+                continue;
+            }
             thread::sleep(Duration::from_millis(1));
         }
         ExitCode::SUCCESS
@@ -90,8 +100,10 @@ macro_rules! server {
 fn main() -> ExitCode {
     let mut args = std::env::args().skip(1);
     match (args.next().as_deref(), args.next().as_deref(), args.next()) {
-        (Some("one"), Some(mode @ ("serve" | "size")), None) => server!(Constrained, mode),
-        (Some("two"), Some(mode @ ("serve" | "size")), None) => server!(TwoUploads, mode),
+        (Some("one"), Some(mode @ ("serve" | "size")), None) => server!(Constrained, mode, false),
+        (Some("two"), Some(mode @ ("serve" | "size")), None) => server!(TwoUploads, mode, false),
+        #[cfg(any(unix, windows))]
+        (Some("ready"), Some(mode @ ("serve" | "size")), None) => server!(TwoUploads, mode, true),
         _ => ExitCode::from(2),
     }
 }

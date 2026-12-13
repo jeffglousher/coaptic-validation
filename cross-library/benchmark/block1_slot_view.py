@@ -106,7 +106,8 @@ def counters(row,role):
 def window(row,actor,inputs):
     name="coaptic" if actor in ("one","repeat") else actor
     image=inputs["python_image"] if name=="aiocoap" else inputs["server"][name]
-    require(row["complete"] is True and row["binding"]["image"]==image and
+    require(row["driver"] not in (row["binding"]["launcher"],row["binding"]["worker"])
+            and row["complete"] is True and row["binding"]["image"]==image and
             (name=="aiocoap" or row["binding"]["launcher"]==row["binding"]["worker"]),"worker image")
     ports=[row["port"],*row["ports"]]
     require(len(ports)==len(set(ports))==4 and all(integer(n) and 0<n<65536 for n in ports) and
@@ -184,7 +185,7 @@ def verify(name,doc):
     build=None
     if current:
         build=plan["build"]
-        require(digest(build)==slots.BUILD and build["source"]==x.c.observe.digest(slots.build.SOURCE)
+        require(digest(build)==slots.BUILD and build["source"]==x.c.observe.digest(x.BASE/"block1-8b17dcc.rs.txt")
                 and build["core"]==slots.build.CORE and build["args"]==slots.build.ARGS and
                 not any(v["fresh"] for v in build["units"].values()),"changed capacity profiles")
         active={**active,"server":{**active["server"],"coaptic":build["binary"]},"core":build["core"]}

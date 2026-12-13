@@ -33,6 +33,7 @@ class PairedUploads(unittest.TestCase):
                      lambda row:row["events"][5].__setitem__(4,row["events"][6][4]),
                      lambda row:row["owned_after"]["driver"].pop(),
                      lambda row:row["binding"].update(image="broken"),
+                     lambda row:row.update(driver=row["binding"]["worker"]),
                      lambda row:row["after"]["server"].__setitem__(1,0)):
             bad=deepcopy(self.row)
             edit(bad)
