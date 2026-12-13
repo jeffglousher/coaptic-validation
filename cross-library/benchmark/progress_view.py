@@ -82,7 +82,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers"];
 let page=0;
 for(const [i,name] of pages.entries()){
  const b=el(by("nav"),"button",name);b.onclick=()=>{page=i;by("query").value="";by("status").value="All";draw()}
@@ -217,6 +217,17 @@ function draw(){
      v.peak_private_growth===undefined?"Excluded":(v.peak_private_growth/1024).toFixed(1),
      v.owner_checks||"See control"].forEach(x=>el(tr,"td",x));
    }
+  }
+ }else if(page===18){
+  by("intro").textContent="Single-block Q requests on Windows loopback. A handling pass can mean an explicit refusal. Only the transfer column credits a complete body.";
+  by("note").textContent="Coaptic "+data.files["q2-server-1.json"].core.slice(0,9)+". These builds and controls are separate from the native 2,000-byte paired profile.";
+  header(["Server","Fixture","Ordinary control","Handling","Transfer","Observation and evidence"]);
+  for(const r of data.directed_blocks){
+   if(!match([r.actor,r.profile,r.reason,r.case].join(" ")))continue;
+   n++;const tr=el(by("rows"),"tr","");
+   el(tr,"td",r.actor);el(tr,"td",r.profile);
+   for(const s of [r.ordinary,r.status,r.transfer])el(tr,"td",s,style(s));
+   const d=el(tr,"td",r.reason+" ");link(d,r.record+".json");el(d,"small","#/"+r.pointer)
   }
  }else if(page===17){
   const s=data.protected_cpu;

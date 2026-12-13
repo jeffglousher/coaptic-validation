@@ -36,7 +36,7 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
-assert.equal(ids.nav.children.length, 18);
+assert.equal(ids.nav.children.length, 19);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -121,6 +121,14 @@ for (const tab of ids.nav.children) {
     assert.equal(rows(),5);
     filter("go-coap");
     assert.equal(rows(),2);
+  }
+  if (tab.textContent === "Q-Block servers") {
+    assert.equal(rows(),8);
+    filter("Q2 GET");
+    assert.equal(rows(),5);
+    filter("go-coap");
+    assert.equal(rows(),2);
+    assert.ok(all(ids.rows).some(n=>n.textContent==="NOT IMPLEMENTED"));
   }
   if (tab.textContent === "Server workloads") {
     assert.equal(rows(), 40);

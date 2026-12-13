@@ -467,6 +467,19 @@ class Protocol(unittest.TestCase):
         index = {(r["case"],r["role"],r["actor"],r["server"]):r for r in data["rows"]}
         self.assertEqual(len(index),len(data["rows"]))
         self.assertEqual(sum(r["scheduled"] for r in index.values()),370)
+        observed = data["directed_blocks"]
+        self.assertEqual(len(observed),8)
+        self.assertEqual({r["actor"]:(r["status"],r["transfer"]) for r in observed
+                          if r["case"]=="Q2-REQUEST-SERVER"}, {
+            "coaptic":("PASS","PASS"),"libcoap":("PARTIAL","NOT TESTED"),
+            "go-coap":("PASS","NOT IMPLEMENTED"),"coap-rs":("FAIL","FAIL"),
+            "aiocoap":("FAIL","FAIL")})
+        for r in observed:
+            entry = index[r["case"],"server",r["actor"],""]
+            self.assertFalse(entry["scheduled"])
+            self.assertEqual(entry["status"],r["status"])
+            self.assertEqual(entry["trials"][0]["coaptic_core"],
+                             "da69b4973f02807067f0b7eb7ea4aca2ad68c89e" if r["actor"]=="coaptic" else None)
         for key, verdict in (
             (("R-CAPACITY","client","go-coap",""),"PASS"),
             (("R-CAPACITY","client","aiocoap",""),"PASS"),

@@ -10,6 +10,50 @@ revision for each participating Coaptic build. The original archive stays
 intact. A SHA-256 check detects substitution relative to a trusted checkout.
 It cannot authenticate the person who collected a file.
 
+## Q-Block server observations
+
+The Q-Block servers view separates ordinary control, option handling and
+whole-body transfer. The eight loopback tests at validation d9f65b6 do
+not fill the six native client/server obligations for the 2,000-byte
+bidirectional profile. The Coaptic server is da69b49. The common libcoap
+image differs from the Q-enabled peer in the original paired exchange.
+
+* For Q1, offer two 512-byte PUTs to /sink with the same Request-Tag.
+  Use a fresh process for the classic comparison. Measure effects over
+  a separate socket before, between, after and after a new ordinary PUT.
+  Go offered 64-byte classic blocks and explicitly rejected option 19.
+  Both Rust coap-rs and Python returned 4.00 to Q1. This fails the
+  requested continuation. Neither reply proves that Q1 is unimplemented.
+  The classic Rust control signalled per-block handling with M=0 even
+  though only one complete effect was observed. All three Q1 arms
+  returned counts 0, 0, 0, 1.
+* For Q2 each server completed both ordinary 1,024-byte controls.
+  Ask individually for 64-byte blocks under RFC 9177 ?4.4. Coaptic
+  returned two exact bodies with Empty ACK and separate replies. Go
+  correctly refused unknown option 31 twice, with zero Q bytes.
+  Common libcoap returned 4.02 with the option echoed and no Size2.
+  Record the refusal and keep that profile partial. Rust coap-rs and
+  aiocoap sent success replies without Q2 twice each. This fails
+  critical option handling. No throughput or congestion claim follows.
+
+From the benchmark directory, set CARGO_TARGET_DIR to the parent of the
+retained debug binaries. With the pinned interpreter, adapter versions,
+host and staged fixtures in the inputs of each record, run
+`python -B collect_q_servers.py q1 STAGE FRESH1.json` and
+`python -B collect_q_servers.py q2 STAGE FRESH2.json`.
+Both reject a changed host or image. Replaying the captures has no
+executable dependency on those Windows binaries. For other environments
+collect and review a separate identity before comparing.
+
+The private first Q2 pilot (SHA-256
+760d3b73ffc92a5781c97a6331a5ced99b7ec9b063709bfe76ab7714f559e318)
+misclassified the separate reply as extra traffic. The second pilot
+(62b17125c5cdb5b7a45a0c021657ea691fafbfb617d79b4f5104dedfc49c191f)
+predates final source binding. Neither contributes a verdict. Independent
+rechecks covered both arrival orders, late and extra datagrams, teardown
+diagnostics, readiness at and beyond five seconds, process birth times
+and malformed errors. Only the fresh source-bound cohorts are indexed.
+
 ## What this covers
 
 The original 370 cells cover five endpoints. A pair belongs to its client.

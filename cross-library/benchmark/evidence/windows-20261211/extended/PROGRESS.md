@@ -65,6 +65,8 @@ The first five Go Block2 failures stopped before the drop. The same binaries rea
 | S-OSCORE-REPLAY | pair | 2 PASS | 2 PASS | — | — | 2 PASS |
 | P-TOKEN-CONTROL | client | — | — | PASS | PASS | PASS |
 | P-EXT-TOKEN-ADAPTED | client | — | — | — | — | FAIL |
+| Q1-SERVER-512 | server | — | — | PARTIAL | FAIL | FAIL |
+| Q2-REQUEST-SERVER | server | PASS | PARTIAL | PASS | FAIL | FAIL |
 | Q1-INCOMPLETE-EFFECT | server | — | — | PASS | FAIL | FAIL |
 | Q2-UNSOLICITED-PREFIX | client | — | — | FAIL | FAIL | FAIL |
 | I-BLOCK1 | pair | 3 PASS · 1 FAIL | 3 PASS · 1 FAIL | 3 PASS · 1 FAIL | 3 PASS · 1 FAIL | 3 PASS · 1 FAIL |
@@ -269,6 +271,21 @@ Checked 25 RFCs on 2026-12-13 UTC. See the [source metadata](errata-catalog-1.js
 | RFC9175 | 2.4. | [9031](https://www.rfc-editor.org/errata/eid9031) | Reported | No change to the test oracle. |
 | RFC7252 | 5.7.1 | [9245](https://www.rfc-editor.org/errata/eid9245) | Reported | No change to the test oracle. |
 
+## Directed Q-Block controls
+
+A handling pass may be a refusal. Only a transfer pass credits a whole body.
+
+| Server | Fixture | Ordinary | Handling | Transfer | Observation |
+|---|---|---|---|---|---|
+| aiocoap | [Q1 PUT /sink, 512 B blocks](q1-server-1.json) | PASS | FAIL | NOT TESTED | First Q1 reply 4.00. Effects [0, 0, 0, 1]. Classic offer 512 B. first block did not admit continuation. |
+| coap-rs | [Q1 PUT /sink, 512 B blocks](q1-server-1.json) | FAIL | FAIL | NOT TESTED | First Q1 reply 4.00. Effects [0, 0, 0, 1]. Classic offer 512 B. first block did not admit continuation. The classic control reported non-atomic classic Continue signal. |
+| go-coap | [Q1 PUT /sink, 512 B blocks](q1-server-1.json) | PARTIAL | PARTIAL | NOT TESTED | First Q1 reply 4.02. Effects [0, 0, 0, 1]. Classic offer 64 B. explicit 4.02 unknown option 19. The classic control reported smaller block size offered. |
+| coaptic | [Q2 GET /large, 64 B blocks](q2-server-1.json) | PASS | PASS | PASS | Q2 outcomes complete, complete. 2048 B verified. Ordinary bodies completed 2/2. |
+| libcoap | [Q2 GET /large, 64 B blocks](q2-server-1.json) | PASS | PARTIAL | NOT TESTED | Q2 outcomes 4.02-echo-no-size2, 4.02-echo-no-size2. 0 B verified. Ordinary bodies completed 2/2. |
+| go-coap | [Q2 GET /large, 64 B blocks](q2-server-1.json) | PASS | PASS | NOT IMPLEMENTED | Q2 outcomes 4.02, 4.02. 0 B verified. Ordinary bodies completed 2/2. |
+| coap-rs | [Q2 GET /large, 64 B blocks](q2-server-1.json) | PASS | FAIL | FAIL | Q2 outcomes ignored-critical, ignored-critical. 0 B verified. Ordinary bodies completed 2/2. |
+| aiocoap | [Q2 GET /large, 64 B blocks](q2-server-1.json) | PASS | FAIL | FAIL | Q2 outcomes ignored-critical, ignored-critical. 0 B verified. Ordinary bodies completed 2/2. |
+
 ## Release requirements outside the original schedule
 
 A measured failure counts as evidence. A fault that never occurred stays open. 0 planned Block2 losses remain unreached. NOT IMPLEMENTED stays open for applicability review. No exclusions have been approved.
@@ -465,6 +482,14 @@ Paths after # are JSON Pointers. Read the configuration before comparing results
 | P-EXT-TOKEN-ADAPTED | aiocoap client | Forced selector, initialized 13 B | FAIL | Adapted sender omitted the TKL extension at 13 bytes | [/rows/9](python-token-1.json) |
 | P-EXT-TOKEN-ADAPTED | aiocoap client | Forced selector, initialized 32 B | FAIL | Adapted sender wrapped 32 bytes to TKL 0 | [/rows/10](python-token-1.json) |
 | P-EXT-TOKEN-ADAPTED | aiocoap client | Forced selector, initialized 8 B | PASS | Adapted selector only, full native echo and delivery Observed token 8 B. | [/rows/11](python-token-1.json) |
+| Q1-SERVER-512 | aiocoap server | Q1 PUT /sink, 512 B blocks | FAIL | First Q1 reply 4.00. Effects [0, 0, 0, 1]. Classic offer 512 B. first block did not admit continuation. Transfer NOT TESTED. Ordinary control PASS. | [/rows/aiocoap](q1-server-1.json) |
+| Q1-SERVER-512 | coap-rs server | Q1 PUT /sink, 512 B blocks | FAIL | First Q1 reply 4.00. Effects [0, 0, 0, 1]. Classic offer 512 B. first block did not admit continuation. The classic control reported non-atomic classic Continue signal. Transfer NOT TESTED. Ordinary control FAIL. | [/rows/coap-rs](q1-server-1.json) |
+| Q1-SERVER-512 | go-coap server | Q1 PUT /sink, 512 B blocks | PARTIAL | First Q1 reply 4.02. Effects [0, 0, 0, 1]. Classic offer 64 B. explicit 4.02 unknown option 19. The classic control reported smaller block size offered. Transfer NOT TESTED. Ordinary control PARTIAL. | [/rows/go-coap](q1-server-1.json) |
+| Q2-REQUEST-SERVER | coaptic server | Q2 GET /large, 64 B blocks | PASS | Q2 outcomes complete, complete. 2048 B verified. Ordinary bodies completed 2/2. Transfer PASS. Ordinary control PASS. | [/rows/0](q2-server-1.json) |
+| Q2-REQUEST-SERVER | libcoap server | Q2 GET /large, 64 B blocks | PARTIAL | Q2 outcomes 4.02-echo-no-size2, 4.02-echo-no-size2. 0 B verified. Ordinary bodies completed 2/2. Transfer NOT TESTED. Ordinary control PASS. | [/rows/1](q2-server-1.json) |
+| Q2-REQUEST-SERVER | go-coap server | Q2 GET /large, 64 B blocks | PASS | Q2 outcomes 4.02, 4.02. 0 B verified. Ordinary bodies completed 2/2. Transfer NOT IMPLEMENTED. Ordinary control PASS. | [/rows/2](q2-server-1.json) |
+| Q2-REQUEST-SERVER | coap-rs server | Q2 GET /large, 64 B blocks | FAIL | Q2 outcomes ignored-critical, ignored-critical. 0 B verified. Ordinary bodies completed 2/2. Transfer FAIL. Ordinary control PASS. | [/rows/3](q2-server-1.json) |
+| Q2-REQUEST-SERVER | aiocoap server | Q2 GET /large, 64 B blocks | FAIL | Q2 outcomes ignored-critical, ignored-critical. 0 B verified. Ordinary bodies completed 2/2. Transfer FAIL. Ordinary control PASS. | [/rows/4](q2-server-1.json) |
 | Q1-INCOMPLETE-EFFECT | go-coap server | First 1024 of 2000 B, M=1 | PASS | Response 4.02. Effect counts before, after fragment and after ordinary complete PUT [0, 0, 1]. No complete Q transfer grade. | [/rows/go-coap~1server](q-critical-1.json) |
 | Q2-UNSOLICITED-PREFIX | go-coap client | Unsolicited first 16 of 32 B, M=1 | FAIL | Full-body adapter delivered 2.05 with the exact incomplete prefix. No complete Q transfer grade. | [/rows/go-coap~1client](q-critical-1.json) |
 | Q1-INCOMPLETE-EFFECT | coap-rs server | First 1024 of 2000 B, M=1 | FAIL | Response 2.04. Effect counts before, after fragment and after ordinary complete PUT [0, 1, 2]. No complete Q transfer grade. | [/rows/coap-rs~1server](q-critical-1.json) |
