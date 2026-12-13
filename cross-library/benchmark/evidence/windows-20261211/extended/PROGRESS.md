@@ -272,6 +272,19 @@ Checked 25 RFCs on 2026-12-13 UTC. See the [source metadata](errata-catalog-1.js
 | RFC9175 | 2.4. | [9031](https://www.rfc-editor.org/errata/eid9031) | Reported | No change to the test oracle. |
 | RFC7252 | 5.7.1 | [9245](https://www.rfc-editor.org/errata/eid9245) | Reported | No change to the test oracle. |
 
+## SmallDevice Block2 on Windows x64
+
+Client and server App sizes include the adapter and its scratch. The scoped sum adds each App, one 2,001-byte backing object and one 2,000-byte output. Both builds reserve one security context per App in both modes.
+
+| Revision | Security | Client App B | Server App B | Scoped sum B | Verified bodies | Transmitted datagrams | CoAP bytes |
+|---|---|---:|---:|---:|---:|---:|---:|
+| [72ef786a9](body-layout-1.json) | unprotected | 25680 | 25680 | 55361 | 4 | 16 | 8296 |
+| [72ef786a9](body-layout-1.json) | oscore | 25680 | 25680 | 55361 | 4 | 16 | 8496 |
+| [25207ace1](body-layout-1.json) | unprotected | 25648 | 25648 | 55297 | 4 | 16 | 8296 |
+| [25207ace1](body-layout-1.json) | oscore | 25648 | 25648 | 55297 | 4 | 16 | 8496 |
+
+Self-pair, one retained response at a time. No injected duplicate. OSCORE counters and recovered bytes do not independently prove protected wire encoding. Totals exclude the observer, its copies, other locals, stack high-water, heap, code, runtime and kernel. No peak RAM, independent peer comparison, device, timing, persistent security or sustained load claim.
+
 ## Candidate Plugtest and existing suites
 
 [Host evidence](candidate-host-1.json) · Coaptic 25207ace1 · validation 893cde4e4. Grouped Engine scenarios passed 52. App directions passed 138, failed 0, skipped 39. The 29 6LoWPAN fixtures are untested. Earlier attempts remain in the original archive and the Existing jobs tab.

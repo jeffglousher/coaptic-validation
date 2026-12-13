@@ -97,6 +97,14 @@ sent no duplicates in two repeats and retried on a withheld ACK. The
 [44 supplemental rows](PROVIDERS.md) preserve both original failures.
 They do not change the 370 scheduled grades.
 
+Validation 7286548 compared 72ef786 and 25207ac on Windows x64 with
+SmallDevice, one Call and 1,024-byte blocks. The bound App shrank by
+32 bytes at each endpoint with the same capacities. The 16 verified
+downloads cover pickup refusal, recovery and changed-body reuse in both
+unprotected and installed OSCORE modes. The same executable reserves one
+context in both modes. See [procedure and limits](BATCH.md#smalldevice-transfers-and-inline-storage).
+Matched peer memory and sustained work remain open.
+
 The 30 candidate host jobs selected by validation 893cde4 ran against
 25207ac. Across overlapping feature builds and baseline checks the initial
 receipt recorded 9,381 passes, 30 skips and one failed import. The six

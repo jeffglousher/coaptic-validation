@@ -53,6 +53,19 @@ class Layout(unittest.TestCase):
             row["observation"]["bytes"]=deepcopy(sizes["before"])
         self.assertEqual(m.verify(doc,SUITE)["candidate"],sizes["before"])
 
+    def test_evidence(self):
+        import release_progress as release
+        key="body-layout-1"
+        doc=release.pinned(key,(release.ROOT/(key+".json")).read_bytes())
+        report=release.body_layout(doc)
+        self.assertEqual(report["saved"],32)
+        self.assertEqual([(r["bodies"],r["datagrams"],r["useful_bytes"],r["coap_bytes"]) for r in report["rows"]],
+                         [(4,16,8000,8296),(4,16,8000,8496)]*2)
+        b=doc["builds"]["candidate"]
+        b["library"]=b["image"]
+        with self.assertRaises(ValueError):
+            release.body_layout(doc)
+
     def test_trial_identity(self):
         for attack in (lambda d:d["host"].pop("cpu"),
                        lambda d:d["rows"][0].update(stderr="panic"),

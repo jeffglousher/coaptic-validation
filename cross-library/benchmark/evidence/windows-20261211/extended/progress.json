@@ -4817,6 +4817,218 @@
     "cwd": "tools/esphome",
     "evidence": "esphome-recheck-1.json"
   },
+  "layout": {
+    "rows": [
+      {
+        "core": "72ef786a9b5ef310c33806b33c8f20236cb66834",
+        "arm": "before",
+        "mode": "unprotected",
+        "status": "PASS",
+        "bytes": {
+          "client_app": 25680,
+          "client_bound_transport_in_app": 1168,
+          "client_remainder": 24512,
+          "output": 2000,
+          "scoped_total": 55361,
+          "scratch_in_each_transport": 1153,
+          "server_app": 25680,
+          "server_bound_transport_in_app": 1168,
+          "server_remainder": 24512,
+          "static_body": 2001,
+          "witness_instance_bytes": 72
+        },
+        "bodies": 4,
+        "useful_bytes": 8000,
+        "datagrams": 16,
+        "coap_bytes": 8296,
+        "protected": 0,
+        "evidence": [
+          "body-layout-1.json#/rows/0",
+          "body-layout-1.json#/rows/7"
+        ]
+      },
+      {
+        "core": "72ef786a9b5ef310c33806b33c8f20236cb66834",
+        "arm": "before",
+        "mode": "oscore",
+        "status": "PASS",
+        "bytes": {
+          "client_app": 25680,
+          "client_bound_transport_in_app": 1168,
+          "client_remainder": 24512,
+          "output": 2000,
+          "scoped_total": 55361,
+          "scratch_in_each_transport": 1153,
+          "server_app": 25680,
+          "server_bound_transport_in_app": 1168,
+          "server_remainder": 24512,
+          "static_body": 2001,
+          "witness_instance_bytes": 72
+        },
+        "bodies": 4,
+        "useful_bytes": 8000,
+        "datagrams": 16,
+        "coap_bytes": 8496,
+        "protected": 16,
+        "evidence": [
+          "body-layout-1.json#/rows/1",
+          "body-layout-1.json#/rows/6"
+        ]
+      },
+      {
+        "core": "25207ace119e793bd552b4d88f49561c1dea8190",
+        "arm": "candidate",
+        "mode": "unprotected",
+        "status": "PASS",
+        "bytes": {
+          "client_app": 25648,
+          "client_bound_transport_in_app": 1168,
+          "client_remainder": 24480,
+          "output": 2000,
+          "scoped_total": 55297,
+          "scratch_in_each_transport": 1153,
+          "server_app": 25648,
+          "server_bound_transport_in_app": 1168,
+          "server_remainder": 24480,
+          "static_body": 2001,
+          "witness_instance_bytes": 72
+        },
+        "bodies": 4,
+        "useful_bytes": 8000,
+        "datagrams": 16,
+        "coap_bytes": 8296,
+        "protected": 0,
+        "evidence": [
+          "body-layout-1.json#/rows/2",
+          "body-layout-1.json#/rows/5"
+        ]
+      },
+      {
+        "core": "25207ace119e793bd552b4d88f49561c1dea8190",
+        "arm": "candidate",
+        "mode": "oscore",
+        "status": "PASS",
+        "bytes": {
+          "client_app": 25648,
+          "client_bound_transport_in_app": 1168,
+          "client_remainder": 24480,
+          "output": 2000,
+          "scoped_total": 55297,
+          "scratch_in_each_transport": 1153,
+          "server_app": 25648,
+          "server_bound_transport_in_app": 1168,
+          "server_remainder": 24480,
+          "static_body": 2001,
+          "witness_instance_bytes": 72
+        },
+        "bodies": 4,
+        "useful_bytes": 8000,
+        "datagrams": 16,
+        "coap_bytes": 8496,
+        "protected": 16,
+        "evidence": [
+          "body-layout-1.json#/rows/3",
+          "body-layout-1.json#/rows/4"
+        ]
+      }
+    ],
+    "policy": {
+      "capacities": {
+        "bindings_per_context": 4,
+        "calls": 1,
+        "contexts_reserved": 1,
+        "datagram_bytes": 1152,
+        "dedup_entries": 4,
+        "deferred": 0,
+        "observe_entries": 2,
+        "routes": 4,
+        "rx_bodies": 1,
+        "rx_body_bytes": 4096,
+        "rx_datagrams": 2,
+        "tx_bodies": 1,
+        "tx_body_bytes": 4096,
+        "tx_datagrams": 2
+      },
+      "cargo": [
+        "cargo",
+        "build",
+        "--release",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "std,oscore",
+        "--locked",
+        "--offline",
+        "--message-format=json-render-diagnostics"
+      ],
+      "case": "HOST-SMALL-BLOCK2",
+      "files": [
+        "src",
+        "Cargo.toml",
+        "Cargo.lock",
+        "README.md",
+        "crates/coaptic-io",
+        "examples",
+        "tests"
+      ],
+      "limits": "Self-pair, one retained response at a time. No injected duplicate. OSCORE counters and recovered bytes do not independently prove protected wire encoding. Totals exclude the observer, its copies, other locals, stack high-water, heap, code, runtime and kernel. No peak RAM, independent peer comparison, device, timing, persistent security or sustained load claim.",
+      "obligation": "Fixed storage diagnostic",
+      "oracle": "Rust assertions and mirrored packet counters, then independent Python byte sums, resource accounting, order and binary checks. No expected improvement in the oracle.",
+      "plan": [
+        [
+          "before",
+          "unprotected"
+        ],
+        [
+          "before",
+          "oscore"
+        ],
+        [
+          "candidate",
+          "unprotected"
+        ],
+        [
+          "candidate",
+          "oscore"
+        ],
+        [
+          "candidate",
+          "oscore"
+        ],
+        [
+          "candidate",
+          "unprotected"
+        ],
+        [
+          "before",
+          "oscore"
+        ],
+        [
+          "before",
+          "unprotected"
+        ]
+      ],
+      "procedure": "Try a 1999-byte slice of one 2000-byte output. Retry pickup with the full slice. Verify each byte, code, format, peer, token, sender progression and slot release. Start the second GET with a different token. Poll at most 1000000 pairs and under two seconds per polling loop after send. Run the four source/mode combinations forward and backward.",
+      "profile": "Windows x64 UDP loopback. Constrained pools, SmallDevice with Block2, one Call. Identical executable across modes. One OSCORE context reserved even when unprotected.",
+      "requirement": "Two exact UDP GET /large bodies, one short output refusal without writes, then complete pickup, immediate release and a fresh transfer in the same Apps.",
+      "rfc": [
+        "7252#section-4.5",
+        "7959#section-2.4",
+        "8613#section-7.4",
+        "8613#section-8.4"
+      ],
+      "role": "Coaptic client and server",
+      "rustc": [
+        "rustc",
+        "--edition=2024",
+        "-Copt-level=3",
+        "-Dwarnings"
+      ],
+      "seed": "Public deterministic fixture only. Body i in round r is (i + r) mod 251, r = 0 then 1."
+    },
+    "suite": "728654886809f3b80a7518fde9dc779c6fe8cc65",
+    "saved": 32
+  },
   "directed_blocks": [
     {
       "case": "Q1-SERVER-512",
@@ -7823,6 +8035,11 @@
     "aiocoap": "0.4.16"
   },
   "files": {
+    "body-layout-1.json": {
+      "sha256": "300281b0ac3304cdd46215934a04dc8180733a3de9f236dcf43d077a9ce6b710",
+      "suite": "728654886809f3b80a7518fde9dc779c6fe8cc65",
+      "core": "25207ace119e793bd552b4d88f49561c1dea8190"
+    },
     "esphome-recheck-1.json": {
       "sha256": "b510c9561377adcfc62b63cb5dd3906d77e55e900cd2d61c8f99b323e8a43364",
       "suite": "893cde4e460d78a56877b32be5e095f3bea44602",

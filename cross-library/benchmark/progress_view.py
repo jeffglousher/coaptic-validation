@@ -82,7 +82,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory"];
 let page=0;
 for(const [i,name] of pages.entries()){
  const b=el(by("nav"),"button",name);b.onclick=()=>{page=i;by("query").value="";by("status").value="All";draw()}
@@ -171,7 +171,7 @@ function draw(){
    const tr=el(by("rows"),"tr","");[r.campaign,r.id,r.source.slice(0,9),r.peer.slice(0,9),JSON.stringify(r.inputs),r.status].forEach(v=>el(tr,"td",v));
    link(el(tr,"td",""),r.evidence)}
  }else if(page===8){
-  by("intro").textContent="Duplicate cache experiment · whole App bytes on Windows x64, "+data.memory_builds.base.slice(0,9)+" to "+data.memory_builds.candidate.slice(0,9)+". Two occupancy settings share the same 256-entry capacity. This does not measure blockwise memory parity.";
+  by("intro").textContent="Duplicate cache experiment · whole App bytes on Windows x64, "+data.memory_builds.base.slice(0,9)+" to "+data.memory_builds.candidate.slice(0,9)+". Two occupancy settings share the same 256-entry capacity. Open Block2 memory for the separate constrained transfer measurements.";
   header(["Capacity","Live","Baseline B","Candidate B","Saved B"]);
   for(const r of data.memory){if(!match(Object.values(r).join(" ")))continue;n++;const tr=el(by("rows"),"tr","");Object.values(r).forEach(v=>el(tr,"td",v))}
  }else if(page===9){
@@ -373,6 +373,19 @@ function draw(){
    [r.case,r.count,r.reason].forEach(v=>el(tr,"td",v))}
   for(const r of data.gate.axes){if(!match([r.name,r.status,r.remaining].join(" ")))continue;n++;
    const tr=el(by("rows"),"tr","");[r.name,r.status,r.remaining].forEach(v=>el(tr,"td",v))}
+ }else if(page===20){
+  const c=data.layout;
+  by("intro").textContent="SmallDevice on Windows x64 · 1,024-byte blocks · 2,000-byte bodies · "+c.saved+" B saved per App at fixed capacities. Each row covers two runs.";
+  by("note").textContent="One 2,001 B static object and one 2,000 B output are outside both Apps. Each App contains its own adapter, scratch and one reserved security context. "+c.policy.limits;
+  header(["Core","Mode","Client App B","Server App B","Scoped sum B","Bodies / useful B","Sent / protected","CoAP B sent","Details"]);
+  for(const r of c.rows){
+   if(!match([r.core,r.mode,r.arm].join(" ")))continue;
+   n++;const tr=el(by("rows"),"tr",""),m=r.bytes;
+   [r.core.slice(0,9),r.mode,m.client_app,m.server_app,m.scoped_total,r.bodies+" / "+r.useful_bytes,r.datagrams+" / "+r.protected,r.coap_bytes].forEach(v=>el(tr,"td",v));
+   const d=el(el(tr,"td",""),"details","");el(d,"summary",r.status,style(r.status));
+   el(d,"p",m.client_remainder+" B plus "+m.client_bound_transport_in_app+" B transport per App, including "+m.scratch_in_each_transport+" B scratch.");
+   el(d,"p",c.policy.procedure);el(d,"code",JSON.stringify(c.policy.capacities));r.evidence.forEach(p=>link(d,p))
+  }
  }else if(page===19){
   const c=data.candidate;
   by("intro").textContent="Host timing diagnostics · Coaptic "+c.core.slice(0,9)+". Two samples per series. Only rows labeled OSCORE use protection. Loop totals overlap individual operations.";

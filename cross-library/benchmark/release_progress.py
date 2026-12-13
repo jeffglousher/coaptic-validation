@@ -19,6 +19,7 @@ import q_ext
 import q1_server
 import q1_small
 import candidate_host
+import inline_body
 import q_wall
 import q2_server
 import long_view
@@ -56,6 +57,8 @@ import vector_cases
 ROOT = CAPTURE / "extended"
 # SHA-256 after newline normalization and the commit of each collecting program.
 PINS = {
+    "body-layout-1": ("300281b0ac3304cdd46215934a04dc8180733a3de9f236dcf43d077a9ce6b710",
+                      "728654886809f3b80a7518fde9dc779c6fe8cc65"),
     "esphome-recheck-1": ("b510c9561377adcfc62b63cb5dd3906d77e55e900cd2d61c8f99b323e8a43364",
                            candidate_host.SUITE),
     candidate_host.KEY: ("991fa5716f6b6a9f8bbe72518688b717cfb6230e51cbf5ce3a81734db931177b",
@@ -235,6 +238,47 @@ def verify(base, docs):
 
 def cell(case, role, actor, other=""):
     return (case, role, actor, other)
+
+
+def body_layout(doc):
+    """Report nested sizes from the paired runs once per build and security mode."""
+    key = "body-layout-1"
+    sizes = inline_body.verify(doc,PINS[key][1])
+    signatures = {b[k] for b in doc["builds"].values() for k in ("lock","archive","library","image")}
+    require(len(signatures)==7 and not signatures.intersection({"0"*64,sha256(b"").hexdigest()}),
+            "reused or empty artifact digest")
+    rows = []
+    for arm in inline_body.REVS:
+        for mode in inline_body.MODES:
+            trials = [r for r in doc["rows"] if r["arm"]==arm and r["mode"]==mode]
+            work = [r["observation"] for r in trials]
+            def total(*keys):
+                return sum(t[name][k] for t in work for name in ("recovered","reuse") for k in keys)
+            rows.append(dict(core=doc["builds"][arm]["revision"],arm=arm,mode=mode,status="PASS",
+                             bytes=sizes[arm],bodies=sum(t["verified_bodies"] for t in work),
+                             useful_bytes=sum(t["useful_bytes"] for t in work),
+                             datagrams=sum(t["datagrams"] for t in work),
+                             coap_bytes=total("request_bytes","response_bytes"),
+                             protected=total("oscore_requests","oscore_responses"),
+                             evidence=[f"{key}.json#/rows/{r['index']}" for r in trials]))
+    return dict(rows=rows,policy=doc["policy"],suite=doc["suite"],
+                saved=sizes["before"]["client_app"]-sizes["candidate"]["client_app"])
+
+
+def layout_lines(layout):
+    items = ["## SmallDevice Block2 on Windows x64", "",
+             "Client and server App sizes include the adapter and its scratch. "
+             "The scoped sum adds each App, one 2,001-byte backing object and one 2,000-byte output. "
+             "Both builds reserve one security context per App in both modes.", "",
+             "| Revision | Security | Client App B | Server App B | Scoped sum B | Verified bodies | "
+             "Transmitted datagrams | CoAP bytes |",
+             "|---|---|---:|---:|---:|---:|---:|---:|"]
+    for r in layout["rows"]:
+        b=r["bytes"]
+        items.append(f"| [{r['core'][:9]}]({r['evidence'][0].split('#')[0]}) | {r['mode']} | "
+                     f"{b['client_app']} | {b['server_app']} | {b['scoped_total']} | {r['bodies']} | "
+                     f"{r['datagrams']} | {r['coap_bytes']} |")
+    return items+["",layout["policy"]["limits"],""]
 
 
 def directed_blocks(docs):
@@ -608,6 +652,7 @@ def build(base, docs):
                 security_peers=provider_results.summary(docs),
                 candidate=candidate_host.view(docs[candidate_host.KEY],base),
                 recheck=candidate_host.verify_retry(docs["esphome-recheck-1"],docs[candidate_host.KEY]),
+                layout=body_layout(docs["body-layout-1"]),
                 directed_blocks=list(directed_blocks(docs)),
                 providers=providers,provider_limits=vectors["policy"]["limits"],existing=legacy, host_jobs=existing.summary(base["existing"])["jobs"],
                 plugtest=dict(pairs=existing.PAIRS, rows=existing.td_matrix(base["replay_plug"]),
@@ -675,6 +720,7 @@ def render(doc):
         lines.append(f"| {item['doc-id']} | {item['section']} | [{item['errata_id']}]({item['url']}) | "
                      f"{item['errata_status_code']} | {item['effect']} |")
     lines.append("")
+    lines += layout_lines(doc["layout"])
     lines += candidate_host.lines(doc["candidate"],doc["recheck"])
     lines += ["## Directed Q-Block controls", "",
               "A handling pass may be a refusal. Only a transfer pass credits a whole body.", "",

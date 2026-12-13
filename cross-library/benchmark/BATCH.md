@@ -515,6 +515,56 @@ Full cryptographic revalidation requires the private inputs or a fresh run.
 With Node installed the replay tests also exercise every matrix tab,
 filter and detail dialog in a simulated DOM.
 
+## SmallDevice transfers and inline storage
+
+[The paired record](evidence/windows-20261211/extended/body-layout-1.json)
+comes from validation 7286548. The Block2 memory tab compares two Coaptic
+revisions. Coaptic 72ef786 and 25207ac used the same 28 Cargo unit
+signatures and lock, Windows x64 and rustc 1.99.1. The EDHOC feature was
+off. The participating storage change packed the history key and length.
+Each App reserves four entries. The observed reduction of 32 bytes per App
+matches the earlier eight-byte reduction per entry.
+
+* Both modes reserve one OSCORE context and four bindings. The same
+  executable selects unprotected or installed OSCORE at startup. Equal
+  inline sizes across modes do not establish zero security cost.
+* At four routes, one Call and zero deferred jobs, each endpoint has
+  two 1,152-byte datagrams each way, one 4,096-byte body each way and
+  two Observe entries. The 1,153-byte scratch is within the 1,168-byte
+  adapter, which is inside the bound App. The scoped sum counts two
+  Apps, the 2,001-byte static source and a separate 2,000-byte output.
+  The short slice uses the same output. [Rust object sizes](https://doc.rust-lang.org/std/mem/fn.size_of.html)
+  are specific to this build. Exclude observer state and copies, code,
+  allocator, stack peaks, process and socket overhead. No physical or
+  matched independent peer memory claim follows.
+* One worker runs both endpoints over IPv4 UDP loopback. Per run, request
+  two sequential 2,000-byte bodies in 1,024-byte blocks. Refuse pickup
+  into a 1,999-byte slice without writing it. Verify full recovery and
+  immediate slot release before probing duplicate collection. Shift the
+  second body by one byte so every position changes. Verify every byte
+  inside the fixture and replay the two weighted sums independently.
+  Report sent datagrams once. Aggregate counts at receive agree. OSCORE
+  uses a disposable, public deterministic fixture with one context across
+  both requests. This test does not independently decode protected packets.
+* All eight runs completed. Each run sent eight datagrams, containing
+  4,148 unprotected or 4,248 OSCORE CoAP bytes. All 32,000 useful body
+  bytes across 16 downloads verified. The scoped pair sum changed from
+  55,361 to 55,297 bytes. The earlier same-body pilot omitted the extra
+  byte of static input and delayed the release check. It receives no credit.
+
+To repeat, use a clean validation checkout at the collecting revision
+and a Coaptic repository containing both commits with core.autocrlf=false
+for byte-identical Git archives. Use the approved shared Cargo build lane,
+the pinned compiler and local locked dependencies. In this directory run
+`python -B inline_body.py PATH_TO_COAPTIC NEW_DIRECTORY`. The launcher
+exports both commits and requires fresh optimized library artifacts. It
+hashes each library before and after the fixture link and saves the
+executable digest, plan and individual outputs. The artifact digest
+documents link-time identity. The shared lane may replace the library
+after use. The [Cargo profile](https://doc.rust-lang.org/cargo/reference/profiles.html)
+and graph are part of the comparison. Different targets need separate
+evidence. The pilot, raw captures and binaries stay private.
+
 ## Performance interpretation
 
 The [earlier server tables](evidence/windows-20261211/extended/SERVERS.md)
