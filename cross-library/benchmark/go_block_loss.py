@@ -89,6 +89,15 @@ def transfer(origin, event):
         require((parsed.type, parsed.code, parsed.mid, parsed.token, parsed.body) ==
                 (wire.ACK,69,mid,token,body) and wire.block2(parsed) == (index,index<15,2),
                 "incorrect block response")
+        if index == 0:
+            # A provenance check for these original binaries only. RFC 7959
+            # does not prescribe the fixture ETag, format or optional Size2.
+            options = [(23,b"\x0a")]
+            if origin == "libcoap":
+                options = [(4,b"\x01"),(12,b"*"),*options,(28,b"\x04\x00")]
+            elif origin != "reference":
+                options = [(4,b"large-v1"),(12,b"*"),*options]
+            require(parsed.options == options, "different initial representation metadata")
         b.check_metadata(parsed, metadata)
         assembled.extend(parsed.body)
     require(assembled == wire.LARGE_BODY, "incorrect assembly")
@@ -209,6 +218,7 @@ def expected(base):
                 versions={k:peers[k]["version"] for k in (*PROGRAMS,"aiocoap")},
                 binaries={k:peers[k]["executable_sha256"] for k in (*PROGRAMS,"aiocoap")},
                 adapter=peers["aiocoap"]["bundled_adapter_source_sha256"],
+                package_sha256=o.PACKAGE_SHA256,
                 policy=POLICY,sources=sources())
 
 
@@ -250,6 +260,10 @@ def collect(path, stage, python, diagnostic):
         require(all(b.digest(c[0])==doc["binaries"][k] for k,c in commands.items())
                 and b.digest(commands["aiocoap"][-1])==doc["adapter"],"wrong original peers")
         require(b.capture(commands["aiocoap"]+["version"])==doc["versions"]["aiocoap"],"Python version")
+        root=Path(b.capture([python,"-I","-B","-c","import aiocoap; print(aiocoap.__file__)"])).parent
+        files={p.relative_to(root).as_posix(): o.digest(p) for p in sorted(root.rglob("*.py"))}
+        require(sha256(json.dumps(files,sort_keys=True).encode()).hexdigest()==doc["package_sha256"],
+                "different server package")
     check()
     doc.update(suite=suite,diagnostic=diagnostic,rows={},python=sys.version,
                driver_sha256=b.digest(Path(sys.executable)),started=datetime.now(timezone.utc).isoformat())
