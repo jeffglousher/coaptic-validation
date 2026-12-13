@@ -14,6 +14,7 @@ from time import perf_counter_ns as clock
 import benchmark as b
 import discovery
 import go_block_loss as original
+import query_build
 from replay import require
 import wire
 
@@ -60,6 +61,24 @@ PLAN=[("reference",k,"") for k in STACKS]+[(a,k,"") for a,k in PAIRS]+[
     ("coaptic",k,q) for k in STACKS[1:] for q in FILTERS]
 
 
+# The first release is immutable. Replay its recorded collector identity,
+# while new campaigns always snapshot the actual source at acquisition.
+FIRST_SUITE="00f549e4f681ca0a06bb74d4b1988ad652200d02"
+FIRST_COLLECTOR="e8aeaecf7dbbea44067ab753be1ede4f78091dcc268717021b5c0e02ba9b1e40"
+QUERY_BUILD="d1aedcabaa6e64533577c002e2a76660546184bd1e564404e8ac5ce87df4d79f"
+QUERY_PLAN=[("reference",k,"") for k in STACKS]+[(a,k,q) for a,k in PAIRS for q in FILTERS]
+QUERY_POLICY=dict(POLICY,
+    procedure="Repeat the five reference sequences, then issue exact href, prefix and near miss "
+              "queries from each native client to the other four servers through a two-socket relay.",
+    limits="Unicast directory delivery only. Query options use three dedicated stock C, Go and Rust "
+           "client adapters plus the earlier Coaptic discovery client and original Python CLI. "
+           "No parser, multicast, default port, protection, timing or CPU conclusion. "
+           "Go and coap-rs serve application directories.",
+    budget="60 relay attempts, five sequences of five reference reads. No observer retries. "
+           "30 seconds per trial, one MiB retained. Live socket timeouts only, 2 s per server reply, 3 s for client send. "
+           "Check 50 ms final silence. Replay cannot independently establish OS ownership.")
+
+
 def same(a,expected,reason):
     def encode(x):
         return json.dumps(x,sort_keys=True,separators=(",",":"),allow_nan=False)
@@ -80,6 +99,15 @@ def metadata(base,suite,diagnostic=False):
                 schema="discovery-roles/1",suite=suite,diagnostic=diagnostic,policy=POLICY,
                 driver=DRIVER,python="3.14.4",psutil="7.2.2",windows=26300,original=saved,
                 client_build=BUILD,sources={p.relative_to(b.SUITE).as_posix():original.o.digest(p) for p in files})
+
+
+def query_metadata(base,suite,diagnostic,preparation):
+    frozen=(json.dumps(preparation,indent=2,sort_keys=True)+"\n").encode()
+    require(sha256(frozen).hexdigest()==QUERY_BUILD,"query preparation changed")
+    same(preparation["sources"],query_build.sources(),"different query adapters")
+    doc=metadata(base,suite,diagnostic)
+    doc.update(schema="discovery-queries/1",policy=QUERY_POLICY,query_build=preparation)
+    return doc
 
 
 def reference(server,step):
@@ -212,7 +240,22 @@ def binding(role,marker):
 
 
 def verify(doc,suite,base,*,diagnostic=False):
-    same({k:v for k,v in doc.items() if k not in ("rows","finished","cli_checks")},metadata(base,suite,diagnostic),
+    expected=metadata(base,suite,diagnostic)
+    if suite==FIRST_SUITE and not diagnostic:
+        expected["sources"]["benchmark/discovery_roles.py"]=FIRST_COLLECTOR
+    clients=dict(expected["original"]["binaries"],coaptic=BUILD["binary"])
+    return verify_campaign(doc,expected,PLAN,clients)
+
+
+def verify_queries(doc,suite,base,*,diagnostic=False):
+    expected=query_metadata(base,suite,diagnostic,doc["query_build"])
+    clients=dict(expected["original"]["binaries"],coaptic=BUILD["binary"])
+    clients.update(expected["query_build"]["images"])
+    return verify_campaign(doc,expected,QUERY_PLAN,clients)
+
+
+def verify_campaign(doc,expected,plan,clients):
+    same({k:v for k,v in doc.items() if k not in ("rows","finished","cli_checks")},expected,
          "different discovery setup")
     require(datetime.fromisoformat(doc["finished"]).tzinfo==timezone.utc,"discovery date")
     require(set(doc["cli_checks"])=={"before","after"},"original adapter checks")
@@ -226,14 +269,14 @@ def verify(doc,suite,base,*,diagnostic=False):
     observations=set()
     directories={}
     previous=0
-    for spec,row in zip(PLAN,doc["rows"],strict=True):
+    for spec,row in zip(plan,doc["rows"],strict=True):
         source,target,query=spec
         same(row["spec"],spec,"wrong direction")
         keys={"spec","server","packets","start","end","verdict","marks","quiet","final_server","stderr_empty"}
         actors={"server":doc["original"]["binaries"][target]}
         if source!="reference":
             keys |= {"client","result","exit"}
-            actors["client"]=BUILD["binary"] if source=="coaptic" else doc["original"]["binaries"][source]
+            actors["client"]=clients[source]
             require(type(row["exit"]) is int and
                     re.fullmatch(r"RESULT [0-9]{1,3}(?: (?:[0-9a-f]{2}){1,1472})?",row["result"]),
                     "invalid receipt")
@@ -354,7 +397,7 @@ def native_get(row,obs,up,down,addr,command,q):
         row.update(result=stdout.strip(),exit=proc.returncode)
 
 
-def inputs(stage,client,python,doc,phase):
+def inputs(stage,client,python,doc,phase,queries=None):
     import psutil
     require(b.digest(Path(sys.executable))==DRIVER and sys.version_info[:3]==(3,14,4)
             and sys.getwindowsversion().build==26300 and psutil.__version__=="7.2.2","wrong host")
@@ -390,22 +433,37 @@ def inputs(stage,client,python,doc,phase):
             if event.get("reason")=="compiler-artifact" and event["target"]["name"] in ("coaptic","coaptic-discovery"):
                 artifacts.append([event["target"]["name"],event["features"],event["fresh"],event["profile"]["opt_level"]])
     same(artifacts,[["coaptic",["oscore","std"],False,"0"],["coaptic-discovery",[],False,"0"]],"cached build")
-    return dict(servers,coaptic=[client]),servers
+    clients=dict(servers,coaptic=[client])
+    if queries:
+        manifest=doc["query_build"]
+        require(b.digest(queries/"prepared.json")==QUERY_BUILD,"preparation changed")
+        same(query_build.sources(),manifest["sources"],"query source drift")
+        same(query_build.images(queries),manifest["images"],"query binary drift")
+        for name,digest in manifest["logs"].items():
+            require(b.digest(queries/name)==digest,"query build log changed")
+        clients.update({name:[queries/path] for name,path in query_build.IMAGES.items()})
+        require(b.capture(clients["go-coap"]+["version"])=="3.6.0","wrong Go library")
+    return clients,servers
 
 
-def capture(stage,client,out,diagnostic):
+def capture(stage,client,out,diagnostic,queries=None):
     base=original.load_archive()
     suite=b.git(b.SUITE,"rev-parse","HEAD")
-    doc=metadata(base,suite,diagnostic)
+    if queries:
+        doc=query_metadata(base,suite,diagnostic,json.loads((queries/"prepared.json").read_bytes()))
+        plan,check=QUERY_PLAN,verify_queries
+    else:
+        doc=metadata(base,suite,diagnostic)
+        plan,check=PLAN,verify
     doc["cli_checks"]={}
-    commands=inputs(stage,client,Path(sys._base_executable),doc,"before")
     pending=out.with_suffix(".incomplete.json")
     require(not out.exists() and not pending.exists() and not out.is_relative_to(b.SUITE.parent),
             "choose new private output")
+    commands=inputs(stage,client,Path(sys._base_executable),doc,"before",queries)
     doc["rows"]=[]
     directories={}
     try:
-        for spec in PLAN:
+        for spec in plan:
             row=dict(spec=list(spec),start=clock(),packets=[])
             doc["rows"].append(row)
             collect(row,*commands)
@@ -414,9 +472,9 @@ def capture(stage,client,out,diagnostic):
             if spec[0]=="reference":
                 directories[spec[1]]=row["verdict"]
             print(*spec,row["verdict"]["status"],row["verdict"].get("mode"),flush=True)
-        inputs(stage,client,Path(sys._base_executable),doc,"after")
+        inputs(stage,client,Path(sys._base_executable),doc,"after",queries)
         doc["finished"]=datetime.now(timezone.utc).isoformat()
-        verify(doc,suite,base,diagnostic=diagnostic)
+        check(doc,suite,base,diagnostic=diagnostic)
         data=(json.dumps(doc,indent=2,sort_keys=True)+"\n").encode()
         require(len(data)<=1024**2,"discovery evidence budget")
         with out.open("xb") as file:
@@ -434,5 +492,6 @@ if __name__=="__main__":
     parser.add_argument("client",type=Path)
     parser.add_argument("output",type=Path)
     parser.add_argument("--diagnostic",action="store_true")
+    parser.add_argument("--queries",type=Path,help="Verified three-client query build stage")
     args=parser.parse_args()
-    capture(args.stage.resolve(),args.client.resolve(),args.output.resolve(),args.diagnostic)
+    capture(args.stage.resolve(),args.client.resolve(),args.output.resolve(),args.diagnostic,args.queries and args.queries.resolve())

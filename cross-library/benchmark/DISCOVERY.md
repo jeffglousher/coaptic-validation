@@ -56,3 +56,45 @@ rearms the receive wait. A follow-up during that interval invalidates
 the trial. Live receive timeouts are guards, not service-time benchmarks.
 Process and socket observations are bound to these records. A replay
 cannot independently establish Windows process ownership.
+
+## Queries in every direction
+
+The second campaign tests all 20 ordered pairs with the same three href
+values. It includes a repeat of the 12 Coaptic requests. Compare both
+campaigns against their own five fresh server sequences. Each sequence
+has five controls, for 85 total operations across 65 traces in the
+second campaign. Preserve a repeat as a second observation of the same
+cell. The release table counts a directed query cell once. A failed
+reference sequence leaves dependent native results partial. The budgets,
+loopback scope and earlier server binaries stay fixed. These new clients
+cannot earn credit for the original path-only command line interfaces.
+
+- Use libcoap 4.3.5 in a separate Release client. Issue a single Uri-Query
+  with the public option API. Verify the stock archive, headers and logs
+  using [bootstrap_limit.py](bootstrap_limit.py) before and after building.
+- The independent Rust client calls coap-rs 0.29.0 with the same UDP
+  transport and coap-lite 0.13.3 options. Use the registered Cargo lane
+  where available. Require that Cargo rebuilt this example. This Windows
+  stage reused compiled coap and coap-lite dependencies. The library
+  builds used no coap features and the default coap-lite features with
+  lru_time_cache and std. Only the client example was compiled anew.
+- Build the Go command from the existing peer module with Go 1.26.9 and
+  the pinned plgd/go-coap v3.6.0. Check its version and module checksum.
+  Pass exactly one Uri-Query to the native GET method.
+- aiocoap uses its original URI-based client. Coaptic uses the original
+  discovery example. No server implementation changes for this comparison.
+
+The build uses cached dependencies. Supply a fresh private directory,
+an existing verified MSVC stage, CMake 4.4.3 and Go. Set GOMODCACHE,
+GOCACHE and CARGO_TARGET_DIR to the prepared locations. From benchmark run
+
+```text
+python -B query_build.py NEW_QUERY_STAGE MSVC_STAGE CMAKE_EXE GO_EXE
+python -B discovery_roles.py ORIGINAL_BINARIES PRIVATE/coaptic-discovery.exe NEW.json --queries NEW_QUERY_STAGE
+```
+
+The acquisition checks the dated preparation digest, source files, build
+logs and binary images before and after the run. The logs stay private.
+A different build must be recorded and reviewed under its own preparation
+digest. A diagnostic pilot is ineligible for the release report. Read the
+canonical evidence offline using the release replay without the build stages.

@@ -28,6 +28,19 @@ class DiscoveryRoles(unittest.TestCase):
                         m.quiet([1])
                 self.assertEqual(poll.call_count,2)
 
+    def test_query_roster(self):
+        from itertools import permutations
+        self.assertEqual(len(m.QUERY_PLAN),65)
+        self.assertEqual(m.QUERY_PLAN[:5],m.PLAN[:5])
+        self.assertEqual(set(m.QUERY_PLAN[5:]),{
+            (client,server,query) for client,server in permutations(m.STACKS,2)
+            for query in ("href=/nested/test","href=/nested*","href=/nested")})
+        for i,q in enumerate(m.FILTERS,1):
+            for j,other in enumerate(m.FILTERS,1):
+                if i!=j:
+                    with self.assertRaises(wire.Mismatch):
+                        m.emitted(m.reference("coaptic",i),1234,other)
+
     def test_roster(self):
         self.assertEqual(len(m.PLAN),37)
         self.assertEqual(len(set(m.PAIRS)),20)
