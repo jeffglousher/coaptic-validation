@@ -6,6 +6,7 @@ import provider_handshake as hand
 import provider_oscore as secure
 import cgo_handshake
 import cgo_application
+import reverse_handshake
 
 LIMITS = ("Windows IPv4 loopback or subprocess pipes. Aquilliam v1.0.2 supplies security. "
           "The adapters supply the resource and transport. The established Go OSCORE adapter "
@@ -21,6 +22,12 @@ def verify(docs, pins):
     secure.verify(docs["provider-oscore-1"], pins["provider-oscore-1"][1])
     cgo_handshake.verify(docs["cgo-stdio-1"], pins["cgo-stdio-1"][1])
     cgo_application.verify(docs["cgo-udp-1"], pins["cgo-udp-1"][1])
+    reverse=docs["reverse-abort-1"]
+    reverse_handshake.verify(reverse,pins["reverse-abort-1"][1])
+    for row in reverse["rows"]:
+        for event in row["events"]:
+            hand.require(all(cgo_handshake.nonempty_digest(event[k])
+                             for k in ("input_sha256","output_sha256")), "empty EDHOC frame")
 
 
 def hand_rows(doc):
@@ -115,10 +122,35 @@ def independent(docs):
                        limits=policy["limits"])
 
 
+def reverse_rows(doc):
+    policy=doc["policy"]
+    for i,row in enumerate(doc["rows"]):
+        source=row["initiator"]
+        target=hand.sides(source)[1]
+        n=row["fault"]
+        stage=f"M{n}" if n else "clean"
+        expected=(f"Alter {stage} from Go. Require Coaptic Authentication and no next message or session"
+                  if n else "Complete both roles and match all five custom exports")
+        work=row["work"]
+        if row["issue"]:
+            actual=row["issue"]
+        elif n:
+            result=work["exits"][hand.RUST]
+            actual=f"{result['error']}, exit {result['code']}, {work['receiver_stdout_bytes']} further output bytes"
+        else:
+            actual=f"{len(work['sessions'])} sessions, {sum(x['equal'] for x in work['exporters'])}/5 equal exports"
+        yield dict(id=f"Reverse/{source}/{stage}",case=policy["case"],direction=source+" to "+target,
+                   transport="stdio",profile=policy["profile"],rfc=policy["references"],
+                   procedure=expected,actual=actual,status=row["status"],suite=doc["suite"],
+                   core=doc["build"]["core"],evidence=f"reverse-abort-1.json#/rows/{i}",
+                   oracle=policy["oracle"],limits=policy["limits"]+" "+policy["obligation"]+
+                   " Error delivery "+row["error_delivery"]+".",error_delivery=row["error_delivery"])
+
+
 def summary(docs):
     return dict(limits=LIMITS,rows=[*hand_rows(docs["handshake-1"]),
                                    *security_rows(docs["provider-oscore-1"]),
-                                   *independent(docs)])
+                                   *independent(docs),*reverse_rows(docs["reverse-abort-1"])])
 
 
 def markdown(doc):

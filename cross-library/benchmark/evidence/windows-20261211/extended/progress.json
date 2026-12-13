@@ -963,6 +963,131 @@
         "evidence": "cgo-udp-1.json#/rows/1",
         "oracle": "cgo_application.verify. Direct UDP observer, C bare-message receipts and transient export into aiocoap, Go peer receipts, clean exits and independent request and response body checks.",
         "limits": "C libedhoc plus aiocoap; Go Aquilliam plus fixture CoAP mapping. No plgd, libcoap or native integrated transport credit. Redacted replay cannot decrypt, prove identities from scratch or replace a separately pinned digest. The timestamps are observer-local. The Go request may already be queued. No timing grade."
+      },
+      {
+        "id": "Reverse/coaptic/clean",
+        "case": "S-EDHOC-REVERSE-ABORT",
+        "direction": "coaptic to aquilliam",
+        "transport": "stdio",
+        "profile": "Pinned static P-256 CCS by KID, C_I=0 C_R=1, no EAD. Windows x64 stdio. Fresh processes and native ephemeral randomness per trial, 192-byte limit.",
+        "rfc": [
+          "9528#section-3.6",
+          "9528#section-4.2.1",
+          "9528#section-5.3.3",
+          "9528#section-5.4.3",
+          "9528#section-5.5.3",
+          "9528#section-6",
+          "9528#section-9.7"
+        ],
+        "procedure": "Complete both roles and match all five custom exports",
+        "actual": "2 sessions, 5/5 equal exports",
+        "status": "PASS",
+        "suite": "cb5f45fe79ac23a238a800b60cfd528bbdd544cc",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "evidence": "reverse-abort-1.json#/rows/0",
+        "oracle": "Native process and source identities, ordered bounded relay events and exit receipts. Reject repeated frames. A failed clean control cannot qualify rejection in that role.",
+        "limits": "Redacted replay checks commitments and expected work only. It cannot independently prove the live XOR, exporter comparison or authentication. No CoAP, OSCORE traffic or performance grade. Sections 5.3.3, 5.4.3 and 5.5.3 prescribe error and abort for processing failures. Section 6 allows suppressing errors and section 9.7 permits ignoring a likely forgery without sending an error or aborting. Explicit Authentication and abort are required by this pinned Coaptic fixture. Other implementations may handle forgeries differently. Error delivery NOT TESTED.",
+        "error_delivery": "NOT TESTED"
+      },
+      {
+        "id": "Reverse/aquilliam/clean",
+        "case": "S-EDHOC-REVERSE-ABORT",
+        "direction": "aquilliam to coaptic",
+        "transport": "stdio",
+        "profile": "Pinned static P-256 CCS by KID, C_I=0 C_R=1, no EAD. Windows x64 stdio. Fresh processes and native ephemeral randomness per trial, 192-byte limit.",
+        "rfc": [
+          "9528#section-3.6",
+          "9528#section-4.2.1",
+          "9528#section-5.3.3",
+          "9528#section-5.4.3",
+          "9528#section-5.5.3",
+          "9528#section-6",
+          "9528#section-9.7"
+        ],
+        "procedure": "Complete both roles and match all five custom exports",
+        "actual": "2 sessions, 5/5 equal exports",
+        "status": "PASS",
+        "suite": "cb5f45fe79ac23a238a800b60cfd528bbdd544cc",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "evidence": "reverse-abort-1.json#/rows/1",
+        "oracle": "Native process and source identities, ordered bounded relay events and exit receipts. Reject repeated frames. A failed clean control cannot qualify rejection in that role.",
+        "limits": "Redacted replay checks commitments and expected work only. It cannot independently prove the live XOR, exporter comparison or authentication. No CoAP, OSCORE traffic or performance grade. Sections 5.3.3, 5.4.3 and 5.5.3 prescribe error and abort for processing failures. Section 6 allows suppressing errors and section 9.7 permits ignoring a likely forgery without sending an error or aborting. Explicit Authentication and abort are required by this pinned Coaptic fixture. Other implementations may handle forgeries differently. Error delivery NOT TESTED.",
+        "error_delivery": "NOT TESTED"
+      },
+      {
+        "id": "Reverse/coaptic/M2",
+        "case": "S-EDHOC-REVERSE-ABORT",
+        "direction": "coaptic to aquilliam",
+        "transport": "stdio",
+        "profile": "Pinned static P-256 CCS by KID, C_I=0 C_R=1, no EAD. Windows x64 stdio. Fresh processes and native ephemeral randomness per trial, 192-byte limit.",
+        "rfc": [
+          "9528#section-3.6",
+          "9528#section-4.2.1",
+          "9528#section-5.3.3",
+          "9528#section-5.4.3",
+          "9528#section-5.5.3",
+          "9528#section-6",
+          "9528#section-9.7"
+        ],
+        "procedure": "Alter M2 from Go. Require Coaptic Authentication and no next message or session",
+        "actual": "Authentication, exit 1, 0 further output bytes",
+        "status": "PASS",
+        "suite": "cb5f45fe79ac23a238a800b60cfd528bbdd544cc",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "evidence": "reverse-abort-1.json#/rows/2",
+        "oracle": "Native process and source identities, ordered bounded relay events and exit receipts. Reject repeated frames. A failed clean control cannot qualify rejection in that role.",
+        "limits": "Redacted replay checks commitments and expected work only. It cannot independently prove the live XOR, exporter comparison or authentication. No CoAP, OSCORE traffic or performance grade. Sections 5.3.3, 5.4.3 and 5.5.3 prescribe error and abort for processing failures. Section 6 allows suppressing errors and section 9.7 permits ignoring a likely forgery without sending an error or aborting. Explicit Authentication and abort are required by this pinned Coaptic fixture. Other implementations may handle forgeries differently. Error delivery NOT TESTED.",
+        "error_delivery": "NOT TESTED"
+      },
+      {
+        "id": "Reverse/aquilliam/M3",
+        "case": "S-EDHOC-REVERSE-ABORT",
+        "direction": "aquilliam to coaptic",
+        "transport": "stdio",
+        "profile": "Pinned static P-256 CCS by KID, C_I=0 C_R=1, no EAD. Windows x64 stdio. Fresh processes and native ephemeral randomness per trial, 192-byte limit.",
+        "rfc": [
+          "9528#section-3.6",
+          "9528#section-4.2.1",
+          "9528#section-5.3.3",
+          "9528#section-5.4.3",
+          "9528#section-5.5.3",
+          "9528#section-6",
+          "9528#section-9.7"
+        ],
+        "procedure": "Alter M3 from Go. Require Coaptic Authentication and no next message or session",
+        "actual": "Authentication, exit 1, 0 further output bytes",
+        "status": "PASS",
+        "suite": "cb5f45fe79ac23a238a800b60cfd528bbdd544cc",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "evidence": "reverse-abort-1.json#/rows/3",
+        "oracle": "Native process and source identities, ordered bounded relay events and exit receipts. Reject repeated frames. A failed clean control cannot qualify rejection in that role.",
+        "limits": "Redacted replay checks commitments and expected work only. It cannot independently prove the live XOR, exporter comparison or authentication. No CoAP, OSCORE traffic or performance grade. Sections 5.3.3, 5.4.3 and 5.5.3 prescribe error and abort for processing failures. Section 6 allows suppressing errors and section 9.7 permits ignoring a likely forgery without sending an error or aborting. Explicit Authentication and abort are required by this pinned Coaptic fixture. Other implementations may handle forgeries differently. Error delivery NOT TESTED.",
+        "error_delivery": "NOT TESTED"
+      },
+      {
+        "id": "Reverse/coaptic/M4",
+        "case": "S-EDHOC-REVERSE-ABORT",
+        "direction": "coaptic to aquilliam",
+        "transport": "stdio",
+        "profile": "Pinned static P-256 CCS by KID, C_I=0 C_R=1, no EAD. Windows x64 stdio. Fresh processes and native ephemeral randomness per trial, 192-byte limit.",
+        "rfc": [
+          "9528#section-3.6",
+          "9528#section-4.2.1",
+          "9528#section-5.3.3",
+          "9528#section-5.4.3",
+          "9528#section-5.5.3",
+          "9528#section-6",
+          "9528#section-9.7"
+        ],
+        "procedure": "Alter M4 from Go. Require Coaptic Authentication and no next message or session",
+        "actual": "Authentication, exit 1, 0 further output bytes",
+        "status": "PASS",
+        "suite": "cb5f45fe79ac23a238a800b60cfd528bbdd544cc",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "evidence": "reverse-abort-1.json#/rows/4",
+        "oracle": "Native process and source identities, ordered bounded relay events and exit receipts. Reject repeated frames. A failed clean control cannot qualify rejection in that role.",
+        "limits": "Redacted replay checks commitments and expected work only. It cannot independently prove the live XOR, exporter comparison or authentication. No CoAP, OSCORE traffic or performance grade. Sections 5.3.3, 5.4.3 and 5.5.3 prescribe error and abort for processing failures. Section 6 allows suppressing errors and section 9.7 permits ignoring a likely forgery without sending an error or aborting. Explicit Authentication and abort are required by this pinned Coaptic fixture. Other implementations may handle forgeries differently. Error delivery NOT TESTED.",
+        "error_delivery": "NOT TESTED"
       }
     ]
   },
@@ -3871,6 +3996,11 @@
     "aiocoap": "0.4.16"
   },
   "files": {
+    "reverse-abort-1.json": {
+      "sha256": "ce36d222a60dc319d17d3b6ab48e51c580c2ed625ac2a9e4a6106f16ff15dec0",
+      "suite": "cb5f45fe79ac23a238a800b60cfd528bbdd544cc",
+      "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a"
+    },
     "cgo-stdio-1.json": {
       "sha256": "9cbf6812313a53d98c75c355dd9d632d848fb3fff8ca8c10f513a989864a00aa",
       "suite": "843b5402809badcb725fa2a32e641a798907920d",

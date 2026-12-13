@@ -51,6 +51,7 @@ import vector_cases
 ROOT = CAPTURE / "extended"
 # SHA-256 after newline normalization and the commit of each collecting program.
 PINS = {
+    "reverse-abort-1": ("ce36d222a60dc319d17d3b6ab48e51c580c2ed625ac2a9e4a6106f16ff15dec0","cb5f45fe79ac23a238a800b60cfd528bbdd544cc"),
     "cgo-stdio-1": ("9cbf6812313a53d98c75c355dd9d632d848fb3fff8ca8c10f513a989864a00aa","843b5402809badcb725fa2a32e641a798907920d"),
     "cgo-udp-1": ("9ae41869387ddbb6eeb0b8a2ddd08da2bfe6c6b163f4edccbc6452ea31cba00d","843b5402809badcb725fa2a32e641a798907920d"),
     **state_controls.PINS,
@@ -421,7 +422,7 @@ def summarize(trials):
 
 
 def record_core(doc):
-    if doc.get("schema")=="provider-handshake/1":
+    if doc.get("schema") in ("provider-handshake/1","reverse-edhoc/2"):
         return doc["build"]["core"]
     if "server_control" in doc and "client_control" in doc:
         return doc["manifest"]["core"]

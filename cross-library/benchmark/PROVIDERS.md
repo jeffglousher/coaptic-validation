@@ -150,3 +150,37 @@ authentication without the discarded secrets. An exception caught during
 collection or verification keeps the checked prefix in a separate incomplete
 file. Hard termination may lose that prefix. An incomplete file cannot
 supply a grade. No Coaptic performance claim follows from this pair.
+
+## Go to Coaptic receiver checks
+
+The [five receiver trials](evidence/windows-20261211/extended/reverse-abort-1.json)
+use the collector at cb5f45f, Coaptic e07fcad and Aquilliam 1.0.2.
+Both clean role assignments matched five exports. Flipping the final bit
+of Go message 2, 3 or 4 yielded an explicit Coaptic authentication error,
+exit code 1 and no subsequent output. The observer kept the Go sender
+open until the receiver exited. The sender of message 4 can finish first.
+Earlier trials with a Go receiver retain their own direction.
+
+This tests rejection under [RFC 9528 section 9.7](https://www.rfc-editor.org/rfc/rfc9528.html#section-9.7).
+The procedure does not require an error message on a suspected forgery.
+Section 6 error delivery, UDP framing and durable state have no grade here.
+The live relay compares secrets transiently. Replay checks commitments
+and ordering but cannot repeat that comparison or prove the bit flip.
+
+In the clean collector checkout use the pinned executables above, from
+the benchmark directory. Pass a trusted digest from outside the capture
+for later replay. Each acquisition uses fresh ephemeral randomness.
+
+```python
+import json
+from pathlib import Path
+import reverse_handshake as receiver
+
+suite = "cb5f45fe79ac23a238a800b60cfd528bbdd544cc"
+doc = receiver.acquire(Path(go_executable), Path(coaptic_executable), suite)
+raw = (json.dumps(doc, sort_keys=True, allow_nan=False, separators=(",", ":")) + "\n").encode()
+with Path(output).open("xb") as stream:
+    stream.write(raw)
+print(receiver.p.digest(raw))
+# receiver.replay(Path(output).read_bytes(), suite, trusted_sha256)
+```

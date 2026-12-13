@@ -1,4 +1,4 @@
-# CoAP validation checkpoint, 2026-12-12
+# CoAP validation checkpoint, 2026-12-13
 
 **Suite readiness is PARTIAL. Coaptic qualification remains open.** The goal is a
 reproducible common release matrix from constrained endpoints to cloud hosts,
@@ -24,8 +24,7 @@ wire evidence are distinct from independent handshake testing. The other
 
 At 2d88ff0 all 17 supplemental [protected Go trials](PROVIDERS.md)
 passed. These include Coaptic e07fcad in both sequential EDHOC directions
-and da69b49 in both established OSCORE directions. Tamper recipients were
-Go only. Keep the independent adapter and the original five builds separate.
+and da69b49 in both established OSCORE directions. In those 17 trials only Go received tampered messages. Keep the independent adapter and the original five builds separate.
 The validation session retains the private Go stages including
 providers-rebuilt-1 (8 MiB budget) until security review and settlement.
 
@@ -88,10 +87,14 @@ remain separate. A clean f362db4 export passed 370 tests and the
 readiness fix passed 407 local replay checks. The 7de15a7 clean export replayed 408 checks.
 Both C and Go initiator roles passed fresh protected PUTs at validation
 843b540, alongside six direct handshake and identity checks. The RFC
-Editor feed matched all 30 records under review. Next record the
-corresponding Coaptic receiver trials with the same Aquilliam sender.
-Validation owns secure-window-build, secure-windows*, bind-dev and
-cgo-dev in the private stage through review and settlement. No live
+Editor feed matched all 30 records under review. At cb5f45f two fresh
+controls agreed on five exports each. Coaptic rejected altered Go M2,
+M3 and M4 with no further output. The provider table now contains 30
+checks. Error delivery remains open. Next exercise coap-rs with its
+optional EDHOC feature and independent C peer separately from stock.
+Validation owns secure-window-build, secure-windows*, bind-dev, cgo-dev,
+reverse-dev and rust-edhoc-dev in the private stage through review and
+settlement. No live
 benchmark remains. Publication is on hold.
 
 ### Original release coverage audit

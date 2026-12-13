@@ -406,19 +406,29 @@ class Protocol(unittest.TestCase):
                 index.check(rows,sample)
 
     def test_provider_campaigns(self):
-        keys = ("handshake-1","provider-oscore-1","cgo-stdio-1","cgo-udp-1")
+        keys = ("handshake-1","provider-oscore-1","cgo-stdio-1","cgo-udp-1","reverse-abort-1")
         docs = {key:get(key) for key in keys}
         progress.provider_results.verify(docs,progress.PINS)
         rows = progress.provider_results.summary(docs)["rows"]
-        self.assertEqual(len(rows),25)
-        self.assertEqual(len({r["id"] for r in rows}),25)
-        self.assertEqual(len({r["evidence"] for r in rows}),25)
+        self.assertEqual(len(rows),30)
+        self.assertEqual(len({r["id"] for r in rows}),30)
+        self.assertEqual(len({r["evidence"] for r in rows}),30)
         pairs=[r for r in rows if r["id"].startswith("C-GO/")]
         self.assertEqual(len(pairs),8)
         self.assertTrue(all(r["core"] is None for r in pairs))
         self.assertEqual(len({r["direction"] for r in pairs if r["transport"]=="udp"}),2)
         self.assertEqual(sum(r["case"]=="S-OSCORE-INTEROP" for r in rows),6)
-        self.assertEqual(sum(r["core"] is not None for r in rows),11)
+        self.assertEqual(sum(r["core"] is not None for r in rows),16)
+        reverse=[r for r in rows if r["id"].startswith("Reverse/")]
+        self.assertEqual(len(reverse),5)
+        self.assertTrue(all(r["error_delivery"]=="NOT TESTED" for r in reverse))
+        self.assertEqual(sum("Authentication" in r["actual"] for r in reverse),3)
+        altered=deepcopy(docs)
+        record=altered["reverse-abort-1"]["rows"][0]["events"][0]
+        empty=progress.provider_results.hand.digest(b"")
+        record.update(input_sha256=empty,output_sha256=empty)
+        with self.assertRaises(ValueError):
+            progress.provider_results.verify(altered,progress.PINS)
         self.assertEqual(sum("ERROR " in r["actual"] for r in rows if r not in pairs),5)
         for r in rows:
             key,pointer = r["evidence"].split(".json#/")
@@ -429,7 +439,7 @@ class Protocol(unittest.TestCase):
             for token in pointer.split("/"):
                 raw = raw[int(token)] if isinstance(raw,list) else raw[token]
             self.assertTrue(raw)
-            if r in pairs:
+            if r in pairs or r in reverse:
                 self.assertEqual(r["status"],raw["status"])
             else:
                 self.assertEqual(r["status"],"PASS")

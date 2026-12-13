@@ -125,6 +125,11 @@ Windows IPv4 loopback or subprocess pipes. Aquilliam v1.0.2 supplies security. T
 | [C-GO/stdio/libedhoc/--unknown-kid](cgo-stdio-1.json#/rows/5) | libedhoc to aquilliam (stdio) | C sends an unknown KID. Require Go refusal at M3 without session completion | ERROR message_3 credential, no further Go output | PASS | — |
 | [C-GO/udp/aquilliam/application](cgo-udp-1.json#/rows/0) | aquilliam to libedhoc (udp) | Complete M1–M4, then authenticate PUT /provisioned and its 2.04 response | 6 datagrams, 2 application receipts, 2 clean exits | PASS | — |
 | [C-GO/udp/libedhoc/application](cgo-udp-1.json#/rows/1) | libedhoc to aquilliam (udp) | Complete M1–M4, then authenticate PUT /provisioned and its 2.04 response | 6 datagrams, 2 application receipts, 2 clean exits | PASS | — |
+| [Reverse/coaptic/clean](reverse-abort-1.json#/rows/0) | coaptic to aquilliam (stdio) | Complete both roles and match all five custom exports | 2 sessions, 5/5 equal exports | PASS | e07fcaddd5ba |
+| [Reverse/aquilliam/clean](reverse-abort-1.json#/rows/1) | aquilliam to coaptic (stdio) | Complete both roles and match all five custom exports | 2 sessions, 5/5 equal exports | PASS | e07fcaddd5ba |
+| [Reverse/coaptic/M2](reverse-abort-1.json#/rows/2) | coaptic to aquilliam (stdio) | Alter M2 from Go. Require Coaptic Authentication and no next message or session | Authentication, exit 1, 0 further output bytes | PASS | e07fcaddd5ba |
+| [Reverse/aquilliam/M3](reverse-abort-1.json#/rows/3) | aquilliam to coaptic (stdio) | Alter M3 from Go. Require Coaptic Authentication and no next message or session | Authentication, exit 1, 0 further output bytes | PASS | e07fcaddd5ba |
+| [Reverse/coaptic/M4](reverse-abort-1.json#/rows/4) | coaptic to aquilliam (stdio) | Alter M4 from Go. Require Coaptic Authentication and no next message or session | Authentication, exit 1, 0 further output bytes | PASS | e07fcaddd5ba |
 
 ## Client endurance across two overlapping runs
 
