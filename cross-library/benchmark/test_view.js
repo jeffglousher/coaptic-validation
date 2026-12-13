@@ -149,6 +149,12 @@ for (const tab of ids.nav.children) {
     assert.ok(all(ids.rows).some(n=>n.textContent==="NOT IMPLEMENTED"));
   }
   if(tab.textContent==="Plugtest"){
+    assert.ok(ids.intro.textContent.includes("dc685f9"));
+    const links=all(ids.note).filter(n=>n.tag==="a").map(n=>n.href);
+    for(const file of ["plug-current.json","plug-archive-diagnostic.json","plug-dtls-recheck.json","candidate-host-1.json"]){
+      assert.ok(links.includes(file));
+    }
+    assert.ok(all(ids.note).some(n=>n.tag==="summary" && n.textContent.includes("2 setup failures")));
     assert.equal(rows(),88);
     assert.equal(all(ids.rows).filter(n=>n.tag==="summary").length,352);
     filter("TD_COAP_DTLS");assert.equal(rows(),7);

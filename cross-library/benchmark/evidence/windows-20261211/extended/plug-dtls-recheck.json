@@ -1,0 +1,176 @@
+{
+  "schema": "plug-dtls-recheck/1",
+  "core": "dc685f9fc20fe25f3bfd3fce3a3eeda2cd738bc5",
+  "suite": "893cde4e460d78a56877b32be5e095f3bea44602",
+  "started": "2026-12-13T19:07:26.310708+00:00",
+  "args": [
+    "--test-threads=1",
+    "--show-output",
+    "--exact",
+    "dtls::record_policy::dtls_record_policy_gcm_wrong_key_refusal_and_fresh_recovery",
+    "dtls::record_policy::dtls_record_policy_ordinary_wrong_key_refusal_and_fresh_recovery"
+  ],
+  "inputs": {
+    "suite": "8d44db814c3940ca479a1000f42b897ee619d226d9fe9d1b873b998d9b24d269",
+    "core": "67afca87c815b37956da6dfc11b26f1d11bc5b351b32d0dc876f7fa9129b4a5a",
+    "core_lock": "c507b3d8d6695eaab854dc903cd04075198675771953644499cfb2785e59e18b",
+    "lock": "fd1fd2e52adbb36a9423fa40a0dea4c4cecbd71c43bd1e415933a1988dcc854b",
+    "fixtures": {
+      "6lowpan.yml": "602544d0f9baef95f95bad09505d42fe0a0215663c075f9e3163038bad6488a8",
+      "base.yml": "7cd74a9cf223ac18e9394f20db88f72a481fafde6919189e0ef247a2b7acbdc4",
+      "block.yml": "84f10992b40e8f63145faaefdabe14d4eda2458c5888c47c1643d36ce429efb2",
+      "dtls.yml": "08765c4fa658d914dbede1c08638e7815933a9512a9854bdf0c53cb2b39db38d",
+      "link.yml": "dd551b5146ae36790b1e031903e5f8495c6a52c4d3d2b2bec6d23cbfad885419"
+    },
+    "report": "48f7a0788bec1d034015c0546245e10e68e9701953799b64d6829ba55d11f0c9"
+  },
+  "prior": "68110554ad68003b8e61a2cca05202c4bba9c8ad0785f2f180657d958c789041",
+  "image": "8e4cf0d9cfd50ccc3fa968d8f8d28541141ee1082ec7213edb1bf3b3b8074b35",
+  "helper": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+  "version": "Python 3.14.4",
+  "exit": 0,
+  "finished": "2026-12-13T19:08:06.513573+00:00",
+  "elapsed_ns": 40171598000,
+  "log": "0835800fb843dec62076d51425379014d9d774fb85a00d646b01522fdfe89755",
+  "passed": [
+    "dtls::record_policy::dtls_record_policy_gcm_wrong_key_refusal_and_fresh_recovery",
+    "dtls::record_policy::dtls_record_policy_ordinary_wrong_key_refusal_and_fresh_recovery"
+  ],
+  "failed": [],
+  "skipped": [],
+  "units": [
+    {
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "record_policy": {
+    "dtls-record-policy": {
+      "complete": true,
+      "mutations": 46,
+      "cipher": "TLS_PSK_WITH_AES_128_CCM_8",
+      "backend": "4c15adefdb41e6b6afd07b2381fd6ff3c10b8b1b",
+      "literal": "SKIP: bad_record_mac20 is not prescribed decrypt_error51",
+      "cases": [
+        {
+          "case": 0,
+          "authenticated": [
+            true,
+            true
+          ],
+          "failed_handshake": [
+            false,
+            false
+          ],
+          "application_packets": 2,
+          "wrong_key": false,
+          "cleaned": true,
+          "completed": true,
+          "elapsed_ms": 2
+        },
+        {
+          "case": 1,
+          "authenticated": [
+            false,
+            false
+          ],
+          "failed_handshake": [
+            true,
+            true
+          ],
+          "application_packets": 0,
+          "wrong_key": true,
+          "cleaned": true,
+          "completed": false,
+          "elapsed_ms": 2
+        },
+        {
+          "case": 2,
+          "authenticated": [
+            true,
+            true
+          ],
+          "failed_handshake": [
+            false,
+            false
+          ],
+          "application_packets": 2,
+          "wrong_key": false,
+          "cleaned": true,
+          "completed": true,
+          "elapsed_ms": 2
+        }
+      ],
+      "report": "8754c8d9e77af5419839ae8a6f9a087746709117c8e2e35ac1ecd7da003faefd",
+      "captures": [
+        "0ea927a62eb37b053ab1809d1bae382d9c83c33c488f3b806ee8c5e6a3224497",
+        "0c854a4eb9d785c4f454e8ab3401850a640d7889d16d580087bbe416ce6d854b",
+        "1f5e483beeb2382cdb3c0f4a9cc771cbfb34eef97b3757591e75556b7c3f7540"
+      ]
+    },
+    "dtls-record-policy-gcm": {
+      "complete": true,
+      "mutations": 46,
+      "cipher": "TLS_PSK_WITH_AES_128_GCM_SHA256",
+      "backend": "4c15adefdb41e6b6afd07b2381fd6ff3c10b8b1b",
+      "literal": "SKIP: bad_record_mac20 is not prescribed decrypt_error51",
+      "cases": [
+        {
+          "case": 0,
+          "authenticated": [
+            true,
+            true
+          ],
+          "failed_handshake": [
+            false,
+            false
+          ],
+          "application_packets": 2,
+          "wrong_key": false,
+          "cleaned": true,
+          "completed": true,
+          "elapsed_ms": 3
+        },
+        {
+          "case": 1,
+          "authenticated": [
+            false,
+            false
+          ],
+          "failed_handshake": [
+            true,
+            true
+          ],
+          "application_packets": 0,
+          "wrong_key": true,
+          "cleaned": true,
+          "completed": false,
+          "elapsed_ms": 2
+        },
+        {
+          "case": 2,
+          "authenticated": [
+            true,
+            true
+          ],
+          "failed_handshake": [
+            false,
+            false
+          ],
+          "application_packets": 2,
+          "wrong_key": false,
+          "cleaned": true,
+          "completed": true,
+          "elapsed_ms": 2
+        }
+      ],
+      "report": "4b475571cbccdf342714e8b32b3f05229532f1f79858ed9baf78aeb70a53361a",
+      "captures": [
+        "1cc095b0b4c560d8385e225bfbf776e86aa281d85dce472d4132e74ba11495da",
+        "89a0151680f76e8bf77896d339627bfc09333af1fa7d35a80ab18018bb8c8847",
+        "eb2074e328fa44ae1ab11c52103360e55f2a1d1f0bcb883c5231234cf5a2d88a"
+      ]
+    }
+  }
+}

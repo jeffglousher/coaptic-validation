@@ -790,6 +790,34 @@ python -B tag_overlap.py pairs.json --capture $s
 python -B paced_blocks.py new-127 --capture $s $native $python
 ~~~
 
+## CoAP#4 after the Q-Block repair
+
+For a fresh run check out validation 893cde4 and core dc685f9 under
+its coaptic directory. Use a dedicated prepared checkout as documented
+above and keep the preparation report outside it. The original runner
+calls python3 by name for the two DTLS record policy captures. Confirm
+that python3 resolves to the intended real interpreter on PATH and run
+`python3 -B tools/verify_prepared_capture.py --expected-core CORE --expected-suite SUITE --prepared-report REPORT`
+in that checkout with the full commit IDs. The collector at 73c2f70 runs
+`python -B plug_current.py PREPARED_CHECKOUT REPORT NEW_OUTPUT` from the
+benchmark directory, using Rust stable 1.99.1, CARGO_INCREMENTAL=0 and
+two build workers in the registered lane. Reused Rust artifacts are
+rejected. Use the pinned sources and a fresh local output path.
+
+The earlier temporary source exports omitted manifest examples, then the
+DTLS bridge. A third hit cached artifacts and was rejected. A complete
+archive export lacked Git provenance. The full Git run had a Windows
+Store python3 alias. Each complete App invocation exited 101 with 92
+passing functions and two setup failures. Keep all five setup attempts
+local. The focused rerun at bb80eb6 used the unchanged App executable
+from the prepared Git run and Python 3.14.4 on PATH. Use
+`python -B plug_dtls_recheck.py PREPARED_CHECKOUT REPORT NEW_OUTPUT FRESH_RECHECK`
+only to reproduce that specific retry after both setup failures.
+No skipped direction acquires credit from the focused controls.
+The two DTLS backend policies share the same vendored implementation.
+Packet captures stay private. The matrix includes hashes and synthetic
+outcomes without addresses.
+
 ## Remaining release work and ownership
 
 The matrix names the remaining cells by role and peer. The versioned

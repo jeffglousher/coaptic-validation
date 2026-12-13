@@ -390,6 +390,19 @@ Client and server App sizes include the adapter and its scratch. The scoped sum 
 
 Self-pair, one retained response at a time. No injected duplicate. OSCORE counters and recovered bytes do not independently prove protected wire encoding. Totals exclude the observer, its copies, other locals, stack high-water, heap, code, runtime and kernel. No peak RAM, independent peer comparison, device, timing, persistent security or sustained load claim.
 
+## Original CoAP#4 rerun with dc685f9
+
+Grouped Engine tests use memory. The App uses loopback, coap-rs 0.28.1 and a shared DTLS bridge. Do not combine with coap-rs 0.29.0. Both full App attempts exited 101 at two provenance checks. Local logs identify missing Git in the first and the Windows python3 Store alias in the second. The separate retry uses the same executable and Python 3.14.4. It cannot upgrade a skipped TD.
+
+Engine passed 20 tests covering 52 grouped scenarios. App passed 92 tests in the prepared job. Of the App directions, 138 passed, 0 failed and 39 were skipped. The 29 additional 6LoWPAN fixtures remain untested.
+
+[Archive diagnostic](plug-archive-diagnostic.json), [prepared jobs](plug-current.json), [two focused tests](plug-dtls-recheck.json). The two focused tests cover record policy. TD_COAP_DTLS_02 stays skipped.
+
+| Policy | Grade | Synthetic associations | Rejected altered observations |
+|---|---|---|---:|
+| TLS_PSK_WITH_AES_128_CCM_8 | PASS | Accepted, refused, fresh recovery | 46 |
+| TLS_PSK_WITH_AES_128_GCM_SHA256 | PASS | Accepted, refused, fresh recovery | 46 |
+
 ## Candidate Plugtest and existing suites
 
 [Host evidence](candidate-host-1.json) · Coaptic 25207ace1 · validation 893cde4e4. Grouped Engine scenarios passed 52. App directions passed 138, failed 0, skipped 39. The 29 6LoWPAN fixtures are untested. Earlier attempts remain in the original archive and the Existing jobs tab.

@@ -135,10 +135,15 @@ function draw(){
   }
   by("note").textContent+=" ¹ Windows with ≥20 server CPU ticks. Private and working set overlap.";
  }else if(page===4){
-  const plug=data.candidate,prior=data.plugtest;
+  const plug=data.plug_current,prior=data.candidate,old=data.plugtest;
   by("intro").textContent="CoAP#4 · Coaptic "+plug.core.slice(0,9)+" · "+plug.counts.enginePassed+" grouped Engine scenarios passed · "+plug.counts.appPass+" App directions passed · "+plug.counts.appSkip+" skipped · "+plug.counts.appFail+" failed.";
-  by("note").textContent="Open any result for its reason and prior outcome at "+prior.core.slice(0,9)+". All 29 6LoWPAN fixtures remain untested. ";
-  link(by("note"),plug.evidence+"#/receipt/jobs/app");link(by("note"),"../results.json#/replay_plug");
+  by("note").textContent=plug.limits+" The 29 6LoWPAN fixtures remain untested. ";
+  const checks=el(by("note"),"details","");
+  el(checks,"summary",plug.tests.engine.passed+" Engine tests passed, "+plug.tests.app.passed+" App tests passed, "+plug.tests.app.failed.length+" setup failures. One focused rerun passed both tests.");
+  for(const r of plug.policies)el(checks,"p",r.cipher+" / "+r.status+" / "+r.mutations+" altered observations rejected");
+  el(checks,"p","TD_COAP_DTLS_02 stays skipped. Each full App invocation exited "+plug.tests.app.exit+".");
+  link(checks,plug.diagnostic);link(checks,plug.retry);
+  link(by("note"),plug.evidence+"#/jobs/app");link(by("note"),prior.evidence+"#/receipt/jobs/app");link(by("note"),"../results.json#/replay_plug");
   header(["ID","Objective","Engine",...plug.pairs]);
   for(const [i,r] of plug.rows.entries()){
    if(!match(r.id+" "+r.objective))continue;
@@ -147,7 +152,7 @@ function draw(){
    for(const [k,[s,reason]] of r.cells.entries()){
     const d=el(el(tr,"td",""),"details","");el(d,"summary",s,style(s));
     if(reason)el(d,"p",reason);
-    el(d,"small","Prior · "+prior.rows[i].cells[k].join(" "));
+    for(const prev of [prior,old])el(d,"small",prev.core.slice(0,7)+" / "+prev.rows[i].cells[k].join(" "));
    }
   }
  }else if(page===6){

@@ -28,6 +28,7 @@ import long_view
 import secure_view
 import plgd_report
 import plgd_python_report
+import plug_report
 import go_limits
 import coaptic_limit
 import aiocoap_limit
@@ -856,6 +857,7 @@ def render(doc):
                      f"{item['errata_status_code']} | {item['effect']} |")
     lines.append("")
     lines += layout_lines(doc["layout"])
+    lines += plug_report.markdown(doc["plug_current"])
     lines += candidate_host.lines(doc["candidate"],doc["recheck"])
     lines += ["## Directed Q-Block controls", "",
               "A handling pass may be a refusal. Only a transfer pass credits a whole body.", "",
@@ -906,6 +908,7 @@ def main():
     doc["servers"] = server_workloads.summarize(base,doc)
     doc["sustained"] = long_view.load(ROOT,base)
     doc["protected_cpu"] = secure_view.load(ROOT)
+    doc["plug_current"] = plug_report.verify(*plug_report.receipts(ROOT),doc["candidate"])
     doc["plgd"] = plgd_report.load(ROOT)
     doc["plgd_python"] = plgd_python_report.load(ROOT)
     doc["gate"] = scope_gate.evaluate(doc)
