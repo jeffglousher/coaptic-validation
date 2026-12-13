@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import q1_server
+import q1_small
 import q2_server
 from replay import require
 
@@ -23,7 +24,7 @@ def collect(server, stage, output):
 
 
 if __name__ == "__main__":
-    servers = {"q1": q1_server, "q2": q2_server}
+    servers = {"q1": q1_server, "q1-small": q1_small, "q2": q2_server}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("server", choices=servers)
     parser.add_argument("stage", type=Path)
