@@ -33,6 +33,7 @@ import blocks_view
 import profile_history
 import benchmark_archive
 import development_replay
+import pin_comparison
 import plug_report
 import go_limits
 import coaptic_limit
@@ -802,7 +803,7 @@ def render(doc):
              "Suite **"+doc["readiness"]+"**. Coaptic qualification **"+doc["qualification"]+"**. "
              "These are observations across pinned profiles and revisions. "
              "No single candidate has run all of them. "
-             "See [all trial pointers and revisions](progress.json), [five-server controls](SERVERS.md), [historical CoAP windows](OCTOBER.md), [current fixed profiles](FIXED-PROFILES.md), [extended rotations](SUSTAINED.md), [protected CPU and timers](SECURE.md), [Block2 timing](TIMING.md), "
+             "See [all trial pointers and revisions](progress.json), [five-server controls](SERVERS.md), [historical CoAP windows](OCTOBER.md), [current fixed profiles](FIXED-PROFILES.md), [withheld memory experiment](TABLE-PINS.md), [extended rotations](SUSTAINED.md), [protected CPU and timers](SECURE.md), [Block2 timing](TIMING.md), "
              "[Plugtest and original cells](../release-gaps.md), [reproduction and limits](../../../BATCH.md).", "",
              "Of the 370 original obligations, " + ", ".join(f"{totals[k]} {k}" for k in
              ("PASS","FAIL","PARTIAL","NOT TESTED","NOT IMPLEMENTED","BLOCKED") if totals[k]) + ". A failure remains in view if any trial failed. "
@@ -928,9 +929,11 @@ def main():
     doc["profile_history"] = profile_history.load()
     doc["benchmark_archive"] = benchmark_archive.load()
     doc["development"] = development_replay.load(ROOT)
+    doc["pins"] = pin_comparison.load(ROOT)
     doc["gate"] = scope_gate.evaluate(doc)
     doc["readiness"] = doc["gate"]["status"]
     publish(ROOT/"SECURE.md",secure_view.markdown(doc["protected_cpu"]),args.write)
+    publish(ROOT/"TABLE-PINS.md",pin_comparison.markdown(doc["pins"]),args.write)
     publish(ROOT/"FIXED-PROFILES.md",development_replay.markdown(doc["development"]),args.write)
     publish(ROOT/"OCTOBER.md",benchmark_archive.markdown(doc["benchmark_archive"]),args.write)
     publish(ROOT/"CURRENT-BLOCK2.md",blocks_view.markdown(doc["current_blocks"]),args.write)

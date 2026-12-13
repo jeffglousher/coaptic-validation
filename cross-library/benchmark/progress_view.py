@@ -92,7 +92,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory"];
 const metrics={"Completions/s":["rate",1,1],"Completed / planned":["done",1,0],"p50 ms":["p50",1e6,3],"p99 ms":["p99",1e6,3],"Raw server tree CPU ms":["cpu_ms",1,2],"Final private KiB":["private",1024,0]};
 for(const s of Object.keys(metrics))el(by("metric"),"option",s);
 for(const s of ["All drivers",...Object.values(data.benchmark_archive.strata)])el(by("driver"),"option",s);
@@ -211,6 +211,29 @@ function draw(){
    link(d,r.evidence);
    [x.path,x.mode,x.body,x.count,x.median_ms,x.p95_ms,x.max_ms].forEach(v=>el(tr,"td",v));
    el(tr,"td",r.status,style(r.status));
+  }
+ }else if(page===30){
+  const g=data.pins;
+  by("intro").textContent="Withheld · "+g.before.slice(0,7)+" → "+g.after.slice(0,7)+" · same baseline client · validation "+g.suite.slice(0,7)+". Inline check "+g.status+". Qualification "+g.qualification+". Server file "+g.server_bytes.join(" → ")+" B.";
+  by("note").textContent="One ordered pair per row on Windows. Positive deltas mean higher cost. Server process readings overlap and are separate from the App. Only allocated Service changed inline size. ";
+  link(by("note"),"TABLE-PINS.md");
+  header(["Profile · security","Server mode","App B","Change B","Pool B","Future B","Working set KiB","Change KiB","Private KiB","Change KiB","Median µs","Change µs"]);
+  for(const r of g.rows){
+   if(!match([r.profile,r.security,r.kind,r.size,"C"+r.concurrency].join(" ")))continue;
+   n++;const tr=el(by("rows"),"tr","");
+   const details=el(el(tr,"td",""),"details","");
+   el(details,"summary",r.profile+" · "+r.security);
+   el(details,"p","Each run verified "+r.completed+" objects × "+r.size+" bytes with "+r.concurrency+" client Call(s). Separate representation heap "+r.representation+" B.");
+   for(const path of r.evidence)link(details,path);
+   el(tr,"td",r.kind);
+   function pair(a,scale,digits){
+    el(tr,"td",a.map(v=>(v/scale).toFixed(digits)).join(" → "));
+    const d=(a[1]-a[0])/scale;
+    el(tr,"td",(d>0?"+":"")+d.toFixed(digits));
+   }
+   pair(r.inline,1,0);
+   el(tr,"td",r.pool);el(tr,"td",r.future??"—");
+   pair(r.rss,1024,0);pair(r.private,1024,0);pair(r.median_ns,1000,2);
   }
  }else if(page===29){
   const g=data.development;

@@ -114348,6 +114348,1350 @@
     "evidence": "fixed-profiles-21f66d6.json",
     "sha256": "c5826b78305fc83cf2f5a7b68cd02100c3ac4df9bdf5fc45214bd0b73f1517c8"
   },
+  "pins": {
+    "rows": [
+      {
+        "profile": "small-device",
+        "security": "unprotected",
+        "kind": "coaptic-mio",
+        "size": 32,
+        "concurrency": 1,
+        "sent": 32,
+        "received": 32,
+        "completed": 32,
+        "peak": 1,
+        "client_app": 12824,
+        "client_pool": 21636,
+        "verification": 64,
+        "timing": 768,
+        "core": "passed",
+        "inline": [
+          12824,
+          12824
+        ],
+        "pool": 0,
+        "future": null,
+        "representation": 0,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6049792,
+          6029312
+        ],
+        "private": [
+          1179648,
+          1179648
+        ],
+        "median_ns": [
+          33750.0,
+          33550.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/0",
+          "pins-after.json#/cells/0"
+        ]
+      },
+      {
+        "profile": "small-device",
+        "security": "unprotected",
+        "kind": "coaptic-async",
+        "size": 32,
+        "concurrency": 1,
+        "sent": 32,
+        "received": 32,
+        "completed": 32,
+        "peak": 1,
+        "client_app": 12824,
+        "client_pool": 21636,
+        "verification": 64,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          12848,
+          12848
+        ],
+        "pool": 0,
+        "future": 12592,
+        "representation": 0,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6311936,
+          6279168
+        ],
+        "private": [
+          1191936,
+          1187840
+        ],
+        "median_ns": [
+          15750.0,
+          27700.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/1",
+          "pins-after.json#/cells/1"
+        ]
+      },
+      {
+        "profile": "small-device",
+        "security": "oscore",
+        "kind": "coaptic-mio",
+        "size": 32,
+        "concurrency": 1,
+        "sent": 32,
+        "received": 32,
+        "completed": 32,
+        "peak": 1,
+        "client_app": 12824,
+        "client_pool": 21636,
+        "verification": 64,
+        "timing": 768,
+        "core": "passed",
+        "inline": [
+          12824,
+          12824
+        ],
+        "pool": 0,
+        "future": null,
+        "representation": 0,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6164480,
+          6148096
+        ],
+        "private": [
+          1187840,
+          1175552
+        ],
+        "median_ns": [
+          40600.0,
+          34600.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/2",
+          "pins-after.json#/cells/2"
+        ]
+      },
+      {
+        "profile": "small-device",
+        "security": "oscore",
+        "kind": "coaptic-async",
+        "size": 32,
+        "concurrency": 1,
+        "sent": 32,
+        "received": 32,
+        "completed": 32,
+        "peak": 1,
+        "client_app": 12824,
+        "client_pool": 21636,
+        "verification": 64,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          12848,
+          12848
+        ],
+        "pool": 0,
+        "future": 12592,
+        "representation": 0,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6422528,
+          6418432
+        ],
+        "private": [
+          1196032,
+          1196032
+        ],
+        "median_ns": [
+          41350.0,
+          40950.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/3",
+          "pins-after.json#/cells/3"
+        ]
+      },
+      {
+        "profile": "small-blockwise",
+        "security": "unprotected",
+        "kind": "coaptic-mio",
+        "size": 4096,
+        "concurrency": 1,
+        "sent": 128,
+        "received": 128,
+        "completed": 32,
+        "peak": 1,
+        "client_app": 12824,
+        "client_pool": 24708,
+        "verification": 8192,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          26552,
+          26552
+        ],
+        "pool": 0,
+        "future": null,
+        "representation": 4096,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6119424,
+          6119424
+        ],
+        "private": [
+          1187840,
+          1187840
+        ],
+        "median_ns": [
+          108400.0,
+          113600.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/4",
+          "pins-after.json#/cells/4"
+        ]
+      },
+      {
+        "profile": "small-blockwise",
+        "security": "unprotected",
+        "kind": "coaptic-async",
+        "size": 4096,
+        "concurrency": 1,
+        "sent": 128,
+        "received": 128,
+        "completed": 32,
+        "peak": 1,
+        "client_app": 12824,
+        "client_pool": 24708,
+        "verification": 8192,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          26576,
+          26576
+        ],
+        "pool": 0,
+        "future": 11496,
+        "representation": 4096,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6414336,
+          6373376
+        ],
+        "private": [
+          1212416,
+          1216512
+        ],
+        "median_ns": [
+          68400.0,
+          76550.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/5",
+          "pins-after.json#/cells/5"
+        ]
+      },
+      {
+        "profile": "small-blockwise",
+        "security": "oscore",
+        "kind": "coaptic-mio",
+        "size": 4096,
+        "concurrency": 1,
+        "sent": 128,
+        "received": 128,
+        "completed": 32,
+        "peak": 1,
+        "client_app": 12824,
+        "client_pool": 24708,
+        "verification": 8192,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          26552,
+          26552
+        ],
+        "pool": 0,
+        "future": null,
+        "representation": 4096,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6238208,
+          6246400
+        ],
+        "private": [
+          1196032,
+          1204224
+        ],
+        "median_ns": [
+          130800.0,
+          142050.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/6",
+          "pins-after.json#/cells/6"
+        ]
+      },
+      {
+        "profile": "small-blockwise",
+        "security": "oscore",
+        "kind": "coaptic-async",
+        "size": 4096,
+        "concurrency": 1,
+        "sent": 128,
+        "received": 128,
+        "completed": 32,
+        "peak": 1,
+        "client_app": 12824,
+        "client_pool": 24708,
+        "verification": 8192,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          26576,
+          26576
+        ],
+        "pool": 0,
+        "future": 11496,
+        "representation": 4096,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6533120,
+          6492160
+        ],
+        "private": [
+          1216512,
+          1216512
+        ],
+        "median_ns": [
+          157750.0,
+          166750.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/7",
+          "pins-after.json#/cells/7"
+        ]
+      },
+      {
+        "profile": "small-observe",
+        "security": "unprotected",
+        "kind": "coaptic-mio",
+        "size": 4096,
+        "concurrency": 1,
+        "sent": 128,
+        "received": 128,
+        "completed": 32,
+        "peak": 1,
+        "client_app": 12824,
+        "client_pool": 24708,
+        "verification": 8192,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          25904,
+          25904
+        ],
+        "pool": 0,
+        "future": null,
+        "representation": 4096,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6131712,
+          6131712
+        ],
+        "private": [
+          1191936,
+          1191936
+        ],
+        "median_ns": [
+          113100.0,
+          114700.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/8",
+          "pins-after.json#/cells/8"
+        ]
+      },
+      {
+        "profile": "small-observe",
+        "security": "unprotected",
+        "kind": "coaptic-async",
+        "size": 4096,
+        "concurrency": 1,
+        "sent": 128,
+        "received": 128,
+        "completed": 32,
+        "peak": 1,
+        "client_app": 12824,
+        "client_pool": 24708,
+        "verification": 8192,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          25928,
+          25928
+        ],
+        "pool": 0,
+        "future": 11496,
+        "representation": 4096,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6393856,
+          6393856
+        ],
+        "private": [
+          1212416,
+          1224704
+        ],
+        "median_ns": [
+          110250.0,
+          91000.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/9",
+          "pins-after.json#/cells/9"
+        ]
+      },
+      {
+        "profile": "small-observe",
+        "security": "oscore",
+        "kind": "coaptic-mio",
+        "size": 4096,
+        "concurrency": 1,
+        "sent": 128,
+        "received": 128,
+        "completed": 32,
+        "peak": 1,
+        "client_app": 12824,
+        "client_pool": 24708,
+        "verification": 8192,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          25904,
+          25904
+        ],
+        "pool": 0,
+        "future": null,
+        "representation": 4096,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6234112,
+          6242304
+        ],
+        "private": [
+          1191936,
+          1200128
+        ],
+        "median_ns": [
+          132650.0,
+          141000.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/10",
+          "pins-after.json#/cells/10"
+        ]
+      },
+      {
+        "profile": "small-observe",
+        "security": "oscore",
+        "kind": "coaptic-async",
+        "size": 4096,
+        "concurrency": 1,
+        "sent": 128,
+        "received": 128,
+        "completed": 32,
+        "peak": 1,
+        "client_app": 12824,
+        "client_pool": 24708,
+        "verification": 8192,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          25928,
+          25928
+        ],
+        "pool": 0,
+        "future": 11496,
+        "representation": 4096,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6496256,
+          6496256
+        ],
+        "private": [
+          1208320,
+          1216512
+        ],
+        "median_ns": [
+          166450.0,
+          164050.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/11",
+          "pins-after.json#/cells/11"
+        ]
+      },
+      {
+        "profile": "device-fixed",
+        "security": "unprotected",
+        "kind": "coaptic-mio",
+        "size": 4096,
+        "concurrency": 2,
+        "sent": 128,
+        "received": 128,
+        "completed": 32,
+        "peak": 2,
+        "client_app": 13088,
+        "client_pool": 32787,
+        "verification": 8192,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          54128,
+          54128
+        ],
+        "pool": 0,
+        "future": null,
+        "representation": 4096,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6234112,
+          6221824
+        ],
+        "private": [
+          1282048,
+          1290240
+        ],
+        "median_ns": [
+          53900.0,
+          54750.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/12",
+          "pins-after.json#/cells/12"
+        ]
+      },
+      {
+        "profile": "device-fixed",
+        "security": "unprotected",
+        "kind": "coaptic-async",
+        "size": 4096,
+        "concurrency": 2,
+        "sent": 128,
+        "received": 128,
+        "completed": 32,
+        "peak": 2,
+        "client_app": 13088,
+        "client_pool": 32787,
+        "verification": 8192,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          54152,
+          54152
+        ],
+        "pool": 0,
+        "future": 11560,
+        "representation": 4096,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6455296,
+          6430720
+        ],
+        "private": [
+          1236992,
+          1241088
+        ],
+        "median_ns": [
+          67550.0,
+          65650.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/13",
+          "pins-after.json#/cells/13"
+        ]
+      },
+      {
+        "profile": "device-fixed",
+        "security": "oscore",
+        "kind": "coaptic-mio",
+        "size": 4096,
+        "concurrency": 2,
+        "sent": 128,
+        "received": 128,
+        "completed": 32,
+        "peak": 2,
+        "client_app": 13088,
+        "client_pool": 32787,
+        "verification": 8192,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          54128,
+          54128
+        ],
+        "pool": 0,
+        "future": null,
+        "representation": 4096,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6348800,
+          6348800
+        ],
+        "private": [
+          1290240,
+          1294336
+        ],
+        "median_ns": [
+          114150.0,
+          71800.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/14",
+          "pins-after.json#/cells/14"
+        ]
+      },
+      {
+        "profile": "device-fixed",
+        "security": "oscore",
+        "kind": "coaptic-async",
+        "size": 4096,
+        "concurrency": 2,
+        "sent": 128,
+        "received": 128,
+        "completed": 32,
+        "peak": 2,
+        "client_app": 13088,
+        "client_pool": 32787,
+        "verification": 8192,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          54152,
+          54152
+        ],
+        "pool": 0,
+        "future": 11560,
+        "representation": 4096,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6582272,
+          6557696
+        ],
+        "private": [
+          1257472,
+          1249280
+        ],
+        "median_ns": [
+          84600.0,
+          85300.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/15",
+          "pins-after.json#/cells/15"
+        ]
+      },
+      {
+        "profile": "gateway-fixed",
+        "security": "unprotected",
+        "kind": "coaptic-mio",
+        "size": 8192,
+        "concurrency": 2,
+        "sent": 256,
+        "received": 256,
+        "completed": 32,
+        "peak": 2,
+        "client_app": 13088,
+        "client_pool": 40979,
+        "verification": 16384,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          92808,
+          92808
+        ],
+        "pool": 0,
+        "future": null,
+        "representation": 8192,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6320128,
+          6328320
+        ],
+        "private": [
+          1380352,
+          1376256
+        ],
+        "median_ns": [
+          178200.0,
+          107600.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/16",
+          "pins-after.json#/cells/16"
+        ]
+      },
+      {
+        "profile": "gateway-fixed",
+        "security": "unprotected",
+        "kind": "coaptic-async",
+        "size": 8192,
+        "concurrency": 2,
+        "sent": 256,
+        "received": 256,
+        "completed": 32,
+        "peak": 2,
+        "client_app": 13088,
+        "client_pool": 40979,
+        "verification": 16384,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          92832,
+          92832
+        ],
+        "pool": 0,
+        "future": 11752,
+        "representation": 8192,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6512640,
+          6500352
+        ],
+        "private": [
+          1302528,
+          1310720
+        ],
+        "median_ns": [
+          130250.0,
+          137700.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/17",
+          "pins-after.json#/cells/17"
+        ]
+      },
+      {
+        "profile": "gateway-fixed",
+        "security": "oscore",
+        "kind": "coaptic-mio",
+        "size": 8192,
+        "concurrency": 2,
+        "sent": 256,
+        "received": 256,
+        "completed": 32,
+        "peak": 2,
+        "client_app": 13088,
+        "client_pool": 40979,
+        "verification": 16384,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          92808,
+          92808
+        ],
+        "pool": 0,
+        "future": null,
+        "representation": 8192,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6434816,
+          6447104
+        ],
+        "private": [
+          1384448,
+          1380352
+        ],
+        "median_ns": [
+          222350.0,
+          141600.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/18",
+          "pins-after.json#/cells/18"
+        ]
+      },
+      {
+        "profile": "gateway-fixed",
+        "security": "oscore",
+        "kind": "coaptic-async",
+        "size": 8192,
+        "concurrency": 2,
+        "sent": 256,
+        "received": 256,
+        "completed": 32,
+        "peak": 2,
+        "client_app": 13088,
+        "client_pool": 40979,
+        "verification": 16384,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          92832,
+          92832
+        ],
+        "pool": 0,
+        "future": 11752,
+        "representation": 8192,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6631424,
+          6619136
+        ],
+        "private": [
+          1306624,
+          1306624
+        ],
+        "median_ns": [
+          168550.0,
+          173250.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/19",
+          "pins-after.json#/cells/19"
+        ]
+      },
+      {
+        "profile": "service-datagram",
+        "security": "unprotected",
+        "kind": "coaptic-mio",
+        "size": 1024,
+        "concurrency": 4,
+        "sent": 32,
+        "received": 32,
+        "completed": 32,
+        "peak": 4,
+        "client_app": 13088,
+        "client_pool": 30135,
+        "verification": 2048,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          169400,
+          169400
+        ],
+        "pool": 0,
+        "future": null,
+        "representation": 1024,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6455296,
+          6447104
+        ],
+        "private": [
+          1585152,
+          1585152
+        ],
+        "median_ns": [
+          28950.0,
+          28850.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/20",
+          "pins-after.json#/cells/20"
+        ]
+      },
+      {
+        "profile": "service-datagram",
+        "security": "unprotected",
+        "kind": "coaptic-async",
+        "size": 1024,
+        "concurrency": 4,
+        "sent": 32,
+        "received": 32,
+        "completed": 32,
+        "peak": 4,
+        "client_app": 13088,
+        "client_pool": 30135,
+        "verification": 2048,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          169424,
+          169424
+        ],
+        "pool": 0,
+        "future": 13552,
+        "representation": 1024,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6643712,
+          6619136
+        ],
+        "private": [
+          1519616,
+          1519616
+        ],
+        "median_ns": [
+          43500.0,
+          47250.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/21",
+          "pins-after.json#/cells/21"
+        ]
+      },
+      {
+        "profile": "service-datagram",
+        "security": "oscore",
+        "kind": "coaptic-mio",
+        "size": 1024,
+        "concurrency": 4,
+        "sent": 32,
+        "received": 32,
+        "completed": 32,
+        "peak": 4,
+        "client_app": 13088,
+        "client_pool": 30135,
+        "verification": 2048,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          169400,
+          169400
+        ],
+        "pool": 0,
+        "future": null,
+        "representation": 1024,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6569984,
+          6574080
+        ],
+        "private": [
+          1589248,
+          1593344
+        ],
+        "median_ns": [
+          37350.0,
+          37350.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/22",
+          "pins-after.json#/cells/22"
+        ]
+      },
+      {
+        "profile": "service-datagram",
+        "security": "oscore",
+        "kind": "coaptic-async",
+        "size": 1024,
+        "concurrency": 4,
+        "sent": 32,
+        "received": 32,
+        "completed": 32,
+        "peak": 4,
+        "client_app": 13088,
+        "client_pool": 30135,
+        "verification": 2048,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          169424,
+          169424
+        ],
+        "pool": 0,
+        "future": 13552,
+        "representation": 1024,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6758400,
+          6742016
+        ],
+        "private": [
+          1527808,
+          1531904
+        ],
+        "median_ns": [
+          45300.0,
+          44600.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/23",
+          "pins-after.json#/cells/23"
+        ]
+      },
+      {
+        "profile": "service-fixed",
+        "security": "unprotected",
+        "kind": "coaptic-mio",
+        "size": 16384,
+        "concurrency": 4,
+        "sent": 512,
+        "received": 512,
+        "completed": 32,
+        "peak": 4,
+        "client_app": 13088,
+        "client_pool": 91575,
+        "verification": 32768,
+        "timing": 768,
+        "core": "passed",
+        "inline": [
+          310184,
+          310184
+        ],
+        "pool": 0,
+        "future": null,
+        "representation": 16384,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6819840,
+          6844416
+        ],
+        "private": [
+          1888256,
+          1896448
+        ],
+        "median_ns": [
+          472850.0,
+          434200.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/24",
+          "pins-after.json#/cells/24"
+        ]
+      },
+      {
+        "profile": "service-fixed",
+        "security": "unprotected",
+        "kind": "coaptic-async",
+        "size": 16384,
+        "concurrency": 4,
+        "sent": 512,
+        "received": 512,
+        "completed": 32,
+        "peak": 4,
+        "client_app": 13088,
+        "client_pool": 91575,
+        "verification": 32768,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          310208,
+          310208
+        ],
+        "pool": 0,
+        "future": 12136,
+        "representation": 16384,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          7020544,
+          7012352
+        ],
+        "private": [
+          1810432,
+          1814528
+        ],
+        "median_ns": [
+          968550.0,
+          763500.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/25",
+          "pins-after.json#/cells/25"
+        ]
+      },
+      {
+        "profile": "service-fixed",
+        "security": "oscore",
+        "kind": "coaptic-mio",
+        "size": 16384,
+        "concurrency": 4,
+        "sent": 512,
+        "received": 512,
+        "completed": 32,
+        "peak": 4,
+        "client_app": 13088,
+        "client_pool": 91575,
+        "verification": 32768,
+        "timing": 768,
+        "core": "passed",
+        "inline": [
+          310184,
+          310184
+        ],
+        "pool": 0,
+        "future": null,
+        "representation": 16384,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          6934528,
+          6950912
+        ],
+        "private": [
+          1896448,
+          1892352
+        ],
+        "median_ns": [
+          564400.0,
+          905650.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/26",
+          "pins-after.json#/cells/26"
+        ]
+      },
+      {
+        "profile": "service-fixed",
+        "security": "oscore",
+        "kind": "coaptic-async",
+        "size": 16384,
+        "concurrency": 4,
+        "sent": 512,
+        "received": 512,
+        "completed": 32,
+        "peak": 4,
+        "client_app": 13088,
+        "client_pool": 91575,
+        "verification": 32768,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          310208,
+          310208
+        ],
+        "pool": 0,
+        "future": 12136,
+        "representation": 16384,
+        "delta": 0,
+        "expected": 0,
+        "rss": [
+          7131136,
+          7127040
+        ],
+        "private": [
+          1818624,
+          1818624
+        ],
+        "median_ns": [
+          1162950.0,
+          719200.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/27",
+          "pins-after.json#/cells/27"
+        ]
+      },
+      {
+        "profile": "service-allocated",
+        "security": "unprotected",
+        "kind": "coaptic-mio",
+        "size": 16384,
+        "concurrency": 4,
+        "sent": 512,
+        "received": 512,
+        "completed": 32,
+        "peak": 4,
+        "client_app": 13088,
+        "client_pool": 91575,
+        "verification": 32768,
+        "timing": 768,
+        "core": "passed",
+        "inline": [
+          30712,
+          30640
+        ],
+        "pool": 282000,
+        "future": null,
+        "representation": 16384,
+        "delta": -72,
+        "expected": -72,
+        "rss": [
+          6463488,
+          6479872
+        ],
+        "private": [
+          1503232,
+          1499136
+        ],
+        "median_ns": [
+          697200.0,
+          680900.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/28",
+          "pins-after.json#/cells/28"
+        ]
+      },
+      {
+        "profile": "service-allocated",
+        "security": "unprotected",
+        "kind": "coaptic-async",
+        "size": 16384,
+        "concurrency": 4,
+        "sent": 512,
+        "received": 512,
+        "completed": 32,
+        "peak": 4,
+        "client_app": 13088,
+        "client_pool": 91575,
+        "verification": 32768,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          30736,
+          30664
+        ],
+        "pool": 282000,
+        "future": 12136,
+        "representation": 16384,
+        "delta": -72,
+        "expected": -72,
+        "rss": [
+          6758400,
+          6778880
+        ],
+        "private": [
+          1544192,
+          1552384
+        ],
+        "median_ns": [
+          575950.0,
+          650200.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/29",
+          "pins-after.json#/cells/29"
+        ]
+      },
+      {
+        "profile": "service-allocated",
+        "security": "oscore",
+        "kind": "coaptic-mio",
+        "size": 16384,
+        "concurrency": 4,
+        "sent": 512,
+        "received": 512,
+        "completed": 32,
+        "peak": 4,
+        "client_app": 13088,
+        "client_pool": 91575,
+        "verification": 32768,
+        "timing": 768,
+        "core": "passed",
+        "inline": [
+          30712,
+          30640
+        ],
+        "pool": 282000,
+        "future": null,
+        "representation": 16384,
+        "delta": -72,
+        "expected": -72,
+        "rss": [
+          6565888,
+          6582272
+        ],
+        "private": [
+          1507328,
+          1503232
+        ],
+        "median_ns": [
+          654300.0,
+          683600.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/30",
+          "pins-after.json#/cells/30"
+        ]
+      },
+      {
+        "profile": "service-allocated",
+        "security": "oscore",
+        "kind": "coaptic-async",
+        "size": 16384,
+        "concurrency": 4,
+        "sent": 512,
+        "received": 512,
+        "completed": 32,
+        "peak": 4,
+        "client_app": 13088,
+        "client_pool": 91575,
+        "verification": 32768,
+        "timing": 768,
+        "core": "unsupported",
+        "inline": [
+          30736,
+          30664
+        ],
+        "pool": 282000,
+        "future": 12136,
+        "representation": 16384,
+        "delta": -72,
+        "expected": -72,
+        "rss": [
+          6860800,
+          6881280
+        ],
+        "private": [
+          1560576,
+          1560576
+        ],
+        "median_ns": [
+          711800.0,
+          723250.0
+        ],
+        "evidence": [
+          "pins-before.json#/cells/31",
+          "pins-after.json#/cells/31"
+        ]
+      }
+    ],
+    "plan": {
+      "id": "ALLOC-UNPINNED-HEADER-1",
+      "core": "6b539f1e973ce1141f57dea1e4b5731778fffbca",
+      "suite": "370ffd46056981993009337b8ae2470cebc04684",
+      "host": "Windows x64",
+      "workload": "development_suite.py version 3 with the same before client on both source builds",
+      "budget": "One complete before and one after, 60 seconds per prepared run. No individual retries. Retain every failure. All 32 socket cells, nine reliability phases, two Observe proofs and six separate core probes required.",
+      "expected": "Remove one empty vector header from each of three unpinned tables. Save 72 inline bytes on both allocated Service server modes. Keep all fixed server sizes, requested pool sizes, storage dimensions and client images unchanged. No peak, CPU or timing qualification. Report all median timing movements.",
+      "limits": "The allocated client is frozen as a control. Its measurement cannot establish a benefit for a client rebuilt against the change. Keep borrowed futures separate and compare sizes."
+    },
+    "follow_up": "After the before run and before building the candidate, add a diagnostic for the Windows residency loss at 42be1f7. Keep the signed post-read server working set and private commit changes and image file sizes in bytes for each pair, separately from inline and pool accounting. Do not adopt on process regressions or inconclusive evidence. A single fixed-order pair per profile cannot resolve residency or throughput. No ranking or threshold adjustment.",
+    "before": "6b539f1e973ce1141f57dea1e4b5731778fffbca",
+    "after": "f26e66a15a2fd4f4a49bc2851cef217166903d44",
+    "suite": "370ffd46056981993009337b8ae2470cebc04684",
+    "prepared": [
+      2.2128702999907546,
+      161.26057949999813
+    ],
+    "seconds": [
+      22.11270019999938,
+      21.481880500010448
+    ],
+    "server_bytes": [
+      9191936,
+      9175552
+    ],
+    "status": "PASS",
+    "qualification": "PARTIAL"
+  },
   "gate": {
     "schema": "windows-release/1",
     "status": "PARTIAL",

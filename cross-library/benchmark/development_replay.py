@@ -1,4 +1,5 @@
 """Replay the original version-three development suite at its recorded revisions."""
+from dataclasses import dataclass
 from hashlib import sha256
 import json
 import math
@@ -26,6 +27,19 @@ MEMORY=("App includes its adapter, scratch and inline pools. Add only requested 
         "Client App, requested pools, verification and timing buffers are distinct. No allocator overhead, full stack, runtime, kernel or peak estimate.")
 
 
+@dataclass(frozen=True)
+class Run:
+    result:str=RAW
+    prepared:str=PREPARED
+    build:str=BUILD
+    suite:str=SUITE
+    core:str=CORE
+    pin:str=PIN
+    name:str=NAME
+    cached:bool=False
+    client:str=""
+
+
 def digest(data):
     return sha256(data).hexdigest()
 
@@ -36,15 +50,26 @@ def exact(a,b):
     return dump(a)==dump(b)
 
 
-def project(stage):
+def canonical(doc):
+    return json.dumps(doc,sort_keys=True,ensure_ascii=True,allow_nan=False,separators=(",",":"))+"\n"
+
+
+def project(stage,run=Run(),client_stage=None):
     """Generate this private projection once from the pinned local acquisition."""
     paths=[stage/name for name in ("result.json","prepared.json","build.log")]
     require(all(p.stat().st_size<=bound for p,bound in zip(paths,(2**21,65536,2**24))),"size")
     raw,prepared,log=[p.read_bytes() for p in paths]
-    require([digest(b) for b in (raw,prepared,log)]==[RAW,PREPARED,BUILD],"wrong private acquisition")
+    require([digest(b) for b in (raw,prepared,log)]==[run.result,run.prepared,run.build],"wrong private acquisition")
     doc=json.loads(raw)
     prep=doc["preparation"]
-    require(exact(prep,doc.pop("client_preparation")) and exact(prep,json.loads(prepared))
+    client=prep
+    if run.client:
+        other=(client_stage/"prepared.json").read_bytes()
+        require(digest(other)==run.client,"wrong frozen client build")
+        client=json.loads(other)
+        require(client["host"]==prep["host"],"wrong frozen host")
+        doc["frozen_client"]=dict(prepared=run.client,binary=client["binaries"]["client"])
+    require(exact(client,doc.pop("client_preparation")) and exact(prep,json.loads(prepared))
             and prep["host"]==doc["host"],"different build, client or host")
     host=doc["host"].pop("hostname")
     prep.pop("host")
@@ -69,14 +94,14 @@ def project(stage):
     require(set(artifacts)==names,"missing build artifact")
     for v in prep["binaries"].values():
         require(digest((stage/v["file"]).read_bytes())==v["sha256"],"changed binary")
-    doc["acquisition"]=dict(result=RAW,prepared=PREPARED,build=BUILD,artifacts=artifacts)
-    data=json.dumps(doc,sort_keys=True,ensure_ascii=True,allow_nan=False,separators=(",",":"))+"\n"
+    doc["acquisition"]=dict(result=run.result,prepared=run.prepared,build=run.build,artifacts=artifacts)
+    data=canonical(doc)
     require(host not in data and not re.search(r"(?i)\b[A-Z]:[\\/]|\\users\\|credential|master_secret",data),
             "unexpected private field")
     return data
 
 
-def source(doc,suite):
+def source(doc,suite,run):
     prep=doc["preparation"]
     receipt=doc["acquisition"]
     require(all(type(t) in (int,float) and math.isfinite(t) and t>0 for t in
@@ -84,8 +109,8 @@ def source(doc,suite):
             and prep["build_seconds"]<=prep["preparation_seconds"],"invalid build timings")
     require(doc["schema"]==prep["schema"]==suite.SCHEMA=="coaptic-development-suite/3"
             and prep["kind"]=="prepared" and prep["passed"] is True
-            and receipt["result"]==RAW and receipt["prepared"]==PREPARED and receipt["build"]==BUILD
-            and prep["sources"]["core"]["commit"]==CORE and prep["sources"]["suite"]["commit"]==SUITE
+            and receipt["result"]==run.result and receipt["prepared"]==run.prepared and receipt["build"]==run.build
+            and prep["sources"]["core"]["commit"]==run.core and prep["sources"]["suite"]["commit"]==run.suite
             and prep["lock"]["selected_sha256"]=="08564710d38382143e8d54f9f436fc703fca3c49207968fc3e00996772f2760e"
             and prep["compiler"].startswith("rustc 1.99.0") and prep["cargo"].startswith("cargo 1.99.0")
             and not prep["flags"]["config_files"] and not any(prep["flags"]["rustflags"].values())
@@ -102,8 +127,8 @@ def source(doc,suite):
         require(images[role]["file"]==name+".exe" and len(images[role]["sha256"])==64,"wrong role")
     records=receipt["artifacts"]
     require(set(records)==set(suite.BINARIES.values())|{"coaptic"} and
-            all(x["fresh"] is False and x["profile"]["opt_level"]=="3" for x in records.values()) and
-            records["coaptic"]["features"]==["alloc","oscore","std"],"missing fresh release build")
+            all(x["fresh"] is run.cached and x["profile"]["opt_level"]=="3" for x in records.values()) and
+            records["coaptic"]["features"]==["alloc","oscore","std"],"wrong build freshness")
     require(exact(doc["configuration"],suite.configuration())
             and doc["configuration_sha256"]==suite.fingerprint(doc["configuration"])
             and doc["kind"]=="run" and doc["passed"] is True and doc["within_minute"] is True
@@ -119,7 +144,7 @@ def cpu(socket,role,n):
                 "wrong CPU component")
         ticks+=int(64*(end-start))
     require(measured["total_seconds"]==ticks/64 and measured["ns_per_verified_operation"]==ticks*15625000/n
-            and ticks<20 and (role!="client" or (ticks-2)*15625000<=socket["resource_window_ns"]),"unexpected CPU resolution or denominator")
+            and ticks<20 and (ticks-2)*15625000<=socket["resource_window_ns"],"unexpected CPU resolution or denominator")
     return ticks
 
 
@@ -173,8 +198,13 @@ def check_sample(socket,worker_seconds,suite):
             "socket phase timings")
 
 
-def replay(doc,suite):
-    source(doc,suite)
+def replay(doc,suite,run):
+    source(doc,suite,run)
+    images=dict(doc["preparation"]["binaries"])
+    require(("frozen_client" in doc)==bool(run.client),"frozen client presence")
+    if run.client:
+        require(doc["frozen_client"]["prepared"]==run.client,"wrong frozen client")
+        images["client"]=doc["frozen_client"]["binary"]
     checks=doc["reliability"]
     require(len(checks)==9 and all(c["passed"] is True and c["server_kind"]=="coaptic-mio" for c in checks)
             and checks[0]["kind"]=="independent-body-corruption-and-security-recovery"
@@ -200,8 +230,9 @@ def replay(doc,suite):
         r=socket["report"]
         m=socket["server_resources"]
         require((cell["profile"],cell["security"],cell["server_kind"],cell["status"])==(p,s,k,"passed")
+                and socket["cpu_boundary"]=="ready/run through JSON formatting"
                 and socket["observed_sources"]==sources and socket["platform"]==doc["host"]["platform"]
-                and all(socket[role+"_sha256"]==prep["binaries"][role]["sha256"] for role in ("client","server")),
+                and all(socket[role+"_sha256"]==images[role]["sha256"] for role in ("client","server")),
                 "wrong fixed-profile source or role")
         suite.validate_socket(socket,p,s,k)
         check_sample(socket,cell["socket_worker_seconds"],suite)
@@ -242,7 +273,7 @@ def replay(doc,suite):
                          app=app,pool=pool,subtotal=app+pool,future=future,representation=m["representation_heap_bytes"],
                          client_app=r["app_inline_bytes"],client_pool=r["core_heap_limit_bytes"],
                          verification=r["verification_heap_bytes"],timing=r["timing_heap_bytes"],
-                         core=control["status"],evidence=NAME+f"#/cells/{i}"))
+                         core=control["status"],evidence=run.name+f"#/cells/{i}"))
     for i in range(0,len(rows),4):
         cohort=rows[i:i+4]
         for field in ("client_app","client_pool","verification","timing","pool","representation"):
@@ -254,26 +285,32 @@ def replay(doc,suite):
                 "owner totals vary across security profiles")
     require(0<seconds<=doc["total_seconds"] and sum(r["completed"]*r["size"] for r in rows)==6950912,
             "missing work or impossible duration")
-    return dict(rows=rows,core=CORE,suite=SUITE,scope=SCOPE,memory=MEMORY,seconds=doc["total_seconds"],
+    return dict(rows=rows,core=run.core,suite=run.suite,scope=SCOPE,memory=MEMORY,seconds=doc["total_seconds"],
                 prepared_seconds=prep["preparation_seconds"],build_seconds=prep["build_seconds"],
-                configuration=doc["configuration"],evidence=NAME,sha256=PIN)
+                configuration=doc["configuration"],evidence=run.name,sha256=run.pin)
 
 
-def grade(doc):
+def grade(doc,run=Run()):
     sys.path.insert(0,str(BENCH))
     try:
         import development_suite as suite
-        return replay(doc,suite)
+        result=replay(doc,suite,run)
+        require(digest(canonical(doc).encode())==run.pin,"changed development projection")
+        return result
     finally:
         sys.path.pop(0)
 
 
-def load(root):
-    path=root/NAME
+def read(root,run):
+    path=root/run.name
     require(path.stat().st_size<=512*1024,"oversize fixed-profile evidence")
     raw=path.read_bytes().replace(b"\r\n",b"\n")
-    require(digest(raw)==PIN,"changed fixed-profile receipt")
-    return grade(json.loads(raw))
+    require(digest(raw)==run.pin,"changed fixed-profile receipt")
+    return json.loads(raw)
+
+
+def load(root):
+    return grade(read(root,Run()))
 
 def markdown(g):
     lines=["# Current fixed-profile development suite","",

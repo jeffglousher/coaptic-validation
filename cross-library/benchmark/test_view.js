@@ -36,7 +36,7 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
-assert.equal(ids.nav.children.length, 30);
+assert.equal(ids.nav.children.length, 31);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -108,6 +108,14 @@ for (const tab of ids.nav.children) {
       assert.ok(trials().every(n=>n.href.includes("/"+id+"/")));
       assert.equal(trials().filter(n=>n.href.endsWith(".incomplete.json.gz")).length,id==="run-1"?1:0);
     }
+  }
+  if(tab.textContent==="Table memory"){
+    assert.equal(rows(),32);
+    assert.equal(all(ids.rows).filter(n=>n.tag==="a").length,64);
+    filter("service-allocated");assert.equal(rows(),4);
+    const cells=()=>all(ids.rows).filter(n=>n.tag==="td").map(n=>String(n.textContent));
+    assert.equal(cells().filter(v=>v==="-72").length,4);
+    for(const v of ["+16","+20"])assert.equal(cells().filter(x=>x===v).length,2);
   }
   if(tab.textContent==="Fixed profiles"){
     assert.equal(rows(),32);

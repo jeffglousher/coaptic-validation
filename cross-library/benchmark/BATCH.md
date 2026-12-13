@@ -47,6 +47,27 @@ at zero or one tick on each side. This short run gives no CPU ranking.
 Separate synchronous Observe checks cover both security modes.
 The older version 2 receipt cannot be paired with version 3.
 
+## Withheld memory experiment
+
+[All paired server measurements](evidence/windows-20261211/extended/TABLE-PINS.md)
+compare 6b539f1 with f26e66a at validation 370ffd4. Use the same version 3
+prepare and run commands for both clean revisions. Pass the baseline
+preparation with `--client-from` on the second run. Run the original
+`compare` on the two receipts. The baseline reused the exact binaries
+from 21f66d6 with identical toolchain, native inputs and Coaptic source.
+The candidate rebuilt Coaptic and all four executables. The local
+`development_replay.project` step binds both acquisition digests and
+removes private paths and hostnames. Replay verifies pinned evidence and
+separates the follow-up process check from the original size hypothesis.
+
+A focused check failed on the baseline's 24-byte empty vector header.
+Using a zero-length array on just the three allocated protocol tables
+saved 72 inline bytes. All four affected server working sets increased,
+by 16 KiB synchronously and 20 KiB asynchronously. Across the 28 fixed
+controls the change ranged from −40 to +24 KiB. This one ordered pair
+per configuration cannot identify a cause. The candidate was reverted
+at 8bfa76b. The earlier 42be1f7 loss remains a separate result.
+
 ## October benchmark archive
 
 [October benchmarks](evidence/windows-20261211/extended/OCTOBER.md)
