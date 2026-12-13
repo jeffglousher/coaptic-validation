@@ -1,0 +1,201 @@
+{
+  "decoder": {
+    "accelerator": "007e7a7bee934b40dfbdc6fa4edcab7ee3f50b9f5dcf6afae8396172d5eeeb4e",
+    "files": {
+      "__init__.py": "64fece76bcc9b0b15877774b16b8807ec7cbed9f68e0730a5fef77afe5f65877",
+      "_decoder.py": "67262df8b5cdbf362dc19ea458448c72358bff2499040546371d2af483e96a36",
+      "_encoder.py": "185da9ab7c2c20730fb0a3a4010709a8cc633fa78d69a920b134940559f9d3f4",
+      "_types.py": "f8b042265af7a6708a1250ab77aa9cf280238ae758ff13aac5c0a199cd7b4d94"
+    },
+    "interpreter": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+    "probe": {
+      "first": -24,
+      "input": "376766697874757265",
+      "native": {
+        "position": 9,
+        "remaining": 0,
+        "status": "BLOCKED"
+      },
+      "python": {
+        "position": 1,
+        "remaining": 8,
+        "status": "PASS"
+      },
+      "remaining": 8
+    },
+    "selected": "python"
+  },
+  "diagnostic": false,
+  "end": 202037893571100,
+  "native": {
+    "binary": "96c3ca28f003d7e454dd02fca95cd1d17e0574cbbbd3c3126bed34c480ddb423",
+    "compiler": "Release llvm-mingw 20260616 UCRT x86_64",
+    "inputs": {
+      "peer.c": "10130245f9b0d8556def3af5c255ba872065322b3f7e6b9d8c51cef767d1c51f",
+      "profiles.h": "e7abcb098ae26e2a94f2668a6068cdc4518116256e30ff01caafb84191bd99de"
+    },
+    "manifest": "666387548394ec9b8799d43e44d428c6a9cc88b8d3c33a842059816b82d5ed18",
+    "revision": "0363bd3af02265e919e888b60ccffb4606b68f16"
+  },
+  "policy": {
+    "budget_ns": 8000000000,
+    "case": "S-EDHOC-C-PY",
+    "clock_skew_ns": 20000000,
+    "expected": "All four messages, trusted credentials, reversed IDs, two matching nonzero 16-byte keys, matching nonzero 13-byte IV and clean completion in each direction.",
+    "independent": true,
+    "limits": "No libcoap or Coaptic credit. No transport, combined exchange, application, performance or persistence verdict. The projection cannot repeat authentication.",
+    "message4": true,
+    "method": 3,
+    "obligation": "Conditional",
+    "oracle": "Check both public CCS values in the C receipt. Independently derive directional keys and IV from libedhoc master exports with HKDF-SHA-256. Compare against the live aiocoap context in memory. Only equality results leave the process.",
+    "order": [
+      "libedhoc->aiocoap",
+      "aiocoap->libedhoc"
+    ],
+    "parent": "S-EDHOC",
+    "procedure": "Adapt local Python framing. Relay four bare EDHOC messages. Check reciprocal IDs, derive from the C exports and compare against the native aiocoap keys and common IV. Require a verified C process and clean exit within eight seconds.",
+    "profile": "Independent libedhoc 0363bd3 and aiocoap 0.4.16 with Lakers Python 0.6.2. Method 3, suite 2, mutual P-256 CCS by KID, no EAD. Pure Python cbor2 5.8.0. One Python interpreter, fresh C child and both contexts per direction.",
+    "requirement": "Establish matching OSCORE key material and opposite IDs after EDHOC message 4.",
+    "rfc": [
+      "9528#section-3.3.3",
+      "9528#section-5.2",
+      "9528#section-5.3",
+      "9528#section-5.4",
+      "9528#section-5.5",
+      "9528#appendix-A.1",
+      "8613#section-3.2.1"
+    ],
+    "seed": "Fresh library ephemeral inputs. C_I=00. The aiocoap initiator's one randint call for C_I is fixture-controlled. Native libedhoc C_R=01, aiocoap C_R=37 (CBOR -24).",
+    "suite": 2
+  },
+  "python_peer": {
+    "binding": "2bb605277c0bdb610901133a58cfda4462b4ebeab333b407030704347a1a1e27",
+    "package": "bf920ac18e26fc0a4353feb695839db0fea2574f6434fc497916668fccc205bc",
+    "psutil": "7.2.2",
+    "versions": {
+      "aiocoap": "0.4.16",
+      "cbor2": "5.8.0",
+      "cryptography": "49.0.0",
+      "lakers-python": "0.6.2"
+    }
+  },
+  "rows": [
+    {
+      "clean_streams": true,
+      "compared": 202037866531600,
+      "direction": "libedhoc->aiocoap",
+      "end": 202037867414200,
+      "events": [
+        {
+          "at": 202037860895700,
+          "length": 37,
+          "number": 1,
+          "sender": "native"
+        },
+        {
+          "at": 202037862097000,
+          "length": 45,
+          "number": 2,
+          "sender": "aiocoap"
+        },
+        {
+          "at": 202037864675700,
+          "length": 19,
+          "number": 3,
+          "sender": "native"
+        },
+        {
+          "at": 202037865983200,
+          "length": 9,
+          "number": 4,
+          "sender": "aiocoap"
+        }
+      ],
+      "exit": 0,
+      "issue": null,
+      "owner": {
+        "birth_us": 1797179859775765,
+        "image": "96c3ca28f003d7e454dd02fca95cd1d17e0574cbbbd3c3126bed34c480ddb423",
+        "pid": 32488,
+        "role": "initiator"
+      },
+      "ready": 202037853559200,
+      "session": {
+        "iv_match": true,
+        "receive_match": true,
+        "send_match": true
+      },
+      "start": 202037835963700,
+      "status": "PASS"
+    },
+    {
+      "clean_streams": true,
+      "compared": 202037892895700,
+      "direction": "aiocoap->libedhoc",
+      "end": 202037893567900,
+      "events": [
+        {
+          "at": 202037888102800,
+          "length": 37,
+          "number": 1,
+          "sender": "aiocoap"
+        },
+        {
+          "at": 202037890892800,
+          "length": 45,
+          "number": 2,
+          "sender": "native"
+        },
+        {
+          "at": 202037891491500,
+          "length": 19,
+          "number": 3,
+          "sender": "aiocoap"
+        },
+        {
+          "at": 202037892468200,
+          "length": 9,
+          "number": 4,
+          "sender": "native"
+        }
+      ],
+      "exit": 0,
+      "issue": null,
+      "owner": {
+        "birth_us": 1797179859807722,
+        "image": "96c3ca28f003d7e454dd02fca95cd1d17e0574cbbbd3c3126bed34c480ddb423",
+        "pid": 32244,
+        "role": "responder"
+      },
+      "ready": 202037884034200,
+      "session": {
+        "iv_match": true,
+        "receive_match": true,
+        "send_match": true
+      },
+      "start": 202037868012100,
+      "status": "PASS"
+    }
+  ],
+  "runtime": {
+    "executable_sha256": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+    "target": "AMD64"
+  },
+  "schema": "py-agreement/1",
+  "sources": {
+    "benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "cgo_handshake.py": "25ee37c1c9e7be633275e4137509656ab26374c0f147f3d661e0dc1510e2aab5",
+    "edhoc_aiocoap.py": "6ee3665762a710c6c793f0bf0ff9978249003bd1ff9ba22028811e57cb376a07",
+    "edhoc_current.py": "f70509d86f2a898c721f961354bc60389cc5bcaf24d6ee5546faf32d065748a1",
+    "observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+    "provider_handshake.py": "270c3ba9fea29b8d0543d1b13dd7c9ff1079b30a12b25abc100fa28fbb339a5e",
+    "py_agreement.py": "6dfad15084b3fa78145199a029e04d0ba1390617129a2ee85caa5173888d75c8",
+    "replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+    "rs_live.py": "d2e135a985b036246baa0c98c20126ff9a7e0d40dee5f132b5f9ea672fcb38c5"
+  },
+  "start": 202037835386600,
+  "suite": "a143bfd34ca45e4f6ddd2522b6bdfbf176bdc122",
+  "utc_ns": 1797179859774313400
+}

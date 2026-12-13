@@ -1432,6 +1432,102 @@
         "evidence": "ack-recheck-1.json#/rows/7",
         "oracle": "Strict UDP mapping, native lifecycle and stats. The timer is randomized from 2 to 3 seconds. Observe for at least 3.5 seconds after release. No silence-only success. For each image first complete the native UDP handshake and protected PUT with independent Aquilliam. In a fresh aiocoap session withhold its ACK until observing a retry or 3.5 s. In two further trials forward the ACK immediately. Forward only the first message 1 and the original matching ACK, never synthesize either. Count all additional datagrams without forwarding. Query stats immediately, at 2.5 seconds and after 3.5 seconds from release, then stop. Verify owner, termination and counts.",
         "limits": "Regression only. No aiocoap mapping upgrade, peer authentication inference from silence, exact randomized timer measurement, timeout expiry or performance claim. These two endpoints share Lakers ancestry. Redacted replay cannot repeat decryption. Both original retries reproduced = True. Repair demonstrated = True."
+      },
+      {
+        "id": "Agreement/coaptic->aiocoap",
+        "case": "S-EDHOC-PY-AGREEMENT",
+        "direction": "coaptic to aiocoap",
+        "transport": "stdio",
+        "profile": "Coaptic 0.0.10 and aiocoap 0.4.16 with shared Lakers ancestry. Method 3, suite 2, public P-256 CCS by KID, no EAD. Pure Python cbor2 5.8.0. No network. One Python interpreter, fresh native child and both contexts per direction.",
+        "rfc": [
+          "9528#section-3.3.3",
+          "9528#section-5.2",
+          "9528#section-5.3",
+          "9528#section-5.4",
+          "9528#section-5.5",
+          "9528#appendix-A.1",
+          "8613#section-3.2.1"
+        ],
+        "procedure": "All four messages, trusted credentials, reversed IDs, two matching nonzero 16-byte keys, matching nonzero 13-byte IV and clean completion in each direction.",
+        "actual": "4 messages, reciprocal IDs, 3/3 key and IV comparisons matched. Exit 0.",
+        "status": "PASS",
+        "suite": "a143bfd34ca45e4f6ddd2522b6bdfbf176bdc122",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "evidence": "py-agreement-1.json#/rows/0",
+        "oracle": "Live constant-time comparisons and native receipts. Replay checks the pinned projection.",
+        "limits": "No independent crypto implementation, native CoAP mapping, combined exchange, application, persistence or speed verdict. Replay cannot repeat authentication or secret comparisons. Extension decoder blocked on the two-item stream. Read the backend controls in the same file."
+      },
+      {
+        "id": "Agreement/aiocoap->coaptic",
+        "case": "S-EDHOC-PY-AGREEMENT",
+        "direction": "aiocoap to coaptic",
+        "transport": "stdio",
+        "profile": "Coaptic 0.0.10 and aiocoap 0.4.16 with shared Lakers ancestry. Method 3, suite 2, public P-256 CCS by KID, no EAD. Pure Python cbor2 5.8.0. No network. One Python interpreter, fresh native child and both contexts per direction.",
+        "rfc": [
+          "9528#section-3.3.3",
+          "9528#section-5.2",
+          "9528#section-5.3",
+          "9528#section-5.4",
+          "9528#section-5.5",
+          "9528#appendix-A.1",
+          "8613#section-3.2.1"
+        ],
+        "procedure": "All four messages, trusted credentials, reversed IDs, two matching nonzero 16-byte keys, matching nonzero 13-byte IV and clean completion in each direction.",
+        "actual": "4 messages, reciprocal IDs, 3/3 key and IV comparisons matched. Exit 0.",
+        "status": "PASS",
+        "suite": "a143bfd34ca45e4f6ddd2522b6bdfbf176bdc122",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "evidence": "py-agreement-1.json#/rows/1",
+        "oracle": "Live constant-time comparisons and native receipts. Replay checks the pinned projection.",
+        "limits": "No independent crypto implementation, native CoAP mapping, combined exchange, application, persistence or speed verdict. Replay cannot repeat authentication or secret comparisons. Extension decoder blocked on the two-item stream. Read the backend controls in the same file."
+      },
+      {
+        "id": "Agreement/libedhoc->aiocoap",
+        "case": "S-EDHOC-C-PY",
+        "direction": "libedhoc to aiocoap",
+        "transport": "stdio",
+        "profile": "Independent libedhoc 0363bd3 and aiocoap 0.4.16 with Lakers Python 0.6.2. Method 3, suite 2, mutual P-256 CCS by KID, no EAD. Pure Python cbor2 5.8.0. One Python interpreter, fresh C child and both contexts per direction.",
+        "rfc": [
+          "9528#section-3.3.3",
+          "9528#section-5.2",
+          "9528#section-5.3",
+          "9528#section-5.4",
+          "9528#section-5.5",
+          "9528#appendix-A.1",
+          "8613#section-3.2.1"
+        ],
+        "procedure": "All four messages, trusted credentials, reversed IDs, two matching nonzero 16-byte keys, matching nonzero 13-byte IV and clean completion in each direction.",
+        "actual": "4 messages, reciprocal IDs, 3/3 key and IV comparisons matched. Exit 0.",
+        "status": "PASS",
+        "suite": "a143bfd34ca45e4f6ddd2522b6bdfbf176bdc122",
+        "core": null,
+        "evidence": "py-agreement-c-1.json#/rows/0",
+        "oracle": "Check both public CCS values in the C receipt. Independently derive directional keys and IV from libedhoc master exports with HKDF-SHA-256. Compare against the live aiocoap context in memory. Only equality results leave the process.",
+        "limits": "No libcoap or Coaptic credit. No transport, combined exchange, application, performance or persistence verdict. The projection cannot repeat authentication. Extension decoder blocked on the two-item stream. Read the backend controls in the same file."
+      },
+      {
+        "id": "Agreement/aiocoap->libedhoc",
+        "case": "S-EDHOC-C-PY",
+        "direction": "aiocoap to libedhoc",
+        "transport": "stdio",
+        "profile": "Independent libedhoc 0363bd3 and aiocoap 0.4.16 with Lakers Python 0.6.2. Method 3, suite 2, mutual P-256 CCS by KID, no EAD. Pure Python cbor2 5.8.0. One Python interpreter, fresh C child and both contexts per direction.",
+        "rfc": [
+          "9528#section-3.3.3",
+          "9528#section-5.2",
+          "9528#section-5.3",
+          "9528#section-5.4",
+          "9528#section-5.5",
+          "9528#appendix-A.1",
+          "8613#section-3.2.1"
+        ],
+        "procedure": "All four messages, trusted credentials, reversed IDs, two matching nonzero 16-byte keys, matching nonzero 13-byte IV and clean completion in each direction.",
+        "actual": "4 messages, reciprocal IDs, 3/3 key and IV comparisons matched. Exit 0.",
+        "status": "PASS",
+        "suite": "a143bfd34ca45e4f6ddd2522b6bdfbf176bdc122",
+        "core": null,
+        "evidence": "py-agreement-c-1.json#/rows/1",
+        "oracle": "Check both public CCS values in the C receipt. Independently derive directional keys and IV from libedhoc master exports with HKDF-SHA-256. Compare against the live aiocoap context in memory. Only equality results leave the process.",
+        "limits": "No libcoap or Coaptic credit. No transport, combined exchange, application, performance or persistence verdict. The projection cannot repeat authentication. Extension decoder blocked on the two-item stream. Read the backend controls in the same file."
       }
     ]
   },
@@ -8065,6 +8161,16 @@
       "suite": "d9f65b6feed12fefbfc8cd3374bb33a4f01c0377",
       "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
     },
+    "py-agreement-1.json": {
+      "sha256": "67e3cffd496892f24d8620458f02a6075a8d84acc93bbaf9edef2cf9aab9f590",
+      "suite": "a143bfd34ca45e4f6ddd2522b6bdfbf176bdc122",
+      "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a"
+    },
+    "py-agreement-c-1.json": {
+      "sha256": "d8678a44d2115610e75c64aa4d81e7f22cdd382b136a13cafddc049f19de74cb",
+      "suite": "a143bfd34ca45e4f6ddd2522b6bdfbf176bdc122",
+      "core": null
+    },
     "rs-edhoc-1.json": {
       "sha256": "b5870fc8bc6fd87ce162541f23f562ba3f84432bfadd82af6ce4df1d24b3c5be",
       "suite": "62ce22f943418b8c84ebe116973aeebbb9355d94",
@@ -14646,10 +14752,18 @@
       "actor": "coaptic",
       "server": "aiocoap",
       "scheduled": true,
-      "rfc": "9528#section-5",
+      "rfc": [
+        "9528#section-3.3.3",
+        "9528#section-5.2",
+        "9528#section-5.3",
+        "9528#section-5.4",
+        "9528#section-5.5",
+        "9528#appendix-A.1",
+        "8613#section-3.2.1"
+      ],
       "obligation": "Conditional",
       "requirement": "Establish equal application key material with the negotiated test profile.",
-      "status": "NOT TESTED",
+      "status": "PARTIAL",
       "trials": [
         {
           "profile": "Common archive",
@@ -14657,6 +14771,14 @@
           "status": "NOT TESTED",
           "loss_injected": "",
           "evidence": "../results.json#/candidate_common/results/730"
+        },
+        {
+          "evidence": "py-agreement-1.json#/rows/0",
+          "status": "PARTIAL",
+          "profile": "Bare messages, method 3 suite 2. Shared Lakers, pure Python cbor2 5.8.0.",
+          "reason": "All four messages completed. Reciprocal IDs, both keys and the IV matched. Independent engine coverage remains open.",
+          "suite": "a143bfd34ca45e4f6ddd2522b6bdfbf176bdc122",
+          "coaptic_core": "e07fcaddd5ba6526990d974eeef7570d9b73759a"
         }
       ]
     },
@@ -14726,10 +14848,18 @@
       "actor": "aiocoap",
       "server": "coaptic",
       "scheduled": true,
-      "rfc": "9528#section-5",
+      "rfc": [
+        "9528#section-3.3.3",
+        "9528#section-5.2",
+        "9528#section-5.3",
+        "9528#section-5.4",
+        "9528#section-5.5",
+        "9528#appendix-A.1",
+        "8613#section-3.2.1"
+      ],
       "obligation": "Conditional",
       "requirement": "Establish equal application key material with the negotiated test profile.",
-      "status": "NOT TESTED",
+      "status": "PARTIAL",
       "trials": [
         {
           "profile": "Common archive",
@@ -14737,6 +14867,14 @@
           "status": "NOT TESTED",
           "loss_injected": "",
           "evidence": "../results.json#/candidate_common/results/745"
+        },
+        {
+          "evidence": "py-agreement-1.json#/rows/1",
+          "status": "PARTIAL",
+          "profile": "Bare messages, method 3 suite 2. Shared Lakers, pure Python cbor2 5.8.0.",
+          "reason": "All four messages completed. Reciprocal IDs, both keys and the IV matched. Independent engine coverage remains open.",
+          "suite": "a143bfd34ca45e4f6ddd2522b6bdfbf176bdc122",
+          "coaptic_core": "e07fcaddd5ba6526990d974eeef7570d9b73759a"
         }
       ]
     },
@@ -25703,8 +25841,8 @@
     },
     {
       "case": "S-EDHOC",
-      "count": 20,
-      "reason": "No independently implemented matched method, suite and credentials in these five builds. Independent libedhoc and Aquilliam controls belong to separate populations."
+      "count": 18,
+      "reason": "The shared-Lakers Coaptic and aiocoap controls are partial. Other native directions need matched method, suite and credentials. Independent libedhoc and Aquilliam controls remain separate."
     },
     {
       "case": "S-EDHOC-COAP",
@@ -56556,9 +56694,9 @@
     "scheduled": {
       "PASS": 242,
       "FAIL": 27,
-      "PARTIAL": 7,
+      "PARTIAL": 9,
       "NOT IMPLEMENTED": 2,
-      "NOT TESTED": 92
+      "NOT TESTED": 90
     },
     "additional": {
       "FAIL": 19,

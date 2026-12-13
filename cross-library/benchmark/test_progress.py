@@ -449,19 +449,25 @@ class Protocol(unittest.TestCase):
                 index.check(rows,sample)
 
     def test_provider_campaigns(self):
-        keys = ("handshake-1","provider-oscore-1","cgo-stdio-1","cgo-udp-1","reverse-abort-1","rs-edhoc-1","ack-recheck-1")
+        keys = ("handshake-1","provider-oscore-1","cgo-stdio-1","cgo-udp-1","reverse-abort-1","rs-edhoc-1","ack-recheck-1","py-agreement-1","py-agreement-c-1")
         docs = {key:get(key) for key in keys}
         progress.provider_results.verify(docs,progress.PINS)
         rows = progress.provider_results.summary(docs)["rows"]
-        self.assertEqual(len(rows),44)
-        self.assertEqual(len({r["id"] for r in rows}),44)
-        self.assertEqual(len({r["evidence"] for r in rows}),44)
+        self.assertEqual(len(rows),48)
+        self.assertEqual(len({r["id"] for r in rows}),48)
+        self.assertEqual(len({r["evidence"] for r in rows}),48)
         pairs=[r for r in rows if r["id"].startswith("C-GO/")]
         self.assertEqual(len(pairs),8)
         self.assertTrue(all(r["core"] is None for r in pairs))
         self.assertEqual(len({r["direction"] for r in pairs if r["transport"]=="udp"}),2)
         self.assertEqual(sum(r["case"]=="S-OSCORE-INTEROP" for r in rows),6)
-        self.assertEqual(sum(r["core"] is not None for r in rows),24)
+        self.assertEqual(sum(r["core"] is not None for r in rows),26)
+        agreement=[r for r in rows if r["id"].startswith("Agreement/")]
+        self.assertEqual(len(agreement),4)
+        for row in agreement:
+            self.assertEqual(row["core"] is not None,"coaptic" in row["direction"])
+            self.assertIn("Pure Python cbor2",row["profile"])
+            self.assertEqual(row["status"],"PASS")
         self.assertEqual(sum(r["id"].startswith("Rust-C/") for r in rows),6)
         self.assertTrue(docs["ack-recheck-1"]["grade"]["repair_demonstrated"])
         self.assertEqual({r["id"] for r in rows if r["status"]=="FAIL"},
@@ -535,6 +541,8 @@ class Protocol(unittest.TestCase):
             (("P-EXT-TOKEN","client","aiocoap",""),"NOT IMPLEMENTED"),
             (("P-EXT-TOKEN-ADAPTED","client","aiocoap",""),"FAIL"),
             (("R-SOAK","client","go-coap",""),"FAIL"),
+            (("S-EDHOC","pair","aiocoap","coaptic"),"PARTIAL"),
+            (("S-EDHOC","pair","coaptic","aiocoap"),"PARTIAL"),
             (("S-EDHOC-COAP","pair","aiocoap","coaptic"),"FAIL"),
             (("S-EDHOC-COAP","pair","coaptic","aiocoap"),"FAIL"),
             (("P-REQUEST-TAG","client","go-coap",""),"FAIL"),

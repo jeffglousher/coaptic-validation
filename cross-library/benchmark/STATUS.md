@@ -10,7 +10,7 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 [Combined matrix](evidence/windows-20261211/extended/index.html) · [Remaining work, findings and reproduction](BATCH.md). Rebuild from pinned local captures with `python -B release_progress.py --write` and recheck with `python -B audit_release.py --require-ready`. The new comparison retains the five-source control, interruption failures, OSCORE state, Observe modes, extension trials and scoped soaks. Evidence remains local pending security review.
 
-The updated schedule has 242 PASS, 27 FAIL, 7 PARTIAL, 92 NOT TESTED and two NOT IMPLEMENTED
+The updated schedule has 242 PASS, 27 FAIL, 9 PARTIAL, 90 NOT TESTED and two NOT IMPLEMENTED
 across 370 cells. The stock aiocoap client replaced every initialized
 token with a managed two-byte token. A separate selector override exposed
 malformed 13- and 32-byte requests. All ten Observe roles have a trial. The Go application's
@@ -19,8 +19,27 @@ passed. A stale coap-rs notification reached the client callback. The
 new method 3 campaign with independent libedhoc verified 80 controls on
 e07fcad. The two native sequential Coaptic and aiocoap directions failed with
 missing Content-Format options. Their shared Lakers ancestry and repeated
-wire evidence are distinct from independent handshake testing. The other
-58 EDHOC pair cells remain unmeasured.
+wire evidence are distinct from independent handshake testing. The two standalone
+key agreements at a143bfd passed with the pure Python cbor2 backend.
+They remain partial for independence. There are 56 unmeasured EDHOC
+directions including combined requests. Both independent libedhoc and
+aiocoap directions matched, separate from the stock libcoap endpoint.
+The extension backend blocked the responder stream fixture. Preserve
+that control and the original CoAP mapping failures. See [profiles](PROVIDERS.md).
+
+The [candidate OSCORE ledger](evidence/windows-20261211/extended/SECURE.md)
+binds capture b79da7d to preparation 9290ee1 and core 25207ac. All 204,800
+reads verified. Coaptic missed eight deadlines and libcoap missed five.
+Neither size resolves server CPU. Keep repeat spread, both endpoint costs
+and all earlier losses. The fixed Block2 comparison saves 32 bytes per
+App on Windows x64 for this candidate. Matched peer memory remains open.
+
+The coverage check at 06165be now requires the directed roster and the
+trial, source and server screening seals. Next extend the discovery
+client and filtered queries across the five endpoints. Continue the
+remaining [review and deployment work](READINESS.md). Validation owns
+the private secure-25207ac and py-agreement captures through review and
+settlement. No device, public service or shared runtime change.
 
 At 2d88ff0 all 17 supplemental [protected Go trials](PROVIDERS.md)
 passed. These include Coaptic e07fcad in both sequential EDHOC directions

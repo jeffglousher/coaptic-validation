@@ -485,8 +485,11 @@ suite 2, message 4 enabled and combined disabled. The relay forwards
 unaltered datagrams during an eight-second observation. It retains
 metadata and fingerprints. No session keys, raw transcripts or stderr
 enter the record. This measures the mapping across implementations with
-common Lakers ancestry. All 20 independent S-EDHOC handshake directions
-remain open. The libedhoc population is distinct.
+common Lakers ancestry. Two [bare S-EDHOC directions](evidence/windows-20261211/extended/py-agreement-1.json)
+have matching material under pure Python cbor2. The shared ancestry keeps
+both partial for independence. Eighteen directions are untested. The
+[libedhoc and aiocoap comparison](evidence/windows-20261211/extended/py-agreement-c-1.json)
+is a separate independent handshake. See [decoder prerequisites](PROVIDERS.md).
 
 ### Independent method 3 with libedhoc
 

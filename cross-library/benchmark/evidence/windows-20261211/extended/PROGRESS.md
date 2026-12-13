@@ -2,7 +2,7 @@
 
 Suite **PARTIAL**. Coaptic qualification **NOT TESTED**. These are observations across pinned profiles and revisions. No single candidate has run all of them. See [all trial pointers and revisions](progress.json), [five-server controls](SERVERS.md), [extended rotations](SUSTAINED.md), [protected CPU and timers](SECURE.md), [Block2 timing](TIMING.md), [Plugtest and original cells](../release-gaps.md), [reproduction and limits](../../../BATCH.md).
 
-Of the 370 original obligations, 242 PASS, 27 FAIL, 7 PARTIAL, 92 NOT TESTED, 2 NOT IMPLEMENTED. A failure remains in view if any trial failed. Mixed incomplete and passing configurations stay partial. A dash means no trial for that configuration. Pair counts belong to the initiating client.
+Of the 370 original obligations, 242 PASS, 27 FAIL, 9 PARTIAL, 90 NOT TESTED, 2 NOT IMPLEMENTED. A failure remains in view if any trial failed. Mixed incomplete and passing configurations stay partial. A dash means no trial for that configuration. Pair counts belong to the initiating client.
 
 Observe client modes differ. The explicit App and Go clients both deregistered. The older Coaptic peer CLI exited without cancelling. The combined cell stays partial. aiocoap used passive cancellation and missed its immediate reset target. Go, coap-rs and aiocoap missed the extra two-reset control. This does not establish a general RFC violation.
 
@@ -44,7 +44,7 @@ The first five Go Block2 failures stopped before the drop. The same binaries rea
 | S-OSCORE-KAT | client | PASS | PASS | — | — | PASS |
 | S-OSCORE-KAT | server | PASS | PASS | — | — | PASS |
 | S-OSCORE-INTEROP | pair | 2 PASS · 2 — | 2 PASS · 2 — | 4 — | 4 — | 2 PASS · 2 — |
-| S-EDHOC | pair | 4 — | 4 — | 4 — | 4 — | 4 — |
+| S-EDHOC | pair | 1 PARTIAL · 3 — | 4 — | 4 — | 4 — | 1 PARTIAL · 3 — |
 | S-EDHOC-COAP | pair | 1 FAIL · 3 — | 4 — | 4 — | 4 — | 1 FAIL · 3 — |
 | S-EDHOC-COMBINED | pair | 4 — | 4 — | 4 — | 4 — | 4 — |
 | S-PERSISTENCE | client | — | — | — | — | — |
@@ -147,6 +147,10 @@ Windows IPv4 loopback or subprocess pipes. Aquilliam v1.0.2 supplies Go security
 | [ACK/after/matched-1](ack-recheck-1.json#/rows/5) | Coaptic to aiocoap 0.4.16 (udp) | Deliver correlated 2.04 ACK without format, then observe 3.5 s with no retry or session | 0 retries, 4 probes, 0 deliveries | PASS | 25207ace119e |
 | [ACK/after/matched-2](ack-recheck-1.json#/rows/6) | Coaptic to aiocoap 0.4.16 (udp) | Deliver correlated 2.04 ACK without format, then observe 3.5 s with no retry or session | 0 retries, 4 probes, 0 deliveries | PASS | 25207ace119e |
 | [ACK/before/matched-2](ack-recheck-1.json#/rows/7) | Coaptic to aiocoap 0.4.16 (udp) | Deliver correlated 2.04 ACK without format, then observe 3.5 s with no retry or session | 1 retries at 2264.7 ms, 4 probes, 0 deliveries | FAIL | e07fcaddd5ba |
+| [Agreement/coaptic→aiocoap](py-agreement-1.json#/rows/0) | coaptic to aiocoap (stdio) | All four messages, trusted credentials, reversed IDs, two matching nonzero 16-byte keys, matching nonzero 13-byte IV and clean completion in each direction. | 4 messages, reciprocal IDs, 3/3 key and IV comparisons matched. Exit 0. | PASS | e07fcaddd5ba |
+| [Agreement/aiocoap→coaptic](py-agreement-1.json#/rows/1) | aiocoap to coaptic (stdio) | All four messages, trusted credentials, reversed IDs, two matching nonzero 16-byte keys, matching nonzero 13-byte IV and clean completion in each direction. | 4 messages, reciprocal IDs, 3/3 key and IV comparisons matched. Exit 0. | PASS | e07fcaddd5ba |
+| [Agreement/libedhoc→aiocoap](py-agreement-c-1.json#/rows/0) | libedhoc to aiocoap (stdio) | All four messages, trusted credentials, reversed IDs, two matching nonzero 16-byte keys, matching nonzero 13-byte IV and clean completion in each direction. | 4 messages, reciprocal IDs, 3/3 key and IV comparisons matched. Exit 0. | PASS | — |
+| [Agreement/aiocoap→libedhoc](py-agreement-c-1.json#/rows/1) | aiocoap to libedhoc (stdio) | All four messages, trusted credentials, reversed IDs, two matching nonzero 16-byte keys, matching nonzero 13-byte IV and clean completion in each direction. | 4 messages, reciprocal IDs, 3/3 key and IV comparisons matched. Exit 0. | PASS | — |
 
 ## Client endurance across two overlapping runs
 
@@ -172,7 +176,7 @@ Each row is 30 minutes with one native UDP client, 60 single-request losses and 
 | P-QBLOCK | 6 | No native Q transfer implementation in these Go, coap-rs and Python profiles. The six fragment controls and separate directed server tests include a matched Go refusal at 64 B. None completes both native 2,000-byte transfers for these peers. No approved exclusions. |
 | S-OSCORE-KAT | 4 | No C.1 provider in the selected Go and coap-rs profiles. Separate Aquilliam Go tests and protected roles do not add this feature to the original builds. |
 | S-OSCORE-INTEROP | 14 | Every missing direction includes Go or coap-rs without a comparable OSCORE endpoint in this build. |
-| S-EDHOC | 20 | No independently implemented matched method, suite and credentials in these five builds. Independent libedhoc and Aquilliam controls belong to separate populations. |
+| S-EDHOC | 18 | The shared-Lakers Coaptic and aiocoap controls are partial. Other native directions need matched method, suite and credentials. Independent libedhoc and Aquilliam controls remain separate. |
 | S-EDHOC-COAP | 18 | Aquilliam and Coaptic exchanged protected data in both directions. The original five-stack directions still require compatible native implementations. |
 | S-EDHOC-COMBINED | 20 | Optional combined request. Confirm compatible endpoint builds and prove the combined operation separately. |
 | S-PERSISTENCE | 10 | Actual power interruption and durable-state recovery for each applicable role. Host restart is insufficient. |
@@ -468,6 +472,8 @@ Paths after # are JSON Pointers. Read the configuration before comparing results
 | S-OSCORE-INTEROP | aiocoap → libcoap | Established context, volatile protected PUT and GET | PASS | Authenticated readbacks after wrong-key and unprotected writes | [/rows/aiocoap->libcoap](protected-1.json) |
 | S-OSCORE-INTEROP | libcoap → coaptic | Established context, volatile protected PUT and GET | PASS | Authenticated readbacks after wrong-key and unprotected writes | [/rows/libcoap->coaptic](protected-1.json) |
 | S-OSCORE-INTEROP | libcoap → aiocoap | Established context, volatile protected PUT and GET | PASS | Authenticated readbacks after wrong-key and unprotected writes | [/rows/libcoap->aiocoap](protected-1.json) |
+| S-EDHOC | coaptic → aiocoap | Bare messages, method 3 suite 2. Shared Lakers, pure Python cbor2 5.8.0. | PARTIAL | All four messages completed. Reciprocal IDs, both keys and the IV matched. Independent engine coverage remains open. | [/rows/0](py-agreement-1.json) |
+| S-EDHOC | aiocoap → coaptic | Bare messages, method 3 suite 2. Shared Lakers, pure Python cbor2 5.8.0. | PARTIAL | All four messages completed. Reciprocal IDs, both keys and the IV matched. Independent engine coverage remains open. | [/rows/1](py-agreement-1.json) |
 | S-EDHOC-COAP | coaptic → aiocoap | Sequential method 3, suite 2. Shared Lakers | FAIL | Changed lacks Content-Format 64, no message 3 before deadline. Mapping only. No independent handshake or protected delivery credit. | [/rows/coaptic->aiocoap](mapping-1.json) |
 | S-EDHOC-COAP | aiocoap → coaptic | Sequential method 3, suite 2. Shared Lakers | FAIL | POST lacks Content-Format 65, no message 2 before deadline. Mapping only. No independent handshake or protected delivery credit. | [/rows/aiocoap->coaptic](mapping-1.json) |
 | R-CAPACITY | coaptic client | Two Calls and two TX bodies | PASS | Two saturations, no leaks in monitored pools. Same run as tagged PUT. | [/row/result](tagged-1.json) |

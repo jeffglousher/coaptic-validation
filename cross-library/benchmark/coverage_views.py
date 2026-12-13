@@ -12,7 +12,7 @@ GAPS = {
     "P-REQUEST-TAG": "Concurrent operations sharing one origin, tag selection, collision and subsequent reuse. A serial PUT is insufficient.",
     "S-OSCORE-KAT": "No C.1 provider in the selected Go and coap-rs profiles. Separate Aquilliam Go tests and protected roles do not add this feature to the original builds.",
     "S-OSCORE-INTEROP": "Every missing direction includes Go or coap-rs without a comparable OSCORE endpoint in this build.",
-    "S-EDHOC": "No independently implemented matched method, suite and credentials in these five builds. Independent libedhoc and Aquilliam controls belong to separate populations.",
+    "S-EDHOC": "The shared-Lakers Coaptic and aiocoap controls are partial. Other native directions need matched method, suite and credentials. Independent libedhoc and Aquilliam controls remain separate.",
     "S-EDHOC-COAP": "Aquilliam and Coaptic exchanged protected data in both directions. The original five-stack directions still require compatible native implementations.",
     "S-EDHOC-COMBINED": "Optional combined request. Confirm compatible endpoint builds and prove the combined operation separately.",
     "S-PERSISTENCE": "Actual power interruption and durable-state recovery for each applicable role. Host restart is insufficient.",

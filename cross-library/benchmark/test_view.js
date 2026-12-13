@@ -86,12 +86,13 @@ for (const tab of ids.nav.children) {
     assert.ok(entries.every(e=>e.href==="https://www.rfc-editor.org/errata/eid"+e.textContent.slice(4)));
   }
   if (tab.textContent === "Protected peers") {
-    assert.equal(rows(),44);
-    assert.equal(all(ids.rows).filter(e=>e.tag==="a").length,44);
+    assert.equal(rows(),48);
+    assert.equal(all(ids.rows).filter(e=>e.tag==="a").length,48);
     filter("Rust-C/");assert.equal(rows(),6);
     filter("ACK/before/");assert.equal(rows(),4);
     filter("ACK/after/");assert.equal(rows(),4);
-    filter("stdio");assert.equal(rows(),16);
+    filter("stdio");assert.equal(rows(),20);
+    filter("Agreement/");assert.equal(rows(),4);
     filter("Reverse/");assert.equal(rows(),5);
     filter("C-GO/");assert.equal(rows(),8);
     filter("C-GO/udp");assert.equal(rows(),2);

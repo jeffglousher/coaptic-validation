@@ -69,6 +69,8 @@ PINS = {
                     "d9f65b6feed12fefbfc8cd3374bb33a4f01c0377"),
     "q2-server-1": ("8feb1a2dda3eee9e39200f6973d284d2b1d5123ae85d8085c14f3d59166a5c4a",
                     "d9f65b6feed12fefbfc8cd3374bb33a4f01c0377"),
+    "py-agreement-1": ("67e3cffd496892f24d8620458f02a6075a8d84acc93bbaf9edef2cf9aab9f590","a143bfd34ca45e4f6ddd2522b6bdfbf176bdc122"),
+    "py-agreement-c-1": ("d8678a44d2115610e75c64aa4d81e7f22cdd382b136a13cafddc049f19de74cb","a143bfd34ca45e4f6ddd2522b6bdfbf176bdc122"),
     "rs-edhoc-1": ("b5870fc8bc6fd87ce162541f23f562ba3f84432bfadd82af6ce4df1d24b3c5be","62ce22f943418b8c84ebe116973aeebbb9355d94"),
     "ack-recheck-1": ("9efff77c5638fac8264fd7446bd391d24f6d3299017c4b58668e74ed4f523821","62ce22f943418b8c84ebe116973aeebbb9355d94"),
     "reverse-abort-1": ("ce36d222a60dc319d17d3b6ab48e51c580c2ed625ac2a9e4a6106f16ff15dec0","cb5f45fe79ac23a238a800b60cfd528bbdd544cc"),
@@ -320,6 +322,8 @@ def observe(docs):
         "upload-closure","protected-1","observe-native"))
     def hit(key, name, path, status, profile, reason=""):
         core = docs[name].get("core", docs[name].get("identity", {}).get("core"))
+        if name == "py-agreement-1":
+            core=docs[name]["native"]["core"]
         if name == "mapping-1":
             core = docs[name]["source"]["fixture"]["core"]
         if name == "vectors-1" and path.startswith("gets/"):
@@ -403,6 +407,15 @@ def observe(docs):
         profile = f"{label}, initialized {row['length']} B"
         detail = result["reason"] + (f" Observed token {actual} B." if actual is not None else "")
         yield hit(cell(case,"client","aiocoap"),"python-token-1",f"rows/{i}",result["status"],profile,detail)
+    for index, row in enumerate(docs["py-agreement-1"]["rows"]):
+        client,server=row["direction"].split("->")
+        # A shared EDHOC implementation can expose a disagreement. Even
+        # matching keys do not satisfy the independent-engine requirement.
+        status="FAIL" if row["status"]=="FAIL" else "PARTIAL"
+        why=("All four messages completed. Reciprocal IDs, both keys and the IV matched. Independent engine coverage remains open." if row["status"]=="PASS" else
+             "Unequal material." if status=="FAIL" else "Incomplete comparison.")
+        yield hit(cell("S-EDHOC","pair",client,server),"py-agreement-1",f"rows/{index}",
+                  status,"Bare messages, method 3 suite 2. Shared Lakers, pure Python cbor2 5.8.0.",why)
     for direction, row in docs["mapping-1"]["rows"].items():
         client, server = direction.split("->")
         yield hit(cell("S-EDHOC-COAP","pair",client,server), "mapping-1", "rows/"+direction,
@@ -523,6 +536,8 @@ EXTRA = {
 
 
 def record_core(doc):
+    if doc.get("schema")=="py-agreement/1":
+        return doc["native"].get("core")
     if doc.get("schema") in ("provider-handshake/1","reverse-edhoc/2"):
         return doc["build"]["core"]
     if "server_control" in doc and "client_control" in doc:
@@ -616,6 +631,8 @@ def build(base, docs):
                               ["7959#section-2.5","9175#section-3.4"])
         if case == "R-SOAK" and role == "client":
             origin = dict(origin, rfc=check_clients.POLICY["rfc"])
+        if case == "S-EDHOC" and {actor,other}=={"coaptic","aiocoap"}:
+            origin = dict(origin, rfc=docs["py-agreement-1"]["policy"]["rfc"])
         if case == "S-EDHOC-COAP":
             origin = dict(origin, rfc=edhoc_aiocoap.POLICY["rfc"])
         if case == "S-OSCORE-REPLAY":

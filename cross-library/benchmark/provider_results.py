@@ -10,6 +10,7 @@ import reverse_handshake
 import rs_handshake as rs
 import collect_ack
 import ack_recheck
+import py_agreement
 
 LIMITS = ("Windows IPv4 loopback or subprocess pipes. Aquilliam v1.0.2 supplies Go security. "
           "The adapters supply the resource and transport. The established Go OSCORE adapter "
@@ -19,6 +20,8 @@ LIMITS = ("Windows IPv4 loopback or subprocess pipes. Aquilliam v1.0.2 supplies 
 
 
 def verify(docs, pins):
+    for key in ("py-agreement-1","py-agreement-c-1"):
+        py_agreement.verify(docs[key],pins[key][1],independent=key=="py-agreement-c-1")
     rs.verify(docs["rs-edhoc-1"],pins["rs-edhoc-1"][1])
     ack_recheck.verify(docs["ack-recheck-1"],pins["ack-recheck-1"][1],candidate=collect_ack.CANDIDATE)
     build.verify_receipt(json.loads((build.PEERS/"aq-edhoc/rebuild.json").read_bytes()),"aq-edhoc")
@@ -212,11 +215,33 @@ def ack_rows(doc):
                    f" Repair demonstrated = {grades['repair_demonstrated']}.")
 
 
+def agreement_rows(doc, key):
+    policy=doc["policy"]
+    for n,row in enumerate(doc["rows"]):
+        values=row["session"]
+        if values is None:
+            actual=f"{len(row['events'])} messages. No equality check."
+        else:
+            actual=(f"{len(row['events'])} messages, reciprocal IDs, {sum(values.values())}/3 key and IV "
+                    f"comparisons matched. Exit {row['exit']}.")
+        if row["issue"]:
+            actual+=f" {row['issue']}."
+        yield dict(id="Agreement/"+row["direction"],case=policy["case"],
+                   direction=row["direction"].replace("->"," to "),transport="stdio",
+                   profile=policy["profile"],rfc=policy["rfc"],procedure=policy["expected"],
+                   actual=actual,status=row["status"],suite=doc["suite"],core=doc["native"].get("core"),
+                   evidence=f"{key}.json#/rows/{n}",oracle=policy["oracle"],
+                   limits=policy["limits"]+" Extension decoder blocked on the two-item stream. "
+                          "Read the backend controls in the same file.")
+
+
 def summary(docs):
     return dict(limits=LIMITS,rows=[*hand_rows(docs["handshake-1"]),
                                    *security_rows(docs["provider-oscore-1"]),
                                    *independent(docs),*reverse_rows(docs["reverse-abort-1"]),
-                                   *rust_c_rows(docs["rs-edhoc-1"]),*ack_rows(docs["ack-recheck-1"])])
+                                   *rust_c_rows(docs["rs-edhoc-1"]),*ack_rows(docs["ack-recheck-1"]),
+                                   *agreement_rows(docs["py-agreement-1"],"py-agreement-1"),
+                                   *agreement_rows(docs["py-agreement-c-1"],"py-agreement-c-1")])
 
 
 def markdown(doc):

@@ -86,7 +86,7 @@ def population():
 
 # External seals for this dated replay only. Recompute after independent review
 # of a new release projection, never from the document under evaluation.
-TRIALS="37e38d93fbfd235946b6486a9ec12a173a1af507f32e7d6ff1187f39f4b71de8"
+TRIALS="98c8b2ead29b9942b4073264919f1a15796fda62bb7aa6fc755573eced55f5ed"
 SCREEN="a1d8b2cfb0add92b179a3e9af3b3be78f25b3c704a6f5e93bfd88db95e8ad9b3"
 LOSS={"R-FIRST-LOSS","I-FIRST-LOSS","I-BLOCK2-LOSS","R-BLOCK2-LOSS"}
 
@@ -142,7 +142,7 @@ def evaluate(doc):
     extra = [r for r in doc["rows"] if not r["scheduled"]]
     missed = [r for r in original if r["case"] in LOSS and not reached(r)]
     require(seal(doc["rows"])==TRIALS,"changed trial assignment or provenance")
-    require(seal(provenance(doc))=="c323b57860ea5d8f97738ab84ba8dfe7b236908e944c7a37efb68d285634a9b9",
+    require(seal(provenance(doc))=="b0bcc53267585e966d1a5fc684fda2fc470d42a5e09bd6a4168ee2c483912f51",
             "changed source manifest or gap explanation")
     controls=doc["servers"]
     windows=[w for profile in controls["rows"] for w in profile["windows"]]
