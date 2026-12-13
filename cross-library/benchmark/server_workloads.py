@@ -4,6 +4,22 @@ import five
 from replay import require
 
 
+def label(actor,versions,core,previous=None):
+    if actor in ("baseline","coaptic","repeat"):
+        return actor+" "+(previous if actor=="baseline" else core)[:7]
+    return actor+" "+versions[actor].removeprefix(actor+" ")
+
+
+def cpu_readings(values):
+    result={}
+    for key in ("server_cpu","driver_cpu"):
+        ticks=values["ticks"][key]
+        require(len(ticks)==5 and all(type(t) is int and t>=0 for t in ticks),"invalid CPU sample")
+        count=sum(t>=comparisons.MIN_TICKS for t in ticks)
+        result[key]=dict(count=count,windows=len(ticks),resolved=count==len(ticks))
+    return result
+
+
 def summarize(base, doc):
     inputs = base["five_server"]["inputs"]
     profiles = comparisons.profile_groups(base)
@@ -37,7 +53,7 @@ def markdown(data):
              "Each line totals verified completions and late finishes across five rotations. "
              "Other columns show medians of the five window estimates. Brackets span min to max. "
              "The last column counts windows with at least "+str(data["minimum_ticks"])+
-             " CPU ticks for the server and driver respectively. A zero CPU reading can conceal work. "
+             " CPU ticks for the server and driver respectively. All five windows must reach the floor. Numbers below the floor are raw diagnostics only. "
              "The driver is the Python reference. Private memory and working set overlap.", ""]
     for row in data["rows"]:
         if row["actor"] == five.PEERS[0]:
@@ -49,11 +65,17 @@ def markdown(data):
         def interval(key, scale=1):
             center, lo, hi = (t/scale for t in v[key])
             return f"{center:.3f} [{lo:.3f}, {hi:.3f}]"
-        counts = [sum(t >= data["minimum_ticks"] for t in v["ticks"][k])
-                  for k in ("server_cpu","driver_cpu")]
-        lines.append(f"| {row['actor']} | {v['n'][0]} | {v['misses'][0]} | {v['hz'][0]:.1f} | "
+        actor=label(row["actor"],data["versions"],data["core"])
+        readings=cpu_readings(v)
+        counts = [readings[k]["count"] for k in ("server_cpu","driver_cpu")]
+        def cpu(key):
+            details = readings[key]
+            if details["resolved"]:
+                return interval(key)
+            return f"Unresolved ({details['count']}/{details['windows']}) / raw {interval(key)}"
+        lines.append(f"| {actor} | {v['n'][0]} | {v['misses'][0]} | {v['hz'][0]:.1f} | "
                      f"{interval('scheduled',1000)} | {v['p99'][0]/1000:.3f} | {v['jitter'][0]/1000:.3f} | "
-                     f"{interval('server_cpu')} | {interval('driver_cpu')} | {v['private'][0]:.2f} | "
+                     f"{cpu('server_cpu')} | {cpu('driver_cpu')} | {v['private'][0]:.2f} | "
                      f"{counts[0]} and {counts[1]} |")
         if row["actor"]==five.PEERS[-1]:
             lines.append("")

@@ -370,7 +370,9 @@ def markdown(data):
     policy=run.POLICY
     lines=["# Established OSCORE on Windows loopback","",
            f"Stock libcoap {run.LIB}. See [procedure and exclusions](../../../SECURE.md).",
-           "",policy["profile"],"",policy["expected"],"",policy["eligible"],"",policy["limits"],"",policy["decision"],"",
+           "",policy["profile"],"",policy["expected"],"",policy["eligible"],"",
+           "Native plgd 3.9.2 OSCORE performance with separate CON responses is NOT TESTED. "
+           "Its positive interoperability checks are separate from the older Go composite.","",policy["limits"],"",policy["decision"],"",
            "Positive deltas mean Coaptic used more server CPU than libcoap. "
            "Per-stack values give the median [minimum, maximum] across completed windows only. "
            "Paired changes use complete four-arm rounds only. An interrupted attempt vetoes direction. No pooling between payloads, builds or window lengths.","",

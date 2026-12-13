@@ -31817,6 +31817,8 @@
       "sha256": "2554a7494156f20704be7edf55cf957b459144fb90dc8c9edafe144ec4c8c2fa",
       "totals": {
         "coaptic": {
+          "label": "coaptic da69b49",
+          "prefix": 0,
           "paired_floor": 1,
           "paired": 7,
           "complete": 7,
@@ -31867,6 +31869,8 @@
           "idle_ticks": 0
         },
         "go-coap": {
+          "label": "go-coap 3.6.0",
+          "prefix": 26,
           "paired_floor": 1,
           "paired": 6,
           "complete": 6,
@@ -31914,6 +31918,8 @@
           "idle_ticks": 0.0
         },
         "baseline": {
+          "label": "baseline 72ef786",
+          "prefix": 0,
           "paired_floor": 0,
           "paired": 7,
           "complete": 7,
@@ -31964,6 +31970,8 @@
           "idle_ticks": 0
         },
         "aiocoap": {
+          "label": "aiocoap 0.4.16",
+          "prefix": 0,
           "paired_floor": 1,
           "paired": 7,
           "complete": 7,
@@ -32014,6 +32022,8 @@
           "idle_ticks": 0
         },
         "repeat": {
+          "label": "repeat da69b49",
+          "prefix": 0,
           "paired_floor": 0,
           "paired": 7,
           "complete": 7,
@@ -32064,6 +32074,8 @@
           "idle_ticks": 0
         },
         "libcoap": {
+          "label": "libcoap 4.3.5",
+          "prefix": 0,
           "paired_floor": 1,
           "paired": 7,
           "complete": 7,
@@ -32114,6 +32126,8 @@
           "idle_ticks": 0
         },
         "coap-rs": {
+          "label": "coap-rs 0.29.0",
+          "prefix": 0,
           "paired_floor": 1,
           "paired": 7,
           "complete": 7,
@@ -33742,6 +33756,8 @@
       "sha256": "ea04408d7a077b42b5b3c503ef7055ecccbed50c328bce1767c2cfd6616e90c4",
       "totals": {
         "coaptic": {
+          "label": "coaptic da69b49",
+          "prefix": 0,
           "paired_floor": 6,
           "paired": 7,
           "complete": 7,
@@ -33792,6 +33808,8 @@
           "idle_ticks": 0
         },
         "go-coap": {
+          "label": "go-coap 3.6.0",
+          "prefix": 0,
           "paired_floor": 6,
           "paired": 7,
           "complete": 7,
@@ -33842,6 +33860,8 @@
           "idle_ticks": 0
         },
         "baseline": {
+          "label": "baseline 72ef786",
+          "prefix": 0,
           "paired_floor": 6,
           "paired": 7,
           "complete": 7,
@@ -33892,6 +33912,8 @@
           "idle_ticks": 0
         },
         "aiocoap": {
+          "label": "aiocoap 0.4.16",
+          "prefix": 0,
           "paired_floor": 6,
           "paired": 7,
           "complete": 7,
@@ -33942,6 +33964,8 @@
           "idle_ticks": 0
         },
         "repeat": {
+          "label": "repeat da69b49",
+          "prefix": 0,
           "paired_floor": 6,
           "paired": 7,
           "complete": 7,
@@ -33992,6 +34016,8 @@
           "idle_ticks": 0
         },
         "libcoap": {
+          "label": "libcoap 4.3.5",
+          "prefix": 0,
           "paired_floor": 6,
           "paired": 7,
           "complete": 7,
@@ -34042,6 +34068,8 @@
           "idle_ticks": 0
         },
         "coap-rs": {
+          "label": "coap-rs 0.29.0",
+          "prefix": 0,
           "paired_floor": 6,
           "paired": 7,
           "complete": 7,
@@ -48936,7 +48964,8 @@
             "cycles_pct": 0.0,
             "margin_pct": 0.0
           }
-        ]
+        ],
+        "label": "coaptic da69b49"
       },
       {
         "actor": "libcoap",
@@ -49041,7 +49070,8 @@
             "cycles_pct": -5.866060965049447,
             "margin_pct": -18.51851851851852
           }
-        ]
+        ],
+        "label": "libcoap 4.3.5"
       },
       {
         "actor": "go-coap",
@@ -49142,7 +49172,8 @@
             "round": 5,
             "at_floor": false
           }
-        ]
+        ],
+        "label": "go-coap 3.6.0"
       },
       {
         "actor": "coap-rs",
@@ -49247,7 +49278,8 @@
             "cycles_pct": -45.93858296947377,
             "margin_pct": -43.58974358974359
           }
-        ]
+        ],
+        "label": "coap-rs 0.29.0"
       },
       {
         "actor": "aiocoap",
@@ -49352,7 +49384,8 @@
             "cycles_pct": -93.20765301621032,
             "margin_pct": -93.25153374233128
           }
-        ]
+        ],
+        "label": "aiocoap 0.4.16"
       },
       {
         "actor": "repeat",
@@ -49457,7 +49490,8 @@
             "cycles_pct": -2.100917213920539,
             "margin_pct": -14.285714285714285
           }
-        ]
+        ],
+        "label": "repeat da69b49"
       }
     ],
     "finish_sha256": "ece603db0844468e69065df8e00ab55c8b13877d32d871137afdd4a0994ddf09",

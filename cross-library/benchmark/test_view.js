@@ -58,6 +58,11 @@ for (const tab of ids.nav.children) {
     }
   }
   if (tab.textContent === "Sustained Block2") {
+    filter("3.6.0");assert.equal(rows(),1);
+    for(const value of ["5 / 6","15240","2000","11500 / 15240"]){
+      assert.ok(all(ids.rows).some(n=>n.tag==="td" && String(n.textContent)===value));
+    }
+    filter("");
     assert.equal(rows(),6);
     assert.equal(all(ids.rows).filter(n=>n.tag==="summary" && n.textContent.startsWith("Round ")).length,36);
     assert.equal(all(ids.rows).filter(n=>n.tag==="a" && n.href.endsWith(".bin.gz")).length,36);
@@ -232,7 +237,19 @@ for (const tab of ids.nav.children) {
     assert.equal(rows(),42);
     filter("OSCORE BLOCK");assert.equal(rows(),2);
   }
+  if(tab.textContent.startsWith("Block2 at ")){
+    filter("3.6.0");assert.equal(rows(),1);
+    const arm=data.timing[tab.textContent.includes("128")?0:1].totals["go-coap"];
+    assert.equal(arm.useful,arm.counted+arm.prefix);
+    assert.equal(arm.prefix,arm.complete===7?0:26);
+    for(const value of [arm.label,arm.counted,arm.prefix]){
+      assert.ok(all(ids.rows).some(n=>n.tag==="td" && String(n.textContent)===String(value)));
+    }
+    filter("3.9.2");assert.equal(rows(),0);
+  }
   if (tab.textContent === "Server workloads") {
+    assert.equal(all(ids.rows).filter(n=>n.tag==="summary" && n.textContent==="Unresolved (0/5)").length,80);
+    filter("3.6.0");assert.equal(rows(),8);filter("");
     assert.equal(rows(), 40);
     assert.equal(all(ids.rows).filter(e => e.tag === "summary" && e.textContent.startsWith("Window ")).length, 200);
     filter("P-BLOCK2");

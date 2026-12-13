@@ -50,6 +50,9 @@ def load(root,base):
     directory=root/FOLDER
     doc=check.replay(directory,base,SUITE,PIN)
     supplemental_checks(directory,doc["windows"])
+    from server_workloads import label
+    for row in doc["rows"]:
+        row["label"]=label(row["actor"],doc["inputs"]["versions"],doc["inputs"]["core"])
     doc["finish_sha256"]=PIN
     doc["evidence"]=FOLDER+"/finish.json"
     for w in doc["windows"]:
@@ -78,10 +81,10 @@ def markdown(doc):
         m,lo,hi=values
         return f"{m/scale:.3f} [{lo/scale:.3f}, {hi/scale:.3f}]"
     for r in doc["rows"]:
-        lines.append(f"| {r['actor']} | {r['complete']} | {r['verified']} | {r['partial_prefix']} | "
+        lines.append(f"| {r['label']} | {r['complete']} | {r['verified']} | {r['partial_prefix']} | "
                      f"{r['late']} | {r['stalled']} | {span(r['rate'])} | {span(r['scheduled'],1e6)} | "
                      f"{span(r['service'],1e6)} | {span(r['jitter'],1e6)} |")
-    lines+=["","## Process CPU per verified download","",p["budget"],"",
+    lines+=["","## Process CPU per verified download","","Predeclared requirements. "+p["budget"],"",
             "The direction refers to Coaptic server CPU relative to this row. Paired differences "
             "subtract the row from Coaptic in each round. Positive means more Coaptic CPU. "
             "Intervals are observed ranges. Cycle counts stay in cycles. "
@@ -89,7 +92,7 @@ def markdown(doc):
             "| Server | Both ≥20 ticks | Server µs | Driver µs | Paired Δ µs | Paired Δ % | Paired Δ cycles % | Direction |",
             "|---|---:|---:|---:|---:|---:|---:|---|"]
     for r in doc["rows"]:
-        lines.append(f"| {r['actor']} | {r['at_floor']} | {span(r['cpu'])} | {span(r['driver'])} | "
+        lines.append(f"| {r['label']} | {r['at_floor']} | {span(r['cpu'])} | {span(r['driver'])} | "
                      f"{span(r['delta'])} | {span(r['margin'])} | {span(r['cycles'])} | {r['direction']} |")
     lines+=["","## Every scheduled window", "", "Each pair shows server / driver. "
             "Idle counts cover the recorded idle interval. End private bytes and peak process "

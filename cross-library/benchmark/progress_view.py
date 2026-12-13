@@ -83,7 +83,7 @@ function detail(r){
  if(r.case==="P-BLOCK2" && r.role==="server"){
   const s=data.sustained.rows.find(a=>a.actor===r.actor);
   el(box,"h3","Sustained Block2 · two clients");
-  el(box,"p",s.verified+" verified · "+s.late+" late · "+s.at_floor+" windows at the CPU floor.");
+  el(box,"p",s.label+" / "+s.complete+" of 6 windows / "+s.late+" late of "+s.verified+" timed / "+s.partial_prefix+" prefix / "+s.at_floor+" windows at the CPU floor.");
   el(box,"small","Open Sustained Block2 for the matched rounds, source revisions and limits.");
  }
  by("detail").showModal()
@@ -127,11 +127,11 @@ function draw(){
  }
  if(page<=3){
   const c=data.timing[page-2];by("intro").textContent=c.policy.procedure+" Coaptic "+c.core.slice(0,9)+", baseline "+c.previous.slice(0,9)+". Repeat is the identical Coaptic binary.";
-  by("note").textContent="Medians of complete windows. CPU is inconclusive. Zero ticks can hide real work. Service includes driver checks. Scheduled time includes dispatch delay. Misses count complete windows. Useful work includes verified prefixes.";
-  header(["Server","Windows","Useful","Per s","Missed / timed","Scheduled p50 / p99 ms","Service p99 ms","Jitter ms","At CPU floor¹","Raw CPU µs / body","kcycles / body","Private KiB","Peak working set KiB"]);
+  by("note").textContent="Medians of complete windows. CPU is inconclusive. Zero ticks can hide real work. Service includes driver checks. Scheduled time includes dispatch delay. Verified and late cover complete windows. Prefix counts verified deliveries from interrupted windows separately.";
+  header(["Server","Windows","Verified","Prefix","Per s","Missed / timed","Scheduled p50 / p99 ms","Service p99 ms","Jitter ms","At CPU floor¹","Raw CPU µs / body","kcycles / body","Private KiB","Peak working set KiB"]);
   for(const [k,r] of Object.entries(c.totals)){
-   if(!match(k))continue;n++;const tr=el(by("rows"),"tr","");const ms=t=>(t/1000).toFixed(3);
-   [k,r.complete+"/7",r.useful,r.throughput.toFixed(1),r.missed+" / "+r.counted,ms(r.p50_us)+" / "+ms(r.p99_us),ms(r.service_p99_us),ms(r.jitter_us),r.above_floor+" / "+r.complete,r.cpu_us.toFixed(1),(r.cycles/1000).toFixed(1),r.private/1024,r.peak/1024].forEach(v=>el(tr,"td",v))
+   if(!match(r.label))continue;n++;const tr=el(by("rows"),"tr","");const ms=t=>(t/1000).toFixed(3);
+   [r.label,r.complete+"/7",r.counted,r.prefix,r.throughput.toFixed(1),r.missed+" / "+r.counted,ms(r.p50_us)+" / "+ms(r.p99_us),ms(r.service_p99_us),ms(r.jitter_us),r.above_floor+" / "+r.complete,r.cpu_us.toFixed(1),(r.cycles/1000).toFixed(1),r.private/1024,r.peak/1024].forEach(v=>el(tr,"td",v))
   }
   by("note").textContent+=" ¹ Windows with ≥20 server CPU ticks. Private and working set overlap.";
  }else if(page===4){
@@ -199,7 +199,7 @@ function draw(){
   }
  }else if(page===24){
   const g=data.plgd;
-  by("intro").textContent="Stock plgd/go-coap 3.9.2. The first two campaigns are labeled by Coaptic commit. The Python comparison ran separately. Go and libcoap controls ran again in both campaigns. Open any outcome to inspect the recorded operations.";
+  by("intro").textContent="Stock plgd/go-coap 3.9.2. The first two campaigns are labeled by Coaptic commit. The Python comparison ran separately. Go 3.9.2 performance with separate CON responses under OSCORE is NOT TESTED. Go and libcoap controls ran again in both campaigns. Open any outcome to inspect the recorded operations.";
   by("note").textContent=g.limits;
   header(["Profile","Client to server",...g.runs.map(r=>r.core.slice(0,7)),"aiocoap 0.4.16"]);
   for(const r of g.rows){
@@ -274,7 +274,9 @@ function draw(){
   by("note").textContent=m.policy.limits+" CPU floor counts windows reaching "+m.minimum_ticks+" ticks for server and driver. Zero ticks can conceal real work.";
   header(["Workload","Server","Sockets","Groups/s","Verified","Late","Useful/s","Scheduled p99 ms","Service p99 ms","Jitter ms","Server CPU us/work","Driver CPU us/work","Server / driver floor","Private MiB","Peak working set MiB"]);
   for(const r of m.rows){
-   if(!match([r.name,r.case,r.actor,r.limits].join(" ")))continue;
+   const label=r.actor==="coaptic"?r.actor+" "+m.core.slice(0,7):
+     m.versions[r.actor].startsWith(r.actor+" ")?m.versions[r.actor]:r.actor+" "+m.versions[r.actor];
+   if(!match([r.name,r.case,label,r.limits].join(" ")))continue;
    n++;const v=r.values,tr=el(by("rows"),"tr","");
    const d=el(el(tr,"td",""),"details","");el(d,"summary",r.name);el(d,"b",r.case);el(d,"p",r.limits);
    el(d,"small","Validation "+m.suite+" / "+m.versions[r.actor]);link(d,m.source);
@@ -285,11 +287,17 @@ function draw(){
     }
     el(sub,"p","Server ticks "+w.server_ticks+" / driver ticks "+w.driver_ticks);
    }
-   const floor=k=>v.ticks[k].filter(t=>t>=m.minimum_ticks).length;
+   const atFloor=k=>v.ticks[k].filter(t=>t>=m.minimum_ticks).length;
+   const cpu=k=>{
+    const raw=v[k].map(x=>x.toFixed(3)),count=atFloor(k),total=v.ticks[k].length;
+    const box=el(el(tr,"td",""),"details","");
+    el(box,"summary",count===total?raw[0]:"Unresolved ("+count+"/"+total+")");
+    el(box,"p","Raw median "+raw[0]+" ["+raw[1]+", "+raw[2]+"] / ticks "+v.ticks[k].join(", "));
+   };
    const ms=k=>(v[k][0]/1000).toFixed(3);
-   [r.actor,r.sockets,r.groups_hz,v.n[0],v.misses[0],v.hz[0].toFixed(1),ms("scheduled"),ms("p99"),ms("jitter"),
-    v.server_cpu[0].toFixed(1),v.driver_cpu[0].toFixed(1),floor("server_cpu")+" / "+floor("driver_cpu"),
-    v.private[0].toFixed(2),v.rss[0].toFixed(2)].forEach(x=>el(tr,"td",x))
+   [label,r.sockets,r.groups_hz,v.n[0],v.misses[0],v.hz[0].toFixed(1),ms("scheduled"),ms("p99"),ms("jitter")].forEach(x=>el(tr,"td",x));
+   cpu("server_cpu");cpu("driver_cpu");
+   [atFloor("server_cpu")+" / "+atFloor("driver_cpu"),v.private[0].toFixed(2),v.rss[0].toFixed(2)].forEach(x=>el(tr,"td",x))
   }
  }else if(page===12){
   by("intro").textContent="Two overlapping 30-minute runs on Windows loopback. One outstanding CON GET per client. Open a run for its verdict, evidence and all 60 epochs. Recovery requires two successful reads after each loss.";
@@ -333,7 +341,7 @@ function draw(){
  }else if(page===17){
   const s=data.protected_cpu;
   by("intro").textContent="Established OSCORE · 400 releases/s · separate CON responses · 16,000 GETs per 40 s window and 6,400 per 16 s window. A and C share the Coaptic binary. B and D share libcoap. Each campaign has its own controls and verdict. Expand a server for all eight attempts.";
-  by("note").textContent="Medians [minimum, maximum] use complete windows. Late means ≥2.5 ms from scheduled release to verified completion. Positive Δ means Coaptic used more server CPU. Timing and CPU floors apply per window. The 16 s timer control sends no network traffic. Repeat differences are observed variation, not confidence intervals.";
+  by("note").textContent="Medians [minimum, maximum] use complete windows. Late means ≥2.5 ms from scheduled release to verified completion. Positive Δ means Coaptic used more server CPU. Timing and CPU floors apply per window. Native plgd 3.9.2 OSCORE timing is NOT TESTED. The separate Go composite has different behavior. The 16 s timer control sends no network traffic. Repeat differences are observed variation, not confidence intervals.";
   header(["Startup","Bytes","Server and trials","Verified","Late","Timing eligible","Both CPUs ≥20 ticks","Useful/s","Service p99 ms","Scheduled p99 ms","Scheduled p99 minus median ms","Server µs/GET","Client µs/GET","Paired server Δ %","Coaptic CPU"]);
   const span=(v,k=1)=>v?(v[0]/k).toFixed(2)+" ["+(v[1]/k).toFixed(2)+", "+(v[2]/k).toFixed(2)+"]":"unresolved";
   const windowDetail=(node,r)=>{
@@ -427,12 +435,12 @@ function draw(){
   const s=data.sustained;
   by("intro").textContent="Two 1 KiB downloads per release, 64 B blocks, 127 releases/s for 12 s. Each arm has six fresh processes. Repeat runs the identical Coaptic binary. Expand a stack for counters and exact replies.";
   by("note").textContent="Median [minimum, maximum]. Paired Δ subtracts each row from Coaptic. Positive means higher Coaptic cost. CPU direction requires all rounds above the measurement floor and outside control noise, with schedule maintained. Different caching and storage prevent a product ranking.";
-  header(["Stack","Verified","Late","Useful/s","Scheduled p99 ms","Service p99 ms","Jitter ms","At CPU floor","Server µs/body","Driver µs/body","Paired Δ µs","Paired Δ %","Coaptic CPU"]);
+  header(["Stack","Complete","Verified","Prefix","Late / timed","Useful/s","Scheduled p99 ms","Service p99 ms","Jitter ms","At CPU floor","Server µs/body","Driver µs/body","Paired Δ µs","Paired Δ %","Coaptic CPU"]);
   const span=(v,k=1)=>v?(v[0]/k).toFixed(2)+" ["+(v[1]/k).toFixed(2)+", "+(v[2]/k).toFixed(2)+"]":"—";
   for(const r of s.rows){
-   if(!match([r.actor,r.direction].join(" ")))continue;
+   if(!match([r.label,r.direction].join(" ")))continue;
    n++;const tr=el(by("rows"),"tr",""),d=el(el(tr,"td",""),"details","");
-   el(d,"summary",r.actor);el(d,"p",r.complete+" complete windows · "+r.partial_prefix+" additional prefix deliveries");
+   el(d,"summary",r.label);el(d,"p",r.complete+" complete windows · "+r.partial_prefix+" additional prefix deliveries");
    el(d,"small","Suite "+s.inputs.suite.slice(0,12)+" · Coaptic "+s.inputs.core.slice(0,12));
    for(const w of s.windows.filter(w=>w.actor===r.actor)){
     const sub=el(d,"details","");el(sub,"summary","Round "+(w.round+1)+" · "+w.status);
@@ -445,7 +453,7 @@ function draw(){
     }else el(sub,"p",w.error+" · "+w.verified_prefix+" verified prefix");
     link(sub,w.counters);el(sub,"br","");link(sub,w.trace);
    }
-   [r.verified,r.late,span(r.rate),span(r.scheduled,1e6),span(r.service,1e6),span(r.jitter,1e6),r.at_floor+" / 6",span(r.cpu),span(r.driver),span(r.delta),span(r.margin),r.direction].forEach(v=>el(tr,"td",v));
+   [r.complete+" / 6",r.verified,r.partial_prefix,r.late+" / "+r.verified,span(r.rate),span(r.scheduled,1e6),span(r.service,1e6),span(r.jitter,1e6),r.at_floor+" / 6",span(r.cpu),span(r.driver),span(r.delta),span(r.margin),r.direction].forEach(v=>el(tr,"td",v));
   }
  }else if(page===13){
   by("intro").textContent="Read across each row for the tested ceiling and recovery. Open the stack for the full case history. Some stacks have separate transmit and receive trials or two server configurations.";

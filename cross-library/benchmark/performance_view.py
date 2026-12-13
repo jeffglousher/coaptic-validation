@@ -11,6 +11,7 @@ PHASE_DIGEST = "ea04408d7a077b42b5b3c503ef7055ecccbed50c328bce1767c2cfd6616e90c4
 
 
 def comparison(root, base, archive):
+    from server_workloads import label
     name = "paced" if archive else "phase"
     directory = root/name
     raw = (directory/"manifest.json").read_bytes().replace(b"\r\n", b"\n")
@@ -42,7 +43,9 @@ def comparison(root, base, archive):
         floor = doc["policy"]["cpu_floor_ticks"]
         paired = sum(min(r["server"]["ticks"],ref[r["round"]]["server"]["ticks"])>=floor for r in pairs)
         ticks = [r["server"]["ticks"] for r in samples]
-        totals[arm] = dict(paired_floor=paired, paired=len(pairs), complete=len(samples), timeouts=len(all_rows)-len(samples),
+        totals[arm] = dict(label=label(arm,base['five_server']['inputs']['versions'],doc['core'],doc['previous']),
+                           prefix=sum(r['useful'] for r in all_rows if 'error' in r),
+                           paired_floor=paired, paired=len(pairs), complete=len(samples), timeouts=len(all_rows)-len(samples),
                            above_floor=sum(t>=doc["policy"]["cpu_floor_ticks"] for t in ticks),
                            useful=sum(r["useful"] for r in all_rows),
                            counted=sum(r["useful"] for r in samples), missed=sum(r["missed"] for r in samples),
@@ -93,11 +96,11 @@ def render(campaigns):
                   + ("Distinct MID and token." if "127" in c["policy"]["id"] else
                      "Equal MID and token. The archived manifest has incorrect percentile fields. "
                      "All percentiles here are recomputed from events."), "",
-                  "| Server | Complete / 7 | Useful | Downloads/s | Missed / timed | ≥200 ms | Slip p99 ms | "
+                  "| Server | Complete / 7 | Verified in full windows | Prefix | Downloads/s | Missed / timed | ≥200 ms | Slip p99 ms | "
                   "Service p99 ms | Scheduled p50 / p99 ms | Jitter ms |",
-                  "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+                  "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
         for k,r in c["totals"].items():
-            lines.append(f"| {k} | {r['complete']} | {r['useful']} | {r['throughput']:.2f} | "
+            lines.append(f"| {r['label']} | {r['complete']} | {r['counted']} | {r['prefix']} | {r['throughput']:.2f} | "
                          f"{r['missed']} / {r['counted']} | {r['beyond_200ms']} | {r['dispatch_p99_us']/1000:.3f} | "
                          f"{r['service_p99_us']/1000:.3f} | {r['p50_us']/1000:.3f} / {r['p99_us']/1000:.3f} | "
                          f"{r['jitter_us']/1000:.3f} |")
@@ -105,7 +108,7 @@ def render(campaigns):
                   "Paired Δ cycles % | Private KiB | Peak working set KiB |",
                   "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
         for k,r in c["totals"].items():
-            lines.append(f"| {k} | {r['above_floor']} | {r['paired_floor']} / {r['paired']} | {r['cpu_us']:.2f} | {spread(r['cpu_delta_us'])} | "
+            lines.append(f"| {r['label']} | {r['above_floor']} | {r['paired_floor']} / {r['paired']} | {r['cpu_us']:.2f} | {spread(r['cpu_delta_us'])} | "
                          f"{r['cycles']/1000:.1f} | {spread(r['cycle_delta_pct'])} | "
                          f"{r['private']/1024:.0f} | {r['peak']/1024:.0f} |")
         lines += ["", "### All rotations", "",
