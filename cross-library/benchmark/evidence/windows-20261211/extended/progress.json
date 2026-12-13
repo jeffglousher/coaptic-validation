@@ -189727,5 +189727,119 @@
       "late": 2
     }
   },
-  "readiness": "PARTIAL"
+  "readiness": "PARTIAL",
+  "supplement_host": {
+    "source": "84c28d8197fc1646e289447ee643e6b38f1a1e19",
+    "evidence": "host-windows-84c28d8.json",
+    "summary_sha256": "05200e5b8e3775f1c7b860daa68351d75685901af2d84b937eaaab634fb1dc9d",
+    "jobs": [
+      {
+        "name": "python-preparation",
+        "exit": 0,
+        "passed": 49,
+        "failed": [],
+        "skipped": [],
+        "reasons": {},
+        "elapsed": 191.2813338,
+        "cwd": "tools",
+        "log": "da437feb47150dde862337157c91d440d8aad5bc1ca615648a9e8f19afc9b139",
+        "modules": 3,
+        "command": "Python 3.14.4 -B -m unittest -v test_macro_lock_selection test_prepare test_verify_prepared_capture"
+      },
+      {
+        "name": "python-benchmark",
+        "exit": 0,
+        "passed": 376,
+        "failed": [],
+        "skipped": [
+          "test_core_cost_probe.BatchNativeCustodyTests.test_kill_worker_after_child_registration_leaves_no_survivor",
+          "test_core_cost_probe.BatchNativeCustodyTests.test_kill_worker_before_child_registration_leaves_no_survivor",
+          "test_core_cost_probe.OriginalOwnershipTests.test_build_budget_abort_uses_actual_owner_cleanup_and_preserves_sentinel",
+          "test_core_cost_probe.OriginalOwnershipTests.test_original_clean_worker_inherits_reserved_wrapper_group",
+          "test_core_cost_probe.OriginalOwnershipTests.test_original_timeout_kills_native_and_never_signals_marker_replacement",
+          "test_core_cost_probe.PrivilegedCleanupTests.test_partial_unprivileged_group_success_still_kills_root_term_resistant_member",
+          "test_core_cost_probe.PrivilegedCleanupTests.test_real_production_sudo_prlimit_timeout_perf_setpriv_worker_forced_timeout",
+          "test_core_cost_probe.PrivilegedCleanupTests.test_real_production_sudo_prlimit_timeout_perf_setpriv_worker_success",
+          "test_core_cost_probe.ProductionMarkerCleanupTests.test_exited_marker_does_not_signal_or_acquire_recycled_numeric_identity",
+          "test_core_cost_probe.ProductionMarkerCleanupTests.test_phase_timeout_runs_actual_registered_marker_cleanup_and_keeps_primary",
+          "test_linux_cpu.LinuxProcessTests.test_real_child_file_output_cannot_exceed_its_quota",
+          "test_linux_cpu.LinuxProcessTests.test_real_normal_exit_keeps_leader_waitable_until_group_cleanup",
+          "test_linux_cpu.LinuxProcessTests.test_real_owned_group_kills_term_resistant_descendant_and_preserves_other_session",
+          "test_linux_cpu.LinuxProcessTests.test_real_run_owned_normal_exit_and_timeout",
+          "test_linux_cpu.ProcessCpuClockTests.test_linux_owned_child_process_clock_smoke",
+          "test_linux_cpu.RecordFifoTests.test_fake_recorder_round_trip_permissions_lifetime_and_owned_cleanup",
+          "test_linux_cpu.RecordFifoTests.test_partial_setup_closes_owned_fifo_and_replacement_is_preserved",
+          "test_linux_cpu.SchedulerAccountingTests.test_real_self_snapshot_is_bounded_and_identity_matches",
+          "test_linux_preflight.CommandBoundsTests.test_excessive_output_is_still_refused",
+          "test_linux_preflight.CommandBoundsTests.test_identity_does_not_refresh_a_large_git_index",
+          "test_linux_preflight.CommandBoundsTests.test_small_output_does_not_limit_other_child_files",
+          "test_perf_sampling_probe.ControllerTests.test_pipe_eof_oversize_and_expired_deadline",
+          "test_suite_process.ProcessTests.test_linux_uses_unreaped_owned_leader"
+        ],
+        "reasons": {
+          "test_core_cost_probe.BatchNativeCustodyTests.test_kill_worker_after_child_registration_leaves_no_survivor": "requires explicit existing Linux batch fixture and runtime grant",
+          "test_core_cost_probe.BatchNativeCustodyTests.test_kill_worker_before_child_registration_leaves_no_survivor": "requires explicit existing Linux batch fixture and runtime grant",
+          "test_core_cost_probe.OriginalOwnershipTests.test_build_budget_abort_uses_actual_owner_cleanup_and_preserves_sentinel": "original worker/build ownership proof requires Linux",
+          "test_core_cost_probe.OriginalOwnershipTests.test_original_clean_worker_inherits_reserved_wrapper_group": "original worker/build ownership proof requires Linux",
+          "test_core_cost_probe.OriginalOwnershipTests.test_original_timeout_kills_native_and_never_signals_marker_replacement": "original worker/build ownership proof requires Linux",
+          "test_core_cost_probe.PrivilegedCleanupTests.test_partial_unprivileged_group_success_still_kills_root_term_resistant_member": "set COAPTIC_PRIVILEGED_CLEANUP_TESTS=1 on a Linux NOPASSWD sudo/perf runner",
+          "test_core_cost_probe.PrivilegedCleanupTests.test_real_production_sudo_prlimit_timeout_perf_setpriv_worker_forced_timeout": "set COAPTIC_PRIVILEGED_CLEANUP_TESTS=1 on a Linux NOPASSWD sudo/perf runner",
+          "test_core_cost_probe.PrivilegedCleanupTests.test_real_production_sudo_prlimit_timeout_perf_setpriv_worker_success": "set COAPTIC_PRIVILEGED_CLEANUP_TESTS=1 on a Linux NOPASSWD sudo/perf runner",
+          "test_core_cost_probe.ProductionMarkerCleanupTests.test_exited_marker_does_not_signal_or_acquire_recycled_numeric_identity": "production marker/error cleanup requires Linux pidfds",
+          "test_core_cost_probe.ProductionMarkerCleanupTests.test_phase_timeout_runs_actual_registered_marker_cleanup_and_keeps_primary": "production marker/error cleanup requires Linux pidfds",
+          "test_linux_cpu.LinuxProcessTests.test_real_child_file_output_cannot_exceed_its_quota": "real session/file-limit checks require Linux",
+          "test_linux_cpu.LinuxProcessTests.test_real_normal_exit_keeps_leader_waitable_until_group_cleanup": "real session/file-limit checks require Linux",
+          "test_linux_cpu.LinuxProcessTests.test_real_owned_group_kills_term_resistant_descendant_and_preserves_other_session": "real session/file-limit checks require Linux",
+          "test_linux_cpu.LinuxProcessTests.test_real_run_owned_normal_exit_and_timeout": "real session/file-limit checks require Linux",
+          "test_linux_cpu.ProcessCpuClockTests.test_linux_owned_child_process_clock_smoke": "real process CPU binding requires Linux",
+          "test_linux_cpu.RecordFifoTests.test_fake_recorder_round_trip_permissions_lifetime_and_owned_cleanup": "real private FIFO controller requires Linux",
+          "test_linux_cpu.RecordFifoTests.test_partial_setup_closes_owned_fifo_and_replacement_is_preserved": "real private FIFO controller requires Linux",
+          "test_linux_cpu.SchedulerAccountingTests.test_real_self_snapshot_is_bounded_and_identity_matches": "real proc snapshot requires Linux",
+          "test_linux_preflight.CommandBoundsTests.test_excessive_output_is_still_refused": "requires Linux process groups and file limits",
+          "test_linux_preflight.CommandBoundsTests.test_identity_does_not_refresh_a_large_git_index": "requires Linux process groups and file limits",
+          "test_linux_preflight.CommandBoundsTests.test_small_output_does_not_limit_other_child_files": "requires Linux process groups and file limits",
+          "test_perf_sampling_probe.ControllerTests.test_pipe_eof_oversize_and_expired_deadline": "Linux nonblocking pipe primitive; no helper launched",
+          "test_suite_process.ProcessTests.test_linux_uses_unreaped_owned_leader": "Linux owned leader only"
+        },
+        "elapsed": 20.0450606,
+        "cwd": "tools/benchmark",
+        "log": "fe290814c9dcfcf924b1f60571c86437fe26ab264f18fb4b57f261b9350acb85",
+        "modules": 8,
+        "command": "Python 3.14.4 -B -m unittest -v test_campaign test_core_cost_probe test_linux_cpu test_linux_preflight test_packet_trace test_perf_sampling_probe test_suite_process test_windows_profile"
+      },
+      {
+        "name": "python-esphome",
+        "exit": 0,
+        "passed": 35,
+        "failed": [],
+        "skipped": [],
+        "reasons": {},
+        "elapsed": 95.7623992,
+        "cwd": "tools/esphome",
+        "log": "075596c210ac63383ca5d0f2171141717ca974daf7667b7da70b0f4aacad90a4",
+        "modules": 3,
+        "command": "ESPHome Python 3.13.15 -B -m unittest -v test_configuration test_libcoap_benchmark test_lock_selection"
+      },
+      {
+        "name": "python-qualification",
+        "exit": 0,
+        "passed": 10,
+        "failed": [],
+        "skipped": [
+          "test_host.HostEvidenceTests.test_timeout_kills_descendants_holding_output_pipes"
+        ],
+        "reasons": {
+          "test_host.HostEvidenceTests.test_timeout_kills_descendants_holding_output_pipes": "QEMU user-mode runner owns a POSIX process group"
+        },
+        "elapsed": 0.3014233,
+        "cwd": "tools/qualification",
+        "log": "2e221ff8ff36c559647eb2b907de823f2541996fec472bc6e67eb56bd0292b0b",
+        "modules": 1,
+        "command": "Python 3.14.4 -B -m unittest -v test_host"
+      }
+    ],
+    "passed": 470,
+    "skipped": 24,
+    "limits": "Supplemental Windows harness tests. Skips remain open. No endpoint grades."
+  }
 }

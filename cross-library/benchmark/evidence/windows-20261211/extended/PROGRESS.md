@@ -522,6 +522,44 @@ The in-memory admission test verified 70 protected responses and 26 budget refus
 
 [ESPHome recheck](esphome-recheck-1.json) · 42 passed, 0 failed, 0 skipped. The earlier import failed because the ESPHome environment lacked aiocoap. Only the recheck added an isolated copy of 0.4.16. No device was flashed.
 
+## Additional Windows host tests
+
+[Plan and raw outcomes](host-windows-84c28d8.json) at 84c28d8197fc1646e289447ee643e6b38f1a1e19. 470 passed and 24 skipped. Supplemental Windows harness tests. Skips remain open. No endpoint grades.
+
+| Family | Modules | Passed | Skipped | Elapsed seconds |
+|---|---:|---:|---:|---:|
+| python-preparation | 3 | 49 | 0 | 191.28 |
+| python-benchmark | 8 | 376 | 23 | 20.05 |
+| python-esphome | 3 | 35 | 0 | 95.76 |
+| python-qualification | 1 | 10 | 1 | 0.30 |
+
+| Skipped check | Missing prerequisite |
+|---|---|
+| test_core_cost_probe.BatchNativeCustodyTests.test_kill_worker_after_child_registration_leaves_no_survivor | requires explicit existing Linux batch fixture and runtime grant |
+| test_core_cost_probe.BatchNativeCustodyTests.test_kill_worker_before_child_registration_leaves_no_survivor | requires explicit existing Linux batch fixture and runtime grant |
+| test_core_cost_probe.OriginalOwnershipTests.test_build_budget_abort_uses_actual_owner_cleanup_and_preserves_sentinel | original worker/build ownership proof requires Linux |
+| test_core_cost_probe.OriginalOwnershipTests.test_original_clean_worker_inherits_reserved_wrapper_group | original worker/build ownership proof requires Linux |
+| test_core_cost_probe.OriginalOwnershipTests.test_original_timeout_kills_native_and_never_signals_marker_replacement | original worker/build ownership proof requires Linux |
+| test_core_cost_probe.PrivilegedCleanupTests.test_partial_unprivileged_group_success_still_kills_root_term_resistant_member | set COAPTIC_PRIVILEGED_CLEANUP_TESTS=1 on a Linux NOPASSWD sudo/perf runner |
+| test_core_cost_probe.PrivilegedCleanupTests.test_real_production_sudo_prlimit_timeout_perf_setpriv_worker_forced_timeout | set COAPTIC_PRIVILEGED_CLEANUP_TESTS=1 on a Linux NOPASSWD sudo/perf runner |
+| test_core_cost_probe.PrivilegedCleanupTests.test_real_production_sudo_prlimit_timeout_perf_setpriv_worker_success | set COAPTIC_PRIVILEGED_CLEANUP_TESTS=1 on a Linux NOPASSWD sudo/perf runner |
+| test_core_cost_probe.ProductionMarkerCleanupTests.test_exited_marker_does_not_signal_or_acquire_recycled_numeric_identity | production marker/error cleanup requires Linux pidfds |
+| test_core_cost_probe.ProductionMarkerCleanupTests.test_phase_timeout_runs_actual_registered_marker_cleanup_and_keeps_primary | production marker/error cleanup requires Linux pidfds |
+| test_linux_cpu.LinuxProcessTests.test_real_child_file_output_cannot_exceed_its_quota | real session/file-limit checks require Linux |
+| test_linux_cpu.LinuxProcessTests.test_real_normal_exit_keeps_leader_waitable_until_group_cleanup | real session/file-limit checks require Linux |
+| test_linux_cpu.LinuxProcessTests.test_real_owned_group_kills_term_resistant_descendant_and_preserves_other_session | real session/file-limit checks require Linux |
+| test_linux_cpu.LinuxProcessTests.test_real_run_owned_normal_exit_and_timeout | real session/file-limit checks require Linux |
+| test_linux_cpu.ProcessCpuClockTests.test_linux_owned_child_process_clock_smoke | real process CPU binding requires Linux |
+| test_linux_cpu.RecordFifoTests.test_fake_recorder_round_trip_permissions_lifetime_and_owned_cleanup | real private FIFO controller requires Linux |
+| test_linux_cpu.RecordFifoTests.test_partial_setup_closes_owned_fifo_and_replacement_is_preserved | real private FIFO controller requires Linux |
+| test_linux_cpu.SchedulerAccountingTests.test_real_self_snapshot_is_bounded_and_identity_matches | real proc snapshot requires Linux |
+| test_linux_preflight.CommandBoundsTests.test_excessive_output_is_still_refused | requires Linux process groups and file limits |
+| test_linux_preflight.CommandBoundsTests.test_identity_does_not_refresh_a_large_git_index | requires Linux process groups and file limits |
+| test_linux_preflight.CommandBoundsTests.test_small_output_does_not_limit_other_child_files | requires Linux process groups and file limits |
+| test_perf_sampling_probe.ControllerTests.test_pipe_eof_oversize_and_expired_deadline | Linux nonblocking pipe primitive; no helper launched |
+| test_suite_process.ProcessTests.test_linux_uses_unreaped_owned_leader | Linux owned leader only |
+| test_host.HostEvidenceTests.test_timeout_kills_descendants_holding_output_pipes | QEMU user-mode runner owns a POSIX process group |
+
 ## Directed Q-Block controls
 
 A handling pass may be a refusal. Only a transfer pass credits a whole body.

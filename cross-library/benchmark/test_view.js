@@ -271,7 +271,11 @@ for (const tab of ids.nav.children) {
     filter("TD_COAP_DTLS");assert.equal(rows(),7);
   }
   if(tab.textContent==="Existing jobs"){
-    assert.equal(rows(),data.host_jobs.length+31);
+    assert.equal(rows(),data.host_jobs.length+35);
+    filter("Supplement");assert.equal(rows(),4);
+    assert.equal(all(ids.rows).filter(n=>n.href==="host-windows-84c28d8.json").length,4);
+    assert.equal(all(ids.rows).filter(n=>String(n.textContent).startsWith("SKIP · ")).length,24);
+    assert.ok(all(ids.rows).some(n=>String(n.textContent).includes("POSIX process group")));
     filter("Candidate");assert.equal(rows(),30);
     filter("Earlier");assert.equal(rows(),data.host_jobs.length);
     filter("Candidate fixed");assert.equal(rows(),1);

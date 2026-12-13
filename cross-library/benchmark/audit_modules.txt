@@ -64,5 +64,6 @@ test_secure_grade
 test_secure_view
 test_secure_wire
 test_source_limit
+test_supplement_host
 test_token_clients
 test_wire

@@ -724,14 +724,14 @@ function draw(){
    [job,peer,op,count,...["min","mean","max"].map(k=>stats[k].toFixed(3))].forEach(v=>el(tr,"td",v))
   }
  }else{
-  const c=data.candidate,a=c.admission;
-  by("intro").textContent="Candidate "+c.core.slice(0,9)+" and earlier host jobs. Figures count test functions or one baseline comparison per build. Multiple runs and configurations overlap.";
+  const c=data.candidate,a=c.admission,s=data.supplement_host;
+  by("intro").textContent="Candidate "+c.core.slice(0,9)+" and earlier host jobs. The Windows supplement at "+s.source.slice(0,9)+" adds "+s.passed+" passing harness tests and "+s.skipped+" skips outside the strict portable set. Counts overlap previous runs. Expand a job to see skipped tests.";
   by("note").textContent="Finite admission · "+a.protected_completions_per_owner.join(" + ")+" protected completions · "+a.budget_refusals+" budget refusals. "+c.limits+" ";
   link(by("note"),c.evidence+"#/admission");
   header(["Run","Job","Exit","Passed","Failed","Skipped","Seconds","Command and evidence"]);
-  for(const [label,group] of [["Candidate",c.jobs],["Recheck",[data.recheck]],["Earlier",data.host_jobs]]){
+  for(const [label,group] of [["Candidate",c.jobs],["Recheck",[data.recheck]],["Supplement",s.jobs],["Earlier",data.host_jobs]]){
    for(const r of group){
-    if(!match(label+" "+r.name))continue;
+    if(!match([label,r.name,...r.skipped,...r.failed,...Object.values(r.reasons||{})].join(" ")))continue;
     n++;const tr=el(by("rows"),"tr","");
     [label,r.name,r.exit,r.passed,r.failed.length,r.skipped.length,r.elapsed.toFixed(2)].forEach(v=>el(tr,"td",v));
     const d=el(el(tr,"td",""),"details","");
@@ -742,6 +742,9 @@ function draw(){
     if(label==="Recheck"){
      el(d,"p","ESPHome recheck with isolated aiocoap 0.4.16. The candidate job above failed to import that package.");
      link(d,r.evidence+"#/result")
+    }else if(label==="Supplement"){
+     el(d,"p",s.limits+" "+r.modules+" modules at "+s.source);
+     link(d,s.evidence+"#/summary/jobs/"+r.name)
     }else link(d,label==="Candidate"?c.evidence+"#/receipt/jobs/"+r.name:"../results.json#/existing")
    }
   }

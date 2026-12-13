@@ -66,6 +66,30 @@ run using the same modules with Python 3.13.15, ESPHome 2026.9.1 and
 isolated aiocoap 0.4.16 passed 42/42. This is a local configuration
 recheck only. No physical or firmware qualification follows.
 
+## Windows tests outside the strict set
+
+The [Windows supplement](evidence/windows-20261211/extended/host-windows-84c28d8.json)
+at validation 84c28d8 covers the other 15 modules. Open **Existing jobs**
+and enter **Supplement** for four jobs, their exit codes and log digests.
+Expand a row to see the exact skipped checks and reasons. The three
+preparation modules passed 49 tests. The eight benchmark modules passed
+376 and skipped 23. The three ESPHome configuration modules passed 35.
+The host qualification module passed ten and skipped one. The 23 Linux
+tests and one POSIX QEMU test remain unexecuted in this run.
+
+To reproduce, use the clean commit on Windows with the general test
+dependencies and the separate ESPHome interpreter from the plan. Clear
+optional COAPTIC_ and CORE_COST_ settings and the inherited Python path.
+Apply run_existing.SETTINGS. Make aiocoap 0.4.16 available to the ESPHome
+interpreter. In each plan.jobs directory run the listed modules together
+with Python -B -m unittest -v. Combine stdout and stderr, allowing one
+attempt, 300 seconds and 4 MiB per job. The archived JSON preserves the
+plan, process receipts and all four checked transcripts. The verifier
+compares the recorded digests and named outcomes with prior
+rosters. The host qualification unit tests include an intentional simulated
+timeout. Its printed inner failure is part of the passing outer test.
+No Rust build, device or endpoint performance grade follows from these jobs.
+
 ## Candidate host run
 
 Select validation 893cde4e460d78a56877b32be5e095f3bea44602 and Coaptic

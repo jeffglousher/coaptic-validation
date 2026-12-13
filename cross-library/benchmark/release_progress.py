@@ -19,6 +19,7 @@ import q_ext
 import q1_server
 import q1_small
 import candidate_host
+import supplement_host
 import inline_body
 import q_wall
 import q2_server
@@ -871,6 +872,7 @@ def render(doc):
     lines += layout_lines(doc["layout"])
     lines += plug_report.markdown(doc["plug_current"])
     lines += candidate_host.lines(doc["candidate"],doc["recheck"])
+    lines += supplement_host.lines(doc["supplement_host"])
     lines += ["## Directed Q-Block controls", "",
               "A handling pass may be a refusal. Only a transfer pass credits a whole body.", "",
               "| Server | Fixture | Ordinary | Handling | Transfer | Observation |",
@@ -938,6 +940,7 @@ def main():
     doc["pins"] = pin_comparison.load(ROOT)
     doc["gate"] = scope_gate.evaluate(doc)
     doc["readiness"] = doc["gate"]["status"]
+    doc["supplement_host"] = supplement_host.load(ROOT)
     publish(ROOT/"SECURE.md",secure_view.markdown(doc["protected_cpu"]),args.write)
     publish(ROOT/"TABLE-PINS.md",pin_comparison.markdown(doc["pins"]),args.write)
     publish(ROOT/"FIXED-PROFILES.md",development_replay.markdown(doc["development"]),args.write)
