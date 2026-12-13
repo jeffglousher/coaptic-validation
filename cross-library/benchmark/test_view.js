@@ -36,7 +36,7 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
-assert.equal(ids.nav.children.length, 29);
+assert.equal(ids.nav.children.length, 30);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -108,6 +108,16 @@ for (const tab of ids.nav.children) {
       assert.ok(trials().every(n=>n.href.includes("/"+id+"/")));
       assert.equal(trials().filter(n=>n.href.endsWith(".incomplete.json.gz")).length,id==="run-1"?1:0);
     }
+  }
+  if(tab.textContent==="Fixed profiles"){
+    assert.equal(rows(),32);
+    const cells=()=>all(ids.rows).filter(n=>n.tag==="td").map(n=>String(n.textContent));
+    assert.equal(cells().filter(v=>v==="passed").length,6);
+    assert.equal(cells().filter(v=>v==="unsupported").length,26);
+    for(const [q,count] of [["C4",12],["small-observe",4],["coaptic-async",16],["oscore",16],["service-allocated",4]]){
+      filter(q);assert.equal(rows(),count,q);
+    }
+    for(const n of ["282000","312712","312736"])assert.ok(cells().includes(n));
   }
   if(tab.textContent==="October benchmarks"){
     assert.equal(rows(),72);

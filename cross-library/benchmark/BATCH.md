@@ -20,6 +20,33 @@ C, Go and coap-rs query adapters use separate images from full-directory
 clients. The earlier timing observations use different builds. The 45
 additional discovery checks carry no performance or parser grade.
 
+## Current development profile coverage
+
+[All 32 native socket measurements](evidence/windows-20261211/extended/FIXED-PROFILES.md)
+are from the original [development suite](../../tools/benchmark/development_suite.md)
+version 3 at validation 21f66d6 and Coaptic 6b539f1. Only PLAN.md differs
+from dc685f9. Cargo rebuilt Coaptic and all four fixtures. The prepared
+suite verified 1,024 bodies totaling 6,950,912 bytes. The 20 concurrent
+cells each observed 31 completions overlapping another client Call,
+distinct loopback sockets and equal completed bodies per endpoint.
+
+Follow the original prepare and run commands from a clean source pair.
+Retain prepared.json, build.log, the four binaries and result.json in a
+new private directory. The project function in development_replay.py
+checks this exact acquisition, strips hostnames and private paths, verifies
+binary hashes and preserves the samples and loopback socket identities.
+New executions require separate receipts. Replay reuses the original
+validators and checks phase bounds, lane counts and storage accounting.
+
+The synchronous and asynchronous Service implementations each request
+282,000 bytes for startup-allocated pools. Adding pool ownership to the
+App gives 2,528 more bytes than fixed Service in both modes. The same
+16 KiB representation heap is separate. Neither adapter nor scratch
+is added twice. All clients use allocated pools. Process CPU stayed
+at zero or one tick on each side. This short run gives no CPU ranking.
+Separate synchronous Observe checks cover both security modes.
+The older version 2 receipt cannot be paired with version 3.
+
 ## October benchmark archive
 
 [October benchmarks](evidence/windows-20261211/extended/OCTOBER.md)

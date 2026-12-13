@@ -92,7 +92,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles"];
 const metrics={"Completions/s":["rate",1,1],"Completed / planned":["done",1,0],"p50 ms":["p50",1e6,3],"p99 ms":["p99",1e6,3],"Raw server tree CPU ms":["cpu_ms",1,2],"Final private KiB":["private",1024,0]};
 for(const s of Object.keys(metrics))el(by("metric"),"option",s);
 for(const s of ["All drivers",...Object.values(data.benchmark_archive.strata)])el(by("driver"),"option",s);
@@ -211,6 +211,25 @@ function draw(){
    link(d,r.evidence);
    [x.path,x.mode,x.body,x.count,x.median_ms,x.p95_ms,x.max_ms].forEach(v=>el(tr,"td",v));
    el(tr,"td",r.status,style(r.status));
+  }
+ }else if(page===29){
+  const g=data.development;
+  by("intro").textContent="Coaptic "+g.core.slice(0,9)+" · validation "+g.suite.slice(0,9)+" · "+g.seconds.toFixed(3)+" s prepared run. "+g.scope;
+  by("note").textContent=g.memory+" CPU counts are unresolved. Separate sync-only controls include nine reliability phases, two Observe lifecycles and six core probes. ";
+  link(by("note"),"FIXED-PROFILES.md");
+  header(["Profile · security","Execution","Bytes","Peak calls","Verified","Median µs","Maximum µs","Client / server ticks","Server App inline B","Server pool heap B","Server App subtotal B","Separate future B","Representation heap B","Core probe"]);
+  for(const r of g.rows){
+   if(!match([r.profile,r.security,r.kind,r.size,r.core,"C"+r.concurrency].join(" ")))continue;
+   n++;const tr=el(by("rows"),"tr","");
+   const details=el(el(tr,"td",""),"details","");
+   el(details,"summary",r.profile+" · "+r.security);
+   el(details,"p",r.sent+" sent · "+r.received+" received · "+r.rate.toFixed(1)+" completions/s in one short sample.");
+   el(details,"p","Client bytes · App "+r.client_app+" · requested pool heap "+r.client_pool+" · verification "+r.verification+" · timing "+r.timing);
+   if(r.overlap)el(details,"p",r.overlap+" completions with overlapping client Calls. Verified per endpoint "+r.per_endpoint.join(", "));
+   const config=g.configuration.profiles.find(c=>c.resource_profile===r.profile);
+   for(const [k,v] of Object.entries(config))el(details,"div",k+" · "+v);
+   link(details,r.evidence);
+   for(const v of [r.kind,r.size,r.peak,r.completed,(r.median_ns/1000).toFixed(2),(r.max_ns/1000).toFixed(2),r.client_ticks+" / "+r.server_ticks,r.app,r.pool,r.subtotal,r.future??"—",r.representation,r.core])el(tr,"td",v);
   }
  }else if(page===28){
   const a=data.benchmark_archive;
