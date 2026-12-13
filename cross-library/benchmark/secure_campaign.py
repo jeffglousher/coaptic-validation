@@ -70,9 +70,24 @@ CRYPTO={"mbedtls.lib":"40fb7109a7664ea27072fd853b9bd716242439f653aa74bf6a541dcc3
         "mbedcrypto.lib":"41e3e50c2a57002ffdb93ab4a568694b97ae2f9ecfa15104ecc4da1e7492fe4a"}
 MIB=1024**2
 
+CLOCK = "5e42b61a6d12c029bb62b5b539f6ca0b6f3840bf0364c71ff27143e4c6bf0c4c"
+CLOCK_SOURCE = "1c1a066ea7db4f84778ed889e42b4b94c16ceda4a311ec4fb05738a1276582f2"
+PUBLIC_BUILD = "9ce5337904ed893871b5f18df9be74d77efae78966efac2cd59fe2051faeb141"
+LAYOUT = {
+    (RUST,64):"d981d07e96a3fc17acff6fbfc0a029954f68dedcd2f8fd5dda9ae75447779847",
+    (C,64):"faba6594f86f50da4071659e06062cea705cb3d5c4f78ea6ec9f92787f95cabb",
+    (RUST,4096):"9c1c2bd7d1e4217a34296f09b08f4c369d6cf545dc540404c329022528d1ef40",
+    (C,4096):"f788d1444bad951ea021e3ce57bc493bffd85292341aa08940107d926004b491"}
+POLICY.update(timer="6,400 absolute releases at 2.5 ms without sockets. Run before each round "
+              "and after the last. Host context only. No subtraction, eligibility adjustment or attribution.",
+              timer_compiler="rustc 1.99.0 --edition=2024 -C opt-level=3 -C lto=thin "
+                             "-C codegen-units=1 -C debuginfo=0 -C strip=symbols",
+              timer_exe=CLOCK, timer_source=CLOCK_SOURCE)
+
+
 
 def source():
-    files = [Path(__file__),HERE/"secure_grade.py", HERE/"check_performance.py",HERE/"replay.py",
+    files = [Path(__file__),HERE/"paced_clock.rs",HERE/"secure_grade.py", HERE/"check_performance.py",HERE/"replay.py",
              *(dev.HERE/name for name in dev.SOURCES),
              *(dev.HERE/"peers/libcoap"/name for name in ("CMakeLists.txt","server.c","win32_compat.h"))]
     return {p.relative_to(ROOT).as_posix():sha256(p.read_bytes().replace(b"\r\n",b"\n")).hexdigest()
@@ -138,8 +153,7 @@ def tool_inputs(stage):
                 libcoap=LIB, crypto=CRYPTO, crypto_version="Mbed TLS 3.6.7",
                 c_build="VS 2022 x64, MSVC 19.44.35228.0 /O2 /Ob2 /DNDEBUG, static stock 4.3.5b",
                 driver=native.digest(Path(sys.executable)))
-    require(sha256(encoded(public)).hexdigest()=="9ce5337904ed893871b5f18df9be74d77efae78966efac2cd59fe2051faeb141",
-            "changed public build, driver or host")
+    require(sha256(encoded(public)).hexdigest()==PUBLIC_BUILD, "changed public build, driver or host")
     return paths,public
 
 
@@ -226,45 +240,91 @@ def save(path,data):
         stream.write(data)
 
 
+
+def check_timer(values,elapsed):
+    require(len(values)==6400 and all(type(t) is int and i*grade.PERIOD<=t<=elapsed
+            for i,t in enumerate(values)) and all(a<=b for a,b in zip(values,values[1:]))
+            and type(elapsed) is int and elapsed<=45*grade.NS,"timer releases")
+    delays=[t-i*grade.PERIOD for i,t in enumerate(values)]
+    p50,p99,maximum=grade.summary(delays)
+    return dict(missed=sum(d>=grade.PERIOD for d in delays),p50_ns=p50,p99_ns=p99,max_ns=maximum)
+
+
+def check_layout(row):
+    raw=row["raw"]
+    layout=dict(server=raw["server_resources"],client={k:v for k,v in raw["report"].items()
+                                                      if k.endswith("_bytes")})
+    key=(row["spec"]["server"],row["spec"]["size"])
+    require(sha256(encoded(layout)).hexdigest()==LAYOUT[key],"changed application layout")
+
+
 def capture(stage,out,pilot):
     paths,info=identity(stage)
+    timer=stage/"secure-windows-clock.exe"
+    require(native.digest(timer)==CLOCK and
+            info["sources"]["cross-library/benchmark/paced_clock.rs"]==CLOCK_SOURCE,"timer inputs")
     plan=schedule(pilot)
     out.mkdir()
-    doc=dict(info=info,plan=plan,diagnostic=pilot,start=now(),receipts=[])
-    save(out/"plan.json",encoded(doc))
+    doc=dict(info=info,plan=plan,diagnostic=pilot,start=now(),receipts=[],timers=[])
     used,seen=set(),set()
     size=0
     bad=False
+
+    def write(name,data):
+        nonlocal size
+        size+=len(data)
+        require(len(data)<=MIB and size<=24*MIB,"campaign size limit")
+        save(out/name,data)
+        return sha256(data).hexdigest()
+
+    def control():
+        begin=now()
+        result=subprocess.run([str(timer)],timeout=44,capture_output=True,check=True)
+        end=now()
+        require(not result.stderr and len(result.stdout)<200000 and native.digest(timer)==CLOCK,"timer")
+        values=json.loads(result.stdout)
+        metrics=check_timer(values,end-begin)
+        digest=write(f"clock-{len(doc['timers'])}.json.gz",gzip.compress(encoded(values),mtime=0))
+        doc["timers"].append(dict(start=begin,end=end,sha256=digest,metrics=metrics))
+        print("Timer",len(doc["timers"]),metrics,flush=True)
+
+    write("plan.json",encoded(doc))
+    turn=None
     for spec in plan:
+        if spec["turn"]!=turn:
+            turn=spec["turn"]
+            control()
         row=dict(spec=spec,bindings={},start=now())
         index=spec["slot"]
         try:
             row["raw"]=measure(paths,spec,row["bindings"])
             row["end"]=now()
             metrics=check_window(row,spec,info,used,seen)
+            check_layout(row)
         except Exception as exc:
-            # Raw diagnostics stay private. No partial work can qualify a run.
+            # Never substitute a repeat for an interrupted window.
             error=dict(error=type(exc).__name__,window=row,
                        reason=str(exc)[:1024],diagnostic=getattr(exc,"diagnostic",None))
-            save(out/f"{index:02}.incomplete.json.gz",gzip.compress(encoded(error),mtime=0))
+            data=gzip.compress(encoded(error),mtime=0)
+            if len(data)>MIB:
+                data=encoded(dict(error=type(exc).__name__,oversize=sha256(data).hexdigest()))
+            digest=write(f"{index:02}.incomplete.json.gz",data)
+            doc["receipts"].append(dict(slot=index,incomplete=digest))
             bad=True
-            print(index,"incomplete",type(exc).__name__,str(exc)[:150],flush=True)
+            print(index,"incomplete",type(exc).__name__,flush=True)
             if pilot:
                 raise
             continue
-        data=gzip.compress(encoded(row),mtime=0)
-        size+=len(data)
-        require(len(data)<=MIB and size<=24*MIB,"campaign size limit")
-        save(out/f"{index:02}.json.gz",data)
-        doc["receipts"].append(dict(slot=index,sha256=sha256(data).hexdigest(),metrics=metrics))
+        digest=write(f"{index:02}.json.gz",gzip.compress(encoded(row),mtime=0))
+        doc["receipts"].append(dict(slot=index,sha256=digest,metrics=metrics))
         print(index,spec["arm"],spec["size"],metrics["completed"],
               metrics["server"]["ticks"],metrics["client"]["ticks"],metrics["scheduled_misses"],
               metrics["timing_eligible"],flush=True)
+    control()
     require(grade.same(identity(stage)[1],info),"source changed during capture")
     doc.update(end=now(),finished=datetime.now(timezone.utc).isoformat())
-    final=out/("incomplete.json" if bad else "campaign.json")
-    save(final,encoded(doc))
-    print(final.name,native.digest(final),flush=True)
+    name="incomplete.json" if bad else "campaign.json"
+    print(name,write(name,encoded(doc)),flush=True)
     require(not bad,"retain interrupted windows for diagnosis")
 
 
