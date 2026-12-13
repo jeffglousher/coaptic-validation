@@ -363,6 +363,9 @@ class Protocol(unittest.TestCase):
         self.assertEqual(sum(r["scheduled"] for r in index.values()),370)
         for key, verdict in (
             (("R-CAPACITY","client","go-coap",""),"PASS"),
+            (("R-CAPACITY","client","aiocoap",""),"PASS"),
+            (("R-CAPACITY","client","libcoap",""),"PASS"),
+            (("R-CAPACITY","client","coap-rs",""),"FAIL"),
             (("P-EXT-TOKEN","client","go-coap",""),"NOT IMPLEMENTED"),
             (("P-EXT-TOKEN","client","coap-rs",""),"FAIL"),
             (("P-EXT-TOKEN","client","aiocoap",""),"NOT TESTED"),
@@ -385,6 +388,11 @@ class Protocol(unittest.TestCase):
             (("I-BLOCK1","pair","coaptic","libcoap"),"PASS"),
         ):
             self.assertEqual(index[key]["status"],verdict)
+        capacity=index["R-CAPACITY","client","coaptic",""]
+        self.assertEqual(capacity["trials"][-1]["metrics"]["recovered"],3)
+        self.assertEqual(capacity["trials"][-1]["coaptic_core"],docs["coaptic-limit-1"]["compiled"])
+        self.assertEqual([t["status"] for t in index["R-CAPACITY","client","coap-rs",""]["trials"][-2:]],
+                         ["PASS","FAIL"])
         seen=set()
         for key, row in index.items():
             for trial in row["trials"]:

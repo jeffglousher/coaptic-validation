@@ -2,7 +2,7 @@
 
 Suite **PARTIAL**. Coaptic qualification **NOT TESTED**. These are observations across pinned profiles and revisions. No single candidate has run all of them. See [all trial pointers and revisions](progress.json), [five-server controls](SERVERS.md), [Block2 timing](TIMING.md), [Plugtest and original cells](../release-gaps.md), [reproduction and limits](../../../BATCH.md).
 
-Of the 370 original obligations, 240 PASS, 26 FAIL, 7 PARTIAL, 96 NOT TESTED, 1 NOT IMPLEMENTED. A failure remains in view if any trial failed. Mixed incomplete and passing configurations stay partial. A dash means no trial for that configuration. Pair counts belong to the initiating client.
+Of the 370 original obligations, 242 PASS, 27 FAIL, 7 PARTIAL, 93 NOT TESTED, 1 NOT IMPLEMENTED. A failure remains in view if any trial failed. Mixed incomplete and passing configurations stay partial. A dash means no trial for that configuration. Pair counts belong to the initiating client.
 
 Observe client modes differ. The explicit App and Go clients both deregistered. The older Coaptic peer CLI exited without cancelling. The combined cell stays partial. aiocoap used passive cancellation and missed its immediate reset target. Go, coap-rs and aiocoap missed the extra two-reset control. This does not establish a general RFC violation.
 
@@ -49,7 +49,7 @@ The first five Go Block2 failures stopped before the drop. The same binaries rea
 | S-EDHOC-COMBINED | pair | 4 — | 4 — | 4 — | 4 — | 4 — |
 | S-PERSISTENCE | client | — | — | — | — | — |
 | S-PERSISTENCE | server | — | — | — | — | — |
-| R-CAPACITY | client | PASS | — | PASS | — | — |
+| R-CAPACITY | client | PASS | PASS | PASS | FAIL | PASS |
 | R-CAPACITY | server | PASS | PARTIAL | PASS | FAIL | PARTIAL |
 | R-BLOCK2-LOSS | client | PASS | PASS | FAIL | PASS | PASS |
 | R-INTERRUPTION | client | PASS | PASS | FAIL | PASS | PASS |
@@ -98,9 +98,28 @@ Each row is 30 minutes with one native UDP client, 60 single-request losses and 
 | S-EDHOC-COAP | 18 | Independently establish EDHOC over CoAP and verify both exported contexts through protected application traffic. |
 | S-EDHOC-COMBINED | 20 | Optional combined request. Confirm compatible endpoint builds and prove the combined operation separately. |
 | S-PERSISTENCE | 10 | Actual power interruption and durable-state recovery for each applicable role. Host restart is insufficient. |
-| R-CAPACITY | 3 | No equivalent matched ceiling and recovery test for this role. Observe server and tagged client tests cover specific dimensions only. |
 
 Additional work outside this schedule includes the partial trials above, all eligible workload comparisons, source parity and physical deployment. See [the audit](../../../BATCH.md).
+
+## Capacity by role and measured boundary
+
+These profiles exercise different resources. Queued work, refusal, datagram limits and application slots cannot be ranked together. Follow each trial for its limits.
+
+| Stack | Role | Boundary | Trial | Reuse and observed behavior |
+|---|---|---|---|---|
+| coaptic | client | [Two Calls and two TX bodies](tagged-1.json#/row/result) | PASS | Two saturations, no leaks in monitored pools. Same run as tagged PUT. |
+| coaptic | client | [Constrained RX 1,152 B with one guard byte](coaptic-limit-1.json#/row) | PASS | 7 verified. 3 refusals at 1,153, 1,154 and 1,501 B. 3 recovered on the same Call. Two more small GETs completed. Every sampled Call and datagram slot returned to idle. |
+| aiocoap | client | [NSTART 1, two CON GETs per cycle](aiocoap-limit-1.json#/row) | PASS | ACK holds of 400.37 and 408.40 ms. 2 queued, 0 immediately refused. 4 verified, 2 in the second cycle. Queue depth unknown. |
+| coap-rs | client | [TX 1,279 / 1,280 / 1,281 B](rs-limit-1.json#/result/tx) | PASS | exact, exact, encoder refusal, exact. One small control. |
+| coap-rs | client | [RX 1,499 / 1,500 / 1,501 B](rs-limit-1.json#/result/rx) | FAIL | exact, exact, WSAEMSGSIZE, WSAEMSGSIZE, WSAEMSGSIZE. 0 of two small controls recovered. A stored socket error can recur. |
+| go-coap | client | [Go native per-path and connection limits of two](queue-1.json#/row) | PASS | Two outstanding after Empty ACKs. Queued deadlines at 400519 and 400395 µs. No immediate refusal. Five verified, three after reuse. |
+| libcoap | client | [NSTART 1, two CON GETs per cycle](libcoap-limit-1.json#/row) | PASS | ACK holds of 409.95 and 416.54 ms. 2 queued, 0 immediately refused. 4 verified, 2 in the second cycle. Queue depth unknown. |
+| coaptic | server | [Observe relations, two waves](capacity-1.json#/rows/coaptic) | PASS | Observed 2 subscribers in each wave. 4 removals and 2 no-op cancellations. Third GET declined Observe. Both slots reused. |
+| aiocoap | server | [Observe relations, two waves](capacity-1.json#/rows/aiocoap) | PARTIAL | Observed 3 subscribers in each wave. 6 removals and 0 no-op cancellations. No declared ceiling. |
+| coap-rs | server | [Observe relations, two waves](capacity-1.json#/rows/coap-rs) | FAIL | Observed 3 subscribers in each wave. 6 removals and 0 no-op cancellations. No declared ceiling. 6 missing ACKs. Capacity PARTIAL. |
+| go-coap | server | [Go application, Go default writer](go-observe-1.json#/rows/default/capacity) | PASS | Two application slots, 2 notified in each wave. Third registration declined, both slots reused. No library capacity inference. |
+| go-coap | server | [Go application, WithBlockwise(false)](go-observe-1.json#/rows/single/capacity) | PASS | Two application slots, 2 notified in each wave. Third registration declined, both slots reused. No library capacity inference. |
+| libcoap | server | [Observe relations, two waves](capacity-1.json#/rows/libcoap) | PARTIAL | Observed 3 subscribers in each wave. 6 removals and 0 no-op cancellations. No declared ceiling. |
 
 ## Coaptic duplicate history on Windows x64
 
@@ -262,7 +281,12 @@ Paths after # are JSON Pointers. Read the configuration before comparing results
 | S-EDHOC-COAP | coaptic → aiocoap | Sequential method 3, suite 2. Shared Lakers | FAIL | Changed lacks Content-Format 64, no message 3 before deadline. Mapping only. No independent handshake or protected delivery credit. | [/rows/coaptic->aiocoap](mapping-1.json) |
 | S-EDHOC-COAP | aiocoap → coaptic | Sequential method 3, suite 2. Shared Lakers | FAIL | POST lacks Content-Format 65, no message 2 before deadline. Mapping only. No independent handshake or protected delivery credit. | [/rows/aiocoap->coaptic](mapping-1.json) |
 | R-CAPACITY | coaptic client | Two Calls and two TX bodies | PASS | Two saturations, no leaks in monitored pools. Same run as tagged PUT. | [/row/result](tagged-1.json) |
+| R-CAPACITY | coaptic client | Constrained RX 1,152 B with one guard byte | PASS | 7 verified. 3 refusals at 1,153, 1,154 and 1,501 B. 3 recovered on the same Call. Two more small GETs completed. Every sampled Call and datagram slot returned to idle. | [/row](coaptic-limit-1.json) |
+| R-CAPACITY | aiocoap client | NSTART 1, two CON GETs per cycle | PASS | ACK holds of 400.37 and 408.40 ms. 2 queued, 0 immediately refused. 4 verified, 2 in the second cycle. Queue depth unknown. | [/row](aiocoap-limit-1.json) |
+| R-CAPACITY | coap-rs client | TX 1,279 / 1,280 / 1,281 B | PASS | exact, exact, encoder refusal, exact. One small control. | [/result/tx](rs-limit-1.json) |
+| R-CAPACITY | coap-rs client | RX 1,499 / 1,500 / 1,501 B | FAIL | exact, exact, WSAEMSGSIZE, WSAEMSGSIZE, WSAEMSGSIZE. 0 of two small controls recovered. A stored socket error can recur. | [/result/rx](rs-limit-1.json) |
 | R-CAPACITY | go-coap client | Go native per-path and connection limits of two | PASS | Two outstanding after Empty ACKs. Queued deadlines at 400519 and 400395 µs. No immediate refusal. Five verified, three after reuse. | [/row](queue-1.json) |
+| R-CAPACITY | libcoap client | NSTART 1, two CON GETs per cycle | PASS | ACK holds of 409.95 and 416.54 ms. 2 queued, 0 immediately refused. 4 verified, 2 in the second cycle. Queue depth unknown. | [/row](libcoap-limit-1.json) |
 | R-CAPACITY | coaptic server | Observe relations, two waves | PASS | Observed 2 subscribers in each wave. 4 removals and 2 no-op cancellations. Third GET declined Observe. Both slots reused. | [/rows/coaptic](capacity-1.json) |
 | R-CAPACITY | aiocoap server | Observe relations, two waves | PARTIAL | Observed 3 subscribers in each wave. 6 removals and 0 no-op cancellations. No declared ceiling. | [/rows/aiocoap](capacity-1.json) |
 | R-CAPACITY | coap-rs server | Observe relations, two waves | FAIL | Observed 3 subscribers in each wave. 6 removals and 0 no-op cancellations. No declared ceiling. 6 missing ACKs. Capacity PARTIAL. | [/rows/coap-rs](capacity-1.json) |

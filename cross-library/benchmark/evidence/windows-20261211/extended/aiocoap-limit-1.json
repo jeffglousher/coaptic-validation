@@ -1,0 +1,264 @@
+{
+  "suite": "ce4c97295348e4039a1a4edd302e48244c3cfc8c",
+  "diagnostic": false,
+  "policy": {
+    "case": "R-CAPACITY",
+    "actor": "aiocoap",
+    "role": "client",
+    "version": "0.4.16",
+    "rfc": [
+      "7252#section-4.7",
+      "7252#section-5.2.1",
+      "7252#section-5.3.2"
+    ],
+    "obligation": "Native transmission queue, NSTART=1 per remote",
+    "profile": "Windows, one isolated -I -B simple6 context. IPv4 loopback, unprotected CON GET /test, one remote, default block handling. Two overlapping requests per cycle.",
+    "procedure": "Observe A on wire. Submit B and confirm B in the native backlog with A active. Withhold A's ACK for 400 ms. Return piggybacked 2.05, verify B, respond and observe both application receipts. Repeat after 120 ms quiet. Require clean exit, empty exchange state and another 120 ms quiet.",
+    "expected": "Four verified responses on one socket. No second transmission before A's ACK in either cycle. Two seconds per event including gaps, submission to observations and ACK to resulting wire and application events. Seven seconds overall after READY.",
+    "seed": "Fresh 16-byte seed. SHA-256(seed + one-byte request index + raw GET)[:16].",
+    "oracle": "Independent UDP origin and replay. Read-only observation of aiocoap 0.4.16 MessageManager.send_message, _backlogs, _active_exchanges and _send_initially. Match simple6 hostinfo_local to the observed UDP source. Use the shared monotonic clock to relate child observations to the origin.",
+    "limits": "NSTART bounds outstanding transmissions. No immediate refusal, maximum queue depth, memory bound, fairness, timing ranking or other transport claim."
+  },
+  "sources": {
+    "cross-library/benchmark/aiocoap_limit.py": "7a46d0b861afdafec8bb50aab3018eb0bb8763e3af87108f80c7012a26117841",
+    "cross-library/peers/aiocoap_limit.py": "94854339d9c79363301f2359eeae43e43b0c0718ac758c6222e64c63e5960164",
+    "cross-library/benchmark/benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "cross-library/benchmark/wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+    "cross-library/benchmark/replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+    "cross-library/benchmark/observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+    "cross-library/benchmark/client_soak.py": "72c40f7c15d0e44c9a7fe0959d8c21ea409984b55d403b237f3a44e7bb539e65",
+    "cross-library/benchmark/stability.py": "b1e9a2fb4069d9de8a57af6721b1a115e7c4191780ae333f33ae1212b27e7e47"
+  },
+  "package": "bf920ac18e26fc0a4353feb695839db0fea2574f6434fc497916668fccc205bc",
+  "version": "0.4.16",
+  "os": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "launcher": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+  "interpreter": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+  "row": {
+    "seed": "1b674c49ca0421fc0070b9511fbb733c",
+    "commitment": "c085248607f3e1bd0824a8f4159926b2e0768baa06b385c53521428c18b2c500",
+    "trace": [
+      {
+        "action": "cmd",
+        "start": 5900,
+        "value": "GET 1",
+        "end": 37700
+      },
+      {
+        "action": "rx",
+        "start": 40300,
+        "value": "4201da782488b474657374",
+        "peer": 53075,
+        "end": 6472300
+      },
+      {
+        "action": "native",
+        "start": 6522200,
+        "value": "SEND 1 55928 2488 53075",
+        "at": 6182800,
+        "received": 6259600,
+        "end": 6972800
+      },
+      {
+        "action": "cmd",
+        "start": 6976500,
+        "value": "GET 2",
+        "end": 6996000
+      },
+      {
+        "action": "native",
+        "start": 6997200,
+        "value": "QUEUED 2 55929 2489 55928 53075",
+        "at": 7428700,
+        "received": 7491400,
+        "end": 7519900
+      },
+      {
+        "action": "hold",
+        "start": 7522700,
+        "value": null,
+        "end": 407858700
+      },
+      {
+        "action": "tx",
+        "start": 407862800,
+        "value": "6245da782488ff3eacc1cfd601e2e490bf730bef00fd2a",
+        "peer": 53075,
+        "end": 407955400
+      },
+      {
+        "action": "rx",
+        "start": 407961800,
+        "value": "4201da792489b474657374",
+        "peer": 53075,
+        "end": 408606600
+      },
+      {
+        "action": "native",
+        "start": 408671800,
+        "value": "SEND 2 55929 2489 53075",
+        "at": 408394500,
+        "received": 408489500,
+        "end": 408696500
+      },
+      {
+        "action": "native",
+        "start": 408698400,
+        "value": "RESULT 1 69 55928 2488 3eacc1cfd601e2e490bf730bef00fd2a",
+        "at": 408788400,
+        "received": 408883900,
+        "end": 408910700
+      },
+      {
+        "action": "tx",
+        "start": 408918400,
+        "value": "6245da792489ff185de64cd769a2800d8926e23a1e73ef",
+        "peer": 53075,
+        "end": 408953900
+      },
+      {
+        "action": "native",
+        "start": 408955300,
+        "value": "RESULT 2 69 55929 2489 185de64cd769a2800d8926e23a1e73ef",
+        "at": 409131100,
+        "received": 409224100,
+        "end": 409250600
+      },
+      {
+        "action": "quiet",
+        "start": 409253400,
+        "value": null,
+        "end": 532962300
+      },
+      {
+        "action": "cmd",
+        "start": 532969100,
+        "value": "GET 3",
+        "end": 533001900
+      },
+      {
+        "action": "rx",
+        "start": 533005100,
+        "value": "4201da7a248ab474657374",
+        "peer": 53075,
+        "end": 533729500
+      },
+      {
+        "action": "native",
+        "start": 533778300,
+        "value": "SEND 3 55930 248a 53075",
+        "at": 533552600,
+        "received": 533634100,
+        "end": 533801800
+      },
+      {
+        "action": "cmd",
+        "start": 533805800,
+        "value": "GET 4",
+        "end": 533826600
+      },
+      {
+        "action": "native",
+        "start": 533828400,
+        "value": "QUEUED 4 55931 248b 55930 53075",
+        "at": 534236400,
+        "received": 534300300,
+        "end": 534332700
+      },
+      {
+        "action": "hold",
+        "start": 534336000,
+        "value": null,
+        "end": 942691100
+      },
+      {
+        "action": "tx",
+        "start": 942697000,
+        "value": "6245da7a248afff14d6c3dcccf16015cd915f9e6819f63",
+        "peer": 53075,
+        "end": 942795300
+      },
+      {
+        "action": "rx",
+        "start": 942805200,
+        "value": "4201da7b248bb474657374",
+        "peer": 53075,
+        "end": 943259700
+      },
+      {
+        "action": "native",
+        "start": 943314600,
+        "value": "SEND 4 55931 248b 53075",
+        "at": 943085600,
+        "received": 943181300,
+        "end": 943338400
+      },
+      {
+        "action": "native",
+        "start": 943340000,
+        "value": "RESULT 3 69 55930 248a f14d6c3dcccf16015cd915f9e6819f63",
+        "at": 943419800,
+        "received": 943514600,
+        "end": 943545300
+      },
+      {
+        "action": "tx",
+        "start": 943554600,
+        "value": "6245da7b248bff99bef70668328c74f555261570b8d39e",
+        "peer": 53075,
+        "end": 943591700
+      },
+      {
+        "action": "native",
+        "start": 943593400,
+        "value": "RESULT 4 69 55931 248b 99bef70668328c74f555261570b8d39e",
+        "at": 943809800,
+        "received": 943884800,
+        "end": 943911500
+      },
+      {
+        "action": "quiet",
+        "start": 943914500,
+        "value": null,
+        "end": 1067575000
+      },
+      {
+        "action": "cmd",
+        "start": 1067582900,
+        "value": "STOP",
+        "end": 1067624300
+      },
+      {
+        "action": "exit",
+        "start": 1067626700,
+        "value": "0",
+        "end": 1089654300
+      },
+      {
+        "action": "quiet",
+        "start": 1089660800,
+        "value": null,
+        "end": 1213302200
+      }
+    ],
+    "port": 53074,
+    "peer": 53075
+  },
+  "result": {
+    "status": "PASS",
+    "completions": 4,
+    "queued": 2,
+    "immediate_refusals": 0,
+    "reused": 2,
+    "hold_ns": [
+      400371400,
+      408396700
+    ],
+    "release_to_wire_ns": [
+      743800,
+      562700
+    ]
+  },
+  "finished": "2026-12-13T03:53:32.614015+00:00"
+}

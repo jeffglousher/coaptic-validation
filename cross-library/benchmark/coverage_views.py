@@ -63,7 +63,18 @@ def sections(doc):
     lines += ["", "Additional work outside this schedule includes the partial trials above, "
               "all eligible workload comparisons, source parity and physical deployment. "
               "See [the audit](../../../BATCH.md).", "",
-              "## Coaptic duplicate history on Windows x64", "",
+              "## Capacity by role and measured boundary", "",
+              "These profiles exercise different resources. Queued work, refusal, datagram "
+              "limits and application slots cannot be ranked together. Follow each trial for its limits.", "",
+              "| Stack | Role | Boundary | Trial | Reuse and observed behavior |",
+              "|---|---|---|---|---|"]
+    for r in doc["rows"]:
+        if r["case"]=="R-CAPACITY":
+            for t in r["trials"]:
+                if t["status"]!="NOT TESTED":
+                    lines.append(f"| {r['actor']} | {r['role']} | [{t['profile']}]({t['evidence']}) "
+                                 f"| {t['status']} | {t['reason']} |")
+    lines += ["", "## Coaptic duplicate history on Windows x64", "",
               "Source " + doc["memory_builds"]["base"][:9] + " to " + doc["memory_builds"]["candidate"][:9]
               + ". These are whole App bytes from [replay_scale](../results.json). "
               "The 256-entry rows describe the same capacity with different occupancy. "

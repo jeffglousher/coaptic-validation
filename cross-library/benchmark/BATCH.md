@@ -217,6 +217,80 @@ edhoc.py can use lakers-python 0.6.2. Pairing those bindings cannot
 establish independent transcript implementations. The [standards register](capabilities.json)
 and conditional obligations require rechecking with each new profile.
 
+### Client capacity and UDP recovery
+
+The Capacity tab is a second view of R-CAPACITY. Compare like resources.
+The Go path and connection limits, Coaptic Call/body saturation and NSTART
+transmission limits admit work at different layers. None of the new traces
+establishes heap ceilings, saturation throughput or comparable maximum
+concurrency. The server rows retain their own Observe relation limits.
+
+The four follow-ups use suite ce4c97295348e4039a1a4edd302e48244c3cfc8c.
+Use the [Windows tools and packages](CLIENT-SOAK.md) and one fresh output
+per command. Read each JSON policy for complete timing budgets and input
+rules. Each run uses an independent random challenge disclosed in the
+record. SHA-256 pins cover the full acquisition including raw exchanges,
+native outcomes, source and compiler receipts. Recheck a single capture
+with its script followed by RECORD --suite SHA --sha256 DIGEST.
+
+* [libcoap](evidence/windows-20261211/extended/libcoap-limit-1.json)
+  returned native message IDs for both submissions. [aiocoap](evidence/windows-20261211/extended/aiocoap-limit-1.json)
+  showed the second submission queued while the first was active.
+  Neither sent B during the 400 ms hold. Each completed two pairs on one
+  socket. The holds run from the recorder receiving admission evidence to
+  the start of the ACK send. C includes its explicit event-loop progress
+  check. Timing across these paths has no comparative grade.
+* [coap-rs](evidence/windows-20261211/extended/rs-limit-1.json)
+  delivered GETs through 1,280 bytes and refused 1,281 before transmission.
+  A new small GET succeeded. Responses through 1,500 bytes arrived intact.
+  After 1,501 bytes the client reported the English Windows error 10040
+  text. Both fresh small GETs reached the origin. Neither delivered the
+  verified response. The receive loop exits on error and the synchronizer
+  retains a cloned error at coap 0.29.0 src/client.rs lines 108–146,
+  161–204 and 252–299. The three identical strings can arise from one
+  stored error. The failure is lack of recovery in this profile.
+* [Coaptic](evidence/windows-20261211/extended/coaptic-limit-1.json)
+  accepted 1,151 and 1,152 bytes. It indicated InvalidData for 1,153,
+  1,154 and 1,501. Each original request still held one Call and a TX
+  slot. A distinct valid response on that MID and token completed each
+  Call. Both subsequent small reads passed. One extra byte fits the
+  transport scratch. Larger probes exercise the path beyond that byte.
+  The adapter normalizes errors, so no specific kernel error was measured.
+  This is a different receive ceiling and rescue procedure from coap-rs.
+  The first pilot's receipt check wrongly expected an occupied reply row
+  while waiting for a reply. Keep it incomplete and outside the release.
+
+Rebuild the retained C profile using the [C recipe](../peers/limit-c/README.md).
+Its private MSVC archive has an exact build digest. A new native build
+requires independent provenance. For Rust, run the respective FLAGS
+array from rs_limit.py or coaptic_limit.py in cross-library, through the
+registered lane where installed. Store compiler JSON stdout in build.log
+and copy the reported artifact next to it. Require fresh=false for the
+fixture and measured libraries. Append one JSON object on its own line
+to each log. Use reason rs-limit-build or coaptic-limit-build, command
+equal to FLAGS, rustc equal to stripped output from rustc +1.99.0 -vV
+and raw SHA-256 fields binary (exe), source (Rust example), lock
+(cross-library/Cargo.lock). For Coaptic include actual=BUILT,
+candidate=CANDIDATE and helper (SHA-256 of examples/support/udp_wait.rs).
+Verify the clean external Coaptic checkout at BUILT fe13422 differs
+from CANDIDATE c4d7478 only in PLAN.md before and after the build.
+Use the exact Git IDs and flags in the modules.
+
+```text
+python -B aiocoap_limit.py NEW-A.json --capture
+python -B libcoap_limit.py NEW-C.json --capture C_STAGE
+python -B rs_limit.py NEW-R.json --capture RUST_STAGE
+python -B coaptic_limit.py NEW-APP.json --capture APP_STAGE
+```
+
+Independent review reproduced invalid elapsed intervals hidden between
+events, an aliased socket, a fake Windows error suffix, a late final body,
+and boolean substitutions for integer results. The final offline controls
+check causal budgets, native identities where observable, complete error
+text and type-sensitive results. Go’s historical admission capture checks
+UDP continuity and the original digest. It cannot independently establish
+socket ownership. Its stricter replay retains the original five completions.
+
 ### Native queueing and extended-token controls
 
 The [Go client capacity trial](evidence/windows-20261211/extended/queue-1.json)

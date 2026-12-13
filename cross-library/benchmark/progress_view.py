@@ -76,7 +76,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity"];
 let page=0;
 for(const [i,name] of pages.entries()){
  const b=el(by("nav"),"button",name);b.onclick=()=>{page=i;by("query").value="";by("status").value="All";draw()}
@@ -200,6 +200,19 @@ function draw(){
      ms(v.ordinary_max_ns),ms(v.first_p95_ns)+" → "+ms(v.last_p95_ns),ms(v.burst_p95_ns),ms(v.recovery_p95_ns),
      v.peak_private_growth===undefined?"Excluded":(v.peak_private_growth/1024).toFixed(1),
      v.owner_checks||"See control"].forEach(x=>el(tr,"td",x));
+   }
+  }
+ }else if(page===13){
+  by("intro").textContent="Read across each row for the tested ceiling and recovery. Open the stack for the full case history. Some stacks have separate transmit and receive trials or two server configurations.";
+  by("note").textContent="Queueing, explicit refusal, byte limits and application slots measure different resources. Two waves do not bound a queue or demonstrate memory parity. A single failure keeps the combined case red.";
+  header(["Stack and role","Tested boundary","Trial","Observed behavior and reuse","Evidence"]);
+  for(const r of data.rows.filter(r=>r.case==="R-CAPACITY")){
+   for(const t of r.trials.filter(t=>t.status!=="NOT TESTED")){
+    if(!match([r.actor,r.role,t.status,t.profile,t.reason].join(" ")))continue;
+    n++;const tr=el(by("rows"),"tr","");
+    el(el(tr,"td",""),"button",r.actor+" · "+r.role).onclick=()=>detail(r);
+    el(tr,"td",t.profile);el(tr,"td",t.status,style(t.status));el(tr,"td",t.reason);
+    link(el(tr,"td",""),t.evidence);
    }
   }
  }else if(page===10){

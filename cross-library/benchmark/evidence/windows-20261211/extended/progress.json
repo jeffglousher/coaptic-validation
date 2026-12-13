@@ -2816,6 +2816,26 @@
       "suite": "0fe1cbbfafa58ee8bbfd5f041e0555f7cb767128",
       "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
     },
+    "aiocoap-limit-1.json": {
+      "sha256": "990c67de0b7dc3f979a4ba9352c5ae9d741fe54e7745c0114ac0de1cf3b1a366",
+      "suite": "ce4c97295348e4039a1a4edd302e48244c3cfc8c",
+      "core": null
+    },
+    "libcoap-limit-1.json": {
+      "sha256": "ee02e86e39d003eb1532b39137c6054994bf2840835df2f52863f849586fef6c",
+      "suite": "ce4c97295348e4039a1a4edd302e48244c3cfc8c",
+      "core": null
+    },
+    "rs-limit-1.json": {
+      "sha256": "325c47af0fe2a34bdf8b4094516785d6fcb1f470bb71a18a7f241631449beb4a",
+      "suite": "ce4c97295348e4039a1a4edd302e48244c3cfc8c",
+      "core": null
+    },
+    "coaptic-limit-1.json": {
+      "sha256": "173742315421ef32291ab3a8d3dc761c42920161b1db250ca642ee9dff366803",
+      "suite": "ce4c97295348e4039a1a4edd302e48244c3cfc8c",
+      "core": "fe134227b730946a2119fab8aa3ab2d640b2cacb"
+    },
     "queue-1.json": {
       "sha256": "3f1498b57a07267583981e7bab1415a67ded8cb34eb0db31eb4d88a3f0cab312",
       "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
@@ -10781,7 +10801,13 @@
       "actor": "coaptic",
       "server": "",
       "scheduled": true,
-      "rfc": null,
+      "rfc": [
+        "7252#section-4.6",
+        "7252#section-5.2.1",
+        "7252#section-5.3.2",
+        "7959#section-2.5",
+        "9175#section-3.4"
+      ],
       "obligation": "Configured resource contract",
       "requirement": "Measure capacity and documented behavior at the configured ceiling.",
       "status": "PASS",
@@ -10800,6 +10826,29 @@
           "reason": "Two saturations, no leaks in monitored pools. Same run as tagged PUT.",
           "suite": "1e83f48afcceffccc0feec3b8b2a3e7e9f230899",
           "coaptic_core": "e07fcaddd5ba6526990d974eeef7570d9b73759a"
+        },
+        {
+          "evidence": "coaptic-limit-1.json#/row",
+          "status": "PASS",
+          "profile": "Constrained RX 1,152 B with one guard byte",
+          "reason": "7 verified. 3 refusals at 1,153, 1,154 and 1,501 B. 3 recovered on the same Call. Two more small GETs completed. Every sampled Call and datagram slot returned to idle.",
+          "suite": "ce4c97295348e4039a1a4edd302e48244c3cfc8c",
+          "coaptic_core": "fe134227b730946a2119fab8aa3ab2d640b2cacb",
+          "metrics": {
+            "status": "PASS",
+            "useful": 7,
+            "refused": 3,
+            "recovered": 3,
+            "outcomes": [
+              "exact",
+              "exact",
+              "same Call recovered",
+              "same Call recovered",
+              "same Call recovered",
+              "exact",
+              "exact"
+            ]
+          }
         }
       ]
     },
@@ -10809,10 +10858,14 @@
       "actor": "aiocoap",
       "server": "",
       "scheduled": true,
-      "rfc": null,
+      "rfc": [
+        "7252#section-4.7",
+        "7252#section-5.2.1",
+        "7252#section-5.3.2"
+      ],
       "obligation": "Configured resource contract",
       "requirement": "Measure capacity and documented behavior at the configured ceiling.",
-      "status": "NOT TESTED",
+      "status": "PASS",
       "trials": [
         {
           "profile": "Common archive",
@@ -10820,6 +10873,29 @@
           "status": "NOT TESTED",
           "loss_injected": "",
           "evidence": "../results.json#/candidate_common/results/965"
+        },
+        {
+          "evidence": "aiocoap-limit-1.json#/row",
+          "status": "PASS",
+          "profile": "NSTART 1, two CON GETs per cycle",
+          "reason": "ACK holds of 400.37 and 408.40 ms. 2 queued, 0 immediately refused. 4 verified, 2 in the second cycle. Queue depth unknown.",
+          "suite": "ce4c97295348e4039a1a4edd302e48244c3cfc8c",
+          "coaptic_core": null,
+          "metrics": {
+            "status": "PASS",
+            "completions": 4,
+            "queued": 2,
+            "immediate_refusals": 0,
+            "reused": 2,
+            "hold_ns": [
+              400371400,
+              408396700
+            ],
+            "release_to_wire_ns": [
+              743800,
+              562700
+            ]
+          }
         }
       ]
     },
@@ -10829,10 +10905,13 @@
       "actor": "coap-rs",
       "server": "",
       "scheduled": true,
-      "rfc": null,
+      "rfc": [
+        "7252#section-4.6",
+        "7252#section-5.10.1"
+      ],
       "obligation": "Configured resource contract",
       "requirement": "Measure capacity and documented behavior at the configured ceiling.",
-      "status": "NOT TESTED",
+      "status": "FAIL",
       "trials": [
         {
           "profile": "Common archive",
@@ -10840,6 +10919,41 @@
           "status": "NOT TESTED",
           "loss_injected": "",
           "evidence": "../results.json#/candidate_common/results/966"
+        },
+        {
+          "evidence": "rs-limit-1.json#/result/tx",
+          "status": "PASS",
+          "profile": "TX 1,279 / 1,280 / 1,281 B",
+          "reason": "exact, exact, encoder refusal, exact. One small control.",
+          "suite": "ce4c97295348e4039a1a4edd302e48244c3cfc8c",
+          "coaptic_core": null,
+          "observations": "rs-limit-1.json#/row/steps",
+          "metrics": {
+            "outcomes": [
+              "exact",
+              "exact",
+              "encoder refusal",
+              "exact"
+            ]
+          }
+        },
+        {
+          "evidence": "rs-limit-1.json#/result/rx",
+          "status": "FAIL",
+          "profile": "RX 1,499 / 1,500 / 1,501 B",
+          "reason": "exact, exact, WSAEMSGSIZE, WSAEMSGSIZE, WSAEMSGSIZE. 0 of two small controls recovered. A stored socket error can recur.",
+          "suite": "ce4c97295348e4039a1a4edd302e48244c3cfc8c",
+          "coaptic_core": null,
+          "observations": "rs-limit-1.json#/row/steps",
+          "metrics": {
+            "outcomes": [
+              "exact",
+              "exact",
+              "WSAEMSGSIZE",
+              "WSAEMSGSIZE",
+              "WSAEMSGSIZE"
+            ]
+          }
         }
       ]
     },
@@ -10849,7 +10963,11 @@
       "actor": "go-coap",
       "server": "",
       "scheduled": true,
-      "rfc": null,
+      "rfc": [
+        "7252#section-4.7",
+        "7252#section-5.2.2",
+        "7252#section-5.3.2"
+      ],
       "obligation": "Configured resource contract",
       "requirement": "Measure capacity and documented behavior at the configured ceiling.",
       "status": "PASS",
@@ -10877,10 +10995,16 @@
       "actor": "libcoap",
       "server": "",
       "scheduled": true,
-      "rfc": null,
+      "rfc": [
+        "7252#section-4.2",
+        "7252#section-4.7",
+        "7252#section-4.8",
+        "7252#section-5.2.1",
+        "7252#section-5.3.2"
+      ],
       "obligation": "Configured resource contract",
       "requirement": "Measure capacity and documented behavior at the configured ceiling.",
-      "status": "NOT TESTED",
+      "status": "PASS",
       "trials": [
         {
           "profile": "Common archive",
@@ -10888,6 +11012,33 @@
           "status": "NOT TESTED",
           "loss_injected": "",
           "evidence": "../results.json#/candidate_common/results/968"
+        },
+        {
+          "evidence": "libcoap-limit-1.json#/row",
+          "status": "PASS",
+          "profile": "NSTART 1, two CON GETs per cycle",
+          "reason": "ACK holds of 409.95 and 416.54 ms. 2 queued, 0 immediately refused. 4 verified, 2 in the second cycle. Queue depth unknown.",
+          "suite": "ce4c97295348e4039a1a4edd302e48244c3cfc8c",
+          "coaptic_core": null,
+          "metrics": {
+            "status": "PASS",
+            "completions": 4,
+            "queued": 2,
+            "immediate_refusals": 0,
+            "reused": 2,
+            "hold_ns": [
+              409953700,
+              416542000
+            ],
+            "polls": [
+              28,
+              28
+            ],
+            "release_to_wire_ns": [
+              200300,
+              120700
+            ]
+          }
         }
       ]
     },
@@ -19603,11 +19754,6 @@
       "case": "S-PERSISTENCE",
       "count": 10,
       "reason": "Actual power interruption and durable-state recovery for each applicable role. Host restart is insufficient."
-    },
-    {
-      "case": "R-CAPACITY",
-      "count": 3,
-      "reason": "No equivalent matched ceiling and recovery test for this role. Observe server and tagged client tests cover specific dimensions only."
     }
   ],
   "build_notes": {
@@ -37577,10 +37723,10 @@
     "schema": "windows-release/1",
     "status": "PARTIAL",
     "scheduled": {
-      "PASS": 240,
-      "FAIL": 26,
+      "PASS": 242,
+      "FAIL": 27,
       "PARTIAL": 7,
-      "NOT TESTED": 96,
+      "NOT TESTED": 93,
       "NOT IMPLEMENTED": 1
     },
     "additional": {

@@ -10,7 +10,7 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 [Combined matrix](evidence/windows-20261211/extended/index.html) · [Remaining work, findings and reproduction](BATCH.md). Rebuild from pinned local captures with `python -B release_progress.py --write` and recheck with `python -B audit_release.py --require-ready`. The new comparison retains the five-source control, interruption failures, OSCORE state, Observe modes, extension trials and scoped soaks. Evidence remains local pending security review.
 
-The updated schedule has 240 PASS, 26 FAIL, 7 PARTIAL, 96 NOT TESTED and one NOT IMPLEMENTED
+The updated schedule has 242 PASS, 27 FAIL, 7 PARTIAL, 93 NOT TESTED and one NOT IMPLEMENTED
 across 370 cells. All ten Observe roles have a trial. The Go application's
 default writer missed Reset cancellation. Its single-datagram control
 passed. A stale coap-rs notification reached the client callback. The
@@ -25,7 +25,12 @@ tagged overlap trial. Go preserved the tag but put the next request in an
 ACK. Test client resource ceilings and refusal independently of tag support.
 Go admitted two requests after Empty ACKs. Its two native queues
 expired at the caller deadlines and subsequent reads verified reuse.
-Three other client capacity profiles lack release evidence. All five
+The four new client traces at ce4c972 cover different limits. Both aiocoap
+and libcoap queued the second request twice. coap-rs passed the transmit
+boundary but failed both recovery reads after a 1,501-byte response.
+Coaptic refused three oversized responses and recovered each original
+Call. The Capacity tab separates datagram, queue and state ceilings.
+None establishes matched pool size or memory cost. All five
 previously unreached Go Block2 loss trials now demonstrate the drop
 and absence of a retry. coap-rs timed out on a nine-byte token. Go
 rejected four extended lengths locally. The latter remains open for

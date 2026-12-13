@@ -36,7 +36,7 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
-assert.equal(ids.nav.children.length, 13);
+assert.equal(ids.nav.children.length, 14);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -52,6 +52,17 @@ for (const tab of ids.nav.children) {
       ids.close.onclick();
       assert.ok(!ids.detail.open);
     }
+  }
+  if (tab.textContent === "Capacity") {
+    const trials=data.rows.filter(r=>r.case==="R-CAPACITY").flatMap(r=>r.trials.filter(t=>t.status!=="NOT TESTED"));
+    assert.equal(rows(),trials.length);
+    assert.equal(all(ids.rows).filter(e=>e.tag==="a").length,trials.length);
+    filter("coap-rs client");
+    assert.equal(rows(),2);
+    assert.ok(all(ids.rows).some(e=>e.textContent==="PASS"));
+    assert.ok(all(ids.rows).some(e=>e.textContent==="FAIL"));
+    filter("NSTART");
+    assert.equal(rows(),2);
   }
   if (tab.textContent === "Client endurance") {
     assert.equal(rows(),10);

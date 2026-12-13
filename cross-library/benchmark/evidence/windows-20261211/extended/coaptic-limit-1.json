@@ -1,0 +1,519 @@
+{
+  "suite": "ce4c97295348e4039a1a4edd302e48244c3cfc8c",
+  "sources": {
+    "cross-library/benchmark/coaptic_limit.py": "cbf607b57f8b2c77cc87d08ce363de0f110936a405c164a4f4e74a45c30763ab",
+    "cross-library/peers/coaptic-udp/examples/coaptic-limit.rs": "f14cf2c88f9ff4e100592eb3b62c52ad1525735abfdbb3e3251fa7df7a814ad6",
+    "cross-library/peers/coaptic-udp/Cargo.toml": "e6cd6a96d1335557be0a15dcdba68ef96a14cc0e1ff1eac449bcfdab0ff660d3",
+    "cross-library/Cargo.lock": "d2b89d22fe04192d5a08c6cc0e518c822fe172a522defb03dc31d3408c1bdbe6",
+    "cross-library/benchmark/benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "cross-library/benchmark/wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+    "cross-library/benchmark/replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+    "cross-library/benchmark/observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+    "cross-library/benchmark/client_soak.py": "72c40f7c15d0e44c9a7fe0959d8c21ea409984b55d403b237f3a44e7bb539e65",
+    "cross-library/benchmark/stability.py": "b1e9a2fb4069d9de8a57af6721b1a115e7c4191780ae333f33ae1212b27e7e47"
+  },
+  "diagnostic": false,
+  "policy": {
+    "case": "R-CAPACITY",
+    "role": "client",
+    "actor": "coaptic",
+    "version": "0.0.10",
+    "rfc": [
+      "7252#section-4.6",
+      "7252#section-5.2.1",
+      "7252#section-5.3.2"
+    ],
+    "obligation": "Configured datagram boundary. No universal RFC size or ranking claim.",
+    "profile": "Constrained UDP on Windows IPv4 loopback. Unprotected serial CON GET /test. Two 1152-byte RX and TX slots, one Call, one full-response credit, 1153-byte UdpSocketIo scratch, no blockwise bodies, routes, deferred or installed security contexts. Dedup 4, Observe 2. Default timers with deterministic test IDs.",
+    "source": "src/storage/io.rs:324-352, src/app/client.rs:1537-1565 and src/app/tests.rs:17347-17371. Compiled revision differs from candidate only in PLAN.md.",
+    "procedure": "First ACK sizes include CoAP headers. After each InvalidData and pending Call receipt, listen for 120 ms, then send a distinct 25-byte reply to the original MID and token without a new GET. Two subsequent GETs exercise released slots.",
+    "expected": "Accept 1151/1152. Refuse 1153,1154,1501 with one rx_error apiece, no payload delivery and one pending Call and TX slot each. Seven complete useful receipts, no extra traffic, no live Call, reply or datagram occupancy after each completion.",
+    "oracle": "Compare entire datagrams, timing, receipt bytes and native counters. Four-second Call watchdog. Positive event spans, 250 ms gaps max, two seconds per event or causal interval (command through GET, ACK through refusal or last receipt, STOP through exit), seven seconds after READY. 120 ms quiet after each collection, each refusal and process exit.",
+    "limits": "One process and one socket. Occupancy and InvalidData are native reports. The two larger probes exceed the guard byte. No OS error code, admission queue, other profiles, persistence, protected traffic or allocator inference.",
+    "seed": "Fresh secret per run. SHAKE256(seed || operation || replacement flag || GET).",
+    "sizes": [
+      1151,
+      1152,
+      1153,
+      1154,
+      1501,
+      25,
+      25
+    ],
+    "cargo": [
+      "cargo",
+      "+1.99.0",
+      "build",
+      "--locked",
+      "--offline",
+      "--release",
+      "-p",
+      "coaptic-udp",
+      "--example",
+      "coaptic-limit",
+      "--config",
+      "profile.release.package.coaptic.codegen-units=41",
+      "--config",
+      "profile.release.package.coaptic-udp.codegen-units=41",
+      "--message-format=json-render-diagnostics"
+    ],
+    "features": [
+      "oscore",
+      "std"
+    ],
+    "target": "x86_64-pc-windows-msvc"
+  },
+  "binary": "cfe8c9d91ddc03f2277d4c92dd6b55495432593c85af97529313efbf1d98cf5f",
+  "build": "8bb9ee46adc97a8bd15b47d6a425823e132989b5ab65b336c738340b99ce93d7",
+  "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)\nbinary: rustc\ncommit-hash: b940084d7eb6a299eb4bfeb8e34901bc051e7ac4\ncommit-date: 2026-09-28\nhost: x86_64-pc-windows-msvc\nrelease: 1.99.0\nLLVM version: 23.1.1",
+  "candidate": "c4d74784f8b8f10dc37ab493b093b6e22ce46f46",
+  "compiled": "fe134227b730946a2119fab8aa3ab2d640b2cacb",
+  "os": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "python_sha256": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+  "row": {
+    "commitment": "157a7f1706d89f41e54057242138612a8bf6e00870a4d61c2194730348a138e1",
+    "trace": [
+      {
+        "action": "cmd",
+        "start": 5400,
+        "value": "GET 1",
+        "end": 42100
+      },
+      {
+        "action": "rx",
+        "start": 43800,
+        "value": "4401000100000001b474657374",
+        "peer": 53082,
+        "end": 265700
+      },
+      {
+        "action": "tx",
+        "start": 354900,
+        "value": "6445000100000001ff6111dbfd0de7653c531db8b710e92e2a7d3c0da067b8c0297f88b00fe290a184968303ed5e6545bcaee7fea7d7f79c5dba824c8c29f03ad80163a7d61d53c13cedc99c85500640aa874fb07b83938d0cce3e32a72daf2a2314f72667e928cf3ef4150ec18bf5aa03b09b8d9a4c2e4ca00f6087e742453abbc6fee2cd9bbd96edc5bd1cee7600c3bcac2958242f3cf193984d3494d5f0e0d42d8a3fcf8fe9bcd40096ee56cfa253d46770e68340f723062515dc901fe789fa626f03f17412334668f500875ea7bf76bf762054aec494efb12409a85b155f12aa8211687f0f5886ddf82f49cb4ea51de16f38ba7be12aad7c492ee1caf35350f437aee538f1bfd5791bc53c738bc1c954e1a1bcac5dbd5a5ec03007edad0a7b45448b553fec9676d4410669cf31fe0cc91ffc517a2ac66ab2340567069d160a34541ee5eef89e916fe15120c1b0dc13d4e995efdc213e0a71d54667e77543edce77a7135d7f37b1deb3344a2ec4979deefc3fbe2b093fd275f45f331544ebdb96934693be630c7b4393a322eccc1a8f0f7ab3d4b4367f4e811963a2a4e74fda44910ec12234bd7d6e2aaf7f7055c4397f7a0e2da9a51dbaf537c0fd9500c92f47434d55b40a80254df57ac757834f36ea3c85819c24e97a79da87ef2d392f2be0ac01d700e560c00966e53c17a89591fb64e7d47857dbe9c728fff7b4328bea1f7ac18fd415eeb4f797b6826dfa8febc107ca2f0dae92345a07d138382d9f29d443ce724ca63caf15c175b3b023785e77cd58ff806f7602c588e61ff6784936ec343e90cae48107e387f023f48bd222cf0fd505f42efd30dc5a4132e7b58b582b000f7bfa95d4498e1cb67f4e65834e5d98fe10e03645cffb34badd2794918c8442d4f3d7ef82a96c8ab873fa69fcf60e2ca67030c0051ce56136e5f3cf11504292d855fdcae5bf7e1618b6b26b27cae733a46999fd7a08a1e865084697bf61fdd5b99cc5ad4092ec86c1659823fdb26cb40406761244d8581971ee516612c89e0403eb0ba23f289d0bf9594dd2b624fcf75cf617b3dda5a77fd92356c4d611d793271ef019e1d82609053716b9749b29f623c8872ae6c2fcbeaa589a543e5fa466d3e691e5d6b28a6a3abab281397179d9e046de86a15350744b44df8e2d04f5b3c23ab8c0253327eb9de63e2594c4ebe568b62b3b30c8a3deddf0331ca851229f381e73adf9bbe69d91affb3a5f92f2943bd57d9b375f4eb925d910b2447ee6ceff8abdc5edb51ff77501079cad2009364580b91e257dd0bc9f27dbd71303d30dec7d1e9805d7c067394978f5f2a1b35d0adf320d5006bf78ee28e12f2d9b0d7baa770993b386338e22b4d5421caf9261829f7a02aed12f7f18ecd7d86748941cec4b9566e87814d6047cb90a1eb12fb8a285346107adae2ba7b95a794d4779e546a3d5619139ccd15b4de132fc8baa5c5c5a220be6f0d97908c7248d4b13d46c29826c9c25a06c451084e97fb124537b238cbf34bc92aac60aa2981aea98ed8e1f57abeb2dfb9b5949c1bb4336eb5f6fe3e8097ee7638405fc2fe46e0036ada6de4a00a696c2d485cb752acb9a3402b5d7fee8018a9339b40204e642",
+        "peer": 53082,
+        "end": 414400
+      },
+      {
+        "action": "app",
+        "start": 416100,
+        "value": "RESULT 1 69 1 00000001 1142 1142 false",
+        "at": 507800,
+        "end": 735300
+      },
+      {
+        "action": "app",
+        "start": 945000,
+        "value": "BODY 1 0 6111dbfd0de7653c531db8b710e92e2a7d3c0da067b8c0297f88b00fe290a184968303ed5e6545bcaee7fea7d7f79c5dba824c8c29f03ad80163a7d61d53c13cedc99c85500640aa874fb07b83938d0cce3e32a72daf2a2314f72667e928cf3ef4150ec18bf5aa03b09b8d9a4c2e4ca00f6087e742453abbc6fee2cd9bbd96edc5bd1cee7600c3bcac2958242f3cf193984d3494d5f0e0d42d8a3fcf8fe9bcd40096ee56cfa253d46770e68340f723062515dc901fe789fa626f03f17412334668f500875ea7bf76bf762054aec494efb12409a85b155f12aa8211687f0f5886ddf82f49cb4ea51de16f38ba7be12aad7c492ee1caf35350f437aee538f1bfd5791bc53c738bc1c954e1a1bcac5dbd5a5ec03007edad0a7b45448b553fec9676d4410669cf31fe0cc91ffc517a2ac66ab2340567069d160a34541ee5eef89e916fe15120c1b0dc13d4e995efdc213e0a71d54667e77543edce77a7135d7f37b1deb3344a2ec4979deefc3fbe2b093fd275f45f331544ebdb96934693be630c7b4393a322eccc1a8f0f7ab3d4b4367f4e811963a2a4e74fda44910ec12234bd7d6e2aaf7f7055c4397f7a0e2da9a51dbaf537c0fd9500c92f47434d55b40a80254df57ac757834f36ea3c85819c24e97a79da87ef2d392f2be0ac01d700e560c00966e53c17a89591fb64e7d47857dbe9c728fff7b4328bea1f7ac18fd415eeb4f797b6826dfa8febc107ca2f0dae92345a07d138382d9f29d443ce724ca63caf15c175b3b023785e77cd58ff806f7602c588e61ff6784936ec343e90cae48107e387f023f48bd222cf0fd505f42efd30dc5a4132e7b58b582b000f7bfa95d4498e1cb67f4e65834e5d98fe10e03645cffb34badd2794918c8442d4f3d7ef82a96c8ab873fa69fcf60e2ca67030c0051ce56136e5f3cf11504292d855fdcae5bf7e1618b6b26b27cae733a46999fd7a08a1e865084697bf61fdd5b99cc5ad4092ec86c1659823fdb26cb40406761244d8581971ee516612c89e0403eb0ba23f289d0bf9594dd2b624fcf75cf617b3dda5a77fd92356c4d611d793271ef019e1d8",
+        "at": 2372400,
+        "end": 2406800
+      },
+      {
+        "action": "app",
+        "start": 2422500,
+        "value": "BODY 1 1 2609053716b9749b29f623c8872ae6c2fcbeaa589a543e5fa466d3e691e5d6b28a6a3abab281397179d9e046de86a15350744b44df8e2d04f5b3c23ab8c0253327eb9de63e2594c4ebe568b62b3b30c8a3deddf0331ca851229f381e73adf9bbe69d91affb3a5f92f2943bd57d9b375f4eb925d910b2447ee6ceff8abdc5edb51ff77501079cad2009364580b91e257dd0bc9f27dbd71303d30dec7d1e9805d7c067394978f5f2a1b35d0adf320d5006bf78ee28e12f2d9b0d7baa770993b386338e22b4d5421caf9261829f7a02aed12f7f18ecd7d86748941cec4b9566e87814d6047cb90a1eb12fb8a285346107adae2ba7b95a794d4779e546a3d5619139ccd15b4de132fc8baa5c5c5a220be6f0d97908c7248d4b13d46c29826c9c25a06c451084e97fb124537b238cbf34bc92aac60aa2981aea98ed8e1f57abeb2dfb9b5949c1bb4336eb5f6fe3e8097ee7638405fc2fe46e0036ada6de4a00a696c2d485cb752acb9a3402b5d7fee8018a9339b40204e642",
+        "at": 3056900,
+        "end": 3083500
+      },
+      {
+        "action": "app",
+        "start": 3094900,
+        "value": "IDLE 1 0 1 1 0 0 0 0 0",
+        "at": 3131200,
+        "end": 3154300
+      },
+      {
+        "action": "quiet",
+        "start": 3241700,
+        "value": null,
+        "end": 126175800
+      },
+      {
+        "action": "cmd",
+        "start": 126197700,
+        "value": "GET 2",
+        "end": 126244900
+      },
+      {
+        "action": "rx",
+        "start": 126246600,
+        "value": "4401000200000002b474657374",
+        "peer": 53082,
+        "end": 126334100
+      },
+      {
+        "action": "tx",
+        "start": 126423700,
+        "value": "6445000200000002ff69828fb1e9bd62bff562087f61e8078fb8cc428e4343f3cf1a0fd14bcdc58fef6f0d56af4cb0f633ed2370067e88779cd1c1869ff44cb7d0826c841f57343aa8b5c2f2475fba632d1fc3d61d96f2ed3bf2b54c0e07ea24113a68947773e8d447623986a285d74ed46d4528bed24a9a35d0e3f60890a59bd06623f3d9d2d64bccdaae3c11576a5db2fafdb768f621a409aef1a0b8c5509a15d28a9d5d49f322c4eb8093fbc19dcbd86fd31fa988af387728f127fbe15205ac2001336354e7465acb37eb1ebd18c2182b6b8602d83d1e3dbe19333158b35bea2214e634b7fc3c767b0ebc1dfab99341bd81a91c0354f0717ad919527abc6619d31ecc8729cb3c23b42da12b3e4fa7d55aabcf6be68557177916fdbaca4cd9397add66ac125afb79ce1a020ec1a4143c9192565121a19d420e01a184c9019c900e90863dc21fe2480cfa3034654907c8037e506efff7281f2061874f737b13c8d5b52d6b55762aefb75e1547f6d72f56a1e77fdda9f43acd309f598f522646976dc6a5cc5a01250bb1773aef2a12b9020973b6f117f4b43ca7b46c29edb37965f8c17feb11a4ea3fb18a73e363651c677c55d14ab1a260d9ce467e00d3c042bd49b221e60c134ccdfc2523ac275980ec44e94c80b985294bcd4432a5be980b1b087909dc40feabed66a7af5f0848771f992f5891069041b29e6acd9b2418818696290b7897f04d64cc4aef188ec3f29a82b700628e69af3f697b3b3e23e9a70231c8c611a701dac069cee56260001e99e68928f0f20892423d0cd0b257f30c24e19bd9155e775877810e815019d6ccdb5c2b5b9303b60c15f5814a137fb3d308e37c60daaf0c204830a6f30a190aa31afd2f7630a4865d2e839386d199a34b4774b9ea2786426901580d4b6cdfba416669c36462ae5f6531c305dafcbb49543c316c834f2ff2e468b72fa090454fa9fbb1fb41c9b13a7a163bdc319883ce2ac6aa8732b9dc3e904fcb95be33ec25f27b659d8c5e7711283ed6a0ab0ea96376cfa758f3cb4c2664cea94398e26cd2ca2c85c5c59ca080d387dcc98ce88a617741e099d9aadc05f521221a09463392a5abe867c00d8e46fb3c0eda1e070852cdb88d9146b3c8f3e307885e74fab2f5f6be0341fae050aa0c45771ad29bbe5301d207552c037beedf1e5356cdee068a6470e6248f4bd5d0a0cd4966e9a3df4769e65607ba1874b46839ac6580845ca9a42a421d038468aeb8cebd9d8798281371ef95c4d5ac647935361339dfd68e1891ec7bd7b75d526382ac0e0ebeb44a0be92ea275d2236ada2eb728a4b60936637ef971a1a6dfc2a228af8d4ac39d1125927ea40b1662db8c3a5e63c5f51604352ebfbe0bb9f58d0aacb10aa82af9b8d72606e3243a083a37871e04eb00130d3d7cb7dafd390697c2685aa235f315eb0bebfc01f4c8036d375b4e786d26b704b706b9568af4d0934f6bb0dd2649f9c04e3ec2dec885e1f87ab99be52ad8867fbdaf815b55126ac34b6e5e25e5903fef99e880278d5248964957398e1a7d05dc7460275dd49208e4f9ef40a65eb4e3d5aa2c8dff533c9664f31f07d5e15838a15f293eafa289c13661b2f1d31157c1e6a808",
+        "peer": 53082,
+        "end": 126488100
+      },
+      {
+        "action": "app",
+        "start": 126490300,
+        "value": "RESULT 2 69 2 00000002 1143 1143 false",
+        "at": 126600900,
+        "end": 126637500
+      },
+      {
+        "action": "app",
+        "start": 126890300,
+        "value": "BODY 2 0 69828fb1e9bd62bff562087f61e8078fb8cc428e4343f3cf1a0fd14bcdc58fef6f0d56af4cb0f633ed2370067e88779cd1c1869ff44cb7d0826c841f57343aa8b5c2f2475fba632d1fc3d61d96f2ed3bf2b54c0e07ea24113a68947773e8d447623986a285d74ed46d4528bed24a9a35d0e3f60890a59bd06623f3d9d2d64bccdaae3c11576a5db2fafdb768f621a409aef1a0b8c5509a15d28a9d5d49f322c4eb8093fbc19dcbd86fd31fa988af387728f127fbe15205ac2001336354e7465acb37eb1ebd18c2182b6b8602d83d1e3dbe19333158b35bea2214e634b7fc3c767b0ebc1dfab99341bd81a91c0354f0717ad919527abc6619d31ecc8729cb3c23b42da12b3e4fa7d55aabcf6be68557177916fdbaca4cd9397add66ac125afb79ce1a020ec1a4143c9192565121a19d420e01a184c9019c900e90863dc21fe2480cfa3034654907c8037e506efff7281f2061874f737b13c8d5b52d6b55762aefb75e1547f6d72f56a1e77fdda9f43acd309f598f522646976dc6a5cc5a01250bb1773aef2a12b9020973b6f117f4b43ca7b46c29edb37965f8c17feb11a4ea3fb18a73e363651c677c55d14ab1a260d9ce467e00d3c042bd49b221e60c134ccdfc2523ac275980ec44e94c80b985294bcd4432a5be980b1b087909dc40feabed66a7af5f0848771f992f5891069041b29e6acd9b2418818696290b7897f04d64cc4aef188ec3f29a82b700628e69af3f697b3b3e23e9a70231c8c611a701dac069cee56260001e99e68928f0f20892423d0cd0b257f30c24e19bd9155e775877810e815019d6ccdb5c2b5b9303b60c15f5814a137fb3d308e37c60daaf0c204830a6f30a190aa31afd2f7630a4865d2e839386d199a34b4774b9ea2786426901580d4b6cdfba416669c36462ae5f6531c305dafcbb49543c316c834f2ff2e468b72fa090454fa9fbb1fb41c9b13a7a163bdc319883ce2ac6aa8732b9dc3e904fcb95be33ec25f27b659d8c5e7711283ed6a0ab0ea96376cfa758f3cb4c2664cea94398e26cd2ca2c85c5c59ca080d387dcc98ce88a617741e099d9aadc05f521",
+        "at": 128281400,
+        "end": 128312600
+      },
+      {
+        "action": "app",
+        "start": 128330200,
+        "value": "BODY 2 1 221a09463392a5abe867c00d8e46fb3c0eda1e070852cdb88d9146b3c8f3e307885e74fab2f5f6be0341fae050aa0c45771ad29bbe5301d207552c037beedf1e5356cdee068a6470e6248f4bd5d0a0cd4966e9a3df4769e65607ba1874b46839ac6580845ca9a42a421d038468aeb8cebd9d8798281371ef95c4d5ac647935361339dfd68e1891ec7bd7b75d526382ac0e0ebeb44a0be92ea275d2236ada2eb728a4b60936637ef971a1a6dfc2a228af8d4ac39d1125927ea40b1662db8c3a5e63c5f51604352ebfbe0bb9f58d0aacb10aa82af9b8d72606e3243a083a37871e04eb00130d3d7cb7dafd390697c2685aa235f315eb0bebfc01f4c8036d375b4e786d26b704b706b9568af4d0934f6bb0dd2649f9c04e3ec2dec885e1f87ab99be52ad8867fbdaf815b55126ac34b6e5e25e5903fef99e880278d5248964957398e1a7d05dc7460275dd49208e4f9ef40a65eb4e3d5aa2c8dff533c9664f31f07d5e15838a15f293eafa289c13661b2f1d31157c1e6a808",
+        "at": 129086600,
+        "end": 129115800
+      },
+      {
+        "action": "app",
+        "start": 129126000,
+        "value": "IDLE 2 0 2 2 0 0 0 0 0",
+        "at": 129162500,
+        "end": 129185400
+      },
+      {
+        "action": "quiet",
+        "start": 129265700,
+        "value": null,
+        "end": 251160100
+      },
+      {
+        "action": "cmd",
+        "start": 251180600,
+        "value": "GET 3",
+        "end": 251222100
+      },
+      {
+        "action": "rx",
+        "start": 251223400,
+        "value": "4401000300000003b474657374",
+        "peer": 53082,
+        "end": 251319500
+      },
+      {
+        "action": "tx",
+        "start": 251393800,
+        "value": "6445000300000003fff66356d019d80bfd6032bb3d04b0b12e39dbede886d725d1f7f14c3d83142c0703160730492292d04887700319db64d1dd8b5bee13085a061aa88c8ade82fdd83dd856eccdd8fd5a5679b4b0dcb3c1c7ab4f775074143ba16610811576a5945c1aabdc618259af29ff987915ab51610437e5c6cefd71372227bc3d6bd3457f94909fdd02a320fbfef4b0aa759575080c9ebad12be4d4963e8a53dce0289149e3e7a8738678ab538090597d303571173c59c7afcc59d65568e55b936725c53deb7e03f25269c8528717ebb0e59c57edbc7043bac3eb17c618b69029c827492124541501bb3a6fdb3711effbd2aa38adda5ea2d486f3bcef9f38b2bfeec43d04a30565416cc6344531a578b9180b0208b41dbfe1a1acbb5c39920cf3a4e90168e49159bf4245b51dc8a5f35a2fb5176f098afb9dbb801ee662e9254d515e2987aaa208804923ef78ff02d9ce4f7b7574e604d2a639bb071d6e589f5d7a0b121be704443576d11e4e6083dab70c0292596abbb4dfe23686d825b7e65845114dfc8af59a350fe2c4879af5bbbfbfd15bb8a89ef0a0924e2c9c83375ac8e3484134a841f8d32ea40448a3b884b09ecfe9fcb34c485144627d84b1ef29154290113cebc67e0fdd1d08b7d3b15d301cc994173eb0aff5d17bb9306028d5009550d9533749b5ee4f526d3cbd1be945e64e100cb01634f02dfe0775b0a97b4d7d5176c937d46b3cc4e72d11b04e4e8da0d838cc7c719a78f0663158b35870d1d43207e1b6b26dba7e2ffd71fe6f34f8c17be12f022e551999c4c11e1f912966e13c85a77e9452eb5d70834365854441241a934977cb86d15666e26a73323cbe3ee9ef7df80ebad541c8870da245e28bc9409bc4dee3b6b5cd68890a89db3de85610d9afbb14e54dfbde43434983c6c115edb93793bb141573bb5cf3dfcc64f28dc7fe1ef104af10b91d04a5a1b81fb7f1e2acc003813dcb4617662ae88e418dd5093db37db10ef1886ee8687a920be4d22a444d4d3f95f0df9e4b88dd98c44cdd1aa422dc069076a71a8c5d40c4c74f8e58d082cce7c51ce9442e3f2fc25b44a9291e4da227b06641e8d77352863a03f270da4d014e9bce501c536c15c0d915271b61eec6e067e910362cfed05b308a9fccae4418c2e2de92eeb6f272c3be9b7574746f0af51fe78d52075a69bc06f065203dff299637c621b7fcc0f8a8bfd0e7a794969b644495b3c4d084aeea21c25f6400692e3964bee1204855335a3a9a638c2e2f93f19e323227c5630e90123ce1c519b4e9bfa32a92d291a4f3ae5fe07db397049a5ce2219ce963e99b4f40b0b1e875f5d26f9e5720eabee0fa55d49a126ec0658c7c69129d6cfbbbff07f4c7c8630213f7b2de52373ae26a0bca63832df94525a3df5ef7b848512d62e096dd8153a2a9ef838c6e687bb802fd2fdb7708c63844179aa7d09101410d2bf2f4577aae57fc2ac68ea7af449bf4188bfd0467be8267f1a78d55f235681aae40c98b691c965a53df5ca17251b3597c1b7d306b38cae7feba406318e8920442dbb8a06311c9519925672966066d7ffb3e91d0c27659151b0f59c6503facaf09205cd03f7992504b7d7477907c62bf7c",
+        "peer": 53082,
+        "end": 251457000
+      },
+      {
+        "action": "app",
+        "start": 251459100,
+        "value": "INVALID_DATA 3 1 2 3 1 0 0 0 1",
+        "at": 251517000,
+        "end": 251553300
+      },
+      {
+        "action": "quiet",
+        "start": 251559500,
+        "value": null,
+        "end": 376148600
+      },
+      {
+        "action": "tx",
+        "start": 376185800,
+        "value": "6445000300000003ffae5e93dd4a909b7a8906c9a333daa88f",
+        "peer": 53082,
+        "end": 376255700
+      },
+      {
+        "action": "app",
+        "start": 376257900,
+        "value": "RESULT 3 69 3 00000003 16 16 false",
+        "at": 376330000,
+        "end": 376366600
+      },
+      {
+        "action": "app",
+        "start": 376579800,
+        "value": "BODY 3 0 ae5e93dd4a909b7a8906c9a333daa88f",
+        "at": 376637400,
+        "end": 376665200
+      },
+      {
+        "action": "app",
+        "start": 376675800,
+        "value": "IDLE 3 1 3 3 0 0 0 0 0",
+        "at": 376716100,
+        "end": 376744800
+      },
+      {
+        "action": "quiet",
+        "start": 376837100,
+        "value": null,
+        "end": 501169500
+      },
+      {
+        "action": "cmd",
+        "start": 501186800,
+        "value": "GET 4",
+        "end": 501231300
+      },
+      {
+        "action": "rx",
+        "start": 501233200,
+        "value": "4401000400000004b474657374",
+        "peer": 53082,
+        "end": 501315500
+      },
+      {
+        "action": "tx",
+        "start": 501384700,
+        "value": "6445000400000004ffc3f58b8592ed8fd02f2da3ff2b65ff5d562dec16ea0cb3aa3f0717f5f8fc5bea38a7397074355f53c9da6c2143d951f210bae054323a558d3869f4816645d0b3c79fb75b34d0e65ac4b936aba26de969a95b9f5f9bfbbb1c8270f016e74f375c2e340e81edefe0241004ebe68043a421f41944d5dc39d4097f67f4c6b885ff19a6cea2e7c061495bf7d1afb2932c8cfefe6cd185c820e9315c7675e5aa2cd1dfff39e1d30d0f654e474f1bcbf9c8d6bb58c92c4587fa1babf4e790224e66394d15c31080888529654d4a23ea9add4bbf7a858bd48d9504eb0df4dfe2491726d756a44ac3c8ce3cf283d90d9b5ac9e474583dd5b7f71cbbf046462aab1d99aaa50c6d972d7b5159c7df2ca93a57d704169e2b704f39987f20b401adf484221ffe1ce8264a947ae2a95e6b8b80441c397afec607c3b81b458b5f966929dbc5cd9e0ca7e173e27df7d6eb05d8d1383e26474b5e49f2121349b0b95eace70e6fdc7bbc6e78385b656e8603e4fe2b101b5e290c2ef7b4dfa9169364aaf695db13ca1ee21aa6f61760ceb4c660b529a11d63494ecb3ee163acab45673f4f9423b4b72c8e631dc353543773920dc34ce2656ec8b9f2c43ac6afc748a1fae0560ded97b57c3506275b96c78d249bcc64cb5238ed6dd507e83a1bde08ab4af887bbc2f2de39358e79d2fd43422b00d4b925491cadf17a1f5d4663a5abc2a7326f924adee7a868febd685577daee2550ea3883839a0732af64eecb56c1652de77c42725125d50f0476a3c4bd02f60a4376321ba31e84857e9fead927ddecea5e17f2e908e2c4be92bdc5bef53551ea835618a454302770e3703c402ad5d94791f6a5dbda947a84ebefde9de510a0912a7324f8ac87567f6e0d81f2b30e06688a7c0f67d727f5c8a6ec7a40767ba03230ad5a4976bebac7322774c48842b34c0e9366b6aba21060517e5b697778c3984676a730f02a2a02d2dae27c5333175761cb66d8927327b3f9f3a9312a78567ca8e5fbfbb53f4cbbdbbee4b38dc0bb99126503f1d0b9e16e99498709f6d8fc0f6381bc9bdd7702a2fef96ee6636f12a37bba3dd8ebbace6c6a4b5f87f738aa322d2e7049405980e7be67bfb613b110cbb1e28ac28837a503b9b2e83a7a0de91fa53edbfa138d97adee36ab8a24aef805c0249a770c05e004130a49ff65dfcf3be126016ea9f4e7aa9e0e18b0e82655c05060f7e42fca00b7fda516d8501caedf23be54141ed2e3617370c5be4b3e20ee97631efdc85293c645f404391c77aeeea5050254fa583a998794a112add0b0c684a30884aed9e70098df05c2c61383bc452693e65c3f349007e9205a6a6128900078d9bf87f8d70b5c6441afbbe83368d59ce3ee4d55ff18885c7a0da54489d6e58db59807dda72e2a5edd43d557ce4a5c95735a61eb8089042a3072b6079aea70096860b5449db5aadcb259f7e82af1bef564d2a289a5f8efec9ea6985795ad912c07e806b80d0276ea98f754bffb98b250ab58c3814179b45dfedc1bfafd98c089272c5732b01c3bf1e8d6567195ec26d04b1af474caef254aae0c9ed1d9d97c7cfa845bbde34b0259833ad06150da8ae2f8aac0844678ba7196f4198539",
+        "peer": 53082,
+        "end": 501437500
+      },
+      {
+        "action": "app",
+        "start": 501438900,
+        "value": "INVALID_DATA 4 2 3 4 1 0 0 0 1",
+        "at": 501503400,
+        "end": 501540100
+      },
+      {
+        "action": "quiet",
+        "start": 501546200,
+        "value": null,
+        "end": 628173700
+      },
+      {
+        "action": "tx",
+        "start": 628217700,
+        "value": "6445000400000004ff8aed5b6accf5f10f7eb7cf4c1606c2f4",
+        "peer": 53082,
+        "end": 628310000
+      },
+      {
+        "action": "app",
+        "start": 628311500,
+        "value": "RESULT 4 69 4 00000004 16 16 false",
+        "at": 628400700,
+        "end": 628437000
+      },
+      {
+        "action": "app",
+        "start": 628651800,
+        "value": "BODY 4 0 8aed5b6accf5f10f7eb7cf4c1606c2f4",
+        "at": 628705900,
+        "end": 628725300
+      },
+      {
+        "action": "app",
+        "start": 628732000,
+        "value": "IDLE 4 2 4 4 0 0 0 0 0",
+        "at": 628763200,
+        "end": 628779300
+      },
+      {
+        "action": "quiet",
+        "start": 628852200,
+        "value": null,
+        "end": 751567400
+      },
+      {
+        "action": "cmd",
+        "start": 751597900,
+        "value": "GET 5",
+        "end": 751654300
+      },
+      {
+        "action": "rx",
+        "start": 751656200,
+        "value": "4401000500000005b474657374",
+        "peer": 53082,
+        "end": 751768700
+      },
+      {
+        "action": "tx",
+        "start": 751853600,
+        "value": "6445000500000005ffb27ad5c58bb7fdbfef69e84a4d95f3afb383163d81bf47b12b8851aa207dee8ed5a43f1bfcff21b78ba0fca5ed204c755deb90030e321473f8f09a4ac41f348a20795f35a47f32659ccc5fedcca9dbba96c815a1945b9944b3c66e0c046773516cde44a048a7cadf29a44600fc453a470a78d3b85be0dcbb40711c0fa313ceb232d714b683443f488cc0e278c6edef6b4a6131b7c4538eadf54ff6667f8dcfd71735d5d0521594a74bc4df1d12c8627c6d53f1156e248c45ac2e81604111873f61d656b9b5b9daf58ea08c1127a4b442319a25d332f14a3e070d7ff8ec47ea23b098efaa71c65eb312958a71e509c7df47512ae1597acb29c5e35d600fe478264692b78f91c994b068f2679c0336be3631d09f048128413a82eb749263640fb51ed03cbb3844aaa0677022758f9d57f48d86d24ee5eee6b9d1eed673dcd240aef2c8a470ca986e5dc2c026717fbb1925cfa905c150bfb1514ae87c60187ce8f14e0604dc2fba3efca3ed77fe8f5f05cd1c35ea5604f26fa96ece9bffaf205117e57eb60889f0141933e023aaaa93d9129783c84791b5cc5bd97d24ab265ea9f0949a1986ad247cf1083743cf716ce8cab243e1e5b80d1a406119ec914b205e71c0a2a29a5e9eef5f395e68046f839230a82e47340ab3430344df18503414cfbde230e1ba5fb25e9d9cfb053a43b0b1a702d0cbf1fe154600434ec79ef9372cdb7ab07f03e9a0bcd52f8b2b6efee94b554a2d6a601e00308d6e3739ea293c49c73a74b603dc1f91ff04b8b8ace7470cf2b2ac46846b3227b6f286c288b33bf3d15bcd8ae8ffa5dee6051767854adeec46607a6fdaf51fef87e719761d0c3c6dec08f4871eff3e2c7b8c0fb150d8bf58a01ac540a6cd7f7d5efae409783cf8d1933fcdb78e35e40c8ea07d47c5765bc6dfc6b52e53c642372e5403b06d46baaca8af99edd10d56bbce2c04d369d974fe00947435ec86dc020846d6c6d4f0ea96ecb7cea795691b3b8ff622868a4109dcbf9d1c124607b3775a91592c7be869ce9bf6e39b686fd68d741b3e2bb1f16f51a9d25c5a8733299082450ece8710237ee17776660a7689bdf30f9394e19663a8f08ec617791b03b07beb529a31c4052e32629d167fe2caa00de2860e37d17ed068ca64ebc237b745f3093dcf64e2a394bb312df09e6ea0c38c69f2606dab1cc9c2259e214eab5fcab81e36bc507ef9b2e28a1c04f2122ad39174c2e45a7ebddc40d8019c89fd193db04232780f4dc2a92358998eaeef2ea67b0eb8c8b7c9a7955b92d1a2b06d030f84db7dbabc73ac49d08261b2d6319c7b33bb6cfe8d38f87374e62269e78925d3c42ed4738c141cab8c02621889c57714c070afd3affc797bf1ea1ae047dacc9173504aeaf2fe546b8fb1f9858ca8d54677c4c11f152eb1511a0c89fac50278472a22698e1ad14960f8c4f3fc9012cd7513bae436c26f18e50183702ff549f8a5ebbeb9f1b86d4bfaac02ce73a131e01f669bd311a2f8b4075ca7df8d81f36e1e3444332dccd80b30903fba6fe29c656178f63e5f37a89d01da000e1900ec9ab1b3dbe05f9f766d1457f815e8bcd4161ca4075b27ebde19eb6295233ffd237c898b15a6fc111b510edd5c7b4a545db72da62de3439c130f97d61c745f6ab5137812086ae47a5aa055c219d8e169101a040c513e35ba7f536b9773a6ecf68ca1017d1061349eb523b4fb6ead6945266c1ea90558cbfb24fbf1e79dae69f75d44106cbec6d97af868809ee736ee932c51b22f5f26684da7f1d8493592e621e80b994fc4940fe0c5375a9183425ecda950cbb766c43ce98b70c6f966f3d89a691e57d74014b77c27612f1e64ccf79687a6db71c955f3ea6cf656efa2d8c1675d87d34334860cf5f66dc19074134edd69d6c117a11263deef32e22627abaca6ff2b360782be57b55e05fb988a6f054fc0c4a79619e4fd481d405d75c2e181c68875c401e7de5cdb8afdb51cdecf384edee7bb380be013e572fb4b9e3273dc282c93a9e8bdbeb173ad5258755792b76f581ab484f51c358785e4bf3b439995d6abcaae18572c48ef25d6dfe3bbc4dea8aff1f3d86295e3e703ea99596a37ee1f",
+        "peer": 53082,
+        "end": 751916300
+      },
+      {
+        "action": "app",
+        "start": 751918200,
+        "value": "INVALID_DATA 5 3 4 5 1 0 0 0 1",
+        "at": 751991900,
+        "end": 752039000
+      },
+      {
+        "action": "quiet",
+        "start": 752044500,
+        "value": null,
+        "end": 876347900
+      },
+      {
+        "action": "tx",
+        "start": 876392600,
+        "value": "6445000500000005ff6ccecc9c278df803e20157bd55689acd",
+        "peer": 53082,
+        "end": 876486800
+      },
+      {
+        "action": "app",
+        "start": 876488700,
+        "value": "RESULT 5 69 5 00000005 16 16 false",
+        "at": 876590500,
+        "end": 876629900
+      },
+      {
+        "action": "app",
+        "start": 876860900,
+        "value": "BODY 5 0 6ccecc9c278df803e20157bd55689acd",
+        "at": 876914300,
+        "end": 876941400
+      },
+      {
+        "action": "app",
+        "start": 876951200,
+        "value": "IDLE 5 3 5 5 0 0 0 0 0",
+        "at": 876983000,
+        "end": 877006400
+      },
+      {
+        "action": "quiet",
+        "start": 877096300,
+        "value": null,
+        "end": 1001131900
+      },
+      {
+        "action": "cmd",
+        "start": 1001150600,
+        "value": "GET 6",
+        "end": 1001194100
+      },
+      {
+        "action": "rx",
+        "start": 1001195700,
+        "value": "4401000600000006b474657374",
+        "peer": 53082,
+        "end": 1001273600
+      },
+      {
+        "action": "tx",
+        "start": 1001332600,
+        "value": "6445000600000006ff12d5c12cff8723a723984cd83b307eb8",
+        "peer": 53082,
+        "end": 1001378100
+      },
+      {
+        "action": "app",
+        "start": 1001379300,
+        "value": "RESULT 6 69 6 00000006 16 16 false",
+        "at": 1001449000,
+        "end": 1001487400
+      },
+      {
+        "action": "app",
+        "start": 1001745800,
+        "value": "BODY 6 0 12d5c12cff8723a723984cd83b307eb8",
+        "at": 1001808200,
+        "end": 1001835900
+      },
+      {
+        "action": "app",
+        "start": 1001844000,
+        "value": "IDLE 6 3 6 6 0 0 0 0 0",
+        "at": 1001881700,
+        "end": 1001899900
+      },
+      {
+        "action": "quiet",
+        "start": 1001980200,
+        "value": null,
+        "end": 1126341600
+      },
+      {
+        "action": "cmd",
+        "start": 1126357700,
+        "value": "GET 7",
+        "end": 1126393800
+      },
+      {
+        "action": "rx",
+        "start": 1126394900,
+        "value": "4401000700000007b474657374",
+        "peer": 53082,
+        "end": 1126485700
+      },
+      {
+        "action": "tx",
+        "start": 1126542400,
+        "value": "6445000700000007ff9a6741812de44f24dd23fad9b567b19a",
+        "peer": 53082,
+        "end": 1126593200
+      },
+      {
+        "action": "app",
+        "start": 1126594300,
+        "value": "RESULT 7 69 7 00000007 16 16 false",
+        "at": 1126687700,
+        "end": 1126723600
+      },
+      {
+        "action": "app",
+        "start": 1126994400,
+        "value": "BODY 7 0 9a6741812de44f24dd23fad9b567b19a",
+        "at": 1127059400,
+        "end": 1127085400
+      },
+      {
+        "action": "app",
+        "start": 1127092800,
+        "value": "IDLE 7 3 7 7 0 0 0 0 0",
+        "at": 1127122600,
+        "end": 1127140600
+      },
+      {
+        "action": "quiet",
+        "start": 1127215700,
+        "value": null,
+        "end": 1251149600
+      },
+      {
+        "action": "cmd",
+        "start": 1251165100,
+        "value": "STOP",
+        "end": 1251202300
+      },
+      {
+        "action": "exit",
+        "start": 1251204100,
+        "value": "0",
+        "end": 1253024300
+      },
+      {
+        "action": "quiet",
+        "start": 1253026800,
+        "value": null,
+        "end": 1376168500
+      }
+    ],
+    "port": 53081,
+    "peer": 53082,
+    "seed": "5d86a1d8968621a9dde6cbb68e787b8ad6da7d172da0f03fd720b2f7de0c5e5f"
+  },
+  "result": {
+    "status": "PASS",
+    "useful": 7,
+    "refused": 3,
+    "recovered": 3,
+    "outcomes": [
+      "exact",
+      "exact",
+      "same Call recovered",
+      "same Call recovered",
+      "same Call recovered",
+      "exact",
+      "exact"
+    ]
+  },
+  "finished": "2026-12-13T03:53:38.768915+00:00"
+}

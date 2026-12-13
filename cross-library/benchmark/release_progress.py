@@ -11,6 +11,10 @@ import check_clients
 import client_results
 import go_block_loss
 import go_limits
+import coaptic_limit
+import aiocoap_limit
+import libcoap_limit
+import rs_limit
 import token_clients
 import coverage_views
 import edhoc_current
@@ -40,6 +44,14 @@ ROOT = CAPTURE / "extended"
 # SHA-256 after newline normalization and the commit of each collecting program.
 PINS = {
     **state_controls.PINS,
+    "aiocoap-limit-1": ("990c67de0b7dc3f979a4ba9352c5ae9d741fe54e7745c0114ac0de1cf3b1a366",
+                "ce4c97295348e4039a1a4edd302e48244c3cfc8c"),
+    "libcoap-limit-1": ("ee02e86e39d003eb1532b39137c6054994bf2840835df2f52863f849586fef6c",
+                "ce4c97295348e4039a1a4edd302e48244c3cfc8c"),
+    "rs-limit-1": ("325c47af0fe2a34bdf8b4094516785d6fcb1f470bb71a18a7f241631449beb4a",
+                "ce4c97295348e4039a1a4edd302e48244c3cfc8c"),
+    "coaptic-limit-1": ("173742315421ef32291ab3a8d3dc761c42920161b1db250ca642ee9dff366803",
+                "ce4c97295348e4039a1a4edd302e48244c3cfc8c"),
     "queue-1": ("3f1498b57a07267583981e7bab1415a67ded8cb34eb0db31eb4d88a3f0cab312",
                 "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7"),
     "go-loss-1": ("5f290585d04f049fc047f2e5766268c322b1121183748e2dedc06fafeaae0709",
@@ -132,6 +144,9 @@ def verify(base, docs):
     edhoc_aiocoap.verify(docs["mapping-1"])
     go_block_loss.verify(docs["go-loss-1"], PINS["go-loss-1"][1], base)
     go_limits.verify(docs["queue-1"], PINS["queue-1"][1])
+    for key, module in (("aiocoap-limit-1",aiocoap_limit), ("libcoap-limit-1",libcoap_limit),
+                        ("rs-limit-1",rs_limit), ("coaptic-limit-1",coaptic_limit)):
+        module.verify(docs[key], PINS[key][1])
     token_clients.verify(docs["token-1"], PINS["token-1"][1])
     g, u, o, w, v, f, s, n = (docs[key] for key in (
         "retained-gap-1","upload-1","observe-python","wide-1","vectors-1",
@@ -195,6 +210,34 @@ def observe(docs):
               "Go native per-path and connection limits of two",
               f"Two outstanding after Empty ACKs. Queued deadlines at {waits['endpoint']} and "
               f"{waits['client']} µs. No immediate refusal. Five verified, three after reuse.")
+    for actor in ("aiocoap","libcoap"):
+        name = actor+"-limit-1"
+        grade = docs[name]["result"]
+        holds = " and ".join(f"{n/1e6:.2f}" for n in grade["hold_ns"])
+        key, trial = hit(cell("R-CAPACITY","client",actor), name,"row", grade["status"],
+                         "NSTART 1, two CON GETs per cycle",
+                         f"ACK holds of {holds} ms. {grade['queued']} queued, "
+                         f"{grade['immediate_refusals']} immediately refused. "
+                         f"{grade['completions']} verified, {grade['reused']} in the second cycle. "
+                         "Queue depth unknown.")
+        yield key, dict(trial, metrics=grade)
+    name = "rs-limit-1"
+    grade = docs[name]["result"]
+    for part, label, values, note in (
+        ("tx", "TX 1,279 / 1,280 / 1,281 B", grade["outcomes"][:4], "One small control."),
+        ("rx", "RX 1,499 / 1,500 / 1,501 B", grade["outcomes"][4:],
+         f"{grade['recovered']} of two small controls recovered. A stored socket error can recur.")):
+        key, trial = hit(cell("R-CAPACITY","client","coap-rs"),name,"result/"+part,grade[part],
+                         label, ", ".join(values)+". "+note)
+        yield key, dict(trial, observations=name+".json#/row/steps", metrics=dict(outcomes=values))
+    name = "coaptic-limit-1"
+    grade = docs[name]["result"]
+    key, trial = hit(cell("R-CAPACITY","client","coaptic"),name,"row",grade["status"],
+                     "Constrained RX 1,152 B with one guard byte",
+                     f"{grade['useful']} verified. {grade['refused']} refusals at 1,153, 1,154 and 1,501 B. "
+                     f"{grade['recovered']} recovered on the same Call. Two more small GETs completed. "
+                     "Every sampled Call and datagram slot returned to idle.")
+    yield key, dict(trial, coaptic_core=docs[name]["compiled"],metrics=grade)
     boundary = docs["token-1"]
     token_clients.verify(boundary,PINS["token-1"][1])
     for i, row in enumerate(boundary["rows"]):
@@ -305,6 +348,8 @@ def summarize(trials):
 
 
 def record_core(doc):
+    if "compiled" in doc and doc.get("policy",{}).get("actor")=="coaptic":
+        return doc["compiled"]
     if "core" in doc:
         return doc["core"]
     if "source" in doc and isinstance(doc["source"],dict):
@@ -371,6 +416,14 @@ def build(base, docs):
             origin = dict(origin,rfc=token_clients.POLICY["rfc"])
         if case in ("I-BLOCK2-LOSS","R-BLOCK2-LOSS"):
             origin = dict(origin,rfc=go_block_loss.POLICY["rfc"])
+        if case == "R-CAPACITY" and role == "client":
+            module = {"aiocoap":aiocoap_limit, "libcoap":libcoap_limit, "coap-rs":rs_limit,
+                      "go-coap":go_limits}.get(actor)
+            if module:
+                origin = dict(origin, rfc=module.POLICY["rfc"])
+            if actor=="coaptic":
+                origin = dict(origin, rfc=coaptic_limit.POLICY["rfc"]+
+                              ["7959#section-2.5","9175#section-3.4"])
         if case == "R-SOAK" and role == "client":
             origin = dict(origin, rfc=check_clients.POLICY["rfc"])
         if case == "S-EDHOC-COAP":

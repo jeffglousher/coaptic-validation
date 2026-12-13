@@ -1,0 +1,291 @@
+{
+  "suite": "ce4c97295348e4039a1a4edd302e48244c3cfc8c",
+  "policy": {
+    "case": "R-CAPACITY",
+    "actor": "libcoap",
+    "role": "client",
+    "version": "libcoap 4.3.5",
+    "revision": "851533c3cf63d16984d370ce39d586ecb3694971",
+    "archive": "24a5a1e4a8bb7a3c5d4e1605d16316606868a03edbb93abcb8dce525ab40b5e8",
+    "rfc": [
+      "7252#section-4.2",
+      "7252#section-4.7",
+      "7252#section-4.8",
+      "7252#section-5.2.1",
+      "7252#section-5.3.2"
+    ],
+    "obligation": "Default NSTART 1. Two unprotected CON GET /test requests per cycle on one stock UDP session on Windows IPv4 loopback. No explicit blockwise or security mode.",
+    "procedure": "Observe A on wire. Submit B without answering A. After native acceptance with a distinct MID and token, hold for 400 ms with socket processing active. Inspect poll count before sending 2.05 ACK for A. Observe B, check A receipt, reply to B and verify its receipt. Repeat on this session. Check 120 ms quiet after each cycle and exit. At most two seconds per step, seven seconds from READY to quiet.",
+    "expected": "Four native send admissions and four exact challenge receipts. No B datagram before the first ACK of its cycle. One observed source port matching all native admissions.",
+    "oracle": "libcoap_limit.replay. Verify returned MIDs, tokens, NSTART, native ticks, host monotonic timestamps, exact GET/ACK bytes, socket ownership, receipts and clean exit.",
+    "timing": "Require 5 to 65535 completed polls with 10 ms timeout. Larger reports exceed this diagnostic counter budget. At least 375 ms on native ticks by CHECK, allowing 25 ms tick quantization relative to the host clock.",
+    "seed": "Private random 16-byte seed. ACK body = SHA256(seed || uint8(index) || exact request)[:16].",
+    "limits": "The ACK can release B before the A application callback. Delay is observed on the wire, not a refusal. No maximum queue, memory, Coaptic Call capacity, fairness or speed claim.",
+    "toolchain": "CMake 4.4.3, VS 17 2022 x64 Release MSVC 19.44.35228.0 /O2 /Ob2 /MD /DNDEBUG",
+    "hold_ns": 400000000,
+    "quiet_ns": 120000000,
+    "event_ns": 2000000000,
+    "total_ns": 7000000000
+  },
+  "diagnostic": false,
+  "sources": {
+    "cross-library/peers/limit-c/CMakeLists.txt": "6f2d88adb43c56b99f86409ef2aadba872dedafe4b6d2e3e63fb5379d3a5b061",
+    "cross-library/peers/limit-c/limit-libcoap.c": "dd25aa945142ad836b62e84e0e157cb5799a257ffc208481673a83671f1b3a6a",
+    "cross-library/benchmark/libcoap_limit.py": "f8a313b0c12d56ed86ef266386b51706648e567b56e5387dbc1a56c24d0fc039",
+    "cross-library/benchmark/benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "cross-library/benchmark/wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+    "cross-library/benchmark/replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+    "cross-library/benchmark/observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+    "cross-library/benchmark/client_soak.py": "72c40f7c15d0e44c9a7fe0959d8c21ea409984b55d403b237f3a44e7bb539e65",
+    "cross-library/benchmark/stability.py": "b1e9a2fb4069d9de8a57af6721b1a115e7c4191780ae333f33ae1212b27e7e47"
+  },
+  "binary": "1ce3ec34883683f4b03b04153b28017d7e46d36bb43480aed98b3b04272b2eb1",
+  "build": "314b0c0db8cabc9bdcfe264fe927e955be79c21b1b50413b7c32460e0b405520",
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "python_sha256": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+  "psutil": "7.2.2",
+  "os": "Windows-11-10.0.26300-SP0",
+  "row": {
+    "seed": "d8d722fe1a61bf299445b54e4b86ed6a",
+    "trace": [
+      {
+        "action": "cmd",
+        "start": 16400,
+        "value": "GET 1",
+        "end": 44700
+      },
+      {
+        "action": "app",
+        "start": 47900,
+        "value": "SUBMIT 1 1 53077 8966 01",
+        "received": 9322800,
+        "end": 9488900
+      },
+      {
+        "action": "rx",
+        "start": 9647000,
+        "value": "4101896601b474657374",
+        "peer": 53077,
+        "end": 9681200
+      },
+      {
+        "action": "cmd",
+        "start": 9684300,
+        "value": "GET 2",
+        "end": 9697500
+      },
+      {
+        "action": "app",
+        "start": 9698700,
+        "value": "SUBMIT 2 1 53077 8967 02",
+        "received": 23263200,
+        "end": 23303200
+      },
+      {
+        "action": "owner",
+        "start": 23528700,
+        "value": 53077,
+        "end": 23894200
+      },
+      {
+        "action": "hold",
+        "start": 23896800,
+        "value": null,
+        "end": 425772600
+      },
+      {
+        "action": "cmd",
+        "start": 425779100,
+        "value": "CHECK",
+        "end": 425809100
+      },
+      {
+        "action": "app",
+        "start": 425811100,
+        "value": "POLL 2 28 409",
+        "received": 432940000,
+        "end": 432994000
+      },
+      {
+        "action": "tx",
+        "start": 433216900,
+        "value": "6145896601ff0e488c0bae5358ef678dca8032b7df15",
+        "peer": 53077,
+        "end": 433325000
+      },
+      {
+        "action": "rx",
+        "start": 433330900,
+        "value": "4101896702b474657374",
+        "peer": 53077,
+        "end": 433417200
+      },
+      {
+        "action": "app",
+        "start": 433424500,
+        "value": "RESULT 1 69 8966 01 0e488c0bae5358ef678dca8032b7df15",
+        "received": 433499800,
+        "end": 433544300
+      },
+      {
+        "action": "tx",
+        "start": 433549700,
+        "value": "6145896702ff1f307fd7a3b184778181c39a594172a2",
+        "peer": 53077,
+        "end": 433602400
+      },
+      {
+        "action": "app",
+        "start": 433605100,
+        "value": "RESULT 2 69 8967 02 1f307fd7a3b184778181c39a594172a2",
+        "received": 433674800,
+        "end": 433701100
+      },
+      {
+        "action": "quiet",
+        "start": 433704500,
+        "value": null,
+        "end": 557953000
+      },
+      {
+        "action": "cmd",
+        "start": 557964200,
+        "value": "GET 3",
+        "end": 557994900
+      },
+      {
+        "action": "app",
+        "start": 557997200,
+        "value": "SUBMIT 3 1 53077 8968 03",
+        "received": 572072600,
+        "end": 572154300
+      },
+      {
+        "action": "rx",
+        "start": 572402500,
+        "value": "4101896803b474657374",
+        "peer": 53077,
+        "end": 572436800
+      },
+      {
+        "action": "cmd",
+        "start": 572440500,
+        "value": "GET 4",
+        "end": 572457800
+      },
+      {
+        "action": "app",
+        "start": 572458900,
+        "value": "SUBMIT 4 1 53077 8969 04",
+        "received": 593094700,
+        "end": 593190000
+      },
+      {
+        "action": "owner",
+        "start": 593492100,
+        "value": 53077,
+        "end": 593931100
+      },
+      {
+        "action": "hold",
+        "start": 593934700,
+        "value": null,
+        "end": 995431300
+      },
+      {
+        "action": "cmd",
+        "start": 995438400,
+        "value": "CHECK",
+        "end": 995470600
+      },
+      {
+        "action": "app",
+        "start": 995473700,
+        "value": "POLL 4 28 416",
+        "received": 1009403500,
+        "end": 1009453400
+      },
+      {
+        "action": "tx",
+        "start": 1009636700,
+        "value": "6145896803fffa160a56bfcc6d5288450118061fb680",
+        "peer": 53077,
+        "end": 1009709000
+      },
+      {
+        "action": "rx",
+        "start": 1009714100,
+        "value": "4101896904b474657374",
+        "peer": 53077,
+        "end": 1009757400
+      },
+      {
+        "action": "app",
+        "start": 1009762700,
+        "value": "RESULT 3 69 8968 03 fa160a56bfcc6d5288450118061fb680",
+        "received": 1009838000,
+        "end": 1009866600
+      },
+      {
+        "action": "tx",
+        "start": 1009870200,
+        "value": "6145896904ff2d5260cc41f8b4c52c3ef463f22a6e63",
+        "peer": 53077,
+        "end": 1009922400
+      },
+      {
+        "action": "app",
+        "start": 1009924800,
+        "value": "RESULT 4 69 8969 04 2d5260cc41f8b4c52c3ef463f22a6e63",
+        "received": 1009995100,
+        "end": 1010018500
+      },
+      {
+        "action": "quiet",
+        "start": 1010021400,
+        "value": null,
+        "end": 1134349300
+      },
+      {
+        "action": "cmd",
+        "start": 1134360600,
+        "value": "STOP",
+        "end": 1134404300
+      },
+      {
+        "action": "exit",
+        "start": 1134407900,
+        "value": "0",
+        "end": 1149999500
+      },
+      {
+        "action": "quiet",
+        "start": 1150002400,
+        "value": null,
+        "end": 1273154300
+      }
+    ],
+    "port": 53076,
+    "peer": 53077
+  },
+  "result": {
+    "status": "PASS",
+    "completions": 4,
+    "queued": 2,
+    "immediate_refusals": 0,
+    "reused": 2,
+    "hold_ns": [
+      409953700,
+      416542000
+    ],
+    "polls": [
+      28,
+      28
+    ],
+    "release_to_wire_ns": [
+      200300,
+      120700
+    ]
+  },
+  "finished": "2026-12-13T03:53:34.649484+00:00"
+}
