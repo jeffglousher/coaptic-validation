@@ -92,7 +92,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history"];
 let page=0;
 for(const [i,name] of pages.entries()){
  const b=el(by("nav"),"button",name);b.onclick=()=>{page=i;by("query").value="";by("status").value="All";draw()}
@@ -101,7 +101,7 @@ for(const s of ["All","PASS","FAIL","PARTIAL","NOT TESTED","NOT IMPLEMENTED","BL
 by("state").textContent="Suite "+data.readiness+" · Coaptic qualification "+data.qualification+
  ". Observations span multiple source revisions. Open a cell for its evidence and limits.";
 function draw(){
- by("rows").replaceChildren();by("head").replaceChildren();by("note").textContent="";
+ by("rows").replaceChildren();by("head").replaceChildren();by("note").replaceChildren();by("note").textContent="";
  const q=by("query").value.trim().toLowerCase(),f=by("status").value;
  const match=s=>s.toLowerCase().includes(q);
  [...by("nav").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===page));
@@ -169,9 +169,12 @@ function draw(){
    ref.href=x.url;
    el(entry,"span"," · "+x.effect);
   }
-  header(["Standard",...peers]);
+  header(["Standard",...peers.map(p=>p+" "+data.versions[p])]);
+  el(by("note"),"p","Column versions identify the original endpoint builds. The CoAP#4 App uses coap-rs 0.28.1. Catalog entries can describe other revisions.");
+  const native=el(by("note"),"button","Go 3.9.2 · observed RFC 9177 and RFC 8613 exchanges");
+  native.onclick=()=>by("nav").children[24].onclick();
   for(const name of new Set(Object.values(data.claims).flatMap(a=>Object.keys(a.coverage)))){
-   if(!match(name+" "+JSON.stringify(peers.map(p=>data.claims[p].coverage[name]))))continue;
+   if(!match([name,JSON.stringify(data.build_notes[name]),...peers.map(p=>p+" "+data.versions[p]+" "+JSON.stringify(data.claims[p].coverage[name]||""))].join(" ")))continue;
    const tr=el(by("rows"),"tr","");el(tr,"td",name);n++;
    for(const p of peers){
     const a=data.claims[p],v=a.coverage[name],td=el(tr,"td","");
@@ -203,6 +206,23 @@ function draw(){
    link(d,r.evidence);
    [x.path,x.mode,x.body,x.count,x.median_ms,x.p95_ms,x.max_ms].forEach(v=>el(tr,"td",v));
    el(tr,"td",r.status,style(r.status));
+  }
+ }else if(page===27){
+  const log=data.profile_history;
+  by("intro").textContent=log.selectors+" selectors · "+log.rows.length+" attempts · queued run "+log.cancelled+" never executed. Selection refers to the original inventory.";
+  by("note").textContent=log.limits+" See issue 115 for the unexplained exit. ";
+  link(by("note"),log.inventory);
+  header(["Original profile and direction","Peer","RFC","Fixture","Selected","Observation","Receipt and sources"]);
+  for(const r of log.rows){
+   if(!match([r.id,r.peer,r.group,r.security,r.receipt,r.actual,r.status,r.core,r.suite,"RFC "+r.rfc].join(" ")))continue;
+   n++;const tr=el(by("rows"),"tr","");
+   const cell=el(tr,"td","");el(cell,"b",r.id);el(cell,"div",r.security);
+   el(tr,"td",r.peer);el(tr,"td",r.rfc);el(tr,"td",r.status,style(r.status));
+   el(tr,"td",r.selected?"Yes":"No");el(tr,"td",r.actual);
+   const d=el(el(tr,"td",""),"details","");
+   el(d,"summary",r.receipt+" · "+r.core.slice(0,9));
+   el(d,"p","Coaptic "+r.core+" · validation "+r.suite);
+   el(d,"p","Original /cases/"+r.case_index+" · SHA-256 "+r.sha256);link(d,r.evidence);
   }
  }else if(page===25){
   const g=data.plgd_loss;

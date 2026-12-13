@@ -30,6 +30,7 @@ import plgd_report
 import plgd_python_report
 import plgd_loss_report
 import blocks_view
+import profile_history
 import plug_report
 import go_limits
 import coaptic_limit
@@ -845,6 +846,7 @@ def render(doc):
     lines += plgd_report.markdown(doc["plgd"])
     lines += plgd_python_report.markdown(doc["plgd_python"])
     lines += plgd_loss_report.markdown(doc["plgd_loss"])
+    lines += profile_history.markdown(doc["profile_history"])
     lines += blocks_view.summary(doc["current_blocks"])
     lines += client_results.markdown(doc)
     lines += retry_lines(doc)
@@ -875,7 +877,9 @@ def render(doc):
     lines += ["## Native transfer support from pinned source", "",
               "These are source findings. The corresponding unmeasured transfer cells stay open. "
               "See [source paths, build features and limits](../../../BATCH.md).", "",
-              "| Profile | Coaptic | libcoap | go-coap | coap-rs | aiocoap |","|---|---|---|---|---|---|",
+              "Columns identify the original endpoint builds. CoAP#4 uses a separate coap-rs 0.28.1 App. "
+              "See the Go 3.9.2 trials above for observed RFC 9177 and RFC 8613 exchanges.","",
+              "| Profile | "+" | ".join(k+" "+v for k,v in doc["versions"].items())+" |","|---|---|---|---|---|---|",
               *["| "+name+" | "+" | ".join(items.values())+" |" for name,items in doc["build_notes"].items()],
               "", "## Supplementary trials by configuration", "",
               "Paths after # are JSON Pointers. Read the configuration before comparing results. "
@@ -919,6 +923,7 @@ def main():
     doc["plgd"] = plgd_report.load(ROOT)
     doc["plgd_loss"] = plgd_loss_report.load(ROOT,base)
     doc["plgd_python"] = plgd_python_report.load(ROOT)
+    doc["profile_history"] = profile_history.load()
     doc["gate"] = scope_gate.evaluate(doc)
     doc["readiness"] = doc["gate"]["status"]
     publish(ROOT/"SECURE.md",secure_view.markdown(doc["protected_cpu"]),args.write)

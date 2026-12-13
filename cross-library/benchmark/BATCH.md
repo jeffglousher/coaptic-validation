@@ -20,6 +20,28 @@ C, Go and coap-rs query adapters use separate images from full-directory
 clients. The earlier timing observations use different builds. The 45
 additional discovery checks carry no performance or parser grade.
 
+## Earlier independent profiles
+
+The Profile history tab and [per-attempt table](evidence/windows-20261211/extended/PROGRESS.md)
+include the complete [independent inventory](../../tools/interop/independent-profiles.json).
+Its seven original receipts contain 33 attempts for 18 selectors. Seven
+Observe and token directions include 15 earlier failures. The 11 older
+EDHOC option selectors overlap both later campaigns. Only the Observe
+and protected-token work pairs two native endpoint stacks. The EDHOC
+option fixture uses native libedhoc with a custom aiocoap mapping.
+Retain the unresolved reverse Q-Observe server exit even though the next
+capture passed on the same source pair. A queued cancellation produced
+no result. These runs are separate from the 181 process cases.
+
+Offline verification restores each original digest, checks selectors and
+build identities and replays protected_tokens.grade on the four Linux
+controls. The 64-byte GET / received an authenticated refusal. Only the
+32-byte positive trials reached a successful POST /counter. The viewer
+links to receipt metadata and an index. It copies no raw commands,
+credential material or process logs into these rows. The historical raw
+fixtures still require private handling. This is evidence replay.
+No live interoperability campaign runs as part of the offline command.
+
 ## Current Block2 campaign
 
 [Results by endpoint and scheduled window](evidence/windows-20261211/extended/CURRENT-BLOCK2.md)

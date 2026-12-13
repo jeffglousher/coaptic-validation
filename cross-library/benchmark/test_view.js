@@ -36,7 +36,7 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
-assert.equal(ids.nav.children.length, 27);
+assert.equal(ids.nav.children.length, 28);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -109,7 +109,20 @@ for (const tab of ids.nav.children) {
       assert.equal(trials().filter(n=>n.href.endsWith(".incomplete.json.gz")).length,id==="run-1"?1:0);
     }
   }
+  if (tab.textContent === "Profile history") {
+    assert.equal(rows(),33);
+    assert.equal(all(ids.rows).filter(n=>n.tag==="a" && n.href.endsWith(".json")).length,33);
+    for(const [term,count] of [["FAIL",15],["PASS",18],["libedhoc",11],["RFC 9177",11],
+                               ["observe-con-q:libcoap->coaptic",6],["issue 115",1]]){
+      filter(term);assert.equal(rows(),count,term);
+    }
+  }
   if (tab.textContent === "Capabilities") {
+    for(const [name,version] of Object.entries(data.versions)){
+      assert.ok(all(ids.head).some(n=>n.textContent===name+" "+version));
+    }
+    filter("optional lakers");assert.equal(rows(),1);
+    filter("3.6.0");assert.ok(rows()>1);filter("");
     const entries=all(ids.note).filter(n=>n.tag==="a" && n.textContent.startsWith("EID "));
     assert.equal(entries.length,30);
     assert.equal(new Set(entries.map(e=>e.href)).size,30);
