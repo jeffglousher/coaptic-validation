@@ -13,7 +13,12 @@ import secure_campaign as run
 # Pins are independent of the contents of the submitted directory.
 CURRENT="candidate-25207ac"
 CURRENT_WIRE="b403a42156de818efc56dd8575a63a30857bab3821343ef5bd00bb0c17e4aeec"
+RESOLUTION="resolution-25207ac"
+RESOLUTION_WIRE="f2a4d986e8a7d8ad684a550af3e1cb8af2568545b9d1107ad6e0400f97d7bf7b"
 PROFILES = {
+    RESOLUTION: ("c57fbfdc00efa0f533a6a4ef5748cf5017f36b7c",
+                 "12f0d3c49129ba025913f0d665c1bfe62e6228cf42e9724a5645e888dfc598ba",
+                 "588291401c66027a44150e93c8d1d217338a588fe0627adf515984d5aaa0bcd6"),
     CURRENT: ("b79da7d6da0dba6dabce37096395e1956887aa32",
               "39dc0831def1af05693eec707095f55a1295f3db08d4e1a23d4307be07d5c7dd",
               "7f489c44589ef53c0700633d3cf6c350fb9130b9e1af0fb7420e6b51233d2d9c"),
@@ -75,14 +80,20 @@ def attribution(report):
 
 def metadata(info,suite,pin,pilot):
     require(sha256(run.encoded(info)).hexdigest()==pin, "wrong policy, host or build")
-    candidate = suite==PROFILES[CURRENT][0]
+    resolution = suite==PROFILES[RESOLUTION][0]
+    candidate = resolution or suite==PROFILES[CURRENT][0]
     pins = run.CANDIDATE if candidate else run.ORIGINAL
     require(sha256(run.encoded(info["build"])).hexdigest()==pins.public_digest,
             "wrong compiler, source, platform, flags or binaries")
     require(info["checkouts"]["suite"]["revision"]==suite and
-            info["checkouts"]["core"]["revision"]==pins.core and
+            info["checkouts"]["core"]["revision"]==(run.RESOLUTION_HEAD if resolution else pins.core) and
             all(item["status"]=="" for item in info["checkouts"].values()),"wrong checkout")
     expected=run.source()
+    if resolution:
+        require(not pilot and info["wire_sha256"]==RESOLUTION_WIRE and
+                same(info["policy"],run.RESOLUTION_POLICY) and same(info["sources"],expected),
+                "different resolution campaign controls or source")
+        return
     expected["cross-library/benchmark/secure_grade.py"]="40f9dfd0e728f4a956e8ee8e6ce87a8db12cc4d1880d61785ffa78aae81bddd3"
     if candidate:
         require(not pilot and info["wire_sha256"]==CURRENT_WIRE,"different candidate control")
@@ -128,19 +139,20 @@ def verify_interruption(event,spec,fault,last):
     return window["start"]
 
 
-def witness(root, candidate=False, before=None):
+def witness(root, candidate=False, before=None, *, resolution=False):
     path=FOLDER+"/wire.json.gz"
     pin="6e5d1fee4430c4a375c7f7d605348ee22749e953a2244ed533d2f399605a9741"
     suite="7b06e036689d1bb1ae6c030b2f0a3c81dc67e982"
     pins=run.ORIGINAL
-    if candidate:
-        path=FOLDER+"/"+CURRENT+"-wire.json.gz"
-        pin=CURRENT_WIRE
-        suite=PROFILES[CURRENT][0]
+    if candidate or resolution:
+        name=RESOLUTION if resolution else CURRENT
+        path=FOLDER+"/"+name+"-wire.json.gz"
+        pin=RESOLUTION_WIRE if resolution else CURRENT_WIRE
+        suite=PROFILES[name][0]
         pins=run.CANDIDATE
     doc=pinned(root/path,pin)
     grades=run.verify_wire(doc,pins,suite)
-    if candidate:
+    if candidate or resolution:
         require(type(before) is int and doc["rows"][-1]["end"] < before,
                 "wire control must finish before timing")
     summary=[]
@@ -151,7 +163,10 @@ def witness(root, candidate=False, before=None):
 
 def read(root,name,owners,samples):
     pilot=name=="pilot-1"
-    pins=run.CANDIDATE if name==CURRENT else run.ORIGINAL
+    resolution=name==RESOLUTION
+    candidate=resolution or name==CURRENT
+    pins=run.CANDIDATE if candidate else run.ORIGINAL
+    ops=run.grade.LONG_OPS if resolution else run.grade.OPS
     suite,seal,profile=PROFILES[name]
     relative=FOLDER+"/"+name+"/"
     folder=root/relative
@@ -163,7 +178,7 @@ def read(root,name,owners,samples):
     require(set(doc)==keys and doc["diagnostic"] is pilot and
             datetime.fromisoformat(doc["finished"]).tzinfo==timezone.utc,"wrong capture mode")
     metadata(doc["info"],suite,profile,pilot)
-    require(same(doc["plan"],run.schedule(pilot)) and len(doc["receipts"])==len(doc["plan"]),
+    require(same(doc["plan"],run.schedule(pilot,resolution)) and len(doc["receipts"])==len(doc["plan"]),
             "omitted or substituted window")
     initial={k:v for k,v in doc.items() if k not in ("end","finished")}
     initial["receipts"]=[]
@@ -176,8 +191,8 @@ def read(root,name,owners,samples):
     rows,timers,failures=[],[],[]
     last=doc["start"]
     require(type(last) is int and last>0,"campaign start")
-    if name==CURRENT:
-        control=witness(root,True,before=last)
+    if candidate:
+        control=witness(root,True,before=last,resolution=resolution)
     if not pilot:
         require(len(doc["timers"])==5,"missing clock control")
 
@@ -197,7 +212,7 @@ def read(root,name,owners,samples):
 
     for spec,trial in zip(doc["plan"],doc["receipts"],strict=True):
         index=spec["slot"]
-        if not pilot and index%8==0:
+        if not pilot and (not index or doc["plan"][index-1]["turn"]!=spec["turn"]):
             last=timer(last)
         if name=='run-1' and index in INTERRUPTED:
             fault=INTERRUPTED[index]
@@ -214,8 +229,8 @@ def read(root,name,owners,samples):
         roster.add(label)
         row=pinned(folder/label,trial["sha256"])
         last=clock(row["start"],row["end"],last)
-        run.check_layout(row)
-        result=run.check_window(row,spec,doc["info"],owners,samples,pins)
+        run.check_layout(row,ops=ops)
+        result=run.check_window(row,spec,doc["info"],owners,samples,pins,ops=ops)
         require(same(result,trial["metrics"]),"changed window counters")
         raw=row["raw"]
         metrics=attribution(raw["report"])
@@ -227,9 +242,10 @@ def read(root,name,owners,samples):
         last=timer(last)
     require(type(doc["end"]) is int and last<doc["end"],"late or incomplete campaign")
     require({p.name for p in folder.iterdir()}==roster and
-            sum((folder/f).stat().st_size for f in roster)<=24*run.MIB,"missing or unexpected evidence")
+            sum((folder/f).stat().st_size for f in roster)<=(16 if resolution else 24)*run.MIB,"missing or unexpected evidence")
     return dict(name=name,pilot=pilot,suite=suite,manifest=relative+manifest,failures=failures,sha256=seal,
-                **({"candidate_wire":control} if name==CURRENT else {}),
+                **({"candidate_wire":control} if candidate else {}),
+                observed_core=doc["info"]["checkouts"]["core"]["revision"],
                 build=doc["info"]["build"],policy=doc["info"]["policy"],timers=timers,windows=rows)
 
 
@@ -263,6 +279,11 @@ def _compare(rows,size,interruptions=()):
     missing=[r for r in interruptions if r["size"]==size]
     require(len(group)+len(missing)==16,"incomplete size")
     require(len({r["campaign"] for r in group+missing})==1,"mixed campaigns")
+    resolution=group[0]["campaign"]==RESOLUTION
+    ops=run.grade.LONG_OPS if resolution else run.grade.OPS
+    require((not resolution or size==64) and
+            all(type(r["completed"]) is int and r["completed"]==ops for r in group),
+            "mixed window lengths")
     pairs=[]
     for turn in range(4):
         by={r["arm"]:r for r in group if r["turn"]==turn}
@@ -277,14 +298,16 @@ def _compare(rows,size,interruptions=()):
             def costs(key):
                 return [by[label][role][key] for label in "ACBD"]
             a,c,b,d=costs("cpu_ns_per_completion")
-            x,z,y,w=costs("cycles_per_completion")
+            # Recover whole cycles before subtracting. The checked resource-window
+            # bound keeps each total well below the exact integer limit of binary64.
+            x,z,y,w=(round(value*ops) for value in costs("cycles_per_completion"))
             return dict(coaptic=(a+c)/2,libcoap=(b+d)/2,
                         delta_ns=(a+c-b-d)/2,percent=100*(a+c-b-d)/(b+d) if b+d else None,
-                        coaptic_repeat_ns=c-a,libcoap_repeat_ns=d-b,delta_cycles=(x+z-y-w)/2)
+                        coaptic_repeat_ns=c-a,libcoap_repeat_ns=d-b,delta_cycles=(x+z-y-w)/(2*ops))
         pairs.append(dict(turn=turn,server=endpoints("server"),client=endpoints("client")))
     cpu=[p["server"] for p in pairs]
     noise=max(abs(p[k]) for p in cpu for k in ("coaptic_repeat_ns","libcoap_repeat_ns"))
-    guard=max(noise,2*run.grade.TICK/run.grade.OPS)
+    guard=max(noise,2*run.grade.TICK/ops)
     conditions=[]
     if missing:
         conditions.append("interrupted window")
@@ -292,12 +315,11 @@ def _compare(rows,size,interruptions=()):
         conditions.append("timing")
     if any(not r["cpu_floor_met"] for r in group):
         conditions.append("CPU resolution")
-    sign=0
-    for candidate in (-1,1):
-        if all(p["delta_ns"]*candidate>guard and p["delta_cycles"]*candidate>0 for p in cpu):
-            sign=candidate
+    sign=next((s for s in (-1,1) if all(p["delta_ns"]*s>guard for p in cpu)),0)
     if not sign:
-        conditions.append("repeat variability or cycle agreement")
+        conditions.append("repeat guard or inconsistent direction")
+    if any(p["delta_ns"]*p["delta_cycles"]<=0 for p in cpu):
+        conditions.append("cycle agreement")
     direction="Inconclusive" if conditions else ("Lower" if sign<0 else "Higher")
     return dict(size=size,interrupted=len(missing),direction=direction,reasons=conditions,rounds=pairs,
                 median_delta_ns=band(p["delta_ns"] for p in cpu),
@@ -312,22 +334,27 @@ def load(root):
     owners,samples=set(),set()
     pilot=read(root,"pilot-1",owners,samples)
     campaigns=[]
-    for name,startup in ((CURRENT,"Rebuilt candidate"), ("run-2","Passive owner check"),
+    for name,startup in ((RESOLUTION,"Resolution check, 40 s"),
+                         (CURRENT,"Rebuilt candidate, 16 s"), ("run-2","Passive owner check"),
                          ("run-1","Original bind probe")):
         doc=read(root,name,owners,samples)
-        if name==CURRENT:
+        if name in (CURRENT,RESOLUTION):
+            expected=run.RESOLUTION_POLICY if name==RESOLUTION else run.POLICY
             prior=pilot["build"]
             fresh=doc["build"]
-            require(same(doc["policy"],run.POLICY) and
+            require(same(doc["policy"],expected) and
                     all(same(fresh[k],prior[k]) for k in prior if k not in ("binaries","inputs","sources"))
                     and fresh["binaries"][run.C]==prior["binaries"][run.C],
                     "different policy, platform, compiler, lock, C baseline or driver")
         else:
             require(same(doc["build"],pilot["build"]),"different campaign binaries")
         doc["startup"]=startup
-        doc["comparisons"]=[_compare(doc["windows"],n,doc["failures"]) for n in (64,4096)]
+        sizes=(64,) if name==RESOLUTION else (64,4096)
+        doc["comparisons"]=[_compare(doc["windows"],n,doc["failures"]) for n in sizes]
         campaigns.append(doc)
-    return dict(wire=witness(root),candidate_wire=campaigns[0].pop("candidate_wire"),
+    require(same(campaigns[0]["build"],campaigns[1]["build"]),"different candidate builds")
+    return dict(wire=witness(root),resolution_wire=campaigns[0].pop("candidate_wire"),
+                candidate_wire=campaigns[1].pop("candidate_wire"),
                 pilot=pilot,campaigns=campaigns)
 
 
@@ -340,15 +367,17 @@ def span(values,scale=1):
 
 def markdown(data):
     campaigns=data["campaigns"]
-    policy=campaigns[0]["policy"]
+    policy=run.POLICY
     lines=["# Established OSCORE on Windows loopback","",
            f"Stock libcoap {run.LIB}. See [procedure and exclusions](../../../SECURE.md).",
-           "",policy["profile"],"",policy["expected"],"",policy["limits"],"",policy["decision"],"",
+           "",policy["profile"],"",policy["expected"],"",policy["eligible"],"",policy["limits"],"",policy["decision"],"",
            "Positive deltas mean Coaptic used more server CPU than libcoap. "
            "Per-stack values give the median [minimum, maximum] across completed windows only. "
-           "Paired changes use complete four-arm rounds only. An interrupted attempt vetoes direction. No pooling between payload sizes.","",
-           "The candidate and run 2 used passive UDP ownership checks. Run 1 retained the original bind probe. "
+           "Paired changes use complete four-arm rounds only. An interrupted attempt vetoes direction. No pooling between payloads, builds or window lengths.","",
+           "Both candidate runs and run 2 used passive UDP ownership checks. Run 1 retained the original bind probe. "
            "Both Rust binaries changed in the candidate. Changes across runs cannot be attributed to the server alone. "
+           "The 40 s follow-up uses the same candidate binaries with larger client timing arrays. "
+           "For the 40 s run only PLAN.md differs between Coaptic 25207ac and checkout a3a1c4a. "
            "Each campaign has separate arms, controls and decisions. See the trial ledger for the interrupted attempt.",""]
     for doc in campaigns:
         lines+=campaign_table(doc)
@@ -358,7 +387,9 @@ def markdown(data):
 def campaign_table(primary):
     build=primary["build"]["sources"]
     lines=[f"## {primary['startup']} · [{primary['suite']}]({primary['manifest']})","",
-           f"Coaptic {build['core']['commit']}. Native build {build['suite']['commit']}.","",
+           f"Coaptic {build['core']['commit']}. Native build {build['suite']['commit']}.",
+           f"Observed Coaptic checkout {primary['observed_core']}.",
+           f"Each full window scheduled {primary['policy']['ops']:,} GETs at 400/s.","",
            "| Bytes | Server | Verified | Deadline misses | Timing eligible | Both CPU floors | Useful/s | Service p99 ms | Scheduled p99 ms | Scheduled jitter ms | Server µs/GET | Client µs/GET |",
            "|---:|---|---:|---:|---:|---:|---|---|---|---|---|---|"]
     for comp in primary["comparisons"]:
@@ -402,7 +433,7 @@ def wire_table(wire):
 
 def controls(data):
     policy=data["campaigns"][0]["policy"]
-    lines=wire_table(data["candidate_wire"])+wire_table(data["wire"])
+    lines=wire_table(data["resolution_wire"])+wire_table(data["candidate_wire"])+wire_table(data["wire"])
     lines+=["","## Timer without sockets","",policy["timer"],"",
             "| Run | Sample | Late starts | Median ms | p99 ms | Maximum ms |","|---|---|---:|---:|---:|---:|"]
     for doc in data["campaigns"]:
@@ -411,7 +442,7 @@ def controls(data):
                          f"{r['p50_ns']/1e6:.3f} | {r['p99_ns']/1e6:.3f} | {r['max_ns']/1e6:.3f} |")
     lines+=["","## Trial ledger","",
             "A and C repeat the same Coaptic binary. B and D repeat the same libcoap binary. "
-            "Each complete window contains 6,400 verified responses. A late start is forced when the "
+            "Complete windows contain 16,000 verified responses in the 40 s study and 6,400 elsewhere. A late start is forced when the "
             "prior completion has already consumed the entire release period. Other late starts "
             "may include scheduling, driver or runtime delays. The 2.5 ms scheduled deadline "
             "and the 1 s operation timeout are distinct. See each compressed receipt for "

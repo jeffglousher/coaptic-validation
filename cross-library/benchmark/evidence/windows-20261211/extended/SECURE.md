@@ -6,17 +6,45 @@ Volatile established OSCORE AES-CCM-16-64-128, HKDF SHA256, replay 32. One outst
 
 Check every response code, complete byte pattern, format and ETag outside the server. One bootstrap, optional authenticated C Echo retry, 32 warmups and 1 s idle precede each fresh timed window. No setup cost mixed into measured work.
 
+Coaptic async and stock libcoap only for this separate CON profile. Piggybacked OSCORE and the 64-slot Go composite do not match. All C trials include stock cache.
+
 Same Coaptic client and security lineage. An independent relay checks separate samples. No per-packet independent witness during timing. Different cache retention and runtime reservations preclude capacity, memory and product ranking. Idle is OS-accounted, not sub-tick precision. The phase timer combines setup and warmup.
 
 Assess payloads separately. Require all verified windows, both endpoints >=20 CPU ticks, durations within 1%, starts and completions missing one 2.5 ms period each below 1%, maximum scheduled time under 1 s. Compare paired four-label round means. Require all four signed server CPU differences to clear both the largest absolute same-binary repeat difference and two clock ticks per window, with cycle sign agreement. Keep every round and every failed window. Diagnostic direction only.
 
-Positive deltas mean Coaptic used more server CPU than libcoap. Per-stack values give the median [minimum, maximum] across completed windows only. Paired changes use complete four-arm rounds only. An interrupted attempt vetoes direction. No pooling between payload sizes.
+Positive deltas mean Coaptic used more server CPU than libcoap. Per-stack values give the median [minimum, maximum] across completed windows only. Paired changes use complete four-arm rounds only. An interrupted attempt vetoes direction. No pooling between payloads, builds or window lengths.
 
-The candidate and run 2 used passive UDP ownership checks. Run 1 retained the original bind probe. Both Rust binaries changed in the candidate. Changes across runs cannot be attributed to the server alone. Each campaign has separate arms, controls and decisions. See the trial ledger for the interrupted attempt.
+Both candidate runs and run 2 used passive UDP ownership checks. Run 1 retained the original bind probe. Both Rust binaries changed in the candidate. Changes across runs cannot be attributed to the server alone. The 40 s follow-up uses the same candidate binaries with larger client timing arrays. For the 40 s run only PLAN.md differs between Coaptic 25207ac and checkout a3a1c4a. Each campaign has separate arms, controls and decisions. See the trial ledger for the interrupted attempt.
 
-## Rebuilt candidate · [b79da7d6da0dba6dabce37096395e1956887aa32](secure-windows/candidate-25207ac/campaign.json)
+## Resolution check, 40 s · [c57fbfdc00efa0f533a6a4ef5748cf5017f36b7c](secure-windows/resolution-25207ac/campaign.json)
 
 Coaptic 25207ace119e793bd552b4d88f49561c1dea8190. Native build 9290ee13359fd3d256fde931417a91beed977062.
+Observed Coaptic checkout a3a1c4a3b8376638a9e4d8a3832f86a2cc92634d.
+Each full window scheduled 16,000 GETs at 400/s.
+
+| Bytes | Server | Verified | Deadline misses | Timing eligible | Both CPU floors | Useful/s | Service p99 ms | Scheduled p99 ms | Scheduled jitter ms | Server µs/GET | Client µs/GET |
+|---:|---|---:|---:|---:|---:|---|---|---|---|---|---|
+| 64 | coaptic-async | 128000 | 5 | 8/8 | 8/8 | 400.02 [400.02, 400.02] | 0.13 [0.12, 0.13] | 0.85 [0.83, 0.86] | 0.40 [0.39, 0.41] | 70.31 [21.48, 115.23] | 77.64 [39.06, 149.41] |
+| 64 | libcoap | 128000 | 5 | 8/8 | 8/8 | 400.02 [400.02, 400.02] | 0.18 [0.17, 0.23] | 0.89 [0.85, 0.90] | 0.37 [0.35, 0.37] | 139.65 [60.55, 157.23] | 176.27 [102.54, 209.96] |
+
+| Bytes | Paired Δ µs | Paired Δ % | Largest repeat gap µs | Guard µs | Server CPU direction | Unmet conditions |
+|---:|---|---|---:|---:|---|---|
+| 64 | -57.13 [-76.66, -21.48] | -46.65 [-58.15, -17.53] | 87.89 | 87.89 | Inconclusive | repeat guard or inconsistent direction |
+
+## Variability within each rotation
+
+| Bytes | Round | Coaptic repeat Δ µs | libcoap repeat Δ µs | Server Δ µs | Server Δ cycles | Client Δ µs |
+|---:|---:|---:|---:|---:|---:|---:|
+| 64 | 1 | 50.78 | -87.89 | -57.62 | -98790.2 | -82.52 |
+| 64 | 2 | 46.88 | -17.58 | -56.64 | -98614.6 | -104.98 |
+| 64 | 3 | -24.41 | 50.78 | -76.66 | -94096.8 | -99.61 |
+| 64 | 4 | 24.41 | -34.18 | -21.48 | -94072.6 | -42.48 |
+
+## Rebuilt candidate, 16 s · [b79da7d6da0dba6dabce37096395e1956887aa32](secure-windows/candidate-25207ac/campaign.json)
+
+Coaptic 25207ace119e793bd552b4d88f49561c1dea8190. Native build 9290ee13359fd3d256fde931417a91beed977062.
+Observed Coaptic checkout 25207ace119e793bd552b4d88f49561c1dea8190.
+Each full window scheduled 6,400 GETs at 400/s.
 
 | Bytes | Server | Verified | Deadline misses | Timing eligible | Both CPU floors | Useful/s | Service p99 ms | Scheduled p99 ms | Scheduled jitter ms | Server µs/GET | Client µs/GET |
 |---:|---|---:|---:|---:|---:|---|---|---|---|---|---|
@@ -27,8 +55,8 @@ Coaptic 25207ace119e793bd552b4d88f49561c1dea8190. Native build 9290ee13359fd3d25
 
 | Bytes | Paired Δ µs | Paired Δ % | Largest repeat gap µs | Guard µs | Server CPU direction | Unmet conditions |
 |---:|---|---|---:|---:|---|---|
-| 64 | -29.91 [-61.04, 68.36] | -24.00 [-39.68, 207.41] | 158.69 | 158.69 | Inconclusive | CPU resolution, repeat variability or cycle agreement |
-| 4096 | -157.47 [-209.96, 26.86] | -33.98 [-50.29, 10.53] | 175.78 | 175.78 | Inconclusive | repeat variability or cycle agreement |
+| 64 | -29.91 [-61.04, 68.36] | -24.00 [-39.68, 207.41] | 158.69 | 158.69 | Inconclusive | CPU resolution, repeat guard or inconsistent direction, cycle agreement |
+| 4096 | -157.47 [-209.96, 26.86] | -33.98 [-50.29, 10.53] | 175.78 | 175.78 | Inconclusive | repeat guard or inconsistent direction, cycle agreement |
 
 ## Variability within each rotation
 
@@ -46,6 +74,8 @@ Coaptic 25207ace119e793bd552b4d88f49561c1dea8190. Native build 9290ee13359fd3d25
 ## Passive owner check · [0a8f1ff3005ad969d419787cb02a9f5ea8578634](secure-windows/run-2/campaign.json)
 
 Coaptic 2bcc976d29f089107fd540587a6a479b10e6a3cb. Native build 822ad6426b5fcd7069495e7c5594e541c50a942c.
+Observed Coaptic checkout 2bcc976d29f089107fd540587a6a479b10e6a3cb.
+Each full window scheduled 6,400 GETs at 400/s.
 
 | Bytes | Server | Verified | Deadline misses | Timing eligible | Both CPU floors | Useful/s | Service p99 ms | Scheduled p99 ms | Scheduled jitter ms | Server µs/GET | Client µs/GET |
 |---:|---|---:|---:|---:|---:|---|---|---|---|---|---|
@@ -56,8 +86,8 @@ Coaptic 2bcc976d29f089107fd540587a6a479b10e6a3cb. Native build 822ad6426b5fcd706
 
 | Bytes | Paired Δ µs | Paired Δ % | Largest repeat gap µs | Guard µs | Server CPU direction | Unmet conditions |
 |---:|---|---|---:|---:|---|---|
-| 64 | -3.05 [-29.30, 10.99] | -0.95 [-23.30, 12.86] | 68.36 | 68.36 | Inconclusive | timing, CPU resolution, repeat variability or cycle agreement |
-| 4096 | -150.76 [-230.71, -118.41] | -36.29 [-50.27, -34.77] | 175.78 | 175.78 | Inconclusive | timing, repeat variability or cycle agreement |
+| 64 | -3.05 [-29.30, 10.99] | -0.95 [-23.30, 12.86] | 68.36 | 68.36 | Inconclusive | timing, CPU resolution, repeat guard or inconsistent direction, cycle agreement |
+| 4096 | -150.76 [-230.71, -118.41] | -36.29 [-50.27, -34.77] | 175.78 | 175.78 | Inconclusive | timing, repeat guard or inconsistent direction |
 
 ## Variability within each rotation
 
@@ -75,6 +105,8 @@ Coaptic 2bcc976d29f089107fd540587a6a479b10e6a3cb. Native build 822ad6426b5fcd706
 ## Original bind probe · [51e3130a6a6dc1ca6253cb8a9fb6a77c31b90748](secure-windows/run-1/incomplete.json)
 
 Coaptic 2bcc976d29f089107fd540587a6a479b10e6a3cb. Native build 822ad6426b5fcd7069495e7c5594e541c50a942c.
+Observed Coaptic checkout 2bcc976d29f089107fd540587a6a479b10e6a3cb.
+Each full window scheduled 6,400 GETs at 400/s.
 
 | Bytes | Server | Verified | Deadline misses | Timing eligible | Both CPU floors | Useful/s | Service p99 ms | Scheduled p99 ms | Scheduled jitter ms | Server µs/GET | Client µs/GET |
 |---:|---|---:|---:|---:|---:|---|---|---|---|---|---|
@@ -85,8 +117,8 @@ Coaptic 2bcc976d29f089107fd540587a6a479b10e6a3cb. Native build 822ad6426b5fcd706
 
 | Bytes | Paired Δ µs | Paired Δ % | Largest repeat gap µs | Guard µs | Server CPU direction | Unmet conditions |
 |---:|---|---|---:|---:|---|---|
-| 64 | -92.77 [-103.76, -36.62] | -60.32 [-68.55, -27.78] | 63.48 | 63.48 | Inconclusive | interrupted window, timing, CPU resolution, repeat variability or cycle agreement |
-| 4096 | -158.69 [-175.78, -91.55] | -36.94 [-40.79, -25.17] | 197.75 | 197.75 | Inconclusive | timing, repeat variability or cycle agreement |
+| 64 | -92.77 [-103.76, -36.62] | -60.32 [-68.55, -27.78] | 63.48 | 63.48 | Inconclusive | interrupted window, timing, CPU resolution, repeat guard or inconsistent direction |
+| 4096 | -158.69 [-175.78, -91.55] | -36.94 [-40.79, -25.17] | 197.75 | 197.75 | Inconclusive | timing, repeat guard or inconsistent direction |
 
 ## Variability within each rotation
 
@@ -100,6 +132,21 @@ Coaptic 2bcc976d29f089107fd540587a6a479b10e6a3cb. Native build 822ad6426b5fcd706
 | 4096 | 3 | -65.92 | -136.72 | -152.59 | -577178.6 | -230.71 |
 | 4096 | 4 | -56.15 | 107.42 | -91.55 | -491191.2 | -124.51 |
 
+
+## Separate authenticated wire control
+
+Coaptic 25207ace119e793bd552b4d88f49561c1dea8190. SHA-256 f2a4d986e8a7d8ad684a550af3e1cb8af2568545b9d1107ad6e0400f97d7bf7b.
+
+[Wire proof](secure-windows/resolution-25207ac-wire.json.gz) at c57fbfdc00efa0f533a6a4ef5748cf5017f36b7c. Passive aiocoap decrypts requests and responses using fresh ephemeral context material. Native client independently checks completed bodies. Replay checks exact relay bytes, per-sender MIDs, tokens, OSCORE options, inner receipts, body digests and native counts.
+
+No credentials or plaintext Echo retained. Offline replay cannot independently repeat authentication. Pin the complete proof externally. This control cannot establish the packet sequence of a separate performance run.
+
+| Server | Bytes | Measured reads | Data requests | Separate responses | Bootstrap Echo | All datagrams |
+|---|---:|---:|---:|---:|---:|---:|
+| coaptic-async | 64 | 32 | 32 | 32 | 0 | 148 |
+| libcoap | 64 | 32 | 32 | 32 | 1 | 150 |
+| coaptic-async | 4096 | 32 | 128 | 128 | 0 | 592 |
+| libcoap | 4096 | 32 | 128 | 128 | 1 | 594 |
 
 ## Separate authenticated wire control
 
@@ -137,6 +184,11 @@ No credentials or plaintext Echo retained. Offline replay cannot independently r
 
 | Run | Sample | Late starts | Median ms | p99 ms | Maximum ms |
 |---|---|---:|---:|---:|---:|
+| resolution-25207ac | [1](secure-windows/resolution-25207ac/clock-0.json.gz) | 0/6400 | 0.304 | 0.758 | 1.862 |
+| resolution-25207ac | [2](secure-windows/resolution-25207ac/clock-1.json.gz) | 0/6400 | 0.307 | 0.760 | 1.495 |
+| resolution-25207ac | [3](secure-windows/resolution-25207ac/clock-2.json.gz) | 0/6400 | 0.309 | 0.677 | 1.078 |
+| resolution-25207ac | [4](secure-windows/resolution-25207ac/clock-3.json.gz) | 0/6400 | 0.307 | 0.743 | 1.386 |
+| resolution-25207ac | [5](secure-windows/resolution-25207ac/clock-4.json.gz) | 0/6400 | 0.300 | 0.734 | 1.615 |
 | candidate-25207ac | [1](secure-windows/candidate-25207ac/clock-0.json.gz) | 0/6400 | 0.311 | 0.757 | 1.817 |
 | candidate-25207ac | [2](secure-windows/candidate-25207ac/clock-1.json.gz) | 0/6400 | 0.307 | 0.754 | 1.443 |
 | candidate-25207ac | [3](secure-windows/candidate-25207ac/clock-2.json.gz) | 0/6400 | 0.312 | 0.743 | 2.359 |
@@ -155,9 +207,30 @@ No credentials or plaintext Echo retained. Offline replay cannot independently r
 
 ## Trial ledger
 
-A and C repeat the same Coaptic binary. B and D repeat the same libcoap binary. Each complete window contains 6,400 verified responses. A late start is forced when the prior completion has already consumed the entire release period. Other late starts may include scheduling, driver or runtime delays. The 2.5 ms scheduled deadline and the 1 s operation timeout are distinct. See each compressed receipt for the original per-operation arrays and both endpoint snapshots.
+A and C repeat the same Coaptic binary. B and D repeat the same libcoap binary. Complete windows contain 16,000 verified responses in the 40 s study and 6,400 elsewhere. A late start is forced when the prior completion has already consumed the entire release period. Other late starts may include scheduling, driver or runtime delays. The 2.5 ms scheduled deadline and the 1 s operation timeout are distinct. See each compressed receipt for the original per-operation arrays and both endpoint snapshots.
 
-### [Rebuilt candidate](secure-windows/candidate-25207ac/campaign.json)
+### [Resolution check, 40 s](secure-windows/resolution-25207ac/campaign.json)
+
+| Window | Arm | Bytes | Late starts | Forced | Service ≥2.5 ms | Scheduled misses | Timing | Server/client ticks | Idle ticks | Server/client private KiB after |
+|---|---|---:|---:|---:|---:|---:|---|---:|---:|---:|
+| [0](secure-windows/resolution-25207ac/00.json.gz) | A | 64 | 1 | 0 | 0 | 2 | PASS | 22 / 40 | 0 / 0 | 1096 / 1104 |
+| [1](secure-windows/resolution-25207ac/01.json.gz) | B | 64 | 1 | 0 | 0 | 1 | PASS | 152 / 188 | 0 / 0 | 920 / 1112 |
+| [2](secure-windows/resolution-25207ac/02.json.gz) | D | 64 | 0 | 0 | 0 | 1 | PASS | 62 / 105 | 0 / 0 | 892 / 1108 |
+| [3](secure-windows/resolution-25207ac/03.json.gz) | C | 64 | 0 | 0 | 0 | 0 | PASS | 74 / 84 | 0 / 0 | 1096 / 1112 |
+| [4](secure-windows/resolution-25207ac/04.json.gz) | B | 64 | 0 | 0 | 0 | 0 | PASS | 161 / 210 | 0 / 0 | 896 / 1108 |
+| [5](secure-windows/resolution-25207ac/05.json.gz) | C | 64 | 2 | 0 | 0 | 2 | PASS | 118 / 117 | 0 / 0 | 1100 / 1112 |
+| [6](secure-windows/resolution-25207ac/06.json.gz) | A | 64 | 0 | 0 | 0 | 0 | PASS | 70 / 75 | 0 / 0 | 1096 / 1104 |
+| [7](secure-windows/resolution-25207ac/07.json.gz) | D | 64 | 0 | 0 | 0 | 1 | PASS | 143 / 197 | 0 / 0 | 900 / 1112 |
+| [8](secure-windows/resolution-25207ac/08.json.gz) | C | 64 | 0 | 0 | 0 | 0 | PASS | 44 / 65 | 0 / 0 | 1100 / 1096 |
+| [9](secure-windows/resolution-25207ac/09.json.gz) | D | 64 | 1 | 0 | 0 | 2 | PASS | 161 / 215 | 0 / 0 | 936 / 1108 |
+| [10](secure-windows/resolution-25207ac/10.json.gz) | B | 64 | 0 | 0 | 0 | 0 | PASS | 109 / 129 | 0 / 0 | 892 / 1100 |
+| [11](secure-windows/resolution-25207ac/11.json.gz) | A | 64 | 0 | 0 | 0 | 1 | PASS | 69 / 75 | 0 / 0 | 1096 / 1124 |
+| [12](secure-windows/resolution-25207ac/12.json.gz) | D | 64 | 0 | 0 | 0 | 0 | PASS | 108 / 157 | 0 / 0 | 892 / 1108 |
+| [13](secure-windows/resolution-25207ac/13.json.gz) | A | 64 | 0 | 0 | 0 | 0 | PASS | 91 / 90 | 0 / 0 | 1092 / 1104 |
+| [14](secure-windows/resolution-25207ac/14.json.gz) | C | 64 | 0 | 0 | 0 | 0 | PASS | 116 / 153 | 0 / 0 | 1100 / 1104 |
+| [15](secure-windows/resolution-25207ac/15.json.gz) | B | 64 | 0 | 0 | 0 | 0 | PASS | 143 / 173 | 0 / 0 | 892 / 1092 |
+
+### [Rebuilt candidate, 16 s](secure-windows/candidate-25207ac/campaign.json)
 
 | Window | Arm | Bytes | Late starts | Forced | Service ≥2.5 ms | Scheduled misses | Timing | Server/client ticks | Idle ticks | Server/client private KiB after |
 |---|---|---:|---:|---:|---:|---:|---|---:|---:|---:|

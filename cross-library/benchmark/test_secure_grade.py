@@ -131,6 +131,31 @@ class ProtectedWindow(unittest.TestCase):
         with self.assertRaises(ValueError):
             screen.grade(raw, "libcoap", 64, ops=1600.0)
 
+    def test_resolution_misses_and_denominators(self):
+        for misses in (159,160):
+            raw=fixture(n=16000)
+            report=raw["report"]
+            report["start_delays_ns"][:misses]=[2_400_000]*misses
+            pacing(report)
+            out=screen.grade(raw,"libcoap",64,ops=16000)
+            self.assertEqual(out["missed_starts"],0)
+            self.assertEqual(out["scheduled_misses"],misses)
+            self.assertIs(out["timing_eligible"],misses==159)
+            self.assertEqual(out["server"]["cpu_ns_per_completion"],19531.25)
+            for i in range(0,2*misses,2):
+                report["start_delays_ns"][i:i+2]=[2_500_000,200_000]
+            pacing(report)
+            out=screen.grade(raw,"libcoap",64,ops=16000)
+            self.assertEqual(out["missed_starts"],misses)
+            self.assertIs(out["timing_eligible"],misses==159)
+        for size,n in ((4096,16000),(64,15999),(64,16001)):
+            with self.assertRaisesRegex(ValueError,"unsupported protected window"):
+                screen.grade(fixture(size=size,n=n),"libcoap",size,ops=n)
+        raw=fixture(n=16000)
+        raw["report"]["latencies_ns"][-1]=screen.NS
+        with self.assertRaises(ValueError):
+            screen.grade(raw,"libcoap",64,ops=16000)
+
     def test_boundaries_are_integer_comparisons(self):
         for lag in (160_000_000, 160_000_001):
             raw = fixture()

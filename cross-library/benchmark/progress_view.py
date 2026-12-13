@@ -291,9 +291,9 @@ function draw(){
   }
  }else if(page===17){
   const s=data.protected_cpu;
-  by("intro").textContent="Established OSCORE · 400 releases/s · separate CON responses · 6,400 verified GETs per window. A and C share the Coaptic binary. B and D share libcoap. Each campaign has its own controls and verdict. Expand a server for all eight attempts.";
-  by("note").textContent="Medians [minimum, maximum] use complete windows. Late means ≥2.5 ms from scheduled release to verified completion. Positive Δ means Coaptic used more server CPU. Timing and CPU floors apply per window. The timer control sends no network traffic.";
-  header(["Startup","Bytes","Server and trials","Verified","Late","Timing eligible","CPU resolved","Useful/s","Service p99 ms","Scheduled p99 ms","Jitter ms","Server µs/GET","Client µs/GET","Paired server Δ %","Coaptic CPU"]);
+  by("intro").textContent="Established OSCORE · 400 releases/s · separate CON responses · 16,000 GETs per 40 s window and 6,400 per 16 s window. A and C share the Coaptic binary. B and D share libcoap. Each campaign has its own controls and verdict. Expand a server for all eight attempts.";
+  by("note").textContent="Medians [minimum, maximum] use complete windows. Late means ≥2.5 ms from scheduled release to verified completion. Positive Δ means Coaptic used more server CPU. Timing and CPU floors apply per window. The 16 s timer control sends no network traffic. Repeat differences are observed variation, not confidence intervals.";
+  header(["Startup","Bytes","Server and trials","Verified","Late","Timing eligible","Both CPUs ≥20 ticks","Useful/s","Service p99 ms","Scheduled p99 ms","Scheduled p99 minus median ms","Server µs/GET","Client µs/GET","Paired server Δ %","Coaptic CPU"]);
   const span=(v,k=1)=>v?(v[0]/k).toFixed(2)+" ["+(v[1]/k).toFixed(2)+", "+(v[2]/k).toFixed(2)+"]":"unresolved";
   const windowDetail=(node,r)=>{
     const j=el(node,"details","");
@@ -313,7 +313,7 @@ function draw(){
    for(const [kind,v] of Object.entries(p.totals)){
     if(!match([run.name,run.startup,run.suite,run.build.sources.core.commit,p.size,kind,p.direction,...p.reasons].join(" ")))continue;
     n++;const tr=el(by("rows"),"tr","");
-    el(tr,"td",run.name+" · "+run.startup);el(tr,"td",p.size);
+    el(tr,"td",run.name+" · "+run.startup+" · "+run.policy.ops+" GETs/window");el(tr,"td",p.size);
     const d=el(el(tr,"td",""),"details","");
     el(d,"summary",kind+" · "+v.windows+"/8 complete");
     const rows=run.windows.filter(r=>r.size===p.size&&r.kind===kind);
@@ -323,7 +323,8 @@ function draw(){
      el(miss,"p",f.reason);link(miss,f.evidence);
     }
     el(d,"p","Coaptic "+run.build.sources.core.commit+" / libcoap "+run.build.libcoap);
-    el(d,"p","Native build "+run.build.sources.suite.commit+" / capture "+run.suite);
+    el(d,"p","Native build "+run.build.sources.suite.commit+" / capture "+run.suite+" / Coaptic checkout "+run.observed_core);
+    el(d,"p","Server cycles/GET "+span(v.server_cycles_per_completion)+" / client "+span(v.client_cycles_per_completion));
     for(const r of rows)windowDetail(d,r);
     for(const x of [v.completed,v.scheduled_misses,v.timing+"/8",v.resolved+"/8",span(v.useful_per_second),span(v.service_p99_ns,1e6),span(v.scheduled_p99_ns,1e6),span(v.scheduled_jitter_ns,1e6),span(v.server_cpu_ns_per_completion,1e3),span(v.client_cpu_ns_per_completion,1e3)])el(tr,"td",x);
     el(tr,"td",kind==="libcoap"?"Reference":span(p.median_delta_percent));
@@ -331,12 +332,14 @@ function draw(){
     el(why,"summary",p.direction);
     el(why,"p",p.reasons.join(", ")||"All gates met for this diagnostic");
     el(why,"p","Paired Δ "+span(p.median_delta_ns,1e3)+" µs · maximum repeat gap "+(p.noise_ns/1000).toFixed(2)+" µs · guard "+(p.guard_ns/1000).toFixed(2)+" µs");
-    for(const a of p.rounds)el(why,"p","Round "+(a.turn+1)+" · server Δ "+(a.server.delta_ns/1e3).toFixed(2)+" µs · client Δ "+(a.client.delta_ns/1e3).toFixed(2)+" µs");
+    for(const a of p.rounds)el(why,"p","Round "+(a.turn+1)+" · server Δ "+(a.server.delta_ns/1e3).toFixed(2)+" µs · client Δ "+(a.client.delta_ns/1e3).toFixed(2)+" µs"+
+     " · server cycles/GET Δ "+a.server.delta_cycles.toFixed(1)+" · repeats C−A / D−B "+
+     [a.server.coaptic_repeat_ns,a.server.libcoap_repeat_ns].map(x=>(x/1e3).toFixed(2)).join(" / ")+" µs");
    }
   }
   const more=el(by("note"),"details","");
   el(more,"summary","Timer controls, pilot and eligibility");
-  el(more,"p",s.campaigns[0].policy.timer+" "+s.campaigns[0].policy.decision);
+  el(more,"p",s.campaigns[0].policy.eligible+" "+s.campaigns[0].policy.timer+" "+s.campaigns[0].policy.decision);
   for(const run of s.campaigns){
    el(more,"p",run.name+" · "+run.startup+" · "+run.suite+" · Coaptic "+run.build.sources.core.commit);
    el(more,"p",run.policy.limits);link(more,run.manifest);
@@ -347,7 +350,7 @@ function draw(){
   }
   el(more,"p","Excluded pilot · "+s.pilot.suite);link(more,s.pilot.manifest);
   for(const r of s.pilot.windows)windowDetail(more,r);
-  for(const wire of [s.candidate_wire,s.wire]){
+  for(const wire of [s.resolution_wire,s.candidate_wire,s.wire]){
    el(more,"p","Separate authenticated wire control · "+wire.suite+" / Coaptic "+wire.core);
    for(const r of wire.rows)el(more,"p",r.server+" · "+r.size+" B · "+r.verified_reads+" measured GETs · "+r.events+" total datagrams · "+r.bootstrap_echo_challenges+" Echo");
    el(more,"p",wire.policy.limits);link(more,wire.evidence);

@@ -64,16 +64,21 @@ for (const tab of ids.nav.children) {
     filter("repeat");assert.equal(rows(),1);
   }
   if (tab.textContent === "OSCORE CPU") {
-    assert.equal(rows(),12);
+    assert.equal(rows(),14);
     const trials=()=>all(ids.rows).filter(n=>n.tag==="a" && n.href.endsWith(".json.gz"));
-    assert.equal(trials().length,96);
-    assert.equal(new Set(trials().map(n=>n.href)).size,96);
-    assert.equal(all(ids.note).filter(n=>n.tag==="a" && n.href.endsWith(".json.gz")).length,21);
+    assert.equal(trials().length,112);
+    assert.equal(new Set(trials().map(n=>n.href)).size,112);
+    assert.equal(all(ids.note).filter(n=>n.tag==="a" && n.href.endsWith(".json.gz")).length,27);
     filter("4096");assert.equal(rows(),6);
     assert.equal(trials().length,48);
-    filter("libcoap");assert.equal(rows(),6);
-    filter("coaptic-async");assert.equal(rows(),6);
-    filter("25207ac");assert.equal(rows(),4);
+    filter("libcoap");assert.equal(rows(),7);
+    filter("coaptic-async");assert.equal(rows(),7);
+    filter("25207ac");assert.equal(rows(),6);
+    assert.equal(trials().length,48);
+    filter("resolution-25207ac");assert.equal(rows(),2);
+    assert.equal(trials().length,16);
+    assert.ok(trials().every(n=>n.href.includes("/resolution-25207ac/")));
+    filter("candidate-25207ac");assert.equal(rows(),4);
     assert.equal(trials().length,32);
     filter("2bcc976");assert.equal(rows(),8);
     for (const id of ["run-1","run-2","candidate-25207ac"]) {

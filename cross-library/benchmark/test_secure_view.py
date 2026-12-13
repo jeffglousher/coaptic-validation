@@ -15,7 +15,7 @@ class SecureReplay(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.data=view.load(ROOT)
-        cls.candidate,cls.repeat,cls.doc=cls.data["campaigns"]
+        cls.long,cls.candidate,cls.repeat,cls.doc=cls.data["campaigns"]
         cls.manifest=json.loads((ROOT/cls.doc["manifest"]).read_bytes())
         cls.row=json.loads(gzip.decompress((ROOT/cls.doc["windows"][0]["evidence"]).read_bytes()))
 
@@ -35,7 +35,7 @@ class SecureReplay(unittest.TestCase):
                 self.assertEqual(group["direction"],"Inconclusive")
 
     def test_repeat_is_independent_and_cannot_repair_the_interruption(self):
-        self.assertEqual([c["name"] for c in self.data["campaigns"]],[view.CURRENT,"run-2","run-1"])
+        self.assertEqual([c["name"] for c in self.data["campaigns"]],[view.RESOLUTION,view.CURRENT,"run-2","run-1"])
         self.assertEqual(self.repeat["failures"],[])
         self.assertEqual(len(self.repeat["windows"]),32)
         self.assertEqual(len(self.repeat["timers"]),5)
@@ -54,6 +54,74 @@ class SecureReplay(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"mixed campaigns"):
             view._compare(self.doc["windows"]+[self.repeat["windows"][19]],64)
         self.assertIn("19.incomplete.json.gz",view.markdown(self.data))
+
+    def test_long_capture_cannot_reuse_short_control_or_windows(self):
+        current=self.long
+        self.assertEqual(current["build"],self.candidate["build"])
+        self.assertEqual(current["policy"],screen.RESOLUTION_POLICY)
+        self.assertEqual(len(current["windows"]),16)
+        self.assertEqual(len(current["timers"]),5)
+        self.assertEqual([c["size"] for c in current["comparisons"]],[64])
+        self.assertEqual([r["completed"] for r in current["windows"]],[16000]*16)
+        self.assertEqual([r["arm"] for r in current["windows"]],list("ABDCBCADCDBADACB"))
+        wire=self.data["resolution_wire"]
+        self.assertEqual(wire["suite"],current["suite"])
+        self.assertEqual(sum(r["verified_reads"] for r in wire["rows"]),128)
+        self.assertIn(wire["sha256"],view.markdown(self.data))
+        doc=json.loads((ROOT/current["manifest"]).read_bytes())
+        info=doc["info"]
+        for change in (dict(wire_sha256=self.data["candidate_wire"]["sha256"]),
+                       dict(policy=self.candidate["policy"]),
+                       dict(checkouts=dict(info["checkouts"],core=dict(
+                            info["checkouts"]["core"],revision=screen.CANDIDATE.core)))):
+            altered=dict(info,**change)
+            with self.assertRaises(ValueError):
+                view.metadata(altered,current["suite"],screen.sha256(screen.encoded(altered)).hexdigest(),False)
+        first=current["windows"][0]
+        row=json.loads(gzip.decompress((ROOT/first["evidence"]).read_bytes()))
+        with self.assertRaisesRegex(ValueError,"layout"):
+            screen.check_layout(row)
+        with self.assertRaises(ValueError):
+            screen.check_window(row,doc["plan"][0],info,set(),set(),screen.CANDIDATE)
+        with self.assertRaisesRegex(ValueError,"mixed window lengths"):
+            view._compare([dict(first,completed=6400)]+current["windows"][1:],64)
+
+    def test_tied_cycle_totals_cannot_break_ties_by_rounding(self):
+        cycles=dict(A=4312730319,B=4600636365,C=4490563645,D=4202657599)
+        self.assertEqual(cycles["A"]+cycles["C"],cycles["B"]+cycles["D"])
+        rows=deepcopy(self.long["windows"])
+        for r in rows:
+            ticks=100 if r["arm"] in "AC" else 120
+            r.update(timing_eligible=True,cpu_floor_met=True)
+            r["server"].update(cpu_ns_per_completion=ticks*screen.grade.TICK/16000,
+                               cycles_per_completion=cycles[r["arm"]]/16000)
+        result=view._compare(rows,64)
+        self.assertEqual(result["direction"],"Inconclusive")
+        self.assertEqual(result["reasons"],["cycle agreement"])
+        self.assertTrue(all(p["server"]["delta_cycles"]==0 for p in result["rounds"]))
+
+    def test_long_guard_uses_global_max_and_strict_two_tick_floor(self):
+        rows=deepcopy(self.long["windows"])
+        unit=screen.grade.TICK/16000
+        for r in rows:
+            r.update(timing_eligible=True,cpu_floor_met=True)
+            cost=(100 if r["arm"] in "AC" else 102)*unit
+            r["server"].update(cpu_ns_per_completion=cost,cycles_per_completion=cost*2)
+        equal=view._compare(rows,64)
+        self.assertEqual(equal["guard_ns"],1953.125)
+        self.assertEqual(equal["direction"],"Inconclusive")
+        for r in rows:
+            if r["arm"] in "BD":
+                r["server"]["cpu_ns_per_completion"]+=unit
+        self.assertEqual(view._compare(rows,64)["direction"],"Lower")
+        changed=deepcopy(rows)
+        changed[0]["server"]["cycles_per_completion"]*=2
+        self.assertEqual(view._compare(changed,64)["direction"],"Inconclusive")
+        # Last round alone clears its own repeat gap. It vetoes the other three.
+        rows[-1]["server"]["cpu_ns_per_completion"]+=4*unit
+        result=view._compare(rows,64)
+        self.assertEqual(result["guard_ns"],4*unit)
+        self.assertEqual(result["direction"],"Inconclusive")
 
     def test_current_images_are_bound_to_their_own_control(self):
         current=self.candidate
