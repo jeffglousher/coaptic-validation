@@ -2,6 +2,7 @@
 import argparse
 from datetime import datetime,timezone
 import json
+import os
 from pathlib import Path
 
 import block1_slots as slots
@@ -60,13 +61,15 @@ def capture(stage,out,pilot):
         row=dict(index=index,round=turn,actor=arm,events=[],start=now())
         def reader(pid):
             # Observe once on the actual server process before the idle interval.
-            if arm in MODES and pid==row["binding"]["worker"] and "mode" not in row:
+            if arm in MODES and pid!=os.getpid() and "mode" not in row:
                 args=clock.psutil.Process(pid).cmdline()
                 require(args[1:]==[MODES[arm],"serve"],"wrong running mode")
-                row["mode"]=args[1]
+                row.update(mode=args[1],observed_worker=pid)
             return cycles(pid)
         try:
             pair.measure(row,commands[arm],"coaptic" if arm in MODES else arm,meta["active"],reader)
+            if arm in MODES:
+                require(row.get("observed_worker")==row["binding"]["worker"],"different observed worker")
             row["complete"]=True
         except (ValueError,wire.Mismatch,OSError,b.Blocked,clock.psutil.Error) as exc:
             row.update(complete=False,error=type(exc).__name__+" "+str(exc)[:100])
