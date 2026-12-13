@@ -1,0 +1,58 @@
+# Native directory delivery and unicast filters
+
+The archived five endpoint servers answer the same compact request.
+Use validation e074b50 with Coaptic 09e8357 for these original binaries.
+Preserve their digests and input records. The old Coaptic client rejects
+the discovery path before the socket is created. Check its refusal and
+at least 50 ms without a datagram before and after the measured roster.
+This is an adapter boundary only.
+
+Use the standalone [Coaptic discovery client](../peers/coaptic-udp/examples/coaptic-discovery.rs)
+at validation 1923996 and Coaptic d8ed1d9 for its requests. All other
+clients use the original images. Run 20 distinct native client/server
+directions. A two-socket relay and fresh processes isolate deterministic
+tokens and MIDs. Verify both relay legs, correlation, content format 40,
+the three fixture targets, optional self-link and exact client receipt.
+The observer parses the links. The native clients expose code and body.
+This does not establish client Link Format parsing.
+
+Following [RFC 6690 sections 4 and 4.1](https://www.rfc-editor.org/rfc/rfc6690.html#section-4.1),
+issue five requests on one socket to each server. Read the full directory,
+then query `href=/nested/test`, `href=/nested*` and `href=/nested`.
+Read the full directory again. Either all three unicast queries are
+ignored, or the first two yield the nested target and the third has an
+empty payload. Give filtering credit only for the latter. Check each of
+those queries again with the native Coaptic client against the four other
+servers. The Go and coap-rs fixtures use application directories. No
+multicast, default port, throughput or authenticated discovery result.
+
+## Collection
+
+From the cross-library folder on a clean checkout, use the registered
+Cargo wrapper where installed. Prepare the pinned client in a fresh
+private stage with the full Cargo JSON output as build-1.log. The retained
+client and log are checked independently. The benchmark uses a locked
+offline dev build on Windows x64 with two jobs and no incremental cache.
+The collector rejects a cached library or fixture. The observer uses the
+replay environment and its original base interpreter for the Python peer.
+
+```text
+cargo build --locked --offline --message-format=json-render-diagnostics -p coaptic-udp --example coaptic-discovery
+cd benchmark
+python -B discovery_roles.py ORIGINAL_BINARIES PRIVATE/coaptic-discovery.exe NEW.json
+python -B -m unittest test_discovery_roles test_discovery
+```
+
+The acquisition pins the runner environment, library revisions, executable
+and build log. Rebuilding elsewhere requires a new reviewed input set.
+Inspect each receipt through the Additional checks view and replay the
+retained release using [BATCH.md](BATCH.md).
+
+One attempt per case, 30 seconds per trial, at most 1 MiB per campaign.
+Check both sockets for extra traffic over at least 50 ms. The third
+diagnostic pilot was rejected because a requested 51 ms wait returned as
+early as 41.94 ms. The observer now rechecks a monotonic deadline and
+rearms the receive wait. A follow-up during that interval invalidates
+the trial. Live receive timeouts are guards, not service-time benchmarks.
+Process and socket observations are bound to these records. A replay
+cannot independently establish Windows process ownership.
