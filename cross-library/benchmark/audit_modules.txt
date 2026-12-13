@@ -5,6 +5,7 @@ test_audit_release
 test_benchmark
 test_block1_retry
 test_block1_server
+test_blocks_current
 test_bootstrap_limit
 test_candidate_host
 test_cgo_application

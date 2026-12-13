@@ -29,6 +29,7 @@ import secure_view
 import plgd_report
 import plgd_python_report
 import plgd_loss_report
+import blocks_view
 import plug_report
 import go_limits
 import coaptic_limit
@@ -844,6 +845,7 @@ def render(doc):
     lines += plgd_report.markdown(doc["plgd"])
     lines += plgd_python_report.markdown(doc["plgd_python"])
     lines += plgd_loss_report.markdown(doc["plgd_loss"])
+    lines += blocks_view.summary(doc["current_blocks"])
     lines += client_results.markdown(doc)
     lines += retry_lines(doc)
     lines += coverage_views.sections(doc)
@@ -909,6 +911,9 @@ def main():
     doc["timing"] = [performance_view.comparison(ROOT, base, archive) for archive in (True,False)]
     doc["servers"] = server_workloads.summarize(base,doc)
     doc["sustained"] = long_view.load(ROOT,base)
+    older=doc["sustained"]
+    blocks_view.account(ROOT/long_view.FOLDER,older["windows"],long_view.PIN,older["rows"])
+    doc["current_blocks"] = blocks_view.load(ROOT,base,doc["sustained"])
     doc["protected_cpu"] = secure_view.load(ROOT)
     doc["plug_current"] = plug_report.verify(*plug_report.receipts(ROOT),doc["candidate"])
     doc["plgd"] = plgd_report.load(ROOT)
@@ -917,7 +922,8 @@ def main():
     doc["gate"] = scope_gate.evaluate(doc)
     doc["readiness"] = doc["gate"]["status"]
     publish(ROOT/"SECURE.md",secure_view.markdown(doc["protected_cpu"]),args.write)
-    publish(ROOT/"SUSTAINED.md",long_view.markdown(doc["sustained"]),args.write)
+    publish(ROOT/"CURRENT-BLOCK2.md",blocks_view.markdown(doc["current_blocks"]),args.write)
+    publish(ROOT/"SUSTAINED.md",long_view.markdown(older)+"\n"+blocks_view.prefix_table(older),args.write)
     publish(ROOT/"SERVERS.md", server_workloads.markdown(doc["servers"]), args.write)
     publish(ROOT/"index.html", progress_view.render(doc), args.write)
     publish(ROOT/"TIMING.md", performance_view.render(doc["timing"]), args.write)

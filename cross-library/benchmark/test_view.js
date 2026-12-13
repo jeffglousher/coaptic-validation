@@ -36,7 +36,7 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
-assert.equal(ids.nav.children.length, 26);
+assert.equal(ids.nav.children.length, 27);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -57,9 +57,25 @@ for (const tab of ids.nav.children) {
       assert.ok(!ids.detail.open);
     }
   }
+  if (tab.textContent === "Current Block2") {
+    assert.equal(rows(),6);
+    const wires=all(ids.rows).filter(n=>n.tag==="a" && n.href.endsWith(".bin.gz"));
+    assert.equal(new Set(wires.map(n=>n.href)).size,36);
+    assert.ok(wires.every(n=>n.href.includes("blocks-current/")));
+    for(const row of data.current_blocks.rows){
+      filter(row.label);assert.equal(rows(),1);
+      const fields=all(ids.rows).filter(n=>n.tag==="td").map(n=>String(n.textContent));
+      for(const v of [row.complete+" / 6",row.late+" / "+row.verified,String(row.partial_prefix),row.prefix_late+" / "+row.partial_prefix,row.unverified+" / "+row.planned,row.direction,row.reason]){
+        assert.ok(fields.includes(v),row.label+" missing "+v);
+      }
+    }
+    filter("3.9.2");assert.equal(rows(),1);
+    filter("3.6.0");assert.equal(rows(),0);
+    filter("");
+  }
   if (tab.textContent === "Sustained Block2") {
     filter("3.6.0");assert.equal(rows(),1);
-    for(const value of ["5 / 6","15240","2000","11500 / 15240"]){
+    for(const value of ["5 / 6","15240","2000","1455 / 2000","1048 / 18288","11500 / 15240"]){
       assert.ok(all(ids.rows).some(n=>n.tag==="td" && String(n.textContent)===value));
     }
     filter("");

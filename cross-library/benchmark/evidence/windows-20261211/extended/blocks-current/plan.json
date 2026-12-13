@@ -1,0 +1,229 @@
+{
+  "count": 1524,
+  "diagnostic": false,
+  "inputs": {
+    "builds": [
+      "build.json",
+      "../go-loss-392.json",
+      "../../results.json#/five_server/inputs",
+      "../../results.json#/candidate_common/implementations"
+    ],
+    "checkout": "6b539f1e973ce1141f57dea1e4b5731778fffbca",
+    "core": "dc685f9fc20fe25f3bfd3fce3a3eeda2cd738bc5",
+    "cpu": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+    "cpus": 16,
+    "driver": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+    "hashes": {
+      "aiocoap": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+      "coap-rs": "92b4cb576d84bbd9c175537c7d81ab366212cd5002d8c12688ad724e83ce652d",
+      "coaptic": "fc781eeab0782366f06ca87fbb79040a3e996eee91e3353117924c65b832927a",
+      "go-coap": "628d52a300ec3aa36d5b5e547979bafe3f99d8074707e8b532780d80ccfe2b92",
+      "libcoap": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+      "repeat": "fc781eeab0782366f06ca87fbb79040a3e996eee91e3353117924c65b832927a"
+    },
+    "os": "Windows-11-10.0.26300-SP0",
+    "package": "bf920ac18e26fc0a4353feb695839db0fea2574f6434fc497916668fccc205bc",
+    "psutil": "7.2.2",
+    "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+    "sources": {
+      "audit_five.py": "053bd9f935832c427447957ec7c6db9020cd8b041f4d81517cd493ccc3f9e116",
+      "benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+      "blocks_build.py": "7badb3dadfba9ad8323f9d80ea738313d8c3bdaeac34daae85b5454cc635ab57",
+      "blocks_current.py": "f8ed0f52c33f4e6b3882023605564fb5897c60a05b1a0fb6f1fe0e0029133047",
+      "check_long_blocks.py": "ed7aa07210665ffb4a548eb70e6125c853cf1d1075b57c638cee3d67381e1f87",
+      "five.py": "45fdf21d80f2d94b3e1de46c1122daebc10cb649e969a75c60d44d611b2065b7",
+      "long_blocks.py": "c094db745ce6f6880723f6066f5cb7526fe445e56855ccb53f5149a08c83dc5d",
+      "native_diagnostic.py": "43029abef455231e45bc0337ec5ef13a587f2fee34ace9779a7e226efb1e208d",
+      "observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+      "paced_blocks.py": "989bdc167aa94d14a904aeaaafae57e6f0992c62e319fcb538bb5c998ac6e856",
+      "plgd_loss.py": "23c640c7716ab8a62d98e7b8e23ab2e2a093377fdb10234c3094259a359c81c6",
+      "soak_audit.py": "7f19948c5376d9f1ea1a230cba1a1dbdcb0c7154b905b9ef919221a9003d6c4f",
+      "wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16"
+    },
+    "suite": "143dc56b5b249ff0a441587b4e9943bd3c14fa9e",
+    "versions": {
+      "aiocoap": "0.4.16",
+      "coap-rs": "0.29.0",
+      "coaptic": "0.0.10",
+      "go-coap": "3.9.2",
+      "libcoap": "libcoap 4.3.5"
+    },
+    "worker": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a"
+  },
+  "plan": [
+    [
+      0,
+      "coaptic"
+    ],
+    [
+      0,
+      "libcoap"
+    ],
+    [
+      0,
+      "repeat"
+    ],
+    [
+      0,
+      "go-coap"
+    ],
+    [
+      0,
+      "aiocoap"
+    ],
+    [
+      0,
+      "coap-rs"
+    ],
+    [
+      1,
+      "libcoap"
+    ],
+    [
+      1,
+      "go-coap"
+    ],
+    [
+      1,
+      "coaptic"
+    ],
+    [
+      1,
+      "coap-rs"
+    ],
+    [
+      1,
+      "repeat"
+    ],
+    [
+      1,
+      "aiocoap"
+    ],
+    [
+      2,
+      "go-coap"
+    ],
+    [
+      2,
+      "coap-rs"
+    ],
+    [
+      2,
+      "libcoap"
+    ],
+    [
+      2,
+      "aiocoap"
+    ],
+    [
+      2,
+      "coaptic"
+    ],
+    [
+      2,
+      "repeat"
+    ],
+    [
+      3,
+      "coap-rs"
+    ],
+    [
+      3,
+      "aiocoap"
+    ],
+    [
+      3,
+      "go-coap"
+    ],
+    [
+      3,
+      "repeat"
+    ],
+    [
+      3,
+      "libcoap"
+    ],
+    [
+      3,
+      "coaptic"
+    ],
+    [
+      4,
+      "aiocoap"
+    ],
+    [
+      4,
+      "repeat"
+    ],
+    [
+      4,
+      "coap-rs"
+    ],
+    [
+      4,
+      "coaptic"
+    ],
+    [
+      4,
+      "go-coap"
+    ],
+    [
+      4,
+      "libcoap"
+    ],
+    [
+      5,
+      "repeat"
+    ],
+    [
+      5,
+      "coaptic"
+    ],
+    [
+      5,
+      "aiocoap"
+    ],
+    [
+      5,
+      "libcoap"
+    ],
+    [
+      5,
+      "coap-rs"
+    ],
+    [
+      5,
+      "go-coap"
+    ]
+  ],
+  "policy": {
+    "budget": "Six complete windows per arm. Require socket ownership, 20 active process ticks each on driver and server, and report all late completions. No idle subtraction. Require all paired differences outside the maximum absolute same-binary difference and on the same side of zero for a resolved CPU direction. A window outside 1% of planned duration, >=1% late starts or any scheduled delay of 200 ms suppresses direction.",
+    "case": "P-BLOCK2",
+    "changes": "Coaptic dc685f9 (6b539f1 changes PLAN.md only) and the plgd 3.9.2 server. Same five roles, original C, coap-rs and Python programs. No pooling or attribution across campaigns.",
+    "controls": "Retain original timing and tick guards. Require all six scheduled windows per compared arm and identical Coaptic repeat, and signed cycle agreement for a diagnostic CPU direction. Report every direction as unresolved if schedule, provenance, completion or controls fail.",
+    "expected": "Piggybacked 2.05 from the named endpoint with exact ACK, token, option semantics and bytes. Flag verification at or after the next scheduled release. Stop the window on error or 200 ms service timeout. Retain its prefix separately.",
+    "groups": 1524,
+    "id": "WIN-BLOCK2-12S-CURRENT",
+    "idle_ns": 1000000000,
+    "limits": "Diagnostic only. Existing executable and adapter costs. Storage and service guarantees differ. No client library, blockwise memory parity, protected, or CPU qualification. Private and peak working-set counts overlap. The driver includes Python wire verification.",
+    "obligation": "Profile performance screen, no absolute throughput requirement in these RFCs.",
+    "oracle": "check_long_blocks.grade, independent dense ID, ACK bytes, stable ETag, format, optional Size2 and exact body.",
+    "procedure": "Six position and predecessor balanced rotations. Fresh process, 1 s idle, 8 warm pairs then 1524 pairs at 127 Hz. 1 KiB body, 64 B blocks. Both replies verified before next block. No skipped releases. MID 1+32*group+16*lane+block, token MID XOR a5a5. Each window starts at group zero including warm-up.",
+    "rfc": [
+      "7959#section-2.4",
+      "7252#section-4.4",
+      "7252#section-5.2.1",
+      "7252#section-5.3.2"
+    ],
+    "role": "server",
+    "step_ns": 7874016,
+    "storage": "One attempt per window. Compressed wire limit 2 MiB per window, 48 MiB total campaign. Retain any failure and verified prefix. Eight preflight groups per arm have no timing credit.",
+    "tick_floor": 20,
+    "timeout_ns": 200000000,
+    "timing": "Scheduled completion includes dispatch and verification. Service starts at first send. Jitter is scheduled p99 minus p50, nearest ranks. One useful unit per complete download.",
+    "topology": "Windows loopback IPv4, two clients, UDP, unprotected CON, one outstanding per socket.",
+    "warmup": 8,
+    "wire": "gzip of records >BQQH (lane, send ns, verified ns, ACK length), then exact ACK. Warm times relative to warm start, timed relative to first scheduled release."
+  },
+  "started": "2026-12-13T19:27:06.425651+00:00"
+}

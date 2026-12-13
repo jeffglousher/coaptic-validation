@@ -224,6 +224,21 @@ Five Go client checks per version. Origins are controls. The reference is a fixt
 | aiocoap | 3.6.0 | [FAIL](go-loss-1.json#/rows/aiocoap) | None in 12.5 s | 1 | 0 | 1 / 2 |
 | aiocoap | 3.9.2 | [FAIL](go-loss-392.json#/rows/aiocoap) | 3999.281 | 16 | 1024 | 16 / 17 |
 
+## Current two-client Block2 measurements
+
+[All 36 windows and controls](CURRENT-BLOCK2.md) · [Earlier campaign](SUSTAINED.md). Different versions, separate results.
+
+Diagnostic only. Existing executable and adapter costs. Storage and service guarantees differ. No client library, blockwise memory parity, protected, or CPU qualification. Private and peak working-set counts overlap. The driver includes Python wire verification.
+
+| Server | Windows | Verified | Late in full windows | Prefix | Late in prefix | Server µs/body median [range] | Coaptic CPU | Reason |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| coaptic dc685f9 | 6/6 | 18288 | 2 | 0 | 0 | 351.15 [307.58, 451.12] | control | Same program or repeat control. |
+| libcoap 4.3.5 | 6/6 | 18288 | 0 | 0 | 0 | 410.10 [322.96, 492.13] | unresolved | direction or repeat variation |
+| go-coap 3.9.2 | 6/6 | 18288 | 3144 | 0 | 0 | 1904.43 [1778.83, 2081.28] | unresolved | offered schedule |
+| coap-rs 0.29.0 | 6/6 | 18288 | 0 | 0 | 0 | 712.56 [661.29, 768.95] | lower | All six paired rounds cleared the diagnostic guards. |
+| aiocoap 0.4.16 | 4/6 | 12192 | 12192 | 4124 | 4124 | 4682.89 [4480.40, 5213.46] | unresolved | interrupted window, offered schedule |
+| repeat dc685f9 | 6/6 | 18288 | 0 | 0 | 0 | 356.28 [312.71, 507.50] | control | Same program or repeat control. |
+
 ## Client endurance across two overlapping runs
 
 Each row is 30 minutes with one native UDP client, 60 single-request losses and 120 subsequent recovery reads. A retry must start at least 1.9 s after the dropped request and complete within 6 s of dispatch. Other reads have a 100 ms limit. Absolute p95 drift must be at most 5 ms and sampled private growth at most 8 MiB. Only the second run checks the socket owner every epoch. Run 1 measured the Python launcher, so its process counters are excluded. Timings include IPC and the test driver. The runs overlapped on this shared host. No CPU, memory or latency ranking. See [limits and reproduction](../../../CLIENT-SOAK.md).

@@ -20,6 +20,45 @@ C, Go and coap-rs query adapters use separate images from full-directory
 clients. The earlier timing observations use different builds. The 45
 additional discovery checks carry no performance or parser grade.
 
+## Current Block2 campaign
+
+[Results by endpoint and scheduled window](evidence/windows-20261211/extended/CURRENT-BLOCK2.md)
+compare Coaptic dc685f9, libcoap 4.3.5, plgd 3.9.2, coap-rs 0.29.0,
+aiocoap 0.4.16 and a bit-identical Coaptic repeat. The Windows UDP driver
+offered 3,048 downloads per window. It verified 103,632 downloads across
+34 full windows and 4,124 more before two reported timeouts. All 4,124
+were late. The remaining 1,972 planned downloads include unsent work.
+No endpoint attribution follows from a driver timeout alone. The
+[earlier campaign](evidence/windows-20261211/extended/SUSTAINED.md)
+retains its interrupted Go window with 1,455 late of 2,000 verified.
+
+The two late Coaptic downloads count even though the schedule stayed within
+the guard. The paired CPU difference from C included zero. Only the coap-rs
+difference exceeded identical-image variation in every round with the
+schedule maintained and all cycle signs agreeing. These processes have
+different retention and service guarantees. Never pool the earlier and
+current sets. Coaptic and Go both changed. No allocation or CPU qualification
+follows from the process totals.
+
+Replay with the normal release command below. For fresh acquisition use
+the [recorded inputs](evidence/windows-20261211/extended/blocks-current/plan.json)
+and exact retained executables or record new digests for a separate run.
+At f3ae173, blocks_build.py takes a new stage/blocks-dc685f9-1 directory
+and checks the 107 Cargo units with the companion source at 6b539f1
+(only PLAN.md differs from dc685f9). Use the registered lane with two
+jobs and incremental compilation off. At 143dc56 run blocks_current.py
+with stage, the native C directory and a new output folder. First run
+with --pilot and a distinct folder for the six ungraded checks. Do not
+retry individual windows. The timed record occupies 27,306,039 bytes
+before checkout line-ending conversion. Build logs and executables stay
+local. Replay needs neither sockets nor devices.
+
+The [Windows process cycle counter](https://learn.microsoft.com/en-us/windows/win32/api/realtimeapiset/nf-realtimeapiset-queryprocesscycletime)
+includes kernel and user work across threads. Compare cycle differences
+as an independent sign check. Do not convert cycles to elapsed time.
+The process clock is a separate measurement. A control that fails the
+clock or service guard cannot settle direction.
+
 ## Duplicate PUT readback
 
 The [strict retry fixture](BLOCK1-RETRY.md) has one retry per arm, four

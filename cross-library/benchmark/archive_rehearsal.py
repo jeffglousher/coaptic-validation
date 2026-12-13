@@ -13,7 +13,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 EXCLUDE = "tools/benchmark/evidence"
-LIMIT = 120*1024*1024
+LIMIT = 168*1024*1024
 
 
 def rehearsal(stage):

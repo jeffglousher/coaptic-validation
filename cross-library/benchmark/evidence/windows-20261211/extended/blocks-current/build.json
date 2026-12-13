@@ -1,0 +1,63 @@
+{
+  "args": [
+    "cargo",
+    "+1.99.0",
+    "build",
+    "--offline",
+    "--locked",
+    "--release",
+    "--message-format=json-render-diagnostics",
+    "-p",
+    "coaptic-udp",
+    "-p",
+    "coap-rs-peer"
+  ],
+  "build": {
+    "coaptic": {
+      "features": [
+        "oscore",
+        "std"
+      ],
+      "fresh": false,
+      "manifest_sha256": "87d6ae59c3ebf24b1cdb9648a512159c6e924affef38882374911839c4de4814",
+      "package": "coaptic@0.0.10",
+      "profile": {
+        "debug_assertions": false,
+        "debuginfo": 0,
+        "opt_level": "3",
+        "overflow_checks": false,
+        "test": false
+      }
+    },
+    "coaptic-udp": {
+      "features": [],
+      "fresh": false,
+      "manifest_sha256": "0462725ac0539d0e7e36e592291a00f76835d299d132040bd3b0da47bc9da293",
+      "package": "0.1.0",
+      "profile": {
+        "debug_assertions": false,
+        "debuginfo": 0,
+        "opt_level": "3",
+        "overflow_checks": false,
+        "test": false
+      },
+      "sha256": "fc781eeab0782366f06ca87fbb79040a3e996eee91e3353117924c65b832927a"
+    }
+  },
+  "cargo": "cargo 1.99.0 (5f94df478 2026-08-27)",
+  "checkout": "6b539f1e973ce1141f57dea1e4b5731778fffbca",
+  "core": "dc685f9fc20fe25f3bfd3fce3a3eeda2cd738bc5",
+  "fixture": "5ba542498cf2b65507ea66fbed603c103806f5035879a7af20107e52dedd2f48",
+  "graph": {
+    "count": 107,
+    "sha256": "b089e2fbe0e6838c6ff5781283e7b26172b14bbe214c427a6abbad31a6a1de62"
+  },
+  "incremental": false,
+  "jobs": 2,
+  "lock": "d2b89d22fe04192d5a08c6cc0e518c822fe172a522defb03dc31d3408c1bdbe6",
+  "log": "449e2459c2742f8995770280158c68fea5f3eea7bdf45ac3ddd0dea52d6924f1",
+  "rust": "rustc 1.99.0 (b940084d7 2026-09-28)\nbinary: rustc\ncommit-hash: b940084d7eb6a299eb4bfeb8e34901bc051e7ac4\ncommit-date: 2026-09-28\nhost: x86_64-pc-windows-msvc\nrelease: 1.99.0\nLLVM version: 23.1.1",
+  "source": "7badb3dadfba9ad8323f9d80ea738313d8c3bdaeac34daae85b5454cc635ab57",
+  "suite": "f3ae173b4e534105c48f474c6e510a3e27dd0097",
+  "udp_wait": "22936be40545276989cc2253b3825a513b37b6b1e9a98d0f02e69ce50f55da61"
+}

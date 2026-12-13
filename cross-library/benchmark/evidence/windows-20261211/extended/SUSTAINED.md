@@ -78,3 +78,11 @@ Each pair shows server / driver. Idle counts cover the recorded idle interval. E
 | 6 | libcoap | 3048 | 12.0000 | 0 | 0 | 2.919 | 0.776 | 81 / 182 | 0 / 0 | 888 / 118852 | 5336 / 188212 | True | [counters](long-blocks/33.json) · [wire](long-blocks/33.bin.gz) |
 | 6 | coap-rs | 3048 | 12.0001 | 0 | 0 | 3.232 | 0.781 | 117 / 184 | 0 / 0 | 1052 / 119168 | 5256 / 188212 | True | [counters](long-blocks/34.json) · [wire](long-blocks/34.bin.gz) |
 | 6 | go-coap | 2000 prefix | ValueError overrun | — | — | — | — | — | — | — | — | — | [counters](long-blocks/35.json) · [wire](long-blocks/35.bin.gz) |
+
+## Interrupted windows
+
+The driver reports the stop reason. Only verified downloads count. Delays start at scheduled release and include queueing. No final process snapshot exists for a prefix. Unverified work includes releases the driver may never have sent.
+
+| Server | Round | Stop | Verified prefix | Late in prefix | At least 200 ms | Unverified of 3,048 | Last observed ACK (s) |
+|---|---:|---|---:|---:|---:|---:|---:|
+| [go-coap](long-blocks/35.bin.gz) | 6 | ValueError overrun | 2000 | 1455 | 1009 | 1048 | 19.2655 |

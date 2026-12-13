@@ -48857,7 +48857,10 @@
         "error": "ValueError overrun",
         "verified_prefix": 2000,
         "counters": "long-blocks/35.json",
-        "trace": "long-blocks/35.bin.gz"
+        "trace": "long-blocks/35.bin.gz",
+        "prefix_late": 1455,
+        "prefix_stalled": 1009,
+        "observed_ns": 19265467500
       }
     ],
     "rows": [
@@ -48965,7 +48968,11 @@
             "margin_pct": 0.0
           }
         ],
-        "label": "coaptic da69b49"
+        "label": "coaptic da69b49",
+        "prefix_late": 0,
+        "prefix_stalled": 0,
+        "planned": 18288,
+        "unverified": 0
       },
       {
         "actor": "libcoap",
@@ -49071,7 +49078,11 @@
             "margin_pct": -18.51851851851852
           }
         ],
-        "label": "libcoap 4.3.5"
+        "label": "libcoap 4.3.5",
+        "prefix_late": 0,
+        "prefix_stalled": 0,
+        "planned": 18288,
+        "unverified": 0
       },
       {
         "actor": "go-coap",
@@ -49173,7 +49184,11 @@
             "at_floor": false
           }
         ],
-        "label": "go-coap 3.6.0"
+        "label": "go-coap 3.6.0",
+        "prefix_late": 1455,
+        "prefix_stalled": 1009,
+        "planned": 18288,
+        "unverified": 1048
       },
       {
         "actor": "coap-rs",
@@ -49279,7 +49294,11 @@
             "margin_pct": -43.58974358974359
           }
         ],
-        "label": "coap-rs 0.29.0"
+        "label": "coap-rs 0.29.0",
+        "prefix_late": 0,
+        "prefix_stalled": 0,
+        "planned": 18288,
+        "unverified": 0
       },
       {
         "actor": "aiocoap",
@@ -49385,7 +49404,11 @@
             "margin_pct": -93.25153374233128
           }
         ],
-        "label": "aiocoap 0.4.16"
+        "label": "aiocoap 0.4.16",
+        "prefix_late": 0,
+        "prefix_stalled": 0,
+        "planned": 18288,
+        "unverified": 0
       },
       {
         "actor": "repeat",
@@ -49491,11 +49514,2283 @@
             "margin_pct": -14.285714285714285
           }
         ],
-        "label": "repeat da69b49"
+        "label": "repeat da69b49",
+        "prefix_late": 0,
+        "prefix_stalled": 0,
+        "planned": 18288,
+        "unverified": 0
       }
     ],
     "finish_sha256": "ece603db0844468e69065df8e00ab55c8b13877d32d871137afdd4a0994ddf09",
     "evidence": "long-blocks/finish.json"
+  },
+  "current_blocks": {
+    "inputs": {
+      "builds": [
+        "build.json",
+        "../go-loss-392.json",
+        "../../results.json#/five_server/inputs",
+        "../../results.json#/candidate_common/implementations"
+      ],
+      "checkout": "6b539f1e973ce1141f57dea1e4b5731778fffbca",
+      "core": "dc685f9fc20fe25f3bfd3fce3a3eeda2cd738bc5",
+      "cpu": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+      "cpus": 16,
+      "driver": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+      "hashes": {
+        "aiocoap": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "coap-rs": "92b4cb576d84bbd9c175537c7d81ab366212cd5002d8c12688ad724e83ce652d",
+        "coaptic": "fc781eeab0782366f06ca87fbb79040a3e996eee91e3353117924c65b832927a",
+        "go-coap": "628d52a300ec3aa36d5b5e547979bafe3f99d8074707e8b532780d80ccfe2b92",
+        "libcoap": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "repeat": "fc781eeab0782366f06ca87fbb79040a3e996eee91e3353117924c65b832927a"
+      },
+      "os": "Windows-11-10.0.26300-SP0",
+      "package": "bf920ac18e26fc0a4353feb695839db0fea2574f6434fc497916668fccc205bc",
+      "psutil": "7.2.2",
+      "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+      "sources": {
+        "audit_five.py": "053bd9f935832c427447957ec7c6db9020cd8b041f4d81517cd493ccc3f9e116",
+        "benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+        "blocks_build.py": "7badb3dadfba9ad8323f9d80ea738313d8c3bdaeac34daae85b5454cc635ab57",
+        "blocks_current.py": "f8ed0f52c33f4e6b3882023605564fb5897c60a05b1a0fb6f1fe0e0029133047",
+        "check_long_blocks.py": "ed7aa07210665ffb4a548eb70e6125c853cf1d1075b57c638cee3d67381e1f87",
+        "five.py": "45fdf21d80f2d94b3e1de46c1122daebc10cb649e969a75c60d44d611b2065b7",
+        "long_blocks.py": "c094db745ce6f6880723f6066f5cb7526fe445e56855ccb53f5149a08c83dc5d",
+        "native_diagnostic.py": "43029abef455231e45bc0337ec5ef13a587f2fee34ace9779a7e226efb1e208d",
+        "observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+        "paced_blocks.py": "989bdc167aa94d14a904aeaaafae57e6f0992c62e319fcb538bb5c998ac6e856",
+        "plgd_loss.py": "23c640c7716ab8a62d98e7b8e23ab2e2a093377fdb10234c3094259a359c81c6",
+        "soak_audit.py": "7f19948c5376d9f1ea1a230cba1a1dbdcb0c7154b905b9ef919221a9003d6c4f",
+        "wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16"
+      },
+      "suite": "143dc56b5b249ff0a441587b4e9943bd3c14fa9e",
+      "versions": {
+        "aiocoap": "0.4.16",
+        "coap-rs": "0.29.0",
+        "coaptic": "0.0.10",
+        "go-coap": "3.9.2",
+        "libcoap": "libcoap 4.3.5"
+      },
+      "worker": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a"
+    },
+    "policy": {
+      "budget": "Six complete windows per arm. Require socket ownership, 20 active process ticks each on driver and server, and report all late completions. No idle subtraction. Require all paired differences outside the maximum absolute same-binary difference and on the same side of zero for a resolved CPU direction. A window outside 1% of planned duration, >=1% late starts or any scheduled delay of 200 ms suppresses direction.",
+      "case": "P-BLOCK2",
+      "changes": "Coaptic dc685f9 (6b539f1 changes PLAN.md only) and the plgd 3.9.2 server. Same five roles, original C, coap-rs and Python programs. No pooling or attribution across campaigns.",
+      "controls": "Retain original timing and tick guards. Require all six scheduled windows per compared arm and identical Coaptic repeat, and signed cycle agreement for a diagnostic CPU direction. Report every direction as unresolved if schedule, provenance, completion or controls fail.",
+      "expected": "Piggybacked 2.05 from the named endpoint with exact ACK, token, option semantics and bytes. Flag verification at or after the next scheduled release. Stop the window on error or 200 ms service timeout. Retain its prefix separately.",
+      "groups": 1524,
+      "id": "WIN-BLOCK2-12S-CURRENT",
+      "idle_ns": 1000000000,
+      "limits": "Diagnostic only. Existing executable and adapter costs. Storage and service guarantees differ. No client library, blockwise memory parity, protected, or CPU qualification. Private and peak working-set counts overlap. The driver includes Python wire verification.",
+      "obligation": "Profile performance screen, no absolute throughput requirement in these RFCs.",
+      "oracle": "check_long_blocks.grade, independent dense ID, ACK bytes, stable ETag, format, optional Size2 and exact body.",
+      "procedure": "Six position and predecessor balanced rotations. Fresh process, 1 s idle, 8 warm pairs then 1524 pairs at 127 Hz. 1 KiB body, 64 B blocks. Both replies verified before next block. No skipped releases. MID 1+32*group+16*lane+block, token MID XOR a5a5. Each window starts at group zero including warm-up.",
+      "rfc": [
+        "7959#section-2.4",
+        "7252#section-4.4",
+        "7252#section-5.2.1",
+        "7252#section-5.3.2"
+      ],
+      "role": "server",
+      "step_ns": 7874016,
+      "storage": "One attempt per window. Compressed wire limit 2 MiB per window, 48 MiB total campaign. Retain any failure and verified prefix. Eight preflight groups per arm have no timing credit.",
+      "tick_floor": 20,
+      "timeout_ns": 200000000,
+      "timing": "Scheduled completion includes dispatch and verification. Service starts at first send. Jitter is scheduled p99 minus p50, nearest ranks. One useful unit per complete download.",
+      "topology": "Windows loopback IPv4, two clients, UDP, unprotected CON, one outstanding per socket.",
+      "warmup": 8,
+      "wire": "gzip of records >BQQH (lane, send ns, verified ns, ACK length), then exact ACK. Warm times relative to warm start, timed relative to first scheduled release."
+    },
+    "rows": [
+      {
+        "actor": "coaptic",
+        "complete": 6,
+        "at_floor": 6,
+        "verified": 18288,
+        "late": 2,
+        "stalled": 0,
+        "partial_prefix": 0,
+        "cpu": [
+          351.15239501312334,
+          307.5787401574803,
+          451.11548556430444
+        ],
+        "driver": [
+          899.6678149606298,
+          850.9678477690288,
+          1138.041338582677
+        ],
+        "scheduled": [
+          2797328.0,
+          2601144,
+          3992728
+        ],
+        "jitter": [
+          722226.0,
+          646500,
+          1486916
+        ],
+        "service": [
+          2341700.0,
+          2145800,
+          3493300
+        ],
+        "rate": [
+          253.9959678306751,
+          253.9923738789743,
+          253.999000937263
+        ],
+        "delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "margin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "cycles": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "direction": "control",
+        "pairs": [
+          {
+            "round": 0,
+            "at_floor": true,
+            "delta_us": 0.0,
+            "control_us": 56.389435695538054,
+            "cycles_pct": 0.0,
+            "margin_pct": 0.0
+          },
+          {
+            "round": 1,
+            "at_floor": true,
+            "delta_us": 0.0,
+            "control_us": 35.884186351706035,
+            "cycles_pct": 0.0,
+            "margin_pct": 0.0
+          },
+          {
+            "round": 2,
+            "at_floor": true,
+            "delta_us": 0.0,
+            "control_us": -51.26312335958005,
+            "cycles_pct": 0.0,
+            "margin_pct": 0.0
+          },
+          {
+            "round": 3,
+            "at_floor": true,
+            "delta_us": 0.0,
+            "control_us": 92.27362204724409,
+            "cycles_pct": 0.0,
+            "margin_pct": 0.0
+          },
+          {
+            "round": 4,
+            "at_floor": true,
+            "delta_us": 0.0,
+            "control_us": -153.7893700787402,
+            "cycles_pct": 0.0,
+            "margin_pct": 0.0
+          },
+          {
+            "round": 5,
+            "at_floor": true,
+            "delta_us": 0.0,
+            "control_us": -30.75787401574803,
+            "cycles_pct": 0.0,
+            "margin_pct": 0.0
+          }
+        ],
+        "reason": "Same program or repeat control.",
+        "prefix_late": 0,
+        "prefix_stalled": 0,
+        "planned": 18288,
+        "unverified": 0,
+        "label": "coaptic dc685f9"
+      },
+      {
+        "actor": "libcoap",
+        "complete": 6,
+        "at_floor": 6,
+        "verified": 18288,
+        "late": 0,
+        "stalled": 0,
+        "partial_prefix": 0,
+        "cpu": [
+          410.1049868766404,
+          322.9576771653543,
+          492.12598425196853
+        ],
+        "driver": [
+          938.1151574803149,
+          881.7257217847769,
+          1122.6624015748032
+        ],
+        "scheduled": [
+          2857730.0,
+          2733088,
+          3600832
+        ],
+        "jitter": [
+          756872.0,
+          687128,
+          999448
+        ],
+        "service": [
+          2393550.0,
+          2329500,
+          3226300
+        ],
+        "rate": [
+          253.99460367328777,
+          253.986981050663,
+          253.99806961467092
+        ],
+        "delta": [
+          -48.699967191601075,
+          -82.02099737532808,
+          0.0
+        ],
+        "margin": [
+          -11.283012970776683,
+          -21.05263157894737,
+          0.0
+        ],
+        "cycles": [
+          -6.09505700048954,
+          -15.702422660918625,
+          5.4657241688593095
+        ],
+        "direction": "unresolved",
+        "pairs": [
+          {
+            "round": 0,
+            "at_floor": true,
+            "delta_us": -35.884186351706035,
+            "control_us": 56.389435695538054,
+            "cycles_pct": -8.844859347965805,
+            "margin_pct": -8.641975308641975
+          },
+          {
+            "round": 1,
+            "at_floor": true,
+            "delta_us": -56.389435695538054,
+            "control_us": 35.884186351706035,
+            "cycles_pct": -10.117143529721417,
+            "margin_pct": -13.924050632911392
+          },
+          {
+            "round": 2,
+            "at_floor": true,
+            "delta_us": -82.02099737532808,
+            "control_us": -51.26312335958005,
+            "cycles_pct": -15.702422660918625,
+            "margin_pct": -21.05263157894737
+          },
+          {
+            "round": 3,
+            "at_floor": true,
+            "delta_us": -41.0104986876641,
+            "control_us": 92.27362204724409,
+            "cycles_pct": -3.3452546530132743,
+            "margin_pct": -8.333333333333343
+          },
+          {
+            "round": 4,
+            "at_floor": true,
+            "delta_us": -82.02099737532808,
+            "control_us": -153.7893700787402,
+            "cycles_pct": 5.4657241688593095,
+            "margin_pct": -18.823529411764707
+          },
+          {
+            "round": 5,
+            "at_floor": true,
+            "delta_us": 0.0,
+            "control_us": -30.75787401574803,
+            "cycles_pct": -1.8865836851065243,
+            "margin_pct": 0.0
+          }
+        ],
+        "reason": "direction or repeat variation",
+        "prefix_late": 0,
+        "prefix_stalled": 0,
+        "planned": 18288,
+        "unverified": 0,
+        "label": "libcoap 4.3.5"
+      },
+      {
+        "actor": "go-coap",
+        "complete": 6,
+        "at_floor": 6,
+        "verified": 18288,
+        "late": 3144,
+        "stalled": 3042,
+        "partial_prefix": 0,
+        "cpu": [
+          1904.425032808399,
+          1778.8303805774278,
+          2081.2828083989502
+        ],
+        "driver": [
+          1086.778215223097,
+          979.1256561679791,
+          1199.5570866141732
+        ],
+        "scheduled": [
+          6140538.0,
+          4536588,
+          5735230736
+        ],
+        "jitter": [
+          2428150.0,
+          975948,
+          2842175620
+        ],
+        "service": [
+          5424650.0,
+          4126300,
+          77463600
+        ],
+        "rate": [
+          253.99235800668416,
+          237.4980404268884,
+          253.9975319906475
+        ],
+        "delta": [
+          -1573.7778871391074,
+          -1701.9356955380576,
+          -1399.4832677165355
+        ],
+        "margin": [
+          -81.9758064516129,
+          -83.82749326145553,
+          -78.32512315270935
+        ],
+        "cycles": [
+          -81.45522982802845,
+          -83.32075460803374,
+          -78.75620618247446
+        ],
+        "direction": "unresolved",
+        "pairs": [
+          {
+            "round": 0,
+            "at_floor": true,
+            "delta_us": -1399.4832677165355,
+            "control_us": 56.389435695538054,
+            "cycles_pct": -81.25507244367279,
+            "margin_pct": -78.6743515850144
+          },
+          {
+            "round": 1,
+            "at_floor": true,
+            "delta_us": -1701.9356955380576,
+            "control_us": 35.884186351706035,
+            "cycles_pct": -82.81440083863312,
+            "margin_pct": -83.0
+          },
+          {
+            "round": 2,
+            "at_floor": true,
+            "delta_us": -1594.2831364829397,
+            "control_us": -51.26312335958005,
+            "cycles_pct": -83.32075460803374,
+            "margin_pct": -83.82749326145553
+          },
+          {
+            "round": 3,
+            "at_floor": true,
+            "delta_us": -1630.1673228346458,
+            "control_us": 92.27362204724409,
+            "cycles_pct": -78.75620618247446,
+            "margin_pct": -78.32512315270935
+          },
+          {
+            "round": 4,
+            "at_floor": true,
+            "delta_us": -1553.2726377952754,
+            "control_us": -153.7893700787402,
+            "cycles_pct": -79.7576603562836,
+            "margin_pct": -81.4516129032258
+          },
+          {
+            "round": 5,
+            "at_floor": true,
+            "delta_us": -1522.5147637795276,
+            "control_us": -30.75787401574803,
+            "cycles_pct": -81.65538721238413,
+            "margin_pct": -82.5
+          }
+        ],
+        "reason": "offered schedule",
+        "prefix_late": 0,
+        "prefix_stalled": 0,
+        "planned": 18288,
+        "unverified": 0,
+        "label": "go-coap 3.9.2"
+      },
+      {
+        "actor": "coap-rs",
+        "complete": 6,
+        "at_floor": 6,
+        "verified": 18288,
+        "late": 0,
+        "stalled": 0,
+        "partial_prefix": 0,
+        "cpu": [
+          712.5574146981627,
+          661.2942913385826,
+          768.9468503937007
+        ],
+        "driver": [
+          950.9309383202099,
+          907.3572834645669,
+          1189.3044619422571
+        ],
+        "scheduled": [
+          3112990.0,
+          3001572,
+          3832460
+        ],
+        "jitter": [
+          693944.0,
+          591184,
+          895516
+        ],
+        "service": [
+          2651500.0,
+          2595200,
+          3426900
+        ],
+        "rate": [
+          253.99096850531646,
+          253.98685194729754,
+          253.99366074155066
+        ],
+        "delta": [
+          -361.40501968503935,
+          -440.8628608923884,
+          -240.93667979002623
+        ],
+        "margin": [
+          -50.643410852713174,
+          -58.90410958904109,
+          -34.81481481481482
+        ],
+        "cycles": [
+          -46.52301271843319,
+          -53.61017746696578,
+          -30.08197968218578
+        ],
+        "direction": "lower",
+        "pairs": [
+          {
+            "round": 0,
+            "at_floor": true,
+            "delta_us": -322.9576771653543,
+            "control_us": 56.389435695538054,
+            "cycles_pct": -46.02426224381316,
+            "margin_pct": -45.98540145985402
+          },
+          {
+            "round": 1,
+            "at_floor": true,
+            "delta_us": -312.7050524934383,
+            "control_us": 35.884186351706035,
+            "cycles_pct": -50.001184194854666,
+            "margin_pct": -47.286821705426355
+          },
+          {
+            "round": 2,
+            "at_floor": true,
+            "delta_us": -440.8628608923884,
+            "control_us": -51.26312335958005,
+            "cycles_pct": -53.61017746696578,
+            "margin_pct": -58.90410958904109
+          },
+          {
+            "round": 3,
+            "at_floor": true,
+            "delta_us": -240.93667979002623,
+            "control_us": 92.27362204724409,
+            "cycles_pct": -30.08197968218578,
+            "margin_pct": -34.81481481481482
+          },
+          {
+            "round": 4,
+            "at_floor": true,
+            "delta_us": -415.2312992125984,
+            "control_us": -153.7893700787402,
+            "cycles_pct": -46.420852461248806,
+            "margin_pct": -54.0
+          },
+          {
+            "round": 5,
+            "at_floor": true,
+            "delta_us": -399.8523622047244,
+            "control_us": -30.75787401574803,
+            "cycles_pct": -46.62517297561758,
+            "margin_pct": -55.319148936170215
+          }
+        ],
+        "reason": "All six paired rounds cleared the diagnostic guards.",
+        "prefix_late": 0,
+        "prefix_stalled": 0,
+        "planned": 18288,
+        "unverified": 0,
+        "label": "coap-rs 0.29.0"
+      },
+      {
+        "actor": "aiocoap",
+        "complete": 4,
+        "at_floor": 4,
+        "verified": 12192,
+        "late": 12192,
+        "stalled": 11360,
+        "partial_prefix": 4124,
+        "cpu": [
+          4682.8863188976375,
+          4480.396981627297,
+          5213.459645669292
+        ],
+        "driver": [
+          1184.1781496062993,
+          1148.293963254593,
+          1235.4412729658793
+        ],
+        "scheduled": [
+          3185859072.0,
+          2508643472,
+          4990867072
+        ],
+        "jitter": [
+          1635845298.0,
+          1308881548,
+          2196107048
+        ],
+        "service": [
+          16819600.0,
+          14067700,
+          18397600
+        ],
+        "rate": [
+          200.40610465661015,
+          179.26031336984698,
+          209.92855300718347
+        ],
+        "delta": [
+          -4347.112860892388,
+          -4905.880905511811,
+          -4101.049868766404
+        ],
+        "margin": [
+          -92.82615365439746,
+          -94.10029498525074,
+          -91.53318077803203
+        ],
+        "cycles": [
+          -92.58721477263501,
+          -93.83560615067121,
+          -91.90754305448317
+        ],
+        "direction": "unresolved",
+        "pairs": [
+          {
+            "round": 0,
+            "at_floor": true,
+            "delta_us": -4101.049868766404,
+            "control_us": 56.389435695538054,
+            "cycles_pct": -91.90754305448317,
+            "margin_pct": -91.53318077803203
+          },
+          {
+            "round": 1,
+            "at_floor": true,
+            "delta_us": -4285.597112860893,
+            "control_us": 35.884186351706035,
+            "cycles_pct": -92.76234766741116,
+            "margin_pct": -92.4778761061947
+          },
+          {
+            "round": 2,
+            "at_floor": true,
+            "delta_us": -4905.880905511811,
+            "control_us": -51.26312335958005,
+            "cycles_pct": -93.83560615067121,
+            "margin_pct": -94.10029498525074
+          },
+          {
+            "round": 3,
+            "at_floor": false
+          },
+          {
+            "round": 4,
+            "at_floor": false
+          },
+          {
+            "round": 5,
+            "at_floor": true,
+            "delta_us": -4408.628608923884,
+            "control_us": -30.75787401574803,
+            "cycles_pct": -92.41208187785885,
+            "margin_pct": -93.17443120260022
+          }
+        ],
+        "reason": "interrupted window, offered schedule",
+        "prefix_late": 4124,
+        "prefix_stalled": 3964,
+        "planned": 18288,
+        "unverified": 1972,
+        "label": "aiocoap 0.4.16"
+      },
+      {
+        "actor": "repeat",
+        "complete": 6,
+        "at_floor": 6,
+        "verified": 18288,
+        "late": 0,
+        "stalled": 0,
+        "partial_prefix": 0,
+        "cpu": [
+          356.27870734908134,
+          312.7050524934383,
+          507.50492125984255
+        ],
+        "driver": [
+          868.9099409448818,
+          753.5679133858267,
+          1066.272965879265
+        ],
+        "scheduled": [
+          2794916.0,
+          2654772,
+          3139808
+        ],
+        "jitter": [
+          725536.0,
+          616744,
+          914392
+        ],
+        "service": [
+          2364450.0,
+          2215300,
+          2728700
+        ],
+        "rate": [
+          253.99128281148563,
+          253.98619585025554,
+          253.99560799261178
+        ],
+        "delta": [
+          2.5631561679790025,
+          -153.7893700787402,
+          92.27362204724409
+        ],
+        "margin": [
+          1.389878831076265,
+          -30.30303030303031,
+          25.714285714285715
+        ],
+        "cycles": [
+          -0.2484726712101537,
+          -5.310937485296652,
+          32.609583400357735
+        ],
+        "direction": "control",
+        "pairs": [
+          {
+            "round": 0,
+            "at_floor": true,
+            "delta_us": 56.389435695538054,
+            "control_us": 56.389435695538054,
+            "cycles_pct": 2.0332497299502705,
+            "margin_pct": 17.46031746031746
+          },
+          {
+            "round": 1,
+            "at_floor": true,
+            "delta_us": 35.884186351706035,
+            "control_us": 35.884186351706035,
+            "cycles_pct": -2.1250881266571597,
+            "margin_pct": 11.475409836065573
+          },
+          {
+            "round": 2,
+            "at_floor": true,
+            "delta_us": -51.26312335958005,
+            "control_us": -51.26312335958005,
+            "cycles_pct": 0.6870106374286422,
+            "margin_pct": -14.285714285714286
+          },
+          {
+            "round": 3,
+            "at_floor": true,
+            "delta_us": 92.27362204724409,
+            "control_us": 92.27362204724409,
+            "cycles_pct": 32.609583400357735,
+            "margin_pct": 25.714285714285715
+          },
+          {
+            "round": 4,
+            "at_floor": true,
+            "delta_us": -153.7893700787402,
+            "control_us": -153.7893700787402,
+            "cycles_pct": -5.310937485296652,
+            "margin_pct": -30.30303030303031
+          },
+          {
+            "round": 5,
+            "at_floor": true,
+            "delta_us": -30.75787401574803,
+            "control_us": -30.75787401574803,
+            "cycles_pct": -1.1839559798489496,
+            "margin_pct": -8.695652173913043
+          }
+        ],
+        "reason": "Same program or repeat control.",
+        "prefix_late": 0,
+        "prefix_stalled": 0,
+        "planned": 18288,
+        "unverified": 0,
+        "label": "repeat dc685f9"
+      }
+    ],
+    "windows": [
+      {
+        "index": 0,
+        "round": 0,
+        "actor": "coaptic",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 821032,
+        "residual_p99_ns": 742224,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 1902876,
+        "p99_ns": 2601144,
+        "jitter_ns": 698268,
+        "dispatch_p99_ns": 761524,
+        "service_p99_ns": 2145800,
+        "active_ns": 12000093300,
+        "idle_ns": 1000323900,
+        "rate": 253.99802516535433,
+        "at_floor": true,
+        "server": {
+          "ticks": 74,
+          "idle_ticks": 0,
+          "cycles": 3741474580,
+          "private": 872448,
+          "peak": 5074944,
+          "private_delta": 0,
+          "cpu_us": 379.34711286089237,
+          "cycles_each": 1227517.906824147
+        },
+        "driver": {
+          "ticks": 166,
+          "idle_ticks": 0,
+          "cycles": 8406918880,
+          "private": 131760128,
+          "peak": 207097856,
+          "private_delta": 5296128,
+          "cpu_us": 850.9678477690288,
+          "cycles_each": 2758175.4855643045
+        },
+        "counters": "blocks-current/00.json",
+        "trace": "blocks-current/00.bin.gz"
+      },
+      {
+        "index": 1,
+        "round": 0,
+        "actor": "libcoap",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 2866904,
+        "residual_p99_ns": 776448,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 2026924,
+        "p99_ns": 2733088,
+        "jitter_ns": 706164,
+        "dispatch_p99_ns": 797036,
+        "service_p99_ns": 2329500,
+        "active_ns": 12000268100,
+        "idle_ns": 1000375100,
+        "rate": 253.99432534344794,
+        "at_floor": true,
+        "server": {
+          "ticks": 81,
+          "idle_ticks": 0,
+          "cycles": 4104512980,
+          "private": 937984,
+          "peak": 5484544,
+          "private_delta": 12288,
+          "cpu_us": 415.2312992125984,
+          "cycles_each": 1346624.9934383202
+        },
+        "driver": {
+          "ticks": 172,
+          "idle_ticks": 0,
+          "cycles": 9038196540,
+          "private": 133054464,
+          "peak": 207097856,
+          "private_delta": 5091328,
+          "cpu_us": 881.7257217847769,
+          "cycles_each": 2965287.5787401577
+        },
+        "counters": "blocks-current/01.json",
+        "trace": "blocks-current/01.bin.gz"
+      },
+      {
+        "index": 2,
+        "round": 0,
+        "actor": "repeat",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 2404720,
+        "residual_p99_ns": 775040,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 1923696,
+        "p99_ns": 2654772,
+        "jitter_ns": 731076,
+        "dispatch_p99_ns": 793528,
+        "service_p99_ns": 2238500,
+        "active_ns": 12000254100,
+        "idle_ns": 1000374000,
+        "rate": 253.99462166388628,
+        "at_floor": true,
+        "server": {
+          "ticks": 63,
+          "idle_ticks": 0,
+          "cycles": 3666917000,
+          "private": 876544,
+          "peak": 5079040,
+          "private_delta": 0,
+          "cpu_us": 322.9576771653543,
+          "cycles_each": 1203056.7585301837
+        },
+        "driver": {
+          "ticks": 147,
+          "idle_ticks": 0,
+          "cycles": 8447901460,
+          "private": 133042176,
+          "peak": 207097856,
+          "private_delta": 5296128,
+          "cpu_us": 753.5679133858267,
+          "cycles_each": 2771621.2139107613
+        },
+        "counters": "blocks-current/02.json",
+        "trace": "blocks-current/02.bin.gz"
+      },
+      {
+        "index": 3,
+        "round": 0,
+        "actor": "go-coap",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 817764,
+        "residual_p99_ns": 770656,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 3560640,
+        "p99_ns": 4536588,
+        "jitter_ns": 975948,
+        "dispatch_p99_ns": 783016,
+        "service_p99_ns": 4126300,
+        "active_ns": 12000116600,
+        "idle_ns": 1000275400,
+        "rate": 253.9975319906475,
+        "at_floor": true,
+        "server": {
+          "ticks": 347,
+          "idle_ticks": 0,
+          "cycles": 19959930860,
+          "private": 86704128,
+          "peak": 46993408,
+          "private_delta": 37347328,
+          "cpu_us": 1778.8303805774278,
+          "cycles_each": 6548533.74671916
+        },
+        "driver": {
+          "ticks": 201,
+          "idle_ticks": 0,
+          "cycles": 10692789540,
+          "private": 132853760,
+          "peak": 207097856,
+          "private_delta": 6098944,
+          "cpu_us": 1030.388779527559,
+          "cycles_each": 3508133.051181102
+        },
+        "counters": "blocks-current/03.json",
+        "trace": "blocks-current/03.bin.gz"
+      },
+      {
+        "index": 4,
+        "round": 0,
+        "actor": "aiocoap",
+        "status": "COMPLETE",
+        "maintained": false,
+        "max_residual_ns": 474700,
+        "residual_p99_ns": 14700,
+        "verified": 3048,
+        "late": 3048,
+        "late_starts": 3034,
+        "beyond_200ms": 2758,
+        "p50_ns": 1199761924,
+        "p99_ns": 2508643472,
+        "jitter_ns": 1308881548,
+        "dispatch_p99_ns": 2499347172,
+        "service_p99_ns": 14067700,
+        "active_ns": 14519225500,
+        "idle_ns": 1000306300,
+        "rate": 209.92855300718347,
+        "at_floor": true,
+        "server": {
+          "ticks": 874,
+          "idle_ticks": 0,
+          "cycles": 46234099300,
+          "private": 213393408,
+          "peak": 222101504,
+          "private_delta": 192495616,
+          "cpu_us": 4480.396981627297,
+          "cycles_each": 15168667.749343831
+        },
+        "driver": {
+          "ticks": 229,
+          "idle_ticks": 0,
+          "cycles": 11307448340,
+          "private": 132964352,
+          "peak": 207097856,
+          "private_delta": 6193152,
+          "cpu_us": 1173.9255249343832,
+          "cycles_each": 3709792.7624671916
+        },
+        "counters": "blocks-current/04.json",
+        "trace": "blocks-current/04.bin.gz"
+      },
+      {
+        "index": 5,
+        "round": 0,
+        "actor": "coap-rs",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 3181428,
+        "residual_p99_ns": 766892,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 2404792,
+        "p99_ns": 3091064,
+        "jitter_ns": 686272,
+        "dispatch_p99_ns": 792664,
+        "service_p99_ns": 2595200,
+        "active_ns": 12000448500,
+        "idle_ns": 1000105800,
+        "rate": 253.99050710479696,
+        "at_floor": true,
+        "server": {
+          "ticks": 137,
+          "idle_ticks": 0,
+          "cycles": 6931771080,
+          "private": 1069056,
+          "peak": 5373952,
+          "private_delta": 159744,
+          "cpu_us": 702.3047900262467,
+          "cycles_each": 2274203.1102362205
+        },
+        "driver": {
+          "ticks": 179,
+          "idle_ticks": 0,
+          "cycles": 9651814260,
+          "private": 132734976,
+          "peak": 207097856,
+          "private_delta": 6098944,
+          "cpu_us": 917.6099081364829,
+          "cycles_each": 3166605.728346457
+        },
+        "counters": "blocks-current/05.json",
+        "trace": "blocks-current/05.bin.gz"
+      },
+      {
+        "index": 6,
+        "round": 1,
+        "actor": "libcoap",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 2150336,
+        "residual_p99_ns": 760312,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 2193532,
+        "p99_ns": 2880660,
+        "jitter_ns": 687128,
+        "dispatch_p99_ns": 785488,
+        "service_p99_ns": 2400000,
+        "active_ns": 12000241800,
+        "idle_ns": 1000318600,
+        "rate": 253.99488200312763,
+        "at_floor": true,
+        "server": {
+          "ticks": 79,
+          "idle_ticks": 0,
+          "cycles": 3865039760,
+          "private": 933888,
+          "peak": 5480448,
+          "private_delta": 12288,
+          "cpu_us": 404.9786745406824,
+          "cycles_each": 1268057.6640419948
+        },
+        "driver": {
+          "ticks": 183,
+          "idle_ticks": 0,
+          "cycles": 9582145880,
+          "private": 131719168,
+          "peak": 207097856,
+          "private_delta": 5087232,
+          "cpu_us": 938.1151574803149,
+          "cycles_each": 3143748.648293963
+        },
+        "counters": "blocks-current/06.json",
+        "trace": "blocks-current/06.bin.gz"
+      },
+      {
+        "index": 7,
+        "round": 1,
+        "actor": "go-coap",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 927412,
+        "residual_p99_ns": 770048,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 3700760,
+        "p99_ns": 4735548,
+        "jitter_ns": 1034788,
+        "dispatch_p99_ns": 785396,
+        "service_p99_ns": 4329900,
+        "active_ns": 12000392600,
+        "idle_ns": 1000117100,
+        "rate": 253.99169023853437,
+        "at_floor": true,
+        "server": {
+          "ticks": 400,
+          "idle_ticks": 0,
+          "cycles": 20214646620,
+          "private": 86380544,
+          "peak": 46338048,
+          "private_delta": 36581376,
+          "cpu_us": 2050.524934383202,
+          "cycles_each": 6632101.909448819
+        },
+        "driver": {
+          "ticks": 216,
+          "idle_ticks": 0,
+          "cycles": 10912829720,
+          "private": 133656576,
+          "peak": 207097856,
+          "private_delta": 7196672,
+          "cpu_us": 1107.283464566929,
+          "cycles_each": 3580324.7112860894
+        },
+        "counters": "blocks-current/07.json",
+        "trace": "blocks-current/07.bin.gz"
+      },
+      {
+        "index": 8,
+        "round": 1,
+        "actor": "coaptic",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 819668,
+        "residual_p99_ns": 774156,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 2054644,
+        "p99_ns": 2704856,
+        "jitter_ns": 650212,
+        "dispatch_p99_ns": 789028,
+        "service_p99_ns": 2240400,
+        "active_ns": 12000047200,
+        "idle_ns": 1000082600,
+        "rate": 253.999000937263,
+        "at_floor": true,
+        "server": {
+          "ticks": 68,
+          "idle_ticks": 0,
+          "cycles": 3474008140,
+          "private": 872448,
+          "peak": 5074944,
+          "private_delta": 0,
+          "cpu_us": 348.58923884514434,
+          "cycles_each": 1139766.4501312335
+        },
+        "driver": {
+          "ticks": 168,
+          "idle_ticks": 0,
+          "cycles": 8991893980,
+          "private": 132698112,
+          "peak": 207097856,
+          "private_delta": 5296128,
+          "cpu_us": 861.2204724409448,
+          "cycles_each": 2950096.450131234
+        },
+        "counters": "blocks-current/08.json",
+        "trace": "blocks-current/08.bin.gz"
+      },
+      {
+        "index": 9,
+        "round": 1,
+        "actor": "coap-rs",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 820220,
+        "residual_p99_ns": 792088,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 2416148,
+        "p99_ns": 3007332,
+        "jitter_ns": 591184,
+        "dispatch_p99_ns": 804376,
+        "service_p99_ns": 2596200,
+        "active_ns": 12000621200,
+        "idle_ns": 1000255000,
+        "rate": 253.98685194729754,
+        "at_floor": true,
+        "server": {
+          "ticks": 129,
+          "idle_ticks": 0,
+          "cycles": 6948180840,
+          "private": 1081344,
+          "peak": 5382144,
+          "private_delta": 155648,
+          "cpu_us": 661.2942913385826,
+          "cycles_each": 2279586.8897637795
+        },
+        "driver": {
+          "ticks": 184,
+          "idle_ticks": 0,
+          "cycles": 9677314260,
+          "private": 132640768,
+          "peak": 207097856,
+          "private_delta": 6041600,
+          "cpu_us": 943.2414698162729,
+          "cycles_each": 3174971.87007874
+        },
+        "counters": "blocks-current/09.json",
+        "trace": "blocks-current/09.bin.gz"
+      },
+      {
+        "index": 10,
+        "round": 1,
+        "actor": "repeat",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 823148,
+        "residual_p99_ns": 779124,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 2054644,
+        "p99_ns": 2671388,
+        "jitter_ns": 616744,
+        "dispatch_p99_ns": 795096,
+        "service_p99_ns": 2215300,
+        "active_ns": 12000652200,
+        "idle_ns": 1000505300,
+        "rate": 253.98619585025554,
+        "at_floor": true,
+        "server": {
+          "ticks": 61,
+          "idle_ticks": 0,
+          "cycles": 3549436800,
+          "private": 876544,
+          "peak": 5074944,
+          "private_delta": 0,
+          "cpu_us": 312.7050524934383,
+          "cycles_each": 1164513.3858267716
+        },
+        "driver": {
+          "ticks": 150,
+          "idle_ticks": 0,
+          "cycles": 9019872920,
+          "private": 132833280,
+          "peak": 207097856,
+          "private_delta": 6316032,
+          "cpu_us": 768.9468503937007,
+          "cycles_each": 2959275.8923884514
+        },
+        "counters": "blocks-current/10.json",
+        "trace": "blocks-current/10.bin.gz"
+      },
+      {
+        "index": 11,
+        "round": 1,
+        "actor": "aiocoap",
+        "status": "COMPLETE",
+        "maintained": false,
+        "max_residual_ns": 486200,
+        "residual_p99_ns": 14600,
+        "verified": 3048,
+        "late": 3048,
+        "late_starts": 3036,
+        "beyond_200ms": 2882,
+        "p50_ns": 1531810624,
+        "p99_ns": 3090053772,
+        "jitter_ns": 1558243148,
+        "dispatch_p99_ns": 3078164772,
+        "service_p99_ns": 17207500,
+        "active_ns": 15117590000,
+        "idle_ns": 1000127500,
+        "rate": 201.61943801889058,
+        "at_floor": true,
+        "server": {
+          "ticks": 904,
+          "idle_ticks": 0,
+          "cycles": 47999102200,
+          "private": 213241856,
+          "peak": 222113792,
+          "private_delta": 192638976,
+          "cpu_us": 4634.1863517060365,
+          "cycles_each": 15747736.942257218
+        },
+        "driver": {
+          "ticks": 241,
+          "idle_ticks": 0,
+          "cycles": 11983933080,
+          "private": 132616192,
+          "peak": 207097856,
+          "private_delta": 6098944,
+          "cpu_us": 1235.4412729658793,
+          "cycles_each": 3931736.57480315
+        },
+        "counters": "blocks-current/11.json",
+        "trace": "blocks-current/11.bin.gz"
+      },
+      {
+        "index": 12,
+        "round": 2,
+        "actor": "go-coap",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 948160,
+        "residual_p99_ns": 770476,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 3600220,
+        "p99_ns": 4775736,
+        "jitter_ns": 1175516,
+        "dispatch_p99_ns": 787232,
+        "service_p99_ns": 4324300,
+        "active_ns": 12000725800,
+        "idle_ns": 1000409700,
+        "rate": 253.98463816246849,
+        "at_floor": true,
+        "server": {
+          "ticks": 371,
+          "idle_ticks": 0,
+          "cycles": 20020046600,
+          "private": 86540288,
+          "peak": 46465024,
+          "private_delta": 37171200,
+          "cpu_us": 1901.86187664042,
+          "cycles_each": 6568256.758530184
+        },
+        "driver": {
+          "ticks": 209,
+          "idle_ticks": 0,
+          "cycles": 10747042660,
+          "private": 132837376,
+          "peak": 207097856,
+          "private_delta": 6316032,
+          "cpu_us": 1071.3992782152231,
+          "cycles_each": 3525932.631233596
+        },
+        "counters": "blocks-current/12.json",
+        "trace": "blocks-current/12.bin.gz"
+      },
+      {
+        "index": 13,
+        "round": 2,
+        "actor": "coap-rs",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 1814588,
+        "residual_p99_ns": 761040,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 2405156,
+        "p99_ns": 3001572,
+        "jitter_ns": 596416,
+        "dispatch_p99_ns": 780496,
+        "service_p99_ns": 2600800,
+        "active_ns": 12000341800,
+        "idle_ns": 1000094400,
+        "rate": 253.99276543939774,
+        "at_floor": true,
+        "server": {
+          "ticks": 146,
+          "idle_ticks": 0,
+          "cycles": 7198114840,
+          "private": 1081344,
+          "peak": 5382144,
+          "private_delta": 163840,
+          "cpu_us": 748.4416010498687,
+          "cycles_each": 2361586.2335958006
+        },
+        "driver": {
+          "ticks": 177,
+          "idle_ticks": 0,
+          "cycles": 9751956840,
+          "private": 132632576,
+          "peak": 207097856,
+          "private_delta": 6098944,
+          "cpu_us": 907.3572834645669,
+          "cycles_each": 3199460.905511811
+        },
+        "counters": "blocks-current/13.json",
+        "trace": "blocks-current/13.bin.gz"
+      },
+      {
+        "index": 14,
+        "round": 2,
+        "actor": "libcoap",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 1277860,
+        "residual_p99_ns": 764000,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 2073292,
+        "p99_ns": 2829904,
+        "jitter_ns": 756612,
+        "dispatch_p99_ns": 780072,
+        "service_p99_ns": 2355500,
+        "active_ns": 12000091200,
+        "idle_ns": 1000213000,
+        "rate": 253.99806961467092,
+        "at_floor": true,
+        "server": {
+          "ticks": 76,
+          "idle_ticks": 0,
+          "cycles": 3961196520,
+          "private": 942080,
+          "peak": 5480448,
+          "private_delta": 12288,
+          "cpu_us": 389.5997375328084,
+          "cycles_each": 1299605.157480315
+        },
+        "driver": {
+          "ticks": 183,
+          "idle_ticks": 0,
+          "cycles": 9262079400,
+          "private": 131633152,
+          "peak": 207097856,
+          "private_delta": 5091328,
+          "cpu_us": 938.1151574803149,
+          "cycles_each": 3038739.9606299214
+        },
+        "counters": "blocks-current/14.json",
+        "trace": "blocks-current/14.bin.gz"
+      },
+      {
+        "index": 15,
+        "round": 2,
+        "actor": "aiocoap",
+        "status": "COMPLETE",
+        "maintained": false,
+        "max_residual_ns": 591800,
+        "residual_p99_ns": 15300,
+        "verified": 3048,
+        "late": 3048,
+        "late_starts": 3042,
+        "beyond_200ms": 2922,
+        "p50_ns": 2794760024,
+        "p99_ns": 4990867072,
+        "jitter_ns": 2196107048,
+        "dispatch_p99_ns": 4981335872,
+        "service_p99_ns": 18397600,
+        "active_ns": 17003205800,
+        "idle_ns": 1000058200,
+        "rate": 179.26031336984698,
+        "at_floor": true,
+        "server": {
+          "ticks": 1017,
+          "idle_ticks": 0,
+          "cycles": 54169035620,
+          "private": 214220800,
+          "peak": 222167040,
+          "private_delta": 193712128,
+          "cpu_us": 5213.459645669292,
+          "cycles_each": 17771993.313648295
+        },
+        "driver": {
+          "ticks": 233,
+          "idle_ticks": 0,
+          "cycles": 12387655540,
+          "private": 133566464,
+          "peak": 207097856,
+          "private_delta": 5296128,
+          "cpu_us": 1194.4307742782153,
+          "cycles_each": 4064191.450131234
+        },
+        "counters": "blocks-current/15.json",
+        "trace": "blocks-current/15.bin.gz"
+      },
+      {
+        "index": 16,
+        "round": 2,
+        "actor": "coaptic",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 1814352,
+        "residual_p99_ns": 779872,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 2129736,
+        "p99_ns": 2776236,
+        "jitter_ns": 646500,
+        "dispatch_p99_ns": 790120,
+        "service_p99_ns": 2313000,
+        "active_ns": 12000287700,
+        "idle_ns": 1000339700,
+        "rate": 253.99391049599586,
+        "at_floor": true,
+        "server": {
+          "ticks": 60,
+          "idle_ticks": 0,
+          "cycles": 3339192700,
+          "private": 868352,
+          "peak": 5066752,
+          "private_delta": 0,
+          "cpu_us": 307.5787401574803,
+          "cycles_each": 1095535.662729659
+        },
+        "driver": {
+          "ticks": 173,
+          "idle_ticks": 0,
+          "cycles": 9360404340,
+          "private": 132599808,
+          "peak": 207097856,
+          "private_delta": 5296128,
+          "cpu_us": 886.8520341207349,
+          "cycles_each": 3070998.7992125982
+        },
+        "counters": "blocks-current/16.json",
+        "trace": "blocks-current/16.bin.gz"
+      },
+      {
+        "index": 17,
+        "round": 2,
+        "actor": "repeat",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 828164,
+        "residual_p99_ns": 769456,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 2084892,
+        "p99_ns": 2714508,
+        "jitter_ns": 629616,
+        "dispatch_p99_ns": 786576,
+        "service_p99_ns": 2324500,
+        "active_ns": 12000364400,
+        "idle_ns": 1000203200,
+        "rate": 253.9922871008817,
+        "at_floor": true,
+        "server": {
+          "ticks": 70,
+          "idle_ticks": 0,
+          "cycles": 3316408620,
+          "private": 872448,
+          "peak": 5074944,
+          "private_delta": 0,
+          "cpu_us": 358.84186351706035,
+          "cycles_each": 1088060.5708661417
+        },
+        "driver": {
+          "ticks": 178,
+          "idle_ticks": 0,
+          "cycles": 9102574520,
+          "private": 132640768,
+          "peak": 207097856,
+          "private_delta": 6098944,
+          "cpu_us": 912.4835958005249,
+          "cycles_each": 2986408.9632545933
+        },
+        "counters": "blocks-current/17.json",
+        "trace": "blocks-current/17.bin.gz"
+      },
+      {
+        "index": 18,
+        "round": 3,
+        "actor": "coap-rs",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 802148,
+        "residual_p99_ns": 753392,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 2413640,
+        "p99_ns": 3166604,
+        "jitter_ns": 752964,
+        "dispatch_p99_ns": 779144,
+        "service_p99_ns": 2796700,
+        "active_ns": 12000459300,
+        "idle_ns": 1000457200,
+        "rate": 253.99027852208957,
+        "at_floor": true,
+        "server": {
+          "ticks": 135,
+          "idle_ticks": 0,
+          "cycles": 6430205460,
+          "private": 1085440,
+          "peak": 5390336,
+          "private_delta": 155648,
+          "cpu_us": 692.0521653543307,
+          "cycles_each": 2109647.4606299214
+        },
+        "driver": {
+          "ticks": 189,
+          "idle_ticks": 0,
+          "cycles": 9735111880,
+          "private": 132833280,
+          "peak": 207097856,
+          "private_delta": 6316032,
+          "cpu_us": 968.8730314960629,
+          "cycles_each": 3193934.343832021
+        },
+        "counters": "blocks-current/18.json",
+        "trace": "blocks-current/18.bin.gz"
+      },
+      {
+        "index": 19,
+        "round": 3,
+        "actor": "aiocoap",
+        "status": "PARTIAL",
+        "error": "ValueError service timeout",
+        "verified_prefix": 2060,
+        "counters": "blocks-current/19.json",
+        "trace": "blocks-current/19.bin.gz",
+        "prefix_late": 2060,
+        "prefix_stalled": 1968,
+        "observed_ns": 14446916500
+      },
+      {
+        "index": 20,
+        "round": 3,
+        "actor": "go-coap",
+        "status": "COMPLETE",
+        "maintained": false,
+        "max_residual_ns": 613700,
+        "residual_p99_ns": 16900,
+        "verified": 3048,
+        "late": 3048,
+        "late_starts": 3046,
+        "beyond_200ms": 3042,
+        "p50_ns": 2893055116,
+        "p99_ns": 5735230736,
+        "jitter_ns": 2842175620,
+        "dispatch_p99_ns": 5727402220,
+        "service_p99_ns": 77463600,
+        "active_ns": 12833790100,
+        "idle_ns": 1004765700,
+        "rate": 237.4980404268884,
+        "at_floor": true,
+        "server": {
+          "ticks": 406,
+          "idle_ticks": 0,
+          "cycles": 21163227240,
+          "private": 85782528,
+          "peak": 46010368,
+          "private_delta": 36577280,
+          "cpu_us": 2081.2828083989502,
+          "cycles_each": 6943316.023622047
+        },
+        "driver": {
+          "ticks": 215,
+          "idle_ticks": 0,
+          "cycles": 11972266320,
+          "private": 132616192,
+          "peak": 207097856,
+          "private_delta": 5296128,
+          "cpu_us": 1102.1571522309712,
+          "cycles_each": 3927908.897637795
+        },
+        "counters": "blocks-current/20.json",
+        "trace": "blocks-current/20.bin.gz"
+      },
+      {
+        "index": 21,
+        "round": 3,
+        "actor": "repeat",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 2024100,
+        "residual_p99_ns": 760216,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 2064828,
+        "p99_ns": 2979220,
+        "jitter_ns": 914392,
+        "dispatch_p99_ns": 777308,
+        "service_p99_ns": 2593900,
+        "active_ns": 12000207500,
+        "idle_ns": 1000054000,
+        "rate": 253.99560799261178,
+        "at_floor": true,
+        "server": {
+          "ticks": 70,
+          "idle_ticks": 0,
+          "cycles": 3390307280,
+          "private": 876544,
+          "peak": 5074944,
+          "private_delta": 0,
+          "cpu_us": 358.84186351706035,
+          "cycles_each": 1112305.5380577429
+        },
+        "driver": {
+          "ticks": 165,
+          "idle_ticks": 0,
+          "cycles": 9019456080,
+          "private": 132644864,
+          "peak": 207097856,
+          "private_delta": 5365760,
+          "cpu_us": 845.8415354330708,
+          "cycles_each": 2959139.1338582677
+        },
+        "counters": "blocks-current/21.json",
+        "trace": "blocks-current/21.bin.gz"
+      },
+      {
+        "index": 22,
+        "round": 3,
+        "actor": "libcoap",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 1977736,
+        "residual_p99_ns": 658120,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 2601384,
+        "p99_ns": 3600832,
+        "jitter_ns": 999448,
+        "dispatch_p99_ns": 687300,
+        "service_p99_ns": 3226300,
+        "active_ns": 12000522500,
+        "idle_ns": 1007376800,
+        "rate": 253.9889408981984,
+        "at_floor": true,
+        "server": {
+          "ticks": 96,
+          "idle_ticks": 0,
+          "cycles": 4651476080,
+          "private": 892928,
+          "peak": 5451776,
+          "private_delta": 8192,
+          "cpu_us": 492.12598425196853,
+          "cycles_each": 1526074.8293963254
+        },
+        "driver": {
+          "ticks": 219,
+          "idle_ticks": 0,
+          "cycles": 11628511020,
+          "private": 133545984,
+          "peak": 207097856,
+          "private_delta": 6934528,
+          "cpu_us": 1122.6624015748032,
+          "cycles_each": 3815128.2874015747
+        },
+        "counters": "blocks-current/22.json",
+        "trace": "blocks-current/22.bin.gz"
+      },
+      {
+        "index": 23,
+        "round": 3,
+        "actor": "coaptic",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 3836040,
+        "residual_p99_ns": 775384,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 2494216,
+        "p99_ns": 3668428,
+        "jitter_ns": 1174212,
+        "dispatch_p99_ns": 815784,
+        "service_p99_ns": 3104000,
+        "active_ns": 12000360300,
+        "idle_ns": 1019899800,
+        "rate": 253.9923738789743,
+        "at_floor": true,
+        "server": {
+          "ticks": 88,
+          "idle_ticks": 0,
+          "cycles": 4495872360,
+          "private": 839680,
+          "peak": 5050368,
+          "private_delta": 0,
+          "cpu_us": 451.11548556430444,
+          "cycles_each": 1475023.7401574804
+        },
+        "driver": {
+          "ticks": 222,
+          "idle_ticks": 0,
+          "cycles": 11003054160,
+          "private": 132136960,
+          "peak": 207097856,
+          "private_delta": 5296128,
+          "cpu_us": 1138.041338582677,
+          "cycles_each": 3609925.905511811
+        },
+        "counters": "blocks-current/23.json",
+        "trace": "blocks-current/23.bin.gz"
+      },
+      {
+        "index": 24,
+        "round": 4,
+        "actor": "aiocoap",
+        "status": "PARTIAL",
+        "error": "ValueError service timeout",
+        "verified_prefix": 2064,
+        "counters": "blocks-current/24.json",
+        "trace": "blocks-current/24.bin.gz",
+        "prefix_late": 2064,
+        "prefix_stalled": 1996,
+        "observed_ns": 14284549200
+      },
+      {
+        "index": 25,
+        "round": 4,
+        "actor": "repeat",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 1219092,
+        "residual_p99_ns": 731976,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 2419812,
+        "p99_ns": 3139808,
+        "jitter_ns": 719996,
+        "dispatch_p99_ns": 741564,
+        "service_p99_ns": 2728700,
+        "active_ns": 12000459300,
+        "idle_ns": 1000284900,
+        "rate": 253.99027852208957,
+        "at_floor": true,
+        "server": {
+          "ticks": 99,
+          "idle_ticks": 0,
+          "cycles": 4588664820,
+          "private": 872448,
+          "peak": 5070848,
+          "private_delta": 0,
+          "cpu_us": 507.50492125984255,
+          "cycles_each": 1505467.4606299212
+        },
+        "driver": {
+          "ticks": 208,
+          "idle_ticks": 0,
+          "cycles": 10711807780,
+          "private": 133152768,
+          "peak": 207097856,
+          "private_delta": 6311936,
+          "cpu_us": 1066.272965879265,
+          "cycles_each": 3514372.631233596
+        },
+        "counters": "blocks-current/25.json",
+        "trace": "blocks-current/25.bin.gz"
+      },
+      {
+        "index": 26,
+        "round": 4,
+        "actor": "coap-rs",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 797276,
+        "residual_p99_ns": 613716,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 2936944,
+        "p99_ns": 3832460,
+        "jitter_ns": 895516,
+        "dispatch_p99_ns": 634912,
+        "service_p99_ns": 3426900,
+        "active_ns": 12000299500,
+        "idle_ns": 1001626400,
+        "rate": 253.99366074155066,
+        "at_floor": true,
+        "server": {
+          "ticks": 150,
+          "idle_ticks": 0,
+          "cycles": 8109430440,
+          "private": 1093632,
+          "peak": 5386240,
+          "private_delta": 172032,
+          "cpu_us": 768.9468503937007,
+          "cycles_each": 2660574.2913385825
+        },
+        "driver": {
+          "ticks": 232,
+          "idle_ticks": 0,
+          "cycles": 11895742520,
+          "private": 133902336,
+          "peak": 207097856,
+          "private_delta": 5296128,
+          "cpu_us": 1189.3044619422571,
+          "cycles_each": 3902802.6640419946
+        },
+        "counters": "blocks-current/26.json",
+        "trace": "blocks-current/26.bin.gz"
+      },
+      {
+        "index": 27,
+        "round": 4,
+        "actor": "coaptic",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 5683376,
+        "residual_p99_ns": 1063924,
+        "verified": 3048,
+        "late": 2,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 2505812,
+        "p99_ns": 3992728,
+        "jitter_ns": 1486916,
+        "dispatch_p99_ns": 1102668,
+        "service_p99_ns": 3493300,
+        "active_ns": 12000348400,
+        "idle_ns": 1000646500,
+        "rate": 253.99262574743247,
+        "at_floor": true,
+        "server": {
+          "ticks": 69,
+          "idle_ticks": 0,
+          "cycles": 4344963700,
+          "private": 831488,
+          "peak": 5050368,
+          "private_delta": 0,
+          "cpu_us": 353.71555118110234,
+          "cycles_each": 1425513.024934383
+        },
+        "driver": {
+          "ticks": 200,
+          "idle_ticks": 0,
+          "cycles": 10972245060,
+          "private": 133152768,
+          "peak": 207097856,
+          "private_delta": 6311936,
+          "cpu_us": 1025.262467191601,
+          "cycles_each": 3599817.933070866
+        },
+        "counters": "blocks-current/27.json",
+        "trace": "blocks-current/27.bin.gz"
+      },
+      {
+        "index": 28,
+        "round": 4,
+        "actor": "go-coap",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 927504,
+        "residual_p99_ns": 760348,
+        "verified": 3048,
+        "late": 28,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 3824556,
+        "p99_ns": 7505340,
+        "jitter_ns": 3680784,
+        "dispatch_p99_ns": 814004,
+        "service_p99_ns": 6519400,
+        "active_ns": 12000147900,
+        "idle_ns": 1000103400,
+        "rate": 253.99686948858354,
+        "at_floor": true,
+        "server": {
+          "ticks": 372,
+          "idle_ticks": 0,
+          "cycles": 21464730740,
+          "private": 86253568,
+          "peak": 46178304,
+          "private_delta": 36876288,
+          "cpu_us": 1906.9881889763778,
+          "cycles_each": 7042234.494750656
+        },
+        "driver": {
+          "ticks": 234,
+          "idle_ticks": 0,
+          "cycles": 11822902620,
+          "private": 133808128,
+          "peak": 207097856,
+          "private_delta": 5226496,
+          "cpu_us": 1199.5570866141732,
+          "cycles_each": 3878905.059055118
+        },
+        "counters": "blocks-current/28.json",
+        "trace": "blocks-current/28.bin.gz"
+      },
+      {
+        "index": 29,
+        "round": 4,
+        "actor": "libcoap",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 2276428,
+        "residual_p99_ns": 772548,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 2241516,
+        "p99_ns": 3037372,
+        "jitter_ns": 795856,
+        "dispatch_p99_ns": 787472,
+        "service_p99_ns": 2624400,
+        "active_ns": 12000198500,
+        "idle_ns": 1000212800,
+        "rate": 253.9957984861667,
+        "at_floor": true,
+        "server": {
+          "ticks": 85,
+          "idle_ticks": 0,
+          "cycles": 4119787480,
+          "private": 946176,
+          "peak": 5484544,
+          "private_delta": 12288,
+          "cpu_us": 435.7365485564304,
+          "cycles_each": 1351636.312335958
+        },
+        "driver": {
+          "ticks": 196,
+          "idle_ticks": 0,
+          "cycles": 9881059600,
+          "private": 132628480,
+          "peak": 207097856,
+          "private_delta": 6160384,
+          "cpu_us": 1004.7572178477691,
+          "cycles_each": 3241817.4540682416
+        },
+        "counters": "blocks-current/29.json",
+        "trace": "blocks-current/29.bin.gz"
+      },
+      {
+        "index": 30,
+        "round": 5,
+        "actor": "repeat",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 2487588,
+        "residual_p99_ns": 766220,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 2066004,
+        "p99_ns": 2875324,
+        "jitter_ns": 809320,
+        "dispatch_p99_ns": 779440,
+        "service_p99_ns": 2404400,
+        "active_ns": 12000565400,
+        "idle_ns": 1000154700,
+        "rate": 253.9880329305151,
+        "at_floor": true,
+        "server": {
+          "ticks": 69,
+          "idle_ticks": 0,
+          "cycles": 3740512380,
+          "private": 876544,
+          "peak": 5079040,
+          "private_delta": 0,
+          "cpu_us": 353.71555118110234,
+          "cycles_each": 1227202.224409449
+        },
+        "driver": {
+          "ticks": 174,
+          "idle_ticks": 0,
+          "cycles": 9071958880,
+          "private": 132816896,
+          "peak": 207097856,
+          "private_delta": 5296128,
+          "cpu_us": 891.9783464566929,
+          "cycles_each": 2976364.4619422574
+        },
+        "counters": "blocks-current/30.json",
+        "trace": "blocks-current/30.bin.gz"
+      },
+      {
+        "index": 31,
+        "round": 5,
+        "actor": "coaptic",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 2112192,
+        "residual_p99_ns": 772820,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 2072236,
+        "p99_ns": 2818420,
+        "jitter_ns": 746184,
+        "dispatch_p99_ns": 794912,
+        "service_p99_ns": 2370400,
+        "active_ns": 12000049600,
+        "idle_ns": 1000265600,
+        "rate": 253.99895013767275,
+        "at_floor": true,
+        "server": {
+          "ticks": 63,
+          "idle_ticks": 0,
+          "cycles": 3696226360,
+          "private": 880640,
+          "peak": 5079040,
+          "private_delta": 0,
+          "cpu_us": 322.9576771653543,
+          "cycles_each": 1212672.690288714
+        },
+        "driver": {
+          "ticks": 178,
+          "idle_ticks": 0,
+          "cycles": 9077303340,
+          "private": 132857856,
+          "peak": 207097856,
+          "private_delta": 6316032,
+          "cpu_us": 912.4835958005249,
+          "cycles_each": 2978117.8937007873
+        },
+        "counters": "blocks-current/31.json",
+        "trace": "blocks-current/31.bin.gz"
+      },
+      {
+        "index": 32,
+        "round": 5,
+        "actor": "aiocoap",
+        "status": "COMPLETE",
+        "maintained": false,
+        "max_residual_ns": 607100,
+        "residual_p99_ns": 15300,
+        "verified": 3048,
+        "late": 3048,
+        "late_starts": 3032,
+        "beyond_200ms": 2798,
+        "p50_ns": 1568216924,
+        "p99_ns": 3281664372,
+        "jitter_ns": 1713447448,
+        "dispatch_p99_ns": 3272874572,
+        "service_p99_ns": 16431700,
+        "active_ns": 15301760100,
+        "idle_ns": 1000036100,
+        "rate": 199.19277129432973,
+        "at_floor": true,
+        "server": {
+          "ticks": 923,
+          "idle_ticks": 0,
+          "cycles": 48711995840,
+          "private": 213659648,
+          "peak": 222003200,
+          "private_delta": 192995328,
+          "cpu_us": 4731.5862860892385,
+          "cycles_each": 15981625.93175853
+        },
+        "driver": {
+          "ticks": 224,
+          "idle_ticks": 0,
+          "cycles": 11834407880,
+          "private": 132616192,
+          "peak": 207097856,
+          "private_delta": 6098944,
+          "cpu_us": 1148.293963254593,
+          "cycles_each": 3882679.750656168
+        },
+        "counters": "blocks-current/32.json",
+        "trace": "blocks-current/32.bin.gz"
+      },
+      {
+        "index": 33,
+        "round": 5,
+        "actor": "libcoap",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 817000,
+        "residual_p99_ns": 761288,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 2077668,
+        "p99_ns": 2834800,
+        "jitter_ns": 757132,
+        "dispatch_p99_ns": 779304,
+        "service_p99_ns": 2387100,
+        "active_ns": 12000615100,
+        "idle_ns": 1000140600,
+        "rate": 253.986981050663,
+        "at_floor": true,
+        "server": {
+          "ticks": 63,
+          "idle_ticks": 0,
+          "cycles": 3767299620,
+          "private": 950272,
+          "peak": 5484544,
+          "private_delta": 12288,
+          "cpu_us": 322.9576771653543,
+          "cycles_each": 1235990.688976378
+        },
+        "driver": {
+          "ticks": 179,
+          "idle_ticks": 0,
+          "cycles": 9195171140,
+          "private": 131637248,
+          "peak": 207097856,
+          "private_delta": 5091328,
+          "cpu_us": 917.6099081364829,
+          "cycles_each": 3016788.43175853
+        },
+        "counters": "blocks-current/33.json",
+        "trace": "blocks-current/33.bin.gz"
+      },
+      {
+        "index": 34,
+        "round": 5,
+        "actor": "coap-rs",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 1241468,
+        "residual_p99_ns": 787692,
+        "verified": 3048,
+        "late": 0,
+        "late_starts": 0,
+        "beyond_200ms": 0,
+        "p50_ns": 2433300,
+        "p99_ns": 3134916,
+        "jitter_ns": 701616,
+        "dispatch_p99_ns": 805184,
+        "service_p99_ns": 2702200,
+        "active_ns": 12000404900,
+        "idle_ns": 1000605600,
+        "rate": 253.99142990583593,
+        "at_floor": true,
+        "server": {
+          "ticks": 141,
+          "idle_ticks": 0,
+          "cycles": 6925036700,
+          "private": 1064960,
+          "peak": 5378048,
+          "private_delta": 98304,
+          "cpu_us": 722.8100393700787,
+          "cycles_each": 2271993.6679790025
+        },
+        "driver": {
+          "ticks": 187,
+          "idle_ticks": 0,
+          "cycles": 9699420720,
+          "private": 133570560,
+          "peak": 207097856,
+          "private_delta": 5296128,
+          "cpu_us": 958.6204068241469,
+          "cycles_each": 3182224.6456692913
+        },
+        "counters": "blocks-current/34.json",
+        "trace": "blocks-current/34.bin.gz"
+      },
+      {
+        "index": 35,
+        "round": 5,
+        "actor": "go-coap",
+        "status": "COMPLETE",
+        "maintained": true,
+        "max_residual_ns": 828708,
+        "residual_p99_ns": 770748,
+        "verified": 3048,
+        "late": 68,
+        "late_starts": 30,
+        "beyond_200ms": 0,
+        "p50_ns": 3718396,
+        "p99_ns": 15490008,
+        "jitter_ns": 11771612,
+        "dispatch_p99_ns": 7652992,
+        "service_p99_ns": 7485900,
+        "active_ns": 12000329500,
+        "idle_ns": 1000406000,
+        "rate": 253.99302577483394,
+        "at_floor": true,
+        "server": {
+          "ticks": 360,
+          "idle_ticks": 0,
+          "cycles": 20148838260,
+          "private": 86708224,
+          "peak": 46571520,
+          "private_delta": 37044224,
+          "cpu_us": 1845.4724409448818,
+          "cycles_each": 6610511.24015748
+        },
+        "driver": {
+          "ticks": 191,
+          "idle_ticks": 0,
+          "cycles": 10810564180,
+          "private": 132861952,
+          "peak": 207097856,
+          "private_delta": 6316032,
+          "cpu_us": 979.1256561679791,
+          "cycles_each": 3546773.024934383
+        },
+        "counters": "blocks-current/35.json",
+        "trace": "blocks-current/35.bin.gz"
+      }
+    ],
+    "started": "2026-12-13T19:27:06.425651+00:00",
+    "finished": "2026-12-13T19:35:25.249381+00:00",
+    "finish_sha256": "acb3615215459681fa5f6a4ea9f32ae18d15d11c0f235912ca46e65505becd10",
+    "evidence": "blocks-current/finish.json"
   },
   "protected_cpu": {
     "wire": {
