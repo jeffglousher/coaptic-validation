@@ -347,7 +347,7 @@ Earlier upload servers. Compare each pair of observations with and without an in
 | Case | Cells | Remaining evidence or applicability decision |
 |---|---:|---|
 | P-QBLOCK | 6 | No native Q transfer in Go 3.6.0, coap-rs or Python here. The separate 3.9.2 supplement verifies both Go transfers. The six fragment controls and separate directed server tests include a matched Go refusal at 64 B. None completes both native 2,000-byte transfers for these peers. No approved exclusions. |
-| S-OSCORE-KAT | 4 | No C.1 provider in the selected Go 3.6.0 and coap-rs profiles. Native 3.9.2 client derivation is separate. Separate Aquilliam Go tests and protected roles do not add this feature to the original builds. |
+| S-OSCORE-KAT | 4 | The selected Go 3.6.0 and coap-rs profiles expose no C.1 derivation. The separate Go 3.9.2 package fixture verified both roles. The Aquilliam tests also stay separate. |
 | S-OSCORE-INTEROP | 14 | These directions include Go 3.6.0 or coap-rs. Go 3.9.2 native positive checks do not cover the full refusal sequence. |
 | S-EDHOC | 18 | The shared-Lakers Coaptic and aiocoap controls are partial. Other native directions need matched method, suite and credentials. Independent libedhoc and Aquilliam controls remain separate. |
 | S-EDHOC-COAP | 18 | Aquilliam and Coaptic exchanged protected data in both directions. The original five-stack directions still require compatible native implementations. |
@@ -484,6 +484,15 @@ Client and server App sizes include the adapter and its scratch. The scoped sum 
 | [25207ace1](body-layout-1.json) | oscore | 25648 | 25648 | 55297 | 4 | 16 | 8496 |
 
 Self-pair, one retained response at a time. No injected duplicate. OSCORE counters and recovered bytes do not independently prove protected wire encoding. Totals exclude the observer, its copies, other locals, stack high-water, heap, code, runtime and kernel. No peak RAM, independent peer comparison, device, timing, persistent security or sustained load claim.
+
+## CoAP#4 on the upload recovery candidate
+
+In-memory Engine groups and Windows loopback App directions. The App comparison uses coap-rs 0.28.1 and a shared DTLS bridge. A policy check cannot upgrade a skipped direction. No device, certification or performance grade.
+
+Core 472b188423d3aec5b510cfb6684d13092f706a49. Fixture 893cde4e460d78a56877b32be5e095f3bea44602. Collector caa788e39ab34fd3f7ba07ffffb8321fab5b562c.
+[Both full jobs and their build identities](plug-472b188.json).
+
+Engine passed 20 functions. App passed 94 functions. 52 Engine scenarios passed. App directions include 138 passes, 39 skips and 0 failures. 0 TD rows changed relative to dc685f9. The 29 6LoWPAN scenarios remain untested.
 
 ## Original CoAP#4 rerun with dc685f9
 

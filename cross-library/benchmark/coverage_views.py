@@ -11,7 +11,7 @@ GAPS = {
     "P-EXT-TOKEN": "aiocoap manages its own tokens. Keep the forced selector separate from native origination.",
     "P-QBLOCK": "No native Q transfer in Go 3.6.0, coap-rs or Python here. The separate 3.9.2 supplement verifies both Go transfers. The six fragment controls and separate directed server tests include a matched Go refusal at 64 B. None completes both native 2,000-byte transfers for these peers. No approved exclusions.",
     "P-REQUEST-TAG": "Concurrent operations sharing one origin, tag selection, collision and subsequent reuse. A serial PUT is insufficient.",
-    "S-OSCORE-KAT": "No C.1 provider in the selected Go 3.6.0 and coap-rs profiles. Native 3.9.2 client derivation is separate. Separate Aquilliam Go tests and protected roles do not add this feature to the original builds.",
+    "S-OSCORE-KAT": "The selected Go 3.6.0 and coap-rs profiles expose no C.1 derivation. The separate Go 3.9.2 package fixture verified both roles. The Aquilliam tests also stay separate.",
     "S-OSCORE-INTEROP": "These directions include Go 3.6.0 or coap-rs. Go 3.9.2 native positive checks do not cover the full refusal sequence.",
     "S-EDHOC": "The shared-Lakers Coaptic and aiocoap controls are partial. Other native directions need matched method, suite and credentials. Independent libedhoc and Aquilliam controls remain separate.",
     "S-EDHOC-COAP": "Aquilliam and Coaptic exchanged protected data in both directions. The original five-stack directions still require compatible native implementations.",

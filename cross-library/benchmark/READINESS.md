@@ -2,6 +2,37 @@
 
 See the [updated, replayed register](evidence/windows-20261211/extended/PROGRESS.md) and [new experiments](BATCH.md). The strict replay now evaluates [the expanded coverage gate](scope_gate.py) after regenerating all indexed views. The counts and open items below describe the original common run before these additions.
 
+## Current replay
+
+The [combined register](evidence/windows-20261211/extended/PROGRESS.md)
+grades 370 obligations on the original version schedule across multiple
+revisions. It contains 242 PASS, 27 FAIL, nine PARTIAL, 90 NOT TESTED
+and two NOT IMPLEMENTED. A failure is evidence. Partial or absent
+evidence needs resolution. No exclusion is approved.
+
+| Missing scheduled tests | Cells |
+|---|---:|
+| Native Q-Block roles | 6 |
+| OSCORE C.1 derivations | 4 |
+| Protected directions | 14 |
+| EDHOC agreement | 18 |
+| Sequential EDHOC with CoAP | 18 |
+| Combined EDHOC request | 20 |
+| Device persistence roles | 10 |
+
+Open the **Release** view of the [interactive comparison](evidence/windows-20261211/extended/index.html).
+Its five-server filter links 35 server cells to 45 related measurements
+from the eight original server workloads and the paired upload study.
+The other 335 cells have no link in those two campaigns. This filter
+does not count all performance work. The **Same builds** tab uses a
+separate common run for a matched Block2 comparison. **Go versions**
+distinguishes the original 3.6.0 roles from 3.9.2 and Aquilliam.
+Consult **CPU calibration** for the experiment that missed the dispatch
+tolerance in two windows. The performance, resource, long-run and
+deployment requirements extend beyond the 370 cases.
+
+## Historical starting point
+
 The five endpoint stacks have **194 observed outcomes out of 370 scheduled
 cells** in the last common run. The 184 passes and 10 failures both count as
 observations. Another 176 cells have no result. Five of the failures stop

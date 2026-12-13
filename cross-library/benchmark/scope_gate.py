@@ -147,7 +147,7 @@ def evaluate(doc):
     extra = [r for r in doc["rows"] if not r["scheduled"]]
     missed = [r for r in original if r["case"] in LOSS and not reached(r)]
     require(seal(doc["rows"])==TRIALS,"changed trial assignment or provenance")
-    require(seal(provenance(doc))=="d2de7f3c0592c4996c133e2ba7f95066c0e55e1c221e2b3fb64c5f6a51ce99a3",
+    require(seal(provenance(doc))=="e27a7fe9dec92f9b10a0b22eb7168113ac18189b161e1fc69017f4deeb1fcd08",
             "changed source manifest or gap explanation")
     controls=doc["servers"]
     windows=[w for profile in controls["rows"] for w in profile["windows"]]

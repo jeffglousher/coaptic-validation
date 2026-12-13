@@ -1221,6 +1221,38 @@ python -B tag_overlap.py pairs.json --capture $s
 python -B paced_blocks.py new-127 --capture $s $native $python
 ~~~
 
+## Full CoAP#4 run on the repaired Block1 server
+
+The collector at caa788e uses the original Engine and App jobs from
+plug_current.py with Coaptic 472b188 and fixture 893cde4. It selects
+29 codegen units for the two packages to force a rebuild. Every
+relevant compiler artifact must name the temporary source tree and
+report fresh=false. This is a functional check. The compile flags
+differ from the earlier test jobs and the timed servers.
+
+Use local Git repositories containing the two pinned commits, Rust stable
+1.99.1, two Cargo workers, CARGO_INCREMENTAL=0 and the existing capture
+environment. Place the verified Python 3.14.4 environment's Scripts
+directory first on PATH for the original python3 helper. The separate
+launcher with the same version string failed the hash check before
+either job ran. From cross-library/benchmark set PYTHONPATH to the
+checkout's tools/interop, then run
+`python -B plug_recovery.py VALIDATION_REPO COAPTIC_REPO NEW_OUTPUT`.
+The host collector uses the registered target lane. It needs complete
+Git checkouts for provenance and creates temporary working files using
+shared local Git objects. The source budget is 768 MiB. Preserve the
+preparation report, private packet evidence and raw compiler logs.
+The checked receipt contains job outcomes, hashes and synthetic policy
+results. No packet capture is embedded.
+
+The [full-run record](evidence/windows-20261211/extended/plug-472b188.json)
+binds every one of the 88 definitions and all four per-definition cells
+to this run. For compact storage the index references the previous cell
+text after full regrading and records any changed cells by ID. The
+**Plugtest** view lists older attempts under each outcome. It keeps
+the policy controls separate from the original applicability decisions.
+The coap-rs version in this fixture is 0.28.1.
+
 ## CoAP#4 after the Q-Block repair
 
 For a fresh run check out validation 893cde4 and core dc685f9 under

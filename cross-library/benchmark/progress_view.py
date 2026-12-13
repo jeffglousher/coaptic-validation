@@ -31,6 +31,32 @@ thead th{position:sticky;top:0;background:Canvas;z-index:1}td button{padding:3px
 .dim,small{color:var(--dim)}.wrap{overflow:auto;max-height:68vh;border-bottom:1px solid var(--line)}
 summary{cursor:pointer}dialog{max-width:min(50rem,88vw);border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
 dialog::backdrop{background:#0006}dialog button{float:right}code{font-size:13px}a{color:LinkText}
+:root{--border:var(--line);--muted-foreground:var(--dim);--secondary:Canvas;--primary:CanvasText;--chart-1:var(--pass);--chart-3:var(--fail)}
+.lead{display:grid;grid-template-columns:135px minmax(76px,1fr) 74px 76px 82px;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px}
+.lead>span:nth-child(n+3){text-align:right}
+.lead:first-child{font-weight:600}
+.lead .bar{display:flex;height:12px;border-radius:3px;overflow:hidden;background:var(--secondary)}
+.lead .bar i{display:block}
+.lead .bar i:nth-child(1){background:var(--chart-1)}
+.lead .bar i:nth-child(2){background:var(--chart-3)}
+.lead .bar i:nth-child(3){background:repeating-linear-gradient(-45deg,var(--muted-foreground) 0 1px,var(--secondary) 1px 4px)}
+#blockBars .legend{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0;font-size:11px}
+.legend b{display:inline-block;width:9px;height:9px;margin-right:4px}
+.legend>span:last-child b{background:repeating-linear-gradient(-45deg,var(--muted-foreground) 0 1px,var(--secondary) 1px 4px)}
+#blockBars .lead span:last-child{text-align:right}
+.tools{margin-top:12px}
+#blockBars .lead span{overflow-wrap:anywhere}
+.lead .bar:focus{outline:2px solid var(--primary)}
+#note details summary{margin:8px 0}
+ @media(max-width:560px){.lead{grid-template-columns:minmax(92px,1fr) 54px 53px 64px;padding:5px 0;gap:3px;font-size:11px}
+.lead .bar{grid-row:2;grid-column:1/5;height:7px;margin:3px 0}
+.lead:first-child span:nth-child(2){display:none}
+.legend{gap:6px!important}
+.lead>span:nth-child(3){grid-column:2}
+.lead>span:nth-child(4){grid-column:3}
+.lead>span:nth-child(5){grid-column:4}
+.lead>span{grid-row:1}
+}
 #blockBars{margin:1em 0}
 #blockBars .barRow{display:grid;grid-template-columns:minmax(10em,17em) minmax(4em,1fr) 6em;align-items:center;gap:.75em;padding:.2em 0}
 #blockBars .barRow small{color:inherit;font-variant-numeric:tabular-nums;text-align:right}
@@ -44,8 +70,8 @@ dialog::backdrop{background:#0006}dialog button{float:right}code{font-size:13px}
 <nav id="nav"></nav>
 <h2 id="title"></h2><p id="intro"></p>
 <div class="tools"><label>Find <input type="search" id="query" placeholder="Case, role or stack"></label>
-<label id="statusLabel">Result <select id="status"></select></label><span id="archived" hidden><label>Driver <select id="driver"></select></label> <label>Measure <select id="metric"></select></label></span><span id="count" aria-live="polite"></span></div>
-<p id="note"></p><section id="blockBars" aria-label="Block1 timing comparisons" hidden></section><div class="wrap"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+<label id="statusLabel">Result <select id="status"></select></label><label id="costLabel">Five-server timing <select id="cost"></select></label><span id="archived" hidden><label>Driver <select id="driver"></select></label> <label>Measure <select id="metric"></select></label></span><span id="count" aria-live="polite"></span></div>
+<p id="note"></p><section id="blockBars" aria-label="Blockwise comparisons" hidden></section><div class="wrap"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
 <p><a href="progress.json">Full record</a> · <a href="PROGRESS.md">Trial details</a> ·
 <a href="SAME-BUILDS.md">Same builds</a> · <a href="CURRENT-BLOCK2.md">Current Block2</a> · <a href="SUSTAINED.md">Sustained Block2</a> · <a href="SERVERS.md">Server workload tables</a> · <a href="TIMING.md">Block2 rotations</a> · <a href="../comparison.html">Earlier benchmarks and capability sources</a> ·
 <a href="../../../BATCH.md">Procedure and limits</a> · <a href="../release-gaps.md">Original gaps</a></p>
@@ -58,10 +84,58 @@ function el(parent,tag,text,cls=""){let e=document.createElement(tag);e.textCont
 function link(parent,href){const a=el(parent,"a",href.split("#")[0]);a.href=href.split("#")[0];if(href.includes("#"))el(parent,"code"," #"+href.split("#")[1])}
 function style(s){return ["PASS","FAIL","PARTIAL"].includes(s)?s.toLowerCase():"dim"}
 function header(cells){const tr=el(by("head"),"tr","");cells.forEach(x=>el(tr,"th",x).setAttribute("scope","col"))}
+// Link workloads at the tested role. This is a navigation aid, never a
+// join of the protocol and performance verdicts or their source revisions.
+function related(r){
+ if(!r.scheduled||r.role!=="server")return [];
+ const m=data.servers,links=[];
+ for(const w of m.rows){
+  if(w.actor!==r.actor||w.case!==r.case)continue;
+  const v=w.values,ms=value=>(value/1000).toFixed(3);
+  links.push({name:w.name,core:m.core,suite:m.suite,
+   cost:ms(v.scheduled[0])+" ms p99",file:m.source,
+   note:w.sockets+" socket(s) · "+w.groups_hz+" groups/s · "+v.n[0]+" verified · "+v.misses[0]+" late. Median scheduled p99 across five windows ["+ms(v.scheduled[1])+", "+ms(v.scheduled[2])+"] ms. "+w.limits,
+   raw:"Server / driver CPU · "+v.server_cpu[0].toFixed(2)+" / "+v.driver_cpu[0].toFixed(2)+" µs per completion, raw medians. Server private "+v.private[0].toFixed(2)+" MiB. See Server workloads."});
+ }
+ if(r.case==="P-BLOCK1"){
+  const a=data.uploads.runs.find(x=>x.name==="recovered");
+  const w=a.summary.find(x=>x.actor===r.actor);
+  const ms=value=>(value/1e6).toFixed(3);
+  links.push({name:"Block1 · "+w.label,core:a.core,suite:a.suite,
+   cost:ms(w.p99_ns)+" ms group p99 · "+w.status+" atomic",file:a.evidence,
+   note:w.confirmed+" confirmed writes · "+w.atomic+" atomic · "+w.missed+" late groups. Overall p99 across "+w.groups+" groups includes the counter GET. Window p99 range ["+w.p99_range_ns.map(ms).join(", ")+"] ms.",
+   raw:"Server / driver CPU · "+w.cpu.server.us_per_effect+" / "+w.cpu.driver.us_per_effect+" µs per confirmed write. Zero server CPU in "+w.cpu.server.zero+" windows. See Paired Block1."});
+ }
+ return links;
+}
+function profileLink(parent,row,c){
+ const box=el(parent,"details","");
+ const build=row.actor==="coaptic"?c.core.slice(0,7):data.versions[row.actor];
+ el(box,"summary",c.name+" · "+build+" · "+c.cost);
+ el(box,"p",c.note);
+ el(box,"p",c.raw+" CPU unresolved.");
+ el(box,"small","Validation "+c.suite+(row.actor==="coaptic"?" · Coaptic "+c.core:""));
+ link(box,c.file);
+}
+function sourceClaim(box,r){
+ const refs=Array.isArray(r.rfc)?r.rfc:[r.rfc||""];
+ for(const standard of new Set(refs.map(ref=>ref.split("#")[0]))){
+ if(!/^[0-9]+$/.test(standard))continue;
+ const key="RFC "+standard;
+ for(const actor of [r.actor,r.server].filter(Boolean)){
+  const claim=data.claims[actor]?.coverage[key];
+  const c=el(box,"details","");
+  el(c,"summary",actor+" · "+key+" catalog · "+(claim?.state||"no sourced entry"));
+  el(c,"p","Catalog scope only. A published statement or its absence cannot determine this trial.");
+  if(claim){el(c,"p",claim.note);el(c,"code",claim.source)}
+ }
+}
+}
 function detail(r){
  const box=by("info");box.replaceChildren();
  el(box,"h2",r.case+" · "+r.role);el(box,"b",r.actor+(r.server?" → "+r.server:""));
  el(box,"p",r.requirement);el(box,"small",r.obligation+" · "+(r.rfc||"Resource policy"));
+ sourceClaim(box,r);
  for(const t of r.trials){
   const a=el(box,"article","");el(a,"b",t.status+" · "+t.profile,style(t.status));
   el(a,"p",t.reason);if(t.loss_injected)el(a,"p","Drop injected · "+t.loss_injected);
@@ -103,9 +177,11 @@ const metrics={"Completions/s":["rate",1,1],"Completed / planned":["done",1,0],"
 for(const s of Object.keys(metrics))el(by("metric"),"option",s);
 for(const s of ["All drivers",...Object.values(data.benchmark_archive.strata)])el(by("driver"),"option",s);
 by("metric").onchange=draw;by("driver").onchange=draw;
+for(const v of ["All cases","With timing","No timing link"])el(by("cost"),"option",v);
+by("cost").onchange=draw;
 let page=0;
 for(const [i,name] of pages.entries()){
- const b=el(by("nav"),"button",name);b.onclick=()=>{page=i;by("query").value="";by("status").value="All";draw()}
+ const b=el(by("nav"),"button",name);b.onclick=()=>{page=i;by("cost").value="All cases";by("query").value="";by("status").value="All";draw()}
 }
 for(const s of ["All","PASS","FAIL","PARTIAL","NOT TESTED","NOT IMPLEMENTED","BLOCKED"])el(by("status"),"option",s);
 by("state").textContent="Suite "+data.readiness+" · Coaptic qualification "+data.qualification+
@@ -198,6 +274,8 @@ function draw(){
  const q=by("query").value.trim().toLowerCase(),f=by("status").value;
  const match=s=>s.toLowerCase().includes(q);
  [...by("nav").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===page));
+ by("costLabel").hidden=page!==0;
+ const cost=by("cost").value;
  by("archived").hidden=page!==28 && page!==31;
  by("statusLabel").hidden=page>1 && page!==32 && page!==36;by("title").textContent=pages[page];let n=0;
  if(page===37){
@@ -301,9 +379,30 @@ function draw(){
   by("count").textContent=n+" rows";return
  }else if(page===33){
   const c=data.comparison,block=data.current_blocks;
-  by("intro").textContent=c.scope;
-  by("note").textContent=c.limits+" ";
-  link(by("note"),"SAME-BUILDS.md");link(by("note"),"COMMON-392.md");link(by("note"),"CURRENT-BLOCK2.md");
+  by("intro").textContent="Block2 downloads · Windows loopback · unprotected · two clients · 1 KiB bodies · 64 B blocks · 127 pairs/s. Six windows offered 18,288 downloads per server. The deadline was the next release, about 7.87 ms.";
+  const scope=el(by("note"),"details","");el(scope,"summary","Comparison rules and limits");el(scope,"p",c.scope+" "+c.limits);
+  link(scope,"SAME-BUILDS.md");link(scope,"COMMON-392.md");link(scope,"CURRENT-BLOCK2.md");
+  const box=by("blockBars");box.hidden=false;
+  const barhead=el(box,"div","","lead");
+  ["Server build","All scheduled work","On time","Late","Unverified"].forEach(t=>el(barhead,"span",t));
+  for(const r of c.rows){
+   const t=block.rows.find(x=>x.actor===r.actor);
+   if(!match([r.actor,t.label,r.sha256].join(" ")))continue;
+   const line=el(box,"div","","lead");
+   el(line,"span",t.label);
+   const bar=el(line,"div","","bar");
+   const on=t.verified-t.late+t.partial_prefix-t.prefix_late;
+   const amounts=[on,t.late+t.prefix_late,t.unverified];
+   for(const count of amounts)el(bar,"i","").style.width=(100*count/t.planned)+"%";
+   const text=t.label+" · "+on+" on time, "+amounts[1]+" late, "+t.unverified+" unverified. Includes "+t.partial_prefix+" confirmed in interrupted windows ("+t.prefix_late+" late).";
+   bar.title=text;bar.setAttribute("aria-label",text);bar.setAttribute("role","img");bar.tabIndex=0;
+   for(const count of amounts)el(line,"span",count.toLocaleString("en-US"));
+  }
+  const leg=el(box,"div","","legend");
+  ["On time","Late","Unverified"].forEach((l,i)=>{const group=el(leg,"span","");const b=el(group,"b","");if(i<2)b.style.background="var(--chart-"+[1,3][i]+")";el(group,"span",l)});
+  el(box,"p","All 4,124 aiocoap downloads verified before interruption were late and count in Late. The repeat uses the identical Coaptic binary. No CPU ranking.","dim");
+  el(box,"h3","Protocol coverage and full-window measurements");
+  el(box,"p","Counts show passes over scheduled cases. Open a build for its fingerprint. Scroll across for p99 and CPU ranges. The Block1 tabs use separate builds.","dim");
   header(["Server build","Client","Server","Pairs","Full / 6","Verified","Late","Prefix (late)","Unverified","Scheduled p99 ms","Server CPU µs","Driver CPU µs","Coaptic CPU vs peer"]);
   for(const r of c.rows){
    const t=block.rows.find(x=>x.actor===r.actor);
@@ -366,8 +465,12 @@ function draw(){
  if(page<=1){
   by("intro").textContent="Each column is the endpoint under test or the initiating client. Each directed result names its server. A past failure remains visible. Partial includes mixed configurations. A blank cell has no matching selection.";
   by("note").textContent="Observe uses different cancellation modes. Q-Block roles share one transfer per direction. The 30-minute server soaks used an earlier core. Capabilities are listed separately in Trial details. Discovery allows ignored unicast queries. Only filtered responses demonstrate support.";
+  if(page===0){
+   by("note").textContent+=" Five-server timing links match the case, stack and server role in two unprotected campaigns. Client and pair results never inherit server cost. Separate builds and different timing definitions apply. No link means no match in these two campaigns. Open a verdict for sourced claims and evidence.";
+  }
   const groups=new Map(),tally={};
   for(const r of data.rows){
+   if(page===0&&cost!=="All cases"&&Boolean(related(r).length)!==(cost==="With timing"))continue;
    if(r.scheduled!==(page===0)||!match([r.case,r.role,r.actor,r.server,r.requirement].join(" "))||(f!=="All"&&r.status!==f))continue;
    const key=r.case+" · "+r.role;if(!groups.has(key))groups.set(key,[]);
    groups.get(key).push(r);tally[r.status]=(tally[r.status]||0)+1;n++;
@@ -379,6 +482,7 @@ function draw(){
     const td=el(tr,"td","");for(const r of rows.filter(r=>r.actor===peer)){
      const suffix=r.case==="P-DISCOVERY-FILTER"?" ("+(r.trials[0].mode||"unresolved")+")":"";
      const btn=el(td,"button",(r.server?"→ "+r.server+"  ":"")+r.status+suffix,style(r.status));btn.onclick=()=>detail(r);
+     if(page===0)for(const series of related(r))profileLink(td,r,series);
     }
    }
   }
@@ -394,29 +498,35 @@ function draw(){
   }
   by("note").textContent+=" ¹ Windows with ≥20 server CPU ticks. Private and working set overlap.";
  }else if(page===4){
-  const plug=data.plug_current,prior=data.candidate,old=data.plugtest;
+  const previous=data.plug_current,plug=data.plug_recovery,prior=data.candidate,old=data.plugtest;
   by("intro").textContent="CoAP#4 · Coaptic "+plug.core.slice(0,9)+" · "+plug.counts.enginePassed+" grouped Engine scenarios passed · "+plug.counts.appPass+" App directions passed · "+plug.counts.appSkip+" skipped · "+plug.counts.appFail+" failed.";
   by("note").textContent=plug.limits+" The 29 6LoWPAN fixtures remain untested. ";
+  const latest=el(by("note"),"details","");
+  el(latest,"summary",plug.tests.engine.passed+" Engine and "+plug.tests.app.passed+" App tests passed in the full run · "+Object.keys(plug.differences).length+" TD rows changed from "+previous.core.slice(0,7));
+  el(latest,"p","Collector "+plug.collector+" · Suite "+plug.suite+" · Coaptic "+plug.core);
+  for(const r of plug.policies)el(latest,"p",r.cipher+" / "+r.status+" / "+r.mutations+" altered observations rejected");
+  link(latest,plug.evidence+"#/run/jobs/engine");link(latest,plug.evidence+"#/run/jobs/app");
+  link(latest,plug.evidence+"#/run/record_policy");
   const checks=el(by("note"),"details","");
-  el(checks,"summary",plug.tests.engine.passed+" Engine tests passed, "+plug.tests.app.passed+" App tests passed, "+plug.tests.app.failed.length+" setup failures. One focused rerun passed both tests.");
-  for(const r of plug.policies)el(checks,"p",r.cipher+" / "+r.status+" / "+r.mutations+" altered observations rejected");
-  el(checks,"p","TD_COAP_DTLS_02 stays skipped. Each full App invocation exited "+plug.tests.app.exit+".");
-  link(checks,plug.diagnostic);link(checks,plug.retry);
-  link(by("note"),plug.evidence+"#/jobs/app");link(by("note"),prior.evidence+"#/receipt/jobs/app");link(by("note"),"../results.json#/replay_plug");
+  el(checks,"summary","Earlier "+previous.core.slice(0,7)+" · "+previous.tests.engine.passed+" Engine tests passed, "+previous.tests.app.passed+" App tests passed, "+previous.tests.app.failed.length+" setup failures. One focused rerun passed both tests.");
+  for(const r of previous.policies)el(checks,"p",r.cipher+" / "+r.status+" / "+r.mutations+" altered observations rejected");
+  el(checks,"p","TD_COAP_DTLS_02 stays skipped. Each earlier full App invocation exited "+previous.tests.app.exit+".");
+  link(checks,previous.diagnostic);link(checks,previous.retry);
+  link(by("note"),previous.evidence+"#/jobs/app");link(by("note"),prior.evidence+"#/receipt/jobs/app");link(by("note"),"../results.json#/replay_plug");
     const fresh=data.uploads.checks,log=el(by("note"),"details","");
     el(log,"summary","Engine and fixed storage · "+fresh.core.slice(0,7)+" · "+fresh.jobs.map(j=>j.name+" "+j.passed).join(" / "));
     el(log,"p",fresh.limits);link(log,fresh.evidence);
     for(const j of fresh.jobs)el(log,"p",j.name+" · "+j.tests.join(", "));
     for(const cmd of fresh.commands)el(log,"p",cmd);
-    header(["ID","Objective","Engine",...plug.pairs]);
-  for(const [i,r] of plug.rows.entries()){
+    header(["ID","Objective","Engine",...previous.pairs]);
+  for(const [i,r] of previous.rows.entries()){
    if(!match(r.id+" "+r.objective))continue;
    n++;const tr=el(by("rows"),"tr","");el(tr,"td",r.id);
    const cell=el(tr,"td",r.objective);el(cell,"small",r.reference+" · "+r.path+" line "+r.line);
-   for(const [k,[s,reason]] of r.cells.entries()){
+   for(const [k,[s,reason]] of (plug.differences[r.id]||r.cells).entries()){
     const d=el(el(tr,"td",""),"details","");el(d,"summary",s,style(s));
     if(reason)el(d,"p",reason);
-    for(const prev of [prior,old])el(d,"small",prev.core.slice(0,7)+" / "+prev.rows[i].cells[k].join(" "));
+    for(const prev of [previous,prior,old])el(d,"small",prev.core.slice(0,7)+" / "+prev.rows[i].cells[k].join(" "));
    }
   }
  }else if(page===6){

@@ -42,6 +42,7 @@ import matched_builds
 import development_replay
 import pin_comparison
 import plug_report
+import plug_recovery_view
 import go_limits
 import coaptic_limit
 import aiocoap_limit
@@ -874,6 +875,7 @@ def render(doc):
                      f"{item['errata_status_code']} | {item['effect']} |")
     lines.append("")
     lines += layout_lines(doc["layout"])
+    lines += plug_recovery_view.markdown(doc["plug_recovery"])
     lines += plug_report.markdown(doc["plug_current"])
     lines += candidate_host.lines(doc["candidate"],doc["recheck"])
     lines += supplement_host.lines(doc["supplement_host"])
@@ -934,6 +936,7 @@ def main():
     doc["comparison"] = matched_builds.join(doc["refresh"],doc["current_blocks"])
     doc["protected_cpu"] = secure_view.load(ROOT)
     doc["plug_current"] = plug_report.verify(*plug_report.receipts(ROOT),doc["candidate"])
+    doc["plug_recovery"] = plug_recovery_view.load(ROOT, doc["plug_current"])
     doc["plgd"] = plgd_report.load(ROOT)
     doc["plgd_roles"] = plgd_role_report.load(ROOT)
     doc["plgd_loss"] = plgd_loss_report.load(ROOT,base)

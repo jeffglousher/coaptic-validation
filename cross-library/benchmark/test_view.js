@@ -9,7 +9,7 @@ const data = JSON.parse(record);
 
 function node(tag) {
   return {
-    tag, children: [], value: "", textContent: "",
+    tag, style:{}, children: [], value: "", textContent: "",
     append(n) {
       if (n.tag === "option" && this.children.length === 0) this.value = n.textContent;
       this.children.push(n);
@@ -36,6 +36,35 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
+ids.status.value="All";ids.status.onchange();
+function selectCost(label){
+  ids.cost.value=label;ids.cost.onchange();
+}
+selectCost("With timing");
+assert.ok(ids.note.textContent.includes("Discovery allows ignored unicast queries"));
+assert.ok(ids.note.textContent.includes("Observe uses different cancellation modes"));
+assert.ok(ids.note.textContent.includes("Five-server timing links"));
+assert.equal(rows(),35);
+assert.equal(all(ids.rows).filter(n=>n.tag==="summary").length,45);
+assert.ok(ids.rows.children.every(row=>row.children[0].textContent.endsWith(" · server")));
+assert.equal(ids.rows.children.length,7);
+filter("P-BLOCK1");assert.equal(rows(),5);
+assert.equal(all(ids.rows).filter(n=>n.tag==="summary"&&n.textContent.includes("FAIL atomic")).length,1);
+assert.ok(all(ids.rows).some(n=>n.href==="block1-wait-reuse.json.gz"));
+const c1 = ids.rows.children[0].children[1];
+assert.ok(all(c1).some(n=>n.tag==="summary"&&n.textContent.includes("472b188")));
+all(c1).find(n=>n.tag==="button").onclick();
+assert.ok(all(ids.info).some(n=>n.tag==="summary"&&n.textContent.includes("RFC 7959 catalog")));
+ids.close.onclick();
+filter("P-GET");assert.equal(rows(),5);
+assert.equal(all(ids.rows).filter(n=>n.tag==="summary").length,10);
+assert.ok(all(ids.rows).some(n=>n.tag==="summary"&&n.textContent.includes("72ef786")));
+filter("I-GET");assert.equal(rows(),0);
+filter("");selectCost("No timing link");assert.equal(rows(),335);
+assert.equal(all(ids.rows).filter(n=>n.tag==="summary").length,0);
+filter("P-BLOCK1");assert.equal(rows(),5);
+assert.equal(ids.rows.children[0].children[0].textContent,"P-BLOCK1 · client");
+filter("");selectCost("All cases");assert.equal(rows(),370);
 assert.equal(ids.nav.children.length, 38);
 for (const tab of ids.nav.children) {
   tab.onclick();
@@ -238,6 +267,20 @@ for (const tab of ids.nav.children) {
   }
   if(tab.textContent==="Same builds"){
     assert.equal(rows(),6);
+    assert.equal(ids.blockBars.hidden,false);
+    const bars = all(ids.blockBars).filter(n=>n.role==="img");
+    assert.equal(bars.length,6);
+    const outcomes=[[18286,2,0],[18288,0,0],[15144,3144,0],[18288,0,0],[0,16316,1972],[18288,0,0]];
+    for(const [i,b] of bars.entries()){
+      assert.deepEqual(b.children.map(c=>Math.round(parseFloat(c.style.width)*18288/100)),outcomes[i]);
+      assert.equal(b["aria-label"], b.title);
+      const numbers=ids.blockBars.children[i+1].children.slice(2).map(n=>Number(n.textContent.replace(",","")));
+      assert.deepEqual(numbers,outcomes[i]);
+    }
+    assert.ok(bars[4].title.includes("4124 confirmed in interrupted windows (4124 late)"));
+    filter("aiocoap");assert.equal(rows(),1);
+    assert.equal(all(ids.blockBars).filter(n=>n.role==="img").length,1);
+    filter("");
     assert.equal(all(ids.rows).filter(x=>x.tag==="b").length,15);
     const values=all(ids.rows).map(x=>String(x.textContent));
     for(const n of ["2 FAIL","8 FAIL","4124 (4124)","1972","7 / 17","351.15","Coaptic lower","Coaptic unresolved"])assert.ok(values.includes(n),n);
@@ -369,7 +412,11 @@ for (const tab of ids.nav.children) {
     assert.ok(all(ids.rows).some(n=>n.textContent==="NOT IMPLEMENTED"));
   }
   if(tab.textContent==="Plugtest"){
-    assert.ok(ids.intro.textContent.includes("dc685f9"));
+    assert.ok(ids.intro.textContent.includes("472b188"));
+    assert.ok(all(ids.note).some(n=>n.tag==="summary"&&n.textContent.includes("20 Engine and 94 App")));
+    assert.ok(all(ids.note).some(n=>n.tag==="summary"&&n.textContent.includes("dc685f9")));
+    assert.equal(all(ids.note).filter(n=>n.href==="plug-472b188.json").length,3);
+    assert.equal(all(ids.rows).filter(n=>n.tag==="small"&&n.textContent.startsWith("dc685f9 / ")).length,352);
     const links=all(ids.note).filter(n=>n.tag==="a").map(n=>n.href);
     for(const file of ["plug-current.json","plug-archive-diagnostic.json","plug-dtls-recheck.json","candidate-host-1.json"]){
       assert.ok(links.includes(file));

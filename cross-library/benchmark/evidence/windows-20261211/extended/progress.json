@@ -28969,7 +28969,7 @@
     {
       "case": "S-OSCORE-KAT",
       "count": 4,
-      "reason": "No C.1 provider in the selected Go 3.6.0 and coap-rs profiles. Native 3.9.2 client derivation is separate. Separate Aquilliam Go tests and protected roles do not add this feature to the original builds."
+      "reason": "The selected Go 3.6.0 and coap-rs profiles expose no C.1 derivation. The separate Go 3.9.2 package fixture verified both roles. The Aquilliam tests also stay separate."
     },
     {
       "case": "S-OSCORE-INTEROP",
@@ -71948,6 +71948,56 @@
       }
     },
     "finished": "2026-12-13T19:08:06.513573+00:00"
+  },
+  "plug_recovery": {
+    "core": "472b188423d3aec5b510cfb6684d13092f706a49",
+    "suite": "893cde4e460d78a56877b32be5e095f3bea44602",
+    "collector": "caa788e39ab34fd3f7ba07ffffb8321fab5b562c",
+    "tests": {
+      "engine": {
+        "passed": 20,
+        "failed": [],
+        "exit": 0
+      },
+      "app": {
+        "passed": 94,
+        "failed": [],
+        "exit": 0
+      }
+    },
+    "counts": {
+      "enginePassed": 52,
+      "appPass": 138,
+      "appSkip": 39,
+      "appFail": 0
+    },
+    "evidence": "plug-472b188.json",
+    "limits": "In-memory Engine groups and Windows loopback App directions. The App comparison uses coap-rs 0.28.1 and a shared DTLS bridge. A policy check cannot upgrade a skipped direction. No device, certification or performance grade.",
+    "policies": [
+      {
+        "cipher": "TLS_PSK_WITH_AES_128_CCM_8",
+        "mutations": 46,
+        "status": "PASS",
+        "elapsed": [
+          29,
+          21,
+          26
+        ]
+      },
+      {
+        "cipher": "TLS_PSK_WITH_AES_128_GCM_SHA256",
+        "mutations": 46,
+        "status": "PASS",
+        "elapsed": [
+          2,
+          1,
+          2
+        ]
+      }
+    ],
+    "differences": {},
+    "previous": "dc685f9fc20fe25f3bfd3fce3a3eeda2cd738bc5",
+    "finished": "2026-12-13T23:45:49.559992+00:00"
   },
   "plgd": {
     "runs": [
