@@ -36,7 +36,7 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
-assert.equal(ids.nav.children.length, 12);
+assert.equal(ids.nav.children.length, 13);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -52,6 +52,15 @@ for (const tab of ids.nav.children) {
       ids.close.onclick();
       assert.ok(!ids.detail.open);
     }
+  }
+  if (tab.textContent === "Client endurance") {
+    assert.equal(rows(),10);
+    assert.equal(all(ids.rows).filter(e=>e.tag==="summary" && e.textContent.startsWith("Epoch ")).length,600);
+    assert.equal(all(ids.rows).filter(e=>e.textContent==="Excluded").length,1);
+    filter("run 2");
+    assert.equal(rows(),5);
+    filter("go-coap");
+    assert.equal(rows(),2);
   }
   if (tab.textContent === "Server workloads") {
     assert.equal(rows(), 40);

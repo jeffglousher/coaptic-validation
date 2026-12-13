@@ -199,6 +199,30 @@ edhoc.py can use lakers-python 0.6.2. Pairing those bindings cannot
 establish independent transcript implementations. The [standards register](capabilities.json)
 and conditional obligations require rechecking with each new profile.
 
+### Sequential EDHOC on the native CoAP endpoints
+
+The [two native directions](evidence/windows-20261211/extended/mapping-1.json)
+failed. Coaptic e07fcad requires Content-Format 65 on each POST and 64 on
+Changed. The aiocoap 0.4.16 initiator sent two matching POSTs without
+65. There was no message 2. With Coaptic initiating, two POSTs with 65
+each received Changed without 64. There was no message 3. Neither side
+completed. These observations establish an incompatibility for this
+mapping. They do not isolate the cause of every missed response or show a
+general authentication defect. See [RFC 9528 Appendix A.2.1](https://www.rfc-editor.org/rfc/rfc9528.html#appendix-A.2.1)
+and [RFC 9668 Section 2](https://www.rfc-editor.org/rfc/rfc9668.html#section-2).
+
+In the environment pinned by requirements-replay.txt, run
+`python -B edhoc_aiocoap.py --coaptic PEER_EXE --core CORE --output NEW.json`.
+Use the e07fcad edhoc_udp_peer build and corresponding build.log below.
+Replay with the same tool and `--verify NEW.json`. Two loopback endpoints
+use public test identities and random ephemeral values with method 3,
+suite 2, message 4 enabled and combined disabled. The relay forwards
+unaltered datagrams during an eight-second observation. It retains
+metadata and fingerprints. No session keys, raw transcripts or stderr
+enter the record. This measures the mapping across implementations with
+common Lakers ancestry. All 20 independent S-EDHOC handshake directions
+remain open. The libedhoc population is distinct.
+
 ### Independent method 3 with libedhoc
 
 The [new redacted campaign](evidence/windows-20261211/extended/edhoc-current.json)
@@ -366,7 +390,10 @@ comparisons, Observe loss and re-registration, tag collision refusal, resource
 ceilings and refusal, reconnect, long client soaks, capacity sweeps,
 source-matched endpoint CPU and matched block storage. Repeat tests with a
 single candidate and independent build and timing controls before ranking.
-The 30-minute earlier server profile is a lower-load screen. Physical power
+The 30-minute earlier server profile is a lower-load screen. The two
+[client endurance campaigns](CLIENT-SOAK.md) measure burst, single
+request loss and recovery at one outstanding CON. They leave protected,
+concurrent and longer-duration stability open. Physical power
 loss, flash history, routed paths and off-site deployment remain open.
 The three private proxy series and PC LAN campaign cover only those links.
 Keep private records and build stages under validation ownership until

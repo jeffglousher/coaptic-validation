@@ -18,8 +18,8 @@ AXES = (
      "peers. Separate setup from established protection. Measure idle through saturation and recovery."),
     ("Memory", "PARTIAL", "Match retained bodies, blocks, exchanges and security state. Attribute "
      "static, stack, heap, transport and total memory without overlap on each target."),
-    ("Endurance", "PARTIAL", "Add client and protected campaigns, outages, continuous useful work, "
-     "timing drift and memory growth criteria. Earlier 30-minute server screens have limited scope."),
+    ("Endurance", "PARTIAL", "Exercise sustained admission pressure, concurrent transfers, "
+     "protected operation and longer outages. Single-flight 30-minute campaigns are limited screens."),
     ("Physical", "PARTIAL", "Local PC to ESP32 records include three proxy monitors. Reconfirm custody, "
      "test candidate firmware and obtain physical persistence evidence before claiming power recovery."),
     ("Routed and cloud", "BLOCKED", "PC on the same LAN was authorized. No routed or off-site cloud "

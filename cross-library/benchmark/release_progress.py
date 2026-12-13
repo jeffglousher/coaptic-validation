@@ -7,8 +7,11 @@ import json
 from audit_release import CAPTURE
 from check_receiver import load_release
 import check_long
+import check_clients
+import client_results
 import coverage_views
 import edhoc_current
+import edhoc_aiocoap
 import extended_profile as wide
 import observe_peer
 import observe_native
@@ -34,6 +37,12 @@ ROOT = CAPTURE / "extended"
 # SHA-256 after newline normalization and the commit of each collecting program.
 PINS = {
     **state_controls.PINS,
+    "clients-2": ("e1a958b8fcca7bb608a3bdd14bc5ed26be646589ea08c0afd57fb2ed2ed69c33",
+                  check_clients.RUNNER),
+    "clients-1": ("a0de3ac57ed9891c735028d9bd19b0466d5068f1dc9716973eab69cb2c26a3d0",
+                  check_clients.PREVIOUS),
+    "mapping-1": ("3d4476897cc51460e6c6d03764e9e8bb4e3e16ab2399161ca00e7abc070e88b1",
+                  "51ff0a24e88c6e0e0167a6db9dddec85ab28cec3"),
     "edhoc-current": ("d45c1efd05d8b2034431f99de0c546374a29e649730504df4a6c305ecb55fcd0",
                       edhoc_current.SUITE),
     "qblock-1": ("31e4e81d94b04e0403114b524df3a7d9bd32740069693ea3c6548771e28c0bdf",
@@ -60,7 +69,8 @@ def pinned(name, raw):
     digest, revision = PINS[name]
     require(sha256(raw.replace(b"\r\n", b"\n")).hexdigest() == digest, "unknown evidence " + name)
     doc = json.loads(raw)
-    require((doc["identity"] if name == "observe-python" else doc)["suite"] == revision,
+    origin = {"observe-python":"identity", "mapping-1":"source"}.get(name)
+    require((doc[origin] if origin else doc)["suite"] == revision,
             "wrong collecting revision")
     return doc
 
@@ -110,6 +120,7 @@ def check_get_ids(row):
 
 def verify(base, docs):
     edhoc_current.verify(docs["edhoc-current"])
+    edhoc_aiocoap.verify(docs["mapping-1"])
     g, u, o, w, v, f, s, n = (docs[key] for key in (
         "retained-gap-1","upload-1","observe-python","wide-1","vectors-1",
         "upload-closure","protected-1","observe-native"))
@@ -145,6 +156,8 @@ def observe(docs):
         "upload-closure","protected-1","observe-native"))
     def hit(key, name, path, status, profile, reason=""):
         core = docs[name].get("core", docs[name].get("identity", {}).get("core"))
+        if name == "mapping-1":
+            core = docs[name]["source"]["fixture"]["core"]
         if name == "vectors-1" and path.startswith("gets/"):
             core = w["core"]
         if name == "upload-closure":
@@ -153,6 +166,11 @@ def observe(docs):
                          suite=PINS[name][1], coaptic_core=core if "coaptic" in key[2:] else None)
 
     yield from state_controls.observe(docs, hit, cell)
+    for direction, row in docs["mapping-1"]["rows"].items():
+        client, server = direction.split("->")
+        yield hit(cell("S-EDHOC-COAP","pair",client,server), "mapping-1", "rows/"+direction,
+                  row["status"], "Sequential method 3, suite 2. Shared Lakers",
+                  row["reason"]+". Mapping only. No independent handshake or protected delivery credit.")
     for direction, status in docs["qblock-1"]["grades"].items():
         client, server = direction.split("->")
         for role, key, field in (("client", client, "rows"), ("server", server, "details")):
@@ -261,6 +279,7 @@ def build(base, docs):
                            loss_injected=old["loss_injected"],
                            evidence="../results.json#"+old["result_pointer"])]
     require(len(cells) == 370, "common schedule drift")
+    client_results.add(cells, cell, docs)
     soak = check_long.verify(base["candidate_soak"], common)
     for actor,result in soak.items():
         cells[cell("R-SOAK","server",actor)].append(dict(
@@ -299,6 +318,10 @@ def build(base, docs):
         if case == "P-EXT-TOKEN-SUFFIX":
             origin = dict(rfc=wide.POLICY["rfc"], level="Token matching control",
                           expect="Ignore the wrong suffix and complete only with the correct response.")
+        if case == "R-SOAK" and role == "client":
+            origin = dict(origin, rfc=check_clients.POLICY["rfc"])
+        if case == "S-EDHOC-COAP":
+            origin = dict(origin, rfc=edhoc_aiocoap.POLICY["rfc"])
         if case == "S-OSCORE-REPLAY":
             origin = dict(rfc=["8613#section-7.4","8613#section-8.2","9175#section-3.2.1"],
                           level="Established OSCORE counter",expect="No repeated effect, fresh update and read succeed.")
@@ -324,7 +347,8 @@ def build(base, docs):
                 archive_core=common["coaptic_checkout"]["candidate_commit"],
                 versions={k: common["implementations"][k]["version"] for k in readiness.STACKS},
                 files={key+".json":dict(sha256=digest, suite=revision,
-                       core=docs[key].get("core", docs[key].get("identity", docs[key].get("original", {})).get("core")))
+                       core=docs[key]["source"]["fixture"]["core"] if key=="mapping-1" else
+                            docs[key].get("core", docs[key].get("identity", docs[key].get("original", {})).get("core")))
                        for key, (digest, revision) in PINS.items()}, rows=rows)
 
 
@@ -348,7 +372,7 @@ def render(doc):
              "two-reset control. This does not establish a general RFC violation.", "",
              "All five failing Go Block2 loss trials stopped before the drop. "
              "Server soak rows use the archived 09e8357 core and its 1,800 s policy. "
-             "Each hash links to its campaign. All samples are under /candidate_soak/epochs.", ""]
+             "Server samples are under /candidate_soak/epochs. Client rows link to separate runs.", ""]
     for planned in (True, False):
         subset = [r for r in rows if r["scheduled"] == planned]
         lines += ["## " + ("Original schedule" if planned else "Additional directed trials and controls"), "",
@@ -362,6 +386,7 @@ def render(doc):
                              ("—" if status=="NOT TESTED" else status) for status,n in counts.items()) or "—")
             lines.append(f"| {case} | {role} | " + " | ".join(cells) + " |")
         lines.append("")
+    lines += client_results.markdown(doc)
     lines += coverage_views.sections(doc)
     lines += scope_gate.lines(doc['gate'])
     lines += ["## Native transfer support from pinned source", "",

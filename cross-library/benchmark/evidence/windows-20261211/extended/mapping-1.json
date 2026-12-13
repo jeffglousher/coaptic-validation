@@ -1,0 +1,199 @@
+{
+  "policy": {
+    "id": "S-EDHOC-COAP-LAKERS-MAPPING",
+    "parent": "S-EDHOC-COAP",
+    "rfc": [
+      "9528#appendix-A.2",
+      "9528#appendix-A.2.1",
+      "9528#section-10.9",
+      "9668#section-2",
+      "9668#section-5"
+    ],
+    "obligation": "Conditional sequential mapping. The selected Coaptic profile requires Content-Format 65 on POST and 64 on Changed. No universal MUST is inferred.",
+    "applicability": "Coaptic and aiocoap 0.4.16 with lakers-python 0.6.2 share Lakers ancestry. Distinct CoAP and OSCORE paths. Both directions on Windows IPv4 loopback.",
+    "procedure": "Trigger one protected PUT /provisioned per direction via a byte-preserving UDP relay. Public fixture identities, method 3, suite 2, KID references, mandatory message 4, combined mode disabled. Native randomness and retransmission.",
+    "expected": "Two sequential exchanges at /.well-known/edhoc, then an authenticated PUT and 2.04 response observed in an 8 s relay window. Require both application receipts and clean shutdown. No application latency claim.",
+    "oracle": "Correlated datagram metadata, retry fingerprints, application checks and final stats. A missing format is an empirical mapping failure only with repeated delivery and no completion at the deadline. Other incomplete evidence stays inconclusive.",
+    "limits": "Redacted metadata cannot reauthenticate a transcript or prove the cause of silence. No independent handshake, setup timing, combined request or persistence grade. See edhoc-current.json for separate independent libedhoc controls.",
+    "budget_ns": 8000000000,
+    "packet_limit": 20,
+    "independent": false
+  },
+  "source": {
+    "suite": "51ff0a24e88c6e0e0167a6db9dddec85ab28cec3",
+    "dirty": false,
+    "versions": {
+      "aiocoap": "0.4.16",
+      "lakers-python": "0.6.2",
+      "cryptography": "49.0.0",
+      "cbor2": "5.8.0"
+    },
+    "fixture": {
+      "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "build": "2eeeb332ed45f8ac8ae1069b25359b9a5fcd44a7c670101c7e708d3728233769",
+      "lock": "e739dd4b7ea7588113c074e08209ff91f2ef46cb118f8279f52db0d06ec8687f",
+      "executable": "db7c309092a6574b5f6a5ff5171c5e0ef2a462a4513ab62f2e8b52c58a781bb7",
+      "control": "ba598bca79662d6ba7d1d1755dacdcbc1be219672819ccbd7adf8778fcd64945",
+      "lakers": "2bb605277c0bdb610901133a58cfda4462b4ebeab333b407030704347a1a1e27",
+      "aiocoap": "bf920ac18e26fc0a4353feb695839db0fea2574f6434fc497916668fccc205bc"
+    },
+    "runtime": {
+      "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+      "os": "Windows-11-10.0.26300-SP0",
+      "target": "AMD64",
+      "executable_sha256": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262"
+    },
+    "sources": {
+      "edhoc_aiocoap.py": "6ee3665762a710c6c793f0bf0ff9978249003bd1ff9ba22028811e57cb376a07",
+      "benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+      "observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+      "edhoc_current.py": "f70509d86f2a898c721f961354bc60389cc5bcaf24d6ee5546faf32d065748a1",
+      "edhoc_evidence.py": "92bc4c6678fdc7c08566c3f701aba02a08121454ae190ae8bde1bf7d04f6301c",
+      "replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+      "requirements-replay.txt": "64a88bef5bc8b2048a73c3344d07f5a1b8bd3a243803c9f48c61aa8909357bf7",
+      "requirements-oscore.txt": "2f94c20d90414fd35f6758b34040b091a4d904a2ef7d7f210c9c8b2e2a6651e5",
+      "requirements.txt": "57bab7daf673dbf61e68ec8ce30206af963eb1d04aeaea9f9f40e13d39594666",
+      "wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16"
+    }
+  },
+  "started": "2026-12-13T03:07:35.402834+00:00",
+  "diagnostic": false,
+  "rows": {
+    "aiocoap->coaptic": {
+      "packets": [
+        {
+          "sender": "aiocoap",
+          "at": 1293100,
+          "size": 63,
+          "sha256": "184799907ca6b586b5f02bca078d2a3f800e42b9295ca05b10d776bbf3a2de16",
+          "exchange": "db330fae48a83eeaad9927eb00f9adfe40feb31d13383d6d9d1b7cb50f357839",
+          "tkl": 2,
+          "mid_sha256": "22009c49f93f2d5812b28648b24cfaed649530ff31a811aa6b38ef82bf6212c7",
+          "kind": 0,
+          "code": 2,
+          "options": [
+            11,
+            11
+          ],
+          "format": null,
+          "path": true,
+          "payload": 38,
+          "method3_suite2": true,
+          "cid_collision": false
+        },
+        {
+          "sender": "aiocoap",
+          "at": 2993195300,
+          "size": 63,
+          "sha256": "184799907ca6b586b5f02bca078d2a3f800e42b9295ca05b10d776bbf3a2de16",
+          "exchange": "db330fae48a83eeaad9927eb00f9adfe40feb31d13383d6d9d1b7cb50f357839",
+          "tkl": 2,
+          "mid_sha256": "22009c49f93f2d5812b28648b24cfaed649530ff31a811aa6b38ef82bf6212c7",
+          "kind": 0,
+          "code": 2,
+          "options": [
+            11,
+            11
+          ],
+          "format": null,
+          "path": true,
+          "payload": 38,
+          "method3_suite2": true,
+          "cid_collision": false
+        }
+      ],
+      "elapsed": 8003830000,
+      "coaptic": "waiting",
+      "aiocoap": "waiting",
+      "issue": null,
+      "status": "FAIL",
+      "reason": "POST lacks Content-Format 65, no message 2 before deadline"
+    },
+    "coaptic->aiocoap": {
+      "packets": [
+        {
+          "sender": "coaptic",
+          "at": 58900,
+          "size": 71,
+          "sha256": "8e7d1054793d2cf73262cc9c5031b6a183ca4541b24975fc486dbba082b11773",
+          "exchange": "069e8381ff1110b4c7fb80bdf7f674b614953837067715bc1796323311aeb466",
+          "tkl": 8,
+          "mid_sha256": "629fa693989eed02bc0ead2c68a63ed90e65c5c48d89b2d940fc2e2e3a395ea5",
+          "kind": 0,
+          "code": 2,
+          "options": [
+            11,
+            11,
+            12
+          ],
+          "format": 65,
+          "path": true,
+          "payload": 38,
+          "method3_suite2": true,
+          "cid_collision": false
+        },
+        {
+          "sender": "aiocoap",
+          "at": 1594100,
+          "size": 58,
+          "sha256": "f44e85eca1b40ea8657c3a1523461be829179d596eafe7b0bf164d7101a8f8c8",
+          "exchange": "069e8381ff1110b4c7fb80bdf7f674b614953837067715bc1796323311aeb466",
+          "tkl": 8,
+          "mid_sha256": "629fa693989eed02bc0ead2c68a63ed90e65c5c48d89b2d940fc2e2e3a395ea5",
+          "kind": 2,
+          "code": 68,
+          "options": [],
+          "format": null,
+          "path": false,
+          "payload": 45,
+          "method3_suite2": false,
+          "cid_collision": false
+        },
+        {
+          "sender": "coaptic",
+          "at": 2812561000,
+          "size": 71,
+          "sha256": "8e7d1054793d2cf73262cc9c5031b6a183ca4541b24975fc486dbba082b11773",
+          "exchange": "069e8381ff1110b4c7fb80bdf7f674b614953837067715bc1796323311aeb466",
+          "tkl": 8,
+          "mid_sha256": "629fa693989eed02bc0ead2c68a63ed90e65c5c48d89b2d940fc2e2e3a395ea5",
+          "kind": 0,
+          "code": 2,
+          "options": [
+            11,
+            11,
+            12
+          ],
+          "format": 65,
+          "path": true,
+          "payload": 38,
+          "method3_suite2": true,
+          "cid_collision": false
+        },
+        {
+          "sender": "aiocoap",
+          "at": 2812967000,
+          "size": 58,
+          "sha256": "f44e85eca1b40ea8657c3a1523461be829179d596eafe7b0bf164d7101a8f8c8",
+          "exchange": "069e8381ff1110b4c7fb80bdf7f674b614953837067715bc1796323311aeb466",
+          "tkl": 8,
+          "mid_sha256": "629fa693989eed02bc0ead2c68a63ed90e65c5c48d89b2d940fc2e2e3a395ea5",
+          "kind": 2,
+          "code": 68,
+          "options": [],
+          "format": null,
+          "path": false,
+          "payload": 45,
+          "method3_suite2": false,
+          "cid_collision": false
+        }
+      ],
+      "elapsed": 8000820000,
+      "coaptic": "waiting",
+      "aiocoap": "waiting",
+      "issue": null,
+      "status": "FAIL",
+      "reason": "Changed lacks Content-Format 64, no message 3 before deadline"
+    }
+  }
+}

@@ -2,11 +2,11 @@
 
 Suite **PARTIAL**. Coaptic qualification **NOT TESTED**. These are observations across pinned profiles and revisions. No single candidate has run all of them. See [all trial pointers and revisions](progress.json), [five-server controls](SERVERS.md), [Block2 timing](TIMING.md), [Plugtest and original cells](../release-gaps.md), [reproduction and limits](../../../BATCH.md).
 
-Of the 370 original obligations, 235 PASS, 22 FAIL, 7 PARTIAL, 106 NOT TESTED. A failure remains in view if any trial failed. Mixed incomplete and passing configurations stay partial. A dash means no trial for that configuration. Pair counts belong to the initiating client.
+Of the 370 original obligations, 239 PASS, 25 FAIL, 7 PARTIAL, 99 NOT TESTED. A failure remains in view if any trial failed. Mixed incomplete and passing configurations stay partial. A dash means no trial for that configuration. Pair counts belong to the initiating client.
 
 Observe client modes differ. The explicit App and Go clients both deregistered. The older Coaptic peer CLI exited without cancelling. The combined cell stays partial. aiocoap used passive cancellation and missed its immediate reset target. Go, coap-rs and aiocoap missed the extra two-reset control. This does not establish a general RFC violation.
 
-All five failing Go Block2 loss trials stopped before the drop. Server soak rows use the archived 09e8357 core and its 1,800 s policy. Each hash links to its campaign. All samples are under /candidate_soak/epochs.
+All five failing Go Block2 loss trials stopped before the drop. Server soak rows use the archived 09e8357 core and its 1,800 s policy. Server samples are under /candidate_soak/epochs. Client rows link to separate runs.
 
 ## Original schedule
 
@@ -45,7 +45,7 @@ All five failing Go Block2 loss trials stopped before the drop. Server soak rows
 | S-OSCORE-KAT | server | PASS | PASS | — | — | PASS |
 | S-OSCORE-INTEROP | pair | 2 PASS · 2 — | 2 PASS · 2 — | 4 — | 4 — | 2 PASS · 2 — |
 | S-EDHOC | pair | 4 — | 4 — | 4 — | 4 — | 4 — |
-| S-EDHOC-COAP | pair | 4 — | 4 — | 4 — | 4 — | 4 — |
+| S-EDHOC-COAP | pair | 1 FAIL · 3 — | 4 — | 4 — | 4 — | 1 FAIL · 3 — |
 | S-EDHOC-COMBINED | pair | 4 — | 4 — | 4 — | 4 — | 4 — |
 | S-PERSISTENCE | client | — | — | — | — | — |
 | S-PERSISTENCE | server | — | — | — | — | — |
@@ -54,7 +54,7 @@ All five failing Go Block2 loss trials stopped before the drop. Server soak rows
 | R-BLOCK2-LOSS | client | PASS | PASS | FAIL | PASS | PASS |
 | R-INTERRUPTION | client | PASS | PASS | FAIL | PASS | PASS |
 | R-INTERRUPTION | server | PASS | PASS | PASS | PASS | PASS |
-| R-SOAK | client | — | — | — | — | — |
+| R-SOAK | client | PASS | PASS | FAIL | PASS | PASS |
 | R-SOAK | server | PASS | PASS | PASS | PASS | PASS |
 
 ## Additional directed trials and controls
@@ -68,6 +68,23 @@ All five failing Go Block2 loss trials stopped before the drop. Server soak rows
 | I-EXT-TOKEN | pair | 1 PASS | 1 PASS | — | — | — |
 | P-BLOCK1-FINAL-ECHO | client | PASS | PASS | PASS | FAIL | PASS |
 
+## Client endurance across two overlapping runs
+
+Each row is 30 minutes with one native UDP client, 60 single-request losses and 120 subsequent recovery reads. A retry must start at least 1.9 s after the dropped request and complete within 6 s of dispatch. Other reads have a 100 ms limit. Absolute p95 drift must be at most 5 ms and sampled private growth at most 8 MiB. Only the second run checks the socket owner every epoch. Run 1 measured the Python launcher, so its process counters are excluded. Timings include IPC and the test driver. The runs overlapped on this shared host. No CPU, memory or latency ranking. See [limits and reproduction](../../../CLIENT-SOAK.md).
+
+| Client | Run | Result | Verified | Late retries | Max retry s | Max ordinary ms | First → last steady p95 ms | Peak private growth KiB |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| coaptic | [1](clients-1.json) | PASS | 1620 | 0 | 2.0131 | 0.690 | 0.289 → 0.310 | 28.0 |
+| coaptic | [2](clients-2.json) | PASS | 1620 | 0 | 2.0129 | 0.625 | 0.307 → 0.315 | 36.0 |
+| aiocoap | [1](clients-1.json) | NOT TESTED | 1620 | 0 | 2.9989 | 2.167 | 1.091 → 0.913 | Excluded |
+| aiocoap | [2](clients-2.json) | PASS | 1620 | 0 | 3.0049 | 2.006 | 0.916 → 0.966 | 1,024.0 |
+| coap-rs | [1](clients-1.json) | PASS | 1620 | 0 | 3.0072 | 0.719 | 0.353 → 0.304 | 40.0 |
+| coap-rs | [2](clients-2.json) | PASS | 1620 | 0 | 2.9471 | 0.795 | 0.291 → 0.382 | 36.0 |
+| go-coap | [1](clients-1.json) | FAIL | 1620 | 15 | 6.4502 | 59.825 | 21.682 → 12.822 | 3,964.0 |
+| go-coap | [2](clients-2.json) | FAIL | 1620 | 14 | 6.2343 | 48.687 | 0.491 → 14.423 | 5,092.0 |
+| libcoap | [1](clients-1.json) | PASS | 1620 | 0 | 3.0087 | 2.347 | 0.328 → 0.297 | 40.0 |
+| libcoap | [2](clients-2.json) | PASS | 1620 | 0 | 2.9744 | 4.121 | 0.246 → 0.303 | 40.0 |
+
 ## Unmeasured obligations in the original schedule
 
 | Case | Cells | Remaining evidence or applicability decision |
@@ -77,11 +94,10 @@ All five failing Go Block2 loss trials stopped before the drop. Server soak rows
 | S-OSCORE-KAT | 4 | No C.1 provider in the selected Go and coap-rs profiles. Document independent providers and cryptographic trust boundaries. |
 | S-OSCORE-INTEROP | 14 | Every missing direction includes Go or coap-rs without a comparable OSCORE endpoint in this build. |
 | S-EDHOC | 20 | No independently implemented matched method, suite and credentials in these five builds. The libedhoc controls belong to a different population. |
-| S-EDHOC-COAP | 20 | Independently establish EDHOC over CoAP and verify both exported contexts through protected application traffic. |
+| S-EDHOC-COAP | 18 | Independently establish EDHOC over CoAP and verify both exported contexts through protected application traffic. |
 | S-EDHOC-COMBINED | 20 | Optional combined request. Confirm compatible endpoint builds and prove the combined operation separately. |
 | S-PERSISTENCE | 10 | Actual power interruption and durable-state recovery for each applicable role. Host restart is insufficient. |
 | R-CAPACITY | 4 | No equivalent matched ceiling and recovery test for this role. Observe server and tagged client tests cover specific dimensions only. |
-| R-SOAK | 5 | Timed client work throughout loss, admission pressure and reuse with timing drift and memory limits. |
 
 Additional work outside this schedule includes the partial trials above, all eligible workload comparisons, source parity and physical deployment. See [the audit](../../../BATCH.md).
 
@@ -134,7 +150,7 @@ The earlier 200 server windows include 27,000 verified completions and 2 late fi
 | Reliability | PARTIAL | Reproduce outstanding faults past early failures. Match refusal limits, reconnect, pool reuse and duplicate/reorder schedules across roles. |
 | Performance | PARTIAL | Match control, Block1 and Block2 in both roles with one and concurrent peers. Separate setup from established protection. Measure idle through saturation and recovery. |
 | Memory | PARTIAL | Match retained bodies, blocks, exchanges and security state. Attribute static, stack, heap, transport and total memory without overlap on each target. |
-| Endurance | PARTIAL | Add client and protected campaigns, outages, continuous useful work, timing drift and memory growth criteria. Earlier 30-minute server screens have limited scope. |
+| Endurance | PARTIAL | Exercise sustained admission pressure, concurrent transfers, protected operation and longer outages. Single-flight 30-minute campaigns are limited screens. |
 | Physical | PARTIAL | Local PC to ESP32 records include three proxy monitors. Reconfirm custody, test candidate firmware and obtain physical persistence evidence before claiming power recovery. |
 | Routed and cloud | BLOCKED | PC on the same LAN was authorized. No routed or off-site cloud endpoint was provided. No public exposure or paid service. |
 
@@ -233,6 +249,8 @@ Paths after # are JSON Pointers. Read the configuration before comparing results
 | S-OSCORE-INTEROP | aiocoap → libcoap | Established context, volatile protected PUT and GET | PASS | Authenticated readbacks after wrong-key and unprotected writes | [/rows/aiocoap->libcoap](protected-1.json) |
 | S-OSCORE-INTEROP | libcoap → coaptic | Established context, volatile protected PUT and GET | PASS | Authenticated readbacks after wrong-key and unprotected writes | [/rows/libcoap->coaptic](protected-1.json) |
 | S-OSCORE-INTEROP | libcoap → aiocoap | Established context, volatile protected PUT and GET | PASS | Authenticated readbacks after wrong-key and unprotected writes | [/rows/libcoap->aiocoap](protected-1.json) |
+| S-EDHOC-COAP | coaptic → aiocoap | Sequential method 3, suite 2. Shared Lakers | FAIL | Changed lacks Content-Format 64, no message 3 before deadline. Mapping only. No independent handshake or protected delivery credit. | [/rows/coaptic->aiocoap](mapping-1.json) |
+| S-EDHOC-COAP | aiocoap → coaptic | Sequential method 3, suite 2. Shared Lakers | FAIL | POST lacks Content-Format 65, no message 2 before deadline. Mapping only. No independent handshake or protected delivery credit. | [/rows/aiocoap->coaptic](mapping-1.json) |
 | R-CAPACITY | coaptic client | Two Calls and two TX bodies | PASS | Two saturations, no leaks in monitored pools. Same run as tagged PUT. | [/row/result](tagged-1.json) |
 | R-CAPACITY | coaptic server | Observe relations, two waves | PASS | Observed 2 subscribers in each wave. 4 removals and 2 no-op cancellations. Third GET declined Observe. Both slots reused. | [/rows/coaptic](capacity-1.json) |
 | R-CAPACITY | aiocoap server | Observe relations, two waves | PARTIAL | Observed 3 subscribers in each wave. 6 removals and 0 no-op cancellations. No declared ceiling. | [/rows/aiocoap](capacity-1.json) |
@@ -250,6 +268,16 @@ Paths after # are JSON Pointers. Read the configuration before comparing results
 | R-INTERRUPTION | coap-rs server | 16 s gap, then continuation | PASS | Body verified | [/interruption/rows/coap-rs/server](retained-gap-1.json) |
 | R-INTERRUPTION | go-coap server | 16 s gap, then continuation | PASS | Body verified | [/interruption/rows/go-coap/server](retained-gap-1.json) |
 | R-INTERRUPTION | libcoap server | 16 s gap, then continuation | PASS | Body verified | [/interruption/rows/libcoap/server](retained-gap-1.json) |
+| R-SOAK | coaptic client | R-CLIENT-1800 / run 1 | PASS | 1620 GETs verified, 60 drops retried, 120 recovery reads. Peak sampled private increase 28,672 B. Steady p95 change +0.021 ms. No observed limit misses. | [/trial/clients/coaptic](clients-1.json) |
+| R-SOAK | coaptic client | R-CLIENT-1800 / run 2 | PASS | 1620 GETs verified, 60 drops retried, 120 recovery reads. Peak sampled private increase 36,864 B. Steady p95 change +0.007 ms. No observed limit misses. | [/trial/clients/coaptic](clients-2.json) |
+| R-SOAK | aiocoap client | R-CLIENT-1800 / run 1 | NOT TESTED | 1620 GETs verified, 60 drops retried, 120 recovery reads. Launcher did not own UDP socket. Python CPU and memory excluded. Steady p95 change -0.178 ms. No observed limit misses. | [/trial/clients/aiocoap](clients-1.json) |
+| R-SOAK | aiocoap client | R-CLIENT-1800 / run 2 | PASS | 1620 GETs verified, 60 drops retried, 120 recovery reads. Peak sampled private increase 1,048,576 B. Steady p95 change +0.050 ms. No observed limit misses. | [/trial/clients/aiocoap](clients-2.json) |
+| R-SOAK | coap-rs client | R-CLIENT-1800 / run 1 | PASS | 1620 GETs verified, 60 drops retried, 120 recovery reads. Peak sampled private increase 40,960 B. Steady p95 change -0.050 ms. No observed limit misses. | [/trial/clients/coap-rs](clients-1.json) |
+| R-SOAK | coap-rs client | R-CLIENT-1800 / run 2 | PASS | 1620 GETs verified, 60 drops retried, 120 recovery reads. Peak sampled private increase 36,864 B. Steady p95 change +0.091 ms. No observed limit misses. | [/trial/clients/coap-rs](clients-2.json) |
+| R-SOAK | go-coap client | R-CLIENT-1800 / run 1 | FAIL | 1620 GETs verified, 60 drops retried, 120 recovery reads. Peak sampled private increase 4,059,136 B. Steady p95 change -8.861 ms. Limits missed, 15 retry late, 1 drift. | [/trial/clients/go-coap](clients-1.json) |
+| R-SOAK | go-coap client | R-CLIENT-1800 / run 2 | FAIL | 1620 GETs verified, 60 drops retried, 120 recovery reads. Peak sampled private increase 5,214,208 B. Steady p95 change +13.932 ms. Limits missed, 14 retry late, 1 drift. | [/trial/clients/go-coap](clients-2.json) |
+| R-SOAK | libcoap client | R-CLIENT-1800 / run 1 | PASS | 1620 GETs verified, 60 drops retried, 120 recovery reads. Peak sampled private increase 40,960 B. Steady p95 change -0.031 ms. No observed limit misses. | [/trial/clients/libcoap](clients-1.json) |
+| R-SOAK | libcoap client | R-CLIENT-1800 / run 2 | PASS | 1620 GETs verified, 60 drops retried, 120 recovery reads. Peak sampled private increase 40,960 B. Steady p95 change +0.058 ms. No observed limit misses. | [/trial/clients/libcoap](clients-2.json) |
 | R-SOAK | coaptic server | R-SERVER-1800, 30 min. Older candidate | PASS | 1560 verified, 0 failed, peak private growth 0 B. No client or long-term guarantee. | [/candidate_soak/plan/hashes/coaptic](../results.json) |
 | R-SOAK | aiocoap server | R-SERVER-1800, 30 min. Older candidate | PASS | 1560 verified, 0 failed, peak private growth 6418432 B. No client or long-term guarantee. | [/candidate_soak/plan/hashes/aiocoap](../results.json) |
 | R-SOAK | coap-rs server | R-SERVER-1800, 30 min. Older candidate | PASS | 1560 verified, 0 failed, peak private growth 0 B. No client or long-term guarantee. | [/candidate_soak/plan/hashes/coap-rs](../results.json) |

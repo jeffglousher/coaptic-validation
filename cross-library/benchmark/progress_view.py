@@ -76,7 +76,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance"];
 let page=0;
 for(const [i,name] of pages.entries()){
  const b=el(by("nav"),"button",name);b.onclick=()=>{page=i;by("query").value="";by("status").value="All";draw()}
@@ -173,6 +173,34 @@ function draw(){
    [r.actor,r.sockets,r.groups_hz,v.n[0],v.misses[0],v.hz[0].toFixed(1),ms("scheduled"),ms("p99"),ms("jitter"),
     v.server_cpu[0].toFixed(1),v.driver_cpu[0].toFixed(1),floor("server_cpu")+" / "+floor("driver_cpu"),
     v.private[0].toFixed(2),v.rss[0].toFixed(2)].forEach(x=>el(tr,"td",x))
+  }
+ }else if(page===12){
+  by("intro").textContent="Two overlapping 30-minute runs on Windows loopback. One outstanding CON GET per client. Open a run for its verdict, evidence and all 60 epochs. Recovery requires two successful reads after each loss.";
+  by("note").textContent="Limits include 100 ms ordinary, 6 s with retry, 5 ms absolute p95 drift and 8 MiB private growth. Driver and IPC time included. Run 1 sampled the Python launcher. Its counters are excluded. Run 2 verifies UDP ownership every epoch. No speed or memory ranking.";
+  header(["Client and run","Grade","Verified","Late retries / drops","Longest retry s","Ordinary max ms","First → last steady p95 ms","Burst p95 ms","Recovery p95 ms","Private growth KiB","Owner checks"]);
+  const ms=v=>(v/1e6).toFixed(3);
+  for(const r of data.rows.filter(r=>r.case==="R-SOAK"&&r.role==="client")){
+   for(const t of r.trials.filter(t=>t.metrics)){
+    if(!match([r.actor,t.status,t.profile,t.reason].join(" ")))continue;
+    n++;const v=t.metrics,tr=el(by("rows"),"tr","");
+    const d=el(el(tr,"td",""),"details","");
+    el(d,"summary",r.actor+" · "+t.profile.split(" / ")[1]);el(d,"p",t.reason);
+    el(d,"small","Suite "+t.suite+(t.coaptic_core?" · Coaptic "+t.coaptic_core:""));link(d,t.evidence);
+    if(v.owner_checks)el(d,"p","Largest ownership check delay "+ms(v.owner_max_slip_ns)+" ms");
+    if(v.separate_launcher_peak_private)el(d,"p","Separate launcher peak "+v.separate_launcher_peak_private/1024+" KiB private");
+    for(const p of v.epochs){
+      const sub=el(d,"details","");el(sub,"summary","Epoch "+p.epoch+(Object.keys(p.faults).length?" · missed limit":""));
+      el(sub,"p","Steady p95 "+ms(p.steady_p95_ns)+" ms · burst max "+ms(p.max_burst_ns)+" ms");
+      el(sub,"p","Retry gap "+ms(p.retry_gap_ns)+" ms · total "+ms(p.retry_ns)+" ms · recovery max "+ms(p.max_recovery_ns)+" ms");
+      if(p.end_private!==undefined)el(sub,"p","End private "+p.end_private/1024+" KiB");
+      for(const [key,number] of Object.entries(p.faults))el(sub,"p",key+" "+number,"fail");
+    }
+    el(tr,"td",t.status,style(t.status));
+    [v.verified,v.faults.retry_late+" / "+v.retries,(v.retry_max_ns/1e9).toFixed(4),
+     ms(v.ordinary_max_ns),ms(v.first_p95_ns)+" → "+ms(v.last_p95_ns),ms(v.burst_p95_ns),ms(v.recovery_p95_ns),
+     v.peak_private_growth===undefined?"Excluded":(v.peak_private_growth/1024).toFixed(1),
+     v.owner_checks||"See control"].forEach(x=>el(tr,"td",x));
+   }
   }
  }else if(page===10){
   const s=data.gate.screening;

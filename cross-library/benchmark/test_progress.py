@@ -362,6 +362,9 @@ class Protocol(unittest.TestCase):
         self.assertEqual(len(index),len(data["rows"]))
         self.assertEqual(sum(r["scheduled"] for r in index.values()),370)
         for key, verdict in (
+            (("R-SOAK","client","go-coap",""),"FAIL"),
+            (("S-EDHOC-COAP","pair","aiocoap","coaptic"),"FAIL"),
+            (("S-EDHOC-COAP","pair","coaptic","aiocoap"),"FAIL"),
             (("P-REQUEST-TAG","client","go-coap",""),"FAIL"),
             (("P-REQUEST-TAG","client","aiocoap",""),"PASS"),
             (("P-OBSERVE","client","libcoap",""),"FAIL"),

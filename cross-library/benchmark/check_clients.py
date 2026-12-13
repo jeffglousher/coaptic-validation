@@ -73,6 +73,7 @@ def measure(record, actor, seed, ports, elapsed):
     mids, memory, normal, retries, gaps, steady, burst, recovery = {}, [], [], [], [], [], [], []
     faults = Counter(late=0, slow=0, retry_late=0, retry_early=0)
     last, n = 0, 0
+    series = []
     for index, packed in enumerate(record["epochs"]):
         epoch = unpack(packed)
         offset = schedule(actor, index)
@@ -85,6 +86,7 @@ def measure(record, actor, seed, ports, elapsed):
             memory.append(snap)
         sequence(last, epoch["before"]["at"], epoch["reads"][0]["start"])
         sequence(offset, epoch["before"]["at"])
+        earlier = faults.copy()
         for op, (second, phase) in zip(epoch["reads"], slots(), strict=True):
             n += 1
             if client is None:
@@ -107,6 +109,10 @@ def measure(record, actor, seed, ports, elapsed):
                 faults["slow"] += duration > POLICY["service_ns"]
         sequence(last, epoch["after"]["at"])
         last = epoch["after"]["at"]
+        series.append(dict(epoch=index+1, steady_p95_ns=p95(steady[-20:]),
+                           max_burst_ns=max(burst[-4:]), retry_ns=retries[-1],
+                           retry_gap_ns=gaps[-1], max_recovery_ns=max(recovery[-2:]),
+                           end_private=epoch["after"]["private"], faults=dict(faults-earlier)))
     final = record["final"]
     sample(final, memory[-1])
     memory.append(final)
@@ -125,7 +131,7 @@ def measure(record, actor, seed, ports, elapsed):
                 ordinary_max_ns=max(normal), retry_max_ns=max(retries), retry_min_gap_ns=min(gaps),
                 private_at_first_end=memory[2]["private"], peak_private_growth=growth,
                 peak_rss=final["peak_wset"], cpu_seconds=final["cpu_seconds"]-memory[0]["cpu_seconds"],
-                samples=len(memory), observed_ns=final["at"], useful_bytes=n*16)
+                samples=len(memory), epochs=series, observed_ns=final["at"], useful_bytes=n*16)
 
 
 def file_hash(obj):
@@ -239,15 +245,27 @@ def verify(doc):
         row = stats["aiocoap"]
         for k in ("peak_private_growth","private_at_first_end","peak_rss","cpu_seconds","samples"):
             del row[k]
+        for point in row["epochs"]:
+            del point["end_private"]
         del row["faults"]["growth"]
         row["status"] = "FAIL" if any(row["faults"].values()) else "NOT TESTED"
         row["invalid_resource_sample"] = "Launcher did not own UDP socket"
+    else:
+        for actor, row in stats.items():
+            checks = trial["bindings"][actor]["checks"]
+            row["owner_checks"] = len(checks)
+            row["owner_max_slip_ns"] = max(
+                check["at"] - (i*PERIOD + 12_500_000_000) for i, check in enumerate(checks))
+            if actor == "aiocoap":
+                row["separate_launcher_peak_private"] = max(c["launcher"]["private"] for c in checks)
     return stats
 
 
 def collect(path):
     """Check local logs and all incremental journal entries before keeping the portable subset."""
     data = json.loads((path/"clients.json").read_bytes())
+    require(file_hash(data)==sha256((path/"clients.json").read_bytes()).hexdigest(),
+            "non-canonical raw capture")
     require(data["plan"] == json.loads((path/"plan.json").read_bytes()), "plan changed after launch")
     for actor in PEERS:
         lines = (path/(actor+".jsonl")).read_text("ascii").splitlines()
@@ -256,7 +274,7 @@ def collect(path):
         require(folder in {"rust","c","go"} and
                 sha256((path.parent/folder/"build.log").read_bytes()).hexdigest() == digest, "build log")
     config = (path.parent/"c/configure.log").read_bytes()
-    require(C_ARCHIVE.encode() in config, "archive")
+    require(C_ARCHIVE in config.decode("utf-16"), "archive")
     doc = dict(suite=data["plan"]["source"]["suite"], core=CORE,
                c_config=sha256(config).hexdigest(), c_archive=C_ARCHIVE, trial=data)
     if doc["suite"] == PREVIOUS:
@@ -269,7 +287,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", type=Path)
     parser.add_argument("--import-release", type=Path, metavar="NEW_RECORD")
+    parser.add_argument("--sha256", required=True, help="independently recorded raw or portable hash")
     args = parser.parse_args()
+    source = args.file/"clients.json" if args.import_release else args.file
+    require(sha256(source.read_bytes().replace(b"\r\n",b"\n")).hexdigest() == args.sha256,
+            "different acquisition")
     if args.import_release:
         doc, stats = collect(args.file)
         with args.import_release.open("x", encoding="utf8", newline="\n") as handle:
@@ -277,4 +299,6 @@ if __name__ == "__main__":
             handle.write("\n")
     else:
         stats = verify(json.loads(args.file.read_bytes()))
+    for metrics in stats.values():
+        metrics.pop("epochs")
     print(json.dumps(stats, indent=2))

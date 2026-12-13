@@ -59,9 +59,41 @@ The measured build used the following settings.
   bundled adapter. Confirm the distribution digest before use.
 
 From `cross-library/benchmark`, use
-`python -B client_soak.py STAGE NEW_OUTPUT --pilot` to check the fixture.
+`python -B worker_soak.py STAGE NEW_OUTPUT --pilot` to check the fixture.
 A pilot compresses dispatch and is ineligible. Omit `--pilot` and choose
-a fresh output directory for the actual run. Preserve plan.json, the epoch
+a fresh output directory for the actual run. The first collector at
+12f07df sampled the venv launcher. Never use it for new acquisitions.
+The supervisor in bcf9213 tracks the sole Python worker and samples
+launcher overhead separately. For every peer it checks ownership of
+the observed UDP port once per epoch beginning 12.5 seconds in.
+Replay requires checks in the scheduled order before second 14.
+This is sampled attribution. It cannot establish continuous socket
+identity between checks. Both dated runs overlapped for part of their
+duration. Background work varied. Never pool the two cohorts. Preserve plan.json, the epoch
 journals and clients.json. Keep build logs private. They can contain local
 paths. The capture records hashes for identity, not cryptographic proof of
 execution. The reference can observe only the loopback traffic it receives.
+
+For the dated campaigns only, compare the raw clients.json hash to the
+separately recorded acquisition hash, verify each journal and build log
+and import with `python -B check_clients.py RUN_DIR --sha256 RAW_SHA256 --import-release NEW.json`.
+Replay the portable record with `python -B check_clients.py NEW.json --sha256 PORTABLE_SHA256`.
+The release manifest in release_progress.py binds both records to their
+collector revisions. New experiments need their own source and plan
+review before entering that manifest. The original raw run 1 digest is
+6c461bd886f841cf8a9fdbc13c28c1129112376a6fe6bb4266bf3a1f34a370b9.
+The raw run 2 digest is
+e1f1f3ece42d1a840c40eacc66c33491adfa8689bf21ea787f53e636de50d3e3.
+Both runs completed all work. Go missed the retry deadline 15 and 14 times,
+respectively. Its steady p95 decreased 8.8609 ms in the first run and
+increased 13.9319 ms in the second. Both changes exceeded the absolute
+5 ms stability threshold. A decrease is not a latency regression. All
+other clients in the repeat met the scoped limits. The largest delay of
+the 300 scheduled owner checks was 16.2214 ms.
+
+The first run's port check found 806,912 bytes of private memory on the
+launcher and 20,492,288 on the socket owner. The earlier five-server and
+server endurance records use the base executable digest 7ca24f26d6e3. The redirector digest begins with 4b8c3912806b. That distinction rules out this specific
+launcher issue. It does not supply historical socket-owner samples.
+The reference and supervisor CPU are outside the endpoint counters.
+Any short-lived spikes between process samples remain unresolved.

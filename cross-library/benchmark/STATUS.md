@@ -10,17 +10,25 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 [Combined matrix](evidence/windows-20261211/extended/index.html) · [Remaining work, findings and reproduction](BATCH.md). Rebuild from pinned local captures with `python -B release_progress.py --write` and recheck with `python -B audit_release.py --require-ready`. The new comparison retains the five-source control, interruption failures, OSCORE state, Observe modes, extension trials and scoped soaks. Evidence remains local pending security review.
 
-The updated schedule has 235 PASS, 22 FAIL, 7 PARTIAL and 106 NOT TESTED
+The updated schedule has 239 PASS, 25 FAIL, 7 PARTIAL and 99 NOT TESTED
 across 370 cells. All ten Observe roles have a trial. The Go application's
 default writer missed Reset cancellation. Its single-datagram control
 passed. A stale coap-rs notification reached the client callback. The
 new method 3 campaign with independent libedhoc verified 80 controls on
-e07fcad. It remains separate from the 60 unresolved EDHOC pair cells.
+e07fcad. The two native sequential Coaptic and aiocoap directions failed with
+missing Content-Format options. Their shared Lakers ancestry and repeated
+wire evidence are distinct from independent handshake testing. The other
+58 EDHOC pair cells remain unmeasured.
 The first 200 server windows and two later 49-window experiments are
 indexed together. No CPU ranking follows. All five native clients have a
 tagged overlap trial. Go preserved the tag but put the next request in an
 ACK. Test client resource ceilings and refusal independently of tag support.
-The four non-Coaptic client capacity cases and all five client soaks remain open. Preserve private
+The four non-Coaptic client capacity cases still need release evidence.
+The 30-minute single-flight client repeat verified 8,100 deliveries, 300
+losses and 300 socket-owner samples. Four clients met the profile. Go
+had 14 late retries and 13.9319 ms positive p95 drift. The first
+acquisition also missed the Go targets. Its Python launcher counters
+are excluded. See [client endurance](CLIENT-SOAK.md). Preserve private
 raw evidence, rebuild receipts and staged peers under validation ownership
 until security review and settlement. The local PC LAN lacks a routed or
 off-site peer. No proxy changes required to reproduce these captures.
