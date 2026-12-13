@@ -36,7 +36,7 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
-assert.equal(ids.nav.children.length, 31);
+assert.equal(ids.nav.children.length, 32);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -126,6 +126,26 @@ for (const tab of ids.nav.children) {
       filter(q);assert.equal(rows(),count,q);
     }
     for(const n of ["282000","312712","312736"])assert.ok(cells().includes(n));
+  }
+  if(tab.textContent==="October 23"){
+    const cells=()=>all(ids.rows).filter(n=>n.tag==="summary");
+    assert.equal(rows(),72);
+    assert.equal(cells().length,504);
+    assert.equal(all(ids.rows).filter(n=>n.tag==="small" && n.textContent.startsWith("Raw line ")).length,2520);
+    assert.equal(all(ids.rows).filter(n=>n.tag==="small" && n.textContent.includes("readiness Echo")).length,90);
+    for(const m of ids.metric.children){
+      ids.metric.value=m.textContent;ids.metric.onchange();
+      assert.ok(cells().every(c=>!(/NaN|undefined|Infinity/.test(c.textContent))));
+    }
+    for(const name of ids.driver.children.slice(1)){
+      ids.driver.value=name.textContent;ids.driver.onchange();
+      assert.equal(rows(),18);
+      assert.equal(cells().length,name.textContent.endsWith("UDP")?162:name.textContent.endsWith("OSCORE")?108:72);
+    }
+    ids.driver.value="All drivers";ids.driver.onchange();
+    filter("codec fixture");assert.equal(cells().length,36);
+    filter("test DTLS adapter");assert.equal(cells().length,36);
+    filter("coaptic-async");assert.equal(cells().length,54);
   }
   if(tab.textContent==="October benchmarks"){
     assert.equal(rows(),72);

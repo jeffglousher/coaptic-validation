@@ -13,7 +13,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 ARCHIVES = "tools/benchmark/evidence"
-INCLUDE = {"comprehensive-windows-20261022"}
+INCLUDE = {"comprehensive-windows-20261022","current-windows-20261023"}
 LIMIT = 168*1024*1024
 
 

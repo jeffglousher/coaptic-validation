@@ -90,8 +90,18 @@ samples, the coarse server-tree CPU difference was zero. The driver
 wall interval covers process setup and warmup. Never turn these samples
 into a per-operation CPU or memory claim.
 
-The clean export includes the exact comprehensive-windows-20261022
-directory required by the replay. Other historical benchmark directories
+[October 23](evidence/windows-20261211/extended/OCTOBER23.md) adds 72
+CoAP views with 504 configurations at b9b83d8. Recompute 2,520 windows
+from the original receipts, check timing boundaries and rank table,
+and verify case and server order after sorting by timestamp. The Python
+strata share one schedule. Each CoAP group cleared the 60-second gap.
+There are 336,000 completed requests including the codec fixtures. Four
+local probe edits were present. Keep October 22 losses on their original
+builds. The CoAP totals exclude 90 HTTP/3 windows. The optional idle
+check failed during protected readiness. No idle grade follows.
+
+The clean export includes comprehensive-windows-20261022 and
+current-windows-20261023. Other historical benchmark directories
 remain separate. The export uses a temporary folder with a 168 MiB cap.
 The strict gate must still report incomplete coverage while work remains.
 

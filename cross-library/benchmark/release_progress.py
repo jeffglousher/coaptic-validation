@@ -32,6 +32,7 @@ import plgd_loss_report
 import blocks_view
 import profile_history
 import benchmark_archive
+import benchmark_oct23
 import development_replay
 import pin_comparison
 import plug_report
@@ -803,7 +804,7 @@ def render(doc):
              "Suite **"+doc["readiness"]+"**. Coaptic qualification **"+doc["qualification"]+"**. "
              "These are observations across pinned profiles and revisions. "
              "No single candidate has run all of them. "
-             "See [all trial pointers and revisions](progress.json), [five-server controls](SERVERS.md), [historical CoAP windows](OCTOBER.md), [current fixed profiles](FIXED-PROFILES.md), [withheld memory experiment](TABLE-PINS.md), [extended rotations](SUSTAINED.md), [protected CPU and timers](SECURE.md), [Block2 timing](TIMING.md), "
+             "See [all trial pointers and revisions](progress.json), [five-server controls](SERVERS.md), [October 22](OCTOBER.md), [October 23](OCTOBER23.md), [current fixed profiles](FIXED-PROFILES.md), [withheld memory experiment](TABLE-PINS.md), [extended rotations](SUSTAINED.md), [protected CPU and timers](SECURE.md), [Block2 timing](TIMING.md), "
              "[Plugtest and original cells](../release-gaps.md), [reproduction and limits](../../../BATCH.md).", "",
              "Of the 370 original obligations, " + ", ".join(f"{totals[k]} {k}" for k in
              ("PASS","FAIL","PARTIAL","NOT TESTED","NOT IMPLEMENTED","BLOCKED") if totals[k]) + ". A failure remains in view if any trial failed. "
@@ -928,6 +929,7 @@ def main():
     doc["plgd_python"] = plgd_python_report.load(ROOT)
     doc["profile_history"] = profile_history.load()
     doc["benchmark_archive"] = benchmark_archive.load()
+    doc["oct23"] = benchmark_oct23.load()
     doc["development"] = development_replay.load(ROOT)
     doc["pins"] = pin_comparison.load(ROOT)
     doc["gate"] = scope_gate.evaluate(doc)
@@ -935,6 +937,7 @@ def main():
     publish(ROOT/"SECURE.md",secure_view.markdown(doc["protected_cpu"]),args.write)
     publish(ROOT/"TABLE-PINS.md",pin_comparison.markdown(doc["pins"]),args.write)
     publish(ROOT/"FIXED-PROFILES.md",development_replay.markdown(doc["development"]),args.write)
+    publish(ROOT/"OCTOBER23.md",benchmark_oct23.markdown(doc["oct23"]),args.write)
     publish(ROOT/"OCTOBER.md",benchmark_archive.markdown(doc["benchmark_archive"]),args.write)
     publish(ROOT/"CURRENT-BLOCK2.md",blocks_view.markdown(doc["current_blocks"]),args.write)
     publish(ROOT/"SUSTAINED.md",long_view.markdown(older)+"\n"+blocks_view.prefix_table(older),args.write)

@@ -4,6 +4,7 @@ test_aiocoap_token
 test_audit_release
 test_benchmark
 test_benchmark_archive
+test_benchmark_oct23
 test_block1_retry
 test_block1_server
 test_blocks_current

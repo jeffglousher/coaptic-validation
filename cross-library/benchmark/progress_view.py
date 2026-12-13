@@ -92,7 +92,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23"];
 const metrics={"Completions/s":["rate",1,1],"Completed / planned":["done",1,0],"p50 ms":["p50",1e6,3],"p99 ms":["p99",1e6,3],"Raw server tree CPU ms":["cpu_ms",1,2],"Final private KiB":["private",1024,0]};
 for(const s of Object.keys(metrics))el(by("metric"),"option",s);
 for(const s of ["All drivers",...Object.values(data.benchmark_archive.strata)])el(by("driver"),"option",s);
@@ -109,7 +109,7 @@ function draw(){
  const q=by("query").value.trim().toLowerCase(),f=by("status").value;
  const match=s=>s.toLowerCase().includes(q);
  [...by("nav").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===page));
- by("archived").hidden=page!==28;
+ by("archived").hidden=page!==28 && page!==31;
  by("statusLabel").hidden=page>1;by("title").textContent=pages[page];let n=0;
  if(page<=1){
   by("intro").textContent="Each column is the endpoint under test or the initiating client. Each directed result names its server. A past failure remains visible. Partial includes mixed configurations. A blank cell has no matching selection.";
@@ -254,15 +254,21 @@ function draw(){
    link(details,r.evidence);
    for(const v of [r.kind,r.size,r.peak,r.completed,(r.median_ns/1000).toFixed(2),(r.max_ns/1000).toFixed(2),r.client_ticks+" / "+r.server_ticks,r.app,r.pool,r.subtotal,r.future??"—",r.representation,r.core])el(tr,"td",v);
   }
- }else if(page===28){
-  const a=data.benchmark_archive;
+ }else if(page===28 || page===31){
+  const second=page===31,a=second?data.oct23:data.benchmark_archive;
   const [metric,scale,precision]=metrics[by("metric").value];
   const cols=Object.keys(a.versions);
   const groups=new Map(),stratum=by("driver").value;
   const fmt=v=>(v/scale).toFixed(precision);
   by("intro").textContent="Coaptic "+a.core.slice(0,9)+" · validation "+a.suite.slice(0,9)+". "+a.limits;
   by("note").textContent="Median [min, max] across windows with samples. Open a value for all five attempts. A dash means filtered out or unmeasured. "+a.resources+" ";
-  link(by("note"),"OCTOBER.md");
+  link(by("note"),second?"OCTOBER23.md":"OCTOBER.md");
+  if(second){
+   el(by("note"),"p","Concurrency is configured. The archive does not establish simultaneous service. Server CPU includes driver setup and exit. Median driver wall time / timed interval by group");
+   for(const [key,d] of Object.entries(a.diagnostics)){
+    if(stratum==="All drivers" || stratum===a.strata[key])el(by("note"),"div",a.strata[key]+" · "+d.exposure.toFixed(2)+"× · "+d.below+" / "+d.windows+" windows under 20 ticks");
+   }
+  }
   for(const r of a.rows){
    const driver=a.strata[r.category];
    if(stratum!=="All drivers" && driver!==stratum)continue;
@@ -280,18 +286,21 @@ function draw(){
     if(!r){td.textContent="—";continue}
     const d=el(td,"details",""),m=r[metric];
     const warning=r.failed?" · "+r.failed+" failed":r.invalid?" · "+r.invalid+" invalid":"";
-    const value=metric==="done"?r.done+" / "+r.planned:metric==="cpu_ms" && m[0]===0?"0.00 (unresolved)":fmt(m[0]);
+    const value=metric==="done"?r.done+" / "+r.planned:metric==="cpu_ms" && (second?m[1]<312.5:m[0]===0)?fmt(m[0])+" (unresolved)":fmt(m[0]);
     el(d,"summary",value+warning,r.status==="PASS"?"":style(r.status));
     if(metric!=="done")el(td,"small","["+fmt(m[1])+", "+fmt(m[2])+"]");
     el(d,"p",r.kind+" · "+r.peer+" · "+r.security);
+    if(second)el(d,"p","Original pooled p50 / p99 · "+r.pooled_us.map(v=>(v/1000).toFixed(3)).join(" / ")+" ms. Table uses median window values.");
     el(d,"p",r.original_eligible?"Original comparison included. Self-controls and codec fixtures are separate.":"Original comparison excluded · "+r.excluded_pairs+" of 5 pairs affected.");
     el(d,"p",r.done+" complete, "+r.failed+" failed, "+r.unaccounted+" unaccounted. "+r.invalid+" invalid windows.");
     for(const w of r.windows){
      const loc="Window "+w.window+" · ";
      if(w.status==="BLOCKED"){el(d,"p",loc+"invalid sample · "+w.unaccounted+" unaccounted");continue}
+     if(second)el(d,"small","Raw line "+w.line+" · driver "+(w.driver_wall*1000).toFixed(2)+" ms · timed "+(w.elapsed_ns/1e6).toFixed(2)+" ms"+(w.echo?" · readiness Echo":""));
      el(d,"p",loc+w.done+" / "+w.planned+" · "+w.rate.toFixed(1)+"/s · p50 "+(w.p50/1e6).toFixed(3)+" ms · p99 "+(w.p99/1e6).toFixed(3)+" ms · "+w.cpu_ms.toFixed(2)+" ms CPU · "+(w.private/1024).toFixed(0)+" KiB private");
     }
-    el(d,"code","comparison-data.json#"+r.pointer);
+    el(d,"code",(second?"rankings.json#":"comparison-data.json#")+r.pointer);
+    if(second)link(d,a.archive);
     link(d,a.evidence);
    }
   }
