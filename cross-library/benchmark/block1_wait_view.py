@@ -86,9 +86,8 @@ def verify(doc,control,candidate=False):
     built=plan["build"]
     if candidate:
         import block1_return_view as recovery
-        import block1_refusal_build as rebuild
         recovery.verify_builds(dict(builds=dict(old=control,new=built)),control)
-        require(built["compiler_driver"]==x.c.observe.digest(Path(rebuild.__file__)) and
+        require(built["compiler_driver"]==x.c.observe.digest(x.BASE/"block1-refusal-build-9753e19.py.txt") and
                 control["source"]==x.c.observe.digest(collect.build.SOURCE),"wrong rebuilt fixture")
     else:
         require(digest(built)==collect.BUILD and digest(control)==built["control"]==collect.slots.BUILD
