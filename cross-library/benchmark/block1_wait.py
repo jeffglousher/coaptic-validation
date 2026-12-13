@@ -51,8 +51,8 @@ def inputs(stage):
 def candidate_inputs(stage):
     import block1_refusal as matched
     commands,doc=matched.inputs(stage)
-    active=matched.target(doc,"new-two")[1]
     info=doc["builds"]["new"]
+    active=dict(matched.target(doc,"new-two")[1],core=info["core"])
     exe=commands["new-two"][0]
     require(doc["builds"]["old"]["udp_wait"]==x.c.observe.digest(WAIT)
             and info["sizes"]["two"]==info["sizes"]["ready"],"different readiness path")
