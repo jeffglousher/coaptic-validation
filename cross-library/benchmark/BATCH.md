@@ -13,7 +13,7 @@ It cannot authenticate the person who collected a file.
 ## Q-Block server observations
 
 The Q-Block servers view separates ordinary control, option handling and
-whole-body transfer. The eight loopback tests at validation d9f65b6 do
+whole-body transfer. Eight loopback tests at validation d9f65b6 and one at 034e236 do
 not fill the six native client/server obligations for the 2,000-byte
 bidirectional profile. The Coaptic server is da69b49. The common libcoap
 image differs from the Q-enabled peer in the original paired exchange.
@@ -27,6 +27,14 @@ image differs from the Q-enabled peer in the original paired exchange.
   The classic Rust control signalled per-block handling with M=0 even
   though only one complete effect was observed. All three Q1 arms
   returned counts 0, 0, 0, 1.
+* At validation 034e236, use the same command with the q1-small selector
+  and a new output. The matched Go control accepted all 16 ordinary
+  64-byte fragments, with effect counts 0, 0, 1, 2. It refused the first
+  Q1 request with 4.02 naming option 19. This is NOT IMPLEMENTED for
+  that build and option. The full native profile stays NOT TESTED.
+  Classic blocks use the serial Go token policy. Q1 allocates new
+  tokens. The two initial requests follow the same token policy.
+  Each collection now also checks process births against recorded UTC.
 * For Q2 each server completed both ordinary 1,024-byte controls.
   Ask individually for 64-byte blocks under RFC 9177 ?4.4. Coaptic
   returned two exact bodies with Empty ACK and separate replies. Go

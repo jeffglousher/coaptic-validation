@@ -468,7 +468,9 @@ class Protocol(unittest.TestCase):
         self.assertEqual(len(index),len(data["rows"]))
         self.assertEqual(sum(r["scheduled"] for r in index.values()),370)
         observed = data["directed_blocks"]
-        self.assertEqual(len(observed),8)
+        self.assertEqual(len(observed),9)
+        self.assertEqual([(r["status"],r["ordinary"],r["transfer"]) for r in observed
+                          if r["case"]=="Q1-SERVER-64"],[("NOT IMPLEMENTED","PASS","NOT TESTED")])
         self.assertEqual({r["actor"]:(r["status"],r["transfer"]) for r in observed
                           if r["case"]=="Q2-REQUEST-SERVER"}, {
             "coaptic":("PASS","PASS"),"libcoap":("PARTIAL","NOT TESTED"),

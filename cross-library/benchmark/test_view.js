@@ -123,11 +123,11 @@ for (const tab of ids.nav.children) {
     assert.equal(rows(),2);
   }
   if (tab.textContent === "Q-Block servers") {
-    assert.equal(rows(),8);
+    assert.equal(rows(),9);
     filter("Q2 GET");
     assert.equal(rows(),5);
     filter("go-coap");
-    assert.equal(rows(),2);
+    assert.equal(rows(),3);
     assert.ok(all(ids.rows).some(n=>n.textContent==="NOT IMPLEMENTED"));
   }
   if (tab.textContent === "Server workloads") {

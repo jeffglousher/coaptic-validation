@@ -8,7 +8,7 @@ from replay import require
 GAPS = {
     "P-OBSERVE": "Observe registration, reordering, cancellation, quiet and independent readback.",
     "P-EXT-TOKEN": "aiocoap manages its own tokens. Keep the forced selector separate from native origination.",
-    "P-QBLOCK": "No native Q transfer implementation in these Go, coap-rs and Python profiles. The six Q1 and Q2 rejection controls test handling of incomplete data. No full transfers or approved exclusions.",
+    "P-QBLOCK": "No native Q transfer implementation in these Go, coap-rs and Python profiles. The six fragment controls and separate directed server tests include a matched Go refusal at 64 B. None completes both native 2,000-byte transfers for these peers. No approved exclusions.",
     "P-REQUEST-TAG": "Concurrent operations sharing one origin, tag selection, collision and subsequent reuse. A serial PUT is insufficient.",
     "S-OSCORE-KAT": "No C.1 provider in the selected Go and coap-rs profiles. Separate Aquilliam Go tests and protected roles do not add this feature to the original builds.",
     "S-OSCORE-INTEROP": "Every missing direction includes Go or coap-rs without a comparable OSCORE endpoint in this build.",

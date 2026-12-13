@@ -1470,6 +1470,17 @@
       "pointer": "rows/go-coap"
     },
     {
+      "case": "Q1-SERVER-64",
+      "actor": "go-coap",
+      "status": "NOT IMPLEMENTED",
+      "profile": "Q1 PUT /sink, 64 B blocks",
+      "ordinary": "PASS",
+      "transfer": "NOT TESTED",
+      "reason": "Q1 effects [0, 0, 0, 1]. Classic effects [0, 0, 1, 2]. explicit 4.02 unknown option 19 on the first 64-byte request.",
+      "record": "q1-small-1",
+      "pointer": "rows/go-coap"
+    },
+    {
       "case": "Q2-REQUEST-SERVER",
       "actor": "coaptic",
       "status": "PASS",
@@ -4430,6 +4441,11 @@
     "aiocoap": "0.4.16"
   },
   "files": {
+    "q1-small-1.json": {
+      "sha256": "05efbece367055cc736cf00205c7fdfb8a34388091cecd84868fc609b91ef242",
+      "suite": "034e23676e9cfee4477d553c03614db12c75a5e7",
+      "core": null
+    },
     "q1-server-1.json": {
       "sha256": "406030b39df7275194523c7778328926ea4e072f6a01ae67755a6683d62bb7f2",
       "suite": "d9f65b6feed12fefbfc8cd3374bb33a4f01c0377",
@@ -20744,6 +20760,41 @@
       ]
     },
     {
+      "case": "Q1-SERVER-64",
+      "role": "server",
+      "actor": "go-coap",
+      "server": "",
+      "scheduled": false,
+      "rfc": [
+        "9177#section-4.1",
+        "9177#section-4.2",
+        "9177#section-4.3",
+        "9177#section-4.6",
+        "9177#section-6",
+        "9177#section-7.1",
+        "7959#section-2.3",
+        "7959#section-2.5",
+        "7252#section-5.4.1",
+        "9175#section-3.3",
+        "7959#section-2.9.1",
+        "7959#section-3.4",
+        "7252#section-5.3.1"
+      ],
+      "obligation": "Conditional server control",
+      "requirement": "15 exact atomic Continue ACKs for classic or 15 Empty ACKs for Q1, then 2.04 stored and counts 0,0,1,2. For explicit Q1 refusal require exact first 4.02 naming 19, counts 0,0,0,1 and the complete classic control. Only this fixture and size. Q2, native client selection, 2000 B POST, performance and recovery from loss remain outside this observation. No alternative response forms or unsupported inference from 4.00, a negotiation or timeout.",
+      "status": "NOT IMPLEMENTED",
+      "trials": [
+        {
+          "evidence": "q1-small-1.json#/rows/go-coap",
+          "status": "NOT IMPLEMENTED",
+          "profile": "Q1 PUT /sink, 64 B blocks",
+          "reason": "Q1 effects [0, 0, 0, 1]. Classic effects [0, 0, 1, 2]. explicit 4.02 unknown option 19 on the first 64-byte request. Transfer NOT TESTED. Ordinary control PASS.",
+          "suite": "034e23676e9cfee4477d553c03614db12c75a5e7",
+          "coaptic_core": null
+        }
+      ]
+    },
+    {
       "case": "Q2-REQUEST-SERVER",
       "role": "server",
       "actor": "coaptic",
@@ -22029,7 +22080,7 @@
     {
       "case": "P-QBLOCK",
       "count": 6,
-      "reason": "No native Q transfer implementation in these Go, coap-rs and Python profiles. The six Q1 and Q2 rejection controls test handling of incomplete data. No full transfers or approved exclusions."
+      "reason": "No native Q transfer implementation in these Go, coap-rs and Python profiles. The six fragment controls and separate directed server tests include a matched Go refusal at 64 B. None completes both native 2,000-byte transfers for these peers. No approved exclusions."
     },
     {
       "case": "S-OSCORE-KAT",
@@ -49448,7 +49499,8 @@
     "additional": {
       "FAIL": 19,
       "PASS": 35,
-      "PARTIAL": 3
+      "PARTIAL": 3,
+      "NOT IMPLEMENTED": 1
     },
     "approved_exclusions": [],
     "unreached_faults": [],

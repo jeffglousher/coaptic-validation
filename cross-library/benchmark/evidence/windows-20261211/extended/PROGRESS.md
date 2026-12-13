@@ -66,6 +66,7 @@ The first five Go Block2 failures stopped before the drop. The same binaries rea
 | P-TOKEN-CONTROL | client | — | — | PASS | PASS | PASS |
 | P-EXT-TOKEN-ADAPTED | client | — | — | — | — | FAIL |
 | Q1-SERVER-512 | server | — | — | PARTIAL | FAIL | FAIL |
+| Q1-SERVER-64 | server | — | — | NOT IMPLEMENTED | — | — |
 | Q2-REQUEST-SERVER | server | PASS | PARTIAL | PASS | FAIL | FAIL |
 | Q1-INCOMPLETE-EFFECT | server | — | — | PASS | FAIL | FAIL |
 | Q2-UNSOLICITED-PREFIX | client | — | — | FAIL | FAIL | FAIL |
@@ -168,7 +169,7 @@ Each row is 30 minutes with one native UDP client, 60 single-request losses and 
 
 | Case | Cells | Remaining evidence or applicability decision |
 |---|---:|---|
-| P-QBLOCK | 6 | No native Q transfer implementation in these Go, coap-rs and Python profiles. The six Q1 and Q2 rejection controls test handling of incomplete data. No full transfers or approved exclusions. |
+| P-QBLOCK | 6 | No native Q transfer implementation in these Go, coap-rs and Python profiles. The six fragment controls and separate directed server tests include a matched Go refusal at 64 B. None completes both native 2,000-byte transfers for these peers. No approved exclusions. |
 | S-OSCORE-KAT | 4 | No C.1 provider in the selected Go and coap-rs profiles. Separate Aquilliam Go tests and protected roles do not add this feature to the original builds. |
 | S-OSCORE-INTEROP | 14 | Every missing direction includes Go or coap-rs without a comparable OSCORE endpoint in this build. |
 | S-EDHOC | 20 | No independently implemented matched method, suite and credentials in these five builds. Independent libedhoc and Aquilliam controls belong to separate populations. |
@@ -280,6 +281,7 @@ A handling pass may be a refusal. Only a transfer pass credits a whole body.
 | aiocoap | [Q1 PUT /sink, 512 B blocks](q1-server-1.json) | PASS | FAIL | NOT TESTED | First Q1 reply 4.00. Effects [0, 0, 0, 1]. Classic offer 512 B. first block did not admit continuation. |
 | coap-rs | [Q1 PUT /sink, 512 B blocks](q1-server-1.json) | FAIL | FAIL | NOT TESTED | First Q1 reply 4.00. Effects [0, 0, 0, 1]. Classic offer 512 B. first block did not admit continuation. The classic control reported non-atomic classic Continue signal. |
 | go-coap | [Q1 PUT /sink, 512 B blocks](q1-server-1.json) | PARTIAL | PARTIAL | NOT TESTED | First Q1 reply 4.02. Effects [0, 0, 0, 1]. Classic offer 64 B. explicit 4.02 unknown option 19. The classic control reported smaller block size offered. |
+| go-coap | [Q1 PUT /sink, 64 B blocks](q1-small-1.json) | PASS | NOT IMPLEMENTED | NOT TESTED | Q1 effects [0, 0, 0, 1]. Classic effects [0, 0, 1, 2]. explicit 4.02 unknown option 19 on the first 64-byte request. |
 | coaptic | [Q2 GET /large, 64 B blocks](q2-server-1.json) | PASS | PASS | PASS | Q2 outcomes complete, complete. 2048 B verified. Ordinary bodies completed 2/2. |
 | libcoap | [Q2 GET /large, 64 B blocks](q2-server-1.json) | PASS | PARTIAL | NOT TESTED | Q2 outcomes 4.02-echo-no-size2, 4.02-echo-no-size2. 0 B verified. Ordinary bodies completed 2/2. |
 | go-coap | [Q2 GET /large, 64 B blocks](q2-server-1.json) | PASS | PASS | NOT IMPLEMENTED | Q2 outcomes 4.02, 4.02. 0 B verified. Ordinary bodies completed 2/2. |
@@ -485,6 +487,7 @@ Paths after # are JSON Pointers. Read the configuration before comparing results
 | Q1-SERVER-512 | aiocoap server | Q1 PUT /sink, 512 B blocks | FAIL | First Q1 reply 4.00. Effects [0, 0, 0, 1]. Classic offer 512 B. first block did not admit continuation. Transfer NOT TESTED. Ordinary control PASS. | [/rows/aiocoap](q1-server-1.json) |
 | Q1-SERVER-512 | coap-rs server | Q1 PUT /sink, 512 B blocks | FAIL | First Q1 reply 4.00. Effects [0, 0, 0, 1]. Classic offer 512 B. first block did not admit continuation. The classic control reported non-atomic classic Continue signal. Transfer NOT TESTED. Ordinary control FAIL. | [/rows/coap-rs](q1-server-1.json) |
 | Q1-SERVER-512 | go-coap server | Q1 PUT /sink, 512 B blocks | PARTIAL | First Q1 reply 4.02. Effects [0, 0, 0, 1]. Classic offer 64 B. explicit 4.02 unknown option 19. The classic control reported smaller block size offered. Transfer NOT TESTED. Ordinary control PARTIAL. | [/rows/go-coap](q1-server-1.json) |
+| Q1-SERVER-64 | go-coap server | Q1 PUT /sink, 64 B blocks | NOT IMPLEMENTED | Q1 effects [0, 0, 0, 1]. Classic effects [0, 0, 1, 2]. explicit 4.02 unknown option 19 on the first 64-byte request. Transfer NOT TESTED. Ordinary control PASS. | [/rows/go-coap](q1-small-1.json) |
 | Q2-REQUEST-SERVER | coaptic server | Q2 GET /large, 64 B blocks | PASS | Q2 outcomes complete, complete. 2048 B verified. Ordinary bodies completed 2/2. Transfer PASS. Ordinary control PASS. | [/rows/0](q2-server-1.json) |
 | Q2-REQUEST-SERVER | libcoap server | Q2 GET /large, 64 B blocks | PARTIAL | Q2 outcomes 4.02-echo-no-size2, 4.02-echo-no-size2. 0 B verified. Ordinary bodies completed 2/2. Transfer NOT TESTED. Ordinary control PASS. | [/rows/1](q2-server-1.json) |
 | Q2-REQUEST-SERVER | go-coap server | Q2 GET /large, 64 B blocks | PASS | Q2 outcomes 4.02, 4.02. 0 B verified. Ordinary bodies completed 2/2. Transfer NOT IMPLEMENTED. Ordinary control PASS. | [/rows/2](q2-server-1.json) |

@@ -17,6 +17,8 @@ import errata_review
 import aiocoap_token
 import q_ext
 import q1_server
+import q1_small
+import q_wall
 import q2_server
 import long_view
 import secure_view
@@ -53,6 +55,8 @@ import vector_cases
 ROOT = CAPTURE / "extended"
 # SHA-256 after newline normalization and the commit of each collecting program.
 PINS = {
+    "q1-small-1": ("05efbece367055cc736cf00205c7fdfb8a34388091cecd84868fc609b91ef242",
+                   "034e23676e9cfee4477d553c03614db12c75a5e7"),
     "q1-server-1": ("406030b39df7275194523c7778328926ea4e072f6a01ae67755a6683d62bb7f2",
                     "d9f65b6feed12fefbfc8cd3374bb33a4f01c0377"),
     "q2-server-1": ("8feb1a2dda3eee9e39200f6973d284d2b1d5123ae85d8085c14f3d59166a5c4a",
@@ -194,6 +198,9 @@ def verify(base, docs):
     g, u, o, w, v, f, s, n = (docs[key] for key in (
         "retained-gap-1","upload-1","observe-python","wide-1","vectors-1",
         "upload-closure","protected-1","observe-native"))
+    q1_small.verify(docs["q1-small-1"], PINS["q1-small-1"][1])
+    for key in ("q1-server-1","q2-server-1"):
+        q_wall.verify(docs[key])
     q1_server.verify(docs["q1-server-1"], PINS["q1-server-1"][1])
     q2_server.verify(docs["q2-server-1"], PINS["q2-server-1"][1])
     q_ext.verify(docs["q-critical-1"], PINS["q-critical-1"][1])
@@ -237,6 +244,13 @@ def directed_blocks(docs):
                    profile="Q1 PUT /sink, 512 B blocks", ordinary=classic["status"],
                    transfer=result["full_transfer"], reason=note,
                    record="q1-server-1", pointer=f"rows/{actor}")
+    result = docs["q1-small-1"]["rows"][q1_small.NAME]["result"]
+    yield dict(case=q1_small.POLICY["case"], actor=q1_small.NAME, status=result["status"],
+               profile="Q1 PUT /sink, 64 B blocks", ordinary=result["classic"]["status"],
+               transfer=result["full_transfer"],
+               reason=(f"Q1 effects {result['counts']}. Classic effects {result['classic']['counts']}. "
+                       f"{result['reason']}."),
+               record="q1-small-1", pointer="rows/"+q1_small.NAME)
     for i, row in enumerate(docs["q2-server-1"]["rows"]):
         a = row["actual"]
         ordinary = [r["outcome"] for r in a["ordinary"]]
@@ -437,6 +451,7 @@ def observe(docs):
                   "Authenticated readbacks after wrong-key and unprotected writes")
 
 EXTRA = {
+    q1_small.POLICY["case"]: ("server","P-QBLOCK"),
     q1_server.POLICY["case"]: ("server","P-QBLOCK"),
     q2_server.POLICY["case"]: ("server","P-QBLOCK"),
     "Q1-INCOMPLETE-EFFECT": ("server", "P-QBLOCK"),
@@ -521,7 +536,7 @@ def build(base, docs):
             origin = dict(origin,rfc=["9175#section-3.4","9175#section-3.5.2","7959#section-2.5","7252#section-4.2",
                               "7252#section-5.1","7252#section-5.2.2"] if role == "client"
                           else ["9175#section-3.3","7959#section-2.5"])
-        for policy in (q1_server.POLICY,q2_server.POLICY):
+        for policy in (q1_server.POLICY,q1_small.POLICY,q2_server.POLICY):
             if case == policy["case"]:
                 origin = dict(rfc=policy["rfc"],level="Conditional server control",
                               expect=policy["expected"]+" "+policy["limits"])
