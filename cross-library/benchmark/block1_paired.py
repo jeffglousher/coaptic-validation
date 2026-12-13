@@ -122,7 +122,7 @@ def snapshot(procs,reader):
     return result
 
 
-def measure(row,cmd,actor,inputs,reader):
+def measure(row,cmd,actor,inputs,reader,*,offsets=None):
     observation={}
     with ExitStack() as stack:
         port,pid=stack.enter_context(b.server(cmd,observation,include_pid=True,mode="serve"))
@@ -166,7 +166,7 @@ def measure(row,cmd,actor,inputs,reader):
         row["before"]=snapshot(procs,reader)
         start=now()
         try:
-            exercise(exchange,lambda g:clock.wait_until(start+g*STEP))
+            exercise(exchange,lambda g:clock.wait_until(start+g*STEP+(offsets[g] if offsets else 0)))
             clock.wait_until(start+len(LANES)*STEP)
         finally:
             row.update(elapsed_ns=now()-start,after=snapshot(procs,reader))

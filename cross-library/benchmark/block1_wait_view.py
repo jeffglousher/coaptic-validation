@@ -92,8 +92,8 @@ def verify(doc,control,candidate=False,reuse=False):
         source=Path(__file__).with_name(path)
         if not reuse and path=="block1_wait.py":
             source=x.BASE/("block1-wait-43c4b68.py.txt" if candidate else "block1-46722ef.py.txt")
-        if not reuse and path=="block1_paired.py":
-            source=x.BASE/"block1-paired-dbdb6f9.py.txt"
+        if path=="block1_paired.py":
+            source=x.BASE/("block1-paired-25e0f37.py.txt" if reuse else "block1-paired-dbdb6f9.py.txt")
         if not reuse and path=="block1_refusal.py":
             source=x.BASE/"block1-refusal-451e3be.py.txt"
         require(x.c.observe.digest(source)==sha,"changed collector")

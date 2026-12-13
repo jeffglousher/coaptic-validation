@@ -154,8 +154,8 @@ def verify(doc,previous,limit=False,reuse=False):
         source=Path(__file__).with_name(path)
         if not reuse and path=="block1_refusal.py":
             source=x.BASE/("block1-refusal-a790b3e.py.txt" if limit else "block1-refusal-451e3be.py.txt")
-        if not reuse and path=="block1_paired.py":
-            source=x.BASE/"block1-paired-dbdb6f9.py.txt"
+        if path=="block1_paired.py":
+            source=x.BASE/("block1-paired-25e0f37.py.txt" if reuse else "block1-paired-dbdb6f9.py.txt")
         require(x.c.observe.digest(source)==sha,"changed trial source")
     seen=set()
     births=[]
