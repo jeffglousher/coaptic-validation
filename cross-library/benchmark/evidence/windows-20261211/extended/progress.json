@@ -8161,6 +8161,12 @@
       "suite": "d9f65b6feed12fefbfc8cd3374bb33a4f01c0377",
       "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
     },
+    "block1-retry-1.json": {
+      "sha256": "4e91240251b80fb34699f8226a8e4fa1267bdc89ed81a8a5cb2a32a86490b82a",
+      "suite": "8de8152a987d0fc2aa1cae6588d93cf7b2e8c144",
+      "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+      "adapter_suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df"
+    },
     "discovery-queries-1.json": {
       "sha256": "374aa6a1f5a17505d515610407d366fe0cf2bc0a63db542433266eed9e4100c6",
       "suite": "8116fba7dd783ccc78a6f3dfce52f1df18ff4f98",
@@ -25843,6 +25849,953 @@
           "reason": "Exact final receipt",
           "suite": "a1dea5dbd08706a4136bb8e064d30d78075f2240",
           "coaptic_core": null
+        }
+      ]
+    },
+    {
+      "case": "R-PUT-RETRY",
+      "role": "server",
+      "actor": "coaptic",
+      "server": "",
+      "scheduled": false,
+      "rfc": [
+        "7252#section-4.2",
+        "7252#section-4.5",
+        "7252#section-4.8",
+        "7252#section-5.2.1",
+        "7252#section-5.2.2",
+        "7252#section-5.8.3",
+        "9175#section-3.3"
+      ],
+      "obligation": "Same ACK and one effect are fixture requirements. RFC 7252 section 4.5 allows relaxed duplicate handling for idempotent requests. No general violation claim.",
+      "requirement": "Identical piggybacked ACK and one handler call. A new PUT adds one. Compare with and without an intervening counter GET. One deterministic retransmission per server. Suppression at the reference receiver, not physical loss. Report Continue M independently under the atomic upload profile. A missing or changed ACK fails this strict service even if the counter remains one. A and B use the same body, so stale bytes cannot be distinguished. No native client recovery, performance, crash, authenticated or exactly-once guarantee. An Empty ACK is valid CoAP but different from the recorded completion. Check 2 s for any further reply. Unexpected traffic invalidates acquisition rather than awarding an endpoint pass.",
+      "status": "PASS",
+      "trials": [
+        {
+          "status": "PASS",
+          "profile": "Ordinary PUT / Intervening GET",
+          "suite": "8de8152a987d0fc2aa1cae6588d93cf7b2e8c144",
+          "coaptic_core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+          "adapter_suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+          "reason": "ACK 2.04. Effect readings [0, 1, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored.",
+          "result": {
+            "continue_m_clear": [],
+            "counts": {
+              "complete": 2,
+              "initial": 0,
+              "replayed": 1,
+              "written": 1
+            },
+            "counts_match": true,
+            "duplicate_reply": "ACK 2.04",
+            "reason": "Same final ACK. One effect, then fresh upload stored.",
+            "recovered": true,
+            "retry_after_ns": 2408171500,
+            "same_ack": true,
+            "status": "PASS"
+          },
+          "arm": "ordinary",
+          "readings": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "evidence": "block1-retry-1.json#/rows/0"
+        },
+        {
+          "status": "PASS",
+          "profile": "Ordinary PUT / No intervening GET",
+          "suite": "8de8152a987d0fc2aa1cae6588d93cf7b2e8c144",
+          "coaptic_core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+          "adapter_suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+          "reason": "ACK 2.04. Effect readings [0, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored.",
+          "result": {
+            "continue_m_clear": [],
+            "counts": {
+              "complete": 2,
+              "initial": 0,
+              "replayed": 1
+            },
+            "counts_match": true,
+            "duplicate_reply": "ACK 2.04",
+            "reason": "Same final ACK. One effect, then fresh upload stored.",
+            "recovered": true,
+            "retry_after_ns": 2415319800,
+            "same_ack": true,
+            "status": "PASS"
+          },
+          "arm": "ordinary-alone",
+          "readings": [
+            0,
+            1,
+            2
+          ],
+          "evidence": "block1-retry-1.json#/rows/2"
+        }
+      ]
+    },
+    {
+      "case": "R-BLOCK1-RETRY",
+      "role": "server",
+      "actor": "coaptic",
+      "server": "",
+      "scheduled": false,
+      "rfc": [
+        "7252#section-4.2",
+        "7252#section-4.5",
+        "7252#section-4.8",
+        "7252#section-5.2.1",
+        "7252#section-5.2.2",
+        "7252#section-5.8.3",
+        "7959#section-2.3",
+        "7959#section-2.5",
+        "7959#section-2.9.1",
+        "9175#section-3.3"
+      ],
+      "obligation": "Same ACK and one effect are fixture requirements. RFC 7252 section 4.5 allows relaxed duplicate handling for idempotent requests. No general violation claim.",
+      "requirement": "Identical piggybacked ACK and one handler call. A new PUT adds one. Compare with and without an intervening counter GET. One deterministic retransmission per server. Suppression at the reference receiver, not physical loss. Report Continue M independently under the atomic upload profile. A missing or changed ACK fails this strict service even if the counter remains one. A and B use the same body, so stale bytes cannot be distinguished. No native client recovery, performance, crash, authenticated or exactly-once guarantee. An Empty ACK is valid CoAP but different from the recorded completion. Check 2 s for any further reply. Unexpected traffic invalidates acquisition rather than awarding an endpoint pass.",
+      "status": "PASS",
+      "trials": [
+        {
+          "status": "PASS",
+          "profile": "Block1 / Intervening GET",
+          "suite": "8de8152a987d0fc2aa1cae6588d93cf7b2e8c144",
+          "coaptic_core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+          "adapter_suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+          "reason": "ACK 2.04. Effect readings [0, 0, 1, 1, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored.",
+          "result": {
+            "continue_m_clear": [],
+            "counts": {
+              "complete": 2,
+              "initial": 0,
+              "prefix": 0,
+              "replayed": 1,
+              "reused": 1,
+              "written": 1
+            },
+            "counts_match": true,
+            "duplicate_reply": "ACK 2.04",
+            "reason": "Same final ACK. One effect, then fresh upload stored.",
+            "recovered": true,
+            "retry_after_ns": 2405668100,
+            "same_ack": true,
+            "status": "PASS"
+          },
+          "arm": "block1",
+          "readings": [
+            0,
+            0,
+            1,
+            1,
+            1,
+            2
+          ],
+          "evidence": "block1-retry-1.json#/rows/1"
+        },
+        {
+          "status": "PASS",
+          "profile": "Block1 / No intervening GET",
+          "suite": "8de8152a987d0fc2aa1cae6588d93cf7b2e8c144",
+          "coaptic_core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+          "adapter_suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+          "reason": "ACK 2.04. Effect readings [0, 0, 1, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored.",
+          "result": {
+            "continue_m_clear": [],
+            "counts": {
+              "complete": 2,
+              "initial": 0,
+              "prefix": 0,
+              "replayed": 1,
+              "reused": 1
+            },
+            "counts_match": true,
+            "duplicate_reply": "ACK 2.04",
+            "reason": "Same final ACK. One effect, then fresh upload stored.",
+            "recovered": true,
+            "retry_after_ns": 2411292100,
+            "same_ack": true,
+            "status": "PASS"
+          },
+          "arm": "block1-alone",
+          "readings": [
+            0,
+            0,
+            1,
+            1,
+            2
+          ],
+          "evidence": "block1-retry-1.json#/rows/3"
+        }
+      ]
+    },
+    {
+      "case": "R-PUT-RETRY",
+      "role": "server",
+      "actor": "libcoap",
+      "server": "",
+      "scheduled": false,
+      "rfc": [
+        "7252#section-4.2",
+        "7252#section-4.5",
+        "7252#section-4.8",
+        "7252#section-5.2.1",
+        "7252#section-5.2.2",
+        "7252#section-5.8.3",
+        "9175#section-3.3"
+      ],
+      "obligation": "Same ACK and one effect are fixture requirements. RFC 7252 section 4.5 allows relaxed duplicate handling for idempotent requests. No general violation claim.",
+      "requirement": "Identical piggybacked ACK and one handler call. A new PUT adds one. Compare with and without an intervening counter GET. One deterministic retransmission per server. Suppression at the reference receiver, not physical loss. Report Continue M independently under the atomic upload profile. A missing or changed ACK fails this strict service even if the counter remains one. A and B use the same body, so stale bytes cannot be distinguished. No native client recovery, performance, crash, authenticated or exactly-once guarantee. An Empty ACK is valid CoAP but different from the recorded completion. Check 2 s for any further reply. Unexpected traffic invalidates acquisition rather than awarding an endpoint pass.",
+      "status": "FAIL",
+      "trials": [
+        {
+          "status": "FAIL",
+          "profile": "Ordinary PUT / Intervening GET",
+          "suite": "8de8152a987d0fc2aa1cae6588d93cf7b2e8c144",
+          "coaptic_core": null,
+          "adapter_suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+          "reason": "ACK 2.04. Effect readings [0, 1, 2, 3]. One fresh write. 0 Continue replies with M clear. replayed count 2, expected 1, complete count 3, expected 2",
+          "result": {
+            "continue_m_clear": [],
+            "counts": {
+              "complete": 3,
+              "initial": 0,
+              "replayed": 2,
+              "written": 1
+            },
+            "counts_match": false,
+            "duplicate_reply": "ACK 2.04",
+            "reason": "replayed count 2, expected 1, complete count 3, expected 2",
+            "recovered": true,
+            "retry_after_ns": 2401119400,
+            "same_ack": true,
+            "status": "FAIL"
+          },
+          "arm": "ordinary",
+          "readings": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "evidence": "block1-retry-1.json#/rows/4"
+        },
+        {
+          "status": "FAIL",
+          "profile": "Ordinary PUT / No intervening GET",
+          "suite": "8de8152a987d0fc2aa1cae6588d93cf7b2e8c144",
+          "coaptic_core": null,
+          "adapter_suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+          "reason": "ACK 2.04. Effect readings [0, 2, 3]. One fresh write. 0 Continue replies with M clear. replayed count 2, expected 1, complete count 3, expected 2",
+          "result": {
+            "continue_m_clear": [],
+            "counts": {
+              "complete": 3,
+              "initial": 0,
+              "replayed": 2
+            },
+            "counts_match": false,
+            "duplicate_reply": "ACK 2.04",
+            "reason": "replayed count 2, expected 1, complete count 3, expected 2",
+            "recovered": true,
+            "retry_after_ns": 2401530600,
+            "same_ack": true,
+            "status": "FAIL"
+          },
+          "arm": "ordinary-alone",
+          "readings": [
+            0,
+            2,
+            3
+          ],
+          "evidence": "block1-retry-1.json#/rows/6"
+        }
+      ]
+    },
+    {
+      "case": "R-BLOCK1-RETRY",
+      "role": "server",
+      "actor": "libcoap",
+      "server": "",
+      "scheduled": false,
+      "rfc": [
+        "7252#section-4.2",
+        "7252#section-4.5",
+        "7252#section-4.8",
+        "7252#section-5.2.1",
+        "7252#section-5.2.2",
+        "7252#section-5.8.3",
+        "7959#section-2.3",
+        "7959#section-2.5",
+        "7959#section-2.9.1",
+        "9175#section-3.3"
+      ],
+      "obligation": "Same ACK and one effect are fixture requirements. RFC 7252 section 4.5 allows relaxed duplicate handling for idempotent requests. No general violation claim.",
+      "requirement": "Identical piggybacked ACK and one handler call. A new PUT adds one. Compare with and without an intervening counter GET. One deterministic retransmission per server. Suppression at the reference receiver, not physical loss. Report Continue M independently under the atomic upload profile. A missing or changed ACK fails this strict service even if the counter remains one. A and B use the same body, so stale bytes cannot be distinguished. No native client recovery, performance, crash, authenticated or exactly-once guarantee. An Empty ACK is valid CoAP but different from the recorded completion. Check 2 s for any further reply. Unexpected traffic invalidates acquisition rather than awarding an endpoint pass.",
+      "status": "FAIL",
+      "trials": [
+        {
+          "status": "FAIL",
+          "profile": "Block1 / Intervening GET",
+          "suite": "8de8152a987d0fc2aa1cae6588d93cf7b2e8c144",
+          "coaptic_core": null,
+          "adapter_suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+          "reason": "Empty ACK. Effect readings [0, 0, 1, 1, 1, 2]. One fresh write. 0 Continue replies with M clear. duplicate Empty ACK without piggybacked receipt, different final ACK",
+          "result": {
+            "continue_m_clear": [],
+            "counts": {
+              "complete": 2,
+              "initial": 0,
+              "prefix": 0,
+              "replayed": 1,
+              "reused": 1,
+              "written": 1
+            },
+            "counts_match": true,
+            "duplicate_reply": "Empty ACK",
+            "reason": "duplicate Empty ACK without piggybacked receipt, different final ACK",
+            "recovered": true,
+            "retry_after_ns": 2406806100,
+            "same_ack": false,
+            "status": "FAIL"
+          },
+          "arm": "block1",
+          "readings": [
+            0,
+            0,
+            1,
+            1,
+            1,
+            2
+          ],
+          "evidence": "block1-retry-1.json#/rows/5"
+        },
+        {
+          "status": "FAIL",
+          "profile": "Block1 / No intervening GET",
+          "suite": "8de8152a987d0fc2aa1cae6588d93cf7b2e8c144",
+          "coaptic_core": null,
+          "adapter_suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+          "reason": "Empty ACK. Effect readings [0, 0, 1, 1, 2]. One fresh write. 0 Continue replies with M clear. duplicate Empty ACK without piggybacked receipt, different final ACK",
+          "result": {
+            "continue_m_clear": [],
+            "counts": {
+              "complete": 2,
+              "initial": 0,
+              "prefix": 0,
+              "replayed": 1,
+              "reused": 1
+            },
+            "counts_match": true,
+            "duplicate_reply": "Empty ACK",
+            "reason": "duplicate Empty ACK without piggybacked receipt, different final ACK",
+            "recovered": true,
+            "retry_after_ns": 2401342600,
+            "same_ack": false,
+            "status": "FAIL"
+          },
+          "arm": "block1-alone",
+          "readings": [
+            0,
+            0,
+            1,
+            1,
+            2
+          ],
+          "evidence": "block1-retry-1.json#/rows/7"
+        }
+      ]
+    },
+    {
+      "case": "R-PUT-RETRY",
+      "role": "server",
+      "actor": "go-coap",
+      "server": "",
+      "scheduled": false,
+      "rfc": [
+        "7252#section-4.2",
+        "7252#section-4.5",
+        "7252#section-4.8",
+        "7252#section-5.2.1",
+        "7252#section-5.2.2",
+        "7252#section-5.8.3",
+        "9175#section-3.3"
+      ],
+      "obligation": "Same ACK and one effect are fixture requirements. RFC 7252 section 4.5 allows relaxed duplicate handling for idempotent requests. No general violation claim.",
+      "requirement": "Identical piggybacked ACK and one handler call. A new PUT adds one. Compare with and without an intervening counter GET. One deterministic retransmission per server. Suppression at the reference receiver, not physical loss. Report Continue M independently under the atomic upload profile. A missing or changed ACK fails this strict service even if the counter remains one. A and B use the same body, so stale bytes cannot be distinguished. No native client recovery, performance, crash, authenticated or exactly-once guarantee. An Empty ACK is valid CoAP but different from the recorded completion. Check 2 s for any further reply. Unexpected traffic invalidates acquisition rather than awarding an endpoint pass.",
+      "status": "PASS",
+      "trials": [
+        {
+          "status": "PASS",
+          "profile": "Ordinary PUT / Intervening GET",
+          "suite": "8de8152a987d0fc2aa1cae6588d93cf7b2e8c144",
+          "coaptic_core": null,
+          "adapter_suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+          "reason": "ACK 2.04. Effect readings [0, 1, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored.",
+          "result": {
+            "continue_m_clear": [],
+            "counts": {
+              "complete": 2,
+              "initial": 0,
+              "replayed": 1,
+              "written": 1
+            },
+            "counts_match": true,
+            "duplicate_reply": "ACK 2.04",
+            "reason": "Same final ACK. One effect, then fresh upload stored.",
+            "recovered": true,
+            "retry_after_ns": 2406121100,
+            "same_ack": true,
+            "status": "PASS"
+          },
+          "arm": "ordinary",
+          "readings": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "evidence": "block1-retry-1.json#/rows/8"
+        },
+        {
+          "status": "PASS",
+          "profile": "Ordinary PUT / No intervening GET",
+          "suite": "8de8152a987d0fc2aa1cae6588d93cf7b2e8c144",
+          "coaptic_core": null,
+          "adapter_suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+          "reason": "ACK 2.04. Effect readings [0, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored.",
+          "result": {
+            "continue_m_clear": [],
+            "counts": {
+              "complete": 2,
+              "initial": 0,
+              "replayed": 1
+            },
+            "counts_match": true,
+            "duplicate_reply": "ACK 2.04",
+            "reason": "Same final ACK. One effect, then fresh upload stored.",
+            "recovered": true,
+            "retry_after_ns": 2406416400,
+            "same_ack": true,
+            "status": "PASS"
+          },
+          "arm": "ordinary-alone",
+          "readings": [
+            0,
+            1,
+            2
+          ],
+          "evidence": "block1-retry-1.json#/rows/10"
+        }
+      ]
+    },
+    {
+      "case": "R-BLOCK1-RETRY",
+      "role": "server",
+      "actor": "go-coap",
+      "server": "",
+      "scheduled": false,
+      "rfc": [
+        "7252#section-4.2",
+        "7252#section-4.5",
+        "7252#section-4.8",
+        "7252#section-5.2.1",
+        "7252#section-5.2.2",
+        "7252#section-5.8.3",
+        "7959#section-2.3",
+        "7959#section-2.5",
+        "7959#section-2.9.1",
+        "9175#section-3.3"
+      ],
+      "obligation": "Same ACK and one effect are fixture requirements. RFC 7252 section 4.5 allows relaxed duplicate handling for idempotent requests. No general violation claim.",
+      "requirement": "Identical piggybacked ACK and one handler call. A new PUT adds one. Compare with and without an intervening counter GET. One deterministic retransmission per server. Suppression at the reference receiver, not physical loss. Report Continue M independently under the atomic upload profile. A missing or changed ACK fails this strict service even if the counter remains one. A and B use the same body, so stale bytes cannot be distinguished. No native client recovery, performance, crash, authenticated or exactly-once guarantee. An Empty ACK is valid CoAP but different from the recorded completion. Check 2 s for any further reply. Unexpected traffic invalidates acquisition rather than awarding an endpoint pass.",
+      "status": "PASS",
+      "trials": [
+        {
+          "status": "PASS",
+          "profile": "Block1 / Intervening GET",
+          "suite": "8de8152a987d0fc2aa1cae6588d93cf7b2e8c144",
+          "coaptic_core": null,
+          "adapter_suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+          "reason": "ACK 2.04. Effect readings [0, 0, 1, 1, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored.",
+          "result": {
+            "continue_m_clear": [],
+            "counts": {
+              "complete": 2,
+              "initial": 0,
+              "prefix": 0,
+              "replayed": 1,
+              "reused": 1,
+              "written": 1
+            },
+            "counts_match": true,
+            "duplicate_reply": "ACK 2.04",
+            "reason": "Same final ACK. One effect, then fresh upload stored.",
+            "recovered": true,
+            "retry_after_ns": 2406816700,
+            "same_ack": true,
+            "status": "PASS"
+          },
+          "arm": "block1",
+          "readings": [
+            0,
+            0,
+            1,
+            1,
+            1,
+            2
+          ],
+          "evidence": "block1-retry-1.json#/rows/9"
+        },
+        {
+          "status": "PASS",
+          "profile": "Block1 / No intervening GET",
+          "suite": "8de8152a987d0fc2aa1cae6588d93cf7b2e8c144",
+          "coaptic_core": null,
+          "adapter_suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+          "reason": "ACK 2.04. Effect readings [0, 0, 1, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored.",
+          "result": {
+            "continue_m_clear": [],
+            "counts": {
+              "complete": 2,
+              "initial": 0,
+              "prefix": 0,
+              "replayed": 1,
+              "reused": 1
+            },
+            "counts_match": true,
+            "duplicate_reply": "ACK 2.04",
+            "reason": "Same final ACK. One effect, then fresh upload stored.",
+            "recovered": true,
+            "retry_after_ns": 2405693000,
+            "same_ack": true,
+            "status": "PASS"
+          },
+          "arm": "block1-alone",
+          "readings": [
+            0,
+            0,
+            1,
+            1,
+            2
+          ],
+          "evidence": "block1-retry-1.json#/rows/11"
+        }
+      ]
+    },
+    {
+      "case": "R-PUT-RETRY",
+      "role": "server",
+      "actor": "coap-rs",
+      "server": "",
+      "scheduled": false,
+      "rfc": [
+        "7252#section-4.2",
+        "7252#section-4.5",
+        "7252#section-4.8",
+        "7252#section-5.2.1",
+        "7252#section-5.2.2",
+        "7252#section-5.8.3",
+        "9175#section-3.3"
+      ],
+      "obligation": "Same ACK and one effect are fixture requirements. RFC 7252 section 4.5 allows relaxed duplicate handling for idempotent requests. No general violation claim.",
+      "requirement": "Identical piggybacked ACK and one handler call. A new PUT adds one. Compare with and without an intervening counter GET. One deterministic retransmission per server. Suppression at the reference receiver, not physical loss. Report Continue M independently under the atomic upload profile. A missing or changed ACK fails this strict service even if the counter remains one. A and B use the same body, so stale bytes cannot be distinguished. No native client recovery, performance, crash, authenticated or exactly-once guarantee. An Empty ACK is valid CoAP but different from the recorded completion. Check 2 s for any further reply. Unexpected traffic invalidates acquisition rather than awarding an endpoint pass.",
+      "status": "FAIL",
+      "trials": [
+        {
+          "status": "FAIL",
+          "profile": "Ordinary PUT / Intervening GET",
+          "suite": "8de8152a987d0fc2aa1cae6588d93cf7b2e8c144",
+          "coaptic_core": null,
+          "adapter_suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+          "reason": "ACK 2.04. Effect readings [0, 1, 2, 3]. One fresh write. 0 Continue replies with M clear. replayed count 2, expected 1, complete count 3, expected 2",
+          "result": {
+            "continue_m_clear": [],
+            "counts": {
+              "complete": 3,
+              "initial": 0,
+              "replayed": 2,
+              "written": 1
+            },
+            "counts_match": false,
+            "duplicate_reply": "ACK 2.04",
+            "reason": "replayed count 2, expected 1, complete count 3, expected 2",
+            "recovered": true,
+            "retry_after_ns": 2407331900,
+            "same_ack": true,
+            "status": "FAIL"
+          },
+          "arm": "ordinary",
+          "readings": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "evidence": "block1-retry-1.json#/rows/12"
+        },
+        {
+          "status": "FAIL",
+          "profile": "Ordinary PUT / No intervening GET",
+          "suite": "8de8152a987d0fc2aa1cae6588d93cf7b2e8c144",
+          "coaptic_core": null,
+          "adapter_suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+          "reason": "ACK 2.04. Effect readings [0, 2, 3]. One fresh write. 0 Continue replies with M clear. replayed count 2, expected 1, complete count 3, expected 2",
+          "result": {
+            "continue_m_clear": [],
+            "counts": {
+              "complete": 3,
+              "initial": 0,
+              "replayed": 2
+            },
+            "counts_match": false,
+            "duplicate_reply": "ACK 2.04",
+            "reason": "replayed count 2, expected 1, complete count 3, expected 2",
+            "recovered": true,
+            "retry_after_ns": 2406371900,
+            "same_ack": true,
+            "status": "FAIL"
+          },
+          "arm": "ordinary-alone",
+          "readings": [
+            0,
+            2,
+            3
+          ],
+          "evidence": "block1-retry-1.json#/rows/14"
+        }
+      ]
+    },
+    {
+      "case": "R-BLOCK1-RETRY",
+      "role": "server",
+      "actor": "coap-rs",
+      "server": "",
+      "scheduled": false,
+      "rfc": [
+        "7252#section-4.2",
+        "7252#section-4.5",
+        "7252#section-4.8",
+        "7252#section-5.2.1",
+        "7252#section-5.2.2",
+        "7252#section-5.8.3",
+        "7959#section-2.3",
+        "7959#section-2.5",
+        "7959#section-2.9.1",
+        "9175#section-3.3"
+      ],
+      "obligation": "Same ACK and one effect are fixture requirements. RFC 7252 section 4.5 allows relaxed duplicate handling for idempotent requests. No general violation claim.",
+      "requirement": "Identical piggybacked ACK and one handler call. A new PUT adds one. Compare with and without an intervening counter GET. One deterministic retransmission per server. Suppression at the reference receiver, not physical loss. Report Continue M independently under the atomic upload profile. A missing or changed ACK fails this strict service even if the counter remains one. A and B use the same body, so stale bytes cannot be distinguished. No native client recovery, performance, crash, authenticated or exactly-once guarantee. An Empty ACK is valid CoAP but different from the recorded completion. Check 2 s for any further reply. Unexpected traffic invalidates acquisition rather than awarding an endpoint pass.",
+      "status": "FAIL",
+      "trials": [
+        {
+          "status": "FAIL",
+          "profile": "Block1 / Intervening GET",
+          "suite": "8de8152a987d0fc2aa1cae6588d93cf7b2e8c144",
+          "coaptic_core": null,
+          "adapter_suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+          "reason": "ACK 4.00. Effect readings [0, 0, 1, 1, 1, 2]. One fresh write. 30 Continue replies with M clear. duplicate expected 2.04 stored, different final ACK",
+          "result": {
+            "continue_m_clear": [
+              "A0",
+              "A1",
+              "A2",
+              "A3",
+              "A4",
+              "A5",
+              "A6",
+              "A7",
+              "A8",
+              "A9",
+              "A10",
+              "A11",
+              "A12",
+              "A13",
+              "A14",
+              "B0",
+              "B1",
+              "B2",
+              "B3",
+              "B4",
+              "B5",
+              "B6",
+              "B7",
+              "B8",
+              "B9",
+              "B10",
+              "B11",
+              "B12",
+              "B13",
+              "B14"
+            ],
+            "counts": {
+              "complete": 2,
+              "initial": 0,
+              "prefix": 0,
+              "replayed": 1,
+              "reused": 1,
+              "written": 1
+            },
+            "counts_match": true,
+            "duplicate_reply": "ACK 4.00",
+            "reason": "duplicate expected 2.04 stored, different final ACK",
+            "recovered": true,
+            "retry_after_ns": 2401274400,
+            "same_ack": false,
+            "status": "FAIL"
+          },
+          "arm": "block1",
+          "readings": [
+            0,
+            0,
+            1,
+            1,
+            1,
+            2
+          ],
+          "evidence": "block1-retry-1.json#/rows/13"
+        },
+        {
+          "status": "FAIL",
+          "profile": "Block1 / No intervening GET",
+          "suite": "8de8152a987d0fc2aa1cae6588d93cf7b2e8c144",
+          "coaptic_core": null,
+          "adapter_suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+          "reason": "ACK 4.00. Effect readings [0, 0, 1, 1, 2]. One fresh write. 30 Continue replies with M clear. duplicate expected 2.04 stored, different final ACK",
+          "result": {
+            "continue_m_clear": [
+              "A0",
+              "A1",
+              "A2",
+              "A3",
+              "A4",
+              "A5",
+              "A6",
+              "A7",
+              "A8",
+              "A9",
+              "A10",
+              "A11",
+              "A12",
+              "A13",
+              "A14",
+              "B0",
+              "B1",
+              "B2",
+              "B3",
+              "B4",
+              "B5",
+              "B6",
+              "B7",
+              "B8",
+              "B9",
+              "B10",
+              "B11",
+              "B12",
+              "B13",
+              "B14"
+            ],
+            "counts": {
+              "complete": 2,
+              "initial": 0,
+              "prefix": 0,
+              "replayed": 1,
+              "reused": 1
+            },
+            "counts_match": true,
+            "duplicate_reply": "ACK 4.00",
+            "reason": "duplicate expected 2.04 stored, different final ACK",
+            "recovered": true,
+            "retry_after_ns": 2406347600,
+            "same_ack": false,
+            "status": "FAIL"
+          },
+          "arm": "block1-alone",
+          "readings": [
+            0,
+            0,
+            1,
+            1,
+            2
+          ],
+          "evidence": "block1-retry-1.json#/rows/15"
+        }
+      ]
+    },
+    {
+      "case": "R-PUT-RETRY",
+      "role": "server",
+      "actor": "aiocoap",
+      "server": "",
+      "scheduled": false,
+      "rfc": [
+        "7252#section-4.2",
+        "7252#section-4.5",
+        "7252#section-4.8",
+        "7252#section-5.2.1",
+        "7252#section-5.2.2",
+        "7252#section-5.8.3",
+        "9175#section-3.3"
+      ],
+      "obligation": "Same ACK and one effect are fixture requirements. RFC 7252 section 4.5 allows relaxed duplicate handling for idempotent requests. No general violation claim.",
+      "requirement": "Identical piggybacked ACK and one handler call. A new PUT adds one. Compare with and without an intervening counter GET. One deterministic retransmission per server. Suppression at the reference receiver, not physical loss. Report Continue M independently under the atomic upload profile. A missing or changed ACK fails this strict service even if the counter remains one. A and B use the same body, so stale bytes cannot be distinguished. No native client recovery, performance, crash, authenticated or exactly-once guarantee. An Empty ACK is valid CoAP but different from the recorded completion. Check 2 s for any further reply. Unexpected traffic invalidates acquisition rather than awarding an endpoint pass.",
+      "status": "PASS",
+      "trials": [
+        {
+          "status": "PASS",
+          "profile": "Ordinary PUT / Intervening GET",
+          "suite": "8de8152a987d0fc2aa1cae6588d93cf7b2e8c144",
+          "coaptic_core": null,
+          "adapter_suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+          "reason": "ACK 2.04. Effect readings [0, 1, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored.",
+          "result": {
+            "continue_m_clear": [],
+            "counts": {
+              "complete": 2,
+              "initial": 0,
+              "replayed": 1,
+              "written": 1
+            },
+            "counts_match": true,
+            "duplicate_reply": "ACK 2.04",
+            "reason": "Same final ACK. One effect, then fresh upload stored.",
+            "recovered": true,
+            "retry_after_ns": 2402794300,
+            "same_ack": true,
+            "status": "PASS"
+          },
+          "arm": "ordinary",
+          "readings": [
+            0,
+            1,
+            1,
+            2
+          ],
+          "evidence": "block1-retry-1.json#/rows/16"
+        },
+        {
+          "status": "PASS",
+          "profile": "Ordinary PUT / No intervening GET",
+          "suite": "8de8152a987d0fc2aa1cae6588d93cf7b2e8c144",
+          "coaptic_core": null,
+          "adapter_suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+          "reason": "ACK 2.04. Effect readings [0, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored.",
+          "result": {
+            "continue_m_clear": [],
+            "counts": {
+              "complete": 2,
+              "initial": 0,
+              "replayed": 1
+            },
+            "counts_match": true,
+            "duplicate_reply": "ACK 2.04",
+            "reason": "Same final ACK. One effect, then fresh upload stored.",
+            "recovered": true,
+            "retry_after_ns": 2401392700,
+            "same_ack": true,
+            "status": "PASS"
+          },
+          "arm": "ordinary-alone",
+          "readings": [
+            0,
+            1,
+            2
+          ],
+          "evidence": "block1-retry-1.json#/rows/18"
+        }
+      ]
+    },
+    {
+      "case": "R-BLOCK1-RETRY",
+      "role": "server",
+      "actor": "aiocoap",
+      "server": "",
+      "scheduled": false,
+      "rfc": [
+        "7252#section-4.2",
+        "7252#section-4.5",
+        "7252#section-4.8",
+        "7252#section-5.2.1",
+        "7252#section-5.2.2",
+        "7252#section-5.8.3",
+        "7959#section-2.3",
+        "7959#section-2.5",
+        "7959#section-2.9.1",
+        "9175#section-3.3"
+      ],
+      "obligation": "Same ACK and one effect are fixture requirements. RFC 7252 section 4.5 allows relaxed duplicate handling for idempotent requests. No general violation claim.",
+      "requirement": "Identical piggybacked ACK and one handler call. A new PUT adds one. Compare with and without an intervening counter GET. One deterministic retransmission per server. Suppression at the reference receiver, not physical loss. Report Continue M independently under the atomic upload profile. A missing or changed ACK fails this strict service even if the counter remains one. A and B use the same body, so stale bytes cannot be distinguished. No native client recovery, performance, crash, authenticated or exactly-once guarantee. An Empty ACK is valid CoAP but different from the recorded completion. Check 2 s for any further reply. Unexpected traffic invalidates acquisition rather than awarding an endpoint pass.",
+      "status": "PASS",
+      "trials": [
+        {
+          "status": "PASS",
+          "profile": "Block1 / Intervening GET",
+          "suite": "8de8152a987d0fc2aa1cae6588d93cf7b2e8c144",
+          "coaptic_core": null,
+          "adapter_suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+          "reason": "ACK 2.04. Effect readings [0, 0, 1, 1, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored.",
+          "result": {
+            "continue_m_clear": [],
+            "counts": {
+              "complete": 2,
+              "initial": 0,
+              "prefix": 0,
+              "replayed": 1,
+              "reused": 1,
+              "written": 1
+            },
+            "counts_match": true,
+            "duplicate_reply": "ACK 2.04",
+            "reason": "Same final ACK. One effect, then fresh upload stored.",
+            "recovered": true,
+            "retry_after_ns": 2403072200,
+            "same_ack": true,
+            "status": "PASS"
+          },
+          "arm": "block1",
+          "readings": [
+            0,
+            0,
+            1,
+            1,
+            1,
+            2
+          ],
+          "evidence": "block1-retry-1.json#/rows/17"
+        },
+        {
+          "status": "PASS",
+          "profile": "Block1 / No intervening GET",
+          "suite": "8de8152a987d0fc2aa1cae6588d93cf7b2e8c144",
+          "coaptic_core": null,
+          "adapter_suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+          "reason": "ACK 2.04. Effect readings [0, 0, 1, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored.",
+          "result": {
+            "continue_m_clear": [],
+            "counts": {
+              "complete": 2,
+              "initial": 0,
+              "prefix": 0,
+              "replayed": 1,
+              "reused": 1
+            },
+            "counts_match": true,
+            "duplicate_reply": "ACK 2.04",
+            "reason": "Same final ACK. One effect, then fresh upload stored.",
+            "recovered": true,
+            "retry_after_ns": 2404360400,
+            "same_ack": true,
+            "status": "PASS"
+          },
+          "arm": "block1-alone",
+          "readings": [
+            0,
+            0,
+            1,
+            1,
+            2
+          ],
+          "evidence": "block1-retry-1.json#/rows/19"
         }
       ]
     },
@@ -59133,8 +60086,8 @@
       "NOT TESTED": 90
     },
     "additional": {
-      "FAIL": 19,
-      "PASS": 80,
+      "FAIL": 23,
+      "PASS": 86,
       "PARTIAL": 3,
       "NOT IMPLEMENTED": 1
     },

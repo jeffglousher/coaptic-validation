@@ -25,6 +25,55 @@ class Protocol(unittest.TestCase):
         subprocess.run([shutil.which("node"), "test_view.js", progress.ROOT/"index.html"],
                        check=True, timeout=20)
 
+    def test_put_retry_effects(self):
+        doc = get("block1-retry-1")
+        retry = progress.block1_retry
+        suite = progress.PINS["block1-retry-1"][1]
+        retry.verify(doc,suite)
+        record = json.loads((progress.ROOT/"progress.json").read_bytes())
+        rows = [r for r in record["rows"] if r["case"] in retry.POLICY["cases"]]
+        self.assertEqual(len(rows),10)
+        seen = []
+        for row in rows:
+            block = row["case"] == "R-BLOCK1-RETRY"
+            self.assertFalse(row["scheduled"])
+            self.assertEqual(len(row["trials"]),2)
+            for t in row["trials"]:
+                key,ptr = t["evidence"].split("#/rows/")
+                self.assertEqual(key,"block1-retry-1.json")
+                seen.append(int(ptr))
+                raw = doc["rows"][int(ptr)]
+                self.assertEqual(raw["trial"]["name"],row["actor"])
+                self.assertEqual(raw["trial"]["arm"],t["arm"])
+                self.assertEqual(t["arm"].startswith("block1"),block)
+                self.assertEqual(raw["verdict"],t["result"])
+                self.assertEqual(t["adapter_suite"],doc["inputs"]["server_suite"])
+                self.assertEqual(t["suite"],suite)
+                self.assertEqual(t["coaptic_core"],doc["inputs"]["core"] if row["actor"]=="coaptic" else None)
+                self.assertTrue(t["result"]["recovered"])
+                self.assertEqual(t["result"]["counts_match"] and t["result"]["same_ack"],
+                                 t["status"]=="PASS")
+        self.assertEqual(sorted(seen),list(range(20)))
+        for name in ("omit","same","count","fresh","reported","duplicate","cohort"):
+            bad = deepcopy(doc)
+            item = bad["rows"][4]
+            if name == "omit":
+                bad["rows"].pop()
+            elif name == "same":
+                item["verdict"]["counts_match"] = True
+            elif name == "count":
+                item["trial"]["events"][-1]["reply"] = None
+            elif name == "fresh":
+                item["verdict"]["recovered"] = False
+            elif name == "reported":
+                item["verdict"]["status"] = "PASS"
+            elif name == "duplicate":
+                bad["rows"][2] = deepcopy(bad["rows"][0])
+            else:
+                item["trial"]["binding"]["birth_us"] += 1_000_000
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                retry.verify(bad,suite)
+
     def test_discovery_roles(self):
         raw = get("discovery-roles-1")
         base = progress.load_release()

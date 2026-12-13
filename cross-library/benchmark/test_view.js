@@ -36,7 +36,7 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
-assert.equal(ids.nav.children.length, 23);
+assert.equal(ids.nav.children.length, 24);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -150,6 +150,18 @@ for (const tab of ids.nav.children) {
     filter("Candidate fixed");assert.equal(rows(),1);
     filter("Recheck esphome");assert.equal(rows(),1);
     assert.ok(all(ids.rows).find(x=>x.href==="esphome-recheck-1.json"));
+  }
+  if(tab.textContent==="PUT retry"){
+    assert.equal(rows(),20);
+    for(const b of all(ids.rows).filter(n=>n.tag==="button")){
+      b.onclick();
+      assert.equal(all(ids.info).filter(n=>n.href==="block1-retry-1.json").length,1);
+      ids.close.onclick();
+    }
+    filter("ordinary");assert.equal(rows(),10);
+    filter("No intervening GET");assert.equal(rows(),10);
+    filter("Empty ACK");assert.equal(rows(),2);
+    filter("FAIL");assert.equal(rows(),8);
   }
   if(tab.textContent==="LAN"){
     assert.equal(rows(),7);

@@ -47,6 +47,8 @@ VERSIONS = {"coaptic":"0.0.10", "libcoap":"4.3.5", "go-coap":"3.6.0",
 WIDE_TOKEN = ("coaptic","libcoap")
 OTHER_ENDPOINTS = ("go-coap","coap-rs","aiocoap")
 ADDITIONAL = {
+    "R-PUT-RETRY": ("server", VERSIONS),
+    "R-BLOCK1-RETRY": ("server", VERSIONS),
     "I-DISCOVERY": ("pair", VERSIONS),
     "I-DISCOVERY-QUERY": ("pair", VERSIONS),
     "P-DISCOVERY-FILTER": ("server", VERSIONS),
@@ -89,7 +91,7 @@ def population():
 
 # External seals for this dated replay only. Recompute after independent review
 # of a new release projection, never from the document under evaluation.
-TRIALS="82904ae1622987bc701c573dda870dc3e9998e47f5a8f167eb87065e53ae9526"
+TRIALS="61a9a8dd7f65b228bf5acb3ba39f68773d6d3d3a02dc4faf34146615da648334"
 SCREEN="a1d8b2cfb0add92b179a3e9af3b3be78f25b3c704a6f5e93bfd88db95e8ad9b3"
 LOSS={"R-FIRST-LOSS","I-FIRST-LOSS","I-BLOCK2-LOSS","R-BLOCK2-LOSS"}
 
@@ -145,7 +147,7 @@ def evaluate(doc):
     extra = [r for r in doc["rows"] if not r["scheduled"]]
     missed = [r for r in original if r["case"] in LOSS and not reached(r)]
     require(seal(doc["rows"])==TRIALS,"changed trial assignment or provenance")
-    require(seal(provenance(doc))=="1871cb151e21f6a2523bcaea916108adb9023af023c85ea11f626c25107e5c07",
+    require(seal(provenance(doc))=="e33dbe12ff761b2934c27f3db866b6df894594ab6f300535877be2235f9e70a0",
             "changed source manifest or gap explanation")
     controls=doc["servers"]
     windows=[w for profile in controls["rows"] for w in profile["windows"]]

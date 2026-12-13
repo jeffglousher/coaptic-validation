@@ -43,12 +43,20 @@ responses in the other three fixtures. At 8116fba all 20 directions ran
 the same three queries, including the Coaptic repeat. Of 60 requests,
 24 received filtered answers and 36 received full directories. Dedicated
 query adapters at 20eb568 cover libcoap, Go and coap-rs. All 102 traces
-map to 45 additional cells. The 103 additional checks now have 80 PASS,
-19 FAIL, three PARTIAL and one NOT IMPLEMENTED. Endpoint directory parsing,
+map to 45 additional cells. The 113 additional checks now have 86 PASS,
+23 FAIL, three PARTIAL and one NOT IMPLEMENTED. Endpoint directory parsing,
 default port and multicast remain open. Continue the remaining
 [review and deployment work](READINESS.md). Validation owns the private
 query-roles, discovery-roles, secure-25207ac and py-agreement captures through review
 and settlement. No device, public service or shared runtime change.
+
+The [retry control](BLOCK1-RETRY.md) at 8de8152 verified all 450
+exchanges. One retry per arm, four arms per server. A strict receipt
+and one effect held in 12 of 20 trials. Libcoap and coap-rs ordinary
+PUTs repeated the handler despite identical success ACKs. Their Block1
+counts stayed at one with an Empty ACK or 4.00. All fresh uploads
+added one effect. Passes use earlier server images including e07fcad.
+Retain q-ext captures within the 4 MiB budget until review and settlement.
 
 The LAN and Proxy monitoring tabs now replay both earlier physical
 records. Direct and relayed reads have different identities, ACK modes,

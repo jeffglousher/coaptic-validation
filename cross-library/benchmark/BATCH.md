@@ -20,6 +20,27 @@ C, Go and coap-rs query adapters use separate images from full-directory
 clients. The earlier timing observations use different builds. The 45
 additional discovery checks carry no performance or parser grade.
 
+## Duplicate PUT readback
+
+The [strict retry fixture](BLOCK1-RETRY.md) has one retry per arm, four
+arms per server. At 8de8152, the direct observer verified 450 exchanges.
+An ACK-only check would have credited four ordinary retries with two
+accepted PUT calls apiece. Separately observing the counter catches them.
+The ordinary variant requires two extra counter probes relative to
+reading only before and after both PUTs. One disappears in the isolated
+repeat. Each segmented variant also uses two prefix reads. Each retry
+has a 2 s drain. These costs are outside the throughput benchmarks.
+
+The intervening counter read did not change any result. Coaptic e07fcad,
+Go and aiocoap returned the same success receipt with one observed effect.
+Libcoap and coap-rs repeated the ordinary PUT handler with the same success
+receipt. For Block1, both held at one effect. Libcoap returned an Empty ACK
+and coap-rs returned 4.00. The latter also cleared M on all 30 intermediate
+responses per Block1 trial. All 20 fresh uploads added a single effect.
+The scope is application invocation and ACK policy for these five builds.
+The strict cases retain the idempotent PUT allowance and the earlier
+atomic Continue verdicts.
+
 ## Local device readout
 
 The [LAN and proxy views](evidence/windows-20261211/extended/index.html)

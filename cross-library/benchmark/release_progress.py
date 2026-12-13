@@ -23,6 +23,7 @@ import inline_body
 import q_wall
 import q2_server
 import discovery_roles
+import block1_retry
 import long_view
 import secure_view
 import go_limits
@@ -70,6 +71,7 @@ PINS = {
                     "d9f65b6feed12fefbfc8cd3374bb33a4f01c0377"),
     "q2-server-1": ("8feb1a2dda3eee9e39200f6973d284d2b1d5123ae85d8085c14f3d59166a5c4a",
                     "d9f65b6feed12fefbfc8cd3374bb33a4f01c0377"),
+    "block1-retry-1": ("4e91240251b80fb34699f8226a8e4fa1267bdc89ed81a8a5cb2a32a86490b82a","8de8152a987d0fc2aa1cae6588d93cf7b2e8c144"),
     "discovery-queries-1": ("374aa6a1f5a17505d515610407d366fe0cf2bc0a63db542433266eed9e4100c6","8116fba7dd783ccc78a6f3dfce52f1df18ff4f98"),
     "discovery-roles-1": ("1624f40934b196af09feede3b35622dd6dbe961947f28bdb4b75d8a5e30ee1fd","00f549e4f681ca0a06bb74d4b1988ad652200d02"),
     "py-agreement-1": ("67e3cffd496892f24d8620458f02a6075a8d84acc93bbaf9edef2cf9aab9f590","a143bfd34ca45e4f6ddd2522b6bdfbf176bdc122"),
@@ -196,6 +198,7 @@ def verify_fresh_c(doc):
 
 
 def verify(base, docs):
+    block1_retry.verify(docs["block1-retry-1"],PINS["block1-retry-1"][1])
     discovery_roles.verify_queries(docs["discovery-queries-1"],PINS["discovery-queries-1"][1],base)
     discovery_roles.verify(docs["discovery-roles-1"],PINS["discovery-roles-1"][1],base)
     candidate_host.verify(docs[candidate_host.KEY],base)
@@ -525,6 +528,22 @@ def observe(docs):
 
     # These are additional discovery controls. The original common
     # server-only cells and their evidence remain unchanged.
+    retry=docs["block1-retry-1"]
+    for index,item in enumerate(retry["rows"]):
+        trial,v=item["trial"],item["verdict"]
+        actor,arm=trial["name"],trial["arm"]
+        case="R-BLOCK1-RETRY" if arm.startswith("block1") else "R-PUT-RETRY"
+        label="Block1" if case=="R-BLOCK1-RETRY" else "Ordinary PUT"
+        probes="No intervening GET" if arm.endswith("-alone") else "Intervening GET"
+        counts=[v["counts"].get(s) for s in block1_retry.PLANS[arm] if s in block1_retry.COUNTS]
+        fresh="One fresh write" if v["recovered"] else "Fresh write unconfirmed"
+        reason=(f"{v['duplicate_reply']}. Effect readings {counts}. {fresh}. "
+                f"{len(v['continue_m_clear'])} Continue replies with M clear. "+v["reason"])
+        yield cell(case,"server",actor),dict(
+            status=v["status"],profile=label+" / "+probes,suite=retry["suite"],
+            coaptic_core=retry["inputs"]["core"] if actor=="coaptic" else None,
+            adapter_suite=retry["inputs"]["server_suite"],reason=reason,
+            result=v,arm=arm,readings=counts,evidence=f"block1-retry-1.json#/rows/{index}")
     for name in ("discovery-roles-1","discovery-queries-1"):
         yield from directory_trials(name,docs[name])
 
@@ -560,6 +579,8 @@ def directory_trials(name,discovery):
 
 
 EXTRA = {
+    "R-PUT-RETRY": ("server","R-DUPLICATE"),
+    "R-BLOCK1-RETRY": ("server","P-BLOCK1"),
     "P-DISCOVERY-FILTER": ("server","P-DISCOVERY"),
     "I-DISCOVERY": ("pair","P-DISCOVERY"),
     "I-DISCOVERY-QUERY": ("pair","P-DISCOVERY"),
@@ -580,6 +601,8 @@ EXTRA = {
 
 
 def record_builds(doc):
+    if doc.get("schema")=="block1-ack/1":
+        return dict(core=doc["inputs"]["core"],adapter_suite=doc["inputs"]["server_suite"])
     if doc.get("schema") in ("discovery-roles/1","discovery-queries/1"):
         builds = dict(core=None, original_suite=doc["original"]["original"],
                       server_core=doc["original"]["core"], client_core=doc["client_build"]["core"],
@@ -651,6 +674,14 @@ def build(base, docs):
             policy=(discovery_roles.POLICY if case=="I-DISCOVERY" else discovery_roles.QUERY_POLICY)
             origin=dict(rfc=policy["rfc"],level=policy["obligation"],
                         expect=policy["expected"]+" "+policy["limits"])
+        if case in block1_retry.POLICY["cases"]:
+            policy=block1_retry.POLICY
+            refs=policy["rfc"]
+            if case=="R-PUT-RETRY":
+                refs=[r for r in refs if not r.startswith("7959#")]
+            expected=("Identical piggybacked ACK and one handler call. A new PUT adds one. "
+                      "Compare with and without an intervening counter GET. ")
+            origin=dict(rfc=refs,level=policy["obligation"],expect=expected+policy["limits"])
         if case == "P-REQUEST-TAG":
             origin = dict(origin,rfc=["9175#section-3.4","9175#section-3.5.2","7959#section-2.5","7252#section-4.2",
                               "7252#section-5.1","7252#section-5.2.2"] if role == "client"
@@ -736,6 +767,25 @@ def build(base, docs):
                        for key, (digest, revision) in PINS.items()}, rows=rows)
 
 
+def retry_lines(doc):
+    out=["## Duplicate PUT and final Block1 ACK","",
+         "Earlier upload servers. Compare each pair of observations with and without an intervening "
+         "counter GET. Matched ACK bytes alone do not establish one effect. Repeated calls to the "
+         "idempotent PUT handler fail this fixture. RFC 7252 section 4.5 permits relaxed duplicate "
+         "handling. An Empty ACK is valid but does not deliver the required stored response. "
+         "The final column counts intermediate M-bit observations separately from the retry verdict. "
+         "See [policy](../../../BLOCK1-RETRY.md).","",
+         "| Server | Profile | Result | Retry reply | Same ACK | Effect counts | Fresh write | Continue M=0 |",
+         "|---|---|---|---|---|---|---|---:|"]
+    for row in doc["rows"]:
+        if row["case"] in block1_retry.POLICY["cases"]:
+            for t in row["trials"]:
+                v=t["result"]
+                out.append(f"| {row['actor']} | {t['profile']} | {t['status']} | {v['duplicate_reply']} | "
+                           f"{v['same_ack']} | {t['readings']} | {v['recovered']} | {len(v['continue_m_clear'])} |")
+    return out+[""]
+
+
 def render(doc):
     rows = doc["rows"]
     actors = doc["versions"]
@@ -788,6 +838,7 @@ def render(doc):
     lines.append("")
     lines += provider_results.markdown(doc["security_peers"])
     lines += client_results.markdown(doc)
+    lines += retry_lines(doc)
     lines += coverage_views.sections(doc)
     lines += ["## Standards review","",
               f"Checked {len(doc['errata']['scope'])} RFCs on {doc['errata']['checked'][:10]} UTC. "

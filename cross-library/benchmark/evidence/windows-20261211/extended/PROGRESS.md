@@ -76,6 +76,8 @@ Unicast discovery permits ignoring queries. Only filtered responses demonstrate 
 | P-EXT-TOKEN-SUFFIX | client | PASS | PARTIAL | — | — | — |
 | I-EXT-TOKEN | pair | 1 PASS | 1 PASS | — | — | — |
 | P-BLOCK1-FINAL-ECHO | client | PASS | PASS | PASS | FAIL | PASS |
+| R-PUT-RETRY | server | PASS | FAIL | PASS | FAIL | PASS |
+| R-BLOCK1-RETRY | server | PASS | FAIL | PASS | FAIL | PASS |
 | P-DISCOVERY-FILTER | server | PASS (ignored) | PASS (filtered) | PASS (ignored) | PASS (ignored) | PASS (filtered) |
 | I-DISCOVERY | pair | 4 PASS | 4 PASS | 4 PASS | 4 PASS | 4 PASS |
 | I-DISCOVERY-QUERY | pair | 4 PASS | 4 PASS | 4 PASS | 4 PASS | 4 PASS |
@@ -173,6 +175,33 @@ Each row is 30 minutes with one native UDP client, 60 single-request losses and 
 | go-coap | [2](clients-2.json) | FAIL | 1620 | 14 | 6.2343 | 48.687 | 0.491 → 14.423 | 5,092.0 |
 | libcoap | [1](clients-1.json) | PASS | 1620 | 0 | 3.0087 | 2.347 | 0.328 → 0.297 | 40.0 |
 | libcoap | [2](clients-2.json) | PASS | 1620 | 0 | 2.9744 | 4.121 | 0.246 → 0.303 | 40.0 |
+
+## Duplicate PUT and final Block1 ACK
+
+Earlier upload servers. Compare each pair of observations with and without an intervening counter GET. Matched ACK bytes alone do not establish one effect. Repeated calls to the idempotent PUT handler fail this fixture. RFC 7252 section 4.5 permits relaxed duplicate handling. An Empty ACK is valid but does not deliver the required stored response. The final column counts intermediate M-bit observations separately from the retry verdict. See [policy](../../../BLOCK1-RETRY.md).
+
+| Server | Profile | Result | Retry reply | Same ACK | Effect counts | Fresh write | Continue M=0 |
+|---|---|---|---|---|---|---|---:|
+| coaptic | Ordinary PUT / Intervening GET | PASS | ACK 2.04 | True | [0, 1, 1, 2] | True | 0 |
+| coaptic | Ordinary PUT / No intervening GET | PASS | ACK 2.04 | True | [0, 1, 2] | True | 0 |
+| coaptic | Block1 / Intervening GET | PASS | ACK 2.04 | True | [0, 0, 1, 1, 1, 2] | True | 0 |
+| coaptic | Block1 / No intervening GET | PASS | ACK 2.04 | True | [0, 0, 1, 1, 2] | True | 0 |
+| libcoap | Ordinary PUT / Intervening GET | FAIL | ACK 2.04 | True | [0, 1, 2, 3] | True | 0 |
+| libcoap | Ordinary PUT / No intervening GET | FAIL | ACK 2.04 | True | [0, 2, 3] | True | 0 |
+| libcoap | Block1 / Intervening GET | FAIL | Empty ACK | False | [0, 0, 1, 1, 1, 2] | True | 0 |
+| libcoap | Block1 / No intervening GET | FAIL | Empty ACK | False | [0, 0, 1, 1, 2] | True | 0 |
+| go-coap | Ordinary PUT / Intervening GET | PASS | ACK 2.04 | True | [0, 1, 1, 2] | True | 0 |
+| go-coap | Ordinary PUT / No intervening GET | PASS | ACK 2.04 | True | [0, 1, 2] | True | 0 |
+| go-coap | Block1 / Intervening GET | PASS | ACK 2.04 | True | [0, 0, 1, 1, 1, 2] | True | 0 |
+| go-coap | Block1 / No intervening GET | PASS | ACK 2.04 | True | [0, 0, 1, 1, 2] | True | 0 |
+| coap-rs | Ordinary PUT / Intervening GET | FAIL | ACK 2.04 | True | [0, 1, 2, 3] | True | 0 |
+| coap-rs | Ordinary PUT / No intervening GET | FAIL | ACK 2.04 | True | [0, 2, 3] | True | 0 |
+| coap-rs | Block1 / Intervening GET | FAIL | ACK 4.00 | False | [0, 0, 1, 1, 1, 2] | True | 30 |
+| coap-rs | Block1 / No intervening GET | FAIL | ACK 4.00 | False | [0, 0, 1, 1, 2] | True | 30 |
+| aiocoap | Ordinary PUT / Intervening GET | PASS | ACK 2.04 | True | [0, 1, 1, 2] | True | 0 |
+| aiocoap | Ordinary PUT / No intervening GET | PASS | ACK 2.04 | True | [0, 1, 2] | True | 0 |
+| aiocoap | Block1 / Intervening GET | PASS | ACK 2.04 | True | [0, 0, 1, 1, 1, 2] | True | 0 |
+| aiocoap | Block1 / No intervening GET | PASS | ACK 2.04 | True | [0, 0, 1, 1, 2] | True | 0 |
 
 ## Unmeasured obligations in the original schedule
 
@@ -649,6 +678,26 @@ Paths after # are JSON Pointers. Read the configuration before comparing results
 | P-BLOCK1-FINAL-ECHO | aiocoap client | B, omitted with stored | PASS | Exact final receipt | [/rows/9](upload-closure.json) |
 | P-BLOCK1-FINAL-ECHO | aiocoap client | B, omitted with digest | PASS | Exact final receipt | [/rows/18](upload-closure.json) |
 | P-BLOCK1-FINAL-ECHO | aiocoap client | A, echoed with digest | PASS | Exact final receipt | [/rows/19](upload-closure.json) |
+| R-PUT-RETRY | coaptic server | Ordinary PUT / Intervening GET | PASS | ACK 2.04. Effect readings [0, 1, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored. | [/rows/0](block1-retry-1.json) |
+| R-PUT-RETRY | coaptic server | Ordinary PUT / No intervening GET | PASS | ACK 2.04. Effect readings [0, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored. | [/rows/2](block1-retry-1.json) |
+| R-BLOCK1-RETRY | coaptic server | Block1 / Intervening GET | PASS | ACK 2.04. Effect readings [0, 0, 1, 1, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored. | [/rows/1](block1-retry-1.json) |
+| R-BLOCK1-RETRY | coaptic server | Block1 / No intervening GET | PASS | ACK 2.04. Effect readings [0, 0, 1, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored. | [/rows/3](block1-retry-1.json) |
+| R-PUT-RETRY | libcoap server | Ordinary PUT / Intervening GET | FAIL | ACK 2.04. Effect readings [0, 1, 2, 3]. One fresh write. 0 Continue replies with M clear. replayed count 2, expected 1, complete count 3, expected 2 | [/rows/4](block1-retry-1.json) |
+| R-PUT-RETRY | libcoap server | Ordinary PUT / No intervening GET | FAIL | ACK 2.04. Effect readings [0, 2, 3]. One fresh write. 0 Continue replies with M clear. replayed count 2, expected 1, complete count 3, expected 2 | [/rows/6](block1-retry-1.json) |
+| R-BLOCK1-RETRY | libcoap server | Block1 / Intervening GET | FAIL | Empty ACK. Effect readings [0, 0, 1, 1, 1, 2]. One fresh write. 0 Continue replies with M clear. duplicate Empty ACK without piggybacked receipt, different final ACK | [/rows/5](block1-retry-1.json) |
+| R-BLOCK1-RETRY | libcoap server | Block1 / No intervening GET | FAIL | Empty ACK. Effect readings [0, 0, 1, 1, 2]. One fresh write. 0 Continue replies with M clear. duplicate Empty ACK without piggybacked receipt, different final ACK | [/rows/7](block1-retry-1.json) |
+| R-PUT-RETRY | go-coap server | Ordinary PUT / Intervening GET | PASS | ACK 2.04. Effect readings [0, 1, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored. | [/rows/8](block1-retry-1.json) |
+| R-PUT-RETRY | go-coap server | Ordinary PUT / No intervening GET | PASS | ACK 2.04. Effect readings [0, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored. | [/rows/10](block1-retry-1.json) |
+| R-BLOCK1-RETRY | go-coap server | Block1 / Intervening GET | PASS | ACK 2.04. Effect readings [0, 0, 1, 1, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored. | [/rows/9](block1-retry-1.json) |
+| R-BLOCK1-RETRY | go-coap server | Block1 / No intervening GET | PASS | ACK 2.04. Effect readings [0, 0, 1, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored. | [/rows/11](block1-retry-1.json) |
+| R-PUT-RETRY | coap-rs server | Ordinary PUT / Intervening GET | FAIL | ACK 2.04. Effect readings [0, 1, 2, 3]. One fresh write. 0 Continue replies with M clear. replayed count 2, expected 1, complete count 3, expected 2 | [/rows/12](block1-retry-1.json) |
+| R-PUT-RETRY | coap-rs server | Ordinary PUT / No intervening GET | FAIL | ACK 2.04. Effect readings [0, 2, 3]. One fresh write. 0 Continue replies with M clear. replayed count 2, expected 1, complete count 3, expected 2 | [/rows/14](block1-retry-1.json) |
+| R-BLOCK1-RETRY | coap-rs server | Block1 / Intervening GET | FAIL | ACK 4.00. Effect readings [0, 0, 1, 1, 1, 2]. One fresh write. 30 Continue replies with M clear. duplicate expected 2.04 stored, different final ACK | [/rows/13](block1-retry-1.json) |
+| R-BLOCK1-RETRY | coap-rs server | Block1 / No intervening GET | FAIL | ACK 4.00. Effect readings [0, 0, 1, 1, 2]. One fresh write. 30 Continue replies with M clear. duplicate expected 2.04 stored, different final ACK | [/rows/15](block1-retry-1.json) |
+| R-PUT-RETRY | aiocoap server | Ordinary PUT / Intervening GET | PASS | ACK 2.04. Effect readings [0, 1, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored. | [/rows/16](block1-retry-1.json) |
+| R-PUT-RETRY | aiocoap server | Ordinary PUT / No intervening GET | PASS | ACK 2.04. Effect readings [0, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored. | [/rows/18](block1-retry-1.json) |
+| R-BLOCK1-RETRY | aiocoap server | Block1 / Intervening GET | PASS | ACK 2.04. Effect readings [0, 0, 1, 1, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored. | [/rows/17](block1-retry-1.json) |
+| R-BLOCK1-RETRY | aiocoap server | Block1 / No intervening GET | PASS | ACK 2.04. Effect readings [0, 0, 1, 1, 2]. One fresh write. 0 Continue replies with M clear. Same final ACK. One effect, then fresh upload stored. | [/rows/19](block1-retry-1.json) |
 | P-DISCOVERY-FILTER | coaptic server | Baseline, exact href, wildcard, shorter non-match, baseline | PASS | Query ignored, complete directory. Body bytes [31, 31, 31, 31, 31]. | [/rows/0](discovery-roles-1.json) |
 | P-DISCOVERY-FILTER | coaptic server | Baseline, exact href, wildcard, shorter non-match, baseline | PASS | Query ignored, complete directory. Body bytes [31, 31, 31, 31, 31]. | [/rows/0](discovery-queries-1.json) |
 | P-DISCOVERY-FILTER | libcoap server | Baseline, exact href, wildcard, shorter non-match, baseline | PASS | Filter applied. Body bytes [31, 14, 14, 0, 31]. | [/rows/1](discovery-roles-1.json) |

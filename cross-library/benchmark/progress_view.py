@@ -61,6 +61,7 @@ function detail(r){
   el(a,"p",t.reason);if(t.loss_injected)el(a,"p","Drop injected · "+t.loss_injected);
   let rev=t.suite||data.archive_suite,core=t.coaptic_core;
   const file=data.files[t.evidence.split("#")[0]];
+  if(t.adapter_suite)el(a,"p","Upload adapters "+t.adapter_suite,"dim");
   if(file?.original_suite){
    el(a,"p","Original adapters "+file.original_suite,"dim");
    if(r.role==="pair"&&file.query_clients?.includes(r.actor))
@@ -89,7 +90,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry"];
 let page=0;
 for(const [i,name] of pages.entries()){
  const b=el(by("nav"),"button",name);b.onclick=()=>{page=i;by("query").value="";by("status").value="All";draw()}
@@ -195,6 +196,21 @@ function draw(){
    link(d,r.evidence);
    [x.path,x.mode,x.body,x.count,x.median_ms,x.p95_ms,x.max_ms].forEach(v=>el(tr,"td",v));
    el(tr,"td",r.status,style(r.status));
+  }
+ }else if(page===23){
+  by("intro").textContent="Unprotected PUT on Windows loopback. Original upload servers, Coaptic e07fcad. Suppress the final ACK at the reference receiver, replay the exact request, then upload again with a fresh identity.";
+  by("note").textContent="The fixture requires the same 2.04 response and one handler call. An idempotent PUT permits relaxed duplicate handling. A valid Empty ACK misses this service target. Without the intervening GET only the cumulative count is observed. Continue M is graded separately in the atomic Block1 case.";
+  header(["Server","PUT / counter probe","Retry ms","Reply","Same ACK","Effect counts","Fresh write","Continue M=0","Result"]);
+  for(const r of data.rows.filter(x=>["R-PUT-RETRY","R-BLOCK1-RETRY"].includes(x.case))){
+   for(const t of r.trials){
+    const v=t.result;
+    if(!match([r.actor,t.profile,v.duplicate_reply,t.status].join(" ")))continue;
+    n++;const tr=el(by("rows"),"tr","");
+    [r.actor,t.profile,(v.retry_after_ns/1e6).toFixed(2),v.duplicate_reply,v.same_ack?"Yes":"No",
+     t.readings.map(i=>i===null?"?":i).join(" / "),v.recovered?"Yes":"Unconfirmed",
+     r.case==="R-PUT-RETRY"?"n/a":v.continue_m_clear.length].forEach(z=>el(tr,"td",z));
+    el(el(tr,"td",""),"button",t.status,style(t.status)).onclick=()=>detail({...r,trials:[t]});
+   }
   }
  }else if(page===22){
   by("intro").textContent="Only C ran the CoAP server. The three proxies were monitored separately. The burst grade concerns encrypted management round trips. Inside and outside values show probe counts and median RTT in ms. Of 994 probes outside bursts, 468 were wholly within the 30 s service window. Expand each client for sampling and sources.";
