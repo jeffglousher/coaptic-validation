@@ -344,7 +344,7 @@ A handling pass may be a refusal. Only a transfer pass credits a whole body.
 
 ## Release requirements outside the original schedule
 
-A measured failure counts as evidence. A fault that never occurred stays open. 0 planned Block2 losses remain unreached. NOT IMPLEMENTED stays open for applicability review. No exclusions have been approved.
+A measured failure counts as evidence. A fault that never occurred stays open. 0 planned request drops remain unreached. NOT IMPLEMENTED stays open for applicability review. No exclusions have been approved.
 
 The earlier 200 server windows include 27,000 verified completions and 2 late finishes. At least 20 CPU ticks were observed in 0 server windows and 0 driver windows. No CPU ranking is supported.
 
@@ -410,11 +410,11 @@ Paths after # are JSON Pointers. Read the configuration before comparing results
 | P-BLOCK1 | coap-rs server | Atomic PUT, 16 × 64 B | FAIL | atomic Continue NUM/M/SZX mismatch | [/uploads/7](upload-1.json) |
 | P-BLOCK1 | go-coap server | Atomic PUT, 16 × 64 B | PASS | Exact body and all applicable wire, receipt and effect checks passed. | [/uploads/5](upload-1.json) |
 | P-BLOCK1 | libcoap server | Atomic PUT, 16 × 64 B | PASS | Exact body and all applicable wire, receipt and effect checks passed. | [/uploads/3](upload-1.json) |
-| P-EXT-TOKEN | coaptic client | Wide, clean GET, 8 B | PASS |  | [/gets/0](vectors-1.json) |
-| P-EXT-TOKEN | coaptic client | Wide, clean GET, 9 B | PASS |  | [/gets/1](vectors-1.json) |
-| P-EXT-TOKEN | coaptic client | Wide, clean GET, 12 B | PASS |  | [/gets/2](vectors-1.json) |
-| P-EXT-TOKEN | coaptic client | Wide, clean GET, 13 B | PASS |  | [/gets/3](vectors-1.json) |
-| P-EXT-TOKEN | coaptic client | Wide, clean GET, 32 B | PASS |  | [/gets/4](vectors-1.json) |
+| P-EXT-TOKEN | coaptic client | Wide, clean GET, 8 B | PASS | Matching response accepted with the exact requested token. | [/gets/0](vectors-1.json) |
+| P-EXT-TOKEN | coaptic client | Wide, clean GET, 9 B | PASS | Matching response accepted with the exact requested token. | [/gets/1](vectors-1.json) |
+| P-EXT-TOKEN | coaptic client | Wide, clean GET, 12 B | PASS | Matching response accepted with the exact requested token. | [/gets/2](vectors-1.json) |
+| P-EXT-TOKEN | coaptic client | Wide, clean GET, 13 B | PASS | Matching response accepted with the exact requested token. | [/gets/3](vectors-1.json) |
+| P-EXT-TOKEN | coaptic client | Wide, clean GET, 32 B | PASS | Matching response accepted with the exact requested token. | [/gets/4](vectors-1.json) |
 | P-EXT-TOKEN | aiocoap client | Stock managed client, initialized 9 B | NOT IMPLEMENTED | Stock assignment limited to 64 bits. Initialized token replaced. Ordinary managed GET completed. Observed token 2 B. | [/rows/1](python-token-1.json) |
 | P-EXT-TOKEN | aiocoap client | Stock managed client, initialized 12 B | NOT IMPLEMENTED | Stock assignment limited to 64 bits. Initialized token replaced. Ordinary managed GET completed. Observed token 2 B. | [/rows/2](python-token-1.json) |
 | P-EXT-TOKEN | aiocoap client | Stock managed client, initialized 13 B | NOT IMPLEMENTED | Stock assignment limited to 64 bits. Initialized token replaced. Ordinary managed GET completed. Observed token 2 B. | [/rows/3](python-token-1.json) |
@@ -424,11 +424,11 @@ Paths after # are JSON Pointers. Read the configuration before comparing results
 | P-EXT-TOKEN | go-coap client | Client token boundary, 12 B | NOT IMPLEMENTED | Native UDP endpoint rejected this token length locally. 0 requests observed. No discovery claim. | [/rows/5](token-1.json) |
 | P-EXT-TOKEN | go-coap client | Client token boundary, 13 B | NOT IMPLEMENTED | Native UDP endpoint rejected this token length locally. 0 requests observed. No discovery claim. | [/rows/6](token-1.json) |
 | P-EXT-TOKEN | go-coap client | Client token boundary, 32 B | NOT IMPLEMENTED | Native UDP endpoint rejected this token length locally. 0 requests observed. No discovery claim. | [/rows/7](token-1.json) |
-| P-EXT-TOKEN | libcoap client | Wide, clean GET, 8 B | PASS |  | [/gets/5](vectors-1.json) |
-| P-EXT-TOKEN | libcoap client | Wide, clean GET, 9 B | PASS |  | [/gets/6](vectors-1.json) |
-| P-EXT-TOKEN | libcoap client | Wide, clean GET, 12 B | PASS |  | [/gets/7](vectors-1.json) |
-| P-EXT-TOKEN | libcoap client | Wide, clean GET, 13 B | PASS |  | [/gets/8](vectors-1.json) |
-| P-EXT-TOKEN | libcoap client | Wide, clean GET, 32 B | PASS |  | [/gets/9](vectors-1.json) |
+| P-EXT-TOKEN | libcoap client | Wide, clean GET, 8 B | PASS | Matching response accepted with the exact requested token. | [/gets/5](vectors-1.json) |
+| P-EXT-TOKEN | libcoap client | Wide, clean GET, 9 B | PASS | Matching response accepted with the exact requested token. | [/gets/6](vectors-1.json) |
+| P-EXT-TOKEN | libcoap client | Wide, clean GET, 12 B | PASS | Matching response accepted with the exact requested token. | [/gets/7](vectors-1.json) |
+| P-EXT-TOKEN | libcoap client | Wide, clean GET, 13 B | PASS | Matching response accepted with the exact requested token. | [/gets/8](vectors-1.json) |
+| P-EXT-TOKEN | libcoap client | Wide, clean GET, 32 B | PASS | Matching response accepted with the exact requested token. | [/gets/9](vectors-1.json) |
 | P-EXT-TOKEN | coaptic server | Default configuration | PARTIAL | echo, refused, refused, refused, refused, echo | [/tokens/coaptic](retained-gap-1.json) |
 | P-EXT-TOKEN | coaptic server | 32-byte configuration | PASS | echo, echo, echo, echo, echo, echo | [/servers/coaptic](wide-1.json) |
 | P-EXT-TOKEN | aiocoap server | Default configuration | FAIL | echo, echo, echo, unmatched, timeout, echo | [/tokens/aiocoap](retained-gap-1.json) |
@@ -456,12 +456,12 @@ Paths after # are JSON Pointers. Read the configuration before comparing results
 | P-QBLOCK | libcoap client | libcoap → coaptic | PASS | Shared exchange. Both Q1 and Q2, 1024 + 976 B, one effect. | [/rows/libcoap->coaptic](qblock-1.json) |
 | P-QBLOCK | coaptic server | libcoap → coaptic | PASS | Shared exchange. Both Q1 and Q2, 1024 + 976 B, one effect. | [/details/libcoap->coaptic](qblock-1.json) |
 | P-QBLOCK | libcoap server | coaptic → libcoap | PASS | Shared exchange. Both Q1 and Q2, 1024 + 976 B, one effect. | [/details/coaptic->libcoap](qblock-1.json) |
-| S-OSCORE-KAT | coaptic client | RFC 8613 C.1 keys and IV | PASS |  | [/kat/0](vectors-1.json) |
-| S-OSCORE-KAT | aiocoap client | RFC 8613 C.1 keys and IV | PASS |  | [/kat/4](vectors-1.json) |
-| S-OSCORE-KAT | libcoap client | RFC 8613 C.1 keys and IV | PASS |  | [/kat/2](vectors-1.json) |
-| S-OSCORE-KAT | coaptic server | RFC 8613 C.1 keys and IV | PASS |  | [/kat/1](vectors-1.json) |
-| S-OSCORE-KAT | aiocoap server | RFC 8613 C.1 keys and IV | PASS |  | [/kat/5](vectors-1.json) |
-| S-OSCORE-KAT | libcoap server | RFC 8613 C.1 keys and IV | PASS |  | [/kat/3](vectors-1.json) |
+| S-OSCORE-KAT | coaptic client | RFC 8613 C.1 keys and IV | PASS | Sender key, recipient key and common IV matched Appendix C.1. | [/kat/0](vectors-1.json) |
+| S-OSCORE-KAT | aiocoap client | RFC 8613 C.1 keys and IV | PASS | Sender key, recipient key and common IV matched Appendix C.1. | [/kat/4](vectors-1.json) |
+| S-OSCORE-KAT | libcoap client | RFC 8613 C.1 keys and IV | PASS | Sender key, recipient key and common IV matched Appendix C.1. | [/kat/2](vectors-1.json) |
+| S-OSCORE-KAT | coaptic server | RFC 8613 C.1 keys and IV | PASS | Sender key, recipient key and common IV matched Appendix C.1. | [/kat/1](vectors-1.json) |
+| S-OSCORE-KAT | aiocoap server | RFC 8613 C.1 keys and IV | PASS | Sender key, recipient key and common IV matched Appendix C.1. | [/kat/5](vectors-1.json) |
+| S-OSCORE-KAT | libcoap server | RFC 8613 C.1 keys and IV | PASS | Sender key, recipient key and common IV matched Appendix C.1. | [/kat/3](vectors-1.json) |
 | S-OSCORE-INTEROP | coaptic → aiocoap | Established context, volatile protected PUT and GET | PASS | Authenticated readbacks after wrong-key and unprotected writes | [/rows/coaptic->aiocoap](protected-1.json) |
 | S-OSCORE-INTEROP | coaptic → libcoap | Established context, volatile protected PUT and GET | PASS | Authenticated readbacks after wrong-key and unprotected writes | [/rows/coaptic->libcoap](protected-1.json) |
 | S-OSCORE-INTEROP | aiocoap → coaptic | Established context, volatile protected PUT and GET | PASS | Authenticated readbacks after wrong-key and unprotected writes | [/rows/aiocoap->coaptic](protected-1.json) |

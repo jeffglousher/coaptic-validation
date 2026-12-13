@@ -486,10 +486,14 @@ def observe(docs):
         yield hit(key, "wide-1", f"rows/{i}", row["status"], f"Wide, {row['length']} B", row["reason"])
     for i, row in enumerate(v["gets"]):
         yield hit(cell("P-EXT-TOKEN", "client", row["client"]), "vectors-1", f"gets/{i}",
-                  row["status"], f"Wide, clean GET, {row['length']} B")
+                  row["status"], f"Wide, clean GET, {row['length']} B",
+                  "Matching response accepted with the exact requested token." if row["status"]=="PASS"
+                  else "Client did not accept the matching response.")
     for i, row in enumerate(v["kat"]):
         yield hit(cell("S-OSCORE-KAT", row["role"], row["key"]), "vectors-1", f"kat/{i}",
-                  row["status"], "RFC 8613 C.1 keys and IV")
+                  row["status"], "RFC 8613 C.1 keys and IV",
+                  "Sender key, recipient key and common IV matched Appendix C.1." if row["status"]=="PASS"
+                  else "Key or IV derivation disagreed with Appendix C.1.")
     for i, row in enumerate(f["rows"]):
         yield hit(cell("P-BLOCK1-FINAL-ECHO", "client", row["client"]), "upload-closure",
                   f"rows/{i}", row["result"]["status"],
@@ -516,17 +520,6 @@ EXTRA = {
     "P-EXT-TOKEN-SUFFIX": ("client", "P-EXT-TOKEN"),
     "P-BLOCK1-FINAL-ECHO": ("client", "P-BLOCK1"),
 }
-
-
-def summarize(trials):
-    states = {t["status"] for t in trials} - {"NOT TESTED"}
-    if not states:
-        return "NOT TESTED"
-    if "FAIL" in states:
-        return "FAIL"
-    if len(states) == 1:
-        return states.pop()
-    return "PARTIAL"
 
 
 def record_core(doc):
@@ -637,7 +630,7 @@ def build(base, docs):
             origin = dict(origin, rfc=refs)
         rows.append(dict(case=case, role=role, actor=actor, server=other,
                          scheduled=case not in EXTRA, rfc=origin["rfc"], obligation=origin["level"],
-                         requirement=origin["expect"], status=summarize(trials), trials=trials))
+                         requirement=origin["expect"], status=scope_gate.summarize(trials), trials=trials))
     legacy = {name: dict(evidence="../results.json#/"+name, cases=len(section["jobs"]))
               for name in ("existing","replay_plug") for section in (base[name],)}
     legacy["process"] = dict(evidence="../results.json#/candidate_process/capture/cases",

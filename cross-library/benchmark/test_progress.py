@@ -283,12 +283,55 @@ class Protocol(unittest.TestCase):
         self.assertEqual(gate["screening"]["at_floor"],{"driver":0,"server":0})
         for edit in (
                 lambda d: d["open"].pop(),
+                lambda d: d["open"].append(d["open"][0]),
+                lambda d: d["versions"].update(coaptic="other"),
+                lambda d: d["rows"][0].update(case="OTHER"),
+                lambda d: d["rows"][0].update(status="FAIL"),
+                lambda d: d["rows"][0].update(trials=[]),
+                lambda d: d["rows"][0].update(scheduled=1),
+                lambda d: d["rows"][0]["trials"][0].update(evidence=""),
+                lambda d: d["rows"].pop(),
+                lambda d: next(r for r in d["rows"] if r["role"]=="pair" and
+                               r["actor"]=="coaptic").update(server="coaptic"),
                 lambda d: d["servers"].update(minimum_ticks=0),
                 lambda d: d["servers"]["rows"][0]["windows"].pop(),
                 lambda d: d["rows"][0].update(status="NOT APPLICABLE")):
             bad=deepcopy(doc)
             edit(bad)
             with self.assertRaises(ValueError):
+                scope_gate.evaluate(bad)
+
+    def test_evidence_substitution(self):
+        import scope_gate
+        doc=json.loads((progress.ROOT/"progress.json").read_bytes())
+        def swap(rows):
+            a,b=[r for r in rows if r["case"]=="R-CAPACITY" and
+                 r["role"]=="client" and r["actor"] in ("coaptic","coap-rs")]
+            for k in ("status","trials"):
+                a[k],b[k]=b[k],a[k]
+        def lost(rows,case):
+            return next(t for r in rows if r["case"]==case
+                        for t in r["trials"] if t["status"]=="PASS")
+        def retry(rows):
+            return next(t for r in rows for t in r["trials"] if t["evidence"].startswith("go-loss-1.json#"))
+        for edit in (
+                lambda d: d.pop("files"),
+                lambda d: d.update(archive_core="0"*40),
+                lambda d: d["files"]["go-loss-1.json"].update(suite="0"*40),
+                lambda d: d["open"][0].update(reason="all tests succeeded"),
+                lambda d: swap(d["rows"]),
+                lambda d: retry(d["rows"])["metrics"].update(drop=0),
+                lambda d: d["servers"]["rows"][0]["windows"][0].update(n=10000000,misses=-99),
+                lambda d: d["servers"]["rows"][0]["windows"][0].update(n=201),
+                lambda d: d["servers"]["rows"][0].update(actor="go-coap")):
+            bad=deepcopy(doc)
+            edit(bad)
+            with self.assertRaises(ValueError):
+                scope_gate.evaluate(bad)
+        for case in scope_gate.LOSS:
+            bad=deepcopy(doc)
+            lost(bad["rows"],case)["loss_injected"]="no"
+            with self.assertRaisesRegex(ValueError,"scheduled drop"):
                 scope_gate.evaluate(bad)
 
     def test_tag_overlap(self):

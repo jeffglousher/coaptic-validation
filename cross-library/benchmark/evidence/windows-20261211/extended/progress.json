@@ -12838,7 +12838,7 @@
           "evidence": "vectors-1.json#/gets/0",
           "status": "PASS",
           "profile": "Wide, clean GET, 8 B",
-          "reason": "",
+          "reason": "Matching response accepted with the exact requested token.",
           "suite": "fa27c7d7310f7ca19dbede10b5859955966aea93",
           "coaptic_core": "e07fcaddd5ba6526990d974eeef7570d9b73759a"
         },
@@ -12846,7 +12846,7 @@
           "evidence": "vectors-1.json#/gets/1",
           "status": "PASS",
           "profile": "Wide, clean GET, 9 B",
-          "reason": "",
+          "reason": "Matching response accepted with the exact requested token.",
           "suite": "fa27c7d7310f7ca19dbede10b5859955966aea93",
           "coaptic_core": "e07fcaddd5ba6526990d974eeef7570d9b73759a"
         },
@@ -12854,7 +12854,7 @@
           "evidence": "vectors-1.json#/gets/2",
           "status": "PASS",
           "profile": "Wide, clean GET, 12 B",
-          "reason": "",
+          "reason": "Matching response accepted with the exact requested token.",
           "suite": "fa27c7d7310f7ca19dbede10b5859955966aea93",
           "coaptic_core": "e07fcaddd5ba6526990d974eeef7570d9b73759a"
         },
@@ -12862,7 +12862,7 @@
           "evidence": "vectors-1.json#/gets/3",
           "status": "PASS",
           "profile": "Wide, clean GET, 13 B",
-          "reason": "",
+          "reason": "Matching response accepted with the exact requested token.",
           "suite": "fa27c7d7310f7ca19dbede10b5859955966aea93",
           "coaptic_core": "e07fcaddd5ba6526990d974eeef7570d9b73759a"
         },
@@ -12870,7 +12870,7 @@
           "evidence": "vectors-1.json#/gets/4",
           "status": "PASS",
           "profile": "Wide, clean GET, 32 B",
-          "reason": "",
+          "reason": "Matching response accepted with the exact requested token.",
           "suite": "fa27c7d7310f7ca19dbede10b5859955966aea93",
           "coaptic_core": "e07fcaddd5ba6526990d974eeef7570d9b73759a"
         }
@@ -13050,7 +13050,7 @@
           "evidence": "vectors-1.json#/gets/5",
           "status": "PASS",
           "profile": "Wide, clean GET, 8 B",
-          "reason": "",
+          "reason": "Matching response accepted with the exact requested token.",
           "suite": "fa27c7d7310f7ca19dbede10b5859955966aea93",
           "coaptic_core": null
         },
@@ -13058,7 +13058,7 @@
           "evidence": "vectors-1.json#/gets/6",
           "status": "PASS",
           "profile": "Wide, clean GET, 9 B",
-          "reason": "",
+          "reason": "Matching response accepted with the exact requested token.",
           "suite": "fa27c7d7310f7ca19dbede10b5859955966aea93",
           "coaptic_core": null
         },
@@ -13066,7 +13066,7 @@
           "evidence": "vectors-1.json#/gets/7",
           "status": "PASS",
           "profile": "Wide, clean GET, 12 B",
-          "reason": "",
+          "reason": "Matching response accepted with the exact requested token.",
           "suite": "fa27c7d7310f7ca19dbede10b5859955966aea93",
           "coaptic_core": null
         },
@@ -13074,7 +13074,7 @@
           "evidence": "vectors-1.json#/gets/8",
           "status": "PASS",
           "profile": "Wide, clean GET, 13 B",
-          "reason": "",
+          "reason": "Matching response accepted with the exact requested token.",
           "suite": "fa27c7d7310f7ca19dbede10b5859955966aea93",
           "coaptic_core": null
         },
@@ -13082,7 +13082,7 @@
           "evidence": "vectors-1.json#/gets/9",
           "status": "PASS",
           "profile": "Wide, clean GET, 32 B",
-          "reason": "",
+          "reason": "Matching response accepted with the exact requested token.",
           "suite": "fa27c7d7310f7ca19dbede10b5859955966aea93",
           "coaptic_core": null
         }
@@ -13966,7 +13966,7 @@
           "evidence": "vectors-1.json#/kat/0",
           "status": "PASS",
           "profile": "RFC 8613 C.1 keys and IV",
-          "reason": "",
+          "reason": "Sender key, recipient key and common IV matched Appendix C.1.",
           "suite": "fa27c7d7310f7ca19dbede10b5859955966aea93",
           "coaptic_core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
         }
@@ -13994,7 +13994,7 @@
           "evidence": "vectors-1.json#/kat/4",
           "status": "PASS",
           "profile": "RFC 8613 C.1 keys and IV",
-          "reason": "",
+          "reason": "Sender key, recipient key and common IV matched Appendix C.1.",
           "suite": "fa27c7d7310f7ca19dbede10b5859955966aea93",
           "coaptic_core": null
         }
@@ -14062,7 +14062,7 @@
           "evidence": "vectors-1.json#/kat/2",
           "status": "PASS",
           "profile": "RFC 8613 C.1 keys and IV",
-          "reason": "",
+          "reason": "Sender key, recipient key and common IV matched Appendix C.1.",
           "suite": "fa27c7d7310f7ca19dbede10b5859955966aea93",
           "coaptic_core": null
         }
@@ -14090,7 +14090,7 @@
           "evidence": "vectors-1.json#/kat/1",
           "status": "PASS",
           "profile": "RFC 8613 C.1 keys and IV",
-          "reason": "",
+          "reason": "Sender key, recipient key and common IV matched Appendix C.1.",
           "suite": "fa27c7d7310f7ca19dbede10b5859955966aea93",
           "coaptic_core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
         }
@@ -14118,7 +14118,7 @@
           "evidence": "vectors-1.json#/kat/5",
           "status": "PASS",
           "profile": "RFC 8613 C.1 keys and IV",
-          "reason": "",
+          "reason": "Sender key, recipient key and common IV matched Appendix C.1.",
           "suite": "fa27c7d7310f7ca19dbede10b5859955966aea93",
           "coaptic_core": null
         }
@@ -14186,7 +14186,7 @@
           "evidence": "vectors-1.json#/kat/3",
           "status": "PASS",
           "profile": "RFC 8613 C.1 keys and IV",
-          "reason": "",
+          "reason": "Sender key, recipient key and common IV matched Appendix C.1.",
           "suite": "fa27c7d7310f7ca19dbede10b5859955966aea93",
           "coaptic_core": null
         }

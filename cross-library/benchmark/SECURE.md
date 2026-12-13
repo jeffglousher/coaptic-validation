@@ -56,7 +56,14 @@ A failed control stops the driver before any timing window opens.
 python secure_campaign.py STAGE WINDOWS --candidate
 ```
 
-## Candidate and provenance
+The rebuilt Coaptic 25207ac run at validation b79da7d retained all 32
+windows and four authenticated controls. Preparation used 9290ee1. All
+204,800 GETs completed. Coaptic and libcoap missed one deadline each on
+64 B and seven versus four on 4 KiB. Two small libcoap windows fell below
+20 CPU ticks. Both sizes crossed zero in the paired server differences.
+The timer alone missed zero of 32,000 releases. No CPU ranking follows.
+
+## Historical build and provenance
 
 Coaptic 2bcc976 built from the local clean checkout. The compiler receipt
 at validation 822ad64 includes new compilation of coaptic, coaptic_tokio,
@@ -214,7 +221,7 @@ Neither metric is a complete stack/heap attribution. Do not add process
 measurements to nested components. The single active transfer does not
 establish equal maximum capacities.
 
-## Reproduction
+## Reproducing the historical 2bcc976 profile
 
 Run the established Windows build recipe in
 [the host control procedure](../../tools/benchmark/host_control.md)
