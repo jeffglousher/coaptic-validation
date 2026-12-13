@@ -41,7 +41,7 @@ dialog::backdrop{background:#0006}dialog button{float:right}code{font-size:13px}
 <label id="statusLabel">Result <select id="status"></select></label><span id="count" aria-live="polite"></span></div>
 <p id="note"></p><div class="wrap"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
 <p><a href="progress.json">Full record</a> · <a href="PROGRESS.md">Trial details</a> ·
-<a href="SERVERS.md">Server workload tables</a> · <a href="TIMING.md">Block2 rotations</a> · <a href="../comparison.html">Earlier benchmarks and capability sources</a> ·
+<a href="SUSTAINED.md">Sustained Block2</a> · <a href="SERVERS.md">Server workload tables</a> · <a href="TIMING.md">Block2 rotations</a> · <a href="../comparison.html">Earlier benchmarks and capability sources</a> ·
 <a href="../../../BATCH.md">Procedure and limits</a> · <a href="../release-gaps.md">Original gaps</a></p>
 <dialog id="detail"><button id="close">Close</button><div id="info"></div></dialog>
 <script id="record" type="application/json">{{RECORD}}</script>
@@ -72,11 +72,17 @@ function detail(r){
   }
   el(box,"small","Unprotected, Coaptic "+data.servers.core.slice(0,9)+". See Server workloads for all rotations and CPU limits.")
  }
+ if(r.case==="P-BLOCK2" && r.role==="server"){
+  const s=data.sustained.rows.find(a=>a.actor===r.actor);
+  el(box,"h3","Sustained Block2 · two clients");
+  el(box,"p",s.verified+" verified · "+s.late+" late · "+s.at_floor+" windows at the CPU floor.");
+  el(box,"small","Open Sustained Block2 for the matched rounds, source revisions and limits.");
+ }
  by("detail").showModal()
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2"];
 let page=0;
 for(const [i,name] of pages.entries()){
  const b=el(by("nav"),"button",name);b.onclick=()=>{page=i;by("query").value="";by("status").value="All";draw()}
@@ -201,6 +207,30 @@ function draw(){
      v.peak_private_growth===undefined?"Excluded":(v.peak_private_growth/1024).toFixed(1),
      v.owner_checks||"See control"].forEach(x=>el(tr,"td",x));
    }
+  }
+ }else if(page===14){
+  const s=data.sustained;
+  by("intro").textContent="Two 1 KiB downloads per release, 64 B blocks, 127 releases/s for 12 s. Each arm has six fresh processes. Repeat runs the identical Coaptic binary. Expand a stack for counters and exact replies.";
+  by("note").textContent="Median [minimum, maximum]. Paired Δ subtracts each row from Coaptic. Positive means higher Coaptic cost. CPU direction requires all rounds above the measurement floor and outside control noise, with schedule maintained. Different caching and storage prevent a product ranking.";
+  header(["Stack","Verified","Late","Useful/s","Scheduled p99 ms","Service p99 ms","Jitter ms","At CPU floor","Server µs/body","Driver µs/body","Paired Δ µs","Paired Δ %","Coaptic CPU"]);
+  const span=(v,k=1)=>v?(v[0]/k).toFixed(2)+" ["+(v[1]/k).toFixed(2)+", "+(v[2]/k).toFixed(2)+"]":"—";
+  for(const r of s.rows){
+   if(!match([r.actor,r.direction].join(" ")))continue;
+   n++;const tr=el(by("rows"),"tr",""),d=el(el(tr,"td",""),"details","");
+   el(d,"summary",r.actor);el(d,"p",r.complete+" complete windows · "+r.partial_prefix+" additional prefix deliveries");
+   el(d,"small","Suite "+s.inputs.suite.slice(0,12)+" · Coaptic "+s.inputs.core.slice(0,12));
+   for(const w of s.windows.filter(w=>w.actor===r.actor)){
+    const sub=el(d,"details","");el(sub,"summary","Round "+(w.round+1)+" · "+w.status);
+    if(w.status==="COMPLETE"){
+     el(sub,"p",w.verified+" verified · "+w.late+" late · "+w.late_starts+" late starts · "+(w.active_ns/1e9).toFixed(3)+" s · schedule "+(w.maintained?"maintained":"outside bounds"));
+     el(sub,"p","Dispatch p99 "+(w.dispatch_p99_ns/1e6).toFixed(3)+" ms · scheduled p99 "+(w.p99_ns/1e6).toFixed(3)+" ms");
+     for(const role of ["server","driver"]){
+      const p=w[role];el(sub,"p",role+" · "+p.ticks+" ticks, "+p.idle_ticks+" idle ticks · "+(p.cpu_us).toFixed(2)+" µs/body · "+Math.round(p.cycles_each)+" cycles/body · "+p.private/1024+" KiB private · "+p.peak/1024+" KiB peak working set");
+     }
+    }else el(sub,"p",w.error+" · "+w.verified_prefix+" verified prefix");
+    link(sub,w.counters);el(sub,"br","");link(sub,w.trace);
+   }
+   [r.verified,r.late,span(r.rate),span(r.scheduled,1e6),span(r.service,1e6),span(r.jitter,1e6),r.at_floor+" / 6",span(r.cpu),span(r.driver),span(r.delta),span(r.margin),r.direction].forEach(v=>el(tr,"td",v));
   }
  }else if(page===13){
   by("intro").textContent="Read across each row for the tested ceiling and recovery. Open the stack for the full case history. Some stacks have separate transmit and receive trials or two server configurations.";

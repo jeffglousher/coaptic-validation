@@ -10,6 +10,7 @@ import check_long
 import check_clients
 import client_results
 import go_block_loss
+import long_view
 import go_limits
 import coaptic_limit
 import aiocoap_limit
@@ -465,7 +466,7 @@ def render(doc):
              "Suite **"+doc["readiness"]+"**. Coaptic qualification **"+doc["qualification"]+"**. "
              "These are observations across pinned profiles and revisions. "
              "No single candidate has run all of them. "
-             "See [all trial pointers and revisions](progress.json), [five-server controls](SERVERS.md), [Block2 timing](TIMING.md), "
+             "See [all trial pointers and revisions](progress.json), [five-server controls](SERVERS.md), [extended rotations](SUSTAINED.md), [Block2 timing](TIMING.md), "
              "[Plugtest and original cells](../release-gaps.md), [reproduction and limits](../../../BATCH.md).", "",
              "Of the 370 original obligations, " + ", ".join(f"{totals[k]} {k}" for k in
              ("PASS","FAIL","PARTIAL","NOT TESTED","NOT IMPLEMENTED","BLOCKED") if totals[k]) + ". A failure remains in view if any trial failed. "
@@ -532,8 +533,10 @@ def main():
     coverage_views.supplement(doc, base, docs["edhoc-current"]["campaigns"])
     doc["timing"] = [performance_view.comparison(ROOT, base, archive) for archive in (True,False)]
     doc["servers"] = server_workloads.summarize(base,doc)
+    doc["sustained"] = long_view.load(ROOT,base)
     doc["gate"] = scope_gate.evaluate(doc)
     doc["readiness"] = doc["gate"]["status"]
+    publish(ROOT/"SUSTAINED.md",long_view.markdown(doc["sustained"]),args.write)
     publish(ROOT/"SERVERS.md", server_workloads.markdown(doc["servers"]), args.write)
     publish(ROOT/"index.html", progress_view.render(doc), args.write)
     publish(ROOT/"TIMING.md", performance_view.render(doc["timing"]), args.write)

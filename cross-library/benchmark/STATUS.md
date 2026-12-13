@@ -20,7 +20,11 @@ missing Content-Format options. Their shared Lakers ancestry and repeated
 wire evidence are distinct from independent handshake testing. The other
 58 EDHOC pair cells remain unmeasured.
 The first 200 server windows and two later 49-window experiments are
-indexed together. No CPU ranking follows. All five native clients have a
+indexed together. The sustained Block2 repeat at ebdf7dd verified 106,680
+downloads in 35 complete windows and another 2,000 before a Go overrun.
+All complete windows reached the CPU floor. The paired libcoap margin
+crossed zero. See [every window](evidence/windows-20261211/extended/SUSTAINED.md).
+No CPU qualification follows. All five native clients have a
 tagged overlap trial. Go preserved the tag but put the next request in an
 ACK. Test client resource ceilings and refusal independently of tag support.
 Go admitted two requests after Empty ACKs. Its two native queues

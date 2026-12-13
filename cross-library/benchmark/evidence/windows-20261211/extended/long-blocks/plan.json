@@ -1,0 +1,220 @@
+{
+  "count": 1524,
+  "diagnostic": false,
+  "inputs": {
+    "builds": [
+      "../results.json#/udp_features",
+      "../results.json#/five_server/inputs",
+      "../results.json#/candidate_common/implementations"
+    ],
+    "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e",
+    "cpu": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+    "cpus": 16,
+    "driver": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+    "hashes": {
+      "aiocoap": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+      "coap-rs": "92b4cb576d84bbd9c175537c7d81ab366212cd5002d8c12688ad724e83ce652d",
+      "coaptic": "a6385082c13de898004957b3e05f8a62873dcc28d60b2fd3810796b5b61525ee",
+      "go-coap": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+      "libcoap": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+      "repeat": "a6385082c13de898004957b3e05f8a62873dcc28d60b2fd3810796b5b61525ee"
+    },
+    "os": "Windows-11-10.0.26300-SP0",
+    "package": "bf920ac18e26fc0a4353feb695839db0fea2574f6434fc497916668fccc205bc",
+    "psutil": "7.2.2",
+    "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+    "sources": {
+      "audit_five.py": "d126271e0fea7f41c3023fe74878ff3279d9e953248c5f068a1af0f77c6ec4fe",
+      "benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+      "five.py": "45fdf21d80f2d94b3e1de46c1122daebc10cb649e969a75c60d44d611b2065b7",
+      "long_blocks.py": "c094db745ce6f6880723f6066f5cb7526fe445e56855ccb53f5149a08c83dc5d",
+      "native_diagnostic.py": "a74eb232670033b9bab8fc413abeea34c22452c6b481e2cd0e9fd83c0de9d197",
+      "observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+      "paced_blocks.py": "dcb3d884758cbc57fba7ee4d6a3dcf1069c3ddb5aa983227ef1b61d68f5b7915",
+      "soak_audit.py": "7f19948c5376d9f1ea1a230cba1a1dbdcb0c7154b905b9ef919221a9003d6c4f",
+      "wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16"
+    },
+    "suite": "ebdf7dd2f913d73da499d6b561018b3a492b2bd1",
+    "versions": {
+      "aiocoap": "0.4.16",
+      "coap-rs": "0.29.0",
+      "coaptic": "0.0.10",
+      "go-coap": "3.6.0",
+      "libcoap": "libcoap 4.3.5"
+    },
+    "worker": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a"
+  },
+  "plan": [
+    [
+      0,
+      "coaptic"
+    ],
+    [
+      0,
+      "libcoap"
+    ],
+    [
+      0,
+      "repeat"
+    ],
+    [
+      0,
+      "go-coap"
+    ],
+    [
+      0,
+      "aiocoap"
+    ],
+    [
+      0,
+      "coap-rs"
+    ],
+    [
+      1,
+      "libcoap"
+    ],
+    [
+      1,
+      "go-coap"
+    ],
+    [
+      1,
+      "coaptic"
+    ],
+    [
+      1,
+      "coap-rs"
+    ],
+    [
+      1,
+      "repeat"
+    ],
+    [
+      1,
+      "aiocoap"
+    ],
+    [
+      2,
+      "go-coap"
+    ],
+    [
+      2,
+      "coap-rs"
+    ],
+    [
+      2,
+      "libcoap"
+    ],
+    [
+      2,
+      "aiocoap"
+    ],
+    [
+      2,
+      "coaptic"
+    ],
+    [
+      2,
+      "repeat"
+    ],
+    [
+      3,
+      "coap-rs"
+    ],
+    [
+      3,
+      "aiocoap"
+    ],
+    [
+      3,
+      "go-coap"
+    ],
+    [
+      3,
+      "repeat"
+    ],
+    [
+      3,
+      "libcoap"
+    ],
+    [
+      3,
+      "coaptic"
+    ],
+    [
+      4,
+      "aiocoap"
+    ],
+    [
+      4,
+      "repeat"
+    ],
+    [
+      4,
+      "coap-rs"
+    ],
+    [
+      4,
+      "coaptic"
+    ],
+    [
+      4,
+      "go-coap"
+    ],
+    [
+      4,
+      "libcoap"
+    ],
+    [
+      5,
+      "repeat"
+    ],
+    [
+      5,
+      "coaptic"
+    ],
+    [
+      5,
+      "aiocoap"
+    ],
+    [
+      5,
+      "libcoap"
+    ],
+    [
+      5,
+      "coap-rs"
+    ],
+    [
+      5,
+      "go-coap"
+    ]
+  ],
+  "policy": {
+    "budget": "Six complete windows per arm. Require socket ownership, 20 active process ticks each on driver and server, and report all late completions. No idle subtraction. Require all paired differences outside the maximum absolute same-binary difference and on the same side of zero for a resolved CPU direction. A window outside 1% of planned duration, >=1% late starts or any scheduled delay of 200 ms suppresses direction.",
+    "case": "P-BLOCK2",
+    "expected": "Piggybacked 2.05 from the named endpoint with exact ACK, token, option semantics and bytes. Flag verification at or after the next scheduled release. Stop the window on error or 200 ms service timeout. Retain its prefix separately.",
+    "groups": 1524,
+    "id": "WIN-BLOCK2-12S",
+    "idle_ns": 1000000000,
+    "limits": "Diagnostic only. Existing executable and adapter costs. Storage and service guarantees differ. No client library, blockwise memory parity, protected, or CPU qualification. Private and peak working-set counts overlap. The driver includes Python wire verification.",
+    "obligation": "Profile performance screen, no absolute throughput requirement in these RFCs.",
+    "oracle": "check_long_blocks.grade, independent dense ID, ACK bytes, stable ETag, format, optional Size2 and exact body.",
+    "procedure": "Six position and predecessor balanced rotations. Fresh process, 1 s idle, 8 warm pairs then 1524 pairs at 127 Hz. 1 KiB body, 64 B blocks. Both replies verified before next block. No skipped releases. MID 1+32*group+16*lane+block, token MID XOR a5a5. Each window starts at group zero including warm-up.",
+    "rfc": [
+      "7959#section-2.4",
+      "7252#section-4.4",
+      "7252#section-5.2.1",
+      "7252#section-5.3.2"
+    ],
+    "role": "server",
+    "step_ns": 7874016,
+    "tick_floor": 20,
+    "timeout_ns": 200000000,
+    "timing": "Scheduled completion includes dispatch and verification. Service starts at first send. Jitter is scheduled p99 minus p50, nearest ranks. One useful unit per complete download.",
+    "topology": "Windows loopback IPv4, two clients, UDP, unprotected CON, one outstanding per socket.",
+    "warmup": 8,
+    "wire": "gzip of records >BQQH (lane, send ns, verified ns, ACK length), then exact ACK. Warm times relative to warm start, timed relative to first scheduled release."
+  },
+  "started": "2026-12-13T04:01:29.078163+00:00"
+}

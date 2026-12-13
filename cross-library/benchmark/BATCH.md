@@ -411,6 +411,53 @@ is quantized in these runs. Keep [cycle counts](https://learn.microsoft.com/en-u
 in their original units. Do not convert them to elapsed time or add
 private bytes to the peak working set.
 
+## Sustained Block2 windows
+
+[All 36 windows](evidence/windows-20261211/extended/SUSTAINED.md) reuse
+the binaries from the 127 Hz trial. The Go and C executables in the
+retained debug directory are identified by reported build and hash,
+independent of the directory name. Coaptic is the actual da69b49 binary.
+Its tree differs from fe13422 only in PLAN.md. The Go and Python cache
+policies, ETag choices, Size2, allocation, timing and runtime services
+differ. Use libcoap as the strongest observed independent CPU comparison
+in this workload. Keep coap-rs as the exact metadata peer. An independent
+client failure cannot disqualify the same stack's server.
+
+At validation ebdf7dd, run
+`python -B long_blocks.py NEW_DIRECTORY STAGE NATIVE BASE_PYTHON` with the
+recorded Windows 3.14.4 replay environment. STAGE contains five-release
+and scaled-replay/udp-features, NATIVE contains the two matching binaries,
+and BASE_PYTHON is the aiocoap interpreter. The identity check isolates
+its package import, hashes the actual Python source tree, verifies the
+running image and checks both processes' loopback ports before and after
+the timed operation. Diagnostic mode exercises only eight measured pairs.
+It is ineligible for release. Phase order and thresholds appear in the
+[sealed plan](evidence/windows-20261211/extended/long-blocks/plan.json).
+To replay, pass the run directory, loaded original archive, collecting
+revision and separately pinned finish digest to check_long_blocks.replay.
+Use release_progress.py to check the integrated copy and render both views.
+
+The first 512-group trial often lacked enough CPU ticks. This follow-up
+uses 1,524 groups per window. Each window has 49,024 distinct request MIDs
+including warmup. Each ordered pair of arms occurs once in the within-round
+order. Run the two identical binaries in different positions. Each tick
+corresponds to about 5.13 µs per verified download. Compare integer ticks
+before display conversion. An adversarial tie at 60, 71 and 49 ticks
+had incorrectly resolved under floating-point subtraction. Other rejected
+edits changed Size2 within a transfer, compressed warmup, forged idle CPU,
+reused timestamps or continued past the service timeout.
+
+35 windows completed with 106,680 verified downloads. Each reached 20
+CPU ticks on both processes. The final Go window stopped on a 200 ms
+overrun with a further 2,000 verified prefix completions. The scheduled
+deadlines expose large queues even where individual service intervals are
+short. Every complete Python window and all five complete Go windows missed
+the load-maintenance requirement. Coaptic, the identical repeat, libcoap
+and coap-rs maintained the schedule with zero late completions. Coaptic
+minus libcoap CPU ranged from −92.27 to +87.15 µs per download. The
+repeat spread reached 92.27 µs. Only the comparison with coap-rs resolved
+below the noise bound. No qualification follows.
+
 ## Local reproduction
 
 Run the [replay environment](README.md#replay-the-archived-evidence) from
