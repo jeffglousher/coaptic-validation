@@ -272,6 +272,39 @@ the new binary. It cannot attribute any speedup to the storage fix or
 establish a peer CPU rank. All four independent controls confirmed all
 144 writes apiece. The coap-rs Continue replies still cleared M.
 
+## Fixed byte limit and immediate reuse
+
+At 206d864 run `block1_refusal_build.py STAGE STAGE/upload-size-1` on
+802ad69 with the same registered lane and earlier control directory.
+At a790b3e run `block1_refusal.py STAGE NEW_OUTPUT --limit`. Archive
+the 26 trials as in the first refusal comparison. This repeats the
+61683af fixture and the four unchanged peer controls. The two fixed
+4,096-byte one-slot builds have an additional check for
+[Size1 on 4.13](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.9.2.9).
+The [encoding rule](https://www.rfc-editor.org/rfc/rfc7959.html#section-4)
+permits one unsigned integer of up to four bytes. Here the receive
+capacity is known and the recommendation applies. A vacant slot is a
+separate prerequisite. This number describes reassembly. The application
+accepts only its 1,024-byte fixture, so there is no claim that it stores
+a 4,096-byte request.
+
+The [replay](evidence/windows-20261211/extended/BLOCK1.md#fixed-byte-limit-and-reuse)
+separates rejection, size indication and recovery. Both versions
+returned 4.13 at NUM 64 without changing the counter. Only 802ad69
+reported the 4,096-byte limit. Both then refused the first block of a
+valid, differently tagged 1 KiB upload from another port. The count
+stayed at zero. This fails the immediate reuse target. Keep the
+successful port reuse after a completed transfer separate. Neither
+trial tests waiting for expiry or physical persistence.
+
+The lower-level Rust regression at 802ad69 uses a 1,024-byte pool.
+A trial 31-byte profile was rejected at configuration. The corrected
+test failed on 61683af before the change. A separate review case
+reproduced the incorrect hint on oversized request options during
+development. The final test requires no hint in that case. The OSCORE
+control reads the size only after authenticating the reply. These
+core tests do not qualify an independent protected peer.
+
 ## Current Block2 campaign
 
 [Results by endpoint and scheduled window](evidence/windows-20261211/extended/CURRENT-BLOCK2.md)

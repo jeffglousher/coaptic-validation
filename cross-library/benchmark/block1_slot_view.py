@@ -223,7 +223,7 @@ def load(root):
     import block1_wait_view as wait
     runs.extend((wait.load(root),wait.latest(root)))
     import block1_return_view as recovery
-    return dict(scope=SCOPE,limits=LIMITS,runs=runs,recovery=recovery.load(root))
+    return dict(scope=SCOPE,limits=LIMITS,runs=runs,recovery=recovery.load(root),limit=recovery.load(root,True))
 
 
 def markdown(data):
@@ -267,4 +267,5 @@ def markdown(data):
         lines+=[""]
     import block1_return_view as recovery
     lines+=recovery.lines(data["recovery"])
+    lines+=recovery.lines(data["limit"])
     return "\n".join(lines)

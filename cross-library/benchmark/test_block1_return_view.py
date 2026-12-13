@@ -42,6 +42,69 @@ class Return(unittest.TestCase):
             control["errors"]=check.refusals(bad["events"])
             self.assertEqual(check.overflow_verdict(control),"FAIL")
 
+    def test_byte_limit_uses_an_independent_rejection_grade(self):
+        root=Path(__file__).resolve().parent/"evidence/windows-20261211/extended"
+        limit=check.load(root,True)
+        self.assertEqual(limit["cores"]["old"],self.result["cores"]["new"])
+        rows={r["actor"]:r for r in limit["rows"]}
+        for key in ("old","new"):
+            row=rows[key+"-one"]
+            over=row["overflow"]
+            self.assertEqual((row["atomic"],row["rejected"],row["service"],row["handling"],row["reuse"]),
+                             (20,18,"FAIL","PASS","PASS"))
+            self.assertEqual((over["verdict"],over["limit_status"],over["observed"]),
+                             ("PASS","PASS",4096) if key=="new" else ("PASS","FAIL",None))
+            self.assertEqual((over["post_status"],over["post"],over["final"]),("FAIL",["4.13"],0))
+            self.assertEqual(rows[key+"-two"]["atomic"],36)
+        self.assertEqual(rows["coap-rs"]["atomic"],0)
+        for peer in ("aiocoap","coap-rs","go-coap","libcoap"):
+            self.assertEqual(rows[peer]["confirmed"],36)
+            self.assertIsNone(rows[peer]["overflow"])
+
+    def test_limit_requires_correlated_reply_correct_size_and_zero_effects(self):
+        root=Path(__file__).resolve().parent/"evidence/windows-20261211/extended"
+        with gzip.open(root/check.LIMIT_FILE,"rb") as stream:
+            row=json.load(stream)["windows"][25]
+        def grade(trial):
+            data=check.recovery(trial,True,True)
+            data["errors"]=check.refusals(trial["events"][:67])
+            return check.size_verdict(data,4096)
+        self.assertEqual(grade(row),"PASS")
+        # Content-Format (12) to Size1 (60), 2-byte value 4096.
+        def mutate(option):
+            trial=deepcopy(row)
+            e=trial["events"][65]
+            self.assertIn("d2231000",e[4])
+            e[4]=e[4].replace("d2231000",option,1)
+            return trial
+        for value in ("","d2230fff","d2231001","d023"):
+            self.assertEqual(grade(mutate(value)),"FAIL")
+        for value in ("d2231000021000","d5230000001000"):
+            with self.assertRaises(check.wire.Mismatch):
+                grade(mutate(value))
+        wrong=deepcopy(row)
+        e=wrong["events"][65]
+        e[4]=e[4][:4]+"0000"+e[4][8:]
+        with self.assertRaises(ValueError):
+            grade(wrong)
+        changed=deepcopy(row)
+        e=changed["events"][66]
+        self.assertTrue(e[4].endswith("30"))
+        e[4]=e[4][:-2]+"31"
+        self.assertEqual(grade(changed),"FAIL")
+
+    def test_a_success_after_the_wrong_error_or_late_start_cannot_pass(self):
+        root=Path(__file__).resolve().parent/"evidence/windows-20261211/extended"
+        actual=check.load(root,True)["rows"][5]["overflow"]
+        ok=dict(actual,post=["continue"]*15+["stored"],final=1,post_errors=[])
+        self.assertEqual(check.post_verdict(ok),"PARTIAL")
+        self.assertEqual(check.post_verdict(ok,500_000_000),"PASS")
+        for change in (dict(step=0),dict(answer="4.00"),dict(errors=[]),dict(after=1),dict(before=1),
+                       dict(errors=[dict(ok["errors"][0],code="4.00")]),dict(from_counter_ns=-1),
+                       dict(from_refusal_ns=500_000_001),dict(from_refusal_ns=15_000_000_000)):
+            self.assertNotEqual(check.post_verdict(dict(ok,**change),500_000_000),"PASS")
+        self.assertEqual(check.post_verdict(dict(ok,final=0),500_000_000),"FAIL")
+
     def test_refused_port_must_do_new_work(self):
         row=self.doc["windows"][21]
         for edit in (lambda events:events.pop(),

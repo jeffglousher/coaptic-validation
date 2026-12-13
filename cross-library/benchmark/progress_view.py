@@ -112,21 +112,27 @@ function draw(){
  by("archived").hidden=page!==28 && page!==31;
  by("statusLabel").hidden=page>1 && page!==32;by("title").textContent=pages[page];let n=0;
  if(page===35){
-  const r=data.uploads.recovery;
-  by("intro").textContent="Classic Block1 · 1 KiB in 64 B blocks on Windows loopback. Old "+r.cores.old.slice(0,9)+" and new "+r.cores.new.slice(0,9)+". Each arm offered 36 uploads. Separate return checks use both arrival orders.";
-  by("note").textContent=r.limits+" ";
+  const batches=[data.uploads.limit,data.uploads.recovery];
+  by("intro").textContent="Block1 · 1 KiB in 64 B blocks on Windows loopback · 36 uploads per arm. Separate checks cover both arrival orders. The latest comparison tests the Size1 recommendation on a 4,160-byte body against a known 4,096-byte limit.";
+  by("note").textContent=batches[0].limits+" "+batches[0].policy.interpretation+" The next sender must finish with one effect in that same process. Earlier observations have no Size1 grade. ";
   link(by("note"),"BLOCK1.md");
-  header(["Server","Atomic service","Confirmed / 36","Atomic / 36","Late groups / 20","Refusal policy","Code","Refused starts¹","Block1 echoed¹","Port reuse","Overflow"]);
+  header(["Server","Atomic service","Confirmed / 36","Atomic / 36","Late groups / 20","Refusal policy","Code","Refused starts¹","Block1 echoed¹","Port reuse","Overflow","Size1 bytes","Limit verdict","After overflow","Last reply"]);
+  for(const r of batches){
+  const pair=r.cores.old.slice(0,7)+" → "+r.cores.new.slice(0,7);
   for(const row of r.rows){
-   if(!match([row.label,row.actor,row.handling,row.reuse,row.service,...row.codes].join(" ")))continue;
+   if(!match([pair,r.suite,row.label,row.actor,row.handling,row.reuse,row.service,row.overflow?.limit_status,...row.codes].join(" ")))continue;
    n++;const tr=el(by("rows"),"tr",""),title=el(tr,"th","");title.setAttribute("scope","row");
+   el(title,"small",pair);
    const d=el(title,"details","");el(d,"summary",row.label);
+   el(d,"p","Validation "+r.suite);
    el(d,"p","¹ Includes first-block refusals from both the service and separate return trials. The return check grades effect counts separately from atomic M signaling.");
    for(const t of row.returned)el(d,"p","Sender "+t.first+" began · sender "+t.second+" got "+t.contender+" · effects "+t.counts.join(" → ")+" · M clear "+t.m_clear);
    const over=row.overflow;
    if(over)el(d,"p","Overflow at NUM "+over.step+" · "+over.answer+" · "+over.after+" effects · echoed Block1 "+(over.errors[0]?.echoed?"yes":"no"));
+   if(over?.post)el(d,"p","Next sender started "+(over.from_refusal_ns/1e6).toFixed(4)+" ms after refusal and "+(over.from_counter_ns/1e6).toFixed(4)+" ms after the counter. Final count "+over.final+".");
    for(const k of [...row.work.map(w=>w.index),row.return_index,...(over?[over.index]:[])])link(d,r.file+"#/windows/"+k);
-   for(const v of [row.service,row.confirmed,row.atomic,row.missed,row.handling,row.codes.join(" ")||"—",row.rejected,row.echoed,row.reuse,over?.verdict||"—"])el(tr,"td",v,style(v))
+   for(const v of [row.service,row.confirmed,row.atomic,row.missed,row.handling,row.codes.join(" ")||"—",row.rejected,row.echoed,row.reuse,over?.verdict||"—",over?.limit_status?(over.observed??"Absent"):"—",over?.limit_status||"—",over?.post_status||"—",over?.post?.at(-1)||"—"])el(tr,"td",v,style(v))
+  }
   }
   by("count").textContent=n+" rows";return
  }else if(page===34){

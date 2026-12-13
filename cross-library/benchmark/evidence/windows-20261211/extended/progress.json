@@ -208136,6 +208136,2104 @@
       "file": "block1-return.json.gz",
       "sha256": "b8686d18c12e65388061306037e66895fc67b659dc0828475e8acb66505d7a3d",
       "limits": "Control and candidate use identical capacities per mode. A 4.13 without a Block1 hint is the selected response to exhausted atomic storage. It is a permitted policy. Both one-slot versions fail the two-upload service. The return check starts a fresh operation on the competing sender port after release. Shared data gives only aggregate effect counts."
+    },
+    "limit": {
+      "suite": "a790b3e4f5488c06f5ce1a922d555c96ef4c8879",
+      "cores": {
+        "new": "802ad69b4cec055a34b4c960735f91ce8eedc051",
+        "old": "61683afd2e171b957d1a195318e07c648a43079c"
+      },
+      "rows": [
+        {
+          "actor": "old-one",
+          "work": [
+            {
+              "index": 0,
+              "actor": "coaptic",
+              "round": 0,
+              "elapsed_ns": 1250211500,
+              "idle_ns": 500188900,
+              "confirmed": 10,
+              "atomic": 10,
+              "refusals": [
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ]
+              ],
+              "requests": 189,
+              "m_clear": 0,
+              "missed": 0,
+              "delays": [
+                29655500,
+                28822500,
+                28095800,
+                29223600,
+                27111600,
+                28300400,
+                29106500,
+                29456100,
+                27373400,
+                26815900
+              ],
+              "effects": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10
+              ],
+              "issue": [
+                1464900,
+                432400,
+                221800,
+                214200,
+                237500,
+                292200,
+                376400,
+                244300,
+                53900,
+                57100
+              ],
+              "server": {
+                "cpu_ns": 15625000,
+                "cycles": 42021960,
+                "idle_ns": 0,
+                "idle_cycles": 10136080,
+                "private": 823296,
+                "peak_working": 5038080
+              },
+              "driver": {
+                "cpu_ns": 15625000,
+                "cycles": 47731920,
+                "idle_ns": 0,
+                "idle_cycles": 1479340,
+                "private": 26374144,
+                "peak_working": 46809088
+              },
+              "status": "FAIL",
+              "errors": [
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                }
+              ]
+            },
+            {
+              "index": 15,
+              "actor": "coaptic",
+              "round": 1,
+              "elapsed_ns": 1250164700,
+              "idle_ns": 500419100,
+              "confirmed": 10,
+              "atomic": 10,
+              "refusals": [
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ]
+              ],
+              "requests": 189,
+              "m_clear": 0,
+              "missed": 0,
+              "delays": [
+                27743600,
+                29192900,
+                28595800,
+                28521300,
+                28117000,
+                28723200,
+                27192600,
+                28722000,
+                28834500,
+                28556400
+              ],
+              "effects": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10
+              ],
+              "issue": [
+                928800,
+                212500,
+                310600,
+                164900,
+                337000,
+                194700,
+                218600,
+                266800,
+                454200,
+                217300
+              ],
+              "server": {
+                "cpu_ns": 0,
+                "cycles": 41072680,
+                "idle_ns": 0,
+                "idle_cycles": 10948000,
+                "private": 831488,
+                "peak_working": 5042176
+              },
+              "driver": {
+                "cpu_ns": 0,
+                "cycles": 47887300,
+                "idle_ns": 0,
+                "idle_cycles": 654160,
+                "private": 26345472,
+                "peak_working": 49266688
+              },
+              "status": "FAIL",
+              "errors": [
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                }
+              ]
+            }
+          ],
+          "returned": [
+            {
+              "first": 0,
+              "second": 1,
+              "contender": "4.13",
+              "counts": [
+                0,
+                0,
+                1,
+                2
+              ],
+              "admitted": false,
+              "m_clear": 0,
+              "preserved": true,
+              "returned": true
+            },
+            {
+              "first": 1,
+              "second": 0,
+              "contender": "4.13",
+              "counts": [
+                2,
+                2,
+                3,
+                4
+              ],
+              "admitted": false,
+              "m_clear": 0,
+              "preserved": true,
+              "returned": true
+            }
+          ],
+          "overflow": {
+            "before": 0,
+            "after": 0,
+            "step": 64,
+            "answer": "4.13",
+            "post": [
+              "4.13"
+            ],
+            "final": 0,
+            "errors": [
+              {
+                "lane": 0,
+                "step": 64,
+                "code": "4.13",
+                "echoed": false,
+                "exact_echo": false,
+                "more": null
+              }
+            ],
+            "post_errors": [
+              {
+                "lane": 1,
+                "step": 0,
+                "code": "4.13",
+                "echoed": false,
+                "exact_echo": false,
+                "more": null
+              }
+            ],
+            "from_refusal_ns": 1571700,
+            "from_counter_ns": 28400,
+            "post_status": "FAIL",
+            "index": 24,
+            "verdict": "PASS",
+            "limit_status": "FAIL",
+            "observed": null
+          },
+          "return_errors": [
+            {
+              "lane": 1,
+              "step": 0,
+              "code": "4.13",
+              "echoed": false,
+              "exact_echo": false,
+              "more": null
+            },
+            {
+              "lane": 0,
+              "step": 0,
+              "code": "4.13",
+              "echoed": false,
+              "exact_echo": false,
+              "more": null
+            }
+          ],
+          "return_index": 16,
+          "label": "Old Coaptic · 1 slot",
+          "confirmed": 20,
+          "atomic": 20,
+          "missed": 0,
+          "service": "FAIL",
+          "reuse": "PASS",
+          "codes": [
+            "4.13"
+          ],
+          "rejected": 18,
+          "echoed": 0,
+          "handling": "PASS"
+        },
+        {
+          "actor": "new-two",
+          "work": [
+            {
+              "index": 1,
+              "actor": "coaptic",
+              "round": 0,
+              "elapsed_ns": 1250033500,
+              "idle_ns": 500163900,
+              "confirmed": 18,
+              "atomic": 18,
+              "refusals": [],
+              "requests": 309,
+              "m_clear": 0,
+              "missed": 0,
+              "delays": [
+                28651700,
+                51185200,
+                50738800,
+                51218200,
+                51549600,
+                49735600,
+                51647900,
+                52606300,
+                52584700,
+                27384400
+              ],
+              "effects": [
+                1,
+                3,
+                5,
+                7,
+                9,
+                11,
+                13,
+                15,
+                17,
+                18
+              ],
+              "issue": [
+                997100,
+                543300,
+                58000,
+                349800,
+                314700,
+                133400,
+                530400,
+                372600,
+                316900,
+                532000
+              ],
+              "server": {
+                "cpu_ns": 0,
+                "cycles": 52187960,
+                "idle_ns": 0,
+                "idle_cycles": 9782140,
+                "private": 831488,
+                "peak_working": 5021696
+              },
+              "driver": {
+                "cpu_ns": 15625000,
+                "cycles": 72652220,
+                "idle_ns": 0,
+                "idle_cycles": 593980,
+                "private": 27475968,
+                "peak_working": 46809088
+              },
+              "status": "PASS",
+              "errors": []
+            },
+            {
+              "index": 14,
+              "actor": "coaptic",
+              "round": 1,
+              "elapsed_ns": 1250066800,
+              "idle_ns": 500496500,
+              "confirmed": 18,
+              "atomic": 18,
+              "refusals": [],
+              "requests": 309,
+              "m_clear": 0,
+              "missed": 0,
+              "delays": [
+                27937000,
+                52903700,
+                51503600,
+                51284200,
+                49838600,
+                49809200,
+                51353200,
+                53370200,
+                50919200,
+                26436400
+              ],
+              "effects": [
+                1,
+                3,
+                5,
+                7,
+                9,
+                11,
+                13,
+                15,
+                17,
+                18
+              ],
+              "issue": [
+                438800,
+                540400,
+                539000,
+                71400,
+                82300,
+                221100,
+                78000,
+                139000,
+                244500,
+                219300
+              ],
+              "server": {
+                "cpu_ns": 0,
+                "cycles": 58320200,
+                "idle_ns": 31250000,
+                "idle_cycles": 10831040,
+                "private": 839680,
+                "peak_working": 5033984
+              },
+              "driver": {
+                "cpu_ns": 15625000,
+                "cycles": 71008320,
+                "idle_ns": 0,
+                "idle_cycles": 682380,
+                "private": 28688384,
+                "peak_working": 49266688
+              },
+              "status": "PASS",
+              "errors": []
+            }
+          ],
+          "returned": [
+            {
+              "first": 0,
+              "second": 1,
+              "contender": "continue",
+              "counts": [
+                0,
+                0,
+                2,
+                3
+              ],
+              "admitted": true,
+              "m_clear": 0,
+              "preserved": true,
+              "returned": true
+            },
+            {
+              "first": 1,
+              "second": 0,
+              "contender": "continue",
+              "counts": [
+                3,
+                3,
+                5,
+                6
+              ],
+              "admitted": true,
+              "m_clear": 0,
+              "preserved": true,
+              "returned": true
+            }
+          ],
+          "overflow": null,
+          "return_errors": [],
+          "return_index": 17,
+          "label": "New Coaptic · 2 slots",
+          "confirmed": 36,
+          "atomic": 36,
+          "missed": 0,
+          "service": "PASS",
+          "reuse": "PASS",
+          "codes": [],
+          "rejected": 0,
+          "echoed": 0,
+          "handling": "NOT APPLICABLE"
+        },
+        {
+          "actor": "libcoap",
+          "work": [
+            {
+              "index": 2,
+              "actor": "libcoap",
+              "round": 0,
+              "elapsed_ns": 1250304800,
+              "idle_ns": 500084200,
+              "confirmed": 18,
+              "atomic": 18,
+              "refusals": [],
+              "requests": 309,
+              "m_clear": 0,
+              "missed": 0,
+              "delays": [
+                2679500,
+                2453300,
+                2479200,
+                2328300,
+                2411100,
+                2269500,
+                2495900,
+                3069200,
+                2554500,
+                1937100
+              ],
+              "effects": [
+                1,
+                3,
+                5,
+                7,
+                9,
+                11,
+                13,
+                15,
+                17,
+                18
+              ],
+              "issue": [
+                1406700,
+                206700,
+                372200,
+                122300,
+                362600,
+                164900,
+                408300,
+                488600,
+                185000,
+                149200
+              ],
+              "server": {
+                "cpu_ns": 0,
+                "cycles": 35654780,
+                "idle_ns": 0,
+                "idle_cycles": 0,
+                "private": 917504,
+                "peak_working": 5459968
+              },
+              "driver": {
+                "cpu_ns": 0,
+                "cycles": 67692640,
+                "idle_ns": 0,
+                "idle_cycles": 1142740,
+                "private": 27475968,
+                "peak_working": 46809088
+              },
+              "status": "PASS",
+              "errors": []
+            },
+            {
+              "index": 13,
+              "actor": "libcoap",
+              "round": 1,
+              "elapsed_ns": 1250227100,
+              "idle_ns": 500453400,
+              "confirmed": 18,
+              "atomic": 18,
+              "refusals": [],
+              "requests": 309,
+              "m_clear": 0,
+              "missed": 0,
+              "delays": [
+                3503400,
+                2599800,
+                2552400,
+                2512300,
+                2792600,
+                3051200,
+                2991300,
+                2270900,
+                2454400,
+                1837400
+              ],
+              "effects": [
+                1,
+                3,
+                5,
+                7,
+                9,
+                11,
+                13,
+                15,
+                17,
+                18
+              ],
+              "issue": [
+                1562100,
+                297400,
+                260400,
+                235200,
+                366000,
+                568000,
+                440700,
+                149900,
+                247900,
+                252600
+              ],
+              "server": {
+                "cpu_ns": 93750000,
+                "cycles": 32649860,
+                "idle_ns": 0,
+                "idle_cycles": 0,
+                "private": 946176,
+                "peak_working": 5480448
+              },
+              "driver": {
+                "cpu_ns": 125000000,
+                "cycles": 71321800,
+                "idle_ns": 0,
+                "idle_cycles": 507280,
+                "private": 28688384,
+                "peak_working": 49266688
+              },
+              "status": "PASS",
+              "errors": []
+            }
+          ],
+          "returned": [
+            {
+              "first": 0,
+              "second": 1,
+              "contender": "continue",
+              "counts": [
+                0,
+                0,
+                2,
+                3
+              ],
+              "admitted": true,
+              "m_clear": 0,
+              "preserved": true,
+              "returned": true
+            },
+            {
+              "first": 1,
+              "second": 0,
+              "contender": "continue",
+              "counts": [
+                3,
+                3,
+                5,
+                6
+              ],
+              "admitted": true,
+              "m_clear": 0,
+              "preserved": true,
+              "returned": true
+            }
+          ],
+          "overflow": null,
+          "return_errors": [],
+          "return_index": 18,
+          "label": "libcoap 4.3.5",
+          "confirmed": 36,
+          "atomic": 36,
+          "missed": 0,
+          "service": "PASS",
+          "reuse": "PASS",
+          "codes": [],
+          "rejected": 0,
+          "echoed": 0,
+          "handling": "NOT APPLICABLE"
+        },
+        {
+          "actor": "go-coap",
+          "work": [
+            {
+              "index": 3,
+              "actor": "go-coap",
+              "round": 0,
+              "elapsed_ns": 1250104800,
+              "idle_ns": 500158600,
+              "confirmed": 18,
+              "atomic": 18,
+              "refusals": [],
+              "requests": 309,
+              "m_clear": 0,
+              "missed": 0,
+              "delays": [
+                3058600,
+                3119200,
+                3074400,
+                3032300,
+                2960200,
+                3153800,
+                3113600,
+                3117400,
+                3151700,
+                2467700
+              ],
+              "effects": [
+                1,
+                3,
+                5,
+                7,
+                9,
+                11,
+                13,
+                15,
+                17,
+                18
+              ],
+              "issue": [
+                628600,
+                364700,
+                358200,
+                443900,
+                366600,
+                409600,
+                407200,
+                407700,
+                390700,
+                107400
+              ],
+              "server": {
+                "cpu_ns": 140625000,
+                "cycles": 73748380,
+                "idle_ns": 0,
+                "idle_cycles": 0,
+                "private": 48504832,
+                "peak_working": 9764864
+              },
+              "driver": {
+                "cpu_ns": 109375000,
+                "cycles": 67237380,
+                "idle_ns": 0,
+                "idle_cycles": 409020,
+                "private": 27475968,
+                "peak_working": 48029696
+              },
+              "status": "PASS",
+              "errors": []
+            },
+            {
+              "index": 12,
+              "actor": "go-coap",
+              "round": 1,
+              "elapsed_ns": 1250614200,
+              "idle_ns": 500252700,
+              "confirmed": 18,
+              "atomic": 18,
+              "refusals": [],
+              "requests": 309,
+              "m_clear": 0,
+              "missed": 0,
+              "delays": [
+                2784400,
+                2891000,
+                3138300,
+                2737700,
+                3150000,
+                2878400,
+                3010000,
+                2808200,
+                3210000,
+                2346100
+              ],
+              "effects": [
+                1,
+                3,
+                5,
+                7,
+                9,
+                11,
+                13,
+                15,
+                17,
+                18
+              ],
+              "issue": [
+                740300,
+                197700,
+                658400,
+                169100,
+                616100,
+                228100,
+                441300,
+                304600,
+                717500,
+                302500
+              ],
+              "server": {
+                "cpu_ns": 0,
+                "cycles": 69332800,
+                "idle_ns": 0,
+                "idle_cycles": 0,
+                "private": 48271360,
+                "peak_working": 9744384
+              },
+              "driver": {
+                "cpu_ns": 0,
+                "cycles": 63297120,
+                "idle_ns": 0,
+                "idle_cycles": 587860,
+                "private": 28688384,
+                "peak_working": 49266688
+              },
+              "status": "PASS",
+              "errors": []
+            }
+          ],
+          "returned": [
+            {
+              "first": 0,
+              "second": 1,
+              "contender": "continue",
+              "counts": [
+                0,
+                0,
+                2,
+                3
+              ],
+              "admitted": true,
+              "m_clear": 0,
+              "preserved": true,
+              "returned": true
+            },
+            {
+              "first": 1,
+              "second": 0,
+              "contender": "continue",
+              "counts": [
+                3,
+                3,
+                5,
+                6
+              ],
+              "admitted": true,
+              "m_clear": 0,
+              "preserved": true,
+              "returned": true
+            }
+          ],
+          "overflow": null,
+          "return_errors": [],
+          "return_index": 19,
+          "label": "Go 3.6.0",
+          "confirmed": 36,
+          "atomic": 36,
+          "missed": 0,
+          "service": "PASS",
+          "reuse": "PASS",
+          "codes": [],
+          "rejected": 0,
+          "echoed": 0,
+          "handling": "NOT APPLICABLE"
+        },
+        {
+          "actor": "old-two",
+          "work": [
+            {
+              "index": 4,
+              "actor": "coaptic",
+              "round": 0,
+              "elapsed_ns": 1250315800,
+              "idle_ns": 500255000,
+              "confirmed": 18,
+              "atomic": 18,
+              "refusals": [],
+              "requests": 309,
+              "m_clear": 0,
+              "missed": 0,
+              "delays": [
+                28149300,
+                50535500,
+                52672400,
+                51494800,
+                50785300,
+                51008800,
+                51111200,
+                52091500,
+                51177800,
+                26756400
+              ],
+              "effects": [
+                1,
+                3,
+                5,
+                7,
+                9,
+                11,
+                13,
+                15,
+                17,
+                18
+              ],
+              "issue": [
+                437600,
+                267700,
+                502400,
+                307400,
+                45500,
+                302700,
+                295700,
+                555000,
+                262400,
+                283400
+              ],
+              "server": {
+                "cpu_ns": 31250000,
+                "cycles": 51997220,
+                "idle_ns": 0,
+                "idle_cycles": 9874280,
+                "private": 815104,
+                "peak_working": 5017600
+              },
+              "driver": {
+                "cpu_ns": 31250000,
+                "cycles": 72978620,
+                "idle_ns": 0,
+                "idle_cycles": 551480,
+                "private": 27475968,
+                "peak_working": 48029696
+              },
+              "status": "PASS",
+              "errors": []
+            },
+            {
+              "index": 11,
+              "actor": "coaptic",
+              "round": 1,
+              "elapsed_ns": 1250343500,
+              "idle_ns": 500514800,
+              "confirmed": 18,
+              "atomic": 18,
+              "refusals": [],
+              "requests": 309,
+              "m_clear": 0,
+              "missed": 0,
+              "delays": [
+                29254500,
+                52029400,
+                51897900,
+                51411100,
+                51436900,
+                50088800,
+                52401900,
+                52109900,
+                51897200,
+                27370000
+              ],
+              "effects": [
+                1,
+                3,
+                5,
+                7,
+                9,
+                11,
+                13,
+                15,
+                17,
+                18
+              ],
+              "issue": [
+                1444100,
+                327600,
+                339200,
+                360100,
+                344800,
+                137200,
+                364100,
+                364200,
+                358600,
+                385900
+              ],
+              "server": {
+                "cpu_ns": 15625000,
+                "cycles": 51130560,
+                "idle_ns": 0,
+                "idle_cycles": 9571680,
+                "private": 819200,
+                "peak_working": 5021696
+              },
+              "driver": {
+                "cpu_ns": 15625000,
+                "cycles": 73024860,
+                "idle_ns": 0,
+                "idle_cycles": 617780,
+                "private": 28688384,
+                "peak_working": 48029696
+              },
+              "status": "PASS",
+              "errors": []
+            }
+          ],
+          "returned": [
+            {
+              "first": 0,
+              "second": 1,
+              "contender": "continue",
+              "counts": [
+                0,
+                0,
+                2,
+                3
+              ],
+              "admitted": true,
+              "m_clear": 0,
+              "preserved": true,
+              "returned": true
+            },
+            {
+              "first": 1,
+              "second": 0,
+              "contender": "continue",
+              "counts": [
+                3,
+                3,
+                5,
+                6
+              ],
+              "admitted": true,
+              "m_clear": 0,
+              "preserved": true,
+              "returned": true
+            }
+          ],
+          "overflow": null,
+          "return_errors": [],
+          "return_index": 20,
+          "label": "Old Coaptic · 2 slots",
+          "confirmed": 36,
+          "atomic": 36,
+          "missed": 0,
+          "service": "PASS",
+          "reuse": "PASS",
+          "codes": [],
+          "rejected": 0,
+          "echoed": 0,
+          "handling": "NOT APPLICABLE"
+        },
+        {
+          "actor": "new-one",
+          "work": [
+            {
+              "index": 5,
+              "actor": "coaptic",
+              "round": 0,
+              "elapsed_ns": 1250316700,
+              "idle_ns": 500284000,
+              "confirmed": 10,
+              "atomic": 10,
+              "refusals": [
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ]
+              ],
+              "requests": 189,
+              "m_clear": 0,
+              "missed": 0,
+              "delays": [
+                27792200,
+                27692400,
+                28775800,
+                29276900,
+                27885500,
+                27811700,
+                28726700,
+                28207200,
+                29728900,
+                27209100
+              ],
+              "effects": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10
+              ],
+              "issue": [
+                962100,
+                76100,
+                505600,
+                553300,
+                226300,
+                80100,
+                340800,
+                344100,
+                318100,
+                60700
+              ],
+              "server": {
+                "cpu_ns": 0,
+                "cycles": 41708140,
+                "idle_ns": 15625000,
+                "idle_cycles": 9929700,
+                "private": 823296,
+                "peak_working": 5021696
+              },
+              "driver": {
+                "cpu_ns": 15625000,
+                "cycles": 48389480,
+                "idle_ns": 0,
+                "idle_cycles": 518840,
+                "private": 27475968,
+                "peak_working": 48029696
+              },
+              "status": "FAIL",
+              "errors": [
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                }
+              ]
+            },
+            {
+              "index": 10,
+              "actor": "coaptic",
+              "round": 1,
+              "elapsed_ns": 1250093800,
+              "idle_ns": 500071800,
+              "confirmed": 10,
+              "atomic": 10,
+              "refusals": [
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ],
+                [
+                  1,
+                  0,
+                  "4.13"
+                ]
+              ],
+              "requests": 189,
+              "m_clear": 0,
+              "missed": 0,
+              "delays": [
+                29737200,
+                29504700,
+                28580100,
+                27355300,
+                28517900,
+                29607800,
+                27846800,
+                28688000,
+                29109200,
+                26995500
+              ],
+              "effects": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10
+              ],
+              "issue": [
+                1437000,
+                328400,
+                309100,
+                370100,
+                341300,
+                673400,
+                312400,
+                309700,
+                314500,
+                313600
+              ],
+              "server": {
+                "cpu_ns": 46875000,
+                "cycles": 43584600,
+                "idle_ns": 0,
+                "idle_cycles": 10126220,
+                "private": 819200,
+                "peak_working": 5021696
+              },
+              "driver": {
+                "cpu_ns": 62500000,
+                "cycles": 50843600,
+                "idle_ns": 0,
+                "idle_cycles": 611320,
+                "private": 28688384,
+                "peak_working": 48029696
+              },
+              "status": "FAIL",
+              "errors": [
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                },
+                {
+                  "lane": 1,
+                  "step": 0,
+                  "code": "4.13",
+                  "echoed": false,
+                  "exact_echo": false,
+                  "more": null
+                }
+              ]
+            }
+          ],
+          "returned": [
+            {
+              "first": 0,
+              "second": 1,
+              "contender": "4.13",
+              "counts": [
+                0,
+                0,
+                1,
+                2
+              ],
+              "admitted": false,
+              "m_clear": 0,
+              "preserved": true,
+              "returned": true
+            },
+            {
+              "first": 1,
+              "second": 0,
+              "contender": "4.13",
+              "counts": [
+                2,
+                2,
+                3,
+                4
+              ],
+              "admitted": false,
+              "m_clear": 0,
+              "preserved": true,
+              "returned": true
+            }
+          ],
+          "overflow": {
+            "before": 0,
+            "after": 0,
+            "step": 64,
+            "answer": "4.13",
+            "post": [
+              "4.13"
+            ],
+            "final": 0,
+            "errors": [
+              {
+                "lane": 0,
+                "step": 64,
+                "code": "4.13",
+                "echoed": false,
+                "exact_echo": false,
+                "more": null,
+                "size1": 4096
+              }
+            ],
+            "post_errors": [
+              {
+                "lane": 1,
+                "step": 0,
+                "code": "4.13",
+                "echoed": false,
+                "exact_echo": false,
+                "more": null
+              }
+            ],
+            "from_refusal_ns": 1562200,
+            "from_counter_ns": 27000,
+            "post_status": "FAIL",
+            "index": 25,
+            "verdict": "PASS",
+            "limit_status": "PASS",
+            "observed": 4096
+          },
+          "return_errors": [
+            {
+              "lane": 1,
+              "step": 0,
+              "code": "4.13",
+              "echoed": false,
+              "exact_echo": false,
+              "more": null
+            },
+            {
+              "lane": 0,
+              "step": 0,
+              "code": "4.13",
+              "echoed": false,
+              "exact_echo": false,
+              "more": null
+            }
+          ],
+          "return_index": 21,
+          "label": "New Coaptic · 1 slot",
+          "confirmed": 20,
+          "atomic": 20,
+          "missed": 0,
+          "service": "FAIL",
+          "reuse": "PASS",
+          "codes": [
+            "4.13"
+          ],
+          "rejected": 18,
+          "echoed": 0,
+          "handling": "PASS"
+        },
+        {
+          "actor": "aiocoap",
+          "work": [
+            {
+              "index": 6,
+              "actor": "aiocoap",
+              "round": 0,
+              "elapsed_ns": 1250427200,
+              "idle_ns": 500344600,
+              "confirmed": 18,
+              "atomic": 18,
+              "refusals": [],
+              "requests": 309,
+              "m_clear": 0,
+              "missed": 0,
+              "delays": [
+                6777600,
+                10346400,
+                10470000,
+                10473600,
+                10143500,
+                10636900,
+                11370000,
+                10271900,
+                10882200,
+                6390500
+              ],
+              "effects": [
+                1,
+                3,
+                5,
+                7,
+                9,
+                11,
+                13,
+                15,
+                17,
+                18
+              ],
+              "issue": [
+                667700,
+                278700,
+                268200,
+                64800,
+                362200,
+                426400,
+                250100,
+                376000,
+                533100,
+                396400
+              ],
+              "server": {
+                "cpu_ns": 140625000,
+                "cycles": 292438760,
+                "idle_ns": 0,
+                "idle_cycles": 0,
+                "private": 21749760,
+                "peak_working": 30179328
+              },
+              "driver": {
+                "cpu_ns": 31250000,
+                "cycles": 80860160,
+                "idle_ns": 0,
+                "idle_cycles": 502520,
+                "private": 27738112,
+                "peak_working": 48029696
+              },
+              "status": "PASS",
+              "errors": []
+            },
+            {
+              "index": 9,
+              "actor": "aiocoap",
+              "round": 1,
+              "elapsed_ns": 1250494500,
+              "idle_ns": 500075100,
+              "confirmed": 18,
+              "atomic": 18,
+              "refusals": [],
+              "requests": 309,
+              "m_clear": 0,
+              "missed": 0,
+              "delays": [
+                6442800,
+                9890300,
+                9916000,
+                10698400,
+                10189400,
+                9988300,
+                10054200,
+                10478700,
+                9906800,
+                6097100
+              ],
+              "effects": [
+                1,
+                3,
+                5,
+                7,
+                9,
+                11,
+                13,
+                15,
+                17,
+                18
+              ],
+              "issue": [
+                745000,
+                357200,
+                347600,
+                477600,
+                535600,
+                282000,
+                480900,
+                350300,
+                106900,
+                125600
+              ],
+              "server": {
+                "cpu_ns": 0,
+                "cycles": 280546240,
+                "idle_ns": 0,
+                "idle_cycles": 0,
+                "private": 21536768,
+                "peak_working": 29933568
+              },
+              "driver": {
+                "cpu_ns": 0,
+                "cycles": 76560520,
+                "idle_ns": 0,
+                "idle_cycles": 447440,
+                "private": 28688384,
+                "peak_working": 48029696
+              },
+              "status": "PASS",
+              "errors": []
+            }
+          ],
+          "returned": [
+            {
+              "first": 0,
+              "second": 1,
+              "contender": "continue",
+              "counts": [
+                0,
+                0,
+                2,
+                3
+              ],
+              "admitted": true,
+              "m_clear": 0,
+              "preserved": true,
+              "returned": true
+            },
+            {
+              "first": 1,
+              "second": 0,
+              "contender": "continue",
+              "counts": [
+                3,
+                3,
+                5,
+                6
+              ],
+              "admitted": true,
+              "m_clear": 0,
+              "preserved": true,
+              "returned": true
+            }
+          ],
+          "overflow": null,
+          "return_errors": [],
+          "return_index": 22,
+          "label": "aiocoap 0.4.16",
+          "confirmed": 36,
+          "atomic": 36,
+          "missed": 0,
+          "service": "PASS",
+          "reuse": "PASS",
+          "codes": [],
+          "rejected": 0,
+          "echoed": 0,
+          "handling": "NOT APPLICABLE"
+        },
+        {
+          "actor": "coap-rs",
+          "work": [
+            {
+              "index": 7,
+              "actor": "coap-rs",
+              "round": 0,
+              "elapsed_ns": 1250264800,
+              "idle_ns": 500458100,
+              "confirmed": 18,
+              "atomic": 0,
+              "refusals": [],
+              "requests": 309,
+              "m_clear": 270,
+              "missed": 0,
+              "delays": [
+                2320100,
+                3286200,
+                2972700,
+                2968000,
+                3468800,
+                3024000,
+                3012200,
+                2657300,
+                2955700,
+                2458300
+              ],
+              "effects": [
+                1,
+                3,
+                5,
+                7,
+                9,
+                11,
+                13,
+                15,
+                17,
+                18
+              ],
+              "issue": [
+                380900,
+                306900,
+                55600,
+                318300,
+                354200,
+                286200,
+                284800,
+                55800,
+                307800,
+                288200
+              ],
+              "server": {
+                "cpu_ns": 0,
+                "cycles": 52934600,
+                "idle_ns": 0,
+                "idle_cycles": 0,
+                "private": 946176,
+                "peak_working": 5373952
+              },
+              "driver": {
+                "cpu_ns": 0,
+                "cycles": 69579980,
+                "idle_ns": 0,
+                "idle_cycles": 495720,
+                "private": 28688384,
+                "peak_working": 48029696
+              },
+              "status": "FAIL",
+              "errors": []
+            },
+            {
+              "index": 8,
+              "actor": "coap-rs",
+              "round": 1,
+              "elapsed_ns": 1250302200,
+              "idle_ns": 500158900,
+              "confirmed": 18,
+              "atomic": 0,
+              "refusals": [],
+              "requests": 309,
+              "m_clear": 270,
+              "missed": 0,
+              "delays": [
+                2535800,
+                3111800,
+                3406500,
+                3006200,
+                3197100,
+                3400600,
+                3292000,
+                3199800,
+                2943500,
+                2495100
+              ],
+              "effects": [
+                1,
+                3,
+                5,
+                7,
+                9,
+                11,
+                13,
+                15,
+                17,
+                18
+              ],
+              "issue": [
+                347400,
+                145700,
+                268400,
+                180500,
+                403400,
+                574900,
+                550200,
+                327700,
+                414100,
+                391200
+              ],
+              "server": {
+                "cpu_ns": 0,
+                "cycles": 51952680,
+                "idle_ns": 0,
+                "idle_cycles": 0,
+                "private": 937984,
+                "peak_working": 5361664
+              },
+              "driver": {
+                "cpu_ns": 0,
+                "cycles": 71613860,
+                "idle_ns": 0,
+                "idle_cycles": 455260,
+                "private": 28688384,
+                "peak_working": 48029696
+              },
+              "status": "FAIL",
+              "errors": []
+            }
+          ],
+          "returned": [
+            {
+              "first": 0,
+              "second": 1,
+              "contender": "clear",
+              "counts": [
+                0,
+                0,
+                2,
+                3
+              ],
+              "admitted": true,
+              "m_clear": 45,
+              "preserved": true,
+              "returned": true
+            },
+            {
+              "first": 1,
+              "second": 0,
+              "contender": "clear",
+              "counts": [
+                3,
+                3,
+                5,
+                6
+              ],
+              "admitted": true,
+              "m_clear": 45,
+              "preserved": true,
+              "returned": true
+            }
+          ],
+          "overflow": null,
+          "return_errors": [],
+          "return_index": 23,
+          "label": "coap-rs 0.29.0",
+          "confirmed": 36,
+          "atomic": 0,
+          "missed": 0,
+          "service": "FAIL",
+          "reuse": "PASS",
+          "codes": [],
+          "rejected": 0,
+          "echoed": 0,
+          "handling": "NOT APPLICABLE"
+        }
+      ],
+      "file": "block1-size1.json.gz",
+      "sha256": "86af14bcb938b44b049049366994f30dc62af05ce9209f57ade23ea013eaac61",
+      "limits": "Control and candidate use identical capacities per mode. A 4.13 without a Block1 hint is the selected response to exhausted atomic storage. It is a permitted policy. Both one-slot versions fail the two-upload service. The return check starts a fresh operation on the competing sender port after release. Shared data gives only aggregate effect counts.",
+      "policy": {
+        "id": "WIN-BLOCK1-SIZE1",
+        "role": "server",
+        "rfc": [
+          "7959#section-2.3",
+          "7959#section-2.5",
+          "7959#section-2.9.3",
+          "7252#section-5.9.2.9",
+          "7252#section-5.2.1",
+          "9175#section-3.3",
+          "7252#section-5.10.9",
+          "7959#section-4"
+        ],
+        "workload": "WIN-BLOCK1-PAIR",
+        "service": {
+          "id": "WIN-BLOCK1-PAIR",
+          "version": 1,
+          "role": "server",
+          "case": "P-BLOCK1",
+          "rfc": [
+            "7959#section-2.3",
+            "7959#section-2.5",
+            "7959#section-2.9.1",
+            "9175#section-3.3",
+            "7252#section-5.8.3",
+            "7252#section-5.2.1"
+          ],
+          "requirement": "Selected atomic /sink PUT with piggybacked replies. Require 2.31, matching NUM, M=1, SZX 2 and empty body then 2.04 stored. No classic size change.",
+          "schedule": "Six balanced rotations of five original upload servers and the identical Coaptic repeat. Fresh server, two sender sockets, one counter socket, unprotected Windows IPv4 loopback. One CON outstanding per socket. Send each block to both peers before receiving. Start with one upload, eight paired releases and finish with one using the first port.",
+          "oracle": "Check MID, token, origin and options independently. Require a zero initial count then read before and after each final block. Only count a group with exactly as many new effects as valid final receipts. M=0 on Continue fails the atomic profile even if effects match. Keep explicit 4.xx/5.xx responses distinct from a verified upload.",
+          "timing": "Measure through the independent post-final GET. Both lanes share a confirmation time. Miss at or after the next release. Include the counter reads in elapsed and CPU. Report per-process user plus system CPU without idle subtraction. Stop on missing traffic or undecodable receipt and retain incomplete attempts without a performance grade.",
+          "limits": "Diagnostic. Aggregate effects and a common body cannot prove per-sender attribution. The short windows cannot resolve CPU, memory or throughput rank. Retention, service, polling and runtime guarantees differ. The last single upload is a reuse check only. No packet loss, connection or authenticated recovery claim.",
+          "seed": "Dense IDs from (group*2+lane)*16+block. Tag is 1+group*2+lane. Counter probe 0 through 20.",
+          "step_ns": 125000000,
+          "service_timeout_ns": 500000000,
+          "lanes": [
+            1,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1
+          ],
+          "idle_ns": 500000000,
+          "body_bytes": 1024,
+          "body_sha256": "b944b552ffc5447036cf26032de5573852f71299090e4a5fed948e6663b44d27",
+          "block_bytes": 64,
+          "max_bytes": 4194304,
+          "ranking": false
+        },
+        "schedule": "Eight arms. Two rounds with reversed arm order, each using the previous ten-group workload. Then one fresh return trial on each server, with both arrival orders in the same process.",
+        "setup": "Unprotected Windows UDP loopback. Two senders, one counter socket, unchanged 1 KiB body, 64 B blocks. Both Coaptic binaries request 1 ms sleep. App sizes and peer images must match their controls.",
+        "expected": "Do not waive any refused upload. Separately, a second block zero must be accepted or get final 4.13 with no Block1 negotiation under this storage policy. Finish admitted bodies. Issue a fresh full upload on the second port with a new tag and IDs. Require a receipt and one new effect before interchanging sender order. Record M signaling separately.",
+        "overflow": "After 64 accepted blocks, the 65th block must be refused with 4.13 and no effect. Record Size1 independently. Require a single correct maximum in that response. Retain every original service, refusal and return control, including the four other peers.",
+        "limits": "Service policy, not a mandatory code for all refusals. Return is a new operation after release, not automatic client retry. Same bodies give only aggregate effect counts. Two repetitions, no CPU or timing rank. Overflow is a Coaptic storage check only.",
+        "timeout_ns": 500000000,
+        "max_bytes": 3145728,
+        "version": 1,
+        "obligation": "RFC 7252 sections 5.9.2.9 and 5.10.9. Conditional SHOULD when a maximum is available.",
+        "applicability": "Only the two one-slot Coaptic instances in the fixed byte control declare this limit. No Size1 requirement on competing senders or unknown peer limits.",
+        "expected_limit": 4096,
+        "interpretation": "Size1 here is the maximum reassembly capacity. The synthetic application only stores its exact 1024-byte fixture. It can reject smaller or different data.",
+        "post_overflow": "Immediately after the rejection and counter read, require a new 1 KiB operation from the other port to finish in the same one-slot process. Require 15 valid atomic Continue replies, one receipt, then one increment. Separate local recovery target. No timeout or automatic retry credit."
+      },
+      "finish": "4891a69e0a155cd9577db3ffd8f556ebc7d039fcf28352b9702094270afe1e06",
+      "servers": {
+        "aiocoap": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+        "coap-rs": "32aeff54469a2491ffc4f582cc85ac9a988d76e674aa37b0f19a7f05691055d5",
+        "go-coap": "7a7a202a125128a78aff844442ae4e5f4c78a74d17e7f0518d853939b76d3c9e",
+        "libcoap": "6efbc083f1a110665e205bb5767107a260c211879a62ad6780ce5bc3aeab0f57"
+      },
+      "images": {
+        "new": "5ff795bffa5697629c26ef3c97f5055028898526bc341dd6363965769f0835e0",
+        "old": "b10bd513e0c5ba55d9dfb57b22c5300bb92ac5894ac5c6c2ed53ec3cae2c3106"
+      }
     }
   }
 }
