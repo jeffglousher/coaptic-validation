@@ -93,7 +93,7 @@ def tracked(path):
 
 def sources():
     return {p.name: sha256(tracked(p)).hexdigest() for p in (
-        PROBE, Path(__file__), native.MODULE/"go.mod", native.MODULE/"go.sum")}
+        PROBE, Path(__file__), PROBE.with_name("roles.mod"), native.MODULE/"go.sum")}
 
 
 def capture(go, stage, out):
@@ -112,11 +112,11 @@ def capture(go, stage, out):
             budget = POLICY["test_budget_s" if test else "compile_budget_s"]
             result = subprocess.run([exe, *args], cwd=root, env=env, capture_output=True,
                                     timeout=budget)
-            require(result.returncode == 0 and not result.stderr, "Go invocation failed")
+            require(result.returncode == 0 and not result.stderr, f"Go {args[0]} failed with exit {result.returncode}")
             return result.stdout.decode("utf8").strip()
 
-        for name in ("go.mod", "go.sum"):
-            (root/name).write_bytes(tracked(native.MODULE/name))
+        (root/"go.mod").write_bytes(tracked(PROBE.with_name("roles.mod")))
+        (root/"go.sum").write_bytes(tracked(native.MODULE/"go.sum"))
         require(invoke("version") == POLICY["compiler"] and
                 invoke("mod", "verify") == "all modules verified", "module verification")
         info = json.loads(invoke("list", "-mod=readonly", "-json", PACKAGE))
@@ -138,6 +138,8 @@ def capture(go, stage, out):
         invoke(*FLAGS)
         require({p.name: sha(p) for p in package.glob("*.go") if p.name != PROBE.name} == files
                 and sha(package/PROBE.name) == before[PROBE.name], "different packaged inputs")
+        require(sha(root/"go.mod") == before["roles.mod"]
+                and sha(root/"go.sum") == before["go.sum"], "dependency drift")
         image = sha(root/"kat.test.exe")
         start = time.perf_counter_ns()
         output = invoke(*RUN, test=True)
