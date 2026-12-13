@@ -291,6 +291,15 @@ text and type-sensitive results. Go’s historical admission capture checks
 UDP continuity and the original digest. It cannot independently establish
 socket ownership. Its stricter replay retains the original five completions.
 
+### Established OSCORE at 400 GETs per second
+
+See the [measurement profile](SECURE.md) and [measured rounds](evidence/windows-20261211/extended/SECURE.md).
+They include a separate pilot, four balanced rounds of the two binaries
+and their repeats, exact CPU attribution limits and a socket-free Rust
+timer control. This is a diagnostic comparison of one protected response
+shape. Qualification still requires consistent timing, matched retention
+and supported comparisons across other loads and roles.
+
 ### Independent source rebuild and security provider examples
 
 The [second C archive trial](evidence/windows-20261211/extended/libcoap-source-1.json)

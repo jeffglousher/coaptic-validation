@@ -67,8 +67,21 @@ and five failures. All six native transfer cells remain open. These are
 measured adapter results, including premature writes and prefix delivery.
 The 70e8fa0 clean export passed 322 checks, with the strict readiness gate
 still open. Retain the Python and Q diagnostics in the private validation
-stage until security review. Next measure established OSCORE CPU with
-longer windows and independent timing controls.
+stage until security review.
+
+[Established OSCORE results](evidence/windows-20261211/extended/SECURE.md)
+at 51e3130 used the current 2bcc976 Coaptic binaries from 822ad64.
+The separate 7b06e03 observer verified 128 reads with both servers.
+31 windows verified 198,400 reads. Windows error 10048 blocked slot 19
+before startup. The 64-byte and 4,096-byte paired server CPU differences
+were −60.32% and −36.94% at the median, with timing and repeat gates
+unmet. Coaptic had 10,904 late 4 KiB completions against 7,337 for C.
+Keep the failed timing, missing pair, five timer controls and earlier
+four-window pilot. Next remove the competing readiness bind, recheck
+on the same workload and preserve both populations. Validation owns
+secure-window-build and secure-windows* under the existing private PC
+stage until review and settlement. No measured job or service remains
+active for this capture.
 
 ### Original release coverage audit
 

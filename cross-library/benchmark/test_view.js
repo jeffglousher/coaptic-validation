@@ -36,7 +36,7 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
-assert.equal(ids.nav.children.length, 17);
+assert.equal(ids.nav.children.length, 18);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -58,6 +58,16 @@ for (const tab of ids.nav.children) {
     assert.equal(all(ids.rows).filter(n=>n.tag==="summary" && n.textContent.startsWith("Round ")).length,36);
     assert.equal(all(ids.rows).filter(n=>n.tag==="a" && n.href.endsWith(".bin.gz")).length,36);
     filter("repeat");assert.equal(rows(),1);
+  }
+  if (tab.textContent === "OSCORE CPU") {
+    assert.equal(rows(),4);
+    const trials=()=>all(ids.rows).filter(n=>n.tag==="a" && n.href.endsWith(".json.gz"));
+    assert.equal(trials().length,32);
+    assert.equal(all(ids.note).filter(n=>n.tag==="a" && n.href.endsWith(".json.gz")).length,10);
+    filter("4096");assert.equal(rows(),2);
+    assert.equal(trials().length,16);
+    filter("libcoap");assert.equal(rows(),2);
+    filter("coaptic-async");assert.equal(rows(),2);
   }
   if (tab.textContent === "Protected peers") {
     assert.equal(rows(),17);

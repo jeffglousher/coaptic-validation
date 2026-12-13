@@ -1,0 +1,174 @@
+# Protected complete-operation comparison
+
+Use [the trial ledger](evidence/windows-20261211/extended/SECURE.md)
+for the results. The OSCORE CPU view in the
+[offline comparison](evidence/windows-20261211/extended/index.html)
+reads the same [record](evidence/windows-20261211/extended/progress.json).
+This screen addresses the steady, single-client, established-context part
+of [Coaptic #650](https://github.com/jeffglousher/coaptic/issues/650).
+Neither the screen nor a directional difference qualifies a product.
+
+## Eligibility frozen before measurement
+
+The 51e3130 harness uses one native Coaptic client for both servers.
+Coaptic async and stock libcoap provide the same observable service for
+this profile. An IPv4 loopback CON GET of /bench returns an empty ACK,
+a separate confirmable response and a final ACK. The 64-byte response
+uses one exchange. The 4,096-byte representation uses four 1,024-byte
+blocks. The servers share the fixture ETag, content format 42 and
+deterministic payload pattern. Both use volatile OSCORE with
+AES-CCM-16-64-128, HKDF SHA-256 and a 32-entry replay window.
+C processes an additional Echo transaction before timing. Authentication,
+security state and the separate response are part of the comparison.
+
+The piggybacked peers in the [other OSCORE trials](PROVIDERS.md) do not
+offer this same exchange. The supplemental Go adapter also has a 64-entry
+replay window. Neither the strongest peer across other profiles nor a
+general performance ranking follows. Use the timing targets separately
+for every workload.
+
+- [RFC 7252 §5.2.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.2.2)
+  describes separate responses.
+- [RFC 7959 §2.4](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.4)
+  describes Block2 transfers.
+- [RFC 8613 §§7.4 and 8](https://www.rfc-editor.org/rfc/rfc8613.html#section-8)
+  cover replay and protected message processing. No power-loss, persistent
+  sequence, discovery, rekey or handshake latency inference follows.
+
+## Candidate and provenance
+
+Coaptic 2bcc976 built from the local clean checkout. The compiler receipt
+at validation 822ad64 includes new compilation of coaptic, coaptic_tokio,
+bench-rust-server and bench-native-client. All four compiler-artifact events
+had fresh=false. The driver checks the build and log digests and requires
+an unchanged native source tree between preparation and acquisition.
+The release build uses Rust 1.99.0 x86_64-pc-windows-msvc, optimization level
+3, thin LTO, one code generation unit and alloc, std and oscore features.
+The lock digest is part of the manifest. The retained stock C artifact
+uses libcoap 851533c, VS 2022 x64 MSVC 19.44.35228.0 Release with
+/O2 /Ob2 /DNDEBUG and Mbed TLS 3.6.7. The cache, configuration and build
+logs, archive, crypto libraries and executable have separate digests.
+Retained host and build paths and the host name stay outside the record.
+
+Check [the collection source](secure_campaign.py), [the verifier](secure_grade.py)
+and [cross-window checks](secure_view.py). The full campaign verifies
+loopback ownership and the executing images after warmup, before the idle
+sample. A process marker joins PID and start time by digest. It is evidence
+of the live observation. The exported files alone cannot prove OS ownership.
+
+## Work and measurement
+
+1. Each attempt uses a new process pair and new security material. The
+   native client checks response code, ETag, content format, absence of
+   truncation and the complete body before credit. It requires in-deadline
+   completion. The arm order is ABDC, BCAD, CDBA, DACB. A and C use
+   identical Coaptic bytes. B and D use identical libcoap bytes. Each
+   label occupies each position once and every ordered adjacency occurs
+   once per payload. Payload order alternates across rounds.
+2. One bootstrap and 32 warmups precede one second of idle sampling.
+   The recorded startup phase includes initialization and warmup. It cannot
+   be used as setup-only latency. The measured phase issues 6,400 GETs
+   at 400/s with one request outstanding. The last scheduled dispatch
+   is at 15.9975 s. The client sleeps when idle and polls while active.
+   Server CPU includes the service, while client CPU includes waiting,
+   verification and pacing work. Report both independently.
+3. Require 12,800 or 51,200 measured datagrams each way. Total sent with
+   bootstrap and warmups is 12,866 or 51,464 for Coaptic, one higher for C.
+   All fit the 60,000 datagram ceiling. Preserve each service duration,
+   start delay and dispatch index. The untimed control uses the same
+   binaries. It cannot prove the contents of every timed packet.
+4. Scheduled completion time is start delay plus service. Jitter is p99
+   minus median, using nearest ranks. Both late starts and late completions
+   must be below 1% at a 2.5 ms period. A count of 64 fails. No scheduled
+   completion may reach one second. Both measured and resource-gate
+   durations must stay within 1% of 16 seconds. This is a local
+   predictability budget, independent of the protocol's timeout rules.
+5. Use process user plus system CPU from after warmup to the measured
+   signal, excluding report formatting. Idle CPU is separate. Require
+   at least 20 observed 15.625 ms CPU ticks at each endpoint per window.
+   The [Windows process time API](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocesstimes)
+   has a reporting unit finer than the observed increments. Process
+   cycles are a separate sign check. Do not convert them to time.
+6. For each payload and round, average the two copies per stack. Subtract
+   the libcoap mean from Coaptic and divide by the libcoap mean for the
+   percent change. Preserve the median and full observed range. All four
+   signed server differences must agree, exceed the largest absolute
+   repeat gap from either stack and exceed two ticks per 6,400 operations.
+   The cycle deltas must agree in sign. Any timing or CPU floor miss
+   leaves the direction inconclusive. No observed range is a confidence
+   interval. No failed window is replaced.
+
+## Isolating timer behavior
+
+The four-window pilot at acc9c36 exposed large release delays despite
+adequate process CPU resolution. It remains in the ledger outside the
+32-window denominator. The added [timer control](paced_clock.rs)
+uses the native client's absolute sleep schedule without UDP, crypto
+or service work. It allocates the sample array before the first release
+and serializes after the last. Five controls cost another 80 nominal
+seconds. [Rust permits sleep to return late](https://doc.rust-lang.org/std/thread/fn.sleep.html).
+The control tests whether delay is observable without a library. It is
+unpaired in time with individual GETs. No subtraction or causal allocation
+of delay is justified.
+
+## Separate wire evidence
+
+The [independent witness](secure_wire.py) recorded 1,484 datagrams
+in four separate native trials at validation 7b06e03. Each used a new
+context, one bootstrap, four warmups and 32 measured GETs. The two
+C trials also included the initial Echo exchange. Across the four trials,
+128 measured reads returned 266,240 useful bytes. The observer used
+aiocoap to authenticate both directions during collection. It verified
+each fixture body and the correspondence between requests, empty ACKs,
+separate responses and their ACKs. Forwarding a final ACK does not prove
+that the server processed it. Ephemeral secrets were discarded. The
+[external proof digest](secure_view.py) is required because redacted
+offline replay cannot repeat live authentication.
+
+## Incomplete measurement
+
+The first full rotation recorded Windows error 10048 on the Coaptic
+server before readiness at slot 19. The child could not bind the UDP
+address. There was no client report. This attempt stays BLOCKED with
+no measured work. Neither a completed window nor a zero-cost sample is
+imputed. The first payload therefore has seven complete Coaptic windows
+and three complete paired rounds. Its eighth scheduled attempt remains
+visible and vetoes a CPU direction. The collector returned a nonzero exit
+and retained all other trials under the incomplete manifest.
+
+## Resource boundary
+
+The Coaptic App contains its adapter, which contains UDP scratch. Its
+borrowing loop future is separate. The C representation is a heap
+allocation borrowed by the stock transfer cache. Concurrent retention
+and runtime allocation differ. Keep application sizes and the native
+client's limits separate from private bytes and peak working set.
+Neither metric is a complete stack/heap attribution. Do not add process
+measurements to nested components. The single active transfer does not
+establish equal maximum capacities.
+
+## Reproduction
+
+Run the established Windows build recipe in
+[the host control procedure](../../tools/benchmark/host_control.md)
+with the pinned native workspace and security-enabled stock C adapter.
+The following commands start from the validation root. Supply a separate
+existing private stage with the pinned C inputs and keep the registered
+build wrapper on shared hosts. Use a fresh prepared directory.
+
+```powershell
+python -B tools/benchmark/development_suite.py prepare --build-lane coaptic-core-reusable --expected-core 2bcc976d29f089107fd540587a6a479b10e6a3cb --output "$stage/secure-window-build"
+Set-Location cross-library/benchmark
+rustc +1.99.0 --edition=2024 -C opt-level=3 -C lto=thin -C codegen-units=1 -C debuginfo=0 -C strip=symbols paced_clock.rs -o "$stage/secure-windows-clock.exe"
+python -B secure_campaign.py $stage "$stage/secure-windows-new"
+python -B secure_witness.py $stage "$stage/secure-windows-wire-new.json.gz"
+python -B -m unittest test_secure_grade test_secure_campaign test_secure_view
+```
+
+The acquisition is bound to a specific host, compiler, build logs and
+artifacts. A new machine, a newly prepared build with a different log
+digest or a changed adapter requires a separately reviewed profile with
+new receipts before capture. A replay only needs the retained evidence
+and test environment. It does not reconstruct the private builds. Keep
+new private records outside the checkout until review. The strict release
+audit remains open while any delivery axis lacks its required evidence.

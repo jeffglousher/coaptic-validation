@@ -82,7 +82,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU"];
 let page=0;
 for(const [i,name] of pages.entries()){
  const b=el(by("nav"),"button",name);b.onclick=()=>{page=i;by("query").value="";by("status").value="All";draw()}
@@ -208,6 +208,62 @@ function draw(){
      v.owner_checks||"See control"].forEach(x=>el(tr,"td",x));
    }
   }
+ }else if(page===17){
+  const s=data.protected_cpu, run=s.run;
+  by("intro").textContent="Established OSCORE · 400 releases/s · separate CON responses · 6,400 verified GETs per window. A and C share the Coaptic binary. B and D share libcoap. Expand a server for all eight attempts.";
+  by("note").textContent="Medians [minimum, maximum] use complete windows. Late means ≥2.5 ms from scheduled release to verified completion. Positive Δ means Coaptic used more server CPU. Timing and CPU floors apply per window. The timer control sends no network traffic.";
+  header(["Bytes","Server and trials","Verified","Late","Timing eligible","CPU resolved","Useful/s","Service p99 ms","Scheduled p99 ms","Jitter ms","Server µs/GET","Client µs/GET","Paired server Δ %","Coaptic CPU"]);
+  const span=(v,k=1)=>v?(v[0]/k).toFixed(2)+" ["+(v[1]/k).toFixed(2)+", "+(v[2]/k).toFixed(2)+"]":"unresolved";
+  const windowDetail=(node,r)=>{
+    const j=el(node,"details","");
+    el(j,"summary","Window "+r.slot+" · "+r.arm+" · "+r.size+" B · "+r.scheduled_misses+" late");
+    el(j,"p",r.completed+" verified · "+r.datagrams_each_way+" datagrams each way · "+r.missed_starts+" late starts, "+r.forced+" forced by previous completion · "+r.service_late+" service times ≥2.5 ms");
+    el(j,"p","Scheduled median / p99 / maximum "+[r.scheduled_p50_ns,r.scheduled_p99_ns,r.scheduled_max_ns].map(x=>(x/1e6).toFixed(3)).join(" / ")+" ms");
+    el(j,"p","Service median / p99 / maximum "+[r.service_p50_ns,r.service_p99_ns,r.service_max_ns].map(x=>(x/1e6).toFixed(3)).join(" / ")+" ms");
+    el(j,"p","Client setup plus warmup "+(r.phases.client_startup_and_warmup*1000).toFixed(1)+" ms · idle "+(r.idle_ns/1e9).toFixed(3)+" s");
+    for(const role of ["server","client"]){
+     const e=r[role];
+     el(j,"p",role+" · "+(e.cpu_ns_per_completion/1e3).toFixed(2)+" µs/GET · "+e.cycles_per_completion.toFixed(1)+" cycles/GET · "+e.ticks+" CPU ticks · "+(e.idle_cpu_ns/15625000)+" idle ticks · private "+(e.private_before/1024).toFixed(0)+" → "+(e.private_after/1024).toFixed(0)+" KiB · peak working set "+(e.peak_wset/1024).toFixed(0)+" KiB");
+    }
+    el(j,"p","Timing "+(r.timing_eligible?"PASS":"FAIL")+" · CPU "+(r.cpu_floor_met?"resolved":"below floor"));
+    link(j,r.evidence);
+  };
+  for(const p of s.comparisons){
+   for(const [kind,v] of Object.entries(p.totals)){
+    if(!match([p.size,kind,p.direction,...p.reasons].join(" ")))continue;
+    n++;const tr=el(by("rows"),"tr","");el(tr,"td",p.size);
+    const d=el(el(tr,"td",""),"details","");
+    el(d,"summary",kind+" · "+v.windows+"/8 complete");
+    const rows=run.windows.filter(r=>r.size===p.size&&r.kind===kind);
+    for(const f of run.failures.filter(r=>r.size===p.size&&r.kind===kind)){
+     const miss=el(d,"details","");
+     el(miss,"summary","Window "+f.slot+" · "+f.arm+" · "+f.status,"fail");
+     el(miss,"p",f.reason);link(miss,f.evidence);
+    }
+    for(const r of rows)windowDetail(d,r);
+    for(const x of [v.completed,v.scheduled_misses,v.timing+"/8",v.resolved+"/8",span(v.useful_per_second),span(v.service_p99_ns,1e6),span(v.scheduled_p99_ns,1e6),span(v.scheduled_jitter_ns,1e6),span(v.server_cpu_ns_per_completion,1e3),span(v.client_cpu_ns_per_completion,1e3)])el(tr,"td",x);
+    el(tr,"td",kind==="libcoap"?"Reference":span(p.median_delta_percent));
+    const why=el(el(tr,"td",""),"details","");
+    el(why,"summary",p.direction);
+    el(why,"p",p.reasons.join(", ")||"All gates met for this diagnostic");
+    el(why,"p","Paired Δ "+span(p.median_delta_ns,1e3)+" µs · maximum repeat gap "+(p.noise_ns/1000).toFixed(2)+" µs · guard "+(p.guard_ns/1000).toFixed(2)+" µs");
+    for(const a of p.rounds)el(why,"p","Round "+(a.turn+1)+" · server Δ "+(a.server.delta_ns/1e3).toFixed(2)+" µs · client Δ "+(a.client.delta_ns/1e3).toFixed(2)+" µs");
+   }
+  }
+  const more=el(by("note"),"details","");
+  el(more,"summary","Timer controls, pilot and eligibility");
+  el(more,"p",run.policy.timer+" "+run.policy.decision);
+  run.timers.forEach((v,i)=>{
+   const e=el(more,"p","Timer "+(i+1)+" · "+v.missed+" late / 6400 · p99 "+(v.p99_ns/1e6).toFixed(3)+" ms · ");
+   link(e,v.evidence);
+  });
+  el(more,"p","Excluded pilot · "+s.pilot.suite);link(more,s.pilot.manifest);
+  for(const r of s.pilot.windows)windowDetail(more,r);
+  el(more,"p","Timed suite "+run.suite+" · Coaptic "+run.build.sources.core.commit);
+  el(more,"p",run.policy.limits);link(more,run.manifest);
+  el(more,"p","Separate authenticated wire control · "+s.wire.suite);
+  for(const r of s.wire.rows)el(more,"p",r.server+" · "+r.size+" B · "+r.verified_reads+" measured GETs · "+r.events+" total datagrams · "+r.bootstrap_echo_challenges+" Echo");
+  el(more,"p",s.wire.policy.limits);link(more,s.wire.evidence);
  }else if(page===16){
   const s=data.security_peers;
   by("intro").textContent=s.limits;

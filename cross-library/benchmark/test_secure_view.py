@@ -1,0 +1,155 @@
+"""Reject substitutions and test both tails of the eligibility rule without a running host."""
+from copy import deepcopy
+import gzip
+import json
+from pathlib import Path
+import unittest
+
+import secure_view as view
+
+ROOT=Path(__file__).resolve().parent/"evidence/windows-20261211/extended"
+screen=view.run
+
+
+class SecureReplay(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data=view.load(ROOT)
+        cls.doc=cls.data["run"]
+        cls.manifest=json.loads((ROOT/cls.doc["manifest"]).read_bytes())
+        cls.row=json.loads(gzip.decompress((ROOT/cls.doc["windows"][0]["evidence"]).read_bytes()))
+
+    def test_all_windows_and_clock_controls(self):
+        self.assertEqual(len(self.data["pilot"]["windows"]),4)
+        self.assertEqual(len(self.doc["windows"])+len(self.doc["failures"]),32)
+        self.assertEqual({f["slot"] for f in self.doc["failures"]},set(view.INTERRUPTED))
+        self.assertEqual(len(self.doc["timers"]),5)
+        self.assertEqual(sum(r["completed"] for r in self.doc["windows"]),6400*len(self.doc['windows']))
+        self.assertEqual(sum(r["verified_bytes"] for r in self.doc["windows"]),425984000-sum(6400*f['size'] for f in self.doc['failures']))
+        self.assertEqual(len({r["evidence"] for r in self.doc["windows"]}),len(self.doc['windows']))
+        for group in self.data["comparisons"]:
+            self.assertEqual(len(group["rounds"]),4-len({r["turn"] for r in self.doc["failures"] if r["size"]==group["size"]}))
+            self.assertEqual(set(group["totals"]),{"coaptic-async","libcoap"})
+            self.assertEqual(sum(r["windows"] for r in group["totals"].values()),16-group['interrupted'])
+            if any(t["timing"]<8 or t["resolved"]<8 for t in group["totals"].values()):
+                self.assertEqual(group["direction"],"Inconclusive")
+
+    def test_wire_evidence_and_preflight_boundary(self):
+        rows=self.data["wire"]["rows"]
+        self.assertEqual(sum(t["events"] for t in rows),1484)
+        self.assertEqual(sum(t["verified_bytes"] for t in rows),266240)
+        self.assertEqual(sum(t["verified_reads"] for t in rows),128)
+        record=view.pinned(ROOT/self.doc["failures"][0]["evidence"],view.INTERRUPTED[19]["sha256"])
+        for change in (dict(partial_report={}),dict(operations=1),dict(server_log="AddrInUse")):
+            altered=deepcopy(record)
+            altered["diagnostic"].update(change)
+            with self.assertRaises(ValueError):
+                view.verify_interruption(altered,self.manifest["plan"][19],view.INTERRUPTED[19],0)
+
+    def test_pinned_compressed_data_is_read_once(self):
+        from unittest.mock import patch
+        wire=self.data["wire"]
+        path=ROOT/wire["evidence"]
+        real_open=Path.open
+        calls=[]
+        def once(path,*args,**kwargs):
+            calls.append(path)
+            return real_open(path,*args,**kwargs)
+        with patch.object(Path,"open",once), patch.object(gzip,"open",side_effect=AssertionError):
+            proof=view.pinned(path,wire["sha256"])
+        self.assertEqual(calls,[path])
+        self.assertEqual(proof["suite"],wire["suite"])
+
+    def test_separate_pins(self):
+        for name,profile in view.PROFILES.items():
+            folder=ROOT/view.FOLDER/name
+            doc=view.pinned(folder/("campaign.json" if name=="pilot-1" else "incomplete.json"),profile[1])
+            for key in ("policy","sources","build","checkouts"):
+                corrupt=deepcopy(doc["info"])
+                corrupt[key]={}
+                with self.assertRaises(ValueError):
+                    view.metadata(corrupt,profile[0],profile[2],name=="pilot-1")
+            with self.assertRaises(ValueError):
+                view.pinned(folder/"01.json.gz",doc["receipts"][0]["sha256"])
+            with self.assertRaises(ValueError):
+                view.pinned(folder/("campaign.json" if name=="pilot-1" else "incomplete.json"),"0"*64)
+        with self.assertRaises(ValueError):
+            view.metadata(self.manifest["info"],*view.PROFILES["pilot-1"][::2],True)
+
+    def test_window_order_and_unique_inputs(self):
+        owners,samples=set(),set()
+        def check(owned,marks,row=None):
+            return screen.check_window(row or self.row,self.manifest["plan"][0],
+                                       self.manifest["info"],owned,marks)
+        check(owners,samples)
+        for a,b in ((owners,set()),(set(),samples)):
+            with self.assertRaises(ValueError):
+                check(a,b)
+        for mutation in (
+            lambda r:r["spec"].update(arm="C"),
+            lambda r:r.update(end=r["start"]+100),
+            lambda r:r["raw"]["observed_sources"]["suite"].update(revision="8"*40),
+            lambda r:r["bindings"]["server"].update(port=r["bindings"]["client"]["port"]),
+            lambda r:r["bindings"]["client"].update(image=r["bindings"]["server"]["image"]),
+            lambda r:r["raw"]["report"].update(pending_call_metadata_bytes=1),
+        ):
+            row=deepcopy(self.row)
+            mutation(row)
+            with self.assertRaises(ValueError):
+                check(set(),set(),row)
+        row=deepcopy(self.row)
+        row["raw"]["server_resources"]["adapter_inline_bytes"]+=1
+        with self.assertRaises(ValueError):
+            screen.check_layout(row)
+        for triple in ((5,6,5),(6,6,3),(6,5,3),(4,5,7),(4,5.0,3)):
+            with self.assertRaises(ValueError):
+                view.clock(*triple)
+
+    def test_pressure_counts_classify_overlap_once(self):
+        p=view.PERIOD
+        row=dict(start_delays_ns=[0,p,p,0],latencies_ns=[2*p,0,0,p])
+        self.assertEqual(view.attribution(row),dict(forced=1,other_late=1,service_late=2))
+        row["start_delays_ns"][1]-=1
+        with self.assertRaises(ValueError):
+            view.attribution(row)
+
+    def test_identical_noise_and_deadline_vetoes(self):
+        # Only the decision math is under test. These are synthetic summaries.
+        def sample():
+            rows=[dict(spec,kind=spec["server"],timing_eligible=True,cpu_floor_met=True,
+                       **{k:deepcopy(v) for k,v in self.doc["windows"][0].items()
+                          if (k not in spec or k=="server") and k not in ("kind","timing_eligible","cpu_floor_met")})
+                  for spec in screen.schedule(False) if spec["size"]==64]
+            for r in rows:
+                r.update(timing_eligible=True,cpu_floor_met=True)
+                cost=100_000 if r["kind"]=="coaptic-async" else 120_000
+                r["server"].update(cpu_ns_per_completion=cost,cycles_per_completion=cost*2)
+            return rows
+        def direction(rows):
+            return view.compare(rows,64)["direction"]
+        rows=sample()
+        self.assertEqual(direction(rows),"Lower")
+        for r in rows:
+            if r["kind"]=="coaptic-async":
+                r["server"].update(cpu_ns_per_completion=140_000,cycles_per_completion=280_000)
+        self.assertEqual(direction(rows),"Higher")
+        for field in ("timing_eligible","cpu_floor_met"):
+            rows=sample()
+            rows[0][field]=False
+            self.assertEqual(direction(rows),"Inconclusive")
+        for change in (dict(cpu_ns_per_completion=135_000),dict(cycles_per_completion=500_000)):
+            rows=sample()
+            rows[0]["server"].update(change)
+            self.assertEqual(direction(rows),"Inconclusive")
+        rows=sample()
+        for r in rows:
+            if r["arm"] in "AC":
+                r["server"]["cpu_ns_per_completion"]=120_000-2*screen.grade.TICK/screen.grade.OPS
+        self.assertEqual(direction(rows),"Inconclusive")
+        with self.assertRaises(ValueError):
+            direction(rows[:-1])
+        rows=sample()
+        result=view.compare(rows[:-1],64,[rows[-1]])
+        self.assertEqual(result["direction"],"Inconclusive")
+        self.assertIn("interrupted window",result["reasons"])
+        self.assertEqual(len(result["rounds"]),3)

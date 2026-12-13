@@ -16,6 +16,7 @@ import provider_results
 import aiocoap_token
 import q_ext
 import long_view
+import secure_view
 import go_limits
 import coaptic_limit
 import aiocoap_limit
@@ -552,7 +553,7 @@ def render(doc):
              "Suite **"+doc["readiness"]+"**. Coaptic qualification **"+doc["qualification"]+"**. "
              "These are observations across pinned profiles and revisions. "
              "No single candidate has run all of them. "
-             "See [all trial pointers and revisions](progress.json), [five-server controls](SERVERS.md), [extended rotations](SUSTAINED.md), [Block2 timing](TIMING.md), "
+             "See [all trial pointers and revisions](progress.json), [five-server controls](SERVERS.md), [extended rotations](SUSTAINED.md), [protected CPU and timers](SECURE.md), [Block2 timing](TIMING.md), "
              "[Plugtest and original cells](../release-gaps.md), [reproduction and limits](../../../BATCH.md).", "",
              "Of the 370 original obligations, " + ", ".join(f"{totals[k]} {k}" for k in
              ("PASS","FAIL","PARTIAL","NOT TESTED","NOT IMPLEMENTED","BLOCKED") if totals[k]) + ". A failure remains in view if any trial failed. "
@@ -627,8 +628,10 @@ def main():
     doc["timing"] = [performance_view.comparison(ROOT, base, archive) for archive in (True,False)]
     doc["servers"] = server_workloads.summarize(base,doc)
     doc["sustained"] = long_view.load(ROOT,base)
+    doc["protected_cpu"] = secure_view.load(ROOT)
     doc["gate"] = scope_gate.evaluate(doc)
     doc["readiness"] = doc["gate"]["status"]
+    publish(ROOT/"SECURE.md",secure_view.markdown(doc["protected_cpu"]),args.write)
     publish(ROOT/"SUSTAINED.md",long_view.markdown(doc["sustained"]),args.write)
     publish(ROOT/"SERVERS.md", server_workloads.markdown(doc["servers"]), args.write)
     publish(ROOT/"index.html", progress_view.render(doc), args.write)
@@ -636,6 +639,7 @@ def main():
     publish(ROOT/"progress.json", json.dumps(doc, indent=2, ensure_ascii=False)+"\n", args.write)
     publish(ROOT/"PROGRESS.md", render(doc), args.write)
     print("Original obligations", dict(Counter(r["status"] for r in doc["rows"] if r["scheduled"])))
+    print("Protected CPU windows",len(doc["protected_cpu"]["run"]["windows"]))
     print("Supplemental security peers",dict(Counter(r["status"] for r in doc["security_peers"]["rows"])))
     print("Additional profiles", dict(Counter(r["status"] for r in doc["rows"] if not r["scheduled"])))
 
