@@ -63141,6 +63141,79 @@
       "limits": "Windows host, one serial lifecycle per direction. OSCORE positives only. No replay, persistence, protected Q, benchmark, EDHOC or full release credit. Coaptic fixture has 14 routes, four calls, zero deferred, 4096-byte bodies. Go buffers whole representations. Resource guarantees are unmatched."
     }
   },
+  "plgd_python": {
+    "rows": [
+      {
+        "id": "plgd-3.9.2->aiocoap/oscore",
+        "direction": "plgd-3.9.2 -> aiocoap",
+        "status": "PASS",
+        "packets": 6,
+        "effects": [
+          "616c706861"
+        ],
+        "evidence": "plgd-python.json#/runs/plgd-3.9.2->aiocoap",
+        "actual": "2.05 core-test-payload, empty 2.01, 2.05 alpha. Three authenticated exchanges."
+      },
+      {
+        "id": "aiocoap->plgd-3.9.2/oscore",
+        "direction": "aiocoap -> plgd-3.9.2",
+        "status": "PASS",
+        "packets": 6,
+        "effects": [
+          "RESULT 0 69 636f72652d746573742d7061796c6f6164",
+          "RESULT 1 65 ",
+          "RESULT 2 69 616c706861"
+        ],
+        "evidence": "plgd-python.json#/runs/aiocoap->plgd-3.9.2",
+        "actual": "2.05 core-test-payload, empty 2.01, 2.05 alpha. Three authenticated exchanges."
+      }
+    ],
+    "suite": "696af26d8d2c4a1a98adcecf620c38b6ce782da6",
+    "policy": {
+      "expected": "GET /test returns 2.05 core-test-payload. PUT /methods alpha returns empty 2.01. GET /methods returns 2.05 alpha. Require exact readback, delivery and both receipts.",
+      "go": {
+        "commit": "4ed141d680a666713373aed252a7d95eb6c555cb",
+        "env": {
+          "CGO_ENABLED": "0",
+          "GOAMD64": "v1",
+          "GOARCH": "amd64",
+          "GOENV": "off",
+          "GOFLAGS": "",
+          "GOMAXPROCS": "2",
+          "GOOS": "windows",
+          "GOPROXY": "off",
+          "GOTOOLCHAIN": "local",
+          "GOWORK": "off"
+        },
+        "flags": [
+          "build",
+          "-mod=readonly",
+          "-trimpath",
+          "-buildvcs=false",
+          "-p=2"
+        ],
+        "go": "go version go1.26.9 windows/amd64",
+        "module": "github.com/plgd-dev/go-coap/v3",
+        "sum": "h1:NpUyvKnmA68Wa27D/QvP9MG5Cpv6ZfSDT4kps6kuCs4=",
+        "version": "3.9.2"
+      },
+      "image": "95228885c793e11598f2d929bc342f71fb32222f78c7396c3d00aebd54c21de8",
+      "limits": "Public volatile test contexts. The wire decoder shares aiocoap with one endpoint. No timing grade, negative controls, storage or setup claim.",
+      "obligation": "Supplementary, conditional on native support. No substitution for plgd 3.6.0.",
+      "procedure": "Windows IPv4 UDP loopback. Forwarding relay. One persistent server per direction. Fresh client per request, sequences 0, 100, 300. Five seconds per exchange. One attempt per role with a sixteen second host limit per operation.",
+      "python": {
+        "aiocoap": "0.4.16",
+        "cbor2": "5.8.0",
+        "cryptography": "49.0.0"
+      },
+      "requirement": [
+        "8613#section-7.4",
+        "8613#section-8",
+        "8613#appendix-C.1"
+      ],
+      "schema": "plgd-python/1"
+    }
+  },
   "gate": {
     "schema": "windows-release/1",
     "status": "PARTIAL",

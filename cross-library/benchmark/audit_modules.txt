@@ -29,6 +29,7 @@ test_observe_more
 test_observe_native
 test_observe_peer
 test_plgd_native
+test_plgd_python
 test_plgd_vectors
 test_progress
 test_provider_build

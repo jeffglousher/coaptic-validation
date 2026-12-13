@@ -199,9 +199,9 @@ function draw(){
   }
  }else if(page===24){
   const g=data.plgd;
-  by("intro").textContent="Stock plgd/go-coap 3.9.2. Each column is a full campaign labeled by its Coaptic commit. Go and libcoap controls ran again in both campaigns. Open any outcome to inspect the recorded operations.";
+  by("intro").textContent="Stock plgd/go-coap 3.9.2. The first two campaigns are labeled by Coaptic commit. The Python comparison ran separately. Go and libcoap controls ran again in both campaigns. Open any outcome to inspect the recorded operations.";
   by("note").textContent=g.limits;
-  header(["Profile","Client to server",...g.runs.map(r=>r.core.slice(0,7))]);
+  header(["Profile","Client to server",...g.runs.map(r=>r.core.slice(0,7)),"aiocoap 0.4.16"]);
   for(const r of g.rows){
    if(!match([r.id,r.label,r.direction,...r.rfc,...r.results.map(v=>v.status)].join(" ")))continue;
    n++;const tr=el(by("rows"),"tr","");
@@ -215,10 +215,25 @@ function draw(){
     for(const step of v.steps)el(d,"p",step.operation+" / "+step.packets+" packets / client exit "+step.client_exit);
     link(d,v.evidence);
    });
+   el(tr,"td","");
+  }
+  for(const r of data.plgd_python.rows){
+   if(!match([r.id,r.direction,"OSCORE GET, PUT, GET Python 3.14.4 aiocoap 0.4.16",...data.plgd_python.policy.requirement,r.status].join(" ")))continue;
+   n++;const tr=el(by("rows"),"tr","");
+   el(tr,"td","OSCORE GET, PUT, GET");el(tr,"td",r.direction);
+   el(tr,"td","No Coaptic");el(tr,"td","No Coaptic");
+   const d=el(el(tr,"td",""),"details","");
+   el(d,"summary",r.status+" / "+r.packets+" datagrams","pass");
+   el(d,"p",r.actual);el(d,"p",data.plgd_python.policy.limits);
+   link(d,r.evidence);
   }
   const more=el(by("note"),"details","");
   el(more,"summary","Builds, release criteria and limits");
   for(const txt of [g.policy.procedure,g.policy.expected,g.policy.limits,g.policy.vectors.limits])el(more,"p",txt);
+  const px=data.plgd_python;
+  el(more,"p","Python 3.14.4 with aiocoap 0.4.16 / validation "+px.suite);
+  for(const text of [px.policy.procedure,px.policy.expected,px.policy.limits])el(more,"p",text);
+  link(more,"plgd-python.json");
   for(const r of g.runs){
    el(more,"p","Core "+r.core+" / validation "+r.suite+" / "+r.finished);
    el(more,"p","SHA-256 "+r.sha256);link(more,r.evidence);

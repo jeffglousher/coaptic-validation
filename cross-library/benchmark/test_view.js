@@ -157,15 +157,19 @@ for (const tab of ids.nav.children) {
     assert.ok(all(ids.rows).find(x=>x.href==="esphome-recheck-1.json"));
   }
   if(tab.textContent==="Go 3.9.2"){
-    assert.equal(rows(),20);
+    assert.equal(rows(),22);
     const evidence=()=>all(ids.rows).filter(v=>v.tag==="a");
-    assert.equal(evidence().length,40);
+    assert.equal(evidence().length,42);
     filter("FAIL");assert.equal(rows(),1);
     assert.deepEqual(evidence().map(v=>v.href),["plgd-before.json","plgd-after.json"]);
     filter("Q-Block1");assert.equal(rows(),4);
     filter("Q-Block2");assert.equal(rows(),4);
     filter("package test");assert.equal(rows(),8);
-    filter("OSCORE GET");assert.equal(rows(),4);
+    filter("OSCORE GET");assert.equal(rows(),6);
+    filter("8613#section-7.4");assert.equal(rows(),6);
+    filter("Python");assert.equal(rows(),2);
+    filter("aiocoap");assert.equal(rows(),2);
+    assert.deepEqual(evidence().map(v=>v.href),["plgd-python.json","plgd-python.json"]);
   }
   if(tab.textContent==="PUT retry"){
     assert.equal(rows(),20);

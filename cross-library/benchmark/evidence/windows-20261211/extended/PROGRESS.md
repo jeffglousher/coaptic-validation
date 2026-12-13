@@ -192,6 +192,17 @@ Q1 two blocks 1024+976, one tag, Size1, 2.01 and counters 0:0 to 1:1. Q2 two blo
 | RFC 8613 C.7 | Go package test | [PASS](plgd-before.json#/vectors/events) | [PASS](plgd-after.json#/vectors/events) | Server response envelope, empty OSCORE option and ciphertext. Client checks code, payload and replay refusal. |
 | RFC 8613 C.8 | Go package test | [PASS](plgd-before.json#/vectors/events) | [PASS](plgd-after.json#/vectors/events) | Server OSCORE option with Partial IV, ciphertext and next Partial IV. Client checks response code and payload. |
 
+### Native Go and Python OSCORE
+
+Windows IPv4 UDP loopback. Forwarding relay. One persistent server per direction. Fresh client per request, sequences 0, 100, 300. Five seconds per exchange. One attempt per role with a sixteen second host limit per operation.
+
+Public volatile test contexts. The wire decoder shares aiocoap with one endpoint. No timing grade, negative controls, storage or setup claim.
+
+| Direction | Status | Datagrams | Observed |
+|---|---|---|---|
+| plgd-3.9.2 -> aiocoap | [PASS](plgd-python.json#/runs/plgd-3.9.2->aiocoap) | 6 | 2.05 core-test-payload, empty 2.01, 2.05 alpha. Three authenticated exchanges. |
+| aiocoap -> plgd-3.9.2 | [PASS](plgd-python.json#/runs/aiocoap->plgd-3.9.2) | 6 | 2.05 core-test-payload, empty 2.01, 2.05 alpha. Three authenticated exchanges. |
+
 ## Client endurance across two overlapping runs
 
 Each row is 30 minutes with one native UDP client, 60 single-request losses and 120 subsequent recovery reads. A retry must start at least 1.9 s after the dropped request and complete within 6 s of dispatch. Other reads have a 100 ms limit. Absolute p95 drift must be at most 5 ms and sampled private growth at most 8 MiB. Only the second run checks the socket owner every epoch. Run 1 measured the Python launcher, so its process counters are excluded. Timings include IPC and the test driver. The runs overlapped on this shared host. No CPU, memory or latency ranking. See [limits and reproduction](../../../CLIENT-SOAK.md).

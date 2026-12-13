@@ -60,3 +60,17 @@ Require the Echo exchange with the C server. Verify the actual fixture
 request tags, content format, Max-Age and ETag, as well as full exchange
 times against the raw wire for each build. A successful rerun cannot
 replace the earlier failure. Peer clocks are consistency checks only.
+
+## Independent aiocoap direction checks
+
+At 696af26 the same plgd 3.9.2 image and aiocoap 0.4.16 on Python
+3.14.4 completed two more positive OSCORE flows. Use the pinned replay
+environment and run `python -B plgd_python.py STAGE/protected.exe NEW.json`.
+The two lifecycles each use a persistent server and three fresh clients.
+Go records all three handler results. Python records the one accepted PUT.
+Both have authenticated readback and exact response checks. The independent
+wire decoder shares its implementation with the Python peer. The release
+replay checks the collector, monotonic duration, minimum drain time, and
+the first token shape emitted by each pinned client. No general restriction
+on valid CoAP token formats follows. Neither Coaptic image ran in this pair.
+The original Go 3.6.0 cells and the two other 3.9.2 campaigns stay separate.
