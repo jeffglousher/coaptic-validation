@@ -51,6 +51,8 @@ import vector_cases
 ROOT = CAPTURE / "extended"
 # SHA-256 after newline normalization and the commit of each collecting program.
 PINS = {
+    "rs-edhoc-1": ("b5870fc8bc6fd87ce162541f23f562ba3f84432bfadd82af6ce4df1d24b3c5be","62ce22f943418b8c84ebe116973aeebbb9355d94"),
+    "ack-recheck-1": ("9efff77c5638fac8264fd7446bd391d24f6d3299017c4b58668e74ed4f523821","62ce22f943418b8c84ebe116973aeebbb9355d94"),
     "reverse-abort-1": ("ce36d222a60dc319d17d3b6ab48e51c580c2ed625ac2a9e4a6106f16ff15dec0","cb5f45fe79ac23a238a800b60cfd528bbdd544cc"),
     "cgo-stdio-1": ("9cbf6812313a53d98c75c355dd9d632d848fb3fff8ca8c10f513a989864a00aa","843b5402809badcb725fa2a32e641a798907920d"),
     "cgo-udp-1": ("9ae41869387ddbb6eeb0b8a2ddd08da2bfe6c6b163f4edccbc6452ea31cba00d","843b5402809badcb725fa2a32e641a798907920d"),

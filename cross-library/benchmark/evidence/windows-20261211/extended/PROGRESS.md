@@ -92,9 +92,9 @@ Provider tests. No plgd or UDP claim. Key comparisons use test-side HKDF on chec
 | [edhoc/TestTrace1](providers-1.json#/cases/11) | RFC 9529#section-2 | aquilliam/edhoc v1.0.2 | PASS | [events](providers-1.json#/jobs/edhoc/events) |
 | [edhoc/TestTrace2](providers-1.json#/cases/12) | RFC 9529#section-3 | aquilliam/edhoc v1.0.2 | PASS | [events](providers-1.json#/jobs/edhoc/events) |
 
-## Protected exchanges with the supplemental Go provider
+## Supplemental protected exchanges and ACK controls
 
-Windows IPv4 loopback or subprocess pipes. Aquilliam v1.0.2 supplies security. The adapters supply the resource and transport. The established Go OSCORE adapter uses the plgd v3.6.0 codec. The sequential C-Go exchange uses libedhoc with aiocoap and the Aquilliam fixture. Local refusal and delivery of a wire error are separate. Supplemental only. No native plgd, performance, persistence or combined EDHOC grade.
+Windows IPv4 loopback or subprocess pipes. Aquilliam v1.0.2 supplies Go security. The adapters supply the resource and transport. The established Go OSCORE adapter uses the plgd v3.6.0 codec. The sequential C-Go exchange uses libedhoc with aiocoap and the Aquilliam fixture. Optional coap-rs uses Lakers and a pinned C peer. ACK trials separate delivery from authentication. Local refusal and delivery of a wire error are separate. Supplemental only. No native plgd, performance, persistence or combined EDHOC grade.
 
 [Build, requirements and limitations](../../../PROVIDERS.md). The revision is the measured Coaptic source where present. Expand the same rows in [the offline matrix](index.html) for references and oracle scope.
 
@@ -130,6 +130,20 @@ Windows IPv4 loopback or subprocess pipes. Aquilliam v1.0.2 supplies security. T
 | [Reverse/coaptic/M2](reverse-abort-1.json#/rows/2) | coaptic to aquilliam (stdio) | Alter M2 from Go. Require Coaptic Authentication and no next message or session | Authentication, exit 1, 0 further output bytes | PASS | e07fcaddd5ba |
 | [Reverse/aquilliam/M3](reverse-abort-1.json#/rows/3) | aquilliam to coaptic (stdio) | Alter M3 from Go. Require Coaptic Authentication and no next message or session | Authentication, exit 1, 0 further output bytes | PASS | e07fcaddd5ba |
 | [Reverse/coaptic/M4](reverse-abort-1.json#/rows/4) | coaptic to aquilliam (stdio) | Alter M4 from Go. Require Coaptic Authentication and no next message or session | Authentication, exit 1, 0 further output bytes | PASS | e07fcaddd5ba |
+| [Rust-C/rs-edhoc/clean](rs-edhoc-1.json#/rows/0) | rs-edhoc to libedhoc (udp) | Verify all four messages, both native sessions, reversed IDs, secret and salt | 4 messages, 2 sessions, 2/2 exports equal | PASS | — |
+| [Rust-C/libedhoc/clean](rs-edhoc-1.json#/rows/1) | libedhoc to rs-edhoc (udp) | Verify all four messages, both native sessions, reversed IDs, secret and salt | 4 messages, 2 sessions, 2/2 exports equal, hooks 1, pending 0 | PASS | — |
+| [Rust-C/rs-edhoc/wrong-identity](rs-edhoc-1.json#/rows/2) | rs-edhoc to libedhoc (udp) | C wrong-identity. Require explicit Rust authentication refusal at M2 | authentication, 2 datagrams, no session | PASS | — |
+| [Rust-C/libedhoc/wrong-identity](rs-edhoc-1.json#/rows/3) | libedhoc to rs-edhoc (udp) | C wrong-identity. Require explicit Rust authentication refusal at M3 | authentication, 4 datagrams, no session, hooks 0, pending 0 | PASS | — |
+| [Rust-C/rs-edhoc/unknown-kid](rs-edhoc-1.json#/rows/4) | rs-edhoc to libedhoc (udp) | C unknown-kid. Require explicit Rust credential refusal at M2 | credential, 2 datagrams, no session | PASS | — |
+| [Rust-C/libedhoc/unknown-kid](rs-edhoc-1.json#/rows/5) | libedhoc to rs-edhoc (udp) | C unknown-kid. Require explicit Rust credential refusal at M3 | credential, 4 datagrams, no session, hooks 0, pending 0 | PASS | — |
+| [ACK/before/clean](ack-recheck-1.json#/rows/0) | Coaptic to Aquilliam 1.0.2 (udp) | Authenticate all four messages and a protected PUT and response | 6 datagrams, PASS | PASS | e07fcaddd5ba |
+| [ACK/after/clean](ack-recheck-1.json#/rows/1) | Coaptic to Aquilliam 1.0.2 (udp) | Authenticate all four messages and a protected PUT and response | 6 datagrams, PASS | PASS | 25207ace119e |
+| [ACK/after/held](ack-recheck-1.json#/rows/2) | Coaptic to aiocoap 0.4.16 (udp) | Withhold ACK through the first retry, then release once | 1 retries at 2093.1 ms, 4 probes, 0 deliveries | PASS | 25207ace119e |
+| [ACK/before/held](ack-recheck-1.json#/rows/3) | Coaptic to aiocoap 0.4.16 (udp) | Withhold ACK through the first retry, then release once | 1 retries at 2241.5 ms, 4 probes, 0 deliveries | PASS | e07fcaddd5ba |
+| [ACK/before/matched-1](ack-recheck-1.json#/rows/4) | Coaptic to aiocoap 0.4.16 (udp) | Deliver correlated 2.04 ACK without format, then observe 3.5 s with no retry or session | 1 retries at 2882.4 ms, 4 probes, 0 deliveries | FAIL | e07fcaddd5ba |
+| [ACK/after/matched-1](ack-recheck-1.json#/rows/5) | Coaptic to aiocoap 0.4.16 (udp) | Deliver correlated 2.04 ACK without format, then observe 3.5 s with no retry or session | 0 retries, 4 probes, 0 deliveries | PASS | 25207ace119e |
+| [ACK/after/matched-2](ack-recheck-1.json#/rows/6) | Coaptic to aiocoap 0.4.16 (udp) | Deliver correlated 2.04 ACK without format, then observe 3.5 s with no retry or session | 0 retries, 4 probes, 0 deliveries | PASS | 25207ace119e |
+| [ACK/before/matched-2](ack-recheck-1.json#/rows/7) | Coaptic to aiocoap 0.4.16 (udp) | Deliver correlated 2.04 ACK without format, then observe 3.5 s with no retry or session | 1 retries at 2264.7 ms, 4 probes, 0 deliveries | FAIL | e07fcaddd5ba |
 
 ## Client endurance across two overlapping runs
 

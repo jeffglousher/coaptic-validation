@@ -89,13 +89,17 @@ Both C and Go initiator roles passed fresh protected PUTs at validation
 843b540, alongside six direct handshake and identity checks. The RFC
 Editor feed matched all 30 records under review. At cb5f45f two fresh
 controls agreed on five exports each. Coaptic rejected altered Go M2,
-M3 and M4 with no further output. The provider table now contains 30
-checks. Error delivery remains open. Next exercise coap-rs with its
-optional EDHOC feature and independent C peer separately from stock.
+M3 and M4 with no further output. A clean export of 03a7762 replayed 429 checks. Validation 62ce22f
+exercised both roles of optional coap-rs EDHOC with libedhoc and verified
+two independent protected Go controls. Original e07fcad retried twice in
+two trials after matching Changed ACKs without format. Corrected 25207ac
+sent no duplicates in two repeats and retried on a withheld ACK. The
+[44 supplemental rows](PROVIDERS.md) preserve both original failures.
+They do not change the 370 scheduled grades. Next resolve Q-Block transfer
+applicability and compare the current candidate under matched resources.
 Validation owns secure-window-build, secure-windows*, bind-dev, cgo-dev,
-reverse-dev and rust-edhoc-dev in the private stage through review and
-settlement. No live
-benchmark remains. Publication is on hold.
+reverse-dev, rust-edhoc-dev and ack-after-1 in the private stage through
+review and settlement. No live benchmark remains. Publication is on hold.
 
 ### Original release coverage audit
 

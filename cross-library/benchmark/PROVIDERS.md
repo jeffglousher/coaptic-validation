@@ -184,3 +184,86 @@ with Path(output).open("xb") as stream:
 print(receiver.p.digest(raw))
 # receiver.replay(Path(output).read_bytes(), suite, trusted_sha256)
 ```
+
+## Optional coap-rs and independent C
+
+The [six UDP sessions](evidence/windows-20261211/extended/rs-edhoc-1.json)
+use collector 62ce22f. The [Rust fixture](../peers/rs-edhoc/) enables
+`edhoc` and `router` on coap 0.29.0 with Lakers 0.8.0 and Tokio 1.54.1.
+The ordinary five-stack build keeps its original features. The C implementation
+is libedhoc 0363bd3, framed by the observer, independent of libcoap.
+
+Both initiators completed message 4, agreed on the reversed sender and
+recipient IDs and matched the master secret and salt. Separate runs put
+the wrong synthetic key or an unknown key identifier in the C peer. Rust
+rejected each case explicitly. The server logged zero session callbacks
+and zero pending sessions after rejection. The client exited before the
+observer closed the C input. The C fixture never consumes an error as M4.
+The transport follows [RFC 9668 section 2](https://www.rfc-editor.org/rfc/rfc9668.html#section-2)
+with explicit formats from [RFC 9528 section 10.9](https://www.rfc-editor.org/rfc/rfc9528.html#section-10.9).
+All four messages use the role-specific UDP and credential checks in
+[the observer](rs_live.py). A fresh initial Message ID followed by the
+next 16-bit value is a fixture invariant. Rejection requires a specific
+error and no further datagrams for at least 100 ms. Each exchange has
+an eight-second ceiling. These tests stop before OSCORE application traffic.
+
+The original C CLI exposes the authenticated responder ID after M4.
+The C initiator needs it earlier to prefix M3. [The separate driver](rs_build.py)
+reads only that ID after successful M2 processing and a single authenticated
+credential match. It verifies the internal structure size, pins the library
+header and generated configuration and checks both final IDs. The crypto
+archives and original executable remain unchanged. The accessor is tied to
+that libedhoc revision. The observer keeps only equality results for exported
+key material. Replaying the commitments cannot reconstruct M1, recover
+a connection ID from ciphertext or verify the discarded secrets.
+
+For the recorded Windows build use a prepared libedhoc home containing
+`source` and `build` from the original C procedure. Set `CARGO_TARGET_DIR`
+to the existing registered lane and use an empty private stage. Fetch the
+locked crates first if absent. The build checks require the Rust binary to
+be freshly compiled. Keep the two build receipts with the staged images.
+
+```powershell
+python -B rs_build.py $libedhocHome $privateStage
+agent-resources run --id coaptic-core-reusable --directory $PWD -- python -B rs_compile.py $privateStage
+python -B rs_handshake.py $privateStage $newOutput
+python -B -m unittest test_rs_live test_rs_handshake
+```
+
+New hosts or different compiler outputs require independently reviewed
+image and receipt pins in the collector before grading. Keep the prior
+pins for replay. Never copy a recorded verdict to a rebuilt binary.
+
+## Acknowledgement regression
+
+The [eight trials](evidence/windows-20261211/extended/ack-recheck-1.json)
+test the distinction between delivery and response acceptance in
+[RFC 7252 sections 4.2 and 4.4](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.2).
+A Coaptic initiator received a correlated Changed ACK from aiocoap 0.4.16
+without the Content-Format required by this sequential EDHOC profile.
+Original e07fcad retried at 2,882.41 and 2,264.65 ms after M1. Candidate
+25207ac made no further send across the 3,503.87 and 3,510.35 ms observation
+windows. Withholding the ACK exposed a retry from each binary. Both also
+authenticated a fresh protected PUT with Aquilliam. The two original
+interoperability failures remain in the release schedule.
+
+[The collector](ack_recheck.py) samples progress immediately after release,
+around 2.5 s, after the 3.5 s observation and at stop. A queued extra packet
+invalidates the quiet conclusion. The samples give no scheduling guarantee.
+Independent exports built at different source revisions can include other
+changes. The focused Rust tests reproduce the extra M1 and M3 sends on
+2bcc976 with the new tests applied, then pass on the correction. The
+aiocoap wire trial checks M1 only. No memory or CPU grade follows.
+
+Build each Coaptic source separately with Rust 1.99.0, locked dependencies,
+the default debug profile, features std,edhoc and the edhoc_udp_peer
+example. The measured candidate uses 15 Coaptic codegen units. Preserve
+the Cargo JSON compiler events as build.log and the actual executable
+in different private directories. Both library and example must recompile.
+The [manifest](collect_ack.py) binds the independently supplied candidate
+hashes. The before image and Go control retain their original build receipts.
+
+```powershell
+python -B collect_ack.py $beforeDir $afterDir $goStage $newOutput
+python -B -m unittest test_ack_recheck
+```

@@ -7,15 +7,20 @@ import provider_oscore as secure
 import cgo_handshake
 import cgo_application
 import reverse_handshake
+import rs_handshake as rs
+import collect_ack
+import ack_recheck
 
-LIMITS = ("Windows IPv4 loopback or subprocess pipes. Aquilliam v1.0.2 supplies security. "
+LIMITS = ("Windows IPv4 loopback or subprocess pipes. Aquilliam v1.0.2 supplies Go security. "
           "The adapters supply the resource and transport. The established Go OSCORE adapter "
           "uses the plgd v3.6.0 codec. The sequential C-Go exchange uses libedhoc with aiocoap "
-          "and the Aquilliam fixture. Local refusal and delivery of a wire error are separate. "
+          "and the Aquilliam fixture. Optional coap-rs uses Lakers and a pinned C peer. ACK trials separate delivery from authentication. Local refusal and delivery of a wire error are separate. "
           "Supplemental only. No native plgd, performance, persistence or combined EDHOC grade.")
 
 
 def verify(docs, pins):
+    rs.verify(docs["rs-edhoc-1"],pins["rs-edhoc-1"][1])
+    ack_recheck.verify(docs["ack-recheck-1"],pins["ack-recheck-1"][1],candidate=collect_ack.CANDIDATE)
     build.verify_receipt(json.loads((build.PEERS/"aq-edhoc/rebuild.json").read_bytes()),"aq-edhoc")
     build.verify_receipt(json.loads(docs["provider-oscore-1"]["build_log"]),"aq-oscore")
     hand.verify(docs["handshake-1"], pins["handshake-1"][1])
@@ -147,14 +152,75 @@ def reverse_rows(doc):
                    " Error delivery "+row["error_delivery"]+".",error_delivery=row["error_delivery"])
 
 
+def rust_c_rows(doc):
+    policy=doc["policy"]
+    for i,row in enumerate(doc["rows"]):
+        left=row["initiator"]
+        right=rs.C if left==rs.R else rs.R
+        work=row["work"]
+        if row["fault"]=="clean":
+            expected="Verify all four messages, both native sessions, reversed IDs, secret and salt"
+        else:
+            stage=2 if left==rs.R else 3
+            expected=f"C {row['fault']}. Require explicit Rust {rs.REASONS[row['fault']]} refusal at M{stage}"
+        if row["issue"]:
+            actual=f"{row['issue']} after {len(row['events'])} datagrams"
+        elif work["c"] is not None:
+            actual=(f"4 messages, 2 sessions, {int(work['secret_equal'])+int(work['salt_equal'])}/2 "
+                    "exports equal")
+        else:
+            observed=row["events"][-1]["error"] or work["exits"][rs.R]["error"]
+            actual=f"{observed}, {len(row['events'])} datagrams, no session"
+        if work and work["stopped"] is not None:
+            actual+=f", hooks {work['stopped']['sessions']}, pending {work['stopped']['pending']}"
+        yield dict(id=f"Rust-C/{left}/{row['fault']}",case=policy["case"],direction=f"{left} to {right}",
+                   transport="udp",profile=policy["profile"],rfc=policy["rfc"],procedure=expected,
+                   actual=actual,status=row["status"],suite=doc["suite"],core=None,
+                   evidence=f"rs-edhoc-1.json#/rows/{i}",oracle=policy["oracle"],
+                   limits=policy["obligation"]+" "+policy["limits"])
+
+
+def ack_rows(doc):
+    policy=doc["policy"]
+    grades=doc["grade"]
+    for i,row in enumerate(doc["rows"]):
+        arm,mode=row["arm"],row["mode"]
+        if mode=="clean":
+            expected="Authenticate all four messages and a protected PUT and response"
+            control=row["control"]
+            target="Aquilliam 1.0.2"
+            actual=control["issue"] or f"{len(control['events'])} datagrams, {control['status']}"
+        else:
+            target="aiocoap 0.4.16"
+            expected=("Withhold ACK through the first retry, then release once" if mode=="held" else
+                      "Deliver correlated 2.04 ACK without format, then observe 3.5 s with no retry or session")
+            packets=row["packets"]
+            extra=packets[2:]
+            retries=[e for e in extra if e["sender"]=="coaptic" and e["sha256"]==packets[0]["sha256"]]
+            actual=(f"{len(retries)} retries"+(f" at {(retries[0]['at']-packets[0]['at'])/1e6:.1f} ms" if retries else "")
+                    +f", {len(row['stats'])} probes, {row['applications']} deliveries")
+            if row["issue"]:
+                actual=f"{row['issue']}, {len(packets)} datagrams"
+            if row["session_at"] is not None:
+                actual+=", session released"
+        yield dict(id=f"ACK/{arm}/{mode}",case=policy["case"],direction=f"Coaptic to {target}",transport="udp",
+                   profile=policy["applicability"] if mode!="clean" else "Protected Go control. Method 3, suite 2.",
+                   rfc=policy["rfc"],procedure=expected,actual=actual,status=grades["results"][i],
+                   suite=doc["suite"],core=doc["images"][arm]["core"],evidence=f"ack-recheck-1.json#/rows/{i}",
+                   oracle=policy["oracle"]+" "+policy["procedure"],limits=policy["limits"]+
+                   f" Both original retries reproduced = {grades['original_repeated']}."
+                   f" Repair demonstrated = {grades['repair_demonstrated']}.")
+
+
 def summary(docs):
     return dict(limits=LIMITS,rows=[*hand_rows(docs["handshake-1"]),
                                    *security_rows(docs["provider-oscore-1"]),
-                                   *independent(docs),*reverse_rows(docs["reverse-abort-1"])])
+                                   *independent(docs),*reverse_rows(docs["reverse-abort-1"]),
+                                   *rust_c_rows(docs["rs-edhoc-1"]),*ack_rows(docs["ack-recheck-1"])])
 
 
 def markdown(doc):
-    lines = ["## Protected exchanges with the supplemental Go provider","",doc["limits"],"",
+    lines = ["## Supplemental protected exchanges and ACK controls","",doc["limits"],"",
              "[Build, requirements and limitations](../../../PROVIDERS.md). "
              "The revision is the measured Coaptic source where present. Expand the same rows in "
              "[the offline matrix](index.html) for references and oracle scope.","",
