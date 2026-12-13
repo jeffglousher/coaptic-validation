@@ -221,7 +221,7 @@ def load(root):
     require([k for k in clock.ARMS if k!="repeat" and runs[0]["servers"][k]!=runs[1]["servers"][k]]==
             ["coaptic"],"peer changes")
     import block1_wait_view as wait
-    runs.append(wait.load(root))
+    runs.extend((wait.load(root),wait.latest(root)))
     import block1_return_view as recovery
     return dict(scope=SCOPE,limits=LIMITS,runs=runs,recovery=recovery.load(root))
 

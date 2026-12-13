@@ -269,6 +269,124 @@ The two-slot implementation, request schedule, compiler and Coaptic artifacts ma
 | 62 | 7 | aiocoap | 309 | 18 | 18 | 0 | 14.092 | 156.250 | 0.000 |
 | 63 | 7 | sleep | 309 | 18 | 18 | 0 | 53.456 | 15.625 | 15.625 |
 
+## Candidate timing repeat
+
+Readiness vs 1 ms sleep at two slots. Worst group time per window was lower. Paired median change -95.26% (-95.67% to -94.87%). Maximum identical-mode difference 1.177 ms. No CPU rank.
+
+The two-slot implementation, request schedule, compiler and Coaptic artifacts match. Readiness uses the Coaptic UDP wait helper. Linux and devices are outside this comparison. Each arm has eight windows. Compare the maximum delay over ten scheduled groups per window. The repeat bound is the largest absolute difference from an identical-mode control in either mode. A direction requires all eight signed differences to clear this bound on the same side of zero. All four Coaptic arms must complete every upload with correct signaling and no deadline miss.
+
+| Round | Ready ms | Sleep ms | Ready repeat ms | Sleep repeat ms | Change ms | Change % | Repeat spread ms |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 2.566 | 52.806 | 2.509 | 51.629 | -50.239 | -95.14 | 1.177 |
+| 1 | 2.390 | 53.246 | 2.095 | 53.370 | -50.855 | -95.51 | 0.295 |
+| 2 | 2.715 | 52.924 | 2.217 | 51.804 | -50.209 | -94.87 | 1.120 |
+| 3 | 2.680 | 52.930 | 2.755 | 52.934 | -50.250 | -94.94 | 0.075 |
+| 4 | 2.540 | 52.896 | 2.094 | 52.843 | -50.356 | -95.20 | 0.446 |
+| 5 | 2.343 | 52.009 | 2.265 | 51.946 | -49.666 | -95.49 | 0.078 |
+| 6 | 2.247 | 51.919 | 2.428 | 53.019 | -49.672 | -95.67 | 1.099 |
+| 7 | 2.428 | 51.994 | 2.447 | 52.795 | -49.566 | -95.33 | 0.801 |
+
+## Candidate campaign
+
+[Plan, build identities and wire data](block1-wait-candidate.json.gz) at 43c4b68e9c009160028fd1f708bade728dbb0709, Coaptic 61683afd2e171b957d1a195318e07c648a43079c. Each arm represents 8 windows and 144 planned uploads. A pass requires 144 atomic uploads. A 4.08 response alone does not identify the reason for a refusal.
+
+| Arm | Atomic verdict | Confirmed | Atomic | 4.xx/5.xx | M clear | Misses / 80 | p50 ms | p99 ms | Jitter ms | Confirmed/s | App B |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Coaptic ready · 2 slots | PASS | 144 | 144 | 0 | 0 | 0 | 2.142 | 2.715 | 0.573 | 14.398 | 35552 |
+| libcoap 4.3.5 | PASS | 144 | 144 | 0 | 0 | 0 | 2.203 | 3.144 | 0.941 | 14.397 | — |
+| Go 3.6.0 | PASS | 144 | 144 | 0 | 0 | 0 | 3.030 | 3.482 | 0.453 | 14.396 | — |
+| Coaptic sleep · 2 slots | PASS | 144 | 144 | 0 | 0 | 0 | 50.657 | 53.246 | 2.588 | 14.397 | 35552 |
+| aiocoap 0.4.16 | PASS | 144 | 144 | 0 | 0 | 0 | 10.006 | 13.210 | 3.204 | 14.397 | — |
+| coap-rs 0.29.0 | FAIL | 144 | 0 | 0 | 2160 | 0 | 2.942 | 3.993 | 1.052 | 14.397 | — |
+| Coaptic ready repeat · 2 slots | PASS | 144 | 144 | 0 | 0 | 0 | 2.119 | 2.755 | 0.635 | 14.395 | 35552 |
+| Coaptic sleep repeat · 2 slots | PASS | 144 | 144 | 0 | 0 | 0 | 50.926 | 53.370 | 2.444 | 14.396 | 35552 |
+
+| Arm | CPU role | µs per effect | CPU ms range | Zero ticks / 8 | Idle CPU ms | Active cycles |
+|---|---|---:|---:|---:|---:|---:|
+| Coaptic ready · 2 slots | server | 434.028 | 0.000–62.500 | 7 | 0.000 | 207076660 |
+| Coaptic ready · 2 slots | driver | 976.562 | 0.000–140.625 | 7 | 0.000 | 466644560 |
+| libcoap 4.3.5 | server | 217.014 | 0.000–31.250 | 7 | 0.000 | 269009700 |
+| libcoap 4.3.5 | driver | 434.028 | 0.000–62.500 | 7 | 0.000 | 494400120 |
+| Go 3.6.0 | server | 0.0 | 0.000–0.000 | 8 | 0.000 | 580514980 |
+| Go 3.6.0 | driver | 108.507 | 0.000–15.625 | 7 | 0.000 | 531538660 |
+| Coaptic sleep · 2 slots | server | 976.562 | 0.000–46.875 | 2 | 31.250 | 411916120 |
+| Coaptic sleep · 2 slots | driver | 976.562 | 0.000–62.500 | 3 | 0.000 | 576933420 |
+| aiocoap 0.4.16 | server | 3363.715 | 0.000–156.250 | 4 | 0.000 | 2282086460 |
+| aiocoap 0.4.16 | driver | 434.028 | 0.000–31.250 | 5 | 46.875 | 613043460 |
+| coap-rs 0.29.0 | server | 1085.069 | 0.000–93.750 | 6 | 0.000 | 441183660 |
+| coap-rs 0.29.0 | driver | 1736.111 | 0.000–140.625 | 6 | 0.000 | 550355280 |
+| Coaptic ready repeat · 2 slots | server | 759.549 | 0.000–78.125 | 6 | 0.000 | 199875120 |
+| Coaptic ready repeat · 2 slots | driver | 1953.125 | 0.000–156.250 | 6 | 0.000 | 452021160 |
+| Coaptic sleep repeat · 2 slots | server | 759.549 | 0.000–46.875 | 4 | 78.125 | 416489460 |
+| Coaptic sleep repeat · 2 slots | driver | 868.056 | 0.000–46.875 | 3 | 15.625 | 577327820 |
+
+| Window | Round | Arm | Requests | Confirmed | Atomic | Misses | Worst group ms | Server CPU ms | Driver CPU ms |
+|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 0 | coaptic | 309 | 18 | 18 | 0 | 2.566 | 0.000 | 0.000 |
+| 1 | 0 | libcoap | 309 | 18 | 18 | 0 | 2.981 | 0.000 | 0.000 |
+| 2 | 0 | sleep-repeat | 309 | 18 | 18 | 0 | 51.629 | 0.000 | 31.250 |
+| 3 | 0 | go-coap | 309 | 18 | 18 | 0 | 3.482 | 0.000 | 0.000 |
+| 4 | 0 | repeat | 309 | 18 | 18 | 0 | 2.509 | 0.000 | 0.000 |
+| 5 | 0 | sleep | 309 | 18 | 18 | 0 | 52.806 | 31.250 | 62.500 |
+| 6 | 0 | coap-rs | 309 | 18 | 0 | 0 | 3.652 | 0.000 | 0.000 |
+| 7 | 0 | aiocoap | 309 | 18 | 18 | 0 | 10.612 | 125.000 | 31.250 |
+| 8 | 1 | libcoap | 309 | 18 | 18 | 0 | 2.594 | 0.000 | 0.000 |
+| 9 | 1 | go-coap | 309 | 18 | 18 | 0 | 3.375 | 0.000 | 0.000 |
+| 10 | 1 | coaptic | 309 | 18 | 18 | 0 | 2.390 | 0.000 | 0.000 |
+| 11 | 1 | sleep | 309 | 18 | 18 | 0 | 53.246 | 15.625 | 0.000 |
+| 12 | 1 | sleep-repeat | 309 | 18 | 18 | 0 | 53.370 | 15.625 | 0.000 |
+| 13 | 1 | aiocoap | 309 | 18 | 18 | 0 | 10.331 | 0.000 | 0.000 |
+| 14 | 1 | repeat | 309 | 18 | 18 | 0 | 2.095 | 0.000 | 0.000 |
+| 15 | 1 | coap-rs | 309 | 18 | 0 | 0 | 3.023 | 93.750 | 109.375 |
+| 16 | 2 | go-coap | 309 | 18 | 18 | 0 | 3.419 | 0.000 | 0.000 |
+| 17 | 2 | sleep | 309 | 18 | 18 | 0 | 52.924 | 15.625 | 0.000 |
+| 18 | 2 | libcoap | 309 | 18 | 18 | 0 | 2.900 | 0.000 | 0.000 |
+| 19 | 2 | aiocoap | 309 | 18 | 18 | 0 | 10.484 | 0.000 | 0.000 |
+| 20 | 2 | coaptic | 309 | 18 | 18 | 0 | 2.715 | 0.000 | 0.000 |
+| 21 | 2 | coap-rs | 309 | 18 | 0 | 0 | 3.590 | 0.000 | 0.000 |
+| 22 | 2 | sleep-repeat | 309 | 18 | 18 | 0 | 51.804 | 46.875 | 0.000 |
+| 23 | 2 | repeat | 309 | 18 | 18 | 0 | 2.217 | 0.000 | 0.000 |
+| 24 | 3 | sleep | 309 | 18 | 18 | 0 | 52.930 | 0.000 | 0.000 |
+| 25 | 3 | aiocoap | 309 | 18 | 18 | 0 | 13.210 | 0.000 | 0.000 |
+| 26 | 3 | go-coap | 309 | 18 | 18 | 0 | 3.215 | 0.000 | 0.000 |
+| 27 | 3 | coap-rs | 309 | 18 | 0 | 0 | 3.112 | 0.000 | 0.000 |
+| 28 | 3 | libcoap | 309 | 18 | 18 | 0 | 3.008 | 0.000 | 0.000 |
+| 29 | 3 | repeat | 309 | 18 | 18 | 0 | 2.755 | 78.125 | 156.250 |
+| 30 | 3 | coaptic | 309 | 18 | 18 | 0 | 2.680 | 62.500 | 140.625 |
+| 31 | 3 | sleep-repeat | 309 | 18 | 18 | 0 | 52.934 | 15.625 | 15.625 |
+| 32 | 4 | aiocoap | 309 | 18 | 18 | 0 | 10.697 | 156.250 | 0.000 |
+| 33 | 4 | coap-rs | 309 | 18 | 0 | 0 | 3.072 | 0.000 | 0.000 |
+| 34 | 4 | sleep | 309 | 18 | 18 | 0 | 52.896 | 46.875 | 15.625 |
+| 35 | 4 | repeat | 309 | 18 | 18 | 0 | 2.094 | 0.000 | 0.000 |
+| 36 | 4 | go-coap | 309 | 18 | 18 | 0 | 3.151 | 0.000 | 0.000 |
+| 37 | 4 | sleep-repeat | 309 | 18 | 18 | 0 | 52.843 | 31.250 | 0.000 |
+| 38 | 4 | libcoap | 309 | 18 | 18 | 0 | 3.144 | 0.000 | 0.000 |
+| 39 | 4 | coaptic | 309 | 18 | 18 | 0 | 2.540 | 0.000 | 0.000 |
+| 40 | 5 | coap-rs | 309 | 18 | 0 | 0 | 3.993 | 0.000 | 0.000 |
+| 41 | 5 | repeat | 309 | 18 | 18 | 0 | 2.265 | 31.250 | 125.000 |
+| 42 | 5 | aiocoap | 309 | 18 | 18 | 0 | 12.752 | 156.250 | 15.625 |
+| 43 | 5 | sleep-repeat | 309 | 18 | 18 | 0 | 51.946 | 0.000 | 15.625 |
+| 44 | 5 | sleep | 309 | 18 | 18 | 0 | 52.009 | 15.625 | 31.250 |
+| 45 | 5 | coaptic | 309 | 18 | 18 | 0 | 2.343 | 0.000 | 0.000 |
+| 46 | 5 | go-coap | 309 | 18 | 18 | 0 | 3.352 | 0.000 | 15.625 |
+| 47 | 5 | libcoap | 309 | 18 | 18 | 0 | 3.051 | 31.250 | 62.500 |
+| 48 | 6 | repeat | 309 | 18 | 18 | 0 | 2.428 | 0.000 | 0.000 |
+| 49 | 6 | sleep-repeat | 309 | 18 | 18 | 0 | 53.019 | 0.000 | 15.625 |
+| 50 | 6 | coap-rs | 309 | 18 | 0 | 0 | 3.693 | 0.000 | 0.000 |
+| 51 | 6 | coaptic | 309 | 18 | 18 | 0 | 2.247 | 0.000 | 0.000 |
+| 52 | 6 | aiocoap | 309 | 18 | 18 | 0 | 11.788 | 46.875 | 15.625 |
+| 53 | 6 | libcoap | 309 | 18 | 18 | 0 | 2.737 | 0.000 | 0.000 |
+| 54 | 6 | sleep | 309 | 18 | 18 | 0 | 51.919 | 0.000 | 15.625 |
+| 55 | 6 | go-coap | 309 | 18 | 18 | 0 | 3.454 | 0.000 | 0.000 |
+| 56 | 7 | sleep-repeat | 309 | 18 | 18 | 0 | 52.795 | 0.000 | 46.875 |
+| 57 | 7 | coaptic | 309 | 18 | 18 | 0 | 2.428 | 0.000 | 0.000 |
+| 58 | 7 | repeat | 309 | 18 | 18 | 0 | 2.447 | 0.000 | 0.000 |
+| 59 | 7 | libcoap | 309 | 18 | 18 | 0 | 2.719 | 0.000 | 0.000 |
+| 60 | 7 | coap-rs | 309 | 18 | 0 | 0 | 3.615 | 62.500 | 140.625 |
+| 61 | 7 | go-coap | 309 | 18 | 18 | 0 | 3.238 | 0.000 | 0.000 |
+| 62 | 7 | aiocoap | 309 | 18 | 18 | 0 | 10.381 | 0.000 | 0.000 |
+| 63 | 7 | sleep | 309 | 18 | 18 | 0 | 51.994 | 15.625 | 15.625 |
+
 ## Storage refusal and reuse
 
 [Raw comparison](block1-return.json.gz) at validation 451e3bebd56b354d402a124139eef192ec31388d. Old Coaptic 801e306e0c4ba5284e9d20ea8aabd92db6838a23. New Coaptic 61683afd2e171b957d1a195318e07c648a43079c.

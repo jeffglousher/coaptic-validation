@@ -132,7 +132,7 @@ function draw(){
  }else if(page===34){
   const a=data.uploads;
   by("intro").textContent=a.scope;
-  by("note").textContent=a.runs.find(run=>run.contrast).contrast.text+" "+a.limits+" ";
+  by("note").textContent="Candidate · "+a.runs.find(run=>run.name==="candidate").contrast.text+" "+a.limits+" ";
   link(by("note"),"BLOCK1.md");
   header(["Campaign and server","Atomic profile","Confirmed / offered","Atomic / offered","Refused","M clear","Late groups","p50 / p99 ms","Jitter ms","Effects/s","Server / driver CPU µs per effect","App B"]);
   for(const run of [...a.runs].reverse())for(const r of run.summary){

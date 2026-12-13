@@ -245,6 +245,33 @@ starts a new operation on the same port. Verify one more effect and
 repeat with opposite roles. This is controlled reuse on loopback.
 No automatic client retry, persistence, memory parity or timing rank follows.
 
+The atomic pool and fixed byte limit are distinct. The overflow probe
+observed no Size1 on either version. Keep the known-limit recommendation
+in [RFC 7252 section 5.9.2.9](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.9.2.9)
+open. The existing oracle checks the rejection and absence of an effect.
+It does not award credit for advertising a limit.
+
+## Repeat with the storage fix
+
+Run `block1_wait.py STAGE NEW_OUTPUT --candidate` at validation 43c4b68
+after a separate --pilot and the refusal build above. Keep 801e306
+available in the control source directory. Use the same 64-window order,
+four unchanged peer images and timing rules. Retain both pilot records
+privately. The first candidate pilot used the correct binary but still
+labeled the active profile with the old core. It earned no credit. Replay
+checks both the core label and executable against the build record.
+
+[Candidate timing](evidence/windows-20261211/extended/BLOCK1.md#candidate-timing-repeat)
+on 61683af reproduced the timing effect. All 576 Coaptic uploads across
+the four modes completed with the required atomic replies. The worst
+group time decreased in all eight pairs, with a median reduction of
+95.26% and a range of 94.87% to 95.67%. The largest identical-mode
+difference was 1.177 ms. Seven of eight primary readiness windows recorded
+zero server ticks. This comparison isolates the socket wait policy within
+the new binary. It cannot attribute any speedup to the storage fix or
+establish a peer CPU rank. All four independent controls confirmed all
+144 writes apiece. The coap-rs Continue replies still cleared M.
+
 ## Current Block2 campaign
 
 [Results by endpoint and scheduled window](evidence/windows-20261211/extended/CURRENT-BLOCK2.md)

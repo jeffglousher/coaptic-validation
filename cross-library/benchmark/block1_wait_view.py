@@ -56,29 +56,48 @@ def validate_mode(row):
         require("mode" not in row and "observed_worker" not in row,"unexpected mode")
 
 
-def verify(doc,control):
+CANDIDATE="43c4b68e9c009160028fd1f708bade728dbb0709"
+NEW_FINISH="a551f3d882192877455d5e1ca7b4b57aa87fe4e2125fd3d75a6610af2b815e0b"
+NEW_ARCHIVE="block1-wait-candidate.json.gz"
+NEW_SHA="5a96d6417c9fd776f5c1ce796ce4a7d042747e404e74d69fc0015810afc7b81e"
+
+
+def validate_active(plan):
+    settings=plan["reference"]["inputs"]
+    built=plan["build"]
+    x.equal(plan["active"],dict(settings,core=built["core"],server=dict(settings["server"],coaptic=built["binary"])),
+            "substituted server or source label")
+
+
+def verify(doc,control,candidate=False):
+    suite,finish,path_name,packed=(CANDIDATE,NEW_FINISH,NEW_ARCHIVE,NEW_SHA) if candidate else (SUITE,FINISH,ARCHIVE,SHA)
     plan,windows,end=doc["plan"],doc["windows"],doc["finish"]
-    require(digest(end)==FINISH and digest(plan)==end["plan"] and
+    require(digest(end)==finish and digest(plan)==end["plan"] and
             [digest(row,True) for row in windows]==end["hashes"],"readiness receipt")
-    require(plan["suite"]==SUITE and plan["policy"]==collect.POLICY and plan["pilot"] is False
+    require(plan["suite"]==suite and plan["policy"]==collect.POLICY and plan["pilot"] is False
             and plan["order"]==collect.order() and len(windows)==64,"changed readiness plan")
     require(len({(a,b) for (r,a),(s,b) in zip(plan["order"],plan["order"][1:]) if r==s})==56,
             "rotation adjacency")
     ref=plan["reference"]
-    x.equal(ref,slots.pair.retry.header(SUITE,False),"changed peer controls")
+    x.equal(ref,slots.pair.retry.header(suite,False),"changed peer controls")
     for path,sha in plan["source"].items():
-        source=x.BASE/"block1-46722ef.py.txt" if path=="block1_wait.py" else Path(__file__).with_name(path)
+        source=x.BASE/"block1-46722ef.py.txt" if not candidate and path=="block1_wait.py" else Path(__file__).with_name(path)
         require(x.c.observe.digest(source)==sha,"changed collector")
     built=plan["build"]
-    require(digest(built)==collect.BUILD and digest(control)==built["control"]==collect.slots.BUILD
-            and built["core"]==control["core"] and built["units"]["coaptic"]["files"]==control["units"]["coaptic"]["files"]
-            and built["sizes"]==dict(control["sizes"],ready=control["sizes"]["two"])
-            and not built["units"][collect.build.NAME]["fresh"] and built["source"]==x.c.observe.digest(collect.build.SOURCE)
-            and built["compiler_driver"]==x.c.observe.digest(Path(compiler.__file__)),
-            "Coaptic or capacity changed")
-    settings=ref["inputs"]
-    require(plan["active"]==dict(settings,core=built["core"],server=dict(settings["server"],coaptic=built["binary"])),
-            "substituted server")
+    if candidate:
+        import block1_return_view as recovery
+        import block1_refusal_build as rebuild
+        recovery.verify_builds(dict(builds=dict(old=control,new=built)),control)
+        require(built["compiler_driver"]==x.c.observe.digest(Path(rebuild.__file__)) and
+                control["source"]==x.c.observe.digest(collect.build.SOURCE),"wrong rebuilt fixture")
+    else:
+        require(digest(built)==collect.BUILD and digest(control)==built["control"]==collect.slots.BUILD
+                and built["core"]==control["core"] and built["units"]["coaptic"]["files"]==control["units"]["coaptic"]["files"]
+                and built["sizes"]==dict(control["sizes"],ready=control["sizes"]["two"])
+                and not built["units"][collect.build.NAME]["fresh"] and built["source"]==x.c.observe.digest(collect.build.SOURCE)
+                and built["compiler_driver"]==x.c.observe.digest(Path(compiler.__file__)),
+                "Coaptic or capacity changed")
+    validate_active(plan)
     rows=[]
     seen=set()
     births=[]
@@ -97,24 +116,42 @@ def verify(doc,control):
     check_births(births)
     span=datetime.fromisoformat(end["finished"])-datetime.fromisoformat(plan["started"])
     require(0<=span.total_seconds()-(last-windows[0]["start"])/NS<30,"collection duration")
-    return dict(name="polling",core=built["core"],suite=SUITE,evidence=ARCHIVE,sha256=SHA,finish=FINISH,
+    return dict(name="candidate" if candidate else "polling",core=built["core"],suite=suite,
+                evidence=path_name,sha256=packed,finish=finish,
                 policy=plan["policy"],servers=plan["active"]["server"],rows=rows,contrast=direction(rows),
                 summary=[slots.aggregate(arm,rows,built,rounds=8,labels=LABELS) for arm in collect.ARMS])
 
 
-def load(root):
-    path=root/ARCHIVE
-    require(path.stat().st_size<2*1024**2 and sha256(path.read_bytes()).hexdigest()==SHA,"wrong wire archive")
+def read(path,expected):
+    require(path.stat().st_size<2*1024**2 and sha256(path.read_bytes()).hexdigest()==expected,"wrong wire archive")
     with gzip.open(path,"rb") as stream:
         raw=stream.read(5*1024**2+1)
     require(len(raw)<=5*1024**2,"wrong capture size")
+    return json.loads(raw)
+
+
+def load(root):
     control=json.loads((root/"block1-current.json").read_bytes())["plan"]["build"]
-    return verify(json.loads(raw),control)
+    return verify(read(root/ARCHIVE,SHA),control)
+
+
+def latest(root):
+    previous=read(root/ARCHIVE,SHA)
+    new=read(root/NEW_ARCHIVE,NEW_SHA)
+    for key in ("order","policy","reference"):
+        if key=="reference":
+            # The enclosing validation revision changes. All underlying
+            # endpoint identities, options and host inputs stay the same.
+            x.equal(previous["plan"][key]["inputs"],new["plan"][key]["inputs"],"peer controls drift")
+        else:
+            x.equal(previous["plan"][key],new["plan"][key],"different timing plan")
+    return verify(new,previous["plan"]["build"],candidate=True)
 
 
 def lines(run):
     c=run["contrast"]
-    parts=["## Fixed-capacity timing control","",c["text"],"",
+    title="Candidate timing repeat" if run["name"]=="candidate" else "Fixed-capacity timing control"
+    parts=["## "+title,"",c["text"],"",
            "The two-slot implementation, request schedule, compiler and Coaptic artifacts match. "
            "Readiness uses the Coaptic UDP wait helper. Linux and devices are outside this comparison. "
            "Each arm has eight windows. Compare the maximum delay over ten scheduled groups per window. "

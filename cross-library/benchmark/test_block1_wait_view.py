@@ -18,6 +18,21 @@ class Wait(unittest.TestCase):
             self.assertEqual((row["planned"],row["confirmed"],row["missed"]),(144,144,0))
             self.assertEqual(row["atomic"],0 if row["actor"]=="coap-rs" else 144)
 
+    def test_candidate_and_original_are_distinct(self):
+        root=Path(__file__).resolve().parent/"evidence/windows-20261211/extended"
+        latest=wait.latest(root)
+        self.assertEqual(len(latest["rows"]),64)
+        self.assertNotEqual(latest["core"],self.result["core"])
+        self.assertEqual([k for k,v in latest["servers"].items() if self.result["servers"][k]!=v],["coaptic"])
+
+    def test_mislabelled_pilot_fails_even_on_right_image(self):
+        root=Path(__file__).resolve().parent/"evidence/windows-20261211/extended"
+        plan=wait.read(root/wait.NEW_ARCHIVE,wait.NEW_SHA)["plan"]
+        wait.validate_active(plan)
+        plan["active"]["core"]=plan["reference"]["inputs"]["core"]
+        with self.assertRaises(ValueError):
+            wait.validate_active(plan)
+
     def test_one_bad_repeat_blocks_direction(self):
         for change in (dict(m_clear=1),dict(status="FAIL"),dict(requests=308),
                        dict(missed=1),dict(atomic=17),dict(confirmed=17),dict(refusals=[[0,0,"4.08"]]),
