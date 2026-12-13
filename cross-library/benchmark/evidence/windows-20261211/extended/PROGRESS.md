@@ -272,6 +272,47 @@ Checked 25 RFCs on 2026-12-13 UTC. See the [source metadata](errata-catalog-1.js
 | RFC9175 | 2.4. | [9031](https://www.rfc-editor.org/errata/eid9031) | Reported | No change to the test oracle. |
 | RFC7252 | 5.7.1 | [9245](https://www.rfc-editor.org/errata/eid9245) | Reported | No change to the test oracle. |
 
+## Candidate Plugtest and existing suites
+
+[Host evidence](candidate-host-1.json) · Coaptic 25207ace1 · validation 893cde4e4. Grouped Engine scenarios passed 52. App directions passed 138, failed 0, skipped 39. The 29 6LoWPAN fixtures are untested. Earlier attempts remain in the original archive and the Existing jobs tab.
+
+The in-memory admission test verified 70 protected responses and 26 budget refusals. Windows host functions overlap by configuration. The Engine groups use memory. The App uses loopback. Idle timings and two-iteration dogfood samples are diagnostics. Finite admission uses simulated time. No CPU ranking, memory parity or device evidence.
+
+| Job | Exit | Passed | Failed | Skipped | Seconds |
+|---|---:|---:|---:|---:|---:|
+| engine | 0 | 20 | 0 | 0 | 8.79 |
+| app | 0 | 94 | 0 | 0 | 720.68 |
+| admission | 0 | 1 | 0 | 0 | 24.01 |
+| peers | 0 | 33 | 0 | 0 | 14.89 |
+| dogfood | 0 | 1 | 0 | 0 | 13.67 |
+| dogfood-oscore | 0 | 1 | 0 | 0 | 15.81 |
+| idle | 0 | 1 | 0 | 0 | 23.08 |
+| final-flight | 0 | 9 | 0 | 0 | 11.04 |
+| record-policy | 0 | 8 | 0 | 0 | 0.46 |
+| durable | 0 | 19 | 0 | 0 | 31.93 |
+| async-host | 0 | 6 | 0 | 0 | 11.78 |
+| tokio | 0 | 13 | 0 | 0 | 13.55 |
+| embassy | 0 | 3 | 0 | 0 | 6.93 |
+| receipts | 0 | 3 | 0 | 0 | 8.52 |
+| example-service | 0 | 2 | 0 | 0 | 1.58 |
+| example-pair | 0 | 8 | 0 | 0 | 6.21 |
+| example-alloc | 0 | 8 | 0 | 0 | 6.60 |
+| core-all | 0 | 1772 | 0 | 1 | 148.60 |
+| core-minimal | 0 | 1093 | 0 | 1 | 73.49 |
+| core-oscore | 0 | 1320 | 0 | 1 | 95.08 |
+| core-alloc | 0 | 1213 | 0 | 1 | 83.04 |
+| core-alloc,oscore | 0 | 1460 | 0 | 1 | 150.23 |
+| core-std | 0 | 1107 | 0 | 1 | 74.72 |
+| fixed | 0 | 2 | 0 | 0 | 1.36 |
+| python-preparation | 0 | 49 | 0 | 0 | 119.64 |
+| python-interop | 0 | 265 | 0 | 0 | 22.18 |
+| python-benchmark | 0 | 778 | 0 | 23 | 43.40 |
+| python-esphome | 1 | 35 | 1 | 0 | 158.99 |
+| python-qualification | 0 | 56 | 0 | 1 | 1.33 |
+| python-security-profile | 0 | 1 | 0 | 0 | 0.28 |
+
+[ESPHome recheck](esphome-recheck-1.json) · 42 passed, 0 failed, 0 skipped. The earlier import failed because the ESPHome environment lacked aiocoap. Only the recheck added an isolated copy of 0.4.16. No device was flashed.
+
 ## Directed Q-Block controls
 
 A handling pass may be a refusal. Only a transfer pass credits a whole body.

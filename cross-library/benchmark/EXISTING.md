@@ -28,6 +28,53 @@ does not qualify the skipped protocol. No Engine grade or test-framework
 count fills a C, Go, Rust or Python common-matrix gap. The existing five-way
 benchmark remains independent of these diagnostic controls.
 
+## Candidate host run
+
+Select validation 893cde4e460d78a56877b32be5e095f3bea44602 and Coaptic
+25207ace119e793bd552b4d88f49561c1dea8190 for this cohort. The earlier
+commands below target their own revisions. Use the two Python environments
+described below. Start with clean validation and core checkouts in the
+same layout, run from the validation root and choose fresh paths outside it.
+
+```sh
+python -B tools/prepare.py --select-macro-locks --expected-revision 25207ace119e793bd552b4d88f49561c1dea8190 --output ../prepared.json
+python -B cross-library/benchmark/run_existing.py --suite . ../prepared.json ../host --esphome-python /path/to/esphome/python
+```
+
+On managed machines hold the registered lease for that entire second
+command. Provide the pinned local tools and crates before going offline.
+The prepared report and source checks run before and after the jobs.
+The eight prepared lockfiles are confined
+to this checkout. Durable host uses its own staged sources and the
+explicit blake3 1.8.9 adjustment in run_existing.py. Earlier Syn and
+dependency failures remain visible. Do not use this prepared run to
+claim an unmodified lock set compiled.
+
+The [candidate receipt](evidence/windows-20261211/extended/candidate-host-1.json)
+retains full job commands, test names, skips, counters, source, package,
+compiler and log identities. It omits raw paths and live packet captures.
+The [matrix](evidence/windows-20261211/extended/index.html) uses this input
+for Plugtest, Existing jobs and Host samples. The previous 32 job entries
+are retained separately. The current run contains 30 jobs, including
+the preparation tests. The Engine and App counts and direction grades
+are independent of the benchmark cells. Do not add together overlapping
+test invocations or count a repeated smoke check as a new direction.
+
+For an independent run use existing.collect with the new host directory
+and report. The stricter candidate_host reader is specific to this dated
+campaign. It checks the fresh compilation paths, UTC interval, lock and
+toolchain identity, per-binary Rust counts, named test multisets and log
+hashes, finite admission summary and dogfood statistics. Digests freeze
+a reviewed capture. They do not authenticate an author or imply that
+new runs have identical timings. Keep changed outcomes in a new record.
+
+Only the eight series specifically labeled OSCORE in dogfood-oscore
+use protection. The other 17 in that job repeat the ordinary cases.
+The separate dogfood job ran those 17 without the feature. Two iterations
+check exercise of the intended paths. They cannot establish a tail
+percentile or throughput ranking. The independent one-shot idle probe
+also has no ranking weight.
+
 ## Reproduce
 
 Offline replay uses the [normal release procedure](README.md). It checks

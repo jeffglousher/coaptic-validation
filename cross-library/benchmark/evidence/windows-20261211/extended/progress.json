@@ -1435,6 +1435,3388 @@
       }
     ]
   },
+  "candidate": {
+    "core": "25207ace119e793bd552b4d88f49561c1dea8190",
+    "suite": "893cde4e460d78a56877b32be5e095f3bea44602",
+    "evidence": "candidate-host-1.json",
+    "rows": [
+      {
+        "id": "TD_COAP_CORE_01",
+        "group": "CORE",
+        "objective": "Perform GET transaction (CON mode)",
+        "reference": "[COAP] 5.8.1, 1.2, 2.1, 2.2, 3.1",
+        "path": "base.yml",
+        "line": 54,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_02",
+        "group": "CORE",
+        "objective": "Perform DELETE transaction (CON mode)",
+        "reference": "[COAP] 5.8.4, 1.2, 2.1, 2.2, 3.1",
+        "path": "base.yml",
+        "line": 78,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_03",
+        "group": "CORE",
+        "objective": "Perform PUT transaction (CON mode)",
+        "reference": "[COAP] 5.8.3, 1.2, 2.1, 2.2, 3.1",
+        "path": "base.yml",
+        "line": 101,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_04",
+        "group": "CORE",
+        "objective": "Perform POST transaction (CON mode)",
+        "reference": "[COAP] 5.8.2, 1.2, 2.1, 2.2, 3.1",
+        "path": "base.yml",
+        "line": 128,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_05",
+        "group": "CORE",
+        "objective": "Perform GET transaction (NON mode)",
+        "reference": "[COAP] 5.8.1, 5.2.3",
+        "path": "base.yml",
+        "line": 155,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_06",
+        "group": "CORE",
+        "objective": "Perform DELETE transaction (NON mode)",
+        "reference": "[COAP] 5.8.4, 5.2.3",
+        "path": "base.yml",
+        "line": 179,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_07",
+        "group": "CORE",
+        "objective": "Perform PUT transaction (NON mode)",
+        "reference": "[COAP] 5.8.3, 5.2.3",
+        "path": "base.yml",
+        "line": 204,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_08",
+        "group": "CORE",
+        "objective": "Perform POST transaction (NON mode)",
+        "reference": "[COAP] 5.8.2, 5.2.3",
+        "path": "base.yml",
+        "line": 232,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_09",
+        "group": "CORE",
+        "objective": "Perform GET transaction with separate response (CON mode, no piggyback)",
+        "reference": "[COAP] 5.8.1, 5.2.2",
+        "path": "base.yml",
+        "line": 261,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_10",
+        "group": "CORE",
+        "objective": "Perform GET transaction containing non-empty Token (CON mode)",
+        "reference": "[COAP] 2.2, 5.8.1, 5.10.1",
+        "path": "base.yml",
+        "line": 288,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_11",
+        "group": "CORE",
+        "objective": "Perform GET transaction containing non-empty Token with a separate response (CON mode)",
+        "reference": "[COAP] 2.2, 5.2.2, 5.8.1",
+        "path": "base.yml",
+        "line": 307,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_12",
+        "group": "CORE",
+        "objective": "Perform GET transaction using empty Token (CON mode)",
+        "reference": "[COAP] 2.2, 5.8.1, 5.10.1",
+        "path": "base.yml",
+        "line": 335,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_13",
+        "group": "CORE",
+        "objective": "Perform GET transaction containing several URI-Path options (CON mode)",
+        "reference": "[COAP] 5.4.5, 5.10.2, 6.5",
+        "path": "base.yml",
+        "line": 352,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_14",
+        "group": "CORE",
+        "objective": "Perform GET transaction containing several URI-Query options (CON mode)",
+        "reference": "[COAP] 5.4.5, 5.10.2, 6.5",
+        "path": "base.yml",
+        "line": 372,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_15",
+        "group": "CORE",
+        "objective": "Perform GET transaction (CON mode, piggybacked response) in a lossy context",
+        "reference": "[COAP] 4.4.1, 5.2.1, 5.8.1",
+        "path": "base.yml",
+        "line": 392,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_16",
+        "group": "CORE",
+        "objective": "Perform GET transaction (CON mode, delayed response) in a lossy context",
+        "reference": "[COAP] 4.4.1, 5.2.2, 5.8.1",
+        "path": "base.yml",
+        "line": 418,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_17",
+        "group": "CORE",
+        "objective": "Perform GET transaction with a separate response (NON mode)",
+        "reference": "[COAP] 2.2, 5.2.2, 5.8.1",
+        "path": "base.yml",
+        "line": 455,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_18",
+        "group": "CORE",
+        "objective": "Perform POST transaction with responses containing several Location-Path options (CON mode)",
+        "reference": "[COAP] 5.8.1, 5.10.8, 5.9.1.1",
+        "path": "base.yml",
+        "line": 482,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_19",
+        "group": "CORE",
+        "objective": "Perform POST transaction with responses containing several Location-Query options (CON mode)",
+        "reference": "[COAP] 5.8.1, 5.10.8, 5.9.1.1",
+        "path": "base.yml",
+        "line": 506,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_20",
+        "group": "CORE",
+        "objective": "Perform GET transaction containing the Accept option (CON mode)",
+        "reference": "[COAP] 5.8.1, 5.10.5, 5.10.4",
+        "path": "base.yml",
+        "line": 535,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_21",
+        "group": "CORE",
+        "objective": "Perform GET transaction containing the ETag option (CON mode)",
+        "reference": "[COAP] 5.8.1, 5.10.7, 5.10.10, 12.1.12",
+        "path": "base.yml",
+        "line": 577,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_22",
+        "group": "CORE",
+        "objective": "Perform GET transaction with responses containing the ETag option and requests containing the If-Match option (CON mode)",
+        "reference": "[COAP] 5.8.1, 5.10.7, 5.10.9, 12.1.12",
+        "path": "base.yml",
+        "line": 641,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_23",
+        "group": "CORE",
+        "objective": "Perform PUT transaction containing the If-None-Match option (CON mode)",
+        "reference": "[COAP] 5.8.1, 5.10.7, 5.10.10, 12.1.12",
+        "path": "base.yml",
+        "line": 740,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_CORE_31",
+        "group": "CORE",
+        "objective": "Perform CoAP Ping (CON mode)",
+        "reference": "[COAP] 4.3",
+        "path": "base.yml",
+        "line": 788,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_core_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_BLOCK_01",
+        "group": "BLOCK",
+        "objective": "Handle GET blockwise transfer for large resource (early negotiation)",
+        "reference": "[BLOCK] 2.2–2.4",
+        "path": "block.yml",
+        "line": 2,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_block_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_BLOCK_02",
+        "group": "BLOCK",
+        "objective": "Handle GET blockwise transfer for large resource (late negotiation)",
+        "reference": "[BLOCK] 2.2–2.4",
+        "path": "block.yml",
+        "line": 52,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_block_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_BLOCK_03",
+        "group": "BLOCK",
+        "objective": "Handle PUT blockwise transfer for large resource",
+        "reference": "[BLOCK] 2.2, 2.3, 2.5",
+        "path": "block.yml",
+        "line": 109,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_block_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_BLOCK_04",
+        "group": "BLOCK",
+        "objective": "Handle POST blockwise transfer for creating large resource",
+        "reference": "[BLOCK] 2.2, 2.3, 2.5",
+        "path": "block.yml",
+        "line": 160,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_block_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_BLOCK_05",
+        "group": "BLOCK",
+        "objective": "Handle POST with two-way blockwise transfer",
+        "reference": "[BLOCK] 2.2, 2.3, 2.5",
+        "path": "block.yml",
+        "line": 221,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_block_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_BLOCK_06",
+        "group": "BLOCK",
+        "objective": "Handle GET blockwise transfer for large resource (early negotiation, 16 byte block size)",
+        "reference": "[BLOCK] 2.2–2.4",
+        "path": "block.yml",
+        "line": 316,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_block_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_OBS_01",
+        "group": "OBS",
+        "objective": "Handle resource observation with CON messages",
+        "reference": "[OBSERVE] 1.2, 3, 4",
+        "path": "block.yml",
+        "line": 367,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_obs_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: coap-rs server wrapper has no controlled CON notification source)"
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_OBS_02",
+        "group": "OBS",
+        "objective": "Handle resource observation with NON messages",
+        "reference": "[OBSERVE] 1.2, 3, 4",
+        "path": "block.yml",
+        "line": 405,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_obs_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: coap-rs server wrapper does not emit NON notifications)"
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_OBS_04",
+        "group": "OBS",
+        "objective": "Client detection of deregistration (Max-Age)",
+        "reference": "[OBSERVE] 3.3.1 §4",
+        "path": "block.yml",
+        "line": 440,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_obs_all. No independent socket peer."
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: OBS04 requires same-endpoint reset and refresh controls)"
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: OBS04 requires same-endpoint reset and refresh controls)"
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_OBS_05",
+        "group": "OBS",
+        "objective": "Server detection of deregistration (client OFF)",
+        "reference": "[OBSERVE] 4.5 item 2 (see also ticket #350)",
+        "path": "block.yml",
+        "line": 510,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_obs_all. No independent socket peer."
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: OBS05 requires controlled source and owner inspection)"
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: OBS05 requires controlled source and owner inspection)"
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_OBS_06",
+        "group": "OBS",
+        "objective": "Server detection of deregistration (explicit RST)",
+        "reference": "[OBSERVE] 4.2 item 2",
+        "path": "block.yml",
+        "line": 536,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_obs_all. No independent socket peer."
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: OBS_06 needs controlled same-endpoint client restart and CON server)"
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: OBS_06 needs controlled same-endpoint client restart and CON server)"
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_OBS_07",
+        "group": "OBS",
+        "objective": "Server cleans the observers list on DELETE",
+        "reference": "[OBSERVE] 3.2 §2",
+        "path": "block.yml",
+        "line": 563,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_obs_all. No independent socket peer."
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: terminal resource fixture requires Coaptic peers)"
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: terminal resource fixture requires Coaptic peers)"
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_OBS_08",
+        "group": "OBS",
+        "objective": "Server cleans the observers list when observed resource content-format changes",
+        "reference": "[OBSERVE] 4.2 §3",
+        "path": "block.yml",
+        "line": 591,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_obs_all. No independent socket peer."
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: terminal resource fixture requires Coaptic peers)"
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: terminal resource fixture requires Coaptic peers)"
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_OBS_09",
+        "group": "OBS",
+        "objective": "Update of the observed resource",
+        "reference": "[OBSERVE] 4.2 §3",
+        "path": "block.yml",
+        "line": 621,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_obs_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: OBS_09 needs controlled server resource mutation)"
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_OBS_10",
+        "group": "OBS",
+        "objective": "GET does not cancel resource observation",
+        "reference": "[OBSERVE] 1.2, 3, 4",
+        "path": "block.yml",
+        "line": 655,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_obs_all. No independent socket peer."
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: same-owner Observe requests need the Coaptic client and controlled CON server)"
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: same-owner Observe requests need the Coaptic client and controlled CON server)"
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_OBS_11",
+        "group": "OBS",
+        "objective": "Handle resource observation with CON messages (lossy case)",
+        "reference": "[OBSERVE] 1.2, 3, 4",
+        "path": "block.yml",
+        "line": 700,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_obs_all. No independent socket peer."
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: controlled Observe loss requires Coaptic peers)"
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: controlled Observe loss requires Coaptic peers)"
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_OBS_12",
+        "group": "OBS",
+        "objective": "GET with Observe=1 does cancel resource observation",
+        "reference": "- [OBSERVE] 1.2, 3, 4 - IETF 89 WG decision on observation cancellation",
+        "path": "block.yml",
+        "line": 739,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_obs_all. No independent socket peer."
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: same-owner Observe requests need the Coaptic client and controlled CON server)"
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: same-owner Observe requests need the Coaptic client and controlled CON server)"
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_OBS_13",
+        "group": "OBS",
+        "objective": "Handle observation of large resources (with Block2)",
+        "reference": "- [OBSERVE] 1.2, 3, 4 - [BLOCK] 2.6",
+        "path": "block.yml",
+        "line": 777,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_obs_all. No independent socket peer."
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: complete large Observe fixture requires Coaptic peers)"
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: complete large Observe fixture requires Coaptic peers)"
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_OBS_14",
+        "group": "OBS",
+        "objective": "Handle observation of variable size large resources (with Block2)",
+        "reference": "- [OBSERVE] 1.2, 3, 4 - [BLOCK] 2.6",
+        "path": "block.yml",
+        "line": 825,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_obs_all. No independent socket peer."
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: controlled pumping fixture requires Coaptic peers)"
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: independent peer fixture gap #200: controlled pumping fixture requires Coaptic peers)"
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_LINK_01",
+        "group": "LINK",
+        "objective": "Access to well-known interface for resource discovery",
+        "reference": "[LINK]",
+        "path": "link.yml",
+        "line": 1,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_link_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_LINK_02",
+        "group": "LINK",
+        "objective": "Use filtered requests for limiting discovery results",
+        "reference": "[LINK] 4.1",
+        "path": "link.yml",
+        "line": 17,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_link_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_LINK_03",
+        "group": "LINK",
+        "objective": "Handle empty prefix value strings",
+        "reference": "[LINK] 4.1 §2",
+        "path": "link.yml",
+        "line": 37,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_link_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_LINK_04",
+        "group": "LINK",
+        "objective": "Filter discovery results in presence of multiple rt attributes",
+        "reference": "[LINK] 3.1, 4.1 §2",
+        "path": "link.yml",
+        "line": 58,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_link_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_LINK_05",
+        "group": "LINK",
+        "objective": "Filter discovery results using if attribute and prefix value strings",
+        "reference": "[LINK] 3.2, 4.1 §5",
+        "path": "link.yml",
+        "line": 80,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_link_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_LINK_06",
+        "group": "LINK",
+        "objective": "Filter discovery results using sz attribute and prefix value strings",
+        "reference": "[LINK] 3.3, 4.1 §5",
+        "path": "link.yml",
+        "line": 102,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_link_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_LINK_07",
+        "group": "LINK",
+        "objective": "Filter discovery results using href attribute and complete value strings",
+        "reference": "[LINK] 4.1",
+        "path": "link.yml",
+        "line": 120,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_link_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_LINK_08",
+        "group": "LINK",
+        "objective": "Filter discovery results using href attribute and prefix value strings",
+        "reference": "[LINK] 4.1",
+        "path": "link.yml",
+        "line": 137,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_link_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_LINK_09",
+        "group": "LINK",
+        "objective": "Arrange link descriptions hierarchically",
+        "reference": "[LINK] 5 §4",
+        "path": "link.yml",
+        "line": 155,
+        "cells": [
+          [
+            "PASS",
+            "Grouped Engine assertion in td_coap_link_all. No independent socket peer."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_DTLS_01",
+        "group": "DTLS",
+        "objective": "Basic DTLS PSK (success case)",
+        "reference": "[COAP]",
+        "path": "dtls.yml",
+        "line": 1,
+        "cells": [
+          [
+            "NOT APPLICABLE",
+            "Engine uses memory only. No DTLS transport."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_DTLS_02",
+        "group": "DTLS",
+        "objective": "Basic DTLS PSK (failure case — wrong PSK)",
+        "reference": "[COAP]",
+        "path": "dtls.yml",
+        "line": 24,
+        "cells": [
+          [
+            "NOT APPLICABLE",
+            "Engine uses memory only. No DTLS transport."
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: reviewed literal conflict #199: RFC6347 4.1.2.1 record authentication failure uses fatal bad_record_mac(20), not the YAML decrypt_error(51); PR87 proves refusal/recovery separately)"
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: reviewed literal conflict #199: RFC6347 4.1.2.1 record authentication failure uses fatal bad_record_mac(20), not the YAML decrypt_error(51); PR87 proves refusal/recovery separately)"
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: reviewed literal conflict #199: RFC6347 4.1.2.1 record authentication failure uses fatal bad_record_mac(20), not the YAML decrypt_error(51); PR87 proves refusal/recovery separately)"
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_DTLS_03",
+        "group": "DTLS",
+        "objective": "Lossy DTLS PSK (success case)",
+        "reference": "[COAP]",
+        "path": "dtls.yml",
+        "line": 42,
+        "cells": [
+          [
+            "NOT APPLICABLE",
+            "Engine uses memory only. No DTLS transport."
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: DTLS03 intact-loss qualification requires a Coaptic server)"
+          ],
+          [
+            "PASS",
+            "App loopback exchange accepted by the fixture grader."
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_DTLS_04",
+        "group": "DTLS",
+        "objective": "Basic DTLS RPK (success case)",
+        "reference": "[COAP]",
+        "path": "dtls.yml",
+        "line": 71,
+        "cells": [
+          [
+            "NOT APPLICABLE",
+            "Engine uses memory only. No DTLS transport."
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_DTLS_05",
+        "group": "DTLS",
+        "objective": "Basic DTLS RPK (client failure case)",
+        "reference": "[COAP]",
+        "path": "dtls.yml",
+        "line": 96,
+        "cells": [
+          [
+            "NOT APPLICABLE",
+            "Engine uses memory only. No DTLS transport."
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_DTLS_06",
+        "group": "DTLS",
+        "objective": "Basic DTLS RPK (server failure case)",
+        "reference": "[COAP]",
+        "path": "dtls.yml",
+        "line": 116,
+        "cells": [
+          [
+            "NOT APPLICABLE",
+            "Engine uses memory only. No DTLS transport."
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ]
+        ]
+      },
+      {
+        "id": "TD_COAP_DTLS_07",
+        "group": "DTLS",
+        "objective": "Lossy DTLS RPK (success case)",
+        "reference": "[COAP]",
+        "path": "dtls.yml",
+        "line": 136,
+        "cells": [
+          [
+            "NOT APPLICABLE",
+            "Engine uses memory only. No DTLS transport."
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ],
+          [
+            "NOT TESTED",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_FORMAT_01",
+        "group": "6LoWPAN",
+        "objective": "Check that EUTs correctly handle uncompressed 6LoWPAN packets (EUI-64 link-local)",
+        "reference": "RFC 4944 5.1, 8; RFC 6775 5.6",
+        "path": "6lowpan.yml",
+        "line": 24,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_FORMAT_02",
+        "group": "6LoWPAN",
+        "objective": "Check that EUTs correctly handle uncompressed 6LoWPAN packets (16-bit link-local)",
+        "reference": "RFC 4944 5.1, 8; RFC 6775 5.6",
+        "path": "6lowpan.yml",
+        "line": 368,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_FORMAT_03",
+        "group": "6LoWPAN",
+        "objective": "Check that EUTs correctly handle uncompressed 6LoWPAN fragmented packets",
+        "reference": "RFC 4944 5.1, 5.3; RFC 6775 5.6",
+        "path": "6lowpan.yml",
+        "line": 714,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_FORMAT_04",
+        "group": "6LoWPAN",
+        "objective": "Check that EUTs correctly handle maximum size uncompressed 6LoWPAN fragmented packets",
+        "reference": "RFC 4944 5.1, 5.3; RFC 6775 5.6",
+        "path": "6lowpan.yml",
+        "line": 745,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_FORMAT_05",
+        "group": "6LoWPAN",
+        "objective": "Check that EUTs correctly handle uncompressed 6LoWPAN multicast to all-nodes (16-bit link-local)",
+        "reference": "RFC 4944 5.1, 8; RFC 6775 5.6",
+        "path": "6lowpan.yml",
+        "line": 416,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_FORMAT_06",
+        "group": "6LoWPAN",
+        "objective": "Check that EUTs correctly handle uncompressed 6LoWPAN multicast to all-nodes (EUI-64 link-local)",
+        "reference": "RFC 4944 5.1, 8; RFC 6775 5.6",
+        "path": "6lowpan.yml",
+        "line": 72,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_FORMAT_07",
+        "group": "6LoWPAN",
+        "objective": "Check that EUTs correctly handle uncompressed 6LoWPAN packets (EUI-64 to 16-bit link-local)",
+        "reference": "RFC 4944 5.1, 8; RFC 6775 5.6",
+        "path": "6lowpan.yml",
+        "line": 47,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_FORMAT_08",
+        "group": "6LoWPAN",
+        "objective": "Check that EUTs correctly handle uncompressed 6LoWPAN packets (16-bit to EUI-64 link-local)",
+        "reference": "RFC 4944 5.1, 8; RFC 6775 5.6",
+        "path": "6lowpan.yml",
+        "line": 391,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_HC_01",
+        "group": "6LoWPAN",
+        "objective": "Check that EUTs correctly handle compressed 6LoWPAN packets (EUI-64 link-local, hop limit=64)",
+        "reference": "RFC 6282 section 3; RFC 6775 5.6",
+        "path": "6lowpan.yml",
+        "line": 169,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_HC_02",
+        "group": "6LoWPAN",
+        "objective": "Check that EUTs correctly handle compressed 6LoWPAN packets (16-bit link-local, hop limit=64)",
+        "reference": "RFC 6282 section 3; RFC 6775 5.6",
+        "path": "6lowpan.yml",
+        "line": 513,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_HC_03",
+        "group": "6LoWPAN",
+        "objective": "Check that EUTs correctly handle compressed 6LoWPAN packets (EUI-64 link-local, hop limit=63)",
+        "reference": "RFC 6282 section 3; RFC 6775 5.6",
+        "path": "6lowpan.yml",
+        "line": 200,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_HC_04",
+        "group": "6LoWPAN",
+        "objective": "Check that EUTs correctly handle compressed 6LoWPAN packets (16-bit link-local, hop limit=63)",
+        "reference": "RFC 6282 section 3; RFC 6775 5.6",
+        "path": "6lowpan.yml",
+        "line": 544,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_HC_05",
+        "group": "6LoWPAN",
+        "objective": "Check that EUTs correctly handle compressed UDP packets (EUI-64, server port 5683)",
+        "reference": "RFC 6282, 4.3",
+        "path": "6lowpan.yml",
+        "line": 263,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_HC_06",
+        "group": "6LoWPAN",
+        "objective": "Check that EUTs correctly handle compressed UDP packets (16-bit, server port 5683)",
+        "reference": "RFC 6282, 4.3",
+        "path": "6lowpan.yml",
+        "line": 607,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_HC_07",
+        "group": "6LoWPAN",
+        "objective": "Check that EUTs correctly handle compressed UDP packets (EUI-64, server port 61616)",
+        "reference": "RFC 6282, 4.3",
+        "path": "6lowpan.yml",
+        "line": 285,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_HC_08",
+        "group": "6LoWPAN",
+        "objective": "Check that EUTs correctly handle compressed UDP packets (16-bit, server port 61616)",
+        "reference": "RFC 6282, 4.3",
+        "path": "6lowpan.yml",
+        "line": 629,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_HC_09",
+        "group": "6LoWPAN",
+        "objective": "Check that EUTs correctly handle compressed 6LoWPAN packets (EUI-64 to 16-bit link-local, hop limit=64)",
+        "reference": "RFC 6282 section 3; RFC 6775 5.6",
+        "path": "6lowpan.yml",
+        "line": 232,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_HC_10",
+        "group": "6LoWPAN",
+        "objective": "Check that EUTs correctly handle compressed 6LoWPAN packets (16-bit to EUI-64 link-local, hop limit=64)",
+        "reference": "RFC 6282 section 3; RFC 6775 5.6",
+        "path": "6lowpan.yml",
+        "line": 576,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_ND_01",
+        "group": "6LoWPAN",
+        "objective": "Check that a host is able to register its global IPv6 address (EUI-64)",
+        "reference": "RFC 6775 10.2",
+        "path": "6lowpan.yml",
+        "line": 90,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_ND_02",
+        "group": "6LoWPAN",
+        "objective": "Check that a host is able to register its global IPv6 address (16-bit)",
+        "reference": "RFC 6775 10.2",
+        "path": "6lowpan.yml",
+        "line": 434,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_ND_03",
+        "group": "6LoWPAN",
+        "objective": "Check Host NUD behavior",
+        "reference": "RFC 6775 5.5",
+        "path": "6lowpan.yml",
+        "line": 777,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_ND_04",
+        "group": "6LoWPAN",
+        "objective": "Check 6LR NUD behavior (ICMP version)",
+        "reference": "RFC 6775 5.5",
+        "path": "6lowpan.yml",
+        "line": 789,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_ND_05",
+        "group": "6LoWPAN",
+        "objective": "Check 6LR NUD behavior (UDP version)",
+        "reference": "RFC 6775 5.5",
+        "path": "6lowpan.yml",
+        "line": 803,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_ND_06",
+        "group": "6LoWPAN",
+        "objective": "Check host behavior under multiple prefixes (EUI-64)",
+        "reference": "RFC 4861 3.1",
+        "path": "6lowpan.yml",
+        "line": 127,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_ND_07",
+        "group": "6LoWPAN",
+        "objective": "Check host behavior under multiple prefixes (16-bit)",
+        "reference": "RFC 4861 3.1",
+        "path": "6lowpan.yml",
+        "line": 471,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_ND_HC_01",
+        "group": "6LoWPAN",
+        "objective": "Check that EUTs make use of context 0 (EUI-64)",
+        "reference": "RFC 6775 5.4, RFC 6282 3.1.1",
+        "path": "6lowpan.yml",
+        "line": 306,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_ND_HC_02",
+        "group": "6LoWPAN",
+        "objective": "Check that EUTs make use of context 0 (16-bit)",
+        "reference": "RFC 6775 5.4, RFC 6282 3.1.1",
+        "path": "6lowpan.yml",
+        "line": 650,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_ND_HC_03",
+        "group": "6LoWPAN",
+        "objective": "Check that EUTs make use of context ≠ 0 (EUI-64)",
+        "reference": "RFC 6775 5.4, RFC 6282 3.1.2",
+        "path": "6lowpan.yml",
+        "line": 336,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      },
+      {
+        "id": "TD_6LoWPAN_ND_HC_04",
+        "group": "6LoWPAN",
+        "objective": "Check that EUTs make use of context ≠ 0 (16-bit)",
+        "reference": "RFC 6775 5.4, RFC 6282 3.1.2",
+        "path": "6lowpan.yml",
+        "line": 680,
+        "cells": [
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ],
+          [
+            "NOT TESTED",
+            "6LoWPAN transport is outside these harnesses."
+          ]
+        ]
+      }
+    ],
+    "pairs": [
+      "coap-rs→coaptic",
+      "coaptic→coap-rs",
+      "coaptic→coaptic"
+    ],
+    "counts": {
+      "matched": true,
+      "appPass": 138,
+      "appSkip": 39,
+      "appFail": 0,
+      "enginePassed": 52
+    },
+    "jobs": [
+      {
+        "name": "engine",
+        "passed": 20,
+        "failed": [],
+        "skipped": [],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo test --locked --no-fail-fast --test plugtest --test block_sweep -- --test-threads=1 --show-output",
+        "elapsed": 8.7918607,
+        "log": "ae174ecde5b3a9848abb529dc99e6f1b8d086f8b518c46ded49c3c75bfe1ff58",
+        "cwd": "coaptic",
+        "reasons": {}
+      },
+      {
+        "name": "app",
+        "passed": 94,
+        "failed": [],
+        "skipped": [],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo test --locked --no-fail-fast -p coaptic-plugtest --features dtls,oscore -- --test-threads=1 --show-output",
+        "elapsed": 720.6839919,
+        "log": "7950706cb2a00865c5ca8a52ac9665cfc543cbbabf6d33c499dde61383add944",
+        "cwd": ".",
+        "reasons": {}
+      },
+      {
+        "name": "admission",
+        "passed": 1,
+        "failed": [],
+        "skipped": [],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo test --locked --no-fail-fast -p coaptic-plugtest --features edhoc --test cloud_admission_progress -- --test-threads=1 --show-output",
+        "elapsed": 24.0136996,
+        "log": "744a4cb6eef37da4b396b3604ec05d310cc0904f8602cc88ae0a30c798196e2a",
+        "cwd": ".",
+        "reasons": {}
+      },
+      {
+        "name": "peers",
+        "passed": 33,
+        "failed": [],
+        "skipped": [],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo test --locked --no-fail-fast -p peer-coaptic -p peer-coap-rs -- --test-threads=1 --show-output",
+        "elapsed": 14.8897386,
+        "log": "12d32778cfd78f6eb4c03402fcb16cc921081fb330e0b430a6383ac37b6479ab",
+        "cwd": ".",
+        "reasons": {}
+      },
+      {
+        "name": "dogfood",
+        "passed": 1,
+        "failed": [],
+        "skipped": [],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo run --locked -p coaptic-plugtest --bin dogfood -- --iterations 2 --compare crates/coaptic-plugtest/baselines/dogfood.json --json dogfood.json",
+        "elapsed": 13.6668043,
+        "log": "47c24b12ed32e5cbe53f908b26580f4e2de36f1555dc3da01005aa27f9fe4789",
+        "cwd": ".",
+        "reasons": {}
+      },
+      {
+        "name": "dogfood-oscore",
+        "passed": 1,
+        "failed": [],
+        "skipped": [],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo run --locked -p coaptic-plugtest --features oscore --bin dogfood -- --oscore --iterations 2 --compare crates/coaptic-plugtest/baselines/dogfood-oscore.json --json dogfood-oscore.json",
+        "elapsed": 15.8119112,
+        "log": "b92cccb0b816fb03f3cf313074a5f52a266afd0765db2138306587bd8b138620",
+        "cwd": ".",
+        "reasons": {}
+      },
+      {
+        "name": "idle",
+        "passed": 1,
+        "failed": [],
+        "skipped": [],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo test --locked --release --test idle_poll_bench -- --ignored --show-output",
+        "elapsed": 23.0778403,
+        "log": "0f722c4adf0a28d3b8f35bc4abd6e9b0263d8a4fd9904c5a37f0b2dfba99601e",
+        "cwd": "coaptic",
+        "reasons": {}
+      },
+      {
+        "name": "final-flight",
+        "passed": 9,
+        "failed": [],
+        "skipped": [],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo test --locked --no-fail-fast --manifest-path vendor/webrtc-dtls/Cargo.toml --lib final_flight -- --test-threads=1 --show-output",
+        "elapsed": 11.0358876,
+        "log": "1edfe455087b4d95b4a824a26b58e5bb43f46e58cfe09f7c4a9a581647f66bef",
+        "cwd": ".",
+        "reasons": {}
+      },
+      {
+        "name": "record-policy",
+        "passed": 8,
+        "failed": [],
+        "skipped": [],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo test --locked --no-fail-fast --manifest-path vendor/webrtc-dtls/Cargo.toml --lib record_policy -- --test-threads=1 --show-output",
+        "elapsed": 0.4585609,
+        "log": "82fddb278cdae73315d317e56aa22fc480ee7c32a49327c2f4d9de04499beeff",
+        "cwd": ".",
+        "reasons": {}
+      },
+      {
+        "name": "durable",
+        "passed": 19,
+        "failed": [],
+        "skipped": [],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo test --locked --no-fail-fast -- --test-threads=1 --show-output",
+        "elapsed": 31.928898,
+        "log": "05418925e961600f7bcd14a3f379b54e037b26b255024f86338609810d97037b",
+        "cwd": "tools/durable-host",
+        "reasons": {}
+      },
+      {
+        "name": "async-host",
+        "passed": 6,
+        "failed": [],
+        "skipped": [],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo test --locked --no-fail-fast -- --test-threads=1 --show-output",
+        "elapsed": 11.7806392,
+        "log": "bbe6e554b8f9ce01cc922ab5110b789870840faa7ca3a82eddc27ea6e2c787e0",
+        "cwd": "coaptic/tools/coaptic-async-host",
+        "reasons": {}
+      },
+      {
+        "name": "tokio",
+        "passed": 13,
+        "failed": [],
+        "skipped": [],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo test --locked --no-fail-fast -- --test-threads=1 --show-output",
+        "elapsed": 13.5464739,
+        "log": "05b2e8e4fff3bd2017a92711c3508da29afe847ad9553cff79be926ecd9bc3de",
+        "cwd": "coaptic/tools/coaptic-tokio",
+        "reasons": {}
+      },
+      {
+        "name": "embassy",
+        "passed": 3,
+        "failed": [],
+        "skipped": [],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo test --locked --no-fail-fast -- --test-threads=1 --show-output",
+        "elapsed": 6.9288976,
+        "log": "4ecab745216f8ba9e866b2d0b56de8aad6d7ff6502363ca84bbede6de52bf77b",
+        "cwd": "coaptic/tools/coaptic-embassy",
+        "reasons": {}
+      },
+      {
+        "name": "receipts",
+        "passed": 3,
+        "failed": [],
+        "skipped": [],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo test --locked --no-fail-fast -- --test-threads=1 --show-output",
+        "elapsed": 8.5239542,
+        "log": "11395ddaf395dd8859ad39b5546d2574c73a3fb4acb360a14cbca8352cda0a39",
+        "cwd": "coaptic/tools/coaptic-receipts",
+        "reasons": {}
+      },
+      {
+        "name": "example-service",
+        "passed": 2,
+        "failed": [],
+        "skipped": [],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo test --locked --no-fail-fast --example fixed_service -- --test-threads=1 --show-output",
+        "elapsed": 1.5840013,
+        "log": "9e1afb87aac006fb1c2947ebe751230bb781683491a90e9aee239294d63436d1",
+        "cwd": "coaptic",
+        "reasons": {}
+      },
+      {
+        "name": "example-pair",
+        "passed": 8,
+        "failed": [],
+        "skipped": [],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo test --locked --no-fail-fast --example oscore_pair --features std -- --test-threads=1 --show-output",
+        "elapsed": 6.2125699,
+        "log": "e56fa388e95cd38e14353e7165f42c8fb3f47bd053e6c57494c8a5bd01ccc7ab",
+        "cwd": "coaptic",
+        "reasons": {}
+      },
+      {
+        "name": "example-alloc",
+        "passed": 8,
+        "failed": [],
+        "skipped": [],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo test --locked --no-fail-fast --example oscore_pair --features std,alloc -- --test-threads=1 --show-output",
+        "elapsed": 6.5964896,
+        "log": "86088af619c8731de24be6a722728c729f022de513545b15d0d3cadfe88ca4d8",
+        "cwd": "coaptic",
+        "reasons": {}
+      },
+      {
+        "name": "core-all",
+        "passed": 1772,
+        "failed": [],
+        "skipped": [
+          "bench_idle_progress_and_poll"
+        ],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo test --locked --no-fail-fast --workspace --all-features -- --test-threads=1 --show-output",
+        "elapsed": 148.6016128,
+        "log": "669de99d2e7b6765ba1270e367a4c2054e6becdb4b597d8f5a6a4f861517dfa2",
+        "cwd": "coaptic",
+        "reasons": {}
+      },
+      {
+        "name": "core-minimal",
+        "passed": 1093,
+        "failed": [],
+        "skipped": [
+          "bench_idle_progress_and_poll"
+        ],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo test --locked --no-fail-fast --no-default-features -- --test-threads=1 --show-output",
+        "elapsed": 73.4858351,
+        "log": "504701a33ae853eff8350abdfdac946f1362941d046e6fa8eee2990c432ba341",
+        "cwd": "coaptic",
+        "reasons": {}
+      },
+      {
+        "name": "core-oscore",
+        "passed": 1320,
+        "failed": [],
+        "skipped": [
+          "bench_idle_progress_and_poll"
+        ],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo test --locked --no-fail-fast --no-default-features --features oscore -- --test-threads=1 --show-output",
+        "elapsed": 95.0820232,
+        "log": "8ee9d357b9b94788017cfdcc03adaf61ae041ac8945aedbdb27df200e63f9ee3",
+        "cwd": "coaptic",
+        "reasons": {}
+      },
+      {
+        "name": "core-alloc",
+        "passed": 1213,
+        "failed": [],
+        "skipped": [
+          "bench_idle_progress_and_poll"
+        ],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo test --locked --no-fail-fast --no-default-features --features alloc -- --test-threads=1 --show-output",
+        "elapsed": 83.0397129,
+        "log": "dc3bfaa057f421e59fa505453f025eea785c61fb36d9a36cfb46d9c0b35a7c10",
+        "cwd": "coaptic",
+        "reasons": {}
+      },
+      {
+        "name": "core-alloc,oscore",
+        "passed": 1460,
+        "failed": [],
+        "skipped": [
+          "bench_idle_progress_and_poll"
+        ],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo test --locked --no-fail-fast --no-default-features --features alloc,oscore -- --test-threads=1 --show-output",
+        "elapsed": 150.233589,
+        "log": "2fe44777c4fa5019ba2e89e83c030ba340e2caf343ef8bbf5668599bd03b640b",
+        "cwd": "coaptic",
+        "reasons": {}
+      },
+      {
+        "name": "core-std",
+        "passed": 1107,
+        "failed": [],
+        "skipped": [
+          "bench_idle_progress_and_poll"
+        ],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo test --locked --no-fail-fast --no-default-features --features std -- --test-threads=1 --show-output",
+        "elapsed": 74.7179033,
+        "log": "85129a2a45245e7f842957e0c589f3bad3423a26c224f2ad86448110bc978204",
+        "cwd": "coaptic",
+        "reasons": {}
+      },
+      {
+        "name": "fixed",
+        "passed": 2,
+        "failed": [],
+        "skipped": [],
+        "blocked": null,
+        "exit": 0,
+        "command": "cargo test --locked --no-fail-fast --features std --test std_fixed_storage -- --test-threads=1 --show-output",
+        "elapsed": 1.3596987,
+        "log": "ba1fee37d9d99a46476c50c366404321cd6c1e830992e7ff2039c868ef0b794e",
+        "cwd": "coaptic",
+        "reasons": {}
+      },
+      {
+        "name": "python-preparation",
+        "passed": 49,
+        "failed": [],
+        "skipped": [],
+        "blocked": null,
+        "exit": 0,
+        "command": "python -B -m unittest -v test_macro_lock_selection test_prepare test_verify_prepared_capture",
+        "elapsed": 119.6415451,
+        "log": "04527094ee178958e6efe55cd9d720474cc32504aede428ea6aab7e788d0c7d2",
+        "cwd": "tools",
+        "reasons": {}
+      },
+      {
+        "name": "python-interop",
+        "passed": 265,
+        "failed": [],
+        "skipped": [],
+        "blocked": null,
+        "exit": 0,
+        "command": "python -B -m unittest -v oscore_observe_cancel_tests oscore_observe_tests oscore_observe_wave_tests oscore_qblock1_tests oscore_qblock2_tests oscore_relay_cap_tests profiles_tests test_capabilities test_compound_relay test_dtls_diagnostic test_duplicate_effects test_edhoc_options test_edhoc_profiles test_observe_profiles test_pmtu_peer test_prepare_current test_qblock_con test_qblock_recovery test_qblock_upload test_relay_cap test_runner test_scoped_topology test_separate_ipv6",
+        "elapsed": 22.1754634,
+        "log": "1291340ee444a0921f8a00679f98cddaa261c9e50e4aaee17ef7418a4333e835",
+        "cwd": "tools/interop",
+        "reasons": {}
+      },
+      {
+        "name": "python-benchmark",
+        "passed": 778,
+        "failed": [],
+        "skipped": [
+          "test_core_cost_probe.BatchNativeCustodyTests.test_kill_worker_after_child_registration_leaves_no_survivor",
+          "test_core_cost_probe.BatchNativeCustodyTests.test_kill_worker_before_child_registration_leaves_no_survivor",
+          "test_core_cost_probe.OriginalOwnershipTests.test_build_budget_abort_uses_actual_owner_cleanup_and_preserves_sentinel",
+          "test_core_cost_probe.OriginalOwnershipTests.test_original_clean_worker_inherits_reserved_wrapper_group",
+          "test_core_cost_probe.OriginalOwnershipTests.test_original_timeout_kills_native_and_never_signals_marker_replacement",
+          "test_core_cost_probe.PrivilegedCleanupTests.test_partial_unprivileged_group_success_still_kills_root_term_resistant_member",
+          "test_core_cost_probe.PrivilegedCleanupTests.test_real_production_sudo_prlimit_timeout_perf_setpriv_worker_forced_timeout",
+          "test_core_cost_probe.PrivilegedCleanupTests.test_real_production_sudo_prlimit_timeout_perf_setpriv_worker_success",
+          "test_core_cost_probe.ProductionMarkerCleanupTests.test_exited_marker_does_not_signal_or_acquire_recycled_numeric_identity",
+          "test_core_cost_probe.ProductionMarkerCleanupTests.test_phase_timeout_runs_actual_registered_marker_cleanup_and_keeps_primary",
+          "test_linux_cpu.LinuxProcessTests.test_real_child_file_output_cannot_exceed_its_quota",
+          "test_linux_cpu.LinuxProcessTests.test_real_normal_exit_keeps_leader_waitable_until_group_cleanup",
+          "test_linux_cpu.LinuxProcessTests.test_real_owned_group_kills_term_resistant_descendant_and_preserves_other_session",
+          "test_linux_cpu.LinuxProcessTests.test_real_run_owned_normal_exit_and_timeout",
+          "test_linux_cpu.ProcessCpuClockTests.test_linux_owned_child_process_clock_smoke",
+          "test_linux_cpu.RecordFifoTests.test_fake_recorder_round_trip_permissions_lifetime_and_owned_cleanup",
+          "test_linux_cpu.RecordFifoTests.test_partial_setup_closes_owned_fifo_and_replacement_is_preserved",
+          "test_linux_cpu.SchedulerAccountingTests.test_real_self_snapshot_is_bounded_and_identity_matches",
+          "test_linux_preflight.CommandBoundsTests.test_excessive_output_is_still_refused",
+          "test_linux_preflight.CommandBoundsTests.test_identity_does_not_refresh_a_large_git_index",
+          "test_linux_preflight.CommandBoundsTests.test_small_output_does_not_limit_other_child_files",
+          "test_perf_sampling_probe.ControllerTests.test_pipe_eof_oversize_and_expired_deadline",
+          "test_suite_process.ProcessTests.test_linux_uses_unreaped_owned_leader"
+        ],
+        "blocked": null,
+        "exit": 0,
+        "command": "python -B -m unittest -v test_admission_stage_b test_admission_wall_screen test_campaign test_comparison_report test_core_cost_probe test_development_suite test_entropy_footprint test_hop_analysis test_host_control test_linux_cpu test_linux_preflight test_native_check test_native_diagnostic test_native_lock test_native_profiles test_packet_trace test_paired_timing test_perf_prerequisite test_perf_sampling_probe test_prepare test_protected test_stack_profile test_suite_process test_syscall_probe test_udp_readiness test_windows_live_profile test_windows_live_replay test_windows_profile test_windows_replay",
+        "elapsed": 43.4034416,
+        "log": "b8386e3839e058f5c71973a8b36c359897322323b56e363bc9bc917c159634c8",
+        "cwd": "tools/benchmark",
+        "reasons": {
+          "test_core_cost_probe.BatchNativeCustodyTests.test_kill_worker_after_child_registration_leaves_no_survivor": "requires explicit existing Linux batch fixture and runtime grant",
+          "test_core_cost_probe.BatchNativeCustodyTests.test_kill_worker_before_child_registration_leaves_no_survivor": "requires explicit existing Linux batch fixture and runtime grant",
+          "test_core_cost_probe.OriginalOwnershipTests.test_build_budget_abort_uses_actual_owner_cleanup_and_preserves_sentinel": "original worker/build ownership proof requires Linux",
+          "test_core_cost_probe.OriginalOwnershipTests.test_original_clean_worker_inherits_reserved_wrapper_group": "original worker/build ownership proof requires Linux",
+          "test_core_cost_probe.OriginalOwnershipTests.test_original_timeout_kills_native_and_never_signals_marker_replacement": "original worker/build ownership proof requires Linux",
+          "test_core_cost_probe.PrivilegedCleanupTests.test_partial_unprivileged_group_success_still_kills_root_term_resistant_member": "set COAPTIC_PRIVILEGED_CLEANUP_TESTS=1 on a Linux NOPASSWD sudo/perf runner",
+          "test_core_cost_probe.PrivilegedCleanupTests.test_real_production_sudo_prlimit_timeout_perf_setpriv_worker_forced_timeout": "set COAPTIC_PRIVILEGED_CLEANUP_TESTS=1 on a Linux NOPASSWD sudo/perf runner",
+          "test_core_cost_probe.PrivilegedCleanupTests.test_real_production_sudo_prlimit_timeout_perf_setpriv_worker_success": "set COAPTIC_PRIVILEGED_CLEANUP_TESTS=1 on a Linux NOPASSWD sudo/perf runner",
+          "test_core_cost_probe.ProductionMarkerCleanupTests.test_exited_marker_does_not_signal_or_acquire_recycled_numeric_identity": "production marker/error cleanup requires Linux pidfds",
+          "test_core_cost_probe.ProductionMarkerCleanupTests.test_phase_timeout_runs_actual_registered_marker_cleanup_and_keeps_primary": "production marker/error cleanup requires Linux pidfds",
+          "test_linux_cpu.LinuxProcessTests.test_real_child_file_output_cannot_exceed_its_quota": "real session/file-limit checks require Linux",
+          "test_linux_cpu.LinuxProcessTests.test_real_normal_exit_keeps_leader_waitable_until_group_cleanup": "real session/file-limit checks require Linux",
+          "test_linux_cpu.LinuxProcessTests.test_real_owned_group_kills_term_resistant_descendant_and_preserves_other_session": "real session/file-limit checks require Linux",
+          "test_linux_cpu.LinuxProcessTests.test_real_run_owned_normal_exit_and_timeout": "real session/file-limit checks require Linux",
+          "test_linux_cpu.ProcessCpuClockTests.test_linux_owned_child_process_clock_smoke": "real process CPU binding requires Linux",
+          "test_linux_cpu.RecordFifoTests.test_fake_recorder_round_trip_permissions_lifetime_and_owned_cleanup": "real private FIFO controller requires Linux",
+          "test_linux_cpu.RecordFifoTests.test_partial_setup_closes_owned_fifo_and_replacement_is_preserved": "real private FIFO controller requires Linux",
+          "test_linux_cpu.SchedulerAccountingTests.test_real_self_snapshot_is_bounded_and_identity_matches": "real proc snapshot requires Linux",
+          "test_linux_preflight.CommandBoundsTests.test_excessive_output_is_still_refused": "requires Linux process groups and file limits",
+          "test_linux_preflight.CommandBoundsTests.test_identity_does_not_refresh_a_large_git_index": "requires Linux process groups and file limits",
+          "test_linux_preflight.CommandBoundsTests.test_small_output_does_not_limit_other_child_files": "requires Linux process groups and file limits",
+          "test_perf_sampling_probe.ControllerTests.test_pipe_eof_oversize_and_expired_deadline": "Linux nonblocking pipe primitive; no helper launched",
+          "test_suite_process.ProcessTests.test_linux_uses_unreaped_owned_leader": "Linux owned leader only"
+        }
+      },
+      {
+        "name": "python-esphome",
+        "passed": 35,
+        "failed": [
+          "unittest.loader._FailedTest.test_read_ack_wire"
+        ],
+        "skipped": [],
+        "blocked": null,
+        "exit": 1,
+        "command": "python -B -m unittest -v test_configuration test_libcoap_benchmark test_lock_selection test_read_ack_wire",
+        "elapsed": 158.9925938,
+        "log": "6799ea9a61525be587011c8d2fcc788aac0a8b789d91a9e45dd5b3e4bfec920b",
+        "cwd": "tools/esphome",
+        "reasons": {}
+      },
+      {
+        "name": "python-qualification",
+        "passed": 56,
+        "failed": [],
+        "skipped": [
+          "test_host.HostEvidenceTests.test_timeout_kills_descendants_holding_output_pipes"
+        ],
+        "blocked": null,
+        "exit": 0,
+        "command": "python -B -m unittest -v test_build_source test_container_host test_contracts test_coverage test_device_cpu_grading test_esp32 test_esp32_detect test_fuzz test_host test_raw_udp test_read_campaign_records test_recovery_grading test_recovery_peer",
+        "elapsed": 1.3253517,
+        "log": "a714cdd4d8dc2d0903b621d4c40edc4cb1f2150dece0da127c5bcea280dd5b18",
+        "cwd": "tools/qualification",
+        "reasons": {
+          "test_host.HostEvidenceTests.test_timeout_kills_descendants_holding_output_pipes": "QEMU user-mode runner owns a POSIX process group"
+        }
+      },
+      {
+        "name": "python-security-profile",
+        "passed": 1,
+        "failed": [],
+        "skipped": [],
+        "blocked": null,
+        "exit": 0,
+        "command": "python -B -m unittest -v test_repeat",
+        "elapsed": 0.2800598,
+        "log": "9ddd811377b3a0870a7d1a4b955afd224ea86711006be5c99b8dd2283d0a3f0a",
+        "cwd": "tools/security-profile",
+        "reasons": {}
+      }
+    ],
+    "idle": [
+      [
+        "idle Engine::progress",
+        "16.8"
+      ],
+      [
+        "pending CON progress",
+        "27.0"
+      ],
+      [
+        "idle App::poll",
+        "37.5"
+      ]
+    ],
+    "trials": [
+      [
+        "dogfood",
+        "coap-rs → coaptic",
+        "GET /test",
+        2,
+        {
+          "max": 1.529,
+          "mean": 0.9295,
+          "min": 0.33,
+          "p50": 0.33,
+          "p99": 1.529
+        }
+      ],
+      [
+        "dogfood",
+        "coap-rs → coaptic",
+        "PUT /test",
+        2,
+        {
+          "max": 0.548,
+          "mean": 0.443,
+          "min": 0.338,
+          "p50": 0.338,
+          "p99": 0.548
+        }
+      ],
+      [
+        "dogfood",
+        "coap-rs → coaptic",
+        "POST /test",
+        2,
+        {
+          "max": 0.502,
+          "mean": 0.4485,
+          "min": 0.395,
+          "p50": 0.395,
+          "p99": 0.502
+        }
+      ],
+      [
+        "dogfood",
+        "coap-rs → coaptic",
+        "OBS GET /obs",
+        2,
+        {
+          "max": 0.519,
+          "mean": 0.446,
+          "min": 0.373,
+          "p50": 0.373,
+          "p99": 0.519
+        }
+      ],
+      [
+        "dogfood",
+        "coap-rs → coaptic",
+        "BLOCK2 GET /large",
+        2,
+        {
+          "max": 1.371,
+          "mean": 0.999,
+          "min": 0.627,
+          "p50": 0.627,
+          "p99": 1.371
+        }
+      ],
+      [
+        "dogfood",
+        "coap-rs → coaptic",
+        "BLOCK1 PUT /large-update",
+        2,
+        {
+          "max": 1.164,
+          "mean": 0.8895,
+          "min": 0.615,
+          "p50": 0.615,
+          "p99": 1.164
+        }
+      ],
+      [
+        "dogfood",
+        "coap-rs → coaptic",
+        "LOOP (all verbs)",
+        2,
+        {
+          "max": 6.217,
+          "mean": 4.6615,
+          "min": 3.106,
+          "p50": 3.106,
+          "p99": 6.217
+        }
+      ],
+      [
+        "dogfood",
+        "coaptic → coap-rs",
+        "GET /test",
+        2,
+        {
+          "max": 0.646,
+          "mean": 0.411,
+          "min": 0.176,
+          "p50": 0.176,
+          "p99": 0.646
+        }
+      ],
+      [
+        "dogfood",
+        "coaptic → coap-rs",
+        "PUT /test",
+        2,
+        {
+          "max": 0.196,
+          "mean": 0.1745,
+          "min": 0.153,
+          "p50": 0.153,
+          "p99": 0.196
+        }
+      ],
+      [
+        "dogfood",
+        "coaptic → coap-rs",
+        "POST /test",
+        2,
+        {
+          "max": 0.25,
+          "mean": 0.2035,
+          "min": 0.157,
+          "p50": 0.157,
+          "p99": 0.25
+        }
+      ],
+      [
+        "dogfood",
+        "coaptic → coap-rs",
+        "OBS GET /obs",
+        2,
+        {
+          "max": 0.226,
+          "mean": 0.2025,
+          "min": 0.179,
+          "p50": 0.179,
+          "p99": 0.226
+        }
+      ],
+      [
+        "dogfood",
+        "coaptic → coap-rs",
+        "BLOCK2 GET /large",
+        2,
+        {
+          "max": 0.493,
+          "mean": 0.4725,
+          "min": 0.452,
+          "p50": 0.452,
+          "p99": 0.493
+        }
+      ],
+      [
+        "dogfood",
+        "coaptic → coap-rs",
+        "BLOCK1 PUT /large-update",
+        2,
+        {
+          "max": 0.593,
+          "mean": 0.5635,
+          "min": 0.534,
+          "p50": 0.534,
+          "p99": 0.593
+        }
+      ],
+      [
+        "dogfood",
+        "coaptic → coap-rs",
+        "LOOP (all verbs)",
+        2,
+        {
+          "max": 2.55,
+          "mean": 2.2625,
+          "min": 1.975,
+          "p50": 1.975,
+          "p99": 2.55
+        }
+      ],
+      [
+        "dogfood",
+        "coaptic ↔ coaptic observe notify",
+        "OBS register /obs",
+        2,
+        {
+          "max": 1.753,
+          "mean": 1.004,
+          "min": 0.255,
+          "p50": 0.255,
+          "p99": 1.753
+        }
+      ],
+      [
+        "dogfood",
+        "coaptic ↔ coaptic observe notify",
+        "OBS notify /obs",
+        2,
+        {
+          "max": 0.065,
+          "mean": 0.0605,
+          "min": 0.056,
+          "p50": 0.056,
+          "p99": 0.065
+        }
+      ],
+      [
+        "dogfood",
+        "coaptic ↔ coaptic observe notify",
+        "OBS collect (reg+notify)",
+        2,
+        {
+          "max": 2.075,
+          "mean": 1.2765,
+          "min": 0.478,
+          "p50": 0.478,
+          "p99": 2.075
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coap-rs → coaptic",
+        "GET /test",
+        2,
+        {
+          "max": 2.524,
+          "mean": 1.459,
+          "min": 0.394,
+          "p50": 0.394,
+          "p99": 2.524
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coap-rs → coaptic",
+        "PUT /test",
+        2,
+        {
+          "max": 0.464,
+          "mean": 0.43,
+          "min": 0.396,
+          "p50": 0.396,
+          "p99": 0.464
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coap-rs → coaptic",
+        "POST /test",
+        2,
+        {
+          "max": 0.974,
+          "mean": 0.697,
+          "min": 0.42,
+          "p50": 0.42,
+          "p99": 0.974
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coap-rs → coaptic",
+        "OBS GET /obs",
+        2,
+        {
+          "max": 0.421,
+          "mean": 0.4205,
+          "min": 0.42,
+          "p50": 0.42,
+          "p99": 0.421
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coap-rs → coaptic",
+        "BLOCK2 GET /large",
+        2,
+        {
+          "max": 1.005,
+          "mean": 0.854,
+          "min": 0.703,
+          "p50": 0.703,
+          "p99": 1.005
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coap-rs → coaptic",
+        "BLOCK1 PUT /large-update",
+        2,
+        {
+          "max": 0.608,
+          "mean": 0.5555,
+          "min": 0.503,
+          "p50": 0.503,
+          "p99": 0.608
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coap-rs → coaptic",
+        "LOOP (all verbs)",
+        2,
+        {
+          "max": 5.84,
+          "mean": 5.748,
+          "min": 5.656,
+          "p50": 5.656,
+          "p99": 5.84
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coaptic → coap-rs",
+        "GET /test",
+        2,
+        {
+          "max": 0.642,
+          "mean": 0.417,
+          "min": 0.192,
+          "p50": 0.192,
+          "p99": 0.642
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coaptic → coap-rs",
+        "PUT /test",
+        2,
+        {
+          "max": 0.203,
+          "mean": 0.1925,
+          "min": 0.182,
+          "p50": 0.182,
+          "p99": 0.203
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coaptic → coap-rs",
+        "POST /test",
+        2,
+        {
+          "max": 0.194,
+          "mean": 0.1885,
+          "min": 0.183,
+          "p50": 0.183,
+          "p99": 0.194
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coaptic → coap-rs",
+        "OBS GET /obs",
+        2,
+        {
+          "max": 0.218,
+          "mean": 0.1905,
+          "min": 0.163,
+          "p50": 0.163,
+          "p99": 0.218
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coaptic → coap-rs",
+        "BLOCK2 GET /large",
+        2,
+        {
+          "max": 0.51,
+          "mean": 0.443,
+          "min": 0.376,
+          "p50": 0.376,
+          "p99": 0.51
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coaptic → coap-rs",
+        "BLOCK1 PUT /large-update",
+        2,
+        {
+          "max": 0.528,
+          "mean": 0.494,
+          "min": 0.46,
+          "p50": 0.46,
+          "p99": 0.528
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coaptic → coap-rs",
+        "LOOP (all verbs)",
+        2,
+        {
+          "max": 2.512,
+          "mean": 2.134,
+          "min": 1.756,
+          "p50": 1.756,
+          "p99": 2.512
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coaptic ↔ coaptic observe notify",
+        "OBS register /obs",
+        2,
+        {
+          "max": 0.234,
+          "mean": 0.1755,
+          "min": 0.117,
+          "p50": 0.117,
+          "p99": 0.234
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coaptic ↔ coaptic observe notify",
+        "OBS notify /obs",
+        2,
+        {
+          "max": 0.046,
+          "mean": 0.042,
+          "min": 0.038,
+          "p50": 0.038,
+          "p99": 0.046
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coaptic ↔ coaptic observe notify",
+        "OBS collect (reg+notify)",
+        2,
+        {
+          "max": 0.391,
+          "mean": 0.3345,
+          "min": 0.278,
+          "p50": 0.278,
+          "p99": 0.391
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coaptic ↔ coaptic OSCORE",
+        "OSCORE GET /test",
+        2,
+        {
+          "max": 0.445,
+          "mean": 0.339,
+          "min": 0.233,
+          "p50": 0.233,
+          "p99": 0.445
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coaptic ↔ coaptic OSCORE",
+        "OSCORE PUT /test",
+        2,
+        {
+          "max": 0.292,
+          "mean": 0.273,
+          "min": 0.254,
+          "p50": 0.254,
+          "p99": 0.292
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coaptic ↔ coaptic OSCORE",
+        "OSCORE POST /test",
+        2,
+        {
+          "max": 0.268,
+          "mean": 0.251,
+          "min": 0.234,
+          "p50": 0.234,
+          "p99": 0.268
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coaptic ↔ coaptic OSCORE",
+        "OSCORE OBS register /obs",
+        2,
+        {
+          "max": 0.226,
+          "mean": 0.226,
+          "min": 0.226,
+          "p50": 0.226,
+          "p99": 0.226
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coaptic ↔ coaptic OSCORE",
+        "OSCORE OBS notify /obs",
+        2,
+        {
+          "max": 0.409,
+          "mean": 0.2635,
+          "min": 0.118,
+          "p50": 0.118,
+          "p99": 0.409
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coaptic ↔ coaptic OSCORE",
+        "OSCORE BLOCK2 GET /large",
+        2,
+        {
+          "max": 1.502,
+          "mean": 1.478,
+          "min": 1.454,
+          "p50": 1.454,
+          "p99": 1.502
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coaptic ↔ coaptic OSCORE",
+        "OSCORE BLOCK1 PUT /large-update",
+        2,
+        {
+          "max": 3.449,
+          "mean": 2.5325,
+          "min": 1.616,
+          "p50": 1.616,
+          "p99": 3.449
+        }
+      ],
+      [
+        "dogfood-oscore",
+        "coaptic ↔ coaptic OSCORE",
+        "OSCORE LOOP (GET/PUT/POST/OBS/BLOCK)",
+        2,
+        {
+          "max": 7.063,
+          "mean": 5.7245,
+          "min": 4.386,
+          "p50": 4.386,
+          "p99": 7.063
+        }
+      ]
+    ],
+    "admission": {
+      "association_slots": 3,
+      "budget_refusals": 26,
+      "cached_replies": 6,
+      "cross_owner_protected_refusals": 1,
+      "hostile_datagrams": 32,
+      "limits": [
+        "caller round-robin scheduling",
+        "finite in-memory workload",
+        "fixture entropy and installed trust",
+        "low-level OSCORE owners, not App capacity",
+        "no socket, sustained availability, throughput or hardware claim"
+      ],
+      "passed": true,
+      "pending_original_expiry_ms": 249000,
+      "pending_slots": 1,
+      "pending_started_ms": 2000,
+      "proofs": [
+        "pending-full refusal",
+        "no fresh entropy on repeated/refused requests",
+        "original expiry without renewal",
+        "active-full refusal",
+        "release and stale-route refusal",
+        "replacement admission",
+        "cross-owner route and authentication refusal",
+        "exact authenticated bodies and metadata"
+      ],
+      "protected_completions_per_owner": [
+        33,
+        34,
+        2,
+        1
+      ],
+      "request_body_bytes": 192,
+      "response_body_bytes": 256,
+      "retained_slots": 3,
+      "schema": "coaptic-cloud-admission-progress/1",
+      "source_slots": 4
+    },
+    "limits": "Windows host functions overlap by configuration. The Engine groups use memory. The App uses loopback. Idle timings and two-iteration dogfood samples are diagnostics. Finite admission uses simulated time. No CPU ranking, memory parity or device evidence.",
+    "started": "2026-12-13T15:15:54.080182+00:00",
+    "finished": "2026-12-13T15:47:40.197502+00:00"
+  },
+  "recheck": {
+    "name": "esphome-recheck",
+    "passed": 42,
+    "failed": [],
+    "skipped": [],
+    "blocked": null,
+    "exit": 0,
+    "command": "python -B -m unittest -v test_configuration test_libcoap_benchmark test_lock_selection test_read_ack_wire",
+    "elapsed": 91.1189926,
+    "log": "5c2b71d25868db0fc7cc426be5fbdbdd27c53333ca2269cc2e60241117a75072",
+    "cwd": "tools/esphome",
+    "evidence": "esphome-recheck-1.json"
+  },
   "directed_blocks": [
     {
       "case": "Q1-SERVER-512",
@@ -4441,6 +7823,16 @@
     "aiocoap": "0.4.16"
   },
   "files": {
+    "esphome-recheck-1.json": {
+      "sha256": "b510c9561377adcfc62b63cb5dd3906d77e55e900cd2d61c8f99b323e8a43364",
+      "suite": "893cde4e460d78a56877b32be5e095f3bea44602",
+      "core": "25207ace119e793bd552b4d88f49561c1dea8190"
+    },
+    "candidate-host-1.json": {
+      "sha256": "991fa5716f6b6a9f8bbe72518688b717cfb6230e51cbf5ce3a81734db931177b",
+      "suite": "893cde4e460d78a56877b32be5e095f3bea44602",
+      "core": "25207ace119e793bd552b4d88f49561c1dea8190"
+    },
     "q1-small-1.json": {
       "sha256": "05efbece367055cc736cf00205c7fdfb8a34388091cecd84868fc609b91ef242",
       "suite": "034e23676e9cfee4477d553c03614db12c75a5e7",

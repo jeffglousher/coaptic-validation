@@ -18,6 +18,7 @@ import aiocoap_token
 import q_ext
 import q1_server
 import q1_small
+import candidate_host
 import q_wall
 import q2_server
 import long_view
@@ -55,6 +56,10 @@ import vector_cases
 ROOT = CAPTURE / "extended"
 # SHA-256 after newline normalization and the commit of each collecting program.
 PINS = {
+    "esphome-recheck-1": ("b510c9561377adcfc62b63cb5dd3906d77e55e900cd2d61c8f99b323e8a43364",
+                           candidate_host.SUITE),
+    candidate_host.KEY: ("991fa5716f6b6a9f8bbe72518688b717cfb6230e51cbf5ce3a81734db931177b",
+                         candidate_host.SUITE),
     "q1-small-1": ("05efbece367055cc736cf00205c7fdfb8a34388091cecd84868fc609b91ef242",
                    "034e23676e9cfee4477d553c03614db12c75a5e7"),
     "q1-server-1": ("406030b39df7275194523c7778328926ea4e072f6a01ae67755a6683d62bb7f2",
@@ -183,6 +188,8 @@ def verify_fresh_c(doc):
 
 
 def verify(base, docs):
+    candidate_host.verify(docs[candidate_host.KEY],base)
+    candidate_host.verify_retry(docs["esphome-recheck-1"],docs[candidate_host.KEY])
     provider_results.verify(docs, PINS)
     aiocoap_token.verify(docs["python-token-1"],PINS["python-token-1"][1])
     verify_fresh_c(docs["libcoap-source-1"])
@@ -599,6 +606,8 @@ def build(base, docs):
                for i,case in enumerate(vectors["cases"])]
     return dict(errata=errata_review.load(ROOT),
                 security_peers=provider_results.summary(docs),
+                candidate=candidate_host.view(docs[candidate_host.KEY],base),
+                recheck=candidate_host.verify_retry(docs["esphome-recheck-1"],docs[candidate_host.KEY]),
                 directed_blocks=list(directed_blocks(docs)),
                 providers=providers,provider_limits=vectors["policy"]["limits"],existing=legacy, host_jobs=existing.summary(base["existing"])["jobs"],
                 plugtest=dict(pairs=existing.PAIRS, rows=existing.td_matrix(base["replay_plug"]),
@@ -666,6 +675,7 @@ def render(doc):
         lines.append(f"| {item['doc-id']} | {item['section']} | [{item['errata_id']}]({item['url']}) | "
                      f"{item['errata_status_code']} | {item['effect']} |")
     lines.append("")
+    lines += candidate_host.lines(doc["candidate"],doc["recheck"])
     lines += ["## Directed Q-Block controls", "",
               "A handling pass may be a refusal. Only a transfer pass credits a whole body.", "",
               "| Server | Fixture | Ordinary | Handling | Transfer | Observation |",

@@ -51,7 +51,7 @@ const by=id=>document.getElementById(id), data=JSON.parse(by("record").textConte
 function el(parent,tag,text,cls=""){let e=document.createElement(tag);e.textContent=text;e.className=cls;parent.append(e);return e}
 function link(parent,href){const a=el(parent,"a",href.split("#")[0]);a.href=href.split("#")[0];if(href.includes("#"))el(parent,"code"," #"+href.split("#")[1])}
 function style(s){return ["PASS","FAIL","PARTIAL"].includes(s)?s.toLowerCase():"dim"}
-function header(cells){const tr=el(by("head"),"tr","");cells.forEach(x=>el(tr,"th",x))}
+function header(cells){const tr=el(by("head"),"tr","");cells.forEach(x=>el(tr,"th",x).setAttribute("scope","col"))}
 function detail(r){
  const box=by("info");box.replaceChildren();
  el(box,"h2",r.case+" · "+r.role);el(box,"b",r.actor+(r.server?" → "+r.server:""));
@@ -82,7 +82,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples"];
 let page=0;
 for(const [i,name] of pages.entries()){
  const b=el(by("nav"),"button",name);b.onclick=()=>{page=i;by("query").value="";by("status").value="All";draw()}
@@ -126,9 +126,21 @@ function draw(){
   }
   by("note").textContent+=" ¹ Windows with ≥20 server CPU ticks. Private and working set overlap.";
  }else if(page===4){
-  const plug=data.plugtest;by("intro").textContent="CoAP#4 · Coaptic "+plug.core.slice(0,9)+". Engine assertions are grouped. App directions and explicit skips remain separate.";
+  const plug=data.candidate,prior=data.plugtest;
+  by("intro").textContent="CoAP#4 · Coaptic "+plug.core.slice(0,9)+" · "+plug.counts.enginePassed+" grouped Engine scenarios passed · "+plug.counts.appPass+" App directions passed · "+plug.counts.appSkip+" skipped · "+plug.counts.appFail+" failed.";
+  by("note").textContent="Open any result for its reason and prior outcome at "+prior.core.slice(0,9)+". All 29 6LoWPAN fixtures remain untested. ";
+  link(by("note"),plug.evidence+"#/receipt/jobs/app");link(by("note"),"../results.json#/replay_plug");
   header(["ID","Objective","Engine",...plug.pairs]);
-  for(const r of plug.rows){if(!match(r.id+" "+r.objective))continue;n++;const tr=el(by("rows"),"tr","");el(tr,"td",r.id);el(tr,"td",r.objective);for(const [s,reason] of r.cells){const d=el(el(tr,"td",""),"details","");el(d,"summary",s,style(s));el(d,"small",reason)}}
+  for(const [i,r] of plug.rows.entries()){
+   if(!match(r.id+" "+r.objective))continue;
+   n++;const tr=el(by("rows"),"tr","");el(tr,"td",r.id);
+   const cell=el(tr,"td",r.objective);el(cell,"small",r.reference+" · "+r.path+" line "+r.line);
+   for(const [k,[s,reason]] of r.cells.entries()){
+    const d=el(el(tr,"td",""),"details","");el(d,"summary",s,style(s));
+    if(reason)el(d,"p",reason);
+    el(d,"small","Prior · "+prior.rows[i].cells[k].join(" "));
+   }
+  }
  }else if(page===6){
   by("intro").textContent="Sourced claims and build findings only. See Release for actual wire results. The original catalog points to its own revisions, including an older Coaptic snapshot.";
   const e=data.errata, menu=el(by("note"),"details","");
@@ -361,10 +373,39 @@ function draw(){
    [r.case,r.count,r.reason].forEach(v=>el(tr,"td",v))}
   for(const r of data.gate.axes){if(!match([r.name,r.status,r.remaining].join(" ")))continue;n++;
    const tr=el(by("rows"),"tr","");[r.name,r.status,r.remaining].forEach(v=>el(tr,"td",v))}
+ }else if(page===19){
+  const c=data.candidate;
+  by("intro").textContent="Host timing diagnostics · Coaptic "+c.core.slice(0,9)+". Two samples per series. Only rows labeled OSCORE use protection. Loop totals overlap individual operations.";
+  by("note").textContent=c.limits+" Idle and pending work · "+c.idle.map(x=>x[0]+" "+x[1]+" ns/op").join(", ")+". ";
+  link(by("note"),c.evidence);
+  header(["Job","Pair","Operation","n","Min ms","Mean ms","Max ms"]);
+  for(const [job,peer,op,count,stats] of c.trials){
+   if(!match([job,peer,op].join(" ")))continue;
+   n++;const tr=el(by("rows"),"tr","");
+   [job,peer,op,count,...["min","mean","max"].map(k=>stats[k].toFixed(3))].forEach(v=>el(tr,"td",v))
+  }
  }else{
-  by("intro").textContent="Original host suites and their rechecks. Exit codes and skipped tests stay visible. Test functions from different builds can overlap.";
-  header(["Job","Exit","Passed","Failed","Skipped","Command and limits"]);
-  for(const r of data.host_jobs){if(!match(r.name))continue;n++;const tr=el(by("rows"),"tr","");[r.name,r.exit,r.passed,r.failed.length,r.skipped.length].forEach(v=>el(tr,"td",v));const d=el(el(tr,"td",""),"details","");el(d,"summary",r.blocked||"Details");el(d,"code",r.command);el(d,"p",[...r.failed,...r.skipped].join(", "))}
+  const c=data.candidate,a=c.admission;
+  by("intro").textContent="Candidate "+c.core.slice(0,9)+" and earlier host jobs. Figures count test functions or one baseline comparison per build. Multiple runs and configurations overlap.";
+  by("note").textContent="Finite admission · "+a.protected_completions_per_owner.join(" + ")+" protected completions · "+a.budget_refusals+" budget refusals. "+c.limits+" ";
+  link(by("note"),c.evidence+"#/admission");
+  header(["Run","Job","Exit","Passed","Failed","Skipped","Seconds","Command and evidence"]);
+  for(const [label,group] of [["Candidate",c.jobs],["Recheck",[data.recheck]],["Earlier",data.host_jobs]]){
+   for(const r of group){
+    if(!match(label+" "+r.name))continue;
+    n++;const tr=el(by("rows"),"tr","");
+    [label,r.name,r.exit,r.passed,r.failed.length,r.skipped.length,r.elapsed.toFixed(2)].forEach(v=>el(tr,"td",v));
+    const d=el(el(tr,"td",""),"details","");
+    el(d,"summary",r.blocked||"Details");el(d,"code",r.cwd+" · "+r.command);
+    for(const test of r.failed)el(d,"p","FAIL · "+test);
+    for(const test of r.skipped)el(d,"p","SKIP · "+test+(r.reasons?.[test]?" · "+r.reasons[test]:""));
+    el(d,"small","Log SHA-256 "+r.log);
+    if(label==="Recheck"){
+     el(d,"p","ESPHome recheck with isolated aiocoap 0.4.16. The candidate job above failed to import that package.");
+     link(d,r.evidence+"#/result")
+    }else link(d,label==="Candidate"?c.evidence+"#/receipt/jobs/"+r.name:"../results.json#/existing")
+   }
+  }
  }
  by("count").textContent=n+" rows";
 }

@@ -36,7 +36,7 @@ image differs from the Q-enabled peer in the original paired exchange.
   tokens. The two initial requests follow the same token policy.
   Each collection now also checks process births against recorded UTC.
 * For Q2 each server completed both ordinary 1,024-byte controls.
-  Ask individually for 64-byte blocks under RFC 9177 ?4.4. Coaptic
+  Ask individually for 64-byte blocks under RFC 9177 §4.4. Coaptic
   returned two exact bodies with Empty ACK and separate replies. Go
   correctly refused unknown option 31 twice, with zero Q bytes.
   Common libcoap returned 4.02 with the option echoed and no Size2.
@@ -74,7 +74,7 @@ revision's qualification. The original [gap audit](READINESS.md) describes
 the starting population, codec fixtures and additional stacks.
 
 The Plugtest tab shows all 88 CoAP#4 IDs including the deferred ones.
-Replaying the da69b49 test receipts gives 52 grouped Engine scenarios and
+The 25207ac rerun and the da69b49 receipts agree on 52 grouped Engine scenarios and
 138 passing App directions with 39 explicit skips. The 20 Engine and 94 App
 test functions are different units. The existing jobs tab includes initial
 errors, rechecks and the other host suites. The [existing test procedure](EXISTING.md)

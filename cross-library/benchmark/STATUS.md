@@ -95,8 +95,33 @@ two independent protected Go controls. Original e07fcad retried twice in
 two trials after matching Changed ACKs without format. Corrected 25207ac
 sent no duplicates in two repeats and retried on a withheld ACK. The
 [44 supplemental rows](PROVIDERS.md) preserve both original failures.
-They do not change the 370 scheduled grades. Next resolve Q-Block transfer
-applicability and compare the current candidate under matched resources.
+They do not change the 370 scheduled grades.
+
+The 30 candidate host jobs selected by validation 893cde4 ran against
+25207ac. Across overlapping feature builds and baseline checks the initial
+receipt recorded 9,381 passes, 30 skips and one failed import. The six
+ignored idle tests have a separate release run. Twenty-three skips require
+Linux and one requires a POSIX QEMU process group. The ESPHome interpreter
+initially lacked aiocoap. With the same prepared source, interpreter and
+command and an isolated 0.4.16 package, all 42 ESPHome tests passed.
+These are host configuration checks. No firmware was installed.
+
+The candidate repeats all 88 Plugtest IDs. It passed 52 grouped Engine
+scenarios and 138 App directions. Keep 23 Observe skips, 16 DTLS skips and
+29 6LoWPAN fixtures separate. The fixed-storage tests verified a protected
+2,000-byte response after refusing a 1,999-byte output without allocating.
+The finite admission fixture verified 70 protected responses, including
+replacement after release, and 26 budget refusals. The 42 timing series are
+two-sample diagnostics only. See [current receipts](EXISTING.md).
+
+At validation 39a18ee the nine Q-Block server checks separate option
+handling and transfers. Go accepted 16 ordinary blocks at 64 bytes and
+explicitly rejected Q1. Coaptic da69b49 returned two complete Q2 bodies.
+The six missing native Q roles stay open. The combined record includes
+58 additional checks outside the 370, with 35 PASS, 19 FAIL, three
+PARTIAL and one NOT IMPLEMENTED. Validation owns the private q-ext and
+plug-25207ac-1 staging folders through review and settlement.
+
 Validation owns secure-window-build, secure-windows*, bind-dev, cgo-dev,
 reverse-dev, rust-edhoc-dev and ack-after-1 in the private stage through
 review and settlement. No live benchmark remains. Publication is on hold.

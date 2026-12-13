@@ -36,7 +36,7 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
-assert.equal(ids.nav.children.length, 19);
+assert.equal(ids.nav.children.length, 20);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -129,6 +129,23 @@ for (const tab of ids.nav.children) {
     filter("go-coap");
     assert.equal(rows(),3);
     assert.ok(all(ids.rows).some(n=>n.textContent==="NOT IMPLEMENTED"));
+  }
+  if(tab.textContent==="Plugtest"){
+    assert.equal(rows(),88);
+    assert.equal(all(ids.rows).filter(n=>n.tag==="summary").length,352);
+    filter("TD_COAP_DTLS");assert.equal(rows(),7);
+  }
+  if(tab.textContent==="Existing jobs"){
+    assert.equal(rows(),data.host_jobs.length+31);
+    filter("Candidate");assert.equal(rows(),30);
+    filter("Earlier");assert.equal(rows(),data.host_jobs.length);
+    filter("Candidate fixed");assert.equal(rows(),1);
+    filter("Recheck esphome");assert.equal(rows(),1);
+    assert.ok(all(ids.rows).find(x=>x.href==="esphome-recheck-1.json"));
+  }
+  if(tab.textContent==="Host samples"){
+    assert.equal(rows(),42);
+    filter("OSCORE BLOCK");assert.equal(rows(),2);
   }
   if (tab.textContent === "Server workloads") {
     assert.equal(rows(), 40);
