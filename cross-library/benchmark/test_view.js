@@ -44,6 +44,10 @@ for (const tab of ids.nav.children) {
   if (tab.textContent === "Release" || tab.textContent === "Additional checks") {
     const buttons = all(ids.rows).filter(n => n.tag === "button");
     assert.equal(buttons.length, rows());
+    if (tab.textContent==="Additional checks") {
+      assert.equal(buttons.filter(b=>b.textContent==="PASS (filtered)").length,2);
+      assert.equal(buttons.filter(b=>b.textContent==="PASS (ignored)").length,3);
+    }
     for (const button of buttons) {
       button.onclick();
       assert.ok(ids.detail.open);

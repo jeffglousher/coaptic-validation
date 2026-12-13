@@ -8164,7 +8164,11 @@
     "discovery-roles-1.json": {
       "sha256": "1624f40934b196af09feede3b35622dd6dbe961947f28bdb4b75d8a5e30ee1fd",
       "suite": "00f549e4f681ca0a06bb74d4b1988ad652200d02",
-      "core": "09e83572a908938a4053e76baca90761962c8c9f"
+      "core": null,
+      "original_suite": "e074b504b86b38beed4323993f4ebdb1a90405a0",
+      "server_core": "09e83572a908938a4053e76baca90761962c8c9f",
+      "client_core": "d8ed1d9a53f07e30c8ec862e2e281a8fe5a497d2",
+      "client_suite": "19239964240b680d0f2aacb4bf534a91d4a17179"
     },
     "py-agreement-1.json": {
       "sha256": "67e3cffd496892f24d8620458f02a6075a8d84acc93bbaf9edef2cf9aab9f590",

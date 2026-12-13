@@ -573,6 +573,14 @@ EXTRA = {
 }
 
 
+def record_builds(doc):
+    if doc.get("schema") == "discovery-roles/1":
+        return dict(core=None, original_suite=doc["original"]["original"],
+                    server_core=doc["original"]["core"], client_core=doc["client_build"]["core"],
+                    client_suite=doc["client_build"]["suite"])
+    return dict(core=record_core(doc))
+
+
 def record_core(doc):
     if doc.get("schema")=="py-agreement/1":
         return doc["native"].get("core")
@@ -714,7 +722,7 @@ def build(base, docs):
                 archive_core=common["coaptic_checkout"]["candidate_commit"],
                 versions={k: common["implementations"][k]["version"] for k in readiness.STACKS},
                 files={key+".json":dict(sha256=digest, suite=revision,
-                       core=record_core(docs[key]))
+                       **record_builds(docs[key]))
                        for key, (digest, revision) in PINS.items()}, rows=rows)
 
 
@@ -741,6 +749,10 @@ def render(doc):
              "Server samples are under /candidate_soak/epochs. Client rows link to separate runs.", ""]
     for planned in (True, False):
         subset = [r for r in rows if r["scheduled"] == planned]
+        if not planned:
+            lines += ["Unicast discovery permits ignoring queries. Only filtered responses demonstrate "
+                      "filter support. The observer parsed the directory. The earlier server timing "
+                      "campaign used different builds. See [discovery limits](../../../DISCOVERY.md).",""]
         lines += ["## " + ("Original schedule" if planned else "Additional directed trials and controls"), "",
                   "| Case | Role | " + " | ".join(f"{k} {v}" for k,v in actors.items()) + " |",
                   "|---|---|" + "---|"*len(actors)]
@@ -750,6 +762,10 @@ def render(doc):
                 counts = Counter(r["status"] for r in subset if (r["case"],r["role"],r["actor"]) == (case,role,k))
                 cells.append(" · ".join((str(n)+" " if role=="pair" else "")+
                              ("—" if status=="NOT TESTED" else status) for status,n in counts.items()) or "—")
+                if case == "P-DISCOVERY-FILTER":
+                    mode = next(r["trials"][0]["mode"] for r in subset
+                                if r["case"] == case and r["actor"] == k)
+                    cells[-1] += " (" + (mode or "unresolved") + ")"
             lines.append(f"| {case} | {role} | " + " | ".join(cells) + " |")
         lines.append("")
     lines += ["## Supplemental Go security provider tests","",doc["provider_limits"],"",

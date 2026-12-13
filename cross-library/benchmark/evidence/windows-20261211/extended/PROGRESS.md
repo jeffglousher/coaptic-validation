@@ -57,6 +57,8 @@ The first five Go Block2 failures stopped before the drop. The same binaries rea
 | R-SOAK | client | PASS | PASS | FAIL | PASS | PASS |
 | R-SOAK | server | PASS | PASS | PASS | PASS | PASS |
 
+Unicast discovery permits ignoring queries. Only filtered responses demonstrate filter support. The observer parsed the directory. The earlier server timing campaign used different builds. See [discovery limits](../../../DISCOVERY.md).
+
 ## Additional directed trials and controls
 
 | Case | Role | coaptic 0.0.10 | libcoap 4.3.5 | go-coap 3.6.0 | coap-rs 0.29.0 | aiocoap 0.4.16 |
@@ -74,7 +76,7 @@ The first five Go Block2 failures stopped before the drop. The same binaries rea
 | P-EXT-TOKEN-SUFFIX | client | PASS | PARTIAL | — | — | — |
 | I-EXT-TOKEN | pair | 1 PASS | 1 PASS | — | — | — |
 | P-BLOCK1-FINAL-ECHO | client | PASS | PASS | PASS | FAIL | PASS |
-| P-DISCOVERY-FILTER | server | PASS | PASS | PASS | PASS | PASS |
+| P-DISCOVERY-FILTER | server | PASS (ignored) | PASS (filtered) | PASS (ignored) | PASS (ignored) | PASS (filtered) |
 | I-DISCOVERY | pair | 4 PASS | 4 PASS | 4 PASS | 4 PASS | 4 PASS |
 | I-DISCOVERY-QUERY | pair | 4 PASS | — | — | — | — |
 

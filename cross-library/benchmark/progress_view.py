@@ -60,6 +60,11 @@ function detail(r){
   const a=el(box,"article","");el(a,"b",t.status+" · "+t.profile,style(t.status));
   el(a,"p",t.reason);if(t.loss_injected)el(a,"p","Drop injected · "+t.loss_injected);
   let rev=t.suite||data.archive_suite,core=t.coaptic_core;
+  const file=data.files[t.evidence.split("#")[0]];
+  if(file?.original_suite){
+   el(a,"p","Original adapters "+file.original_suite,"dim");
+   if(r.actor==="coaptic"&&r.role==="pair")el(a,"p","Coaptic client build "+file.client_suite,"dim");
+  }
   if(t.profile==="Common archive" && [r.actor,r.server].includes("coaptic"))core=data.archive_core;
   el(a,"p","Validation "+rev+(core?" · Coaptic "+core:""),"dim");link(a,t.evidence);
   if(t.observations){el(a,"p","Samples");link(a,t.observations)}
@@ -98,7 +103,7 @@ function draw(){
  by("statusLabel").hidden=page>1;by("title").textContent=pages[page];let n=0;
  if(page<=1){
   by("intro").textContent="Each column is the endpoint under test or the initiating client. Each directed result names its server. A past failure remains visible. Partial includes mixed configurations. A blank cell has no matching selection.";
-  by("note").textContent="Observe uses different cancellation modes. Q-Block roles share one transfer per direction. The 30-minute server soaks used an earlier core. Capabilities are listed separately in Trial details.";
+  by("note").textContent="Observe uses different cancellation modes. Q-Block roles share one transfer per direction. The 30-minute server soaks used an earlier core. Capabilities are listed separately in Trial details. Discovery allows ignored unicast queries. Only filtered responses demonstrate support.";
   const groups=new Map(),tally={};
   for(const r of data.rows){
    if(r.scheduled!==(page===0)||!match([r.case,r.role,r.actor,r.server,r.requirement].join(" "))||(f!=="All"&&r.status!==f))continue;
@@ -110,7 +115,8 @@ function draw(){
    const tr=el(by("rows"),"tr","");el(tr,"td",key);
    for(const peer of peers){
     const td=el(tr,"td","");for(const r of rows.filter(r=>r.actor===peer)){
-     const btn=el(td,"button",(r.server?"→ "+r.server+"  ":"")+r.status,style(r.status));btn.onclick=()=>detail(r);
+     const suffix=r.case==="P-DISCOVERY-FILTER"?" ("+(r.trials[0].mode||"unresolved")+")":"";
+     const btn=el(td,"button",(r.server?"→ "+r.server+"  ":"")+r.status+suffix,style(r.status));btn.onclick=()=>detail(r);
     }
    }
   }
@@ -379,7 +385,7 @@ function draw(){
    const tr=el(by("rows"),"tr","");[r.name,r.status,r.remaining].forEach(v=>el(tr,"td",v))}
  }else if(page===21){
   by("intro").textContent="Unicast discovery on Windows loopback. Select a result to inspect the build and receipt. Each server received four native clients and one five-request reference sequence.";
-  by("note").textContent="Body lengths follow full directory, exact href, prefix, shorter non-match and full directory again. Ignoring unicast queries is permitted. Only filtered responses establish filter support. Clients delivered the bytes. The observer parsed the links. The Coaptic client and server use different revisions.";
+  by("note").textContent="Body lengths follow full directory, exact href, prefix, shorter non-match and full directory again. Ignoring unicast queries is permitted. Only filtered responses establish filter support. Clients delivered the bytes. The observer parsed the links. The Coaptic client and server use different revisions. The earlier server benchmark used other builds and directory sizes. These checks award no timing or CPU credit.";
   header(["Server","Reference sequence","Body bytes","Full directory by client","Coaptic client queries"]);
   for(const r of data.rows.filter(x=>x.case==="P-DISCOVERY-FILTER")){
    const t=r.trials[0], full=data.rows.filter(x=>x.case==="I-DISCOVERY"&&x.server===r.actor);

@@ -52,6 +52,12 @@ class Protocol(unittest.TestCase):
 
         record = json.loads((progress.ROOT/"progress.json").read_bytes())
         rows = [r for r in record["rows"] if "DISCOVERY" in r["case"] and not r["scheduled"]]
+        manifest = record["files"]["discovery-roles-1.json"]
+        self.assertIsNone(manifest["core"])
+        self.assertEqual(manifest["server_core"], raw["original"]["core"])
+        self.assertEqual(manifest["client_core"], raw["client_build"]["core"])
+        self.assertEqual(manifest["client_suite"], raw["client_build"]["suite"])
+        self.assertEqual(manifest["original_suite"], raw["original"]["original"])
         self.assertEqual(len(rows), 29)
         seen = []
         for r in rows:
