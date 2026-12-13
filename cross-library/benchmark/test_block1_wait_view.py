@@ -1,0 +1,46 @@
+"""Predeclared timing decision with identical polling controls."""
+from copy import deepcopy
+from pathlib import Path
+import unittest
+
+import block1_wait_view as wait
+
+
+class Wait(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.result=wait.load(Path(__file__).resolve().parent/"evidence/windows-20261211/extended")
+
+    def test_same_work_and_modes(self):
+        self.assertEqual(len(self.result["rows"]),64)
+        self.assertEqual(self.result["contrast"]["outcome"],"lower")
+        for row in self.result["summary"]:
+            self.assertEqual((row["planned"],row["confirmed"],row["missed"]),(144,144,0))
+            self.assertEqual(row["atomic"],0 if row["actor"]=="coap-rs" else 144)
+
+    def test_one_bad_repeat_blocks_direction(self):
+        for change in (dict(missed=1),dict(atomic=17),dict(confirmed=17),dict(refusals=[[0,0,"4.08"]]),
+                       dict(delays=[110_000_000]*10),dict(delays=[125_000_000]*10)):
+            rows=deepcopy(self.result["rows"])
+            next(r for r in rows if r["actor"]=="sleep-repeat").update(change)
+            self.assertEqual(wait.direction(rows)["outcome"],"unresolved")
+
+    def test_strict_margin_and_sign(self):
+        samples=[dict(actor=key,round=i,missed=0,atomic=18,confirmed=18,refusals=[],
+                      delays=[v]*10) for i in range(8) for key,v in
+                 zip(wait.LABELS,[100,200,105,190],strict=True)]
+        self.assertEqual(wait.direction(samples)["outcome"],"lower")
+        samples[-1]["delays"]=[300]*10
+        self.assertEqual(wait.direction(samples)["outcome"],"unresolved")
+        samples[-1]["delays"]=[299]*10
+        self.assertEqual(wait.direction(samples)["outcome"],"lower")
+        samples[0]["delays"]=[300]*10
+        samples[2]["delays"]=[300]*10
+        self.assertEqual(wait.direction(samples)["outcome"],"unresolved")
+
+    def test_wrong_worker_and_configuration(self):
+        row=dict(actor="coaptic",mode="ready",binding=dict(worker=42),observed_worker=42)
+        wait.validate_mode(row)
+        for change in (dict(actor="sleep"),dict(mode="two"),dict(actor="libcoap"),dict(observed_worker=41)):
+            with self.assertRaises(ValueError):
+                wait.validate_mode(dict(row,**change))

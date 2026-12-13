@@ -128,13 +128,15 @@ for (const tab of ids.nav.children) {
     for(const n of ["282000","312712","312736"])assert.ok(cells().includes(n));
   }
   if(tab.textContent==="Paired Block1"){
-    assert.equal(rows(),13);
-    assert.equal(all(ids.rows).filter(n=>n.href?.startsWith("block1-")).length,78);
+    assert.equal(rows(),21);
+    assert.equal(all(ids.rows).filter(n=>n.href?.startsWith("block1-")).length,142);
+    filter("polling");assert.equal(rows(),8);
+    filter("sleep");assert.equal(rows(),2);
     filter("4.08");assert.equal(rows(),3);
     filter("current");assert.equal(rows(),7);
-    filter("Coaptic");assert.equal(rows(),5);
-    filter("coap-rs");assert.equal(rows(),2);
-    assert.equal(all(ids.rows).filter(n=>n.textContent==="FAIL").length,2);
+    filter("Coaptic");assert.equal(rows(),9);
+    filter("coap-rs");assert.equal(rows(),3);
+    assert.equal(all(ids.rows).filter(n=>n.textContent==="FAIL").length,3);
   }
   if(tab.textContent==="Same builds"){
     assert.equal(rows(),6);

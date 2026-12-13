@@ -8,6 +8,7 @@ test_benchmark_oct23
 test_block1_retry
 test_block1_server
 test_block1_slot_view
+test_block1_wait_view
 test_blocks_current
 test_bootstrap_limit
 test_candidate_host

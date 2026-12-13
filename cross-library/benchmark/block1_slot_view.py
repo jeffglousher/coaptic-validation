@@ -18,13 +18,13 @@ RUNS={
     "original":(BASE,"ce40ff832d19a73623983ed02a2410cae0ced7d330efd40d2dcf124660e4bab3"),
     "current":(CURRENT,"e5405a2a9a9fd5831c237c462703f8a47f1a477e016ea1670a515eb906225300"),
 }
-SCOPE=("Two Windows UDP loopback campaigns. Each arm had six windows of 18 unprotected atomic "
+SCOPE=("Windows UDP loopback. Six windows per arm for capacity, eight for polling. Each window offered 18 unprotected atomic "
        "1 KiB PUTs using 64-byte blocks. Start and finish with one sender. Between them, offer "
        "eight groups of two uploads. A third port checks the count before and after each final block.")
 LIMITS=("Confirmed counts require the group effect delta and matching receipts. Atomic also requires "
         "M set on each Continue. A shared body and aggregate counter cannot attribute writes per client. "
         "The first port sends first and performs both single uploads. Final reuse covers that port only. "
-        "Coaptic sleeps 1 ms between polls. Work, capacities and poll policies differ. "
+        "The capacity runs sleep 1 ms between Coaptic polls. Work, capacities and poll policies differ. "
         "Short windows include counter GETs and often record zero CPU ticks. No CPU or memory ranking.")
 
 
@@ -132,12 +132,14 @@ def quantile(values,p):
     return sorted(values)[ceil(len(values)*p/100)-1]
 
 
-def aggregate(actor,rows,build):
+def aggregate(actor,rows,build,*,rounds=6,labels=None):
     selected=[r for r in rows if r["actor"]==actor]
-    require([r["round"] for r in selected]==list(range(6)),"round order")
-    coaptic=actor in ("coaptic","one","repeat")
+    require([r["round"] for r in selected]==list(range(rounds)),"round order")
+    coaptic=actor in (labels or ("coaptic","one","repeat"))
     config="one" if actor=="one" or coaptic and not build else "two" if coaptic else None
-    if actor=="coaptic":
+    if labels and actor in labels:
+        label=labels[actor]
+    elif actor=="coaptic":
         label="Coaptic"
     elif actor=="one":
         label="Coaptic control"
@@ -162,7 +164,7 @@ def aggregate(actor,rows,build):
     p50,p99=(quantile(durations,p) for p in (50,99))
     return dict(**result,actor=actor,label=label,refused=refuse,codes=dict(codes),cpu=cpu,
                 app=build["sizes"][config] if config and build else None,
-                status="PASS" if result["atomic"]==108 else "FAIL",
+                status="PASS" if result["atomic"]==18*rounds else "FAIL",planned=18*rounds,
                 groups=len(durations),p50_ns=p50,p99_ns=p99,jitter_ns=p99-p50,
                 p99_range_ns=[min(max(r["delays"]) for r in selected),max(durations)],
                 per_second=round(NS*result["confirmed"]/sum(r["elapsed_ns"] for r in selected),3),
@@ -218,6 +220,8 @@ def load(root):
     runs=[verify(name,json.loads((root/("block1-"+name+".json")).read_bytes())) for name in RUNS]
     require([k for k in clock.ARMS if k!="repeat" and runs[0]["servers"][k]!=runs[1]["servers"][k]]==
             ["coaptic"],"peer changes")
+    import block1_wait_view as wait
+    runs.append(wait.load(root))
     return dict(scope=SCOPE,limits=LIMITS,runs=runs)
 
 
@@ -231,18 +235,22 @@ def markdown(data):
            "Each body is 4,096 bytes. Both modes retain two 1,152-byte RX and TX datagram slots each, "
            "one 4,096-byte TX body, four duplicate entries and two Observe entries. "
            "App size includes the nested adapter. Process memory overlaps those bytes.",""]
+    import block1_wait_view as wait
     for run in data["runs"]:
+        count=len(run["summary"][0]["indices"])
+        if "contrast" in run:
+            lines+=wait.lines(run)
         lines += [f"## {run['name'].title()} campaign","",
                   f"[Plan, build identities and wire data]({run['evidence']}) at {run['suite']}, Coaptic {run['core']}. "
-                  "Every row represents six windows and 108 planned uploads. A pass requires 108 atomic uploads. "
+                  f"Each arm represents {count} windows and {count*18} planned uploads. A pass requires {count*18} atomic uploads. "
                   "A 4.08 response alone does not identify the reason for a refusal.","",
-                  "| Arm | Verdict | Confirmed | Atomic | 4.xx/5.xx | M clear | Misses / 60 | p50 ms | p99 ms | Jitter ms | Confirmed/s | App B |",
+                  f"| Arm | Atomic verdict | Confirmed | Atomic | 4.xx/5.xx | M clear | Misses / {count*10} | p50 ms | p99 ms | Jitter ms | Confirmed/s | App B |",
                   "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
         for r in run["summary"]:
             lines.append(f"| {r['label']} | {r['status']} | {r['confirmed']} | {r['atomic']} | "
                          f"{r['refused']} | {r['m_clear']} | {r['missed']} | {r['p50_ns']/1e6:.3f} | "
                          f"{r['p99_ns']/1e6:.3f} | {r['jitter_ns']/1e6:.3f} | {r['per_second']} | {r['app'] or '—'} |")
-        lines+=["","| Arm | CPU role | µs per effect | CPU ms range | Zero ticks / 6 | Idle CPU ms | Active cycles |",
+        lines+=["",f"| Arm | CPU role | µs per effect | CPU ms range | Zero ticks / {count} | Idle CPU ms | Active cycles |",
                 "|---|---|---:|---:|---:|---:|---:|"]
         for r in run["summary"]:
             for role,c in r["cpu"].items():

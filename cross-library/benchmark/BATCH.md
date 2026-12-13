@@ -187,6 +187,36 @@ The two-slot results do not change the one-slot profile or the historical
 370-cell schedule. Thirty-seven of 78 server windows registered zero
 CPU ticks. Never rank these costs.
 
+## Fixed-capacity timing control
+
+The [polling campaign](evidence/windows-20261211/extended/BLOCK1.md#fixed-capacity-timing-control)
+compares Coaptic waiting for socket readiness or the next App deadline
+with a request to sleep for 1 ms after each poll. The comment about
+matching poll intervals in the archived Rust example describes only the
+sleep modes. The host scheduler determines actual sleep time. The two
+timing modes use one binary with two receive bodies and a 35,552-byte
+bound App. Both retained Coaptic library artifacts match the fresh
+8b17dcc build byte for byte. The example recompiled. The collector checks
+each Coaptic worker's actual argument list before the idle interval.
+
+At b565bb6 use block1_wait_build.py STAGE STAGE/upload-wait-1 with the
+same lane, settings, Coaptic 801e306 and earlier slot build. At 46722ef
+use block1_wait.py STAGE NEW_OUTPUT. First add --pilot with another fresh
+output directory. The first pilot on c6a7552 stopped before traffic when
+the observer read an uninitialized binding. It earned no credit. The
+corrected pilot covered eight configurations. For the 64 full windows
+archive plan, finish and each window in order as the JSON object produced
+by block1_slot_view.assemble. Use sorted compact keys, UTF-8 and gzip
+level 6 with mtime 0. The compressed record has a separate digest.
+
+Timing is from scheduled group release through the independent counter
+check. Each group covers one or two uploads. The first includes the
+initial readback. The eight pairs of window maxima all cleared the largest
+of 16 identical-mode differences. The paired median change was −95.24%.
+This measures the Windows adapter and wait policy. The CPU floor remains
+unmet. All eight primary readiness windows reported zero CPU ticks.
+Keep the four peer trials per round and the earlier capacity loss visible.
+
 ## Current Block2 campaign
 
 [Results by endpoint and scheduled window](evidence/windows-20261211/extended/CURRENT-BLOCK2.md)

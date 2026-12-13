@@ -114,9 +114,9 @@ function draw(){
  if(page===34){
   const a=data.uploads;
   by("intro").textContent=a.scope;
-  by("note").textContent=a.limits+" ";
+  by("note").textContent=a.runs.find(run=>run.contrast).contrast.text+" "+a.limits+" ";
   link(by("note"),"BLOCK1.md");
-  header(["Campaign and server","Atomic profile","Confirmed / 108","Atomic / 108","Refused","M clear","Late / 60","p50 / p99 ms","Jitter ms","Effects/s","Server / driver CPU µs per effect","App B"]);
+  header(["Campaign and server","Atomic profile","Confirmed / offered","Atomic / offered","Refused","M clear","Late groups","p50 / p99 ms","Jitter ms","Effects/s","Server / driver CPU µs per effect","App B"]);
   for(const run of [...a.runs].reverse())for(const r of run.summary){
    if(!match([run.name,r.label,r.status,...Object.keys(r.codes)].join(" ")))continue;
    const tr=el(by("rows"),"tr","");n++;
@@ -133,7 +133,7 @@ function draw(){
     link(d,run.evidence+"#/windows/"+i)
    }
    el(tr,"td",r.status,style(r.status));
-   [r.confirmed,r.atomic,r.refused,r.m_clear,r.missed,(r.p50_ns/1e6).toFixed(2)+" / "+(r.p99_ns/1e6).toFixed(2),
+   [r.confirmed+" / "+r.planned,r.atomic+" / "+r.planned,r.refused,r.m_clear,r.missed+" / "+r.groups,(r.p50_ns/1e6).toFixed(2)+" / "+(r.p99_ns/1e6).toFixed(2),
     (r.jitter_ns/1e6).toFixed(2),r.per_second,r.cpu.server.us_per_effect+" / "+r.cpu.driver.us_per_effect,r.app??"—"].forEach(v=>el(tr,"td",v));
   }
   by("count").textContent=n+" rows";return
