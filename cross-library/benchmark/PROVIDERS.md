@@ -267,3 +267,59 @@ hashes. The before image and Go control retain their original build receipts.
 python -B collect_ack.py $beforeDir $afterDir $goStage $newOutput
 python -B -m unittest test_ack_recheck
 ```
+
+## Bare EDHOC with aiocoap
+
+This separate observer checks standalone application key agreement from
+[RFC 9528 Appendix A.1](https://www.rfc-editor.org/rfc/rfc9528.html#appendix-A.1)
+and [RFC 8613 section 3.2.1](https://www.rfc-editor.org/rfc/rfc8613.html#section-3.2.1).
+Use the existing method 3, suite 2 P-256 fixture with mutually pinned
+synthetic CCS credentials by KID, no EAD and mandatory message 4.
+Run one fresh session per initiator in each comparison. Permit eight
+seconds per session including process startup and clean exit. No repeats
+replace partial or failed sessions. Allow 32 KiB per redacted record.
+
+* Coaptic e07fcad and aiocoap 0.4.16 share Lakers ancestry. Both derive
+  OSCORE material. The observer checks the two directional keys in
+  reverse order, the common IV and reciprocal identifiers.
+* libedhoc 0363bd3 supplies a separately maintained C implementation.
+  The observer checks both public CCS fingerprints and derives the
+  comparison keys and IV from the C exports in memory. Check the derivation
+  separately against RFC 8613 Appendix C.1. This gives no libcoap credit.
+
+The observer adapts only the local aiocoap request framing and supplies
+C_I 00 for the synthetic fixture. Real ephemeral keys remain fresh.
+The native peer returns C_R 01 as responder. The Python responder selects
+C_R 37 (CBOR integer -24). A complete comparison must
+observe all four messages, a verified session and clean shutdown. A
+mismatch fails. Missing evidence leaves the direction partial. Preserve
+the two sequential CoAP mapping failures independently. This test uses
+neither a network nor a subsequent application transaction.
+
+### Decoder prerequisite
+
+The original responder pilot stopped during message 3. The Python binding
+reported a panic and no successful agreement was credited. In a benign
+two-item input, asking the installed cbor2 5.8.0 extension to read only
+the first item left zero of the eight trailing bytes available from the
+stream. The caller needs the second item. Keep this configuration blocked
+for the responder fixture. No conclusion about the cryptographic cause
+or general CBOR conformance follows.
+
+The measured configuration uses the same package's pure Python backend
+in an isolated process. Its stream probe leaves eight bytes. Both backend
+outcomes and implementation digests are part of each record. No package
+files or installed settings change. Fresh collection requires the retained
+native build receipts, the pinned Windows Python environment and clean
+source. Use distinct output files outside the checkout.
+
+```text
+python -B py_agreement.py EDHOC_STAGE PY_RUST.json
+python -B py_agreement.py LIBEDHOC_BUILD PY_C.json --libedhoc
+python -B -m unittest test_py_agreement
+```
+
+The acquisition emits only public metadata, aggregate equality results
+and control outcomes. Keep raw streams, derived values, transcript hashes
+and secrets out of artifacts. Replaying a pinned record checks consistency.
+It cannot repeat authentication or the in-memory key comparisons.
