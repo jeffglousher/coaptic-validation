@@ -69,8 +69,16 @@ def validate_active(plan):
             "substituted server or source label")
 
 
-def verify(doc,control,candidate=False):
+REUSE_SUITE="c827021392c79d100e4c53f0ef55b5762e8a198f"
+REUSE_FINISH="83d72a5370a8b7ecd1d473986b52d3bf50d7e6ff07d99e3c773376f210c1174e"
+REUSE_ARCHIVE="block1-wait-reuse.json.gz"
+REUSE_SHA="df45de8ea96fff92e457527b180ab0ffc9bfd9b7e9e249b0e779d05fbea0239a"
+
+
+def verify(doc,control,candidate=False,reuse=False):
     suite,finish,path_name,packed=(CANDIDATE,NEW_FINISH,NEW_ARCHIVE,NEW_SHA) if candidate else (SUITE,FINISH,ARCHIVE,SHA)
+    if reuse:
+        suite,finish,path_name,packed=REUSE_SUITE,REUSE_FINISH,REUSE_ARCHIVE,REUSE_SHA
     plan,windows,end=doc["plan"],doc["windows"],doc["finish"]
     require(digest(end)==finish and digest(plan)==end["plan"] and
             [digest(row,True) for row in windows]==end["hashes"],"readiness receipt")
@@ -82,15 +90,18 @@ def verify(doc,control,candidate=False):
     x.equal(ref,slots.pair.retry.header(suite,False),"changed peer controls")
     for path,sha in plan["source"].items():
         source=Path(__file__).with_name(path)
-        if path=="block1_wait.py":
+        if not reuse and path=="block1_wait.py":
             source=x.BASE/("block1-wait-43c4b68.py.txt" if candidate else "block1-46722ef.py.txt")
-        if path=="block1_paired.py":
+        if not reuse and path=="block1_paired.py":
             source=x.BASE/"block1-paired-dbdb6f9.py.txt"
-        if path=="block1_refusal.py":
+        if not reuse and path=="block1_refusal.py":
             source=x.BASE/"block1-refusal-451e3be.py.txt"
         require(x.c.observe.digest(source)==sha,"changed collector")
     built=plan["build"]
-    if candidate:
+    if reuse:
+        import block1_return_view as recovery
+        recovery.verify_builds(dict(builds=dict(old=control,new=built)),control,reuse=True)
+    elif candidate:
         import block1_return_view as recovery
         recovery.verify_builds(dict(builds=dict(old=control,new=built)),control)
         require(built["compiler_driver"]==x.c.observe.digest(x.BASE/"block1-refusal-build-9753e19.py.txt") and
@@ -121,7 +132,8 @@ def verify(doc,control,candidate=False):
     check_births(births)
     span=datetime.fromisoformat(end["finished"])-datetime.fromisoformat(plan["started"])
     require(0<=span.total_seconds()-(last-windows[0]["start"])/NS<30,"collection duration")
-    return dict(name="candidate" if candidate else "polling",core=built["core"],suite=suite,
+    return dict(name="recovered" if reuse else "candidate" if candidate else "polling",
+                core=built["core"],suite=suite,
                 evidence=path_name,sha256=packed,finish=finish,
                 policy=plan["policy"],servers=plan["active"]["server"],rows=rows,contrast=direction(rows),
                 summary=[slots.aggregate(arm,rows,built,rounds=8,labels=LABELS) for arm in collect.ARMS])
@@ -153,11 +165,29 @@ def latest(root):
     return verify(new,previous["plan"]["build"],candidate=True)
 
 
+def recovered(root):
+    import block1_return_view as recovery
+    prior=read(root/NEW_ARCHIVE,NEW_SHA)
+    current=read(root/REUSE_ARCHIVE,REUSE_SHA)
+    control=read(root/recovery.REUSE_FILE,recovery.REUSE_SHA)
+    plan=current["plan"]
+    for k in ("order","policy"):
+        x.equal(prior["plan"][k],plan[k],"different timing plan")
+    for ref in (prior,control):
+        x.equal(plan["reference"]["inputs"],ref["plan"]["reference"]["inputs"],"peer drift")
+    builds=control["plan"]["builds"]
+    x.equal(plan["build"],builds["new"],"recovery and timing images differ")
+    return verify(current,builds["old"],reuse=True)
+
+
 def lines(run):
     c=run["contrast"]
     title="Candidate timing repeat" if run["name"]=="candidate" else "Fixed-capacity timing control"
+    if run["name"]=="recovered":
+        title="Recovery build timing repeat"
     parts=["## "+title,"",c["text"],"",
-           ("Validation 9753e19 built Coaptic 61683af for collection at 43c4b68. " if run["name"]=="candidate"
+           ("Validation 7a02baf built Coaptic 472b188 for collection at c827021. " if run["name"]=="recovered"
+            else "Validation 9753e19 built Coaptic 61683af for collection at 43c4b68. " if run["name"]=="candidate"
             else "Validation b565bb6 built Coaptic 801e306 for collection at 46722ef. ")+
            "Within this campaign all four Coaptic arms use one two-slot executable and the same schedule. "
            "The paired result describes the wait policy within that executable only. "

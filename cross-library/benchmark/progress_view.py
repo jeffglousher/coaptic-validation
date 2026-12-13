@@ -31,6 +31,12 @@ thead th{position:sticky;top:0;background:Canvas;z-index:1}td button{padding:3px
 .dim,small{color:var(--dim)}.wrap{overflow:auto;max-height:68vh;border-bottom:1px solid var(--line)}
 summary{cursor:pointer}dialog{max-width:min(50rem,88vw);border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
 dialog::backdrop{background:#0006}dialog button{float:right}code{font-size:13px}a{color:LinkText}
+#blockBars{margin:1em 0}
+#blockBars .barRow{display:grid;grid-template-columns:minmax(10em,17em) minmax(4em,1fr) 6em;align-items:center;gap:.75em;padding:.2em 0}
+#blockBars .barRow small{color:inherit;font-variant-numeric:tabular-nums;text-align:right}
+#blockBars .barRow span:last-child{text-align:right}
+#blockBars meter{width:100%;height:1.1em}#blockBars summary{font-weight:600}
+@media(max-width:500px){#blockBars .barRow{font-size:.86em;grid-template-columns:9em 1fr 5em;gap:.35em}}
 #count{font-weight:600}article{border-top:1px solid var(--line);padding:.6em 0}article p{margin:.3em 0}
 </style>
 <h1>CoAP validation</h1>
@@ -39,7 +45,7 @@ dialog::backdrop{background:#0006}dialog button{float:right}code{font-size:13px}
 <h2 id="title"></h2><p id="intro"></p>
 <div class="tools"><label>Find <input type="search" id="query" placeholder="Case, role or stack"></label>
 <label id="statusLabel">Result <select id="status"></select></label><span id="archived" hidden><label>Driver <select id="driver"></select></label> <label>Measure <select id="metric"></select></label></span><span id="count" aria-live="polite"></span></div>
-<p id="note"></p><div class="wrap"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+<p id="note"></p><section id="blockBars" aria-label="Block1 timing comparisons" hidden></section><div class="wrap"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
 <p><a href="progress.json">Full record</a> · <a href="PROGRESS.md">Trial details</a> ·
 <a href="SAME-BUILDS.md">Same builds</a> · <a href="CURRENT-BLOCK2.md">Current Block2</a> · <a href="SUSTAINED.md">Sustained Block2</a> · <a href="SERVERS.md">Server workload tables</a> · <a href="TIMING.md">Block2 rotations</a> · <a href="../comparison.html">Earlier benchmarks and capability sources</a> ·
 <a href="../../../BATCH.md">Procedure and limits</a> · <a href="../release-gaps.md">Original gaps</a></p>
@@ -104,7 +110,27 @@ for(const [i,name] of pages.entries()){
 for(const s of ["All","PASS","FAIL","PARTIAL","NOT TESTED","NOT IMPLEMENTED","BLOCKED"])el(by("status"),"option",s);
 by("state").textContent="Suite "+data.readiness+" · Coaptic qualification "+data.qualification+
  ". Observations span multiple source revisions. Open a cell for its evidence and limits.";
+function timingBars(run){
+ const box=by("blockBars");
+ const option=el(box,"details","");
+ option.open=true;
+ el(option,"summary","Worst time to confirm an upload group · "+run.core.slice(0,7));
+ el(option,"p","Each row shows the slowest of 80 groups, including the counter read. A group contains one or two uploads. The common deadline is 125 ms. CoAP correctness is graded separately.","dim");
+ const maximum=Math.max(...run.summary.map(row=>row.p99_ns));
+ for(const row of run.summary){
+  const one=el(option,"div","","barRow");
+  el(one,"span",row.label);
+  const meter=el(one,"meter","");
+  meter.min=0;meter.max=maximum;meter.value=row.p99_ns;
+  meter.setAttribute("aria-label",row.label+" maximum group latency");
+  const value=(row.p99_ns/1e6).toFixed(3)+" ms";
+  meter.setAttribute("aria-valuetext",value);
+  el(one,"small",value);
+ }
+}
 function draw(){
+ by("blockBars").replaceChildren();
+ by("blockBars").hidden=page!==34||Boolean(by("query").value.trim());
  by("rows").replaceChildren();by("head").replaceChildren();by("note").replaceChildren();by("note").textContent="";
  const q=by("query").value.trim().toLowerCase(),f=by("status").value;
  const match=s=>s.toLowerCase().includes(q);
@@ -137,12 +163,13 @@ function draw(){
   by("count").textContent=n+" rows";return
  }else if(page===34){
   const a=data.uploads;
+  if(!by("blockBars").hidden)timingBars(a.runs.find(run=>run.name==="recovered"));
   by("intro").textContent=a.scope;
-  by("note").textContent="Candidate · "+a.runs.find(run=>run.name==="candidate").contrast.text+" "+a.limits+" ";
+  by("note").textContent="Coaptic 472b188 · "+a.runs.find(run=>run.name==="recovered").contrast.text+" "+a.limits+" ";
   link(by("note"),"BLOCK1.md");
   header(["Campaign and server","Atomic profile","Confirmed / offered","Atomic / offered","Refused","M clear","Late groups","p50 / p99 ms","Jitter ms","Effects/s","Server / driver CPU µs per effect","App B"]);
   for(const run of [...a.runs].reverse())for(const r of run.summary){
-   if(!match([run.name,r.label,r.status,...Object.keys(r.codes)].join(" ")))continue;
+   if(!match([run.name,run.suite,run.core,r.label,r.status,...Object.keys(r.codes)].join(" ")))continue;
    const tr=el(by("rows"),"tr","");n++;
    const title=el(tr,"th","");title.setAttribute("scope","row");
    const d=el(title,"details","");el(d,"summary",run.name+" · "+r.label);
@@ -265,7 +292,12 @@ function draw(){
   el(checks,"p","TD_COAP_DTLS_02 stays skipped. Each full App invocation exited "+plug.tests.app.exit+".");
   link(checks,plug.diagnostic);link(checks,plug.retry);
   link(by("note"),plug.evidence+"#/jobs/app");link(by("note"),prior.evidence+"#/receipt/jobs/app");link(by("note"),"../results.json#/replay_plug");
-  header(["ID","Objective","Engine",...plug.pairs]);
+    const fresh=data.uploads.checks,log=el(by("note"),"details","");
+    el(log,"summary","Engine and fixed storage · "+fresh.core.slice(0,7)+" · "+fresh.jobs.map(j=>j.name+" "+j.passed).join(" / "));
+    el(log,"p",fresh.limits);link(log,fresh.evidence);
+    for(const j of fresh.jobs)el(log,"p",j.name+" · "+j.tests.join(", "));
+    for(const cmd of fresh.commands)el(log,"p",cmd);
+    header(["ID","Objective","Engine",...plug.pairs]);
   for(const [i,r] of plug.rows.entries()){
    if(!match(r.id+" "+r.objective))continue;
    n++;const tr=el(by("rows"),"tr","");el(tr,"td",r.id);

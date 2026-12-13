@@ -340,6 +340,31 @@ functions and 2 fixed-storage checks passed. The Engine skips for
 directions. Private combined stdout log SHA-256
 `b38686199118c72e8fa24943cdb1b62077e900771de5546ae385fb461d46da8b`.
 
+## Timing on the recovered candidate
+
+Validation c827021 runs `block1_wait.py STAGE NEW_OUTPUT --candidate`
+against the identical 472b188 executable and controls from e775493.
+Use a fresh pilot with --pilot first. Verify the core, binary, schedule
+and observed worker modes. Keep the pilot out of all comparisons.
+Archive the 64 windows by the same rules as the first wait experiment.
+
+[All eight rounds](evidence/windows-20261211/extended/BLOCK1.md#recovery-build-timing-repeat)
+showed a lower worst group time with readiness. The paired median change
+was −96.02% (−96.53% to −95.16%). The second sleep arm reached 83.546 ms
+in round 2, counting from zero. Keep the resulting 31.100 ms repeat
+difference as the bound. The smallest paired improvement exceeded
+50 ms. Both modes refer to the same binary. This measures its Windows
+UDP adapter policy. There is no comparison of library speed across
+revisions. All 1,152 writes were confirmed independently. The 144
+coap-rs writes still failed the atomic signaling check. No group
+missed its 125 ms deadline. Seven primary readiness windows recorded
+zero server ticks. The displayed CPU costs cannot support a ranking.
+
+The [Engine and fixed tests](evidence/windows-20261211/extended/block1-core-472b188.txt)
+preserve the original named stdout in UTF-8 with LF. The SHA-256 above
+identifies the private UTF-16 transcript. The Plugtest tab keeps those
+22 Rust function results separate from App direction grades.
+
 ## Current Block2 campaign
 
 [Results by endpoint and scheduled window](evidence/windows-20261211/extended/CURRENT-BLOCK2.md)

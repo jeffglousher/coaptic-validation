@@ -144,16 +144,28 @@ for (const tab of ids.nav.children) {
     assert.equal(all(ids.rows).filter(n=>n.textContent==="FAIL").length,4);
   }
   if(tab.textContent==="Paired Block1"){
-    assert.equal(rows(),29);
-    assert.equal(all(ids.rows).filter(n=>n.href?.startsWith("block1-")).length,206);
+    assert.equal(rows(),37);
+    const meters=all(ids.blockBars).filter(n=>n.tag==="meter");
+    const live=data.uploads.runs.find(run=>run.name==="recovered").summary;
+    assert.equal(meters.length,8);
+    for(const [i,m] of meters.entries()){
+      assert.equal(m.value,live[i].p99_ns);
+      assert.equal(m.max,Math.max(...live.map(row=>row.p99_ns)));
+      assert.equal(live[i].groups,80);
+      assert.equal(live[i].p99_ns,Math.max(...live[i].p99_range_ns));
+    }
+    assert.equal(all(ids.rows).filter(n=>n.href?.startsWith("block1-")).length,270);
+    filter("recovered");assert.equal(rows(),8);assert.ok(ids.blockBars.hidden);
+    filter("472b188");assert.equal(rows(),8);
+    filter("c827021");assert.equal(rows(),8);
     filter("candidate");assert.equal(rows(),8);
     filter("polling");assert.equal(rows(),8);
-    filter("sleep");assert.equal(rows(),4);
+    filter("sleep");assert.equal(rows(),6);
     filter("4.08");assert.equal(rows(),3);
     filter("current");assert.equal(rows(),7);
-    filter("Coaptic");assert.equal(rows(),13);
-    filter("coap-rs");assert.equal(rows(),4);
-    assert.equal(all(ids.rows).filter(n=>n.textContent==="FAIL").length,4);
+    filter("Coaptic");assert.equal(rows(),17);
+    filter("coap-rs");assert.equal(rows(),5);
+    assert.equal(all(ids.rows).filter(n=>n.textContent==="FAIL").length,5);
   }
   if(tab.textContent==="Same builds"){
     assert.equal(rows(),6);
@@ -294,6 +306,8 @@ for (const tab of ids.nav.children) {
       assert.ok(links.includes(file));
     }
     assert.ok(all(ids.note).some(n=>n.tag==="summary" && n.textContent.includes("2 setup failures")));
+    assert.ok(links.includes("block1-core-472b188.txt"));
+    assert.ok(all(ids.note).some(n=>n.tag==="summary"&&n.textContent.includes("block_sweep 12 / plugtest 8 / std_fixed_storage 2")));
     assert.equal(rows(),88);
     assert.equal(all(ids.rows).filter(n=>n.tag==="summary").length,352);
     filter("TD_COAP_DTLS");assert.equal(rows(),7);

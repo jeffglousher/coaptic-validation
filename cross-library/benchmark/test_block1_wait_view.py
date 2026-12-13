@@ -30,6 +30,23 @@ class Wait(unittest.TestCase):
         self.assertNotEqual(latest["core"],self.result["core"])
         self.assertEqual([k for k,v in latest["servers"].items() if self.result["servers"][k]!=v],["coaptic"])
 
+    def test_repaired_candidate_uses_the_recovery_image_and_keeps_the_outlier(self):
+        import block1_return_view as recovery
+        root=Path(__file__).resolve().parent/"evidence/windows-20261211/extended"
+        timed=wait.recovered(root)
+        recovered=recovery.latest(root)
+        self.assertEqual(timed["core"],recovered["cores"]["new"])
+        self.assertEqual(timed["servers"],dict(recovered["servers"],coaptic=recovered["images"]["new"]))
+        self.assertEqual(len(timed["rows"]),64)
+        self.assertEqual(timed["contrast"]["outcome"],"lower")
+        pairs=timed["contrast"]["pairs"]
+        self.assertEqual(len(pairs),8)
+        self.assertEqual(timed["contrast"]["control_ns"],pairs[2]["control_ns"])
+        self.assertGreater(pairs[2]["control_ns"],31_000_000)
+        for row in timed["summary"]:
+            self.assertEqual((row["planned"],row["confirmed"],row["missed"]),(144,144,0))
+            self.assertEqual(row["atomic"],0 if row["actor"]=="coap-rs" else 144)
+
     def test_mislabelled_pilot_fails_even_on_right_image(self):
         root=Path(__file__).resolve().parent/"evidence/windows-20261211/extended"
         plan=wait.read(root/wait.NEW_ARCHIVE,wait.NEW_SHA)["plan"]

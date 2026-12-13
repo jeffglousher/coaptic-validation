@@ -217,14 +217,36 @@ def verify(name,doc):
                 summary=[aggregate(arm,rows,build) for arm in arms])
 
 
+def engine_checks(root,core):
+    import re
+    file="block1-core-472b188.txt"
+    text=(root/file).read_text(encoding="utf8")
+    sha=sha256(text.encode()).hexdigest()
+    require(sha=="fba239129eac05b044caca19f2091120904e3d82dcb5c9277c573807f593e9fa"
+            and text.splitlines()[0]==text.splitlines()[-1]==core,"different core run")
+    header,*batches=text.split("running ")
+    jobs=[]
+    for name,count,body in zip(("block_sweep","plugtest","std_fixed_storage"),(12,8,2),batches,strict=True):
+        tests=re.findall(r"^test (\w+) \.\.\. ok$",body,re.M)
+        require(len(set(tests))==len(tests)==count and body.startswith(f"{count} tests\n") and
+                f"test result: ok. {count} passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;" in body,
+                "incomplete "+name)
+        jobs.append(dict(name=name,passed=count,tests=tests))
+    return dict(core=core,evidence=file,sha256=sha,toolchain=header.splitlines()[1:9],jobs=jobs,
+                commands=["cargo +1.99.0 test --offline --locked "+cmd+" -- --test-threads=1" for cmd in
+                          ("--test plugtest --test block_sweep","--features std --test std_fixed_storage")],
+                limits="Rust test functions only. 6LoWPAN and Engine DTLS remain skipped. "
+                       "The earlier network App directions keep their original revisions.")
+
+
 def load(root):
     runs=[verify(name,json.loads((root/("block1-"+name+".json")).read_bytes())) for name in RUNS]
     require([k for k in clock.ARMS if k!="repeat" and runs[0]["servers"][k]!=runs[1]["servers"][k]]==
             ["coaptic"],"peer changes")
     import block1_wait_view as wait
-    runs.extend((wait.load(root),wait.latest(root)))
+    runs.extend((wait.load(root),wait.latest(root),wait.recovered(root)))
     import block1_return_view as recovery
-    return dict(scope=SCOPE,limits=LIMITS,runs=runs,recovery=recovery.load(root),limit=recovery.load(root,True),reuse=recovery.latest(root))
+    return dict(scope=SCOPE,limits=LIMITS,runs=runs,checks=engine_checks(root,runs[-1]["core"]),recovery=recovery.load(root),limit=recovery.load(root,True),reuse=recovery.latest(root))
 
 
 def markdown(data):
@@ -270,4 +292,10 @@ def markdown(data):
     lines+=recovery.lines(data["recovery"])
     lines+=recovery.lines(data["limit"])
     lines+=recovery.lines(data["reuse"])
+    checks=data["checks"]
+    lines+=["## Candidate Engine and fixed-storage checks","",
+            f"[Named test outcomes]({checks['evidence']}) for {checks['core']}. "+checks["limits"],""]
+    for job in checks["jobs"]:
+        lines.append(f"- {job['name']} passed {job['passed']} tests.")
+    lines+=["",*["`"+cmd+"`" for cmd in checks["commands"]],""]
     return "\n".join(lines)

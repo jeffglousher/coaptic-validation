@@ -1,0 +1,47 @@
+472b188423d3aec5b510cfb6684d13092f706a49
+cargo 1.99.0 (5f94df478 2026-08-27)
+rustc 1.99.0 (b940084d7 2026-09-28)
+binary: rustc
+commit-hash: b940084d7eb6a299eb4bfeb8e34901bc051e7ac4
+commit-date: 2026-09-28
+host: x86_64-pc-windows-msvc
+release: 1.99.0
+LLVM version: 23.1.1
+
+running 12 tests
+test bert_three_blocks_one_datagram ... ok
+test overflow_beyond_sweep_capacity_fails_loudly ... ok
+test request_tag_mismatch_is_a_new_body ... ok
+test sweep_axes_are_dynamic ... ok
+test sweep_classic_block1_incoming ... ok
+test sweep_classic_block1_outgoing ... ok
+test sweep_classic_block2_incoming ... ok
+test sweep_classic_block2_outgoing ... ok
+test sweep_q_block1_incoming_windowed ... ok
+test sweep_q_block1_outgoing_windowed ... ok
+test sweep_q_block2_incoming_windowed ... ok
+test sweep_q_block2_outgoing_windowed ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+
+running 8 tests
+test backlog_6lowpan_skipped ... ok
+test catalog_matches_vendored_yaml ... ok
+test deferred_dtls_skipped ... ok
+test inventory ... ok
+test td_coap_block_all ... ok
+test td_coap_core_all ... ok
+test td_coap_link_all ... ok
+test td_coap_obs_all ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 2 tests
+test std_only_apps_deliver_complete_blockwise_body_and_refuse_short_output_without_allocation ... ok
+test std_only_udp_refuses_unbudgeted_scratch_and_recovers_without_allocation ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+472b188423d3aec5b510cfb6684d13092f706a49
