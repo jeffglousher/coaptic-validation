@@ -48,9 +48,25 @@ def inputs(stage):
     return commands,dict(suite=suite,reference=doc,build=info,active=active,source=sources,policy=POLICY)
 
 
-def capture(stage,out,pilot):
+def candidate_inputs(stage):
+    import block1_refusal as matched
+    commands,doc=matched.inputs(stage)
+    active=matched.target(doc,"new-two")[1]
+    info=doc["builds"]["new"]
+    exe=commands["new-two"][0]
+    require(doc["builds"]["old"]["udp_wait"]==x.c.observe.digest(WAIT)
+            and info["sizes"]["two"]==info["sizes"]["ready"],"different readiness path")
+    commands.update({arm:[exe,mode] for arm,mode in MODES.items()})
+    sources={p.name:x.c.observe.digest(p) for p in map(Path,(__file__,matched.__file__,slots.__file__,
+                                                             pair.__file__,clock.__file__,retry.__file__))}
+    return commands,dict(suite=doc["suite"],reference=doc["reference"],build=info,active=active,
+                         source=sources,policy=POLICY)
+
+
+def capture(stage,out,pilot,candidate=False):
     require(not out.exists() and not out.resolve().is_relative_to(b.SUITE.parent),"new private directory required")
-    commands,meta=inputs(stage)
+    identify=candidate_inputs if candidate else inputs
+    commands,meta=identify(stage)
     schedule=order()[:8] if pilot else order()
     out.mkdir()
     clock.save(out/"plan.json",dict(**meta,order=schedule,pilot=pilot,started=datetime.now(timezone.utc).isoformat()))
@@ -82,7 +98,7 @@ def capture(stage,out,pilot):
         hashes.append(b.digest(path))
         print(index,arm,len(row["events"]),row.get("error","complete"),flush=True)
         require(total<=POLICY["max_bytes"],"wire budget")
-    x.equal(inputs(stage)[1],meta,"environment changed")
+    x.equal(identify(stage)[1],meta,"environment changed")
     clock.save(out/"finish.json",dict(hashes=hashes,plan=b.digest(out/"plan.json"),
                finished=datetime.now(timezone.utc).isoformat()))
     print(b.digest(out/"finish.json"),total,flush=True)
@@ -93,4 +109,5 @@ if __name__=="__main__":
     parser.add_argument("stage",type=Path)
     parser.add_argument("out",type=Path)
     parser.add_argument("--pilot",action="store_true")
+    parser.add_argument("--candidate",action="store_true")
     capture(**vars(parser.parse_args()))
