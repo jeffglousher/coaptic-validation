@@ -54,7 +54,7 @@ def rehearsal(stage):
         proc = subprocess.run([sys.executable,"-B","audit_release.py","--require-ready"],
                               env=env,cwd=base,capture_output=True,text=True,encoding="utf8",timeout=480)
         summary = [line for line in proc.stdout.splitlines()
-                   if line.startswith(("Ran ","Original obligations","Additional profiles","Replay succeeded."))]
+                   if line.startswith(("Ran ","Portable ","Original obligations","Additional profiles","Replay succeeded."))]
         report = dict(source=revision,excluded=excluded,included_archives=sorted(INCLUDE),entries=entries,size=size,
                       status=proc.returncode,summary=summary,
                       tests=sum(map(int,re.findall(r"(?m)^Ran (\d+) tests?",proc.stdout))),

@@ -28,6 +28,33 @@ does not qualify the skipped protocol. No Engine grade or test-framework
 count fills a C, Go, Rust or Python common-matrix gap. The existing five-way
 benchmark remains independent of these diagnostic controls.
 
+## Strict release regression set
+
+With requirements-existing.txt, `audit_release.py --require-ready` loads
+the Python module inventory from the live host plan. On this revision it
+runs 23 interop modules (265 tests including all seven `*_tests.py`
+modules), 21 benchmark modules (402), 12 qualification modules (46),
+the seven ESPHome wire checks and the security profile repeat. Each
+family has its own Python process. The archived list of test names is
+a floor. Missing tests, duplicate results, empty modules and skipped
+tests fail this check. New portable modules run automatically. The
+shorter archive command without the flag still runs the selected subset.
+
+The full host job remains necessary for Git lock fixtures, ESPHome
+generation, live Rust and platform-specific tests. The exported source
+has no Git database. The prepared job owns platform and opt-in process
+checks, including Linux counters, Windows process handling and POSIX
+QEMU. [The exact module split](portable_host.py) keeps these checks in
+the full job without marking them as executed by the strict replay.
+Twelve modules stay in that host set. Three additional preparation
+modules require a Git checkout and run with the preparation job.
+
+At validation 6803fef4 the general Python environment ran all 42 ESPHome
+tests with 69 subtest failures because ESPHome was absent. A separate
+run using the same modules with Python 3.13.15, ESPHome 2026.9.1 and
+isolated aiocoap 0.4.16 passed 42/42. This is a local configuration
+recheck only. No physical or firmware qualification follows.
+
 ## Candidate host run
 
 Select validation 893cde4e460d78a56877b32be5e095f3bea44602 and Coaptic

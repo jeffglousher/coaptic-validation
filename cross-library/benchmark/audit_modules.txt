@@ -28,6 +28,7 @@ test_libcoap_limit
 test_limits
 test_link_schedule
 test_long_blocks
+test_matched_builds
 test_method
 test_observe_capacity
 test_observe_more
@@ -39,6 +40,7 @@ test_plgd_native
 test_plgd_python
 test_plgd_vectors
 test_plug_current
+test_portable_host
 test_profile_history
 test_progress
 test_provider_build

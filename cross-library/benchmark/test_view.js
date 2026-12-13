@@ -36,7 +36,7 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
-assert.equal(ids.nav.children.length, 33);
+assert.equal(ids.nav.children.length, 34);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -126,6 +126,14 @@ for (const tab of ids.nav.children) {
       filter(q);assert.equal(rows(),count,q);
     }
     for(const n of ["282000","312712","312736"])assert.ok(cells().includes(n));
+  }
+  if(tab.textContent==="Same builds"){
+    assert.equal(rows(),6);
+    assert.equal(all(ids.rows).filter(x=>x.tag==="b").length,15);
+    const values=all(ids.rows).map(x=>String(x.textContent));
+    for(const n of ["2 FAIL","8 FAIL","4124 (4124)","1972","7 / 17","351.15","Coaptic lower","Coaptic unresolved"])assert.ok(values.includes(n),n);
+    filter("3.9.2");assert.equal(rows(),1);
+    filter("fc781eeab");assert.equal(rows(),2);
   }
   if(tab.textContent==="Common rerun"){
     assert.equal(rows(),370);

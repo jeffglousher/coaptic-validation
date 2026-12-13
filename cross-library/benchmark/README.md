@@ -1,6 +1,6 @@
 # CoAP cross-library benchmark
 
-[Open the combined interactive matrix](evidence/windows-20261211/extended/index.html) · [protocol trials](evidence/windows-20261211/extended/PROGRESS.md) · [server workloads](evidence/windows-20261211/extended/SERVERS.md) and [Block2 timing](evidence/windows-20261211/extended/TIMING.md) · [procedure and audit](BATCH.md).
+[Compare protocol and cost on the same five builds](evidence/windows-20261211/extended/SAME-BUILDS.md) · [Open the combined interactive matrix](evidence/windows-20261211/extended/index.html) · [protocol trials](evidence/windows-20261211/extended/PROGRESS.md) · [server workloads](evidence/windows-20261211/extended/SERVERS.md) and [Block2 timing](evidence/windows-20261211/extended/TIMING.md) · [procedure and audit](BATCH.md).
 
 The December common run below is the immutable starting population. The combined view retains it and adds separately pinned role and pair evidence, including the timed-out prefix and identical-binary controls.
 
@@ -39,8 +39,18 @@ resource and timing checks, challenges the oracles with altered observations,
 checks the rejected encoder trial, reproduces the Markdown and runs the
 selected regression suites. It does not start a live endpoint campaign,
 access a device, or assign current qualification. A successful audit exits
-zero even when the evidence contains a measured failure. Add
-`--require-ready` to exit 3 after successful replay of an incomplete suite.
+zero even when the evidence contains a measured failure.
+
+For the strict release check use the existing host dependencies. This
+adds the portable host modules to the replay. The command exits 3 after
+successful replay when release requirements remain open.
+
+```sh
+python -m pip install -r requirements-existing.txt
+python -m pip check
+python -B audit_release.py --require-ready
+```
+
 An unexpected digest or failed test is an audit error. Historical records
 stay bound to the corresponding revision of this procedure.
 

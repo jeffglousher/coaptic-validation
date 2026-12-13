@@ -1,0 +1,41 @@
+"""Reject loss of named tests even if a suite still reports OK."""
+import unittest
+
+import portable_host as host
+
+
+class PortableHost(unittest.TestCase):
+    def test_roster(self):
+        expected={"python-interop":(23,265),"python-benchmark":(21,402),"python-esphome":(1,7),
+                  "python-qualification":(12,46),"python-security-profile":(1,1)}
+        for name,_,modules,tests in host.batches():
+            n,t=expected.pop(name)
+            self.assertGreaterEqual(len(modules),n)
+            self.assertEqual(len(tests),t)
+        self.assertEqual(expected,{})
+
+    def test_no_empty_missing_or_substituted_module(self):
+        old=["test_a.C.test_a","test_z.C.test_z"]
+        for names in [("test_a",),("test_z",),("test_a","test_z","test_z")]:
+            with self.assertRaises(ValueError):
+                host.selection(names,old,{"test_z"})
+        self.assertEqual(host.selection(["test_a","test_z","peer_tests"],old,{"test_z"}),
+                         (("peer_tests","test_a"),{"test_a.C.test_a"}))
+
+    def test_every_result_must_be_named(self):
+        header="test_a (test_a.C.test_a) ... ok\n"
+        end="-----------------------------\nRan 1 test in 0.1s\n\nOK\n"
+        wanted={"test_a.C.test_a"}
+        self.assertEqual(len(host.verify(["test_a"],wanted,header+end)),64)
+        for modules,report in (
+            (["test_a","test_empty"],header+end),
+            (["test_a"],header.replace("C.","D.")+end),
+            (["test_a"],header.replace("test_a (","test_b (")+end),
+            (["test_a"],header.replace("ok","FAIL\nok")+end),
+            (["test_a"],header.replace("ok","skipped 'host'\nok")+end),
+            (["test_a"],header.replace("ok","warning\nERROR\nok")+end),
+            (["test_a"],header*2+end.replace("1 test","2 tests")),
+            (["test_a"],header.replace("ok","skipped 'host'")+end.replace("OK","OK (skipped=1)")),
+        ):
+            with self.assertRaises(ValueError):
+                host.verify(modules,wanted,report)

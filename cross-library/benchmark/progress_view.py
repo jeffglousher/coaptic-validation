@@ -21,7 +21,7 @@ PAGE = """<!doctype html>
 :root{color-scheme:light dark;--pass:#10735a;--fail:#b3382b;--part:#946114;--dim:#5a6671;--line:#c9d1d7}
 @media(prefers-color-scheme:dark){:root{--pass:#6fdbbb;--fail:#ffa595;--part:#edc274;--dim:#a7b4be;--line:#465762}}
 body{font:15px/1.5 system-ui;margin:2rem auto;max-width:94rem;padding:0 1rem}
-h1,h2{line-height:1.2;margin:1.3em 0 .5em}p{max-width:92ch}nav,.tools{display:flex;gap:.7em;flex-wrap:wrap;align-items:center}
+h1,h2{line-height:1.2;margin:1.3em 0 .5em}p{max-width:92ch}nav button:last-child{order:-2}nav button:nth-last-child(2){order:-1}nav,.tools{display:flex;gap:.7em;flex-wrap:wrap;align-items:center}
 button,input,select{background:Canvas;color:CanvasText;border:1px solid var(--line);font:inherit;padding:6px 12px;border-radius:6px}
 button{cursor:pointer}button[aria-pressed=true]{background:CanvasText;color:Canvas}
 table{border-collapse:collapse;width:100%;font-size:.94em;font-variant-numeric:tabular-nums}
@@ -41,7 +41,7 @@ dialog::backdrop{background:#0006}dialog button{float:right}code{font-size:13px}
 <label id="statusLabel">Result <select id="status"></select></label><span id="archived" hidden><label>Driver <select id="driver"></select></label> <label>Measure <select id="metric"></select></label></span><span id="count" aria-live="polite"></span></div>
 <p id="note"></p><div class="wrap"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
 <p><a href="progress.json">Full record</a> · <a href="PROGRESS.md">Trial details</a> ·
-<a href="CURRENT-BLOCK2.md">Current Block2</a> · <a href="SUSTAINED.md">Sustained Block2</a> · <a href="SERVERS.md">Server workload tables</a> · <a href="TIMING.md">Block2 rotations</a> · <a href="../comparison.html">Earlier benchmarks and capability sources</a> ·
+<a href="SAME-BUILDS.md">Same builds</a> · <a href="CURRENT-BLOCK2.md">Current Block2</a> · <a href="SUSTAINED.md">Sustained Block2</a> · <a href="SERVERS.md">Server workload tables</a> · <a href="TIMING.md">Block2 rotations</a> · <a href="../comparison.html">Earlier benchmarks and capability sources</a> ·
 <a href="../../../BATCH.md">Procedure and limits</a> · <a href="../release-gaps.md">Original gaps</a></p>
 <dialog id="detail"><button id="close">Close</button><div id="info"></div></dialog>
 <script id="record" type="application/json">{{RECORD}}</script>
@@ -92,7 +92,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds"];
 const metrics={"Completions/s":["rate",1,1],"Completed / planned":["done",1,0],"p50 ms":["p50",1e6,3],"p99 ms":["p99",1e6,3],"Raw server tree CPU ms":["cpu_ms",1,2],"Final private KiB":["private",1024,0]};
 for(const s of Object.keys(metrics))el(by("metric"),"option",s);
 for(const s of ["All drivers",...Object.values(data.benchmark_archive.strata)])el(by("driver"),"option",s);
@@ -111,6 +111,37 @@ function draw(){
  [...by("nav").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===page));
  by("archived").hidden=page!==28 && page!==31;
  by("statusLabel").hidden=page>1 && page!==32;by("title").textContent=pages[page];let n=0;
+ if(page===33){
+  const c=data.comparison,block=data.current_blocks;
+  by("intro").textContent=c.scope;
+  by("note").textContent=c.limits+" ";
+  link(by("note"),"SAME-BUILDS.md");link(by("note"),"COMMON-392.md");link(by("note"),"CURRENT-BLOCK2.md");
+  header(["Server build","Client","Server","Pairs","Full / 6","Verified","Late","Prefix (late)","Unverified","Scheduled p99 ms","Server CPU µs","Driver CPU µs","Coaptic CPU vs peer"]);
+  for(const r of c.rows){
+   const t=block.rows.find(x=>x.actor===r.actor);
+   if(!match([r.actor,t.label,r.sha256].join(" ")))continue;
+   n++;
+   const tr=el(by("rows"),"tr","");
+   const title=el(tr,"th","");title.setAttribute("scope","row");
+   const d=el(title,"details","");el(d,"summary",t.label);
+   el(d,"code",r.sha256);el(d,"p",t.reason||"Identical image control");
+   for(const k of ["client","server","pair"]){
+    const td=el(tr,"td",""),s=r.counts[k];
+    if(!s){td.textContent="—";continue}
+    el(td,"b",(s.PASS||0)+" / "+Object.values(s).reduce((a,b)=>a+b,0));
+    for(const status of ["FAIL","BLOCKED","NOT TESTED"]){
+     if(s[status])el(td,"div",s[status]+" "+status,style(status));
+    }
+   }
+   for(const v of [t.complete,t.verified,t.late,t.partial_prefix+" ("+t.prefix_late+")",t.unverified])el(tr,"td",v);
+   for(const k of ["scheduled","cpu","driver"]){
+    const [v,a,b]=t[k].map(x=>(x/(k==="scheduled"?1e6:1)).toFixed(2));
+    const td=el(tr,"td",v);el(td,"div","["+a+", "+b+"]","dim");
+   }
+   el(tr,"td",t.direction==="control"?"Control":"Coaptic "+t.direction);
+  }
+  by("count").textContent=n+" rows";return
+ }
  if(page===32){
   const m=data.refresh,groups=new Map(),tally={};
   by("intro").textContent=m.policy.scope+" Validation "+m.source.slice(0,8)+" · Coaptic "+m.inputs.core.slice(0,8)+".";

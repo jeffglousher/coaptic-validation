@@ -57027,6 +57027,111 @@
       "evidence": "common-vector.json"
     }
   },
+  "comparison": {
+    "scope": "These two campaigns used the same five Windows endpoint images. Each protocol column counts passing cells over scheduled cells in the fresh common run. The counts include offline C.1 vectors where available. The aiocoap image hash identifies Python. Pair outcomes follow the initiating client. An early sender error gives no server verdict. The separate 1 KiB Block2 campaign used two driver sockets and 64-byte blocks at 127 pairs/s.",
+    "limits": "Timing and CPU cover complete windows only. Values show medians and ranges across windows. CPU is microseconds per verified download on the server or the independent driver. The driver verifies bodies independently. The repeat has the same Coaptic binary. A lower CPU result refers to Coaptic against the named peer. Process costs include adapters. Service guarantees and retained storage differ. No ranking.",
+    "rows": [
+      {
+        "actor": "coaptic",
+        "sha256": "fc781eeab0782366f06ca87fbb79040a3e996eee91e3353117924c65b832927a",
+        "counts": {
+          "client": {
+            "PASS": 8,
+            "NOT TESTED": 9
+          },
+          "server": {
+            "PASS": 8,
+            "NOT TESTED": 9
+          },
+          "pair": {
+            "PASS": 24,
+            "NOT TESTED": 16
+          }
+        }
+      },
+      {
+        "actor": "libcoap",
+        "sha256": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+        "counts": {
+          "client": {
+            "PASS": 7,
+            "NOT TESTED": 10
+          },
+          "server": {
+            "PASS": 7,
+            "NOT TESTED": 10
+          },
+          "pair": {
+            "PASS": 24,
+            "NOT TESTED": 16
+          }
+        }
+      },
+      {
+        "actor": "go-coap",
+        "sha256": "628d52a300ec3aa36d5b5e547979bafe3f99d8074707e8b532780d80ccfe2b92",
+        "counts": {
+          "client": {
+            "PASS": 5,
+            "NOT TESTED": 10,
+            "FAIL": 2
+          },
+          "server": {
+            "PASS": 7,
+            "NOT TESTED": 10
+          },
+          "pair": {
+            "PASS": 16,
+            "FAIL": 8,
+            "NOT TESTED": 16
+          }
+        }
+      },
+      {
+        "actor": "coap-rs",
+        "sha256": "92b4cb576d84bbd9c175537c7d81ab366212cd5002d8c12688ad724e83ce652d",
+        "counts": {
+          "client": {
+            "PASS": 7,
+            "NOT TESTED": 10
+          },
+          "server": {
+            "PASS": 7,
+            "NOT TESTED": 10
+          },
+          "pair": {
+            "PASS": 24,
+            "NOT TESTED": 16
+          }
+        }
+      },
+      {
+        "actor": "aiocoap",
+        "sha256": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+        "counts": {
+          "client": {
+            "PASS": 7,
+            "NOT TESTED": 9,
+            "BLOCKED": 1
+          },
+          "server": {
+            "PASS": 7,
+            "NOT TESTED": 9,
+            "BLOCKED": 1
+          },
+          "pair": {
+            "PASS": 24,
+            "NOT TESTED": 16
+          }
+        }
+      },
+      {
+        "actor": "repeat",
+        "sha256": "fc781eeab0782366f06ca87fbb79040a3e996eee91e3353117924c65b832927a",
+        "counts": {}
+      }
+    ]
+  },
   "protected_cpu": {
     "wire": {
       "rows": [

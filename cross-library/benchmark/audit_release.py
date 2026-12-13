@@ -83,12 +83,17 @@ def main():
     if rendered != (CAPTURE / "matrix.md").read_text(encoding="utf8"):
         raise ValueError("rendered matrix differs from the archive")
     print("Classic trial verified. Matrix reproduced with normalized line endings.")
-    for cwd, modules in (
-        (TOOLS / "esphome", ("test_read_ack_wire",)),
-        (HERE, benchmark_modules(HERE)),
-        (TOOLS / "interop", ("test_prepare_current", "test_runner", "test_observe_profiles")),
-        (TOOLS / "benchmark", ("test_native_diagnostic", "test_udp_readiness", "test_development_suite", "test_paired_timing", "test_host_control")),
-    ):
+    checks = [(HERE, benchmark_modules(HERE))]
+    if args.require_ready:
+        import portable_host
+        portable_host.execute(run,verify_summary)
+    else:
+        checks.extend([
+            (TOOLS / "esphome", ("test_read_ack_wire",)),
+            (TOOLS / "interop", ("test_prepare_current", "test_runner", "test_observe_profiles")),
+            (TOOLS / "benchmark", ("test_native_diagnostic", "test_udp_readiness", "test_development_suite", "test_paired_timing", "test_host_control")),
+        ])
+    for cwd, modules in checks:
         proc = run(cwd, "-m", "unittest", *modules)
         print(proc.stderr.strip(), flush=True)
         verify_summary(proc.stderr)
