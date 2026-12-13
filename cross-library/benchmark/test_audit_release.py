@@ -3,6 +3,7 @@ from pathlib import Path
 import unittest
 
 import audit_release
+import archive_rehearsal as export
 
 
 class ReleaseSelection(unittest.TestCase):
@@ -25,3 +26,30 @@ class ReleaseSelection(unittest.TestCase):
                       sample.replace("OK","OK (skipped=1)"),sample.replace("OK","FAILED")):
             with self.assertRaises(ValueError):
                 audit_release.verify_summary(value)
+
+    def test_export_binds_launcher_and_strict_result(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base=Path(temp)
+            script=Path(export.__file__)
+            (base/script.name).write_bytes(script.read_bytes())
+            self.assertEqual(len(export.bound_launcher(base)),64)
+            (base/script.name).write_bytes(b"different launcher")
+            with self.assertRaises(ValueError):
+                export.bound_launcher(base)
+        doc=dict(readiness="PARTIAL",qualification="NOT TESTED")
+        good=[]
+        for name,(count,tests) in export.MINIMUM.items():
+            good.extend([f"Portable {name} {count} modules "+"3"*64,
+                         f"Ran {tests} tests in 0.033s"])
+        good.extend(["Ran 459 tests in 3.123s", "Replay succeeded. Suite PARTIAL. Coaptic qualification NOT TESTED."])
+        self.assertTrue(export.strict_result(good,3,doc))
+        self.assertFalse(export.strict_result(good,0,doc))
+        for bad in ([],good[-2:],good[:-3]+good[-2:],good[:2]+good,good[2:4]+good[2:],
+                    [good[0],"Ran 1 test in 0.004s"]+good[2:],good+good[-1:],
+                    ["Portable python-interop 23 modules abc"]+good[1:],
+                    good[:-1]+[good[-1].replace("PARTIAL","PASS")]):
+            self.assertFalse(export.strict_result(bad,3,doc))
+        good[-1]=good[-1].replace("PARTIAL","PASS")
+        doc["readiness"]="PASS"
+        self.assertTrue(export.strict_result(good,0,doc))
+        self.assertFalse(export.strict_result(good,3,doc))

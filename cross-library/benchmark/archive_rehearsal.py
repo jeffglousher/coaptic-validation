@@ -17,6 +17,61 @@ INCLUDE = {"comprehensive-windows-20261022","current-windows-20261023"}
 LIMIT = 168*1024*1024
 
 
+# Lower bounds on the strict run. The inner verifier also requires the
+# individual methods and rejects skips or contradictory results.
+MINIMUM = {"python-interop": (23,265), "python-benchmark": (21,402),
+           "python-esphome": (1,7), "python-qualification": (12,46),
+           "python-security-profile": (1,1)}
+BENCHMARK_MINIMUM = 455
+
+
+def strict_result(lines, status, progress):
+    expected = ("Replay succeeded. Suite " + progress["readiness"] +
+                ". Coaptic qualification " + progress["qualification"] + ".")
+    if (not lines or lines[-1] != expected or
+            status != (0 if progress["readiness"] == "PASS" else 3)):
+        return False
+    checks = [line for line in lines if line.startswith(("Portable ", "Ran ", "Replay succeeded."))]
+    if len(checks) != len(MINIMUM)*2+2:
+        return False
+    remaining = dict(MINIMUM)
+    def enough(line, floor):
+        hit = re.fullmatch(r"Ran ([1-9]\d*) tests? in \d+\.\d+s",line)
+        return bool(hit and int(hit[1]) >= floor)
+    for index in range(0,len(checks)-2,2):
+        hit = re.fullmatch(r"Portable ([\w-]+) ([1-9]\d*) modules [a-f0-9]{64}",checks[index])
+        if not hit or hit[1] not in remaining:
+            return False
+        modules, tests = remaining.pop(hit[1])
+        if int(hit[2]) < modules or not enough(checks[index+1],tests):
+            return False
+    return not remaining and enough(checks[-2],BENCHMARK_MINIMUM)
+
+
+def bound_launcher(base):
+    name = Path(__file__)
+    exported = (base/name.name).read_bytes().replace(b"\r\n",b"\n")
+    if name.read_bytes().replace(b"\r\n",b"\n") != exported:
+        raise ValueError("launcher differs from committed source")
+    return sha256(exported).hexdigest()
+
+
+def attach_history(tree, revision):
+    # The Windows pin test asks Git to apply real checkout filters against
+    # HEAD. Keep refs private, borrow local objects and check out no files.
+    # A simultaneous branch move must not mix two source revisions.
+    if any(key in os.environ for key in ("GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE",
+                                          "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY")):
+        raise ValueError("run the rehearsal outside a Git override environment")
+    subprocess.run(["git", "clone", "--quiet", "--no-checkout", "--no-tags",
+                    "--shared", "--single-branch", "--template=", "--", str(ROOT), str(tree)],
+                   check=True, timeout=45)
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=tree, text=True).strip()
+    if head != revision:
+        raise ValueError("export and local Git history disagree")
+    return head
+
+
 def rehearsal(stage):
     revision = subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
     target = stage / ("rehearsal-"+revision[:12]+".json")
@@ -30,6 +85,7 @@ def rehearsal(stage):
     exclusions = [":(exclude,literal)"+name for name in excluded]
     with tempfile.TemporaryDirectory(prefix="audit-export-",dir=stage) as tmp:
         tree = Path(tmp)
+        head = attach_history(tree, revision)
         size = entries = 0
         with subprocess.Popen(["git","archive","--format=tar",revision,"--",".",*exclusions],
                               cwd=ROOT,stdout=subprocess.PIPE) as source:
@@ -48,6 +104,7 @@ def rehearsal(stage):
             if source.wait():
                 raise RuntimeError("git archive failed")
         base = tree/"cross-library/benchmark"
+        launcher = bound_launcher(base)
         env = dict(os.environ,PYTHONPATH=str(tree/"tools/interop"),
                    PYTHONDONTWRITEBYTECODE="1",PYTHONNOUSERSITE="1",PYTHONUTF8="1")
         print("Export",revision,entries,size,flush=True)
@@ -55,7 +112,13 @@ def rehearsal(stage):
                               env=env,cwd=base,capture_output=True,text=True,encoding="utf8",timeout=480)
         summary = [line for line in proc.stdout.splitlines()
                    if line.startswith(("Ran ","Portable ","Original obligations","Additional profiles","Replay succeeded."))]
-        report = dict(source=revision,excluded=excluded,included_archives=sorted(INCLUDE),entries=entries,size=size,
+        final_head = subprocess.check_output(["git","rev-parse","HEAD"],cwd=tree,text=True).strip()
+        progress = json.loads((base/"evidence/windows-20261211/extended/progress.json").read_bytes())
+        verified = (head == final_head and launcher == bound_launcher(base)
+                    and strict_result(summary,proc.returncode,progress)
+                    and proc.stdout.strip().endswith(summary[-1]))
+        report = dict(source=revision,git_head=head,git_head_final=final_head,launcher_sha256=launcher,
+                      verified=verified,excluded=excluded,included_archives=sorted(INCLUDE),entries=entries,size=size,
                       status=proc.returncode,summary=summary,
                       tests=sum(map(int,re.findall(r"(?m)^Ran (\d+) tests?",proc.stdout))),
                       finished=datetime.now(timezone.utc).isoformat(),
@@ -68,7 +131,7 @@ def rehearsal(stage):
         json.dump(report,stream,indent=2)
         stream.write("\n")
     print(target,*summary,sep="\n")
-    if proc.returncode not in (0,3) or "Replay succeeded." not in proc.stdout:
+    if not verified:
         print(proc.stderr[-1800:],file=sys.stderr)
         return 1
     return proc.returncode

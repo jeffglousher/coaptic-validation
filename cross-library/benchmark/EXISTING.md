@@ -41,8 +41,19 @@ tests fail this check. New portable modules run automatically. The
 shorter archive command without the flag still runs the selected subset.
 
 The full host job remains necessary for Git lock fixtures, ESPHome
-generation, live Rust and platform-specific tests. The exported source
-has no Git database. The prepared job owns platform and opt-in process
+generation, live Rust and platform-specific tests. For the release rehearsal
+run `python -B archive_rehearsal.py PRIVATE_STAGE` in this directory from
+a trusted checkout with requirements-existing.txt. The directory must exist.
+The rehearsal exports the committed files and two historical archives under
+a 168 MiB content cap. It uses a temporary no-checkout local clone sharing
+the original Git objects. The Windows pin test requires the real checkout
+filters for three settings of core.autocrlf. All three subtests errored on
+the plain 84c28d8 export without Git metadata. The recorded Git HEAD must
+equal the exported commit. The checkout and object store must remain
+available throughout the run. This checks the exported file selection with
+local history available. It does not prove a standalone tarball works.
+
+The prepared job owns platform and opt-in process
 checks, including Linux counters, Windows process handling and POSIX
 QEMU. [The exact module split](portable_host.py) keeps these checks in
 the full job without marking them as executed by the strict replay.
