@@ -2,7 +2,7 @@
 
 Suite **PARTIAL**. Coaptic qualification **NOT TESTED**. These are observations across pinned profiles and revisions. No single candidate has run all of them. See [all trial pointers and revisions](progress.json), [five-server controls](SERVERS.md), [Block2 timing](TIMING.md), [Plugtest and original cells](../release-gaps.md), [reproduction and limits](../../../BATCH.md).
 
-Of the 370 original obligations, 232 PASS, 21 FAIL, 7 PARTIAL, 110 NOT TESTED. A failure remains in view if any trial failed. Mixed incomplete and passing configurations stay partial. A dash means no trial for that configuration. Pair counts belong to the initiating client.
+Of the 370 original obligations, 235 PASS, 22 FAIL, 7 PARTIAL, 106 NOT TESTED. A failure remains in view if any trial failed. Mixed incomplete and passing configurations stay partial. A dash means no trial for that configuration. Pair counts belong to the initiating client.
 
 Observe client modes differ. The explicit App and Go clients both deregistered. The older Coaptic peer CLI exited without cancelling. The combined cell stays partial. aiocoap used passive cancellation and missed its immediate reset target. Go, coap-rs and aiocoap missed the extra two-reset control. This does not establish a general RFC violation.
 
@@ -37,7 +37,7 @@ All five failing Go Block2 loss trials stopped before the drop. Server soak rows
 | P-BLOCK2 | server | PASS | PASS | PASS | PASS | PASS |
 | P-EXT-TOKEN | client | PASS | PASS | — | — | — |
 | P-EXT-TOKEN | server | PARTIAL | PARTIAL | PARTIAL | PARTIAL | FAIL |
-| P-REQUEST-TAG | client | PASS | — | — | — | — |
+| P-REQUEST-TAG | client | PASS | PASS | FAIL | PASS | PASS |
 | P-REQUEST-TAG | server | PASS | FAIL | PASS | FAIL | PASS |
 | P-QBLOCK | client | PASS | PASS | — | — | — |
 | P-QBLOCK | server | PASS | PASS | — | — | — |
@@ -73,7 +73,6 @@ All five failing Go Block2 loss trials stopped before the drop. Server soak rows
 | Case | Cells | Remaining evidence or applicability decision |
 |---|---:|---|
 | P-EXT-TOKEN | 3 | Client limits, wire encoding and recovery. Go and coap-lite-based client builds cap tokens at eight bytes. |
-| P-REQUEST-TAG | 4 | Concurrent operations sharing one origin, tag selection, collision and subsequent reuse. A serial PUT is insufficient. |
 | P-QBLOCK | 6 | No native Q transfer implementation in these Go, coap-rs and Python profiles. Recheck other versions or document approved exclusions. |
 | S-OSCORE-KAT | 4 | No C.1 provider in the selected Go and coap-rs profiles. Document independent providers and cryptographic trust boundaries. |
 | S-OSCORE-INTEROP | 14 | Every missing direction includes Go or coap-rs without a comparable OSCORE endpoint in this build. |
@@ -203,6 +202,11 @@ Paths after # are JSON Pointers. Read the configuration before comparing results
 | P-EXT-TOKEN | libcoap server | Default configuration | PARTIAL | echo, reset, reset, reset, reset, echo | [/tokens/libcoap](retained-gap-1.json) |
 | P-EXT-TOKEN | libcoap server | 32-byte configuration | PASS | echo, echo, echo, echo, echo, echo | [/servers/libcoap](wide-1.json) |
 | P-REQUEST-TAG | coaptic client | Two simultaneous tagged PUTs | PASS | 64 blocks, four receipts, duplicate A refused twice, both tags reused. | [/row/trace](tagged-1.json) |
+| P-REQUEST-TAG | aiocoap client | Application tags, aiocoap | PASS | Two overlapping pairs, same socket, four verified final responses. 64 valid PUTs and 4 receipts. | [/rows/aiocoap](tag-pairs-1.json) |
+| P-REQUEST-TAG | coap-rs client | Application tags, coap-rs | PASS | Two overlapping pairs, same socket, four verified final responses. 64 valid PUTs and 4 receipts. | [/rows/coap-rs](tag-pairs-1.json) |
+| P-REQUEST-TAG | go-coap client | Application tags, Go, operation limits 1 | PARTIAL | No B datagram within two seconds after start command. 1 valid PUTs and 0 receipts. | [/rows/default](tag-pairs-1.json) |
+| P-REQUEST-TAG | go-coap client | Application tags, Go, operation limits 2 | FAIL | ACK carried PUT A1 instead of Empty ACK and separate request. 17 valid PUTs and 1 receipts. Tag A intact. The separate-response exchange failed. | [/rows/pair](tag-pairs-1.json) |
+| P-REQUEST-TAG | libcoap client | Application tags, libcoap | PASS | Two overlapping pairs, same socket, four verified final responses. 64 valid PUTs and 4 receipts. | [/rows/libcoap](tag-pairs-1.json) |
 | P-REQUEST-TAG | coaptic server | Distinct tags, rotating tokens | PASS | Effects 0, 0, 1, 2 | [/isolation/coaptic/rotating](upload-1.json) |
 | P-REQUEST-TAG | coaptic server | Distinct tags, stable tokens | PASS | Effects 0, 0, 1, 2 | [/isolation/coaptic/stable](upload-1.json) |
 | P-REQUEST-TAG | aiocoap server | Distinct tags, rotating tokens | PASS | Effects 0, 0, 1, 2 | [/isolation/aiocoap/rotating](upload-1.json) |

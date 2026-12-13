@@ -2,6 +2,7 @@
 import observe_capacity
 import observe_go
 import tagged_client
+import tag_overlap
 import observe_more
 import replay_effects
 from replay import require
@@ -9,6 +10,8 @@ import watch_client
 import watch_rs
 
 PINS = {
+    "tag-pairs-1": ("a0da646725b02b6741995e9bdae4fd38ed25c7facc52e82d0bd1cb930c2343a2",
+                    "5f195dad656ec1e5db03a007c9aab4ca4b22d56c"),
     "go-observe-1": ("dd208de611f4b651f2cec007d2a7fc7ebe7f8e73fdd77e7d63eddd69a6e16008",
                      "e3372b4c7237d185bb53fbd8aef7f36dc5fdb380"),
     "rs-watch-1": ("c1a172db1497302ddc3045924e3a3bcdfed321c3b0eaf7b587c2f429d34bea94",
@@ -76,6 +79,15 @@ def removals(row, grade):
 
 def observe(docs, hit, cell):
     current = verify(docs)
+    pairs = tag_overlap.verify(docs["tag-pairs-1"], PINS["tag-pairs-1"][1])
+    for name, outcome in pairs.items():
+        actor = tag_overlap.TRIALS[name]
+        config = {"default":"Go, operation limits 1", "pair":"Go, operation limits 2"}.get(name,actor)
+        detail = f"{outcome['reason']}. {outcome['requests']} valid PUTs and {len(outcome['receipts'])} receipts."
+        if outcome["status"]=="FAIL":
+            detail += " Tag A intact. The separate-response exchange failed."
+        yield hit(cell("P-REQUEST-TAG","client",actor), "tag-pairs-1","rows/"+name,
+                  outcome["status"], "Application tags, "+config, detail)
     go = observe_go.verify(docs["go-observe-1"], PINS["go-observe-1"][1])
     for mode, outcomes in go.items():
         label = "Go application, " + observe_go.POLICY["profiles"][mode]

@@ -37,11 +37,12 @@ def exercise(step):
     for index in range(2):
         active = {}
 
-        def block(raw, name, part):
+        def block(raw, name, part, *, echoed_mid=False):
             mid, token, actual, _, num, more, exp, body = blocks.request(raw)
-            require(mid not in mids and token and len(actual)==1 and len(actual[0])<=8,
-                    "MID, token or tag count")
-            mids.add(mid)
+            require(token and len(actual)==1 and len(actual[0])<=8, "token or tag count")
+            if not echoed_mid:
+                require(mid not in mids, "duplicate client MID")
+                mids.add(mid)
             require(actual==[name.encode("ascii")],"wrong application tag")
             tag = actual[0].hex()
             require(active.setdefault(name,tag)==tag and len(set(active.values()))==len(active),
@@ -81,8 +82,8 @@ def exercise(step):
             # identify the offending operation. Never accept or answer it.
             require(reply[2:4]==mid,"unmatched invalid ACK")
             diagnostic=bytes([0x40 | (reply[0]&15)])+reply[1:]
-            require(block(diagnostic,"A",1)==pending,"wrong token on invalid ACK")
-            return dict(status="FAIL", requests=len(mids)-1, tags=tags+[active],receipts=receipts,
+            require(block(diagnostic,"A",1,echoed_mid=True)==pending,"wrong token on invalid ACK")
+            return dict(status="FAIL", requests=len(mids), tags=tags+[active],receipts=receipts,
                         reason="ACK carried PUT A1 instead of Empty ACK and separate request")
         pair=[reply,step("rx")]
         receipt=wire.header(wire.ACK,0,mid)
@@ -110,6 +111,7 @@ def replay(row):
         require(e and e["action"]==action and type(e["start"]) is type(e["end"]) is int
                 and end<=e["start"]<e["end"], "event order or time")
         if action=="admission" and e["value"]=="":
+            require(e["end"]-begin<=10*o.NS, "round budget")
             require("peer" not in e and e["end"]-e["start"]>=2*o.NS and e["end"]-end<=2.25*o.NS,
                     "early or unbounded admission stop")
             return b""
@@ -248,8 +250,36 @@ def identity(stage):
                          programs={k:list(v) for k,v in PROGRAMS.items()})
 
 
+def independent(rows):
+    # Identical inbound transcripts cannot establish separate acquisitions.
+    # Token widths here describe these adapters, never generic CoAP rules.
+    seen=set()
+    for name, actor in TRIALS.items():
+        incoming=tuple(e["value"] for e in rows[name]["trace"]
+                       if e["action"] in ("rx","admission") and e["value"])
+        require(incoming and incoming not in seen, "duplicate client trace")
+        seen.add(incoming)
+        for raw in map(bytes.fromhex,incoming):
+            if raw[1]!=3 or raw[0]>>4!=4:
+                continue
+            token=raw[4:4+(raw[0]&15)]
+            if actor=="go-coap":
+                require(len(token)==8, "wrong native Go token width")
+            if actor=="coap-rs":
+                _,_,tags,_,num,_,_,part=blocks.request(raw)
+                mask=wire.LARGE_BODY[64*num]^part[0]
+                index={0:0,0x55:1,0xaa:2,0xff:3}[mask]
+                require(token==bytes([0x31,0x90+index]) and tags==[b"AB"[index%2:index%2+1]],
+                        "wrong rs-tagged token")
+
+
 def verify(doc,suite):
-    require(doc["suite"]==suite and re.fullmatch("[0-9a-f]{40}",suite) and doc["sources"]==sources()
+    files=sources()
+    archived=suite=="5f195dad656ec1e5db03a007c9aab4ca4b22d56c"
+    if archived:
+        files["cross-library/benchmark/tag_overlap.py"]=(
+            "0455c49b2e7c1a74e06c463baff80879693b63159dcce39b594b7ae4ac821692")
+    require(doc["suite"]==suite and re.fullmatch("[0-9a-f]{40}",suite) and doc["sources"]==files
             and doc["programs"]=={k:list(v) for k,v in PROGRAMS.items()} and doc["flags"]==FLAGS
             and doc["policy"]==POLICY and list(doc["rows"])==list(TRIALS)
             and re.fullmatch("[0-9a-f]{64}",doc["executable_sha256"])
@@ -257,6 +287,9 @@ def verify(doc,suite):
             and datetime.fromisoformat(doc["finished"]).utcoffset() is not None,"wrong overlap inputs")
     require("dep\tgithub.com/plgd-dev/go-coap/v3\tv3.6.0\th1:GczDqDxS2ZKBfaXD4LkCOuJ8WH+1HLJd3igqgtPNeQI="
             in doc["dependencies"], "wrong Go module")
+    require(sha256(json.dumps(doc["dependencies"],sort_keys=True).encode()).hexdigest()==
+            "4221e9db5b769edcfe05f41e84e1081a721d7844f415a33ad7cb321a94e0047a",
+            "wrong Go dependency graph")
     results={}
     prior=0
     for name,actor in TRIALS.items():
@@ -267,6 +300,11 @@ def verify(doc,suite):
         prior=row["end"]
         results[name]=replay(row)
         require(results[name]==row["verdict"], "changed outcome")
+    independent(doc["rows"])
+    if archived:
+        raw=json.dumps(doc,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
+        require(sha256(raw).hexdigest()=="44be3204c8ed06103da763b4559946431d78378e817779b32a87c4efd3cb9cd7",
+                "substituted upload acquisition")
     return results
 
 

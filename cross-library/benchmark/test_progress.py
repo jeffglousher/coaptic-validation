@@ -291,6 +291,69 @@ class Protocol(unittest.TestCase):
             with self.assertRaises(ValueError):
                 scope_gate.evaluate(bad)
 
+    def test_tag_overlap(self):
+        import tag_overlap as tag
+        doc=get("tag-pairs-1")
+        result=tag.verify(doc,doc["suite"])
+        self.assertEqual(result["default"]["status"],"PARTIAL")
+        self.assertEqual(result["pair"]["status"],"FAIL")
+        self.assertEqual(result["pair"]["requests"],17)
+        for actor in ("libcoap","coap-rs","aiocoap"):
+            self.assertEqual(result[actor]["status"],"PASS")
+            self.assertEqual(result[actor]["requests"],64)
+            self.assertEqual(len(result[actor]["receipts"]),4)
+        for attack in ("time","mid","code","port","body","duplicate","reused","extra","result"):
+            row=deepcopy(doc["rows"][{"time":"default","mid":"pair","code":"pair"}.get(attack,"aiocoap")])
+            trace=row["trace"]
+            if attack=="time":
+                trace[-1]["end"]=trace[-1]["start"]+1
+            if attack=="mid":
+                trace[-1]["value"]=trace[-1]["value"][:4]+"ffff"+trace[-1]["value"][8:]
+            if attack=="code":
+                trace[-1]["value"]="6801"+trace[-1]["value"][4:]
+            if attack=="port":
+                trace[4]["peer"]+=1
+            if attack=="body":
+                trace[4]["value"]=trace[4]["value"][:-2]+"00"
+            if attack=="duplicate":
+                trace[4]["value"]=trace[1]["value"]
+            if attack=="reused":
+                trace[4]["value"]=trace[4]["value"][:4]+trace[1]["value"][4:8]+trace[4]["value"][8:]
+            if attack=="extra":
+                trace.append(trace[-1])
+            if attack=="result":
+                trace[-2]["value"]="RESULT 1 A 68 0000"
+            with self.subTest(attack=attack), self.assertRaises((ValueError,wire.Mismatch)):
+                tag.replay(row)
+
+    def test_fresh_overlap_substitution(self):
+        import tag_overlap as tag
+        doc=get("tag-pairs-1")
+        doc.update(suite="a"*40,sources=tag.sources())
+        tag.verify(doc,doc["suite"])
+        for donor,target in (("coap-rs","pair"),("libcoap","default"),("pair","default")):
+            rows=deepcopy(doc["rows"])
+            for field in ("trace","peer","port","verdict"):
+                rows[target][field]=rows[donor][field]
+            with self.subTest(donor=donor),self.assertRaises(ValueError):
+                tag.verify(dict(doc,rows=rows),doc["suite"])
+
+    def test_tag_diagnostic_boundaries(self):
+        from tag_overlap import replay
+        doc=get("tag-pairs-1")
+        row=doc["rows"]["pair"]
+        # Request MIDs and IDs echoed in responses use different namespaces.
+        for pos in (4,5):
+            item=row["trace"][pos]
+            item["value"]=item["value"][:4]+"7a00"+item["value"][8:]
+        self.assertEqual(replay(row),row["verdict"])
+        late=doc["rows"]["default"]
+        for i,e in enumerate(late["trace"]):
+            e.update(start=i*2_000_000_000,end=(i+1)*2_000_000_000)
+        late["trace"][-1]["end"]+=200_000_000
+        with self.assertRaisesRegex(ValueError,"round budget"):
+            replay(late)
+
     def test_population(self):
         docs = {k:get(k) for k in progress.PINS}
         base = progress.load_release()
@@ -299,6 +362,8 @@ class Protocol(unittest.TestCase):
         self.assertEqual(len(index),len(data["rows"]))
         self.assertEqual(sum(r["scheduled"] for r in index.values()),370)
         for key, verdict in (
+            (("P-REQUEST-TAG","client","go-coap",""),"FAIL"),
+            (("P-REQUEST-TAG","client","aiocoap",""),"PASS"),
             (("P-OBSERVE","client","libcoap",""),"FAIL"),
             (("P-OBSERVE","server","go-coap",""),"FAIL"),
             (("R-CAPACITY","server","go-coap",""),"PASS"),

@@ -2771,6 +2771,11 @@
     "aiocoap": "0.4.16"
   },
   "files": {
+    "tag-pairs-1.json": {
+      "sha256": "a0da646725b02b6741995e9bdae4fd38ed25c7facc52e82d0bd1cb930c2343a2",
+      "suite": "5f195dad656ec1e5db03a007c9aab4ca4b22d56c",
+      "core": null
+    },
     "go-observe-1.json": {
       "sha256": "dd208de611f4b651f2cec007d2a7fc7ebe7f8e73fdd77e7d63eddd69a6e16008",
       "suite": "e3372b4c7237d185bb53fbd8aef7f36dc5fdb380",
@@ -7587,7 +7592,11 @@
       "scheduled": true,
       "rfc": [
         "9175#section-3.4",
-        "9175#section-3.5.2"
+        "9175#section-3.5.2",
+        "7959#section-2.5",
+        "7252#section-4.2",
+        "7252#section-5.1",
+        "7252#section-5.2.2"
       ],
       "obligation": "Conditional",
       "requirement": "Support the selected Request-Tag profile during independent block-wise operations.",
@@ -7618,11 +7627,15 @@
       "scheduled": true,
       "rfc": [
         "9175#section-3.4",
-        "9175#section-3.5.2"
+        "9175#section-3.5.2",
+        "7959#section-2.5",
+        "7252#section-4.2",
+        "7252#section-5.1",
+        "7252#section-5.2.2"
       ],
       "obligation": "Conditional",
       "requirement": "Support the selected Request-Tag profile during independent block-wise operations.",
-      "status": "NOT TESTED",
+      "status": "PASS",
       "trials": [
         {
           "profile": "Common archive",
@@ -7630,6 +7643,14 @@
           "status": "NOT TESTED",
           "loss_injected": "",
           "evidence": "../results.json#/candidate_common/results/605"
+        },
+        {
+          "evidence": "tag-pairs-1.json#/rows/aiocoap",
+          "status": "PASS",
+          "profile": "Application tags, aiocoap",
+          "reason": "Two overlapping pairs, same socket, four verified final responses. 64 valid PUTs and 4 receipts.",
+          "suite": "5f195dad656ec1e5db03a007c9aab4ca4b22d56c",
+          "coaptic_core": null
         }
       ]
     },
@@ -7641,11 +7662,15 @@
       "scheduled": true,
       "rfc": [
         "9175#section-3.4",
-        "9175#section-3.5.2"
+        "9175#section-3.5.2",
+        "7959#section-2.5",
+        "7252#section-4.2",
+        "7252#section-5.1",
+        "7252#section-5.2.2"
       ],
       "obligation": "Conditional",
       "requirement": "Support the selected Request-Tag profile during independent block-wise operations.",
-      "status": "NOT TESTED",
+      "status": "PASS",
       "trials": [
         {
           "profile": "Common archive",
@@ -7653,6 +7678,14 @@
           "status": "NOT TESTED",
           "loss_injected": "",
           "evidence": "../results.json#/candidate_common/results/606"
+        },
+        {
+          "evidence": "tag-pairs-1.json#/rows/coap-rs",
+          "status": "PASS",
+          "profile": "Application tags, coap-rs",
+          "reason": "Two overlapping pairs, same socket, four verified final responses. 64 valid PUTs and 4 receipts.",
+          "suite": "5f195dad656ec1e5db03a007c9aab4ca4b22d56c",
+          "coaptic_core": null
         }
       ]
     },
@@ -7664,11 +7697,15 @@
       "scheduled": true,
       "rfc": [
         "9175#section-3.4",
-        "9175#section-3.5.2"
+        "9175#section-3.5.2",
+        "7959#section-2.5",
+        "7252#section-4.2",
+        "7252#section-5.1",
+        "7252#section-5.2.2"
       ],
       "obligation": "Conditional",
       "requirement": "Support the selected Request-Tag profile during independent block-wise operations.",
-      "status": "NOT TESTED",
+      "status": "FAIL",
       "trials": [
         {
           "profile": "Common archive",
@@ -7676,6 +7713,22 @@
           "status": "NOT TESTED",
           "loss_injected": "",
           "evidence": "../results.json#/candidate_common/results/607"
+        },
+        {
+          "evidence": "tag-pairs-1.json#/rows/default",
+          "status": "PARTIAL",
+          "profile": "Application tags, Go, operation limits 1",
+          "reason": "No B datagram within two seconds after start command. 1 valid PUTs and 0 receipts.",
+          "suite": "5f195dad656ec1e5db03a007c9aab4ca4b22d56c",
+          "coaptic_core": null
+        },
+        {
+          "evidence": "tag-pairs-1.json#/rows/pair",
+          "status": "FAIL",
+          "profile": "Application tags, Go, operation limits 2",
+          "reason": "ACK carried PUT A1 instead of Empty ACK and separate request. 17 valid PUTs and 1 receipts. Tag A intact. The separate-response exchange failed.",
+          "suite": "5f195dad656ec1e5db03a007c9aab4ca4b22d56c",
+          "coaptic_core": null
         }
       ]
     },
@@ -7687,11 +7740,15 @@
       "scheduled": true,
       "rfc": [
         "9175#section-3.4",
-        "9175#section-3.5.2"
+        "9175#section-3.5.2",
+        "7959#section-2.5",
+        "7252#section-4.2",
+        "7252#section-5.1",
+        "7252#section-5.2.2"
       ],
       "obligation": "Conditional",
       "requirement": "Support the selected Request-Tag profile during independent block-wise operations.",
-      "status": "NOT TESTED",
+      "status": "PASS",
       "trials": [
         {
           "profile": "Common archive",
@@ -7699,6 +7756,14 @@
           "status": "NOT TESTED",
           "loss_injected": "",
           "evidence": "../results.json#/candidate_common/results/608"
+        },
+        {
+          "evidence": "tag-pairs-1.json#/rows/libcoap",
+          "status": "PASS",
+          "profile": "Application tags, libcoap",
+          "reason": "Two overlapping pairs, same socket, four verified final responses. 64 valid PUTs and 4 receipts.",
+          "suite": "5f195dad656ec1e5db03a007c9aab4ca4b22d56c",
+          "coaptic_core": null
         }
       ]
     },
@@ -12487,11 +12552,6 @@
       "case": "P-EXT-TOKEN",
       "count": 3,
       "reason": "Client limits, wire encoding and recovery. Go and coap-lite-based client builds cap tokens at eight bytes."
-    },
-    {
-      "case": "P-REQUEST-TAG",
-      "count": 4,
-      "reason": "Concurrent operations sharing one origin, tag selection, collision and subsequent reuse. A serial PUT is insufficient."
     },
     {
       "case": "P-QBLOCK",
@@ -30506,10 +30566,10 @@
     "schema": "windows-release/1",
     "status": "PARTIAL",
     "scheduled": {
-      "PASS": 232,
-      "FAIL": 21,
+      "PASS": 235,
+      "FAIL": 22,
       "PARTIAL": 7,
-      "NOT TESTED": 110
+      "NOT TESTED": 106
     },
     "additional": {
       "FAIL": 9,

@@ -288,7 +288,8 @@ def build(base, docs):
     for (case, role, actor, other), trials in cells.items():
         origin = cases[EXTRA[case][1] if case in EXTRA else case]
         if case == "P-REQUEST-TAG":
-            origin = dict(origin,rfc=["9175#section-3.4","9175#section-3.5.2"] if role == "client"
+            origin = dict(origin,rfc=["9175#section-3.4","9175#section-3.5.2","7959#section-2.5","7252#section-4.2",
+                              "7252#section-5.1","7252#section-5.2.2"] if role == "client"
                           else ["9175#section-3.3","7959#section-2.5"])
         if case == "P-QBLOCK":
             origin = dict(origin,rfc=qblock_campaign.POLICY["rfc"],expect=qblock_campaign.POLICY["requirement"])

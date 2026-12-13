@@ -10,16 +10,17 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 [Combined matrix](evidence/windows-20261211/extended/index.html) · [Remaining work, findings and reproduction](BATCH.md). Rebuild from pinned local captures with `python -B release_progress.py --write` and recheck with `python -B audit_release.py --require-ready`. The new comparison retains the five-source control, interruption failures, OSCORE state, Observe modes, extension trials and scoped soaks. Evidence remains local pending security review.
 
-The updated schedule has 232 PASS, 21 FAIL, 7 PARTIAL and 110 NOT TESTED
+The updated schedule has 235 PASS, 22 FAIL, 7 PARTIAL and 106 NOT TESTED
 across 370 cells. All ten Observe roles have a trial. The Go application's
 default writer missed Reset cancellation. Its single-datagram control
 passed. A stale coap-rs notification reached the client callback. The
 new method 3 campaign with independent libedhoc verified 80 controls on
 e07fcad. It remains separate from the 60 unresolved EDHOC pair cells.
 The first 200 server windows and two later 49-window experiments are
-indexed together. No CPU ranking follows. Next exercise the four remaining
-Request-Tag clients with the same collision and reuse checks or document
-precisely where the native API cannot support them. Preserve private
+indexed together. No CPU ranking follows. All five native clients have a
+tagged overlap trial. Go preserved the tag but put the next request in an
+ACK. Test client resource ceilings and refusal independently of tag support.
+The four non-Coaptic client capacity cases and all five client soaks remain open. Preserve private
 raw evidence, rebuild receipts and staged peers under validation ownership
 until security review and settlement. The local PC LAN lacks a routed or
 off-site peer. No proxy changes required to reproduce these captures.

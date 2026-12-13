@@ -143,7 +143,35 @@ records the supplied MID for correlation. This is a source explanation
 for a measured integration failure. The trace does not observe the
 internal ID. Keep both configurations out of a matched CPU comparison.
 
-The tagged client used two Call slots and two TX bodies, filling both at
+The [additional clients](evidence/windows-20261211/extended/tag-pairs-1.json)
+used a single UDP socket, explicit application tags A and B, two overlapping
+1 KiB PUTs of different bodies and the same 64-byte blocks in two rounds.
+B starts after an Empty ACK for A. Its final digest must arrive before the
+separate CON Continue for A. The existing Coaptic test has this same wire
+schedule plus separate admission and refusal checks. A client can change
+tokens between blocks. It may not alias another live exchange. C, Python
+and coap-rs delivered 64 unique PUTs and four final receipts each. These
+controls verify tag preservation and reuse for concurrency only. They
+cannot establish automatic tag allocation, collision refusal, integrity,
+or the point at which a stalled client would retransmit.
+
+Go's default whole-operation limits are one. After the launch command the
+reference saw no B datagram for two seconds. That arm is partial. With
+both limits explicitly two and NSTART still one, B completed. The reply
+to the separate CON contained a PUT with A's correct tag and next block
+in an ACK envelope. The exchange failed under [RFC 7252 section 5.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.1)
+and [section 5.2.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.2.2).
+See the [acknowledgement format in section 4.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.2).
+The default timeout does not establish that the child was healthy or
+that the request was queued. The 64-PUT counts describe observed requests.
+No extra UDP drain was performed after the last receipt.
+The oracle checks that failure on the original bytes. Its diagnostic
+parser inspects the nested PUT fields only after rejecting the envelope.
+The test never sends a reply to that invalid packet. See v3.6.0
+options/config/common.go 59-60, net/blockwise/blockwise.go 870-905 and
+udp/client/conn.go 907-915. No Request-Tag collision was observed.
+
+The Coaptic tagged client used two Call slots and two TX bodies, filling both at
 once. A duplicate tag was refused before reaching the ceiling. A third
 operation was refused at the ceiling. The reference acknowledged A0
 separately, completed B, then continued A under NSTART 1. Repeated with
@@ -279,6 +307,13 @@ Use the registered Cargo lane with its lease where installed.
   reproduced the earlier default executable byte for byte.
 * For rs-watch use -p coap-rs-peer --example rs-watch with N=14 for coap
   and coap-lite under upload-rust/rs-watch. See watch_rs.POLICY and UNITS.
+* For tag_overlap use the pinned aiocoap interpreter, rs-tagged built
+  like rs-watch with N=15 under upload-rust/rs-tagged, and
+  ./cmd/tagged-client built like observe-server as upload-native/tag-go/tagged-pair.exe.
+  The Go build log is build-2.log. Configure cross-library/peers/tag-c in
+  upload-native/tag-c with LIBCOAP_SOURCE and LIBCOAP_UPLOAD_BUILD set
+  to the pinned C source and upload-native/c. Build tag-libcoap Release.
+  Preserve build.log and the archive identified in tag_overlap.FLAGS.
 * For the protected and Q peers use the prepared f5314ec tree, da69b49
   core and prepared lock digest recorded in protected-1.json. Use Cargo
   +1.99.0 build --offline --locked -p peer-coaptic --bin peer-coaptic
@@ -313,6 +348,7 @@ python -B replay_effects.py effects.json --capture $s
 python -B qblock_campaign.py qblock.json --capture $s
 python -B observe_capacity.py relations.json --capture $s
 python -B tagged_client.py tagged.json --capture "$r/tagged"
+python -B tag_overlap.py pairs.json --capture $s
 python -B paced_blocks.py new-127 --capture $s $native $python
 ~~~
 
@@ -326,7 +362,7 @@ applicability decisions are necessary to close these requirements. The
 check cannot qualify an arbitrary future candidate. The original
 [gap register](READINESS.md) also covers missing axes. Priorities include
 independent five-stack security applicability, protected setup and steady-state
-comparisons, Observe loss and re-registration, tagged client concurrency, resource
+comparisons, Observe loss and re-registration, tag collision refusal, resource
 ceilings and refusal, reconnect, long client soaks, capacity sweeps,
 source-matched endpoint CPU and matched block storage. Repeat tests with a
 single candidate and independent build and timing controls before ranking.
