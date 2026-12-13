@@ -20,6 +20,7 @@ WARM = 32
 TICK = 15_625_000
 FLOOR = 20
 OPS = 6400
+LONG_OPS = 16000
 SHAPE = "separate-con"
 ROLES = {"client", "server"}
 CPU_GATE = "post-warmup ready/run to measured/report; excludes JSON formatting"
@@ -77,11 +78,11 @@ def check_profile(raw, kind, size, ops):
                 "checkout observations, not an independent binary build attestation"),
             "missing runtime or source context")
     require(kind in ("coaptic-async", "libcoap") and type(size) is int and size in (64, 4096)
-            and type(ops) is int and ops in (1600, OPS), "unsupported protected window")
+            and type(ops) is int and (ops in (1600, OPS) or (ops == LONG_OPS and size == 64)), "unsupported protected window")
     fields(raw, schema="coaptic-native-cost/1", server_kind=kind, expected_exchange=SHAPE,
            concurrency=1, message_type="con", independent_endpoints=False,
            admission_diagnostics=False, requested_operations_per_second=RATE,
-           phase_timeout_seconds=45 if ops == OPS else 30, cpu_boundary=CPU_GATE)
+           phase_timeout_seconds=30 if ops == 1600 else 45, cpu_boundary=CPU_GATE)
     require(all(re.fullmatch("[0-9a-f]{64}", raw[k]) for k in ("client_sha256", "server_sha256"))
             and raw["client_sha256"] != raw["server_sha256"], "wrong platform or executable identity")
     fields(raw["idle"], scope=IDLE_SCOPE)

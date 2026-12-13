@@ -33,6 +33,18 @@ class Schedule(unittest.TestCase):
             return {k:v for k,v in pins.inputs.items() if not k.startswith(pins.directory+"/")}
         self.assertEqual(shared(old),shared(new))
 
+    def test_resolution_keeps_balanced_orders_and_original_budgets(self):
+        plan=sec.schedule(False,True)
+        self.assertEqual(plan,[dict(r,slot=i) for i,r in enumerate(
+            r for r in sec.schedule(False) if r["size"]==64)])
+        self.assertEqual([r["slot"] for r in plan],list(range(16)))
+        self.assertEqual(sec.RESOLUTION_POLICY["ops"],16000)
+        self.assertEqual(sec.POLICY["ops"],6400)
+        for key in ("decision","min_ticks","rate","timer","warmup","phase_timeout_seconds"):
+            self.assertEqual(sec.RESOLUTION_POLICY[key],sec.POLICY[key])
+        with self.assertRaises(ValueError):
+            sec.schedule(True,True)
+
     def test_no_timing_after_failed_wire_control(self):
         import tempfile
         from unittest.mock import patch

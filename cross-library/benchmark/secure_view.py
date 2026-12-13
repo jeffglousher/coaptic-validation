@@ -83,6 +83,7 @@ def metadata(info,suite,pin,pilot):
             info["checkouts"]["core"]["revision"]==pins.core and
             all(item["status"]=="" for item in info["checkouts"].values()),"wrong checkout")
     expected=run.source()
+    expected["cross-library/benchmark/secure_grade.py"]="40f9dfd0e728f4a956e8ee8e6ce87a8db12cc4d1880d61785ffa78aae81bddd3"
     if candidate:
         require(not pilot and info["wire_sha256"]==CURRENT_WIRE,"different candidate control")
         # The subsequent collector also checks the relay's observed hashes

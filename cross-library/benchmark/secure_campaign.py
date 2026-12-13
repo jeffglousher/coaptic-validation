@@ -87,6 +87,16 @@ POLICY.update(timer="6,400 absolute releases at 2.5 ms without sockets. Run befo
 
 
 
+RESOLUTION_HEAD = "a3a1c4a3b8376638a9e4d8a3832f86a2cc92634d"
+RESOLUTION_POLICY = dict(POLICY,case="HOST-OSCORE-400-64-40",ops=grade.LONG_OPS,
+    profile=POLICY["profile"].replace(" or 4096 B via four 1024 B blocks",""),
+    budgets="16 windows, one attempt each, no replacement. 1 MiB compressed per window, "
+            "16 MiB per completed campaign. Max outbound datagrams 60000 including setup.")
+RESOLUTION_LAYOUT = {
+    (RUST,64):"7df4f8c355951607af488fd60417ac66d6ac9eb2b8542c240e30f5441cbe787f",
+    (C,64):"4df544f45db6cc732cd43b338cac8c5d06b9e227f57d498b5028057596ef3719"}
+
+
 @dataclass(frozen=True)
 class Build:
     directory: str
@@ -119,10 +129,13 @@ def source():
             for p in files}
 
 
-def schedule(pilot):
+def schedule(pilot, resolution=False):
+    require(not (pilot and resolution), "no resolution pilot")
     rows=[]
     for turn,order in enumerate(ORDERS):
         for size in ((64,4096) if turn%2==0 else (4096,64)):
+            if resolution and size != 64:
+                continue
             for label in order:
                 if pilot and (turn or label not in "AB"):
                     continue
@@ -185,13 +198,20 @@ def tool_inputs(stage, pins=ORIGINAL):
     return paths,public
 
 
-def identity(stage, pins=ORIGINAL):
+def identity(stage, pins=ORIGINAL, resolution=False):
     paths,build=tool_inputs(stage,pins)
     current={name:native.source_identity(root) for name,root in
              (("core",ROOT/"coaptic"),("suite",ROOT))}
-    require(not any(r["status"] for r in current.values()) and current["core"]["revision"]==pins.core,
+    head = pins.core
+    policy = POLICY
+    if resolution:
+        # Keep the actual checkout and the distinct compiled source in the record.
+        head, policy = RESOLUTION_HEAD, RESOLUTION_POLICY
+        require(pins == CANDIDATE and dev.git(ROOT/"coaptic","diff","--name-only",pins.core,head)=="PLAN.md",
+                "runtime source changed since build")
+    require(not any(r["status"] for r in current.values()) and current["core"]["revision"]==head,
             "dirty or changed checkout")
-    return paths,dict(build=build, checkouts=current, sources=source(),policy=POLICY)
+    return paths,dict(build=build, checkouts=current, sources=source(),policy=policy)
 
 
 def identify_process(proc, binary):
@@ -203,7 +223,7 @@ def identify_process(proc, binary):
     return dict(port=bound[0].laddr.port,owner=marker,image=native.digest(Path(proc.exe())))
 
 
-def measure(paths, spec, bindings):
+def measure(paths, spec, bindings, ops):
     startup = native.server_resources
     server = paths[spec["server"]]
     client = paths["client"]
@@ -219,12 +239,12 @@ def measure(paths, spec, bindings):
         require(str(bindings["server"]["port"])==clients[0].cmdline()[1],"different destination")
         return result
     with patch.object(native,"server_resources",observe):
-        return native.measure(server,client,spec["size"],6400,32,1000,"spin","oscore",
+        return native.measure(server,client,spec["size"],ops,32,1000,"spin","oscore",
                               server_kind=spec["server"],rate=400,cpu_gated=True,phase_timeout_seconds=45,
                               windows_process_cycles=True,expect_exchange="separate-con",sample_idle=True)
 
 
-def check_window(row,spec,info,owners,samples,pins=ORIGINAL):
+def check_window(row,spec,info,owners,samples,pins=ORIGINAL,*,ops=grade.OPS):
     raw=row["raw"]
     kind=spec["server"]
     require(grade.same(row["spec"],spec) and set(row)=={"spec","start","end","bindings","raw"},
@@ -245,7 +265,7 @@ def check_window(row,spec,info,owners,samples,pins=ORIGINAL):
                 and re.fullmatch("[a-f0-9]{64}",tag) and tag not in owners
                 and type(event["port"]) is int and 0<event["port"]<=65535, "endpoint substitution")
         owners.add(tag)
-    result=grade.grade(raw,kind,spec["size"])
+    result=grade.grade(raw,kind,spec["size"],ops=ops)
     report=raw["report"]
     require(report["pending_call_metadata_bytes"]==352, "different client layout")
     fingerprint=sha256(json.dumps([report[k] for k in ("latencies_ns","start_delays_ns")]).encode()).digest()
@@ -278,12 +298,14 @@ def check_timer(values,elapsed):
     return dict(missed=sum(d>=grade.PERIOD for d in delays),p50_ns=p50,p99_ns=p99,max_ns=maximum)
 
 
-def check_layout(row):
+def check_layout(row,*,ops=grade.OPS):
     raw=row["raw"]
     layout=dict(server=raw["server_resources"],client={k:v for k,v in raw["report"].items()
                                                       if k.endswith("_bytes")})
     key=(row["spec"]["server"],row["spec"]["size"])
-    require(sha256(encoded(layout)).hexdigest()==LAYOUT[key],"changed application layout")
+    layouts = RESOLUTION_LAYOUT if ops == grade.LONG_OPS else LAYOUT
+    require(ops in (grade.OPS, grade.LONG_OPS) and key in layouts and
+            sha256(encoded(layout)).hexdigest()==layouts[key],"changed application layout")
 
 
 def verify_wire(proof, pins, suite):
@@ -294,13 +316,13 @@ def verify_wire(proof, pins, suite):
                               pins.binaries["client"], suite)
 
 
-def control_wire(stage, out, pins):
+def control_wire(stage, out, pins, resolution):
     import secure_wire
-    paths, info = identity(stage, pins)
+    paths, info = identity(stage, pins, resolution)
     servers = {k:paths[k] for k in (RUST,C)}
     proof = secure_wire.acquire(servers, paths["client"], info["checkouts"]["suite"]["revision"])
     verify_wire(proof, pins, info["checkouts"]["suite"]["revision"])
-    require(grade.same(identity(stage,pins)[1],info), "changed inputs during control")
+    require(grade.same(identity(stage,pins,resolution)[1],info), "changed inputs during control")
     data = gzip.compress(encoded(proof),mtime=0)
     require(len(data)<=MIB, "wire budget")
     save(out,data)
@@ -309,18 +331,19 @@ def control_wire(stage, out, pins):
     return fingerprint
 
 
-def capture(stage,out,pilot,pins=ORIGINAL):
-    paths,info=identity(stage,pins)
+def capture(stage,out,pilot,pins=ORIGINAL,*,resolution=False):
+    plan=schedule(pilot,resolution)
+    paths,info=identity(stage,pins,resolution)
     if pins == CANDIDATE:
         require(not out.exists() and not pilot, "expected a new full campaign")
         wire = out.with_name(out.name+"-wire.json.gz")
-        fingerprint = control_wire(stage,wire,pins)
-        require(grade.same(identity(stage,pins)[1],info),"source changed before capture")
+        fingerprint = control_wire(stage,wire,pins,resolution)
+        require(grade.same(identity(stage,pins,resolution)[1],info),"source changed before capture")
         info = dict(info, wire_sha256=fingerprint)
     timer=stage/"secure-windows-clock.exe"
     require(native.digest(timer)==CLOCK and
             info["sources"]["cross-library/benchmark/paced_clock.rs"]==CLOCK_SOURCE,"timer inputs")
-    plan=schedule(pilot)
+    ops=info["policy"]["ops"]
     out.mkdir()
     doc=dict(info=info,plan=plan,diagnostic=pilot,start=now(),receipts=[],timers=[])
     used,seen=set(),set()
@@ -330,7 +353,7 @@ def capture(stage,out,pilot,pins=ORIGINAL):
     def write(name,data):
         nonlocal size
         size+=len(data)
-        require(len(data)<=MIB and size<=24*MIB,"campaign size limit")
+        require(len(data)<=MIB and size<=(16 if resolution else 24)*MIB,"campaign size limit")
         save(out/name,data)
         return sha256(data).hexdigest()
 
@@ -354,10 +377,10 @@ def capture(stage,out,pilot,pins=ORIGINAL):
         row=dict(spec=spec,bindings={},start=now())
         index=spec["slot"]
         try:
-            row["raw"]=measure(paths,spec,row["bindings"])
+            row["raw"]=measure(paths,spec,row["bindings"],ops)
             row["end"]=now()
-            metrics=check_window(row,spec,info,used,seen,pins)
-            check_layout(row)
+            metrics=check_window(row,spec,info,used,seen,pins,ops=ops)
+            check_layout(row,ops=ops)
         except Exception as exc:
             # Never substitute a repeat for an interrupted window.
             error=dict(error=type(exc).__name__,window=row,
@@ -378,7 +401,7 @@ def capture(stage,out,pilot,pins=ORIGINAL):
               metrics["server"]["ticks"],metrics["client"]["ticks"],metrics["scheduled_misses"],
               metrics["timing_eligible"],flush=True)
     control()
-    after = identity(stage,pins)[1]
+    after = identity(stage,pins,resolution)[1]
     if pins == CANDIDATE:
         after["wire_sha256"] = native.digest(wire)
     require(grade.same(after,info),"source or control changed during capture")
@@ -395,7 +418,8 @@ if __name__=="__main__":
     group=parser.add_mutually_exclusive_group()
     group.add_argument("--pilot",action="store_true")
     group.add_argument("--candidate",action="store_true")
+    group.add_argument("--resolution",action="store_true")
     args=parser.parse_args()
     require(not args.output.resolve().is_relative_to(ROOT),"store raw trials outside the suite")
-    pins=CANDIDATE if args.candidate else ORIGINAL
-    capture(args.stage.resolve(),args.output.resolve(),args.pilot,pins)
+    pins=CANDIDATE if args.candidate or args.resolution else ORIGINAL
+    capture(args.stage.resolve(),args.output.resolve(),args.pilot,pins,resolution=args.resolution)

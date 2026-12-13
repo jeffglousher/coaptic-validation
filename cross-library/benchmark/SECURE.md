@@ -246,3 +246,22 @@ new receipts before capture. A replay only needs the retained evidence
 and test environment. It does not reconstruct the private builds. Keep
 new private records outside the checkout until review. The strict release
 audit remains open while any delivery axis lacks its required evidence.
+
+## HOST-OSCORE-400-64-40
+
+Two 64 B libcoap windows for 25207ac fell below the 20-tick floor.
+To test whether more observation time resolves this, run
+`python -B secure_campaign.py STAGE FRESH_OUTPUT --resolution` once.
+Use the same three binaries built against 25207ac and 9290ee1. Record
+the actual checkout a3a1c4a and verify that only PLAN.md differs. Require
+new wire controls first, then 16 independent 64 B windows at 400/s,
+16,000 scheduled GETs each (40 s). The client timing vectors grow to
+384,000 bytes. All service capacities and the 45 s phase timeout remain
+fixed. Keep the five 6,400-release clock controls unchanged.
+
+Use the four original orders ABDC, BCAD, CDBA, DACB. Score independently
+of all shorter windows with the identical timing, tick, cycle and repeat
+criteria in RESOLUTION_POLICY. Two ticks per window now cost 1,953.125 ns
+per completion. Preserve every attempt, including any incomplete window.
+No additional trials, pooling, setup cost subtraction or qualification.
+Allow up to 1 MiB per compressed window and 16 MiB per campaign.
