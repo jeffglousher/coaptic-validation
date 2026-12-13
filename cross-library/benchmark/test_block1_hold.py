@@ -42,3 +42,62 @@ class Offered(unittest.TestCase):
                 h.receipt(req,bytes.fromhex(raw.replace("c020","c021")),0,1)
             with self.assertRaises(h.wire.Mismatch):
                 h.receipt(req,bytes.fromhex(raw+"0101"),0,1)
+
+
+class Replay(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import block1_hold_view as view
+        cls.view = view
+        folder = h.x.BASE
+        cls.data = h.phase.read(folder/view.FILE,view.PACKED)
+
+    def row(self, i=0):
+        from copy import deepcopy
+        return deepcopy(self.data["windows"][i])
+
+    def test_all_held_and_reused(self):
+        results = self.view.load(h.x.BASE)["rows"]
+        self.assertEqual(sum(r["requests"] for r in results),698)
+        self.assertEqual(sum(r["complete"] for r in results),28)
+        self.assertEqual([r["m_clear"] for r in results],[0,0,0,60,0,0,60,0,0,0])
+        for r in results:
+            self.assertTrue(r["reused"])
+            self.assertEqual(r["held"],2 if r["actor"]=="coaptic" else 3)
+            self.assertEqual(r["status"],"FAIL" if r["actor"]=="coap-rs" else "PASS")
+            self.assertFalse(r["early"])
+
+    def test_false_pass_on_storage_pressure(self):
+        row = self.row()
+        event = row["events"][33]
+        self.assertTrue(event[4].startswith("628d6020c020c20101ff"))
+        event[4] = event[4].replace("c20101ff","c20101d1020aff",1)
+        self.assertEqual(self.view.replay(row)["status"],"FAIL")
+        row = self.row()
+        row["events"][33][4] = "62a36020c020d10101"
+        self.assertEqual(self.view.replay(row)["status"],"PASS")
+        row["events"][33][4] = "62886020c020"
+        self.assertEqual(self.view.replay(row)["status"],"FAIL")
+
+    def test_reject_early_effect_and_missing_reuse(self):
+        for i,digit in ((16,"31"),(-1,"32")):
+            row = self.row()
+            item = row["events"][i]
+            item[4] = item[4][:-2]+digit
+            self.assertEqual(self.view.replay(row)["status"],"FAIL")
+
+    def test_reject_different_sender_delayed_receipt_or_memory(self):
+        for test in ("sender","sample","clock","reply","tag"):
+            row = self.row()
+            if test == "sender":
+                row["events"][-2][0] = 1
+            elif test == "sample":
+                row["memory"][2][0] -= 1
+            elif test == "clock":
+                row["events"][2][3] += h.LIMIT
+            elif test == "tag":
+                row["events"][1][2] = h.pair.put(2,0,0).hex()
+            else:
+                row["events"][8][4] = row["events"][7][4]
+            with self.assertRaises((ValueError,h.wire.Mismatch)):
+                self.view.replay(row)
