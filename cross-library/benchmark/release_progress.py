@@ -20,6 +20,7 @@ import q1_server
 import q1_small
 import candidate_host
 import supplement_host
+import block1_slot_view
 import inline_body
 import q_wall
 import q2_server
@@ -941,6 +942,8 @@ def main():
     doc["gate"] = scope_gate.evaluate(doc)
     doc["readiness"] = doc["gate"]["status"]
     doc["supplement_host"] = supplement_host.load(ROOT)
+    doc["uploads"] = block1_slot_view.load(ROOT)
+    publish(ROOT/"BLOCK1.md",block1_slot_view.markdown(doc["uploads"]),args.write)
     publish(ROOT/"SECURE.md",secure_view.markdown(doc["protected_cpu"]),args.write)
     publish(ROOT/"TABLE-PINS.md",pin_comparison.markdown(doc["pins"]),args.write)
     publish(ROOT/"FIXED-PROFILES.md",development_replay.markdown(doc["development"]),args.write)

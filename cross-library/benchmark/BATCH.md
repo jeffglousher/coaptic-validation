@@ -145,6 +145,48 @@ credential material or process logs into these rows. The historical raw
 fixtures still require private handling. This is evidence replay.
 No live interoperability campaign runs as part of the offline command.
 
+## Paired Block1 uploads
+
+[Counter checks and timings](evidence/windows-20261211/extended/BLOCK1.md)
+cover 36 original and 42 current windows. Select **Paired Block1** to
+expand an arm and inspect its six windows. The supplemental fixture
+uses identical data on both senders. Each server compares the body
+against the expected bytes before incrementing its counter. An aggregate
+readback cannot prove which sender caused an effect. Check the Continue
+M bit separately under the selected atomic contract in
+[RFC 7959 section 2.3](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.3).
+The 108 observed writes on coap-rs remain visible alongside 1,620
+Continue responses with M cleared in each campaign. All 60 group
+deadlines per arm were met, including groups with refusals. The nearest
+rank p99 of 60 observations is the maximum.
+
+Use a clean Windows checkout with the private upload-1 and clients-2
+inputs required by block1_retry.pin. At dbdb6f9 run block1_paired.py
+STAGE NEW_OUTPUT, first with --pilot and a fresh directory. At 8b17dcc
+run block1_slots_build.py STAGE/upload-slots-1 under the registered
+Cargo lane with two jobs and incremental off against Coaptic 801e306.
+The core matches dc685f9 except for PLAN.md. Check that both Rust targets
+rebuilt. At 268e6bf use block1_slots.py with the same two arguments as
+the original, again with a separate pilot. Retain plan.json, each
+numbered window and finish.json. The dated replay reconstructs these
+files from each local JSON bundle and verifies the collection digests.
+Raw samples start and end on the same monotonic clock. Each event
+records lane, send start, request hex, receive time, reply hex and
+verification time. Lane 2 reads the counter. The 500 ms timeout applies
+per block round. This historical collector expects the selected response
+options. A different response such as Max-Age on a 5.03 would interrupt
+that window without an atomic grade. All recorded windows completed.
+
+The one-slot profile returned 4.08 on block zero from the second sender
+48 times in each arm. The code alone cannot prove resource exhaustion.
+Varying only receive capacity in one executable restored all 48
+completions and increased inline App size by 4,792 bytes. Of that
+difference 4,096 bytes are the additional receive body. The remainder
+includes metadata and alignment. Retain the original capacity loss.
+The two-slot results do not change the one-slot profile or the historical
+370-cell schedule. Thirty-seven of 78 server windows registered zero
+CPU ticks. Never rank these costs.
+
 ## Current Block2 campaign
 
 [Results by endpoint and scheduled window](evidence/windows-20261211/extended/CURRENT-BLOCK2.md)

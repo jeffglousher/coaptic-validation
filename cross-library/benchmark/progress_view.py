@@ -92,7 +92,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1"];
 const metrics={"Completions/s":["rate",1,1],"Completed / planned":["done",1,0],"p50 ms":["p50",1e6,3],"p99 ms":["p99",1e6,3],"Raw server tree CPU ms":["cpu_ms",1,2],"Final private KiB":["private",1024,0]};
 for(const s of Object.keys(metrics))el(by("metric"),"option",s);
 for(const s of ["All drivers",...Object.values(data.benchmark_archive.strata)])el(by("driver"),"option",s);
@@ -111,7 +111,33 @@ function draw(){
  [...by("nav").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===page));
  by("archived").hidden=page!==28 && page!==31;
  by("statusLabel").hidden=page>1 && page!==32;by("title").textContent=pages[page];let n=0;
- if(page===33){
+ if(page===34){
+  const a=data.uploads;
+  by("intro").textContent=a.scope;
+  by("note").textContent=a.limits+" ";
+  link(by("note"),"BLOCK1.md");
+  header(["Campaign and server","Atomic profile","Confirmed / 108","Atomic / 108","Refused","M clear","Late / 60","p50 / p99 ms","Jitter ms","Effects/s","Server / driver CPU µs per effect","App B"]);
+  for(const run of [...a.runs].reverse())for(const r of run.summary){
+   if(!match([run.name,r.label,r.status,...Object.keys(r.codes)].join(" ")))continue;
+   const tr=el(by("rows"),"tr","");n++;
+   const title=el(tr,"th","");title.setAttribute("scope","row");
+   const d=el(title,"details","");el(d,"summary",run.name+" · "+r.label);
+   el(d,"p","Suite "+run.suite+" · Coaptic "+run.core);
+   el(d,"p","Requests "+r.requests+" · "+(Object.keys(r.codes).length?JSON.stringify(r.codes):"no refusals"));
+   for(const [role,stats] of Object.entries(r.cpu)){
+    el(d,"p",role+" · "+stats.zero+" zero CPU windows · range "+(stats.min_ns/1e6).toFixed(2)+"–"+(stats.max_ns/1e6).toFixed(2)+" ms · "+stats.cycles+" cycles")
+   }
+   for(const i of r.indices){
+    const w=run.rows[i];
+    el(d,"p","Window "+i+" · "+w.confirmed+" effects · "+w.atomic+" atomic · "+w.requests+" requests · "+w.missed+" late groups · worst "+(Math.max(...w.delays)/1e6).toFixed(3)+" ms");
+    link(d,run.evidence+"#/windows/"+i)
+   }
+   el(tr,"td",r.status,style(r.status));
+   [r.confirmed,r.atomic,r.refused,r.m_clear,r.missed,(r.p50_ns/1e6).toFixed(2)+" / "+(r.p99_ns/1e6).toFixed(2),
+    (r.jitter_ns/1e6).toFixed(2),r.per_second,r.cpu.server.us_per_effect+" / "+r.cpu.driver.us_per_effect,r.app??"—"].forEach(v=>el(tr,"td",v));
+  }
+  by("count").textContent=n+" rows";return
+ }else if(page===33){
   const c=data.comparison,block=data.current_blocks;
   by("intro").textContent=c.scope;
   by("note").textContent=c.limits+" ";
