@@ -112,15 +112,15 @@ function draw(){
  by("archived").hidden=page!==28 && page!==31;
  by("statusLabel").hidden=page>1 && page!==32;by("title").textContent=pages[page];let n=0;
  if(page===35){
-  const batches=[data.uploads.limit,data.uploads.recovery];
+  const batches=[data.uploads.reuse,data.uploads.limit,data.uploads.recovery];
   by("intro").textContent="Block1 · 1 KiB in 64 B blocks on Windows loopback · 36 uploads per arm. Separate checks cover both arrival orders. The latest comparison tests the Size1 recommendation on a 4,160-byte body against a known 4,096-byte limit.";
-  by("note").textContent=batches[0].limits+" "+batches[0].policy.interpretation+" The next sender must finish with one effect in that same process. Earlier observations have no Size1 grade. ";
+  by("note").textContent=batches[0].limits+" "+batches[0].policy.interpretation+" The next sender must finish with one effect in that same process. "+batches[0].policy.start_bound+" Only the first comparison of 801e306 with 61683af lacks Size1 grades. ";
   link(by("note"),"BLOCK1.md");
   header(["Server","Atomic service","Confirmed / 36","Atomic / 36","Late groups / 20","Refusal policy","Code","Refused starts¹","Block1 echoed¹","Port reuse","Overflow","Size1 bytes","Limit verdict","After overflow","Last reply"]);
   for(const r of batches){
   const pair=r.cores.old.slice(0,7)+" → "+r.cores.new.slice(0,7);
   for(const row of r.rows){
-   if(!match([pair,r.suite,row.label,row.actor,row.handling,row.reuse,row.service,row.overflow?.limit_status,...row.codes].join(" ")))continue;
+   if(!match([pair,r.suite,row.label,row.actor,row.handling,row.reuse,row.service,row.overflow?.limit_status,row.overflow?.post_status,...row.codes].join(" ")))continue;
    n++;const tr=el(by("rows"),"tr",""),title=el(tr,"th","");title.setAttribute("scope","row");
    el(title,"small",pair);
    const d=el(title,"details","");el(d,"summary",row.label);

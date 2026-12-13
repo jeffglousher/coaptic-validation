@@ -118,6 +118,47 @@ class Return(unittest.TestCase):
         self.assertEqual(check.pair.receipt(bytes.fromhex(e[2]),bytes.fromhex(e[4]),0,e[3]-e[1]),"4.13")
         self.assertEqual(check.size_verdict(data,4096),"PASS")
 
+    def test_recovery_depends_on_the_correct_request_and_timing(self):
+        root=Path(__file__).resolve().parent/"evidence/windows-20261211/extended"
+        trial=check.latest(root)
+        before=check.load(root,True)
+        self.assertEqual(trial["cores"]["old"],before["cores"]["new"])
+        self.assertEqual(trial["servers"],before["servers"])
+        self.assertEqual(trial["images"]["old"],before["images"]["new"])
+        for r,s in zip(trial["rows"],before["rows"],strict=True):
+            for k in ("actor","rejected","confirmed","atomic","reuse","handling","codes","service"):
+                self.assertEqual(r[k],s[k])
+            if r["overflow"]:
+                self.assertEqual(r["overflow"]["limit_status"],"PASS")
+                self.assertEqual(r["overflow"]["post_status"],"PASS" if r["actor"]=="new-one" else "FAIL")
+        with gzip.open(root/check.REUSE_FILE,"rb") as stream:
+            row=json.load(stream)["windows"][25]
+        def grade(trial):
+            data=check.recovery(trial,True,True)
+            return check.post_result(data,trial["events"],trial_budget)["post_status"]
+        trial_budget=trial["policy"]["post_max_ns"]
+        self.assertEqual(trial_budget,500_000_000)
+        self.assertEqual(grade(row),"PASS")
+        changed=deepcopy(row)
+        for e in changed["events"][67:]:
+            e[1]+=15_000_000_000
+            e[3]+=15_000_000_000
+        changed["end"]+=15_000_000_000
+        self.assertEqual(grade(changed),"PARTIAL")
+        changed=deepcopy(row)
+        changed["events"][67][0]=0
+        with self.assertRaises(ValueError):
+            grade(changed)
+        changed=deepcopy(row)
+        e=changed["events"][65]
+        e[4]=e[4][:2]+"80"+e[4][4:].replace("d2231000","")
+        self.assertEqual(grade(changed),"NOT TESTED")
+        changed=deepcopy(row)
+        e=changed["events"][-1]
+        self.assertTrue(e[4].endswith("31"))
+        e[4]=e[4][:-2]+"30"
+        self.assertEqual(grade(changed),"FAIL")
+
     def test_refused_port_must_do_new_work(self):
         row=self.doc["windows"][21]
         for edit in (lambda events:events.pop(),

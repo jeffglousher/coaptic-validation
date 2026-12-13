@@ -100,16 +100,32 @@ def recovery(row,large,limit=False):
     return data
 
 
-def verify_builds(plan,previous,limit=False):
+REUSE_SUITE="e775493eb4b35f5fa70ea55cafbfe7fb3bc216ea"
+REUSE_SHA="6b0f677f44b1469d0f7192801471382d88d0c80be9d000735a9f582026efcf04"
+REUSE_FINISH="35f025cfac12ace920524dd919cf9ee269fceb49d5e6ca4a4b1cae8cf545073a"
+REUSE_FILE="block1-reuse.json.gz"
+
+
+def verify_builds(plan,previous,limit=False,reuse=False):
     builds=plan["builds"]
     old,new=builds["old"],builds["new"]
-    if limit:
+    if reuse:
+        import block1_refusal_build as builder
+        require(new["compiler_driver"]==x.c.observe.digest(Path(builder.__file__)) and
+                new["suite"]=="7a02baf201350041c94ae2c3125f1cefde08e2d3" and
+                old["core"]!=new["core"] and old["control"]==new["control"] and
+                new["changed"].keys()-old["changed"].keys()=={"src/storage/engine.rs"} and
+                {k for k,v in old["changed"].items() if new["changed"][k]!=v}=={"src/app/tests.rs"},
+                "unexpected release build")
+    elif limit:
         require(new["compiler_driver"]==x.c.observe.digest(x.BASE/"block1-refusal-build-206d864.py.txt") and
                 new["suite"]=="206d8647d6afc2207411ce487df8cb3bc007cccf" and
                 old["core"]!=new["core"] and old["control"]==new["control"] and
                 set(new["changed"])=={"src/app/mod.rs","src/app/notification_scratch_tests.rs","src/app/tests.rs"},
                 "wrong size comparison")
     expected=(fixture.AFTER,fixture.LIMIT_BUILD) if limit else (fixture.control.BUILD,fixture.AFTER)
+    if reuse:
+        expected=fixture.LIMIT_BUILD,fixture.REUSE_BUILD
     require(old==previous and (digest(old),digest(new))==expected and
             old["sizes"]==new["sizes"] and new["control"]==fixture.control.BUILD and
             old["binary"]!=new["binary"] and new["binary"] in new["units"][fixture.build.NAME]["files"],
@@ -121,21 +137,24 @@ def verify_builds(plan,previous,limit=False):
     return {k:v["core"] for k,v in builds.items()}
 
 
-def verify(doc,previous,limit=False):
+def verify(doc,previous,limit=False,reuse=False):
     suite,finish,file,packed,policy=(LIMIT_SUITE,LIMIT_FINISH,LIMIT_FILE,LIMIT_SHA,fixture.LIMIT_POLICY) if limit else (
         SUITE,FINISH,FILE,PACKED,fixture.POLICY)
+    if reuse:
+        limit=True
+        suite,finish,file,packed,policy=REUSE_SUITE,REUSE_FINISH,REUSE_FILE,REUSE_SHA,fixture.REUSE_POLICY
     plan,rows,end=doc["plan"],doc["windows"],doc["finish"]
     require(digest(end)==finish and end["plan"]==digest(plan) and end["hashes"]==[digest(r,True) for r in rows],
             "unrecognized return evidence")
     require(plan["suite"]==suite and plan["policy"]==policy and
             plan["order"]==list(map(list,fixture.order())) and len(rows)==26,"wrong release plan")
-    builds=verify_builds(plan,previous,limit)
+    builds=verify_builds(plan,previous,limit,reuse)
     x.equal(plan["reference"],pair.retry.header(suite,False),"wrong peers")
     for path,sha in plan["sources"].items():
         source=Path(__file__).with_name(path)
-        if path=="block1_refusal.py":
+        if not reuse and path=="block1_refusal.py":
             source=x.BASE/("block1-refusal-a790b3e.py.txt" if limit else "block1-refusal-451e3be.py.txt")
-        if path=="block1_paired.py":
+        if not reuse and path=="block1_paired.py":
             source=x.BASE/"block1-paired-dbdb6f9.py.txt"
         require(x.c.observe.digest(source)==sha,"changed trial source")
     seen=set()
@@ -208,6 +227,14 @@ def verify(doc,previous,limit=False):
     return result
 
 
+def latest(root):
+    import block1_wait_view as wait
+    before=wait.read(root/LIMIT_FILE,LIMIT_SHA)
+    trial=wait.read(root/REUSE_FILE,REUSE_SHA)
+    x.equal(before["plan"]["reference"]["inputs"],trial["plan"]["reference"]["inputs"],"peer drift")
+    return verify(trial,before["plan"]["builds"]["new"],reuse=True)
+
+
 def load(root,limit=False):
     path=root/(LIMIT_FILE if limit else FILE)
     require(path.stat().st_size<=1024**2 and sha256(path.read_bytes()).hexdigest()==(LIMIT_SHA if limit else PACKED),"wrong return archive")
@@ -227,7 +254,9 @@ def load(root,limit=False):
 
 def lines(doc):
     newer="policy" in doc
-    lines=["## "+("Fixed byte limit and reuse" if newer else "Storage refusal and reuse"),"",
+    latest=doc["file"]==REUSE_FILE
+    heading="Fixed byte limit and reuse" if newer else "Storage refusal and reuse"
+    lines=["## "+("Recovery after overflow" if latest else heading),"",
            f"[Raw comparison]({doc['file']}) at validation {doc['suite']}. "
            f"Old Coaptic {doc['cores']['old']}. New Coaptic {doc['cores']['new']}.", "",
            LIMITS,"",
@@ -246,7 +275,7 @@ def lines(doc):
                      f"{r['reuse']} | {overflow['verdict'] if overflow else '—'} |")
     if newer:
         policy=doc["policy"]
-        lines+=["",policy["obligation"]+" "+policy["applicability"],"",policy["interpretation"],"",policy["post_overflow"],"",
+        lines+=["",policy["obligation"]+" "+policy["applicability"],"",policy["interpretation"],"",policy["post_overflow"],"",policy.get("start_bound","No upper bound on a successful restart was set in this first run."),"",
                 "| Coaptic build | Expected bytes | Size1 bytes | Limit verdict | Next sender | Last response | Final count | From refusal ms | From counter ms | Raw trial |",
                 "|---|---:|---:|---|---|---|---:|---:|---:|---:|"]
         for r in doc["rows"]:

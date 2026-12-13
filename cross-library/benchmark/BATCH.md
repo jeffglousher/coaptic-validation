@@ -305,6 +305,41 @@ development. The final test requires no hint in that case. The OSCORE
 control reads the size only after authenticating the reply. These
 core tests do not qualify an independent protected peer.
 
+## Recovery after an oversized request
+
+At 7a02baf use `block1_refusal_build.py STAGE STAGE/upload-size-2` with
+472b188 and the same lane. At e775493 use
+`block1_refusal.py STAGE NEW_OUTPUT --reuse`. Keep the two slot counts,
+two reversed service rounds, successful-release tests, four peer images
+and same 4,160-byte input. Use the previous packing and digest rules.
+
+[Results and wire pointers](evidence/windows-20261211/extended/BLOCK1.md#recovery-after-overflow)
+keep every result from both comparisons. The earlier collection had
+no explicit upper bound for an immediate restart. Neither sender
+completed. For the repeat we froze 500 ms from receipt of 4.13 to
+the next sender's first block including the counter read. This is
+a local recovery objective. A later successful upload is partial.
+Missing the actual overflow gets no recovery credit.
+
+Both versions returned 4.13 with Size1 of 4,096 at NUM 64 and the
+counter stayed zero. On 802ad69 the new sender began after 1.3250 ms,
+received 4.13 and left zero effects. On 472b188 it began after 1.5521 ms
+and completed 16 blocks with one effect confirmed in 26.248 ms from
+its first send. This is one directed observation per build. There is
+no speed or general endurance verdict. One-slot concurrent service
+still fails at 20 of 36. Two slots serve 36 of 36. A valid Size1 on
+a competing request's 4.13 is retained without a size grade.
+
+On the clean 472b188 checkout use Rust 1.99.0 on x86_64-pc-windows-msvc,
+incremental off, two jobs, the registered lane and locked offline tests.
+Run `--test plugtest --test block_sweep` and separately
+`--features std --test std_fixed_storage`, both with
+`-- --test-threads=1`. All 8 Engine Plugtest functions, 12 sweep
+functions and 2 fixed-storage checks passed. The Engine skips for
+6LoWPAN and DTLS stay in place. These tests cannot change earlier App
+directions. Private combined stdout log SHA-256
+`b38686199118c72e8fa24943cdb1b62077e900771de5546ae385fb461d46da8b`.
+
 ## Current Block2 campaign
 
 [Results by endpoint and scheduled window](evidence/windows-20261211/extended/CURRENT-BLOCK2.md)

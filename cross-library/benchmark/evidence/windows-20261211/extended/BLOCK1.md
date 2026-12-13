@@ -433,7 +433,41 @@ Size1 here is the maximum reassembly capacity. The synthetic application only st
 
 Immediately after the rejection and counter read, require a new 1 KiB operation from the other port to finish in the same one-slot process. Require 15 valid atomic Continue replies, one receipt, then one increment. Separate local recovery target. No timeout or automatic retry credit.
 
+No upper bound on a successful restart was set in this first run.
+
 | Coaptic build | Expected bytes | Size1 bytes | Limit verdict | Next sender | Last response | Final count | From refusal ms | From counter ms | Raw trial |
 |---|---:|---:|---|---|---|---:|---:|---:|---:|
 | 61683afd2e171b957d1a195318e07c648a43079c | 4096 | Absent | FAIL | FAIL | 4.13 | 0 | 1.5717 | 0.0284 | 24 |
 | 802ad69b4cec055a34b4c960735f91ce8eedc051 | 4096 | 4096 | PASS | FAIL | 4.13 | 0 | 1.5622 | 0.0270 | 25 |
+
+## Recovery after overflow
+
+[Raw comparison](block1-reuse.json.gz) at validation e775493eb4b35f5fa70ea55cafbfe7fb3bc216ea. Old Coaptic 802ad69b4cec055a34b4c960735f91ce8eedc051. New Coaptic 472b188423d3aec5b510cfb6684d13092f706a49.
+
+Control and candidate use identical capacities per mode. A 4.13 without a Block1 hint is the selected response to exhausted atomic storage. It is a permitted policy. Both one-slot versions fail the two-upload service. The return check starts a fresh operation on the competing sender port after release. Shared data gives only aggregate effect counts.
+
+Two windows of 18 attempted uploads per arm. Reuse and overflow are separate. The refusal counts include both fresh return trials. Reuse requires the expected aggregate effect counts in both orders. A refusal policy grade applies only when the competing request is refused. Overflow requires a final 4.13 without an M=1 signal or an application effect on a 4,160-byte request. An optional Block1 response must match the requested block exactly. No CPU or timing claim.
+
+| Arm | Atomic service | Confirmed | Atomic | Refusal | Code | Refused | Echoed | Port reuse | Overflow |
+|---|---|---:|---:|---|---|---:|---:|---|---|
+| Old Coaptic · 1 slot | FAIL | 20/36 | 20/36 | PASS | 4.13 | 18 | 0 | PASS | PASS |
+| New Coaptic · 2 slots | PASS | 36/36 | 36/36 | NOT APPLICABLE | — | 0 | 0 | PASS | — |
+| libcoap 4.3.5 | PASS | 36/36 | 36/36 | NOT APPLICABLE | — | 0 | 0 | PASS | — |
+| Go 3.6.0 | PASS | 36/36 | 36/36 | NOT APPLICABLE | — | 0 | 0 | PASS | — |
+| Old Coaptic · 2 slots | PASS | 36/36 | 36/36 | NOT APPLICABLE | — | 0 | 0 | PASS | — |
+| New Coaptic · 1 slot | FAIL | 20/36 | 20/36 | PASS | 4.13 | 18 | 0 | PASS | PASS |
+| aiocoap 0.4.16 | PASS | 36/36 | 36/36 | NOT APPLICABLE | — | 0 | 0 | PASS | — |
+| coap-rs 0.29.0 | FAIL | 36/36 | 0/36 | NOT APPLICABLE | — | 0 | 0 | PASS | — |
+
+RFC 7252 sections 5.9.2.9 and 5.10.9. Conditional SHOULD when a maximum is available. Only the two one-slot Coaptic instances in the fixed byte control declare this limit. No Size1 requirement on competing senders or unknown peer limits.
+
+Size1 here is the maximum reassembly capacity. The synthetic application only stores its exact 1024-byte fixture. It can reject smaller or different data.
+
+Immediately after the rejection and counter read, require a new 1 KiB operation from the other port to finish in the same one-slot process. Require 15 valid atomic Continue replies, one receipt, then one increment. Separate local recovery target. No timeout or automatic retry credit.
+
+Time from receiving the fixed-size refusal through sending the fresh NUM 0 must be at most 500 ms, including the intervening counter read. A later success is partial.
+
+| Coaptic build | Expected bytes | Size1 bytes | Limit verdict | Next sender | Last response | Final count | From refusal ms | From counter ms | Raw trial |
+|---|---:|---:|---|---|---|---:|---:|---:|---:|
+| 802ad69b4cec055a34b4c960735f91ce8eedc051 | 4096 | 4096 | PASS | FAIL | 4.13 | 0 | 1.3250 | 0.0269 | 24 |
+| 472b188423d3aec5b510cfb6684d13092f706a49 | 4096 | 4096 | PASS | PASS | stored | 1 | 1.5521 | 0.0234 | 25 |

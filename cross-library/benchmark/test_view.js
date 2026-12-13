@@ -129,17 +129,19 @@ for (const tab of ids.nav.children) {
   }
   if(tab.textContent==="Block1 reuse"){
     const cells=()=>all(ids.rows).map(n=>String(n.textContent));
-    assert.equal(rows(),16);
-    for(const file of ["block1-return.json.gz","block1-size1.json.gz"])
+    assert.equal(rows(),24);
+    for(const file of ["block1-return.json.gz","block1-size1.json.gz","block1-reuse.json.gz"])
       assert.equal(all(ids.rows).filter(n=>n.href===file).length,26);
-    filter("802ad69");assert.equal(rows(),8);
+    filter("472b188");assert.equal(rows(),8);
+    assert.ok(cells().includes("stored"));
+    filter("a790b3e");assert.equal(rows(),8);
     assert.ok(cells().map(String).includes("4096"));
     assert.ok(cells().includes("Absent"));
     filter("4.08");assert.equal(rows(),1);
-    filter("4.13");assert.equal(rows(),3);
-    filter("Coaptic");assert.equal(rows(),8);
-    filter("new-one");assert.equal(rows(),2);
-    assert.equal(all(ids.rows).filter(n=>n.textContent==="FAIL").length,3);
+    filter("4.13");assert.equal(rows(),5);
+    filter("Coaptic");assert.equal(rows(),12);
+    filter("new-one");assert.equal(rows(),3);
+    assert.equal(all(ids.rows).filter(n=>n.textContent==="FAIL").length,4);
   }
   if(tab.textContent==="Paired Block1"){
     assert.equal(rows(),29);
