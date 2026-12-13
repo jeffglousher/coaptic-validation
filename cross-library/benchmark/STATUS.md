@@ -62,6 +62,14 @@ raw evidence, rebuild receipts and staged peers under validation ownership
 until security review and settlement. The local PC LAN lacks a routed or
 off-site peer. No proxy changes required to reproduce these captures.
 
+At 1be2377, the six Q-Block critical-option controls produced one pass
+and five failures. All six native transfer cells remain open. These are
+measured adapter results, including premature writes and prefix delivery.
+The 70e8fa0 clean export passed 322 checks, with the strict readiness gate
+still open. Retain the Python and Q diagnostics in the private validation
+stage until security review. Next measure established OSCORE CPU with
+longer windows and independent timing controls.
+
 ### Original release coverage audit
 
 [Audit and remaining requirements](READINESS.md). The current common run

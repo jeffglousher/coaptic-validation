@@ -309,6 +309,40 @@ two exporter checks, five corruption cases, six established OSCORE directions
 and two recovery controls. The Protected peers table binds each result to
 its source, exact procedure and record. This is a separate 17-case population.
 
+### Incomplete critical options
+
+The [six negative controls](evidence/windows-20261211/extended/q-critical-1.json)
+at 1be2377 measure the adapter and the selected stack together.
+[RFC 9177 §4.1](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.1)
+and [RFC 7252 §5.4.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.4.1)
+define critical option handling. Full Q transfers are optional. These tests
+check a different requirement. A full-body application must avoid an early
+commit or successful delivery of an incomplete representation.
+
+| Stack | Q-Block1 server, 1,024 of 2,000 B | Write counts | Q-Block2 client, 16 of 32 B |
+|---|---|---|---|
+| plgd/go-coap | PASS, 4.02 specifically named option 19 | 0, 0, 1 | FAIL, success with exact prefix |
+| coap-rs | FAIL, 2.04 stored | 0, 1, 2 | FAIL, success with exact prefix |
+| aiocoap | FAIL, 2.04 stored | 0, 1, 2 | FAIL, success with exact prefix |
+
+The deliberately incomplete confirmable PUT carries Size1, Request-Tag
+and M=1. Its first fragment is also a complete ordinary fixture body.
+The write counter is read before the fragment, after it and after a
+separate complete PUT. The client receives an unsolicited piggybacked
+response with Size2, ETag and M=1 between two successful ordinary reads.
+The result is scoped to the adapter that reports a complete response.
+An API exposing options or fragments to the caller may require application
+handling. No claim about native transfer support, discovery or whole-stack
+compliance follows. All six positive Q transfer cells stay open.
+
+With the pinned clients-2 and upload-1 builds available, run
+`python -B q_ext.py PRIVATE_OUTPUT.json --capture STAGE` from a clean tree.
+Each probe verifies the executable, UDP worker, actual options, body,
+quiet period, receipt and recovery. An interrupted pilot and three completed local
+diagnostics are separate from the fresh capture. Bindings, wrong critical
+options, receipt bodies, codes, reused challenges and early timestamps
+are among the negative replay tests. No failure is inferred from silence.
+
 ### Native queueing and extended-token controls
 
 The [Python client boundary](evidence/windows-20261211/extended/python-token-1.json)

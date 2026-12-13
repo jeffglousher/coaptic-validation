@@ -14,6 +14,7 @@ import source_limit
 import provider_vectors
 import provider_results
 import aiocoap_token
+import q_ext
 import long_view
 import go_limits
 import coaptic_limit
@@ -49,6 +50,8 @@ ROOT = CAPTURE / "extended"
 # SHA-256 after newline normalization and the commit of each collecting program.
 PINS = {
     **state_controls.PINS,
+    "q-critical-1": ("249acb28cfbb3c4c1858ac2f97f4580ce610a15a904eff61579c89238893bfbf",
+                "1be23771e16f343fed8d6df69f43280c295cdbb8"),
     "python-token-1": ("217b01a59ca83dfab19bf4738eabd56dd9860757243af90d05f61cfdd118fc13",
                 "d87a5a04d3043af908d9ca0174f55362979ad68a"),
     "handshake-1": ("9e5406fffcdb06424b2862e58dea1637e91bfd56fcf675054f11f955011edcba",
@@ -178,6 +181,7 @@ def verify(base, docs):
     g, u, o, w, v, f, s, n = (docs[key] for key in (
         "retained-gap-1","upload-1","observe-python","wide-1","vectors-1",
         "upload-closure","protected-1","observe-native"))
+    q_ext.verify(docs["q-critical-1"], PINS["q-critical-1"][1])
     qblock_campaign.verify(docs["qblock-1"], suite=PINS["qblock-1"][1])
     retained_cases.verify(g, base)
     distinct(g)
@@ -298,6 +302,21 @@ def observe(docs):
         yield hit(cell("S-EDHOC-COAP","pair",client,server), "mapping-1", "rows/"+direction,
                   row["status"], "Sequential method 3, suite 2. Shared Lakers",
                   row["reason"]+". Mapping only. No independent handshake or protected delivery credit.")
+    for label, row in docs["q-critical-1"]["rows"].items():
+        actor, role = label.split("/")
+        result = row["result"]
+        if role == "server":
+            case, profile = "Q1-INCOMPLETE-EFFECT", "First 1024 of 2000 B, M=1"
+            code = result["q1_code"]
+            reason = (f"Response {code//32}.{code%32:02d}. Effect counts before, after fragment "
+                      f"and after ordinary complete PUT {result['counts']}.")
+        else:
+            case, profile = "Q2-UNSOLICITED-PREFIX", "Unsolicited first 16 of 32 B, M=1"
+            reason = ("Full-body adapter delivered 2.05 with the exact incomplete prefix."
+                      if result["delivered_prefix"] else
+                      "Full-body adapter receipt "+result["observed"]+".")
+        yield hit(cell(case,role,actor),"q-critical-1","rows/"+label.replace("/","~1"),
+                  result["status"],profile,reason+" No complete Q transfer grade.")
     for direction, status in docs["qblock-1"]["grades"].items():
         client, server = direction.split("->")
         for role, key, field in (("client", client, "rows"), ("server", server, "details")):
@@ -373,6 +392,8 @@ def observe(docs):
                   "Authenticated readbacks after wrong-key and unprotected writes")
 
 EXTRA = {
+    "Q1-INCOMPLETE-EFFECT": ("server", "P-QBLOCK"),
+    "Q2-UNSOLICITED-PREFIX": ("client", "P-QBLOCK"),
     "P-EXT-TOKEN-ADAPTED": ("client", "P-EXT-TOKEN"),
     "P-TOKEN-CONTROL": ("client", "P-EXT-TOKEN"),
     "S-OSCORE-REPLAY": ("pair", "S-OSCORE-INTEROP"),
@@ -453,6 +474,9 @@ def build(base, docs):
             origin = dict(origin,rfc=["9175#section-3.4","9175#section-3.5.2","7959#section-2.5","7252#section-4.2",
                               "7252#section-5.1","7252#section-5.2.2"] if role == "client"
                           else ["9175#section-3.3","7959#section-2.5"])
+        if case in q_ext.POLICY["cases"]:
+            origin = dict(rfc=q_ext.POLICY["rfc"],level=q_ext.POLICY["obligation"],
+                          expect=q_ext.POLICY[role]+" "+q_ext.POLICY["expected"])
         if case == "P-QBLOCK":
             origin = dict(origin,rfc=qblock_campaign.POLICY["rfc"],expect=qblock_campaign.POLICY["requirement"])
         if case == "P-BLOCK1-FINAL-ECHO":

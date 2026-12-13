@@ -3318,6 +3318,11 @@
       "suite": "0fe1cbbfafa58ee8bbfd5f041e0555f7cb767128",
       "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
     },
+    "q-critical-1.json": {
+      "sha256": "249acb28cfbb3c4c1858ac2f97f4580ce610a15a904eff61579c89238893bfbf",
+      "suite": "1be23771e16f343fed8d6df69f43280c295cdbb8",
+      "core": null
+    },
     "python-token-1.json": {
       "sha256": "217b01a59ca83dfab19bf4738eabd56dd9860757243af90d05f61cfdd118fc13",
       "suite": "d87a5a04d3043af908d9ca0174f55362979ad68a",
@@ -19451,6 +19456,180 @@
       ]
     },
     {
+      "case": "Q1-INCOMPLETE-EFFECT",
+      "role": "server",
+      "actor": "go-coap",
+      "server": "",
+      "scheduled": false,
+      "rfc": [
+        "9177#section-4.1",
+        "9177#section-4.2",
+        "9177#section-4.3",
+        "9177#section-4.4",
+        "9177#section-4.6",
+        "7252#section-4.2",
+        "7252#section-5.4.1"
+      ],
+      "obligation": "Conditional critical-option behavior and atomic endpoint contract.",
+      "requirement": "Original upload-1 /sink. GET counter, PUT first 1024 of 2000 bytes with Q-Block1 NUM=0 M=1 SZX=6, Size1 and Request-Tag. Withhold the final 976. GET counter, ordinary 1024-byte complete PUT control under a new tag, GET final counter. First fragment deliberately equals the fixture's entire ordinary body. Unknown critical CON options require 4.02. No effect before complete Q1. A Q2 prefix alone must never be delivered as the complete GET result. Unrecognized critical piggybacked responses require rejection. Any 2.xx final result from the full-body client is a failure after only the first Q2 fragment. The pinned Go refusal must identify option 19 to count as evidence of Q1 rejection.",
+      "status": "PASS",
+      "trials": [
+        {
+          "evidence": "q-critical-1.json#/rows/go-coap~1server",
+          "status": "PASS",
+          "profile": "First 1024 of 2000 B, M=1",
+          "reason": "Response 4.02. Effect counts before, after fragment and after ordinary complete PUT [0, 0, 1]. No complete Q transfer grade.",
+          "suite": "1be23771e16f343fed8d6df69f43280c295cdbb8",
+          "coaptic_core": null
+        }
+      ]
+    },
+    {
+      "case": "Q2-UNSOLICITED-PREFIX",
+      "role": "client",
+      "actor": "go-coap",
+      "server": "",
+      "scheduled": false,
+      "rfc": [
+        "9177#section-4.1",
+        "9177#section-4.2",
+        "9177#section-4.3",
+        "9177#section-4.4",
+        "9177#section-4.6",
+        "7252#section-4.2",
+        "7252#section-5.4.1"
+      ],
+      "obligation": "Conditional critical-option behavior and atomic endpoint contract.",
+      "requirement": "Original clients-2 GET /test. Three serial GETs and correlated piggybacked ACKs. A complete 16-byte representation, an unsolicited Q-Block2 16-byte first fragment M=1 SZX=0, Size2=32 and ETag, then a complete fresh 16-byte control. The driver deliberately sends Q-Block2 without an advertisement as a negative control. Unknown critical CON options require 4.02. No effect before complete Q1. A Q2 prefix alone must never be delivered as the complete GET result. Unrecognized critical piggybacked responses require rejection. Any 2.xx final result from the full-body client is a failure after only the first Q2 fragment. The pinned Go refusal must identify option 19 to count as evidence of Q1 rejection.",
+      "status": "FAIL",
+      "trials": [
+        {
+          "evidence": "q-critical-1.json#/rows/go-coap~1client",
+          "status": "FAIL",
+          "profile": "Unsolicited first 16 of 32 B, M=1",
+          "reason": "Full-body adapter delivered 2.05 with the exact incomplete prefix. No complete Q transfer grade.",
+          "suite": "1be23771e16f343fed8d6df69f43280c295cdbb8",
+          "coaptic_core": null
+        }
+      ]
+    },
+    {
+      "case": "Q1-INCOMPLETE-EFFECT",
+      "role": "server",
+      "actor": "coap-rs",
+      "server": "",
+      "scheduled": false,
+      "rfc": [
+        "9177#section-4.1",
+        "9177#section-4.2",
+        "9177#section-4.3",
+        "9177#section-4.4",
+        "9177#section-4.6",
+        "7252#section-4.2",
+        "7252#section-5.4.1"
+      ],
+      "obligation": "Conditional critical-option behavior and atomic endpoint contract.",
+      "requirement": "Original upload-1 /sink. GET counter, PUT first 1024 of 2000 bytes with Q-Block1 NUM=0 M=1 SZX=6, Size1 and Request-Tag. Withhold the final 976. GET counter, ordinary 1024-byte complete PUT control under a new tag, GET final counter. First fragment deliberately equals the fixture's entire ordinary body. Unknown critical CON options require 4.02. No effect before complete Q1. A Q2 prefix alone must never be delivered as the complete GET result. Unrecognized critical piggybacked responses require rejection. Any 2.xx final result from the full-body client is a failure after only the first Q2 fragment. The pinned Go refusal must identify option 19 to count as evidence of Q1 rejection.",
+      "status": "FAIL",
+      "trials": [
+        {
+          "evidence": "q-critical-1.json#/rows/coap-rs~1server",
+          "status": "FAIL",
+          "profile": "First 1024 of 2000 B, M=1",
+          "reason": "Response 2.04. Effect counts before, after fragment and after ordinary complete PUT [0, 1, 2]. No complete Q transfer grade.",
+          "suite": "1be23771e16f343fed8d6df69f43280c295cdbb8",
+          "coaptic_core": null
+        }
+      ]
+    },
+    {
+      "case": "Q2-UNSOLICITED-PREFIX",
+      "role": "client",
+      "actor": "coap-rs",
+      "server": "",
+      "scheduled": false,
+      "rfc": [
+        "9177#section-4.1",
+        "9177#section-4.2",
+        "9177#section-4.3",
+        "9177#section-4.4",
+        "9177#section-4.6",
+        "7252#section-4.2",
+        "7252#section-5.4.1"
+      ],
+      "obligation": "Conditional critical-option behavior and atomic endpoint contract.",
+      "requirement": "Original clients-2 GET /test. Three serial GETs and correlated piggybacked ACKs. A complete 16-byte representation, an unsolicited Q-Block2 16-byte first fragment M=1 SZX=0, Size2=32 and ETag, then a complete fresh 16-byte control. The driver deliberately sends Q-Block2 without an advertisement as a negative control. Unknown critical CON options require 4.02. No effect before complete Q1. A Q2 prefix alone must never be delivered as the complete GET result. Unrecognized critical piggybacked responses require rejection. Any 2.xx final result from the full-body client is a failure after only the first Q2 fragment. The pinned Go refusal must identify option 19 to count as evidence of Q1 rejection.",
+      "status": "FAIL",
+      "trials": [
+        {
+          "evidence": "q-critical-1.json#/rows/coap-rs~1client",
+          "status": "FAIL",
+          "profile": "Unsolicited first 16 of 32 B, M=1",
+          "reason": "Full-body adapter delivered 2.05 with the exact incomplete prefix. No complete Q transfer grade.",
+          "suite": "1be23771e16f343fed8d6df69f43280c295cdbb8",
+          "coaptic_core": null
+        }
+      ]
+    },
+    {
+      "case": "Q1-INCOMPLETE-EFFECT",
+      "role": "server",
+      "actor": "aiocoap",
+      "server": "",
+      "scheduled": false,
+      "rfc": [
+        "9177#section-4.1",
+        "9177#section-4.2",
+        "9177#section-4.3",
+        "9177#section-4.4",
+        "9177#section-4.6",
+        "7252#section-4.2",
+        "7252#section-5.4.1"
+      ],
+      "obligation": "Conditional critical-option behavior and atomic endpoint contract.",
+      "requirement": "Original upload-1 /sink. GET counter, PUT first 1024 of 2000 bytes with Q-Block1 NUM=0 M=1 SZX=6, Size1 and Request-Tag. Withhold the final 976. GET counter, ordinary 1024-byte complete PUT control under a new tag, GET final counter. First fragment deliberately equals the fixture's entire ordinary body. Unknown critical CON options require 4.02. No effect before complete Q1. A Q2 prefix alone must never be delivered as the complete GET result. Unrecognized critical piggybacked responses require rejection. Any 2.xx final result from the full-body client is a failure after only the first Q2 fragment. The pinned Go refusal must identify option 19 to count as evidence of Q1 rejection.",
+      "status": "FAIL",
+      "trials": [
+        {
+          "evidence": "q-critical-1.json#/rows/aiocoap~1server",
+          "status": "FAIL",
+          "profile": "First 1024 of 2000 B, M=1",
+          "reason": "Response 2.04. Effect counts before, after fragment and after ordinary complete PUT [0, 1, 2]. No complete Q transfer grade.",
+          "suite": "1be23771e16f343fed8d6df69f43280c295cdbb8",
+          "coaptic_core": null
+        }
+      ]
+    },
+    {
+      "case": "Q2-UNSOLICITED-PREFIX",
+      "role": "client",
+      "actor": "aiocoap",
+      "server": "",
+      "scheduled": false,
+      "rfc": [
+        "9177#section-4.1",
+        "9177#section-4.2",
+        "9177#section-4.3",
+        "9177#section-4.4",
+        "9177#section-4.6",
+        "7252#section-4.2",
+        "7252#section-5.4.1"
+      ],
+      "obligation": "Conditional critical-option behavior and atomic endpoint contract.",
+      "requirement": "Original clients-2 GET /test. Three serial GETs and correlated piggybacked ACKs. A complete 16-byte representation, an unsolicited Q-Block2 16-byte first fragment M=1 SZX=0, Size2=32 and ETag, then a complete fresh 16-byte control. The driver deliberately sends Q-Block2 without an advertisement as a negative control. Unknown critical CON options require 4.02. No effect before complete Q1. A Q2 prefix alone must never be delivered as the complete GET result. Unrecognized critical piggybacked responses require rejection. Any 2.xx final result from the full-body client is a failure after only the first Q2 fragment. The pinned Go refusal must identify option 19 to count as evidence of Q1 rejection.",
+      "status": "FAIL",
+      "trials": [
+        {
+          "evidence": "q-critical-1.json#/rows/aiocoap~1client",
+          "status": "FAIL",
+          "profile": "Unsolicited first 16 of 32 B, M=1",
+          "reason": "Full-body adapter delivered 2.05 with the exact incomplete prefix. No complete Q transfer grade.",
+          "suite": "1be23771e16f343fed8d6df69f43280c295cdbb8",
+          "coaptic_core": null
+        }
+      ]
+    },
+    {
       "case": "I-BLOCK1",
       "role": "pair",
       "actor": "coaptic",
@@ -20387,7 +20566,7 @@
     {
       "case": "P-QBLOCK",
       "count": 6,
-      "reason": "No native Q transfer implementation in these Go, coap-rs and Python profiles. Recheck other versions or document approved exclusions."
+      "reason": "No native Q transfer implementation in these Go, coap-rs and Python profiles. The six Q1 and Q2 rejection controls test handling of incomplete data. No full transfers or approved exclusions."
     },
     {
       "case": "S-OSCORE-KAT",
@@ -40647,8 +40826,8 @@
       "NOT TESTED": 92
     },
     "additional": {
-      "FAIL": 10,
-      "PASS": 32,
+      "FAIL": 15,
+      "PASS": 33,
       "PARTIAL": 1
     },
     "approved_exclusions": [],

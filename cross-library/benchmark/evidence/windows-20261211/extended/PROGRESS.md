@@ -65,6 +65,8 @@ The first five Go Block2 failures stopped before the drop. The same binaries rea
 | S-OSCORE-REPLAY | pair | 2 PASS | 2 PASS | — | — | 2 PASS |
 | P-TOKEN-CONTROL | client | — | — | PASS | PASS | PASS |
 | P-EXT-TOKEN-ADAPTED | client | — | — | — | — | FAIL |
+| Q1-INCOMPLETE-EFFECT | server | — | — | PASS | FAIL | FAIL |
+| Q2-UNSOLICITED-PREFIX | client | — | — | FAIL | FAIL | FAIL |
 | I-BLOCK1 | pair | 3 PASS · 1 FAIL | 3 PASS · 1 FAIL | 3 PASS · 1 FAIL | 3 PASS · 1 FAIL | 3 PASS · 1 FAIL |
 | P-EXT-TOKEN-SUFFIX | client | PASS | PARTIAL | — | — | — |
 | I-EXT-TOKEN | pair | 1 PASS | 1 PASS | — | — | — |
@@ -137,7 +139,7 @@ Each row is 30 minutes with one native UDP client, 60 single-request losses and 
 
 | Case | Cells | Remaining evidence or applicability decision |
 |---|---:|---|
-| P-QBLOCK | 6 | No native Q transfer implementation in these Go, coap-rs and Python profiles. Recheck other versions or document approved exclusions. |
+| P-QBLOCK | 6 | No native Q transfer implementation in these Go, coap-rs and Python profiles. The six Q1 and Q2 rejection controls test handling of incomplete data. No full transfers or approved exclusions. |
 | S-OSCORE-KAT | 4 | No C.1 provider in the selected Go and coap-rs profiles. Separate Aquilliam Go tests and protected roles do not add this feature to the original builds. |
 | S-OSCORE-INTEROP | 14 | Every missing direction includes Go or coap-rs without a comparable OSCORE endpoint in this build. |
 | S-EDHOC | 20 | No independently implemented matched method, suite and credentials in these five builds. Independent libedhoc and Aquilliam controls belong to separate populations. |
@@ -399,6 +401,12 @@ Paths after # are JSON Pointers. Read the configuration before comparing results
 | P-EXT-TOKEN-ADAPTED | aiocoap client | Forced selector, initialized 13 B | FAIL | Adapted sender omitted the TKL extension at 13 bytes | [/rows/9](python-token-1.json) |
 | P-EXT-TOKEN-ADAPTED | aiocoap client | Forced selector, initialized 32 B | FAIL | Adapted sender wrapped 32 bytes to TKL 0 | [/rows/10](python-token-1.json) |
 | P-EXT-TOKEN-ADAPTED | aiocoap client | Forced selector, initialized 8 B | PASS | Adapted selector only, full native echo and delivery Observed token 8 B. | [/rows/11](python-token-1.json) |
+| Q1-INCOMPLETE-EFFECT | go-coap server | First 1024 of 2000 B, M=1 | PASS | Response 4.02. Effect counts before, after fragment and after ordinary complete PUT [0, 0, 1]. No complete Q transfer grade. | [/rows/go-coap~1server](q-critical-1.json) |
+| Q2-UNSOLICITED-PREFIX | go-coap client | Unsolicited first 16 of 32 B, M=1 | FAIL | Full-body adapter delivered 2.05 with the exact incomplete prefix. No complete Q transfer grade. | [/rows/go-coap~1client](q-critical-1.json) |
+| Q1-INCOMPLETE-EFFECT | coap-rs server | First 1024 of 2000 B, M=1 | FAIL | Response 2.04. Effect counts before, after fragment and after ordinary complete PUT [0, 1, 2]. No complete Q transfer grade. | [/rows/coap-rs~1server](q-critical-1.json) |
+| Q2-UNSOLICITED-PREFIX | coap-rs client | Unsolicited first 16 of 32 B, M=1 | FAIL | Full-body adapter delivered 2.05 with the exact incomplete prefix. No complete Q transfer grade. | [/rows/coap-rs~1client](q-critical-1.json) |
+| Q1-INCOMPLETE-EFFECT | aiocoap server | First 1024 of 2000 B, M=1 | FAIL | Response 2.04. Effect counts before, after fragment and after ordinary complete PUT [0, 1, 2]. No complete Q transfer grade. | [/rows/aiocoap~1server](q-critical-1.json) |
+| Q2-UNSOLICITED-PREFIX | aiocoap client | Unsolicited first 16 of 32 B, M=1 | FAIL | Full-body adapter delivered 2.05 with the exact incomplete prefix. No complete Q transfer grade. | [/rows/aiocoap~1client](q-critical-1.json) |
 | I-BLOCK1 | coaptic → libcoap | Atomic PUT, 16 × 64 B | PASS | Exact body and all applicable wire, receipt and effect checks passed. | [/uploads/10](upload-1.json) |
 | I-BLOCK1 | coaptic → go-coap | Atomic PUT, 16 × 64 B | PASS | Exact body and all applicable wire, receipt and effect checks passed. | [/uploads/11](upload-1.json) |
 | I-BLOCK1 | coaptic → coap-rs | Atomic PUT, 16 × 64 B | FAIL | atomic Continue NUM/M/SZX mismatch | [/uploads/12](upload-1.json) |

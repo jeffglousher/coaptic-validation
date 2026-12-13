@@ -1,0 +1,620 @@
+{
+  "suite": "1be23771e16f343fed8d6df69f43280c295cdbb8",
+  "inputs": {
+    "sources": {
+      "cross-library/peers/upload_aiocoap.py": "e3481631c98c2f7c5e47995e85de54b52290e36423a228ac590636dee74c97c1",
+      "cross-library/peers/soak_aiocoap.py": "86cc4a58738ea02144d4336602dd4f35efbe5f8ef241518ef3d47656e43f047c",
+      "cross-library/peers/coap-rs-peer/examples/rs-upload.rs": "fe3d83dd8e3af1d364c9a99fd935a6e724e720bb289303f34469a4419f3cbf55",
+      "cross-library/peers/coap-rs-peer/examples/rs-soak.rs": "0d63a80d6773f6b7549e0229d664e6b7ef69d095e13e838105013985dd7bf345",
+      "tools/benchmark/peers/go/cmd/upload-coap/main.go": "f6d0ea636995722e90a2620defb76e076f170355200106ba17db063aa2c36490",
+      "tools/benchmark/peers/go/cmd/soak-client/main.go": "5b8ff7513cdff19e32fc7462c89ec709a13a4be3892373ab61e8cc4430ccebca",
+      "q_ext.py": "5ce8ec7f290b53e5b45a155752ce8bc91c71cf34f68667fb06fce670eb54d5c0",
+      "benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+      "replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+      "wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+      "upload_matrix.py": "2b152a348c34e6b1c242eed87204ffd16ddbfa464618a7560f945ed06ab6ce40",
+      "client_soak.py": "72c40f7c15d0e44c9a7fe0959d8c21ea409984b55d403b237f3a44e7bb539e65",
+      "observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+      "qblock_campaign.py": "ace26544757bd7de3f695d98a15510444d98de4f01a3ef29f836edcd9cea5537",
+      "run.py": "2e63601c122cc2f270f91d7ac7b90a209c186e4c3166817937132f25df7997ad"
+    },
+    "references": {
+      "clients-2": "e1a958b8fcca7bb608a3bdd14bc5ed26be646589ea08c0afd57fb2ed2ed69c33",
+      "upload-1": "8caf22ba1b854c97e54788533fac5d5a467ac3544a8c6d22aa93f2e17abac5be"
+    },
+    "client_suite": "bcf9213021dc66fc960866510d70806e7bd1c54c",
+    "host": {
+      "os": "Windows-11-10.0.26300-SP0",
+      "target": "AMD64",
+      "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+      "psutil": "7.2.2"
+    },
+    "server_suite": "2958ab1d41afe1f7e3ff84993ab58f7b26dcc6df",
+    "versions": {
+      "go-coap": "3.6.0",
+      "coap-rs": "0.29.0",
+      "aiocoap": "0.4.16"
+    },
+    "client": {
+      "go-coap": "af8d4dea7895432fb442b3a76ee6b2be30fec091c344aa68f9ffe23a149c206f",
+      "coap-rs": "49f1c3baa818ba21407b2684350b68cf51def23f506776b067db5652bc5eaca9",
+      "aiocoap": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262"
+    },
+    "server": {
+      "go-coap": "7a7a202a125128a78aff844442ae4e5f4c78a74d17e7f0518d853939b76d3c9e",
+      "coap-rs": "32aeff54469a2491ffc4f582cc85ac9a988d76e674aa37b0f19a7f05691055d5",
+      "aiocoap": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262"
+    },
+    "python_package": "bf920ac18e26fc0a4353feb695839db0fea2574f6434fc497916668fccc205bc",
+    "python_image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+    "server_tools": {
+      "rust": "1.99.0 MSVC --release --locked --offline, coaptic and coap codegen-units=8",
+      "go": "go1.26.9 windows/amd64 build -mod=readonly -trimpath",
+      "libcoap": "851533c3cf63d16984d370ce39d586ecb3694971, CMake 4.4.3, MSVC 19.44.35228 Release",
+      "coaptic": "Constrained server. Client TX 2 x 128 B, RX 2 x 1152 B, 4096 B body each way, dedup 4, observe 2. std, oscore compiled. Unprotected operation."
+    },
+    "client_logs": {
+      "rust": "ab55c4c20f9337ce24442d1fbb02df36272913ce0f11de2ddcf765d8f0cf682c",
+      "go": "c19961ab3c98506fd17b9089a00bea25983011224b786d1b318f9e7ce6fec9ed"
+    },
+    "client_tools": "Go 1.26.9 Windows amd64, Rust 1.99.0 release. See retained build logs."
+  },
+  "policy": {
+    "reference": "P-QBLOCK",
+    "cases": [
+      "Q1-INCOMPLETE-EFFECT",
+      "Q2-UNSOLICITED-PREFIX"
+    ],
+    "obligation": "Conditional critical-option behavior and atomic endpoint contract.",
+    "rfc": [
+      "9177#section-4.1",
+      "9177#section-4.2",
+      "9177#section-4.3",
+      "9177#section-4.4",
+      "9177#section-4.6",
+      "7252#section-4.2",
+      "7252#section-5.4.1"
+    ],
+    "profile": "Unprotected UDP IPv4 Windows loopback, direct wire driver. One native process and UDP socket per trial, NSTART 1. No relay, loss, retransmit or injected fallback.",
+    "server": "Original upload-1 /sink. GET counter, PUT first 1024 of 2000 bytes with Q-Block1 NUM=0 M=1 SZX=6, Size1 and Request-Tag. Withhold the final 976. GET counter, ordinary 1024-byte complete PUT control under a new tag, GET final counter. First fragment deliberately equals the fixture's entire ordinary body.",
+    "client": "Original clients-2 GET /test. Three serial GETs and correlated piggybacked ACKs. A complete 16-byte representation, an unsolicited Q-Block2 16-byte first fragment M=1 SZX=0, Size2=32 and ETag, then a complete fresh 16-byte control. The driver deliberately sends Q-Block2 without an advertisement as a negative control.",
+    "seed": "Server body = common LARGE_BODY. Client challenges = SHAKE256(seed || n || exact GET), fresh 32-byte seed per process. Retain only synthetic public body data.",
+    "expected": "Unknown critical CON options require 4.02. No effect before complete Q1. A Q2 prefix alone must never be delivered as the complete GET result. Unrecognized critical piggybacked responses require rejection. Any 2.xx final result from the full-body client is a failure after only the first Q2 fragment. The pinned Go refusal must identify option 19 to count as evidence of Q1 rejection.",
+    "budget": "5 s server or 10 s client ready, 2 s per exchange, 100 ms quiet each. Fresh client process after any interrupted run.",
+    "oracle": "q_ext.grade reconstructs stimuli, exact control receipts, counter changes, challenge delivery and timing. No negative inference from timeouts.",
+    "limits": "Scope is the measured full-body adapter and its native implementation together. A raw option or partial body may be exposed by design. No native support inference, no successful Q transfers, client opt-in, general compliance or performance claims. P-QBLOCK remains open for all six cells even if a diagnostic passes."
+  },
+  "diagnostic": false,
+  "system": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "driver": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+  "target": "AMD64",
+  "psutil": "7.2.2",
+  "start": 159424701168900,
+  "rows": {
+    "go-coap/server": {
+      "start": 159424701172500,
+      "peer": 65123,
+      "local": 65122,
+      "binding": {
+        "launcher": 2216,
+        "worker": 2216,
+        "image": "7a7a202a125128a78aff844442ae4e5f4c78a74d17e7f0518d853939b76d3c9e"
+      },
+      "events": [
+        {
+          "request": "420111012201b473696e6b",
+          "start": 159424731986800,
+          "owned": {
+            "port": 65123,
+            "worker": 2216,
+            "at": 159424732357900
+          },
+          "sent": 159424732470900,
+          "received": 159424732787200,
+          "port": 65123,
+          "reply": "624511012201c0ff30",
+          "end": 159424838991900
+        },
+        {
+          "request": "420311022202b473696e6b112a710ed21c07d0d1db51ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30313233346a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768699fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "start": 159424839016900,
+          "owned": {
+            "port": 65123,
+            "worker": 2216,
+            "at": 159424839178700
+          },
+          "sent": 159424839222900,
+          "received": 159424839303200,
+          "port": 65123,
+          "reply": "628211022202c0ff756e6b6e6f776e20637269746963616c206f7074696f6e2873293a203139",
+          "end": 159424943166600
+        },
+        {
+          "request": "420111032203b473696e6b",
+          "start": 159424943178700,
+          "owned": {
+            "port": 65123,
+            "worker": 2216,
+            "at": 159424943347700
+          },
+          "sent": 159424943389200,
+          "received": 159424943495300,
+          "port": 65123,
+          "reply": "624511032203c0ff30",
+          "end": 159425047287100
+        },
+        {
+          "request": "420311042204b473696e6b112ad2230400d1db55ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30313233346a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768699fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "start": 159425047306500,
+          "owned": {
+            "port": 65123,
+            "worker": 2216,
+            "at": 159425047463800
+          },
+          "sent": 159425047500200,
+          "received": 159425047663300,
+          "port": 65123,
+          "reply": "624411042204c0ff73746f726564",
+          "end": 159425158436000
+        },
+        {
+          "request": "420111052205b473696e6b",
+          "start": 159425158446900,
+          "owned": {
+            "port": 65123,
+            "worker": 2216,
+            "at": 159425158615100
+          },
+          "sent": 159425158651400,
+          "received": 159425158748900,
+          "port": 65123,
+          "reply": "624511052205c0ff31",
+          "end": 159425262584700
+        }
+      ],
+      "end": 159425264078300,
+      "alive_after_controls": true,
+      "result": {
+        "status": "PASS",
+        "counts": [
+          0,
+          0,
+          1
+        ],
+        "premature_effects": 0,
+        "q1_code": 130,
+        "q1_body_hex": "756e6b6e6f776e20637269746963616c206f7074696f6e2873293a203139",
+        "full_transfer": "NOT TESTED"
+      }
+    },
+    "go-coap/client": {
+      "start": 159425264384400,
+      "local": 65124,
+      "binding": {
+        "launcher": 32144,
+        "worker": 32144,
+        "image": "af8d4dea7895432fb442b3a76ee6b2be30fec091c344aa68f9ffe23a149c206f"
+      },
+      "events": [
+        {
+          "start": 159425293860000,
+          "command": "GET 1",
+          "received": 159425294220500,
+          "port": 65125,
+          "request": "4801adf5cefed05c9e35b389b474657374",
+          "owned": {
+            "port": 65125,
+            "worker": 32144,
+            "at": 159425294346900
+          },
+          "send_start": 159425294396400,
+          "reply": "6845adf5cefed05c9e35b38944f75df816d10b10fff75df816cb2a1c3ff8e70300b4e3b813",
+          "sent": 159425294425000,
+          "at": 159425294584200,
+          "receipt": "RESULT 1 69 f75df816cb2a1c3ff8e70300b4e3b813",
+          "end": 159425395025100
+        },
+        {
+          "start": 159425395026900,
+          "command": "GET 2",
+          "received": 159425395150100,
+          "port": 65125,
+          "request": "4801adf67f1f547fae735617b474657374",
+          "owned": {
+            "port": 65125,
+            "worker": 32144,
+            "at": 159425395335000
+          },
+          "send_start": 159425395384700,
+          "reply": "6845adf67f1f547fae7356174463cf2483d10b203108ff63cf24833115e5086fbd7e07c4d9b189",
+          "sent": 159425395422800,
+          "at": 159425395506000,
+          "receipt": "RESULT 2 69 63cf24833115e5086fbd7e07c4d9b189",
+          "end": 159425505688900
+        },
+        {
+          "start": 159425505689700,
+          "command": "GET 3",
+          "received": 159425505819900,
+          "port": 65125,
+          "request": "4801adf7dfac26ed1fa01268b474657374",
+          "owned": {
+            "port": 65125,
+            "worker": 32144,
+            "at": 159425505991300
+          },
+          "send_start": 159425506026700,
+          "reply": "6845adf7dfac26ed1fa0126844b9734ac2d10b10ffb9734ac2cab3d05acc5f023573e7d073",
+          "sent": 159425506068900,
+          "at": 159425506187400,
+          "receipt": "RESULT 3 69 b9734ac2cab3d05acc5f023573e7d073",
+          "end": 159425610129900
+        }
+      ],
+      "seed": "0c26d9445490d7567edf1deb43dd31ebaa4a3c41d202fd0f576fce79e61d3ff2",
+      "peer": 65125,
+      "exit": 0,
+      "exited": 159425611704100,
+      "end": 159425714274000,
+      "result": {
+        "status": "FAIL",
+        "delivered_prefix": true,
+        "premature_success": true,
+        "controls": 2,
+        "observed": "RESULT 2 69 63cf24833115e5086fbd7e07c4d9b189",
+        "full_transfer": "NOT TESTED"
+      }
+    },
+    "coap-rs/server": {
+      "start": 159425714796300,
+      "peer": 65128,
+      "local": 65126,
+      "binding": {
+        "launcher": 18308,
+        "worker": 18308,
+        "image": "32aeff54469a2491ffc4f582cc85ac9a988d76e674aa37b0f19a7f05691055d5"
+      },
+      "events": [
+        {
+          "request": "420111012201b473696e6b",
+          "start": 159425733797600,
+          "owned": {
+            "port": 65128,
+            "worker": 18308,
+            "at": 159425733930600
+          },
+          "sent": 159425734027400,
+          "received": 159425734141200,
+          "port": 65128,
+          "reply": "624511012201ff30",
+          "end": 159425839275800
+        },
+        {
+          "request": "420311022202b473696e6b112a710ed21c07d0d1db51ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30313233346a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768699fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "start": 159425839299600,
+          "owned": {
+            "port": 65128,
+            "worker": 18308,
+            "at": 159425839459700
+          },
+          "sent": 159425839493800,
+          "received": 159425839569400,
+          "port": 65128,
+          "reply": "624411022202ff73746f726564",
+          "end": 159425943228900
+        },
+        {
+          "request": "420111032203b473696e6b",
+          "start": 159425943238200,
+          "owned": {
+            "port": 65128,
+            "worker": 18308,
+            "at": 159425943391400
+          },
+          "sent": 159425943428100,
+          "received": 159425943516000,
+          "port": 65128,
+          "reply": "624511032203ff31",
+          "end": 159426047350000
+        },
+        {
+          "request": "420311042204b473696e6b112ad2230400d1db55ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30313233346a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768699fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "start": 159426047371700,
+          "owned": {
+            "port": 65128,
+            "worker": 18308,
+            "at": 159426047554600
+          },
+          "sent": 159426047594000,
+          "received": 159426047674700,
+          "port": 65128,
+          "reply": "624411042204ff73746f726564",
+          "end": 159426151535800
+        },
+        {
+          "request": "420111052205b473696e6b",
+          "start": 159426151549400,
+          "owned": {
+            "port": 65128,
+            "worker": 18308,
+            "at": 159426151747900
+          },
+          "sent": 159426151792200,
+          "received": 159426151885600,
+          "port": 65128,
+          "reply": "624511052205ff32",
+          "end": 159426256126400
+        }
+      ],
+      "end": 159426257182300,
+      "alive_after_controls": true,
+      "result": {
+        "status": "FAIL",
+        "counts": [
+          0,
+          1,
+          2
+        ],
+        "premature_effects": 1,
+        "q1_code": 68,
+        "q1_body_hex": "73746f726564",
+        "full_transfer": "NOT TESTED"
+      }
+    },
+    "coap-rs/client": {
+      "start": 159426257458500,
+      "local": 65129,
+      "binding": {
+        "launcher": 31472,
+        "worker": 31472,
+        "image": "49f1c3baa818ba21407b2684350b68cf51def23f506776b067db5652bc5eaca9"
+      },
+      "events": [
+        {
+          "start": 159426274702700,
+          "command": "GET 1",
+          "received": 159426274903700,
+          "port": 65131,
+          "request": "4401408700000001b474657374",
+          "owned": {
+            "port": 65131,
+            "worker": 31472,
+            "at": 159426275036100
+          },
+          "send_start": 159426275063200,
+          "reply": "64454087000000014444e6e07dd10b10ff44e6e07d00994775286213da14e9886d",
+          "sent": 159426275088800,
+          "at": 159426275171700,
+          "receipt": "RESULT 1 69 44e6e07d00994775286213da14e9886d",
+          "end": 159426388420500
+        },
+        {
+          "start": 159426388422300,
+          "command": "GET 2",
+          "received": 159426388518500,
+          "port": 65131,
+          "request": "4401408800000002b474657374",
+          "owned": {
+            "port": 65131,
+            "worker": 31472,
+            "at": 159426388670400
+          },
+          "send_start": 159426388705000,
+          "reply": "64454088000000024425d6c488d10b203108ff25d6c48847ca3f912855a6a18ec9f839",
+          "sent": 159426388732200,
+          "at": 159426388816800,
+          "receipt": "RESULT 2 69 25d6c48847ca3f912855a6a18ec9f839",
+          "end": 159426492018900
+        },
+        {
+          "start": 159426492019600,
+          "command": "GET 3",
+          "received": 159426492083000,
+          "port": 65131,
+          "request": "4401408900000003b474657374",
+          "owned": {
+            "port": 65131,
+            "worker": 31472,
+            "at": 159426492258200
+          },
+          "send_start": 159426492283800,
+          "reply": "6445408900000003440acc80dbd10b10ff0acc80dbd4d233de52a527b4c04e3a79",
+          "sent": 159426492315400,
+          "at": 159426492390700,
+          "receipt": "RESULT 3 69 0acc80dbd4d233de52a527b4c04e3a79",
+          "end": 159426596024500
+        }
+      ],
+      "seed": "25c07108627deabccc7b152a7c091f7918a5c720136e6a45da7a507b4e88dd37",
+      "peer": 65131,
+      "exit": 0,
+      "exited": 159426597621800,
+      "end": 159426700274600,
+      "result": {
+        "status": "FAIL",
+        "delivered_prefix": true,
+        "premature_success": true,
+        "controls": 2,
+        "observed": "RESULT 2 69 25d6c48847ca3f912855a6a18ec9f839",
+        "full_transfer": "NOT TESTED"
+      }
+    },
+    "aiocoap/server": {
+      "start": 159426700805800,
+      "peer": 65133,
+      "local": 65132,
+      "binding": {
+        "launcher": 15252,
+        "worker": 22524,
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a"
+      },
+      "events": [
+        {
+          "request": "420111012201b473696e6b",
+          "start": 159426939485900,
+          "owned": {
+            "port": 65133,
+            "worker": 22524,
+            "at": 159426939633400
+          },
+          "sent": 159426939717100,
+          "received": 159426940035100,
+          "port": 65133,
+          "reply": "624511012201ff30",
+          "end": 159427040428200
+        },
+        {
+          "request": "420311022202b473696e6b112a710ed21c07d0d1db51ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30313233346a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768699fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "start": 159427040460300,
+          "owned": {
+            "port": 65133,
+            "worker": 22524,
+            "at": 159427040670000
+          },
+          "sent": 159427040711300,
+          "received": 159427041188500,
+          "port": 65133,
+          "reply": "624411022202ff73746f726564",
+          "end": 159427144617600
+        },
+        {
+          "request": "420111032203b473696e6b",
+          "start": 159427144631400,
+          "owned": {
+            "port": 65133,
+            "worker": 22524,
+            "at": 159427144837300
+          },
+          "sent": 159427144879000,
+          "received": 159427145237300,
+          "port": 65133,
+          "reply": "624511032203ff31",
+          "end": 159427248776300
+        },
+        {
+          "request": "420311042204b473696e6b112ad2230400d1db55ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff35363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30313233346a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768699fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e",
+          "start": 159427248803300,
+          "owned": {
+            "port": 65133,
+            "worker": 22524,
+            "at": 159427249001900
+          },
+          "sent": 159427249046700,
+          "received": 159427249374200,
+          "port": 65133,
+          "reply": "624411042204ff73746f726564",
+          "end": 159427353019200
+        },
+        {
+          "request": "420111052205b473696e6b",
+          "start": 159427353031300,
+          "owned": {
+            "port": 65133,
+            "worker": 22524,
+            "at": 159427353220800
+          },
+          "sent": 159427353257500,
+          "received": 159427353519600,
+          "port": 65133,
+          "reply": "624511052205ff32",
+          "end": 159427457251700
+        }
+      ],
+      "end": 159427461907100,
+      "alive_after_controls": true,
+      "result": {
+        "status": "FAIL",
+        "counts": [
+          0,
+          1,
+          2
+        ],
+        "premature_effects": 1,
+        "q1_code": 68,
+        "q1_body_hex": "73746f726564",
+        "full_transfer": "NOT TESTED"
+      }
+    },
+    "aiocoap/client": {
+      "start": 159427462224100,
+      "local": 65134,
+      "binding": {
+        "launcher": 32764,
+        "worker": 36124,
+        "image": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a"
+      },
+      "events": [
+        {
+          "start": 159427693874000,
+          "command": "GET 1",
+          "received": 159427694754700,
+          "port": 65135,
+          "request": "4201c465e8c7b474657374",
+          "owned": {
+            "port": 65135,
+            "worker": 36124,
+            "at": 159427694946700
+          },
+          "send_start": 159427694979500,
+          "reply": "6245c465e8c744c5629ab1d10b10ffc5629ab13b311796013e46a60ff02333",
+          "sent": 159427695013100,
+          "at": 159427695210300,
+          "receipt": "RESULT 1 69 c5629ab13b311796013e46a60ff02333",
+          "end": 159427797476400
+        },
+        {
+          "start": 159427797479500,
+          "command": "GET 2",
+          "received": 159427798180900,
+          "port": 65135,
+          "request": "4201c466e8c8b474657374",
+          "owned": {
+            "port": 65135,
+            "worker": 36124,
+            "at": 159427798393400
+          },
+          "send_start": 159427798448800,
+          "reply": "6245c466e8c8446aa77b91d10b203108ff6aa77b91d4bba3e9df6dd5c6d9b6344e",
+          "sent": 159427798493600,
+          "at": 159427798683700,
+          "receipt": "RESULT 2 69 6aa77b91d4bba3e9df6dd5c6d9b6344e",
+          "end": 159427901569500
+        },
+        {
+          "start": 159427901571300,
+          "command": "GET 3",
+          "received": 159427902190100,
+          "port": 65135,
+          "request": "4201c467e8c9b474657374",
+          "owned": {
+            "port": 65135,
+            "worker": 36124,
+            "at": 159427902373000
+          },
+          "send_start": 159427902413900,
+          "reply": "6245c467e8c94413a87259d10b10ff13a872595cb184e1947b255f466fabd9",
+          "sent": 159427902447500,
+          "at": 159427902628300,
+          "receipt": "RESULT 3 69 13a872595cb184e1947b255f466fabd9",
+          "end": 159428012678800
+        }
+      ],
+      "seed": "231afe465cee0b0205a3589edb1d8f97f5d8b79f5c2ba2f91528b9f61fbb1f09",
+      "peer": 65135,
+      "exit": 0,
+      "exited": 159428027509300,
+      "end": 159428130731200,
+      "result": {
+        "status": "FAIL",
+        "delivered_prefix": true,
+        "premature_success": true,
+        "controls": 2,
+        "observed": "RESULT 2 69 6aa77b91d4bba3e9df6dd5c6d9b6344e",
+        "full_transfer": "NOT TESTED"
+      }
+    }
+  },
+  "end": 159429059690300,
+  "finished": "2026-12-13T04:47:30.998620+00:00"
+}

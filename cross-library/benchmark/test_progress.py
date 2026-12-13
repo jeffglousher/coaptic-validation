@@ -448,6 +448,12 @@ class Protocol(unittest.TestCase):
             (("I-BLOCK1","pair","coaptic","libcoap"),"PASS"),
         ):
             self.assertEqual(index[key]["status"],verdict)
+        for actor in ("go-coap","coap-rs","aiocoap"):
+            for case,role in (("Q1-INCOMPLETE-EFFECT","server"),("Q2-UNSOLICITED-PREFIX","client")):
+                control = index[case,role,actor,""]
+                self.assertFalse(control["scheduled"])
+                self.assertEqual(control["status"], "PASS" if actor=="go-coap" and role=="server" else "FAIL")
+                self.assertEqual(index["P-QBLOCK",role,actor,""]["status"], "NOT TESTED")
         for case,expected in (("P-EXT-TOKEN",["NOT IMPLEMENTED"]*4),
                               ("P-TOKEN-CONTROL",["PASS"]*2),
                               ("P-EXT-TOKEN-ADAPTED",["PASS"]*3+["FAIL"]*2+["PASS"])):
@@ -469,6 +475,7 @@ class Protocol(unittest.TestCase):
                 file,pointer = path.split("#/")
                 obj = base if file=="../results.json" else docs[file[:-5]]
                 for part in pointer.split("/"):
+                    part = part.replace("~1","/").replace("~0","~")
                     obj=obj[int(part)] if isinstance(obj,list) else obj[part]
                 self.assertIsNotNone(obj)
         for case in ("P-EXT-TOKEN","P-BLOCK1-FINAL-ECHO"):
