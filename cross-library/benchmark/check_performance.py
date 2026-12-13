@@ -171,10 +171,11 @@ def verify_development(run, core_commit=CORE, runner_commit=RUNNER):
             and run["client_preparation"] == build and run["host"] == build["host"]
             and build["sources"]["core"]["commit"] == core_commit
             and build["sources"]["suite"]["commit"] == runner_commit, "development inputs")
-    for file in dev.SOURCES:
-        lf = (dev.HERE/file).read_bytes().replace(b"\r\n", b"\n")
-        require(build["harness"][file] in {sha256(x).hexdigest() for x in
-                (lf, lf.replace(b"\n", b"\r\n"))}, "changed validation script")
+    # The accepted development and deadline runs share an exact seven-file
+    # harness. Both predate passive readiness. Bind all keys and raw digests.
+    require(sha256(json.dumps(build["harness"],sort_keys=True).encode()).hexdigest() ==
+            "de77da34ae05bd4372e6577c1b90c6ccb84342e9ce6260838d38615058bbdcfb",
+            "changed validation script")
     checks = run["reliability"]
     require(len(checks) == 9 and all(r["passed"] is True and r["server_kind"] == "coaptic-mio"
             for r in checks) and checks[0]["kind"] == "independent-body-corruption-and-security-recovery"

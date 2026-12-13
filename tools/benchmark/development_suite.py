@@ -35,7 +35,7 @@ BINARY_LIMIT = 32 * 1024 * 1024
 PREPARED_LIMIT = 32 * 1024 * 1024
 SCHEMA = "coaptic-development-suite/3"
 SOURCES = ("development_suite.py", "suite_process.py", "native_profiles.py",
-           "native_diagnostic.py", "native_check.py", "native_lock.py", "linux_cpu.py")
+           "native_diagnostic.py", "udp_readiness.py", "native_check.py", "native_lock.py", "linux_cpu.py")
 
 
 def digest(path):
@@ -304,18 +304,27 @@ def prepare(output, expected_core):
 def verify_prepared(path):
     path = Path(path).resolve()
     value = load(path / "prepared.json")
-    if value.get("schema") != SCHEMA or value.get("kind") != "prepared" or value.get("passed") is not True:
-        raise ValueError("not a successful prepared receipt")
     if value.get("harness") != harness_identity():
         raise ValueError("prepared harness differs from the running harness")
+    return verify_prepared_images(path, value)
+
+
+def verify_prepared_images(path, value):
+    """Validate images and host after the caller authenticates the build receipt."""
+    if value.get("schema") != SCHEMA or value.get("kind") != "prepared" or value.get("passed") is not True:
+        raise ValueError("not a successful prepared receipt")
     if value.get("host") != host_identity():
         raise ValueError("prepared host differs; prepare on this host")
     if set(value.get("binaries", {})) != set(BINARIES):
         raise ValueError("prepared binary roles")
+    names = set()
     for row in value["binaries"].values():
         if Path(row["file"]).name != row["file"]:
             raise ValueError("prepared binary path escapes bundle")
         binary = path / row["file"]
+        if binary in names or type(row["bytes"]) is not int or row["bytes"] <= 0:
+            raise ValueError("duplicate or invalid prepared binary")
+        names.add(binary)
         if binary.stat().st_size != row["bytes"] or digest(binary) != row["sha256"]:
             raise ValueError("prepared binary changed")
     return value, {k: str(path / v["file"]) for k, v in value["binaries"].items()}

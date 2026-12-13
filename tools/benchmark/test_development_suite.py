@@ -195,6 +195,19 @@ class PreparedInputs(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "binary changed"):
                 suite.verify_prepared(d)
 
+    def test_duplicate_image_and_float_size_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)
+            row = self.make_bundle(d)
+            row["binaries"]["client"] = row["binaries"]["server"]
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                suite.verify_prepared_images(path, row)
+            row = suite.load(path / "prepared.json")
+            client = row["binaries"]["client"]
+            client["bytes"] = float(client["bytes"])
+            with self.assertRaisesRegex(ValueError, "invalid"):
+                suite.verify_prepared_images(path, row)
+
     def test_harness_and_host_mismatch_refused(self):
         with tempfile.TemporaryDirectory() as d:
             row = self.make_bundle(d)

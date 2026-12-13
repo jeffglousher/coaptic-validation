@@ -103,11 +103,16 @@ class ExistingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             g.test_lists("test_one (m.C.test_one) ... pending\nRan 1 test in 0.01s\n\nOK\n", True)
 
+    def test_legacy_benchmark_cannot_claim_new_tests(self):
+        self.record["jobs"]["python-benchmark"]["command"].append("test_udp_readiness")
+        self.reject()
+
     def test_full_host_plan(self):
         jobs = {name: argv for name, _, argv in run_existing.plan(g.SUITE)}
         self.assertIn("test_macro_lock_selection", jobs["python-preparation"])
         self.assertIn("oscore_qblock1_tests", jobs["python-interop"])
         self.assertIn("profiles_tests", jobs["python-interop"])
+        self.assertIn("test_udp_readiness", jobs["python-benchmark"])
         self.assertIn("--ignored", jobs["idle"])
         self.assertIn("dtls,oscore", jobs["app"])
 

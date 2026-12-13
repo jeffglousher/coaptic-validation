@@ -360,6 +360,10 @@ def verify(section):
     commands = list(run_existing.plan(SUITE, preparation=section["schema"] == 2))
     need(set(jobs) == {k for k, _, _ in commands}, "job inventory differs")
     for name, folder, argv in commands:
+        if section["schema"] == 1 and name == "python-benchmark":
+            # This fixed d438814 command predates the readiness tests.
+            # Fresh runs always use every discovered module.
+            argv = [arg for arg in argv if arg != "test_udp_readiness"]
         validate_job(name, jobs[name], folder, argv)
     need(set(jobs["engine"]["passed"] + jobs["engine"]["failed"]) >= {
          "sweep_classic_block1_incoming", "sweep_classic_block1_outgoing",

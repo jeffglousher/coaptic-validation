@@ -74,7 +74,7 @@ def digest(raw):
 
 
 def sources():
-    paths = ("native_diagnostic.py", "native_profiles.py", "protected/context.py",
+    paths = ("native_diagnostic.py", "udp_readiness.py", "native_profiles.py", "protected/context.py",
              "protected/load.py", "peers/libcoap/server.c",
              "native/servers/src/bin/bench-native-client.rs")
     paths = {name: TOOLS/name for name in paths}
@@ -366,7 +366,14 @@ def verify(proof,server_hashes,client_sha256,suite,*,diagnostic=False):
             and all(re.fullmatch("[a-f0-9]{64}",v) for v in (*server_hashes.values(),client_sha256))
             and proof["server_hashes"]==server_hashes and proof["client_sha256"]==client_sha256,
             "wire proof binary mismatch")
-    same(proof["sources"],sources(),"wire oracle sources")
+    expected=sources()
+    if suite=="7b06e036689d1bb1ae6c030b2f0a3c81dc67e982":
+        # The original relay waited on the resource ledger. Its diagnostic
+        # dependency predates passive socket readiness for timed windows.
+        del expected["udp_readiness.py"]
+        expected["native_diagnostic.py"]="a74eb232670033b9bab8fc413abeea34c22452c6b481e2cd0e9fd83c0de9d197"
+        expected["secure_wire.py"]="2b2d9e55a4fb18c3d04144ee90e2e64a163ce1314cc420a32a9447361a10dbd2"
+    same(proof["sources"],expected,"wire oracle sources")
     same(proof["policy"],POLICY,"wire policy")
     from observe_peer import PACKAGE_SHA256
     same(proof["runtime"],dict(python=PYTHON,python_sha256=LAUNCHER,interpreter_sha256=INTERPRETER,

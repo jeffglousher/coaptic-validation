@@ -9,7 +9,7 @@ import statistics
 import struct
 import sys
 
-from audit_five import pct
+from audit_five import archived_sources, pct
 from check_scale import band, delta, span
 from replay import require
 import udp_replay as trial
@@ -98,7 +98,7 @@ def verify(data, old, *, matched=False, combined=False):
             and data["policy"] == trial.POLICY and data["plan"] == list(trial.plan())
             and data["collector"] == (sha256(Path(trial.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
                                        if combined else "2c5bf89382cf8163dda3f22865d9c6b6cc52379b0820ad447fb897a01665f529")
-            and data["lock"] == old["lock"] and data["sources"] == trial.five.sources()
+            and data["lock"] == old["lock"] and data["sources"] == archived_sources()
             and hashes["baseline"] == hashes["control"] == old["hashes"]["coaptic"]
             and hashes["coap-rs"] == old["hashes"]["coap-rs"]
             and len(set(hashes.values())) == 3 and receipt["coaptic-udp"]["sha256"] == hashes["candidate"]

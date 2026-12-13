@@ -1658,17 +1658,7 @@ def window(server, client, cell, operations, directory, mode="clean", quota=8 * 
         with (directory / "server.log").open("w+b") as server_log, (directory / "client.stderr").open("wb") as client_log:
             try:
                 sut = spawn(server_args, stdout=server_log, stderr=server_log)
-                for _ in range(100):
-                    if sut.poll() is not None:
-                        raise RuntimeError("server exited before bind")
-                    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-                        try:
-                            probe.bind(("127.0.0.1", port))
-                        except OSError:
-                            break
-                    time.sleep(.01)
-                else:
-                    raise RuntimeError("server bind deadline")
+                native.wait_udp_owner(sut, port)
                 if syscall_observer is not None:
                     syscall_observer.prepare_target(sut, directory)
                 child = spawn(client_args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -2006,6 +1996,7 @@ def run(args):
                 "candidate_sha": args.candidate_sha, "hardware": hardware(), "flags": FLAGS,
                 "suite": suite_identity, "runner_sha256": digest(__file__),
                 "psutil_version": importlib.metadata.version("psutil"),
+                "readiness_sha256": digest(Path(__file__).with_name("udp_readiness.py")),
                 "diagnostic_sha256": digest(Path(__file__).with_name("native_diagnostic.py")),
                 "build_lane": str(args.build_lane), "perf_budget_bytes": PERF_BUDGET,
                 "metadata_budget_bytes": METADATA_BUDGET, "metadata_allowance_bytes": metadata_bytes,

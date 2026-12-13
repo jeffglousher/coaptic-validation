@@ -56,6 +56,30 @@ loopback ownership and the executing images after warmup, before the idle
 sample. A process marker joins PID and start time by digest. It is evidence
 of the live observation. The exported files alone cannot prove OS ownership.
 
+## Server startup and the second campaign
+
+The first run kept one interrupted attempt. The original check temporarily
+bound the server's port. In a synchronized loopback test this forced a
+real address-in-use error. A different listener could also satisfy that
+probe. The original failure has insufficient evidence to identify its
+cause. Keep it in run-1 and do not reuse successful arms in a new round.
+
+Run-2 repeats all 32 slots and all five timer controls from scratch. Only
+the acquisition and receipt checks change. Both servers must now own one
+unconnected IPv4 UDP socket at the selected loopback address and port.
+The runner checks the live direct child for up to one second without
+binding another socket or sending a datagram. Unsupported inspection or
+an early exit leaves the attempt incomplete. Warmup, post-warmup identity,
+resource checks, timing, CPU budgets, binary hashes and grading stay fixed.
+The original preparation record is checked by its exact digest. Ordinary
+development runs still require a matching build and runtime harness.
+Keep the two campaigns separate regardless of their outcomes.
+
+Run the deterministic regression with
+`python -B -m unittest test_udp_readiness` from tools/benchmark.
+The script covers a competing bind, an unrelated listener, an empty
+receive queue after readiness, process exit and permission failures.
+
 ## Work and measurement
 
 1. Each attempt uses a new process pair and new security material. The

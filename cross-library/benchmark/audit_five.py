@@ -168,13 +168,20 @@ def window(row, spec, inputs):
     return result
 
 
+def archived_sources():
+    # The Windows cycle-counter dependency predates passive UDP readiness.
+    # These adapters signal readiness independently via stdout.
+    return {**five.sources(), "../../tools/benchmark/native_diagnostic.py":
+            "a74eb232670033b9bab8fc413abeea34c22452c6b481e2cd0e9fd83c0de9d197"}
+
+
 def verify(record):
     section = record["five_server"]
     require(sha256(json.dumps(section, sort_keys=True).encode()).hexdigest() ==
             "5d9bfd13567da23c5962c70857bcd8655dd1f28ac263180514a3ad9a252a3f39", "changed five-server acquisition")
     common = record["candidate_common"]["implementations"]
     inputs = section["inputs"]
-    require(inputs == section["finish"] and inputs["sources"] == {**five.sources(), "five.py": ARCHIVED_COLLECTOR}
+    require(inputs == section["finish"] and inputs["sources"] == {**archived_sources(), "five.py": ARCHIVED_COLLECTOR}
             and inputs["core"] == CORE and inputs["suite"] == RUNNER and section["preparation"] == PREP
             and inputs["versions"] == {k: common[k]["observed_version"] for k in PEERS}
             and len(set(inputs["hashes"].values())) == len(PEERS)

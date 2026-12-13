@@ -212,6 +212,12 @@ def incomplete(row):
     return dict(error=row["error"], useful=26, outstanding_replies_logged=28)
 
 
+def historical_phase_sources():
+    return {"audit_five.py":"d126271e0fea7f41c3023fe74878ff3279d9e953248c5f068a1af0f77c6ec4fe",
+            "paced_blocks.py":"dcb3d884758cbc57fba7ee4d6a3dcf1069c3ddb5aa983227ef1b61d68f5b7915",
+            "native_diagnostic.py":"a74eb232670033b9bab8fc413abeea34c22452c6b481e2cd0e9fd83c0de9d197"}
+
+
 def replay(directory,base,archived=False):
     raw = (directory/"manifest.json").read_bytes().replace(b"\r\n", b"\n")
     metadata = json.loads(raw)
@@ -220,6 +226,11 @@ def replay(directory,base,archived=False):
         require(sha256(raw).hexdigest() == ARCHIVE and metadata["suite"] ==
                 "e62c12b67c0507bb75dba3bfd8b4ae6f8ef5749e", "changed campaign")
         expected["paced_blocks.py"] = "ca30b80eb53ec5580fa7417af8dd34a90dde0bdc83823688a660e2d558685f45"
+        expected["audit_five.py"] = historical_phase_sources()["audit_five.py"]
+    elif metadata["suite"]=="54ab776c007485cc8ffc3ff316576b6235e35ba3":
+        require(sha256(raw).hexdigest()=="ea04408d7a077b42b5b3c503ef7055ecccbed50c328bce1767c2cfd6616e90c4",
+                "changed phase campaign")
+        expected.update(historical_phase_sources())
     require(metadata["core"] == base["udp_features"]["versions"]["core"]
             and metadata["previous"] == base["five_server"]["inputs"]["core"]
             and datetime.fromisoformat(metadata["finished"]).tzinfo == timezone.utc, "unsigned run")
@@ -229,8 +240,11 @@ def replay(directory,base,archived=False):
     for i,spec in enumerate(order()):
         trial=metadata["windows"][i]
         path=directory/f"{i:02d}.json.gz"
-        require(sha256(path.read_bytes()).hexdigest()==trial["digest"],"changed timing evidence")
-        with gzip.open(path,"rb") as stream:
+        from io import BytesIO
+        with path.open("rb") as f:
+            blob=f.read(6*1024*1024+1)
+        require(len(blob)<=6*1024*1024 and sha256(blob).hexdigest()==trial["digest"],"changed timing evidence")
+        with gzip.GzipFile(fileobj=BytesIO(blob)) as stream:
             raw=stream.read(6*1024*1024)
         require(len(raw)<6*1024*1024,"oversize trace")
         row=json.loads(raw)

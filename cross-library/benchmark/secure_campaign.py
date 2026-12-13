@@ -108,7 +108,11 @@ def schedule(pilot):
 def tool_inputs(stage):
     directory=stage/"secure-window-build"
     require({p:native.digest(stage/p) for p in BUILD}==BUILD, "build receipt changed")
-    build, binaries=dev.verify_prepared(directory)
+    # The images predate passive readiness. Bind the exact old receipt, and
+    # record this acquisition separately so driver changes cannot rewrite it.
+    raw=(directory/"prepared.json").read_bytes()
+    require(sha256(raw).hexdigest()==BUILD["secure-window-build/prepared.json"],"changed build receipt")
+    build,binaries=dev.verify_prepared_images(directory,json.loads(raw))
     rust, client = Path(binaries["server"]), Path(binaries["client"])
     paths = {RUST:rust, "client":client, C:stage/"mode-build/Release/bench-libcoap.exe"}
     require({k:native.digest(p) for k,p in paths.items()}==HASHES,"wrong endpoint binary")

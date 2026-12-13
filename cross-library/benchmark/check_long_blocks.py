@@ -203,7 +203,10 @@ def replay(root,base,suite,digest,diagnostic=False):
     t0,t1 = (datetime.fromisoformat(stamp) for stamp in (plan["started"],final["finished"]))
     require(t0.tzinfo==t1.tzinfo==timezone.utc and t0<t1,"acquisition timestamps")
     inputs = plan["inputs"]
-    require(inputs["suite"]==suite and len(suite)==40 and inputs["sources"]==run.sources()
+    sources=run.sources()
+    if suite=="ebdf7dd2f913d73da499d6b561018b3a492b2bd1":
+        sources.update(run.paced_blocks.historical_phase_sources())
+    require(inputs["suite"]==suite and len(suite)==40 and inputs["sources"]==sources
             and all(inputs[k]==v for k,v in run.evidence(base).items())
             and inputs["package"]==run.observe_peer.PACKAGE_SHA256
             and inputs["os"].startswith("Windows-") and inputs["python"].startswith("3.14.4 ")

@@ -69,7 +69,7 @@ def main():
         (TOOLS / "esphome", ("test_read_ack_wire",)),
         (HERE, ("test_source_limit", "test_bootstrap_limit", "test_aiocoap_token", "test_provider_vectors", "test_provider_build", "test_provider_handshake", "test_provider_oscore", "test_long_blocks", "test_coaptic_limit", "test_aiocoap_limit", "test_libcoap_limit", "test_rs_limit", "test_go_block_loss", "test_client_soak", "test_discovery_echo", "test_token_clients", "test_limits", "test_edhoc_aiocoap", "test_progress", "test_observe_capacity", "test_observe_more", "test_replay_effects", "test_observe_native", "test_observe_peer", "test_qblock_campaign", "test_q_ext", "test_secure_grade", "test_secure_campaign", "test_secure_view", "test_secure_wire", "test_readiness", "test_method", "test_existing", "test_link_schedule", "test_block1_server", "test_wire", "test_benchmark", "test_discovery")),
         (TOOLS / "interop", ("test_prepare_current", "test_runner", "test_observe_profiles")),
-        (TOOLS / "benchmark", ("test_native_diagnostic", "test_paired_timing", "test_host_control")),
+        (TOOLS / "benchmark", ("test_native_diagnostic", "test_udp_readiness", "test_development_suite", "test_paired_timing", "test_host_control")),
     ):
         proc = run(cwd, "-m", "unittest", *modules)
         print(proc.stderr.strip(), flush=True)

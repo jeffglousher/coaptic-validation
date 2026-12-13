@@ -72,14 +72,24 @@ def metadata(info,suite,pin,pilot):
     require(info["checkouts"]["suite"]["revision"]==suite and
             info["checkouts"]["core"]["revision"]==run.CORE and
             all(item["status"]=="" for item in info["checkouts"].values()),"wrong checkout")
+    expected=run.source()
+    if suite in (PROFILES["pilot-1"][0],PROFILES["run-1"][0]):
+        # Earlier releases used the active bind probe. Only these exact
+        # externally pinned acquisitions can use that harness.
+        del expected["tools/benchmark/udp_readiness.py"]
+        expected["tools/benchmark/linux_cpu.py"]="7167418776579ed4f130890b9f589e7d3483f96cb19d6aa9994c383a5757b7df"
+        expected["cross-library/benchmark/check_performance.py"]="325a889bf1453f3198c68ef7b9987feb2879facdf152921d5e5988ef69b541cc"
+        expected["tools/benchmark/native_diagnostic.py"]="a74eb232670033b9bab8fc413abeea34c22452c6b481e2cd0e9fd83c0de9d197"
+        expected["tools/benchmark/development_suite.py"]="92b7a3ab8f1260d483c330f396f83d140774a083f99574d37edc1a4df24cc16b"
+        expected["cross-library/benchmark/secure_campaign.py"]="57e243a8f6aaf4619e16f6d1b4a81efd3d9d0a735652750c5e5279ebcb1e0334"
     if not pilot:
-        require(same(info["policy"],run.POLICY) and same(info["sources"],run.source()),
+        require(same(info["policy"],run.POLICY) and same(info["sources"],expected),
                 "review changes to the acquisition or benchmark sources")
     else:
         # The archived driver predates the socket-free timer and size accounting.
         for key,value in info["sources"].items():
             if not key.endswith("/secure_campaign.py"):
-                require(run.source().get(key)==value,"pilot input drift")
+                require(expected.get(key)==value,"pilot input drift")
 
 
 def verify_interruption(event,spec,fault,last):
