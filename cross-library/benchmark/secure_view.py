@@ -231,7 +231,8 @@ def total(rows):
     return result
 
 
-def compare(rows,size,interruptions=()):
+def _compare(rows,size,interruptions=()):
+    """Decision arithmetic on summaries produced by read(). Public input enters at load()."""
     group=[r for r in rows if r["size"]==size]
     missing=[r for r in interruptions if r["size"]==size]
     require(len(group)+len(missing)==16,"incomplete size")
@@ -289,7 +290,7 @@ def load(root):
         doc=read(root,name,owners,samples)
         require(same(doc["build"],pilot["build"]),"different campaign binaries")
         doc["startup"]=startup
-        doc["comparisons"]=[compare(doc["windows"],n,doc["failures"]) for n in (64,4096)]
+        doc["comparisons"]=[_compare(doc["windows"],n,doc["failures"]) for n in (64,4096)]
         campaigns.append(doc)
     return dict(wire=witness(root),pilot=pilot,campaigns=campaigns)
 

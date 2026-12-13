@@ -131,6 +131,16 @@ function draw(){
   for(const r of plug.rows){if(!match(r.id+" "+r.objective))continue;n++;const tr=el(by("rows"),"tr","");el(tr,"td",r.id);el(tr,"td",r.objective);for(const [s,reason] of r.cells){const d=el(el(tr,"td",""),"details","");el(d,"summary",s,style(s));el(d,"small",reason)}}
  }else if(page===6){
   by("intro").textContent="Sourced claims and build findings only. See Release for actual wire results. The original catalog points to its own revisions, including an older Coaptic snapshot.";
+  const e=data.errata, menu=el(by("note"),"details","");
+  el(menu,"summary",e.scope.length+" RFCs · "+e.items.length+" errata · "+e.counts.Verified+" verified · "+e.checked.slice(0,10)+" UTC");
+  el(menu,"p","Correction status gives no implementation credit. "+e.scope.join(", "));
+  link(menu,e.evidence);
+  for(const x of e.items){
+   const entry=el(menu,"p",x["doc-id"]+" §"+x.section+" · "+x.errata_status_code+" · ");
+   const ref=el(entry,"a","EID "+x.errata_id);
+   ref.href=x.url;
+   el(entry,"span"," · "+x.effect);
+  }
   header(["Standard",...peers]);
   for(const name of new Set(Object.values(data.claims).flatMap(a=>Object.keys(a.coverage)))){
    if(!match(name+" "+JSON.stringify(peers.map(p=>data.claims[p].coverage[name]))))continue;
@@ -270,7 +280,7 @@ function draw(){
  }else if(page===16){
   const s=data.security_peers;
   by("intro").textContent=s.limits;
-  by("note").textContent="Open a case for the build, oracle, RFC sections and evidence. A refusal passes only when its expected effect and readback agree.";
+  by("note").textContent="Open a case for the build, oracle, RFC sections and evidence. Each refusal requires the specified local verdict or a verified application readback. Error delivery over CoAP remains a separate check.";
   header(["Case","Direction","Expected","Observed","Result"]);
   for(const r of s.rows){
    if(!match([r.id,r.direction,r.transport,r.procedure,r.actual,r.status,r.core,...r.rfc].join(" ")))continue;

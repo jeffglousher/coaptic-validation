@@ -52,7 +52,7 @@ class SecureReplay(unittest.TestCase):
         for name in ("run-1","run-2"):
             self.assertIn(f"{name}/clock-4.json.gz",view.markdown(self.data))
         with self.assertRaisesRegex(ValueError,"mixed campaigns"):
-            view.compare(self.doc["windows"]+[self.repeat["windows"][19]],64)
+            view._compare(self.doc["windows"]+[self.repeat["windows"][19]],64)
         self.assertIn("19.incomplete.json.gz",view.markdown(self.data))
 
     def test_wire_evidence_and_preflight_boundary(self):
@@ -147,7 +147,7 @@ class SecureReplay(unittest.TestCase):
                 r["server"].update(cpu_ns_per_completion=cost,cycles_per_completion=cost*2)
             return rows
         def direction(rows):
-            return view.compare(rows,64)["direction"]
+            return view._compare(rows,64)["direction"]
         rows=sample()
         self.assertEqual(direction(rows),"Lower")
         for r in rows:
@@ -170,7 +170,7 @@ class SecureReplay(unittest.TestCase):
         with self.assertRaises(ValueError):
             direction(rows[:-1])
         rows=sample()
-        result=view.compare(rows[:-1],64,[rows[-1]])
+        result=view._compare(rows[:-1],64,[rows[-1]])
         self.assertEqual(result["direction"],"Inconclusive")
         self.assertIn("interrupted window",result["reasons"])
         self.assertEqual(len(result["rounds"]),3)

@@ -384,17 +384,42 @@ class Protocol(unittest.TestCase):
         self.assertEqual(rendered.count("| FAIL |"),3)
         self.assertEqual(rendered.count("| BLOCKED |"),1)
 
+    def test_errata_preimage_and_status_drift(self):
+        import errata_review as index
+        import tempfile
+        record=index.load(progress.ROOT)
+        self.assertEqual(len(record["scope"]),25)
+        self.assertEqual(record["counts"]["Verified"],8)
+        with tempfile.TemporaryDirectory() as tmp:
+            root=index.Path(tmp)
+            (root/index.FILE).write_bytes((progress.ROOT/index.FILE).read_bytes()+b" ")
+            with self.assertRaises(ValueError):
+                index.load(root)
+        row={k:record["items"][0][k] for k in index.KEYS}
+        row.update(orig_text="old",correct_text="corrected",notes="fixture")
+        sample={"items":index.project([row])}
+        index.check([row,dict(row,**{"doc-id":"RFC1234"})],sample)
+        for rows in ([row,row],[dict(row,errata_status_code="Verified")],
+                     [dict(row,errata_id="10001")],[dict(row,notes="amended")],
+                     [dict(row,section="4")],[dict(row,**{"doc-id":"RFC1234"})]):
+            with self.assertRaises(ValueError):
+                index.check(rows,sample)
+
     def test_provider_campaigns(self):
-        keys = ("handshake-1","provider-oscore-1")
+        keys = ("handshake-1","provider-oscore-1","cgo-stdio-1","cgo-udp-1")
         docs = {key:get(key) for key in keys}
         progress.provider_results.verify(docs,progress.PINS)
         rows = progress.provider_results.summary(docs)["rows"]
-        self.assertEqual(len(rows),17)
-        self.assertEqual(len({r["id"] for r in rows}),17)
-        self.assertEqual(len({r["evidence"] for r in rows}),17)
+        self.assertEqual(len(rows),25)
+        self.assertEqual(len({r["id"] for r in rows}),25)
+        self.assertEqual(len({r["evidence"] for r in rows}),25)
+        pairs=[r for r in rows if r["id"].startswith("C-GO/")]
+        self.assertEqual(len(pairs),8)
+        self.assertTrue(all(r["core"] is None for r in pairs))
+        self.assertEqual(len({r["direction"] for r in pairs if r["transport"]=="udp"}),2)
         self.assertEqual(sum(r["case"]=="S-OSCORE-INTEROP" for r in rows),6)
         self.assertEqual(sum(r["core"] is not None for r in rows),11)
-        self.assertEqual(sum("ERROR " in r["actual"] for r in rows),5)
+        self.assertEqual(sum("ERROR " in r["actual"] for r in rows if r not in pairs),5)
         for r in rows:
             key,pointer = r["evidence"].split(".json#/")
             raw = docs[key]
@@ -404,7 +429,10 @@ class Protocol(unittest.TestCase):
             for token in pointer.split("/"):
                 raw = raw[int(token)] if isinstance(raw,list) else raw[token]
             self.assertTrue(raw)
-            self.assertEqual(r["status"],"PASS")
+            if r in pairs:
+                self.assertEqual(r["status"],raw["status"])
+            else:
+                self.assertEqual(r["status"],"PASS")
         import test_provider_oscore
         self.assertEqual(test_provider_oscore.attack(docs[keys[1]]),66)
         for key in keys:

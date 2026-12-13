@@ -85,8 +85,11 @@ Six windows failed timing. Coaptic and libcoap missed 2,839 and 3,172
 deadlines at 64 B and 119 and 3,094 at 4 KiB, each out of 51,200.
 Neither CPU direction cleared the predeclared conditions. Both runs
 remain separate. A clean f362db4 export passed 370 tests and the
-readiness fix passed 407 local replay checks. Next integrate the
-independent C and Go EDHOC exchange and check both initiator roles.
+readiness fix passed 407 local replay checks. The 7de15a7 clean export replayed 408 checks.
+Both C and Go initiator roles passed fresh protected PUTs at validation
+843b540, alongside six direct handshake and identity checks. The RFC
+Editor feed matched all 30 records under review. Next record the
+corresponding Coaptic receiver trials with the same Aquilliam sender.
 Validation owns secure-window-build, secure-windows*, bind-dev and
 cgo-dev in the private stage through review and settlement. No live
 benchmark remains. Publication is on hold.

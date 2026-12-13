@@ -109,3 +109,44 @@ All four counterexamples and 66 acquisition mutations were rejected on the
 official OSCORE evidence. The first incomplete pilot remained private.
 The security review covers these synthetic fixtures only. Publication is
 still on hold.
+
+## Independent C and Go checks
+
+[Validation 843b540](cgo_handshake.py) exercised libedhoc revision
+0363bd3af02265e919e888b60ccffb4606b68f16 and Aquilliam v1.0.2 in
+both roles. Two clean pipe sessions agreed on five custom exporter values
+each. Four independent negative sessions exercised the C fixture with a
+wrong key or unknown KID. Go rejected the peer at message 2 or 3. A C
+EOF was accepted only as cleanup after explicit rejection by Go.
+
+The [UDP proof](cgo_application.py) uses fresh sessions. The C side uses
+aiocoap 0.4.16 for framing and OSCORE, the Go side uses the Aquilliam
+fixture. Both directions exchanged M1 through M4 then authenticated a
+PUT and response. The observer checks both session receipts before
+processing the application datagrams. The Go request can already be queued.
+The 100 ms quiet interval ends with the queue inspection, excluding
+process cleanup. The media types follow [RFC 9528 §10.9](https://www.rfc-editor.org/rfc/rfc9528.html#section-10.9)
+and [Appendix A.2](https://www.rfc-editor.org/rfc/rfc9528.html#appendix-A.2).
+The profile requires explicit Content-Format, distinct connection
+identifiers and no EAD. Active identifier collisions and persistence
+remain untested. Reported EDHOC corrections 8258 and 8272 concern CDDL
+and persistence. Neither changes the volatile application check.
+
+From a clean collector checkout, use the [pinned C build](../../tools/interop/libedhoc/)
+and the Go adapter rebuilt above. Keep the executable sidecars, including
+the C evidence directory and Go rebuild receipt. Supply an unused output
+path outside the repository.
+
+```powershell
+python -B collect_cgo.py $goExecutable $cExecutable $output
+python -B -m unittest test_cgo_handshake test_cgo_application
+```
+
+Each stdio or UDP trial has an eight-second allowance. The independent
+[stdio](evidence/windows-20261211/extended/cgo-stdio-1.json) and
+[UDP](evidence/windows-20261211/extended/cgo-udp-1.json) records are
+bound to separate external digests. Replay cannot repeat the live
+authentication without the discarded secrets. An exception caught during
+collection or verification keeps the checked prefix in a separate incomplete
+file. Hard termination may lose that prefix. An incomplete file cannot
+supply a grade. No Coaptic performance claim follows from this pair.

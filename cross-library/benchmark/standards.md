@@ -64,13 +64,13 @@ Checked the [RFC Editor index](https://www.rfc-editor.org/errata.json) for the
 20 catalog RFCs and RFC 9529 on 2026-12-12. In addition to the four verified
 7252 entries above, the verified items are as follows.
 
-- [RFC 7959 ?3, EID 7523](https://www.rfc-editor.org/rfc/inline-errata/rfc7959.html)
+- [RFC 7959 §3, EID 7523](https://www.rfc-editor.org/rfc/inline-errata/rfc7959.html)
   displays the size in bytes in examples. SZX is the exponent. The Block2
-  request rule in ?2.4 is unchanged.
-- [RFC 8613 ?7.3, EID 8229](https://www.rfc-editor.org/rfc/inline-errata/rfc8613.html)
+  request rule in §2.4 is unchanged.
+- [RFC 8613 §7.3, EID 8229](https://www.rfc-editor.org/rfc/inline-errata/rfc8613.html)
   limits the freshness conclusion. Request and response binding does not
   demonstrate that the server is currently alive.
-- [RFC 8949 ?5.6.1, EID 8589](https://www.rfc-editor.org/rfc/inline-errata/rfc8949.html)
+- [RFC 8949 §5.6.1, EID 8589](https://www.rfc-editor.org/rfc/inline-errata/rfc8949.html)
   includes the sign bit in NaN key equivalence. Relevant only if the CBOR
   profile permits those map keys.
 
@@ -79,3 +79,24 @@ separate from verified corrections. Reported items 9245 (7252), 9031
 (9175), 8258 and 8272 (9528) are unresolved. Recheck the live index and
 [CoRE registries](https://www.iana.org/assignments/core-parameters/core-parameters.xhtml)
 for future releases. This review does not change archived verdicts.
+
+## Recheck the RFC Editor index
+
+The [reviewed snapshot](evidence/windows-20261211/extended/errata-catalog-1.json)
+records the 20 catalog RFCs, RFC 9529 vectors, legacy group communication,
+DTLS 1.3 and two registry updates. It contains 30 records over 25 RFCs from
+the [public feed](https://www.rfc-editor.org/api/v1/errata.json) on
+2026-12-13 UTC. The [generated table](evidence/windows-20261211/extended/PROGRESS.md#standards-review)
+lists all statuses and effects. The additional verified correction,
+[RFC 9147 §4.1 EID 8100](https://www.rfc-editor.org/rfc/inline-errata/rfc9147.html),
+confirms plaintext ACK type 26 for DTLS 1.3. Earlier DTLS tests cannot
+demonstrate DTLS 1.3 support.
+
+From this directory run `python -B errata_review.py --live` to detect a
+new, withdrawn or edited record, including a content-only change. Changes
+outside the selected RFCs do not change the result. Use `--index PATH`
+to compare a retained full index with the exact published digest. The
+release archive pins only the small projection and the full index digest.
+It neither stores unrelated text nor needs network access to replay the
+review. A changed result needs a new review before updating the snapshot.
+Reported, held and rejected entries grant no additional pass or failure.

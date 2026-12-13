@@ -76,10 +76,18 @@ for (const tab of ids.nav.children) {
       assert.equal(trials().filter(n=>n.href.endsWith(".incomplete.json.gz")).length,id==="run-1"?1:0);
     }
   }
+  if (tab.textContent === "Capabilities") {
+    const entries=all(ids.note).filter(n=>n.tag==="a" && n.textContent.startsWith("EID "));
+    assert.equal(entries.length,30);
+    assert.equal(new Set(entries.map(e=>e.href)).size,30);
+    assert.ok(entries.every(e=>e.href==="https://www.rfc-editor.org/errata/eid"+e.textContent.slice(4)));
+  }
   if (tab.textContent === "Protected peers") {
-    assert.equal(rows(),17);
-    assert.equal(all(ids.rows).filter(e=>e.tag==="a").length,17);
-    filter("stdio");assert.equal(rows(),5);
+    assert.equal(rows(),25);
+    assert.equal(all(ids.rows).filter(e=>e.tag==="a").length,25);
+    filter("stdio");assert.equal(rows(),11);
+    filter("C-GO/");assert.equal(rows(),8);
+    filter("C-GO/udp");assert.equal(rows(),2);
     filter("S-OSCORE-INTEROP");assert.equal(rows(),6);
     filter("S-EDHOC-COAP");assert.equal(rows(),4);
     filter("S-OSCORE-REPLAY");assert.equal(rows(),2);

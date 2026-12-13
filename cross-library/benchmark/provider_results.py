@@ -4,9 +4,13 @@ import json
 import provider_build as build
 import provider_handshake as hand
 import provider_oscore as secure
+import cgo_handshake
+import cgo_application
 
 LIMITS = ("Windows IPv4 loopback or subprocess pipes. Aquilliam v1.0.2 supplies security. "
-          "The adapters supply the resource and transport. OSCORE uses the plgd v3.6.0 codec. "
+          "The adapters supply the resource and transport. The established Go OSCORE adapter "
+          "uses the plgd v3.6.0 codec. The sequential C-Go exchange uses libedhoc with aiocoap "
+          "and the Aquilliam fixture. Local refusal and delivery of a wire error are separate. "
           "Supplemental only. No native plgd, performance, persistence or combined EDHOC grade.")
 
 
@@ -15,6 +19,8 @@ def verify(docs, pins):
     build.verify_receipt(json.loads(docs["provider-oscore-1"]["build_log"]),"aq-oscore")
     hand.verify(docs["handshake-1"], pins["handshake-1"][1])
     secure.verify(docs["provider-oscore-1"], pins["provider-oscore-1"][1])
+    cgo_handshake.verify(docs["cgo-stdio-1"], pins["cgo-stdio-1"][1])
+    cgo_application.verify(docs["cgo-udp-1"], pins["cgo-udp-1"][1])
 
 
 def hand_rows(doc):
@@ -49,7 +55,8 @@ def hand_rows(doc):
                    procedure=expected, rfc=doc["references"], actual=", ".join(facts),
                    status=event["status"], suite=doc["suite"],core=doc["build"]["core"],
                    evidence=f"handshake-1.json#/cases/{i}", oracle="provider_handshake.verify",
-                   limits=doc["replay_scope"]+" Only Go receives tampering.")
+                   limits=doc["replay_scope"]+" Only Go receives tampering. "
+                          "No RFC 9528 section 6 wire error or recovery grade.")
 
 
 def security_rows(doc):
@@ -76,9 +83,42 @@ def security_rows(doc):
                    evidence="provider-oscore-1.json#/"+path,oracle=policy["oracle"],limits=policy["limits"])
 
 
+def independent(docs):
+    for key,transport,module in (("cgo-stdio-1","stdio","cgo_handshake"),
+                                 ("cgo-udp-1","udp","cgo_application")):
+        doc=docs[key]
+        policy=doc["policy"]
+        for i,row in enumerate(doc["rows"]):
+            left,right=cgo_handshake.peer_order(row["initiator"])
+            tag=row.get("identity","application")
+            if transport=="udp":
+                expected="Complete M1–M4, then authenticate PUT /provisioned and its 2.04 response"
+                actual=(f"{len(row['events'])} datagrams, {len(row['apps'])} application receipts, "
+                        f"{len(row['exits'])} clean exits")
+            elif tag==cgo_handshake.CLEAN:
+                expected="Verify both CCS credentials, M4 and all five exporter values"
+                actual=f"4 messages, {sum(e['equal'] for e in row['work']['exporters'])}/5 equal exports"
+            else:
+                stage=len(row["events"])
+                expected=("C sends "+("a different key" if tag=="wrong-identity" else "an unknown KID")+
+                          f". Require Go refusal at M{stage} without session completion")
+                work=row["work"]
+                actual=(f"Continued to M{work['number']}" if "accepted_next" in work
+                        else work["go_error"]+", no further Go output")
+            yield dict(id=f"C-GO/{transport}/{left}/{tag}",case=policy["case"],
+                       direction=left+" to "+right,transport=transport,
+                       profile="Method 3, suite 2, synthetic CCS, message 4. "
+                               "libedhoc "+doc["build"]["libedhoc"]+" and Aquilliam v1.0.2",
+                       procedure=expected,rfc=policy["rfc"],actual=actual,
+                       status=row["status"],suite=doc["suite"],core=None,
+                       evidence=f"{key}.json#/rows/{i}",oracle=module+".verify. "+policy["oracle"],
+                       limits=policy["limits"])
+
+
 def summary(docs):
     return dict(limits=LIMITS,rows=[*hand_rows(docs["handshake-1"]),
-                                   *security_rows(docs["provider-oscore-1"])])
+                                   *security_rows(docs["provider-oscore-1"]),
+                                   *independent(docs)])
 
 
 def markdown(doc):

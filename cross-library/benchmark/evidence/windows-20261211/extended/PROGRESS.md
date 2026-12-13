@@ -94,7 +94,7 @@ Provider tests. No plgd or UDP claim. Key comparisons use test-side HKDF on chec
 
 ## Protected exchanges with the supplemental Go provider
 
-Windows IPv4 loopback or subprocess pipes. Aquilliam v1.0.2 supplies security. The adapters supply the resource and transport. OSCORE uses the plgd v3.6.0 codec. Supplemental only. No native plgd, performance, persistence or combined EDHOC grade.
+Windows IPv4 loopback or subprocess pipes. Aquilliam v1.0.2 supplies security. The adapters supply the resource and transport. The established Go OSCORE adapter uses the plgd v3.6.0 codec. The sequential C-Go exchange uses libedhoc with aiocoap and the Aquilliam fixture. Local refusal and delivery of a wire error are separate. Supplemental only. No native plgd, performance, persistence or combined EDHOC grade.
 
 [Build, requirements and limitations](../../../PROVIDERS.md). The revision is the measured Coaptic source where present. Expand the same rows in [the offline matrix](index.html) for references and oracle scope.
 
@@ -117,6 +117,14 @@ Windows IPv4 loopback or subprocess pipes. Aquilliam v1.0.2 supplies security. T
 | [AQ/S-OSCORE-INTEROP/aiocoap→aq-oscore](provider-oscore-1.json#/rows/aiocoap-%3Eaq-oscore) | aiocoap to aq-oscore (udp) | Verify a protected GET, PUT and readback after each of two refusals. Require the updated value to survive wrong-key and plaintext writes. | protected gets 3, protected puts 1, refusals 2, wrong key NotAProtectedMessage, datagrams 12 | PASS | — |
 | [AQ/S-OSCORE-REPLAY/server_control](provider-oscore-1.json#/server_control) | aiocoap wire driver to Go server (udp) | Separate aiocoap wire driver. PUT alpha, replay under fresh MID/token, flip last tag bit on beta, read alpha, send intact delayed beta with same PIV, replay alpha, read beta. Require exactly two committed updates. | replays 2, bitflips 1, writes 2, readbacks 2 | PASS | — |
 | [AQ/S-OSCORE-REPLAY/client_control](provider-oscore-1.json#/client_control) | Go client to aiocoap wire driver (udp) | Separate aiocoap wire driver. Flip response tag, then deliver the intact response to the same Go Call after 30 ms. Require one rejected reply, one receipt. | bitflips 1, rejected responses 1, readbacks 1 | PASS | — |
+| [C-GO/stdio/aquilliam/trusted](cgo-stdio-1.json#/rows/0) | aquilliam to libedhoc (stdio) | Verify both CCS credentials, M4 and all five exporter values | 4 messages, 5/5 equal exports | PASS | — |
+| [C-GO/stdio/libedhoc/trusted](cgo-stdio-1.json#/rows/1) | libedhoc to aquilliam (stdio) | Verify both CCS credentials, M4 and all five exporter values | 4 messages, 5/5 equal exports | PASS | — |
+| [C-GO/stdio/aquilliam/wrong-identity](cgo-stdio-1.json#/rows/2) | aquilliam to libedhoc (stdio) | C sends a different key. Require Go refusal at M2 without session completion | ERROR message_2 authentication, no further Go output | PASS | — |
+| [C-GO/stdio/libedhoc/wrong-identity](cgo-stdio-1.json#/rows/3) | libedhoc to aquilliam (stdio) | C sends a different key. Require Go refusal at M3 without session completion | ERROR message_3 authentication, no further Go output | PASS | — |
+| [C-GO/stdio/aquilliam/--unknown-kid](cgo-stdio-1.json#/rows/4) | aquilliam to libedhoc (stdio) | C sends an unknown KID. Require Go refusal at M2 without session completion | ERROR message_2 credential, no further Go output | PASS | — |
+| [C-GO/stdio/libedhoc/--unknown-kid](cgo-stdio-1.json#/rows/5) | libedhoc to aquilliam (stdio) | C sends an unknown KID. Require Go refusal at M3 without session completion | ERROR message_3 credential, no further Go output | PASS | — |
+| [C-GO/udp/aquilliam/application](cgo-udp-1.json#/rows/0) | aquilliam to libedhoc (udp) | Complete M1–M4, then authenticate PUT /provisioned and its 2.04 response | 6 datagrams, 2 application receipts, 2 clean exits | PASS | — |
+| [C-GO/udp/libedhoc/application](cgo-udp-1.json#/rows/1) | libedhoc to aquilliam (udp) | Complete M1–M4, then authenticate PUT /provisioned and its 2.04 response | 6 datagrams, 2 application receipts, 2 clean exits | PASS | — |
 
 ## Client endurance across two overlapping runs
 
@@ -204,6 +212,43 @@ Earlier PC to physical ESP32 runs with proxy monitoring. Separate sampling polic
 
 * LAN-ESP32-GET-01 PASS. 96 verified reads of 7 or 2000 bytes, 1024-byte blocks. Identity checks excluded. Device terminal success and no refused peer. See ../results.json#/ethernet_trial.
 * LAN-COAPTIC-GET-02 PASS. 72 exact reads, including 24 identity checks. No retransmission or refusal. Maintain scanner activity and encrypted API access during the sample. See ../results.json#/lan_client.
+
+## Standards review
+
+Checked 25 RFCs on 2026-12-13 UTC. See the [source metadata](errata-catalog-1.json) and [applicability notes](../../../standards.md). The status refers to the correction. It gives no implementation credit.
+
+| Standard | Section | Erratum | Status | Effect in this suite |
+|---|---|---|---|---|
+| RFC6690 | 2 | [3751](https://www.rfc-editor.org/errata/eid3751) | Held for Document Update | No change to the test oracle. |
+| RFC7252 | 6.4 | [4895](https://www.rfc-editor.org/errata/eid4895) | Held for Document Update | No change to the test oracle. |
+| RFC7252 | 6.1 | [4946](https://www.rfc-editor.org/errata/eid4946) | Rejected | No change to the test oracle. |
+| RFC7252 | 6.2 | [4947](https://www.rfc-editor.org/errata/eid4947) | Rejected | No change to the test oracle. |
+| RFC7252 | 5.6 | [4948](https://www.rfc-editor.org/errata/eid4948) | Verified | Applies to caches. An origin-server result gives no cache credit. |
+| RFC7252 | 5.10.7 | [4949](https://www.rfc-editor.org/errata/eid4949) | Verified | Reserved response options alongside Location-Path or Location-Query need a specific client test. |
+| RFC7252 | 12.3 | [4954](https://www.rfc-editor.org/errata/eid4954) | Verified | Registry terminology only. No endpoint verdict changes. |
+| RFC7252 | 7.2.1 | [5078](https://www.rfc-editor.org/errata/eid5078) | Verified | A produced link cannot repeat ct. Parser acceptance is a separate question. |
+| RFC6690 | 2 | [5254](https://www.rfc-editor.org/errata/eid5254) | Rejected | No change to the test oracle. |
+| RFC7252 | 5.3.1 | [5284](https://www.rfc-editor.org/errata/eid5284) | Rejected | No change to the test oracle. |
+| RFC7252 | 4.4 | [5429](https://www.rfc-editor.org/errata/eid5429) | Rejected | No change to the test oracle. |
+| RFC7959 | 2.1 | [6083](https://www.rfc-editor.org/errata/eid6083) | Held for Document Update | No change to the test oracle. |
+| RFC7959 | 3 | [7523](https://www.rfc-editor.org/errata/eid7523) | Verified | Example labels show byte sizes. Decode SZX as an exponent. |
+| RFC9147 | 8 | [8047](https://www.rfc-editor.org/errata/eid8047) | Reported | No change to the test oracle. |
+| RFC9147 | 5.2 | [8048](https://www.rfc-editor.org/errata/eid8048) | Reported | No change to the test oracle. |
+| RFC9147 | 8 | [8050](https://www.rfc-editor.org/errata/eid8050) | Reported | No change to the test oracle. |
+| RFC9147 | 6.1 | [8051](https://www.rfc-editor.org/errata/eid8051) | Reported | No change to the test oracle. |
+| RFC9147 | 5 | [8066](https://www.rfc-editor.org/errata/eid8066) | Reported | No change to the test oracle. |
+| RFC9147 | 5.3 | [8067](https://www.rfc-editor.org/errata/eid8067) | Reported | No change to the test oracle. |
+| RFC9147 | 4.1 | [8100](https://www.rfc-editor.org/errata/eid8100) | Verified | DTLS 1.3 plaintext ACK uses 26. A DTLS 1.2 result gives no DTLS 1.3 credit. |
+| RFC9147 | 7 | [8107](https://www.rfc-editor.org/errata/eid8107) | Reported | No change to the test oracle. |
+| RFC9147 | 7.2 | [8108](https://www.rfc-editor.org/errata/eid8108) | Reported | No change to the test oracle. |
+| RFC9147 | 4 | [8141](https://www.rfc-editor.org/errata/eid8141) | Reported | No change to the test oracle. |
+| RFC8613 | 7.3 | [8229](https://www.rfc-editor.org/errata/eid8229) | Verified | Request binding alone cannot establish that an OSCORE server is alive. |
+| RFC8613 | 8.4 | [8230](https://www.rfc-editor.org/errata/eid8230) | Held for Document Update | The OSCORE fixture has no claim about context invalidation at key limits. |
+| RFC9528 | C.2 | [8258](https://www.rfc-editor.org/errata/eid8258) | Reported | No EDHOC CDDL compliance claim from these exchanges. |
+| RFC9528 | 5.4.2 | [8272](https://www.rfc-editor.org/errata/eid8272) | Reported | Volatile EDHOC testing gives no identifier persistence credit. |
+| RFC8949 | 5.6.1 | [8589](https://www.rfc-editor.org/errata/eid8589) | Verified | NaN map-key equivalence matters only if the CBOR profile permits these keys. |
+| RFC9175 | 2.4. | [9031](https://www.rfc-editor.org/errata/eid9031) | Reported | No change to the test oracle. |
+| RFC7252 | 5.7.1 | [9245](https://www.rfc-editor.org/errata/eid9245) | Reported | No change to the test oracle. |
 
 ## Release requirements outside the original schedule
 

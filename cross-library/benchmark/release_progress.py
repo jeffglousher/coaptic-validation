@@ -13,6 +13,7 @@ import go_block_loss
 import source_limit
 import provider_vectors
 import provider_results
+import errata_review
 import aiocoap_token
 import q_ext
 import long_view
@@ -50,6 +51,8 @@ import vector_cases
 ROOT = CAPTURE / "extended"
 # SHA-256 after newline normalization and the commit of each collecting program.
 PINS = {
+    "cgo-stdio-1": ("9cbf6812313a53d98c75c355dd9d632d848fb3fff8ca8c10f513a989864a00aa","843b5402809badcb725fa2a32e641a798907920d"),
+    "cgo-udp-1": ("9ae41869387ddbb6eeb0b8a2ddd08da2bfe6c6b163f4edccbc6452ea31cba00d","843b5402809badcb725fa2a32e641a798907920d"),
     **state_controls.PINS,
     "q-critical-1": ("249acb28cfbb3c4c1858ac2f97f4580ce610a15a904eff61579c89238893bfbf",
                 "1be23771e16f343fed8d6df69f43280c295cdbb8"),
@@ -532,11 +535,12 @@ def build(base, docs):
                     evidence="providers-1.json#/cases/"+str(i),
                     events="providers-1.json#/jobs/"+case["id"].split("/")[0]+"/events")
                for i,case in enumerate(vectors["cases"])]
-    return dict(security_peers=provider_results.summary(docs),
+    return dict(errata=errata_review.load(ROOT),
+                security_peers=provider_results.summary(docs),
                 providers=providers,provider_limits=vectors["policy"]["limits"],existing=legacy, host_jobs=existing.summary(base["existing"])["jobs"],
                 plugtest=dict(pairs=existing.PAIRS, rows=existing.td_matrix(base["replay_plug"]),
                               core=base["replay_plug"]["core"], counts=check_replay_plug.verify(base)),
-                schema="progress/1", qualification=base["coaptic_qualification"],
+                schema="progress/2", qualification=base["coaptic_qualification"],
                 archive="../results.json", archive_suite=common["suite_checkout"]["commit"],
                 archive_core=common["coaptic_checkout"]["candidate_commit"],
                 versions={k: common["implementations"][k]["version"] for k in readiness.STACKS},
@@ -588,6 +592,17 @@ def render(doc):
     lines += provider_results.markdown(doc["security_peers"])
     lines += client_results.markdown(doc)
     lines += coverage_views.sections(doc)
+    lines += ["## Standards review","",
+              f"Checked {len(doc['errata']['scope'])} RFCs on {doc['errata']['checked'][:10]} UTC. "
+              f"See the [source metadata]({doc['errata']['evidence']}) and "
+              "[applicability notes](../../../standards.md). "
+              "The status refers to the correction. It gives no implementation credit.","",
+              "| Standard | Section | Erratum | Status | Effect in this suite |",
+              "|---|---|---|---|---|"]
+    for item in doc["errata"]["items"]:
+        lines.append(f"| {item['doc-id']} | {item['section']} | [{item['errata_id']}]({item['url']}) | "
+                     f"{item['errata_status_code']} | {item['effect']} |")
+    lines.append("")
     lines += scope_gate.lines(doc['gate'])
     lines += ["## Native transfer support from pinned source", "",
               "These are source findings. The corresponding unmeasured transfer cells stay open. "
