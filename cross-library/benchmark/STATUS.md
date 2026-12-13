@@ -19,6 +19,14 @@ e07fcad. The two native sequential Coaptic and aiocoap directions failed with
 missing Content-Format options. Their shared Lakers ancestry and repeated
 wire evidence are distinct from independent handshake testing. The other
 58 EDHOC pair cells remain unmeasured.
+
+At 2d88ff0 all 17 supplemental [protected Go trials](PROVIDERS.md)
+passed. These include Coaptic e07fcad in both sequential EDHOC directions
+and da69b49 in both established OSCORE directions. Tamper recipients were
+Go only. Keep the independent adapter and the original five builds separate.
+The validation session retains the private Go stages including
+providers-rebuilt-1 (8 MiB budget) until security review and settlement.
+
 The first 200 server windows and two later 49-window experiments are
 indexed together. The sustained Block2 repeat at ebdf7dd verified 106,680
 downloads in 35 complete windows and another 2,000 before a Go overrun.

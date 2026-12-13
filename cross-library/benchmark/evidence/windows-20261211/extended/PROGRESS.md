@@ -89,6 +89,32 @@ Provider tests. No plgd or UDP claim. Key comparisons use test-side HKDF on chec
 | [edhoc/TestTrace1](providers-1.json#/cases/11) | RFC 9529#section-2 | aquilliam/edhoc v1.0.2 | PASS | [events](providers-1.json#/jobs/edhoc/events) |
 | [edhoc/TestTrace2](providers-1.json#/cases/12) | RFC 9529#section-3 | aquilliam/edhoc v1.0.2 | PASS | [events](providers-1.json#/jobs/edhoc/events) |
 
+## Protected exchanges with the supplemental Go provider
+
+Windows IPv4 loopback or subprocess pipes. Aquilliam v1.0.2 supplies security. The adapters supply the resource and transport. OSCORE uses the plgd v3.6.0 codec. Supplemental only. No native plgd, performance, persistence or combined EDHOC grade.
+
+[Build, requirements and limitations](../../../PROVIDERS.md). The revision is the measured Coaptic source where present. Expand the same rows in [the offline matrix](index.html) for references and oracle scope.
+
+| Case | Direction | Required observation | Actual | Result | Coaptic |
+|---|---|---|---|---|---|
+| [AQ/S-EDHOC/aquilliam/intact](handshake-1.json#/cases/0) | aquilliam to coaptic (stdio) | Both sessions complete and all five exports agree | 4 frames, 2 session receipts, 5 equal exports | PASS | e07fcaddd5ba |
+| [AQ/S-EDHOC/coaptic/intact](handshake-1.json#/cases/1) | coaptic to aquilliam (stdio) | Both sessions complete and all five exports agree | 4 frames, 2 session receipts, 5 equal exports | PASS | e07fcaddd5ba |
+| [AQ/S-EDHOC/aquilliam/M2](handshake-1.json#/cases/2) | aquilliam to coaptic (stdio) | Flip the final bit of M2 and require Go to reject M2 authentication | 2 frames, 0 session receipts, ERROR message_2 authentication | PASS | e07fcaddd5ba |
+| [AQ/S-EDHOC/coaptic/M3](handshake-1.json#/cases/3) | coaptic to aquilliam (stdio) | Flip the final bit of M3 and require Go to reject M3 authentication | 3 frames, 0 session receipts, ERROR message_3 authentication | PASS | e07fcaddd5ba |
+| [AQ/S-EDHOC/aquilliam/M4](handshake-1.json#/cases/4) | aquilliam to coaptic (stdio) | Flip the final bit of M4 and require Go to reject M4 authentication | 4 frames, 1 session receipts, ERROR message_4 authentication | PASS | e07fcaddd5ba |
+| [AQ/S-EDHOC-COAP/aquilliam/intact](handshake-1.json#/cases/5) | aquilliam to coaptic (udp) | Both sessions complete and the protected PUT and response match | 6 frames, 2 session receipts, 2 application receipts | PASS | e07fcaddd5ba |
+| [AQ/S-EDHOC-COAP/coaptic/intact](handshake-1.json#/cases/6) | coaptic to aquilliam (udp) | Both sessions complete and the protected PUT and response match | 6 frames, 2 session receipts, 2 application receipts | PASS | e07fcaddd5ba |
+| [AQ/S-EDHOC-COAP/coaptic/PUT](handshake-1.json#/cases/7) | coaptic to aquilliam (udp) | Flip the final bit of PUT and require Go to reject the protected PUT | 5 frames, 2 session receipts, 0 application receipts, ERROR application decrypt | PASS | e07fcaddd5ba |
+| [AQ/S-EDHOC-COAP/aquilliam/response](handshake-1.json#/cases/8) | aquilliam to coaptic (udp) | Flip the final bit of response and require Go to reject the protected response | 6 frames, 2 session receipts, 1 application receipts, ERROR application decrypt | PASS | e07fcaddd5ba |
+| [AQ/S-OSCORE-INTEROP/aq-oscore→coaptic](provider-oscore-1.json#/rows/aq-oscore-%3Ecoaptic) | aq-oscore to coaptic (udp) | Verify a protected GET, PUT and readback after each of two refusals. Require the updated value to survive wrong-key and plaintext writes. | protected gets 3, protected puts 1, refusals 2, wrong key request timed out, datagrams 11 | PASS | da69b4973f02 |
+| [AQ/S-OSCORE-INTEROP/coaptic→aq-oscore](provider-oscore-1.json#/rows/coaptic-%3Eaq-oscore) | coaptic to aq-oscore (udp) | Verify a protected GET, PUT and readback after each of two refusals. Require the updated value to survive wrong-key and plaintext writes. | protected gets 3, protected puts 1, refusals 2, wrong key request timed out, datagrams 12 | PASS | da69b4973f02 |
+| [AQ/S-OSCORE-INTEROP/aq-oscore→libcoap](provider-oscore-1.json#/rows/aq-oscore-%3Elibcoap) | aq-oscore to libcoap (udp) | Verify a protected GET, PUT and readback after each of two refusals. Require the updated value to survive wrong-key and plaintext writes. | protected gets 3, protected puts 1, refusals 2, wrong key request timed out, datagrams 22 | PASS | — |
+| [AQ/S-OSCORE-INTEROP/libcoap→aq-oscore](provider-oscore-1.json#/rows/libcoap-%3Eaq-oscore) | libcoap to aq-oscore (udp) | Verify a protected GET, PUT and readback after each of two refusals. Require the updated value to survive wrong-key and plaintext writes. | protected gets 3, protected puts 1, refusals 2, wrong key unprotected 4.00, datagrams 12 | PASS | — |
+| [AQ/S-OSCORE-INTEROP/aq-oscore→aiocoap](provider-oscore-1.json#/rows/aq-oscore-%3Eaiocoap) | aq-oscore to aiocoap (udp) | Verify a protected GET, PUT and readback after each of two refusals. Require the updated value to survive wrong-key and plaintext writes. | protected gets 3, protected puts 1, refusals 2, wrong key request timed out, datagrams 12 | PASS | — |
+| [AQ/S-OSCORE-INTEROP/aiocoap→aq-oscore](provider-oscore-1.json#/rows/aiocoap-%3Eaq-oscore) | aiocoap to aq-oscore (udp) | Verify a protected GET, PUT and readback after each of two refusals. Require the updated value to survive wrong-key and plaintext writes. | protected gets 3, protected puts 1, refusals 2, wrong key NotAProtectedMessage, datagrams 12 | PASS | — |
+| [AQ/S-OSCORE-REPLAY/server_control](provider-oscore-1.json#/server_control) | aiocoap wire driver to Go server (udp) | Separate aiocoap wire driver. PUT alpha, replay under fresh MID/token, flip last tag bit on beta, read alpha, send intact delayed beta with same PIV, replay alpha, read beta. Require exactly two committed updates. | replays 2, bitflips 1, writes 2, readbacks 2 | PASS | — |
+| [AQ/S-OSCORE-REPLAY/client_control](provider-oscore-1.json#/client_control) | Go client to aiocoap wire driver (udp) | Separate aiocoap wire driver. Flip response tag, then deliver the intact response to the same Go Call after 30 ms. Require one rejected reply, one receipt. | bitflips 1, rejected responses 1, readbacks 1 | PASS | — |
+
 ## Client endurance across two overlapping runs
 
 Each row is 30 minutes with one native UDP client, 60 single-request losses and 120 subsequent recovery reads. A retry must start at least 1.9 s after the dropped request and complete within 6 s of dispatch. Other reads have a 100 ms limit. Absolute p95 drift must be at most 5 ms and sampled private growth at most 8 MiB. Only the second run checks the socket owner every epoch. Run 1 measured the Python launcher, so its process counters are excluded. Timings include IPC and the test driver. The runs overlapped on this shared host. No CPU, memory or latency ranking. See [limits and reproduction](../../../CLIENT-SOAK.md).
@@ -112,10 +138,10 @@ Each row is 30 minutes with one native UDP client, 60 single-request losses and 
 |---|---:|---|
 | P-EXT-TOKEN | 1 | aiocoap manages its own tokens. An ordinary GET cannot test configured extended lengths. |
 | P-QBLOCK | 6 | No native Q transfer implementation in these Go, coap-rs and Python profiles. Recheck other versions or document approved exclusions. |
-| S-OSCORE-KAT | 4 | No C.1 provider in the selected Go and coap-rs profiles. Document independent providers and cryptographic trust boundaries. |
+| S-OSCORE-KAT | 4 | No C.1 provider in the selected Go and coap-rs profiles. Separate Aquilliam Go tests and protected roles do not add this feature to the original builds. |
 | S-OSCORE-INTEROP | 14 | Every missing direction includes Go or coap-rs without a comparable OSCORE endpoint in this build. |
-| S-EDHOC | 20 | No independently implemented matched method, suite and credentials in these five builds. The libedhoc controls belong to a different population. |
-| S-EDHOC-COAP | 18 | Independently establish EDHOC over CoAP and verify both exported contexts through protected application traffic. |
+| S-EDHOC | 20 | No independently implemented matched method, suite and credentials in these five builds. Independent libedhoc and Aquilliam controls belong to separate populations. |
+| S-EDHOC-COAP | 18 | Aquilliam and Coaptic exchanged protected data in both directions. The original five-stack directions still require compatible native implementations. |
 | S-EDHOC-COMBINED | 20 | Optional combined request. Confirm compatible endpoint builds and prove the combined operation separately. |
 | S-PERSISTENCE | 10 | Actual power interruption and durable-state recovery for each applicable role. Host restart is insufficient. |
 

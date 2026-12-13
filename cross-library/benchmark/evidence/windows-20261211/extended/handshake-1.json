@@ -1,0 +1,1351 @@
+{
+  "budget_ns": 8000000000,
+  "build": {
+    "aq_edhoc": "e4d21b1fea81df0858b4b24a2d62a4b666dbd2056903128ee530253c8f929fb9",
+    "cgo_enabled": 0,
+    "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+    "edhoc_peer": "44eff1e8d3c3daf8d3ba4773a68da26099d98364c840810799ec41b54f10b481",
+    "edhoc_udp_peer": "db7c309092a6574b5f6a5ff5171c5e0ef2a462a4513ab62f2e8b52c58a781bb7",
+    "features": [
+      "default",
+      "edhoc",
+      "oscore",
+      "std"
+    ],
+    "flags": "go build -mod=readonly -trimpath -buildvcs=false -ldflags=-s -o aq-edhoc.exe .",
+    "go": "go1.26.9 windows/amd64",
+    "go_build": "55bb242e45163b774684afc09729d06a2388d48fc8615f67cc24bc7b96f9de48",
+    "go_source": {
+      "go.mod": "f1bbba8fc0e8628ccb3ef15f59286fbcc11f10c02f3cee4dbebe8ca0e7e85f44",
+      "go.sum": "4b2c0c017ee42472eda2186c8b8d3354af31e047979578edef51cbd68f8b070a",
+      "main.go": "e76262ec233b7ee124e55e4de0367cc08d2bdf0ec967b490fa7c0ecce4e32bf3",
+      "udp.go": "eb977b2283269b59fc63d939224cbfa04acb5d310fe6326efa695f3e781167df"
+    },
+    "modules": {
+      "edhoc": "v1.0.2",
+      "oscore": "v1.0.2"
+    },
+    "rust_build": "2eeeb332ed45f8ac8ae1069b25359b9a5fcd44a7c670101c7e708d3728233769",
+    "rust_source_blobs": {
+      "edhoc_peer": "106f97f93fa823ceb8372a66562ddaf6572cafdc",
+      "edhoc_udp_peer": "d9e0c73990557a5a4236f1d946b6f18b8d9a33da"
+    },
+    "rustc": "1.99.0 b940084d7",
+    "target": "x86_64-pc-windows-msvc"
+  },
+  "cases": [
+    {
+      "elapsed_ns": 67900100,
+      "events": [
+        {
+          "input_sha256": "99c8feb88acfc5d38dd0669dc9a1c0c16b44f223016019f66aa734fca6e58d37",
+          "number": 1,
+          "output_sha256": "99c8feb88acfc5d38dd0669dc9a1c0c16b44f223016019f66aa734fca6e58d37",
+          "seen_ns": 51194200,
+          "sent_ns": 51265000,
+          "size": 37,
+          "wire": null,
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "2f5238ae9603e3550128d3c2946820401d3221de971ee17cc4c97bbfc0264987",
+          "number": 2,
+          "output_sha256": "2f5238ae9603e3550128d3c2946820401d3221de971ee17cc4c97bbfc0264987",
+          "seen_ns": 60833300,
+          "sent_ns": 60889900,
+          "size": 45,
+          "wire": null,
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "71f0eba83f6aff8e0ee28fee7d99e7f7752906ca5989e054a4ed387e3801f3d2",
+          "number": 3,
+          "output_sha256": "71f0eba83f6aff8e0ee28fee7d99e7f7752906ca5989e054a4ed387e3801f3d2",
+          "seen_ns": 61348800,
+          "sent_ns": 61387300,
+          "size": 19,
+          "wire": null,
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "67bd00ff63d5b2b88f6694268926fedb9592d0c66cef004933bfe1d4a0d25ab5",
+          "number": 4,
+          "output_sha256": "67bd00ff63d5b2b88f6694268926fedb9592d0c66cef004933bfe1d4a0d25ab5",
+          "seen_ns": 64930600,
+          "sent_ns": 64970200,
+          "size": 9,
+          "wire": null,
+          "xor_last": 0
+        }
+      ],
+      "fault": 0,
+      "initiator": "aquilliam",
+      "issue": null,
+      "ports": [],
+      "responder": "coaptic",
+      "status": "PASS",
+      "transport": "stdio",
+      "work": {
+        "applications": {},
+        "exits": {
+          "aquilliam": {
+            "code": 0,
+            "error": ""
+          },
+          "coaptic": {
+            "code": 0,
+            "error": ""
+          }
+        },
+        "exporters": [
+          {
+            "context_bytes": 0,
+            "equal": true,
+            "label": 32768,
+            "length": 16
+          },
+          {
+            "context_bytes": 23,
+            "equal": true,
+            "label": 65535,
+            "length": 33
+          },
+          {
+            "context_bytes": 24,
+            "equal": true,
+            "label": 32768,
+            "length": 64
+          },
+          {
+            "context_bytes": 255,
+            "equal": true,
+            "label": 32768,
+            "length": 16
+          },
+          {
+            "context_bytes": 256,
+            "equal": true,
+            "label": 32768,
+            "length": 16
+          }
+        ],
+        "sessions": {
+          "aquilliam": {
+            "complete": true,
+            "message4": true,
+            "method": 3,
+            "peer_ccs_sha256": "7bd479256d5d41ec2b73ee83fa3623fa4b78685c126fe3fb7ddfe891942af84f",
+            "recipient_id": "00",
+            "sender_id": "01",
+            "suite": 2
+          },
+          "coaptic": {
+            "complete": true,
+            "message4": true,
+            "method": 3,
+            "principal": "004bea190bddde64ca7d6e82414260f5ef86e24a3778a57530e4f46c60acfbac",
+            "recipient_id": "01",
+            "sender_id": "00",
+            "suite": 2
+          }
+        },
+        "stats": null
+      }
+    },
+    {
+      "elapsed_ns": 53755400,
+      "events": [
+        {
+          "input_sha256": "9edf10cc3d827b4bd1531196346b7b1afe72e667e2c704abe18995d06398a1db",
+          "number": 1,
+          "output_sha256": "9edf10cc3d827b4bd1531196346b7b1afe72e667e2c704abe18995d06398a1db",
+          "seen_ns": 39218200,
+          "sent_ns": 39269500,
+          "size": 37,
+          "wire": null,
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "8d99a720cdbe67c6e4ccfa8eb69ba543e0d12b5ca9fe3f201bed3e325a19f7ba",
+          "number": 2,
+          "output_sha256": "8d99a720cdbe67c6e4ccfa8eb69ba543e0d12b5ca9fe3f201bed3e325a19f7ba",
+          "seen_ns": 39632000,
+          "sent_ns": 39666100,
+          "size": 45,
+          "wire": null,
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "883e6c4a9df5bc6d6b76febd5d8537eebaedf17c7ef03ea462f36f60dcc747b7",
+          "number": 3,
+          "output_sha256": "883e6c4a9df5bc6d6b76febd5d8537eebaedf17c7ef03ea462f36f60dcc747b7",
+          "seen_ns": 50721900,
+          "sent_ns": 50765100,
+          "size": 19,
+          "wire": null,
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "854146bfbee0a4c60c334ca2df271fede827abea3f46cd6a48c0738048c547c8",
+          "number": 4,
+          "output_sha256": "854146bfbee0a4c60c334ca2df271fede827abea3f46cd6a48c0738048c547c8",
+          "seen_ns": 51032800,
+          "sent_ns": 51068900,
+          "size": 9,
+          "wire": null,
+          "xor_last": 0
+        }
+      ],
+      "fault": 0,
+      "initiator": "coaptic",
+      "issue": null,
+      "ports": [],
+      "responder": "aquilliam",
+      "status": "PASS",
+      "transport": "stdio",
+      "work": {
+        "applications": {},
+        "exits": {
+          "aquilliam": {
+            "code": 0,
+            "error": ""
+          },
+          "coaptic": {
+            "code": 0,
+            "error": ""
+          }
+        },
+        "exporters": [
+          {
+            "context_bytes": 0,
+            "equal": true,
+            "label": 32768,
+            "length": 16
+          },
+          {
+            "context_bytes": 23,
+            "equal": true,
+            "label": 65535,
+            "length": 33
+          },
+          {
+            "context_bytes": 24,
+            "equal": true,
+            "label": 32768,
+            "length": 64
+          },
+          {
+            "context_bytes": 255,
+            "equal": true,
+            "label": 32768,
+            "length": 16
+          },
+          {
+            "context_bytes": 256,
+            "equal": true,
+            "label": 32768,
+            "length": 16
+          }
+        ],
+        "sessions": {
+          "aquilliam": {
+            "complete": true,
+            "message4": true,
+            "method": 3,
+            "peer_ccs_sha256": "50a847ae5230378372138a9fbaa3c9251ce0e9c9eaa403b15cf91c2b3d74a36d",
+            "recipient_id": "01",
+            "sender_id": "00",
+            "suite": 2
+          },
+          "coaptic": {
+            "complete": true,
+            "message4": true,
+            "method": 3,
+            "principal": "eeb3ea3256ac60c661e532dd3764134bb2a02e08812e93e3f6b3a61b1361a7b3",
+            "recipient_id": "00",
+            "sender_id": "01",
+            "suite": 2
+          }
+        },
+        "stats": null
+      }
+    },
+    {
+      "elapsed_ns": 48070400,
+      "events": [
+        {
+          "input_sha256": "88946a4fa351169ebe6ef0c1769352e2c4ba0a5a4f0e9632ebf0f06ad0a5df67",
+          "number": 1,
+          "output_sha256": "88946a4fa351169ebe6ef0c1769352e2c4ba0a5a4f0e9632ebf0f06ad0a5df67",
+          "seen_ns": 35442800,
+          "sent_ns": 35483600,
+          "size": 37,
+          "wire": null,
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "d7f933855d540691424241c86fe27990f5ef053360cb39602e8ce20b5d56ba9b",
+          "number": 2,
+          "output_sha256": "cca5717fda0ec219e1f0fcff4a1ad6dc665ff4c76e93781060a223046740c80e",
+          "seen_ns": 45412400,
+          "sent_ns": 45447900,
+          "size": 45,
+          "wire": null,
+          "xor_last": 1
+        }
+      ],
+      "fault": 2,
+      "initiator": "aquilliam",
+      "issue": null,
+      "ports": [],
+      "responder": "coaptic",
+      "status": "PASS",
+      "transport": "stdio",
+      "work": {
+        "applications": {},
+        "exits": {
+          "aquilliam": {
+            "code": 1,
+            "error": "ERROR message_2 authentication"
+          },
+          "coaptic": {
+            "code": 1,
+            "error": "peer closed input"
+          }
+        },
+        "exporters": [],
+        "sessions": {},
+        "stats": null
+      }
+    },
+    {
+      "elapsed_ns": 50397800,
+      "events": [
+        {
+          "input_sha256": "5c92a148c9da28e47b1e9648f21cf43227c280dc2805cab7ca8348287b4e520c",
+          "number": 1,
+          "output_sha256": "5c92a148c9da28e47b1e9648f21cf43227c280dc2805cab7ca8348287b4e520c",
+          "seen_ns": 35513900,
+          "sent_ns": 35566300,
+          "size": 37,
+          "wire": null,
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "9b8f9a8450d4c78f3be84f0429017d97273a869468ddd7a638eef42d370aaa18",
+          "number": 2,
+          "output_sha256": "9b8f9a8450d4c78f3be84f0429017d97273a869468ddd7a638eef42d370aaa18",
+          "seen_ns": 35902500,
+          "sent_ns": 35939800,
+          "size": 45,
+          "wire": null,
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "efbafe07659165e9ba1703cc66165825b3453a8ca655434ab4a586e0b9504264",
+          "number": 3,
+          "output_sha256": "c9de5fbd91219495fe4fb8f4defaeee2a317e90d0c9f4920bca1be49df427b84",
+          "seen_ns": 48420200,
+          "sent_ns": 48464000,
+          "size": 19,
+          "wire": null,
+          "xor_last": 1
+        }
+      ],
+      "fault": 3,
+      "initiator": "coaptic",
+      "issue": null,
+      "ports": [],
+      "responder": "aquilliam",
+      "status": "PASS",
+      "transport": "stdio",
+      "work": {
+        "applications": {},
+        "exits": {
+          "aquilliam": {
+            "code": 1,
+            "error": "ERROR message_3 authentication"
+          },
+          "coaptic": {
+            "code": 1,
+            "error": "peer closed input"
+          }
+        },
+        "exporters": [],
+        "sessions": {},
+        "stats": null
+      }
+    },
+    {
+      "elapsed_ns": 54162000,
+      "events": [
+        {
+          "input_sha256": "86e0a3c25ee9c5bf614133b2d7620f28991ca58df5e72a3ceea8106e080937f2",
+          "number": 1,
+          "output_sha256": "86e0a3c25ee9c5bf614133b2d7620f28991ca58df5e72a3ceea8106e080937f2",
+          "seen_ns": 33121300,
+          "sent_ns": 33163000,
+          "size": 37,
+          "wire": null,
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "fffa4e0d1e583b4644308afe660e50d4f8b1e0113e20e72f8979c3251aa99aa6",
+          "number": 2,
+          "output_sha256": "fffa4e0d1e583b4644308afe660e50d4f8b1e0113e20e72f8979c3251aa99aa6",
+          "seen_ns": 46955500,
+          "sent_ns": 46998100,
+          "size": 45,
+          "wire": null,
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "c776a222343c1781261b8bdedd600762ea9cce76a36d67d9ab83d7ae14712bcf",
+          "number": 3,
+          "output_sha256": "c776a222343c1781261b8bdedd600762ea9cce76a36d67d9ab83d7ae14712bcf",
+          "seen_ns": 47412500,
+          "sent_ns": 47449700,
+          "size": 19,
+          "wire": null,
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "46457b1976c4d4258d27c375637f470c26d413f91e8a16e30e92d353c34e4e80",
+          "number": 4,
+          "output_sha256": "20452937d976ff040e0f9d74339a2158cc25653d13e83b5475f47c62565aba9c",
+          "seen_ns": 51994500,
+          "sent_ns": 52038700,
+          "size": 9,
+          "wire": null,
+          "xor_last": 1
+        }
+      ],
+      "fault": 4,
+      "initiator": "aquilliam",
+      "issue": null,
+      "ports": [],
+      "responder": "coaptic",
+      "status": "PASS",
+      "transport": "stdio",
+      "work": {
+        "applications": {},
+        "exits": {
+          "aquilliam": {
+            "code": 1,
+            "error": "ERROR message_4 authentication"
+          },
+          "coaptic": {
+            "code": 0,
+            "error": ""
+          }
+        },
+        "exporters": [],
+        "sessions": {
+          "coaptic": {
+            "complete": true,
+            "message4": true,
+            "method": 3,
+            "principal": "004bea190bddde64ca7d6e82414260f5ef86e24a3778a57530e4f46c60acfbac",
+            "recipient_id": "01",
+            "sender_id": "00",
+            "suite": 2
+          }
+        },
+        "stats": null
+      }
+    },
+    {
+      "elapsed_ns": 85851700,
+      "events": [
+        {
+          "input_sha256": "2e48acbc3da4881f821d8e7b3d2f19b920ac6a5b679e8ab0f72c914f24010153",
+          "number": 1,
+          "output_sha256": "2e48acbc3da4881f821d8e7b3d2f19b920ac6a5b679e8ab0f72c914f24010153",
+          "seen_ns": 64619000,
+          "sent_ns": 64790100,
+          "size": 71,
+          "wire": {
+            "code": 2,
+            "inbound": [
+              50405,
+              50404
+            ],
+            "mid": 7993,
+            "mtype": 0,
+            "options_and_prefix": "bb2e77656c6c2d6b6e6f776e056564686f631141fff5",
+            "outbound": [
+              50404,
+              50406
+            ],
+            "size": 71,
+            "token": "bc803d12fc18513b"
+          },
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "eec4d8d6044dc61be77d156817fdea19dfe4ae53516f558aeed3af8f7c7dce00",
+          "number": 2,
+          "output_sha256": "eec4d8d6044dc61be77d156817fdea19dfe4ae53516f558aeed3af8f7c7dce00",
+          "seen_ns": 75550800,
+          "sent_ns": 75620000,
+          "size": 60,
+          "wire": {
+            "code": 68,
+            "inbound": [
+              50406,
+              50404
+            ],
+            "mid": 7993,
+            "mtype": 2,
+            "options_and_prefix": "c140ff",
+            "outbound": [
+              50404,
+              50405
+            ],
+            "size": 60,
+            "token": "bc803d12fc18513b"
+          },
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "cdca95b6d3d3c2d7b63dfea20f977e278de7b5fa4e2ce4b6c2ba4f45bc98ff2c",
+          "number": 3,
+          "output_sha256": "cdca95b6d3d3c2d7b63dfea20f977e278de7b5fa4e2ce4b6c2ba4f45bc98ff2c",
+          "seen_ns": 76010000,
+          "sent_ns": 76074300,
+          "size": 53,
+          "wire": {
+            "code": 2,
+            "inbound": [
+              50405,
+              50404
+            ],
+            "mid": 7994,
+            "mtype": 0,
+            "options_and_prefix": "bb2e77656c6c2d6b6e6f776e056564686f631141ff01",
+            "outbound": [
+              50404,
+              50406
+            ],
+            "size": 53,
+            "token": "71ec731ca5c16283"
+          },
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "334df05b025889358856e1cf843f49a0678484148157b957057ba84d00783398",
+          "number": 4,
+          "output_sha256": "334df05b025889358856e1cf843f49a0678484148157b957057ba84d00783398",
+          "seen_ns": 80636200,
+          "sent_ns": 80705800,
+          "size": 24,
+          "wire": {
+            "code": 68,
+            "inbound": [
+              50406,
+              50404
+            ],
+            "mid": 7994,
+            "mtype": 2,
+            "options_and_prefix": "c140ff",
+            "outbound": [
+              50404,
+              50405
+            ],
+            "size": 24,
+            "token": "71ec731ca5c16283"
+          },
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "45b16c05972eb21546d8e5759aa0969eddb43bea467d4104009eccca54c7d101",
+          "number": 5,
+          "output_sha256": "45b16c05972eb21546d8e5759aa0969eddb43bea467d4104009eccca54c7d101",
+          "seen_ns": 80892900,
+          "sent_ns": 80955300,
+          "size": 68,
+          "wire": {
+            "code": 2,
+            "inbound": [
+              50405,
+              50404
+            ],
+            "mid": 7995,
+            "mtype": 0,
+            "options_and_prefix": "93090001ff",
+            "outbound": [
+              50404,
+              50406
+            ],
+            "size": 68,
+            "token": "300022a87b0878dd"
+          },
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "92b9e283769b3c834cc697c49bb0920abb969093770e24019450a64c508cddab",
+          "number": 6,
+          "output_sha256": "92b9e283769b3c834cc697c49bb0920abb969093770e24019450a64c508cddab",
+          "seen_ns": 82610000,
+          "sent_ns": 82667900,
+          "size": 54,
+          "wire": {
+            "code": 68,
+            "inbound": [
+              50406,
+              50404
+            ],
+            "mid": 7995,
+            "mtype": 2,
+            "options_and_prefix": "90ff",
+            "outbound": [
+              50404,
+              50405
+            ],
+            "size": 54,
+            "token": "300022a87b0878dd"
+          },
+          "xor_last": 0
+        }
+      ],
+      "fault": 0,
+      "initiator": "aquilliam",
+      "issue": null,
+      "ports": [
+        50405,
+        50406,
+        50404
+      ],
+      "responder": "coaptic",
+      "status": "PASS",
+      "transport": "udp",
+      "work": {
+        "applications": {
+          "aquilliam": {
+            "code": 68,
+            "content_format": 42,
+            "mid": 7995,
+            "mtype": 2,
+            "payload": "636f61707469632d6564686f632d7564702d726573706f6e7365ff00",
+            "response": true,
+            "token": "300022a87b0878dd"
+          },
+          "coaptic": {
+            "code": 3,
+            "content_format": 42,
+            "count": 1,
+            "handled": true,
+            "mid": 7995,
+            "mtype": 0,
+            "options": [
+              {
+                "hex": "70726f766973696f6e6564",
+                "number": 11
+              },
+              {
+                "hex": "2a",
+                "number": 12
+              }
+            ],
+            "path": "provisioned",
+            "payload": "636f61707469632d6564686f632d7564702d7265717565737400ff",
+            "principal": "004bea190bddde64ca7d6e82414260f5ef86e24a3778a57530e4f46c60acfbac",
+            "token": "300022a87b0878dd"
+          }
+        },
+        "exits": {
+          "aquilliam": {
+            "code": 0,
+            "error": ""
+          },
+          "coaptic": {
+            "code": 0,
+            "error": ""
+          }
+        },
+        "exporters": [],
+        "sessions": {
+          "aquilliam": {
+            "complete": true,
+            "message4": true,
+            "method": 3,
+            "peer_ccs_sha256": "7bd479256d5d41ec2b73ee83fa3623fa4b78685c126fe3fb7ddfe891942af84f",
+            "recipient_id": "00",
+            "sender_id": "01",
+            "suite": 2
+          },
+          "coaptic": {
+            "complete": true,
+            "message4": true,
+            "method": 3,
+            "principal": "004bea190bddde64ca7d6e82414260f5ef86e24a3778a57530e4f46c60acfbac",
+            "recipient_id": "01",
+            "sender_id": "00",
+            "suite": 2
+          }
+        },
+        "stats": {
+          "complete": true,
+          "handled_count": 1,
+          "response_count": 0,
+          "stats": true
+        }
+      }
+    },
+    {
+      "elapsed_ns": 88097300,
+      "events": [
+        {
+          "input_sha256": "92455b9c54b3d88c735292599275ec000a3a13eb8080471d0eda2f3eede842fd",
+          "number": 1,
+          "output_sha256": "92455b9c54b3d88c735292599275ec000a3a13eb8080471d0eda2f3eede842fd",
+          "seen_ns": 68147300,
+          "sent_ns": 68309500,
+          "size": 71,
+          "wire": {
+            "code": 2,
+            "inbound": [
+              50408,
+              50407
+            ],
+            "mid": 40079,
+            "mtype": 0,
+            "options_and_prefix": "bb2e77656c6c2d6b6e6f776e056564686f631141fff5",
+            "outbound": [
+              50407,
+              50409
+            ],
+            "size": 71,
+            "token": "42bec45af23794df"
+          },
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "c7ac00e5391a343710a8bd0a9917aa90daefc768d104aa88b30f1ce8c875fd92",
+          "number": 2,
+          "output_sha256": "c7ac00e5391a343710a8bd0a9917aa90daefc768d104aa88b30f1ce8c875fd92",
+          "seen_ns": 68582900,
+          "sent_ns": 68628200,
+          "size": 60,
+          "wire": {
+            "code": 68,
+            "inbound": [
+              50409,
+              50407
+            ],
+            "mid": 40079,
+            "mtype": 2,
+            "options_and_prefix": "c140ff",
+            "outbound": [
+              50407,
+              50408
+            ],
+            "size": 60,
+            "token": "42bec45af23794df"
+          },
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "e31ca9510f588a753c47ee5333d598135f6fb11fa080658efc1c06f2e0a9395b",
+          "number": 3,
+          "output_sha256": "e31ca9510f588a753c47ee5333d598135f6fb11fa080658efc1c06f2e0a9395b",
+          "seen_ns": 81449500,
+          "sent_ns": 81514400,
+          "size": 53,
+          "wire": {
+            "code": 2,
+            "inbound": [
+              50408,
+              50407
+            ],
+            "mid": 40080,
+            "mtype": 0,
+            "options_and_prefix": "bb2e77656c6c2d6b6e6f776e056564686f631141ff01",
+            "outbound": [
+              50407,
+              50409
+            ],
+            "size": 53,
+            "token": "1e6804aec4469099"
+          },
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "fb5e72ec5e0389acd2e3b4695856f768b941ac2d4b1644235f322b8d1555a3bb",
+          "number": 4,
+          "output_sha256": "fb5e72ec5e0389acd2e3b4695856f768b941ac2d4b1644235f322b8d1555a3bb",
+          "seen_ns": 81660400,
+          "sent_ns": 81723800,
+          "size": 24,
+          "wire": {
+            "code": 68,
+            "inbound": [
+              50409,
+              50407
+            ],
+            "mid": 40080,
+            "mtype": 2,
+            "options_and_prefix": "c140ff",
+            "outbound": [
+              50407,
+              50408
+            ],
+            "size": 24,
+            "token": "1e6804aec4469099"
+          },
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "e7ea4007baf36e617a6f1803c8a34b6ecaf9ba531c015dcf9e0d6bf305f2b929",
+          "number": 5,
+          "output_sha256": "e7ea4007baf36e617a6f1803c8a34b6ecaf9ba531c015dcf9e0d6bf305f2b929",
+          "seen_ns": 83276100,
+          "sent_ns": 83322500,
+          "size": 68,
+          "wire": {
+            "code": 2,
+            "inbound": [
+              50408,
+              50407
+            ],
+            "mid": 42435,
+            "mtype": 0,
+            "options_and_prefix": "93090001ff",
+            "outbound": [
+              50407,
+              50409
+            ],
+            "size": 68,
+            "token": "0ba3e20dd1e5c927"
+          },
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "05901b32d78685e1fe59b4a8b23a4f79bdeb0dca9f9648633f919ac693c5aaac",
+          "number": 6,
+          "output_sha256": "05901b32d78685e1fe59b4a8b23a4f79bdeb0dca9f9648633f919ac693c5aaac",
+          "seen_ns": 83388000,
+          "sent_ns": 83424100,
+          "size": 54,
+          "wire": {
+            "code": 68,
+            "inbound": [
+              50409,
+              50407
+            ],
+            "mid": 42435,
+            "mtype": 2,
+            "options_and_prefix": "90ff",
+            "outbound": [
+              50407,
+              50408
+            ],
+            "size": 54,
+            "token": "0ba3e20dd1e5c927"
+          },
+          "xor_last": 0
+        }
+      ],
+      "fault": 0,
+      "initiator": "coaptic",
+      "issue": null,
+      "ports": [
+        50408,
+        50409,
+        50407
+      ],
+      "responder": "aquilliam",
+      "status": "PASS",
+      "transport": "udp",
+      "work": {
+        "applications": {
+          "aquilliam": {
+            "code": 3,
+            "content_format": 42,
+            "count": 1,
+            "handled": true,
+            "mid": 42435,
+            "mtype": 0,
+            "path": "provisioned",
+            "payload": "636f61707469632d6564686f632d7564702d7265717565737400ff",
+            "token": "0ba3e20dd1e5c927"
+          },
+          "coaptic": {
+            "code": 68,
+            "content_format": 42,
+            "mid": 42435,
+            "mtype": 2,
+            "payload": "636f61707469632d6564686f632d7564702d726573706f6e7365ff00",
+            "response": true,
+            "token": "0ba3e20dd1e5c927"
+          }
+        },
+        "exits": {
+          "aquilliam": {
+            "code": 0,
+            "error": ""
+          },
+          "coaptic": {
+            "code": 0,
+            "error": ""
+          }
+        },
+        "exporters": [],
+        "sessions": {
+          "aquilliam": {
+            "complete": true,
+            "message4": true,
+            "method": 3,
+            "peer_ccs_sha256": "50a847ae5230378372138a9fbaa3c9251ce0e9c9eaa403b15cf91c2b3d74a36d",
+            "recipient_id": "01",
+            "sender_id": "00",
+            "suite": 2
+          },
+          "coaptic": {
+            "complete": true,
+            "message4": true,
+            "method": 3,
+            "principal": "eeb3ea3256ac60c661e532dd3764134bb2a02e08812e93e3f6b3a61b1361a7b3",
+            "recipient_id": "00",
+            "sender_id": "01",
+            "suite": 2
+          }
+        },
+        "stats": {
+          "complete": true,
+          "handled_count": 0,
+          "response_count": 1,
+          "stats": true
+        }
+      }
+    },
+    {
+      "elapsed_ns": 82789100,
+      "events": [
+        {
+          "input_sha256": "aabee9538a003b65ef9324641b654c4824428da853b2366d575240e6bb7ea7ff",
+          "number": 1,
+          "output_sha256": "aabee9538a003b65ef9324641b654c4824428da853b2366d575240e6bb7ea7ff",
+          "seen_ns": 64401900,
+          "sent_ns": 64799500,
+          "size": 71,
+          "wire": {
+            "code": 2,
+            "inbound": [
+              50411,
+              50410
+            ],
+            "mid": 48911,
+            "mtype": 0,
+            "options_and_prefix": "bb2e77656c6c2d6b6e6f776e056564686f631141fff5",
+            "outbound": [
+              50410,
+              50412
+            ],
+            "size": 71,
+            "token": "30aabdbb3c5edd4e"
+          },
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "6da45612dc74b60e325ef02a4e515e9ec89064c2031e7db7de998340972770b5",
+          "number": 2,
+          "output_sha256": "6da45612dc74b60e325ef02a4e515e9ec89064c2031e7db7de998340972770b5",
+          "seen_ns": 65066600,
+          "sent_ns": 65137300,
+          "size": 60,
+          "wire": {
+            "code": 68,
+            "inbound": [
+              50412,
+              50410
+            ],
+            "mid": 48911,
+            "mtype": 2,
+            "options_and_prefix": "c140ff",
+            "outbound": [
+              50410,
+              50411
+            ],
+            "size": 60,
+            "token": "30aabdbb3c5edd4e"
+          },
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "e1d938126de1e8b7df62120beb2283e6ed6ede40a6711d5e69457f3ba2e7c248",
+          "number": 3,
+          "output_sha256": "e1d938126de1e8b7df62120beb2283e6ed6ede40a6711d5e69457f3ba2e7c248",
+          "seen_ns": 77553200,
+          "sent_ns": 77617000,
+          "size": 53,
+          "wire": {
+            "code": 2,
+            "inbound": [
+              50411,
+              50410
+            ],
+            "mid": 48912,
+            "mtype": 0,
+            "options_and_prefix": "bb2e77656c6c2d6b6e6f776e056564686f631141ff01",
+            "outbound": [
+              50410,
+              50412
+            ],
+            "size": 53,
+            "token": "c26f7c0f596a69bd"
+          },
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "108ab99fff1f8e4c81a0923e170a3d6f24dc9175646f355f85232ebf1f2d817b",
+          "number": 4,
+          "output_sha256": "108ab99fff1f8e4c81a0923e170a3d6f24dc9175646f355f85232ebf1f2d817b",
+          "seen_ns": 77776400,
+          "sent_ns": 77831900,
+          "size": 24,
+          "wire": {
+            "code": 68,
+            "inbound": [
+              50412,
+              50410
+            ],
+            "mid": 48912,
+            "mtype": 2,
+            "options_and_prefix": "c140ff",
+            "outbound": [
+              50410,
+              50411
+            ],
+            "size": 24,
+            "token": "c26f7c0f596a69bd"
+          },
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "d63197b0b06eafc2293b4830daaff91cd0ddfe82234e4c05c286f3c6bc120deb",
+          "number": 5,
+          "output_sha256": "a0139e875dc10c7d734e513a5b8c0be269d2a719b72e0d82f58e9407cc8f97cc",
+          "seen_ns": 79321200,
+          "sent_ns": 79384500,
+          "size": 68,
+          "wire": {
+            "code": 2,
+            "inbound": [
+              50411,
+              50410
+            ],
+            "mid": 12389,
+            "mtype": 0,
+            "options_and_prefix": "93090001ff",
+            "outbound": [
+              50410,
+              50412
+            ],
+            "size": 68,
+            "token": "17df588d4edfad98"
+          },
+          "xor_last": 1
+        }
+      ],
+      "fault": 5,
+      "initiator": "coaptic",
+      "issue": null,
+      "ports": [
+        50411,
+        50412,
+        50410
+      ],
+      "responder": "aquilliam",
+      "status": "PASS",
+      "transport": "udp",
+      "work": {
+        "applications": {},
+        "exits": {
+          "aquilliam": {
+            "code": 1,
+            "error": "ERROR application decrypt"
+          },
+          "coaptic": {
+            "code": 0,
+            "error": ""
+          }
+        },
+        "exporters": [],
+        "sessions": {
+          "aquilliam": {
+            "complete": true,
+            "message4": true,
+            "method": 3,
+            "peer_ccs_sha256": "50a847ae5230378372138a9fbaa3c9251ce0e9c9eaa403b15cf91c2b3d74a36d",
+            "recipient_id": "01",
+            "sender_id": "00",
+            "suite": 2
+          },
+          "coaptic": {
+            "complete": true,
+            "message4": true,
+            "method": 3,
+            "principal": "eeb3ea3256ac60c661e532dd3764134bb2a02e08812e93e3f6b3a61b1361a7b3",
+            "recipient_id": "00",
+            "sender_id": "01",
+            "suite": 2
+          }
+        },
+        "stats": {
+          "complete": true,
+          "handled_count": 0,
+          "response_count": 0,
+          "stats": true
+        }
+      }
+    },
+    {
+      "elapsed_ns": 87673500,
+      "events": [
+        {
+          "input_sha256": "2ca8681a601626f6bc6eae38225300ecfc9435356a55efc176050df73f623a8e",
+          "number": 1,
+          "output_sha256": "2ca8681a601626f6bc6eae38225300ecfc9435356a55efc176050df73f623a8e",
+          "seen_ns": 62808700,
+          "sent_ns": 62997200,
+          "size": 71,
+          "wire": {
+            "code": 2,
+            "inbound": [
+              50414,
+              50413
+            ],
+            "mid": 19442,
+            "mtype": 0,
+            "options_and_prefix": "bb2e77656c6c2d6b6e6f776e056564686f631141fff5",
+            "outbound": [
+              50413,
+              50415
+            ],
+            "size": 71,
+            "token": "701e74fe484c4e14"
+          },
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "ebf6266d39654107275b2658a0373124e780eca2f81f880d0f13a20520cc200f",
+          "number": 2,
+          "output_sha256": "ebf6266d39654107275b2658a0373124e780eca2f81f880d0f13a20520cc200f",
+          "seen_ns": 76352100,
+          "sent_ns": 76413400,
+          "size": 60,
+          "wire": {
+            "code": 68,
+            "inbound": [
+              50415,
+              50413
+            ],
+            "mid": 19442,
+            "mtype": 2,
+            "options_and_prefix": "c140ff",
+            "outbound": [
+              50413,
+              50414
+            ],
+            "size": 60,
+            "token": "701e74fe484c4e14"
+          },
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "54d11aeb9ab1593c979ffe88b2d7f68d561d4121aeb1c07880f9fa1e76c29823",
+          "number": 3,
+          "output_sha256": "54d11aeb9ab1593c979ffe88b2d7f68d561d4121aeb1c07880f9fa1e76c29823",
+          "seen_ns": 76793000,
+          "sent_ns": 76832500,
+          "size": 53,
+          "wire": {
+            "code": 2,
+            "inbound": [
+              50414,
+              50413
+            ],
+            "mid": 19443,
+            "mtype": 0,
+            "options_and_prefix": "bb2e77656c6c2d6b6e6f776e056564686f631141ff01",
+            "outbound": [
+              50413,
+              50415
+            ],
+            "size": 53,
+            "token": "c9fc03db512214a3"
+          },
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "3f2c292bf4156e321afb8b3d8714ab7aa8c036ddcbc09ea02152f18c41db16fc",
+          "number": 4,
+          "output_sha256": "3f2c292bf4156e321afb8b3d8714ab7aa8c036ddcbc09ea02152f18c41db16fc",
+          "seen_ns": 81796200,
+          "sent_ns": 81865500,
+          "size": 24,
+          "wire": {
+            "code": 68,
+            "inbound": [
+              50415,
+              50413
+            ],
+            "mid": 19443,
+            "mtype": 2,
+            "options_and_prefix": "c140ff",
+            "outbound": [
+              50413,
+              50414
+            ],
+            "size": 24,
+            "token": "c9fc03db512214a3"
+          },
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "c0e24695a609af02e82c0b28ac55e549a6dfae54cea41e0ed9c1a851f35ba6c4",
+          "number": 5,
+          "output_sha256": "c0e24695a609af02e82c0b28ac55e549a6dfae54cea41e0ed9c1a851f35ba6c4",
+          "seen_ns": 82039600,
+          "sent_ns": 82092100,
+          "size": 68,
+          "wire": {
+            "code": 2,
+            "inbound": [
+              50414,
+              50413
+            ],
+            "mid": 19444,
+            "mtype": 0,
+            "options_and_prefix": "93090001ff",
+            "outbound": [
+              50413,
+              50415
+            ],
+            "size": 68,
+            "token": "b97af4502b362bc7"
+          },
+          "xor_last": 0
+        },
+        {
+          "input_sha256": "0b94b01e115bbee882c7e1318832567599f040e49842701e5ae70b3039c88216",
+          "number": 6,
+          "output_sha256": "9550429c9ca4bfe6a5b8692b05c40ad204ccea9d6fc91a7e90a7208961d385aa",
+          "seen_ns": 83700200,
+          "sent_ns": 83753400,
+          "size": 54,
+          "wire": {
+            "code": 68,
+            "inbound": [
+              50415,
+              50413
+            ],
+            "mid": 19444,
+            "mtype": 2,
+            "options_and_prefix": "90ff",
+            "outbound": [
+              50413,
+              50414
+            ],
+            "size": 54,
+            "token": "b97af4502b362bc7"
+          },
+          "xor_last": 1
+        }
+      ],
+      "fault": 6,
+      "initiator": "aquilliam",
+      "issue": null,
+      "ports": [
+        50414,
+        50415,
+        50413
+      ],
+      "responder": "coaptic",
+      "status": "PASS",
+      "transport": "udp",
+      "work": {
+        "applications": {
+          "coaptic": {
+            "code": 3,
+            "content_format": 42,
+            "count": 1,
+            "handled": true,
+            "mid": 19444,
+            "mtype": 0,
+            "options": [
+              {
+                "hex": "70726f766973696f6e6564",
+                "number": 11
+              },
+              {
+                "hex": "2a",
+                "number": 12
+              }
+            ],
+            "path": "provisioned",
+            "payload": "636f61707469632d6564686f632d7564702d7265717565737400ff",
+            "principal": "004bea190bddde64ca7d6e82414260f5ef86e24a3778a57530e4f46c60acfbac",
+            "token": "b97af4502b362bc7"
+          }
+        },
+        "exits": {
+          "aquilliam": {
+            "code": 1,
+            "error": "ERROR application decrypt"
+          },
+          "coaptic": {
+            "code": 0,
+            "error": ""
+          }
+        },
+        "exporters": [],
+        "sessions": {
+          "aquilliam": {
+            "complete": true,
+            "message4": true,
+            "method": 3,
+            "peer_ccs_sha256": "7bd479256d5d41ec2b73ee83fa3623fa4b78685c126fe3fb7ddfe891942af84f",
+            "recipient_id": "00",
+            "sender_id": "01",
+            "suite": 2
+          },
+          "coaptic": {
+            "complete": true,
+            "message4": true,
+            "method": 3,
+            "principal": "004bea190bddde64ca7d6e82414260f5ef86e24a3778a57530e4f46c60acfbac",
+            "recipient_id": "01",
+            "sender_id": "00",
+            "suite": 2
+          }
+        },
+        "stats": {
+          "complete": true,
+          "handled_count": 1,
+          "response_count": 0,
+          "stats": true
+        }
+      }
+    }
+  ],
+  "cipher_suite": 2,
+  "diagnostic": false,
+  "driver": "270c3ba9fea29b8d0543d1b13dd7c9ff1079b30a12b25abc100fa28fbb339a5e",
+  "message4": true,
+  "method": 3,
+  "mutation": "Live observer XORs final octet with 1 before delivery",
+  "negative_receiver": "aquilliam",
+  "python": "3.14.4",
+  "references": [
+    "RFC 9528 sections 3.2, 3.3.3, 3.6, 4.2.1, 5.2-5.5, A.1, A.2.1",
+    "RFC 8613 sections 8.1-8.4",
+    "RFC 9668 sections 2, 4.1"
+  ],
+  "replay_scope": "Pinned metadata consistency only. No re-decryption, raw replay or proof of XOR.",
+  "schema": "provider-handshake/1",
+  "scope": "Sequential only, supervised IPv4 loopback and stdio, synthetic CCS",
+  "suite": "2d88ff0a2934aeef8da2df7f70a1867e827cc82d",
+  "windows_build": 26300
+}

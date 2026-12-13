@@ -52,3 +52,60 @@ durations, wrong pins or stale summaries invalidate the observation.
 The [record](evidence/windows-20261211/extended/providers-1.json)
 includes its limitations and the complete ordered event stream used by
 the audit. A diagnostic record cannot substitute for a release record.
+
+## Protected peer acquisition
+
+The [nine handshake trials](evidence/windows-20261211/extended/handshake-1.json)
+and [eight OSCORE trials](evidence/windows-20261211/extended/provider-oscore-1.json)
+were collected from a clean local checkout at 2d88ff0. Both adapters
+rebuilt to exactly the same bytes as the pilots. A read-only module build
+checked the five EDHOC dependencies and six OSCORE dependencies against
+compiled module metadata and go.sum, with cache verification before and after.
+The [EDHOC build receipt](../peers/aq-edhoc/rebuild.json) and the OSCORE
+record's build_log include the toolchain hash, modules, flags and inputs.
+The Go test command also required two passing OSCORE adapter tests.
+
+| Profile | Observed | Boundary |
+|---|---|---|
+| [RFC 9528 §§5.2–5.5](https://www.rfc-editor.org/rfc/rfc9528.html#section-5.2), method 3 suite 2 with message 4 | Both subprocess directions agreed on all five export challenges. Go rejected a changed final bit in messages 2, 3 and 4 in separate exchanges. | Coaptic e07fcad, synthetic CCS. Hashes and equality decisions cannot reauthenticate a transcript. |
+| [Sequential CoAP mapping](https://www.rfc-editor.org/rfc/rfc9528.html#appendix-A.2.1), [RFC 9668 §2](https://www.rfc-editor.org/rfc/rfc9668.html#section-2) | Both UDP directions completed the handshake, protected PUT and response. Go rejected independent request and response corruption. | Coaptic e07fcad. The two tamper cases only grade Go as receiver. Combined requests remain open. |
+| [RFC 8613 §§8.1–8.4](https://www.rfc-editor.org/rfc/rfc8613.html#section-8.1), established OSCORE | Six directions between the Go adapter and Coaptic da69b49, stock libcoap 4.3.5b and aiocoap 0.4.16. Each verified three GETs, one PUT and two refusals. | Wrong keys led to four timeouts, one unprotected 4.00 and one NotAProtectedMessage. No diagnostic or timeout counted as authenticated success. Each direction also required protected readbacks. |
+| [Replay and response binding](https://www.rfc-editor.org/rfc/rfc8613.html#section-7.4) | Go rejected two replays and a bad request tag. The intact request with the same Partial IV succeeded. A bad response followed by the intact response completed one outstanding GET exactly once. | Separate aiocoap wire driver. One volatile context with a 64-entry replay window. No power-loss inference. |
+
+The Go OSCORE adapter owns UDP, Echo retry and the resource. It uses
+plgd v3.6.0 for encoding and decoding. The handshake fixture supplies
+its own wire mapping. The original five-stack comparison retains the
+two failed aiocoap mappings. No provider result changes a native grade.
+
+### Repeat the Windows capture
+
+Use the pinned interpreter and dependencies from the [procedure](BATCH.md)
+and the Go driver above. Prepopulate each adapter's cache with
+`go mod download` from its module directory using the trusted checksum
+database before the offline build. Run from this directory under the
+registered build lease where applicable. Use new output names. The
+independent Rust EDHOC stage must contain the matching build.log,
+edhoc_peer.exe and edhoc_udp_peer.exe. The established OSCORE stage
+must contain the protected-1 Coaptic binary under upload-rust/protected.
+The C adapter must match protected-1 in the stock interop build directory.
+Missing prerequisites prevent fresh acquisition. Offline replay needs
+neither those binaries nor the private stages.
+
+```powershell
+python -B provider_build.py NEW_GO_STAGE --go (Get-Command go).Source
+python -I -B provider_handshake.py NEW_HANDSHAKE.json --capture NEW_GO_STAGE/aq-edhoc EDHOC_STAGE
+python -B provider_oscore.py NEW_OSCORE.json --capture EXISTING_STAGE --go-stage NEW_GO_STAGE/aq-oscore
+python -B test_provider_oscore.py NEW_OSCORE.json --suite REVISION --sha256 DIGEST
+python -B -m unittest test_provider_build test_provider_handshake test_provider_oscore test_progress
+```
+
+The normalized evidence digest and suite revision must come from the trusted
+capture. Review found four false accepts in a pilot. An artificially zero
+or long Go duration, an early timeout hidden by teardown and a two-second
+C diagnostic now fail verification. The host clock brackets the Go process,
+wire events and receipt, allowing a 16 ms tolerance for the coarse Go
+counter. These exchanges carry no comparative latency or CPU grade.
+All four counterexamples and 66 acquisition mutations were rejected on the
+official OSCORE evidence. The first incomplete pilot remained private.
+The security review covers these synthetic fixtures only. Publication is
+still on hold.

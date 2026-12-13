@@ -1,4 +1,373 @@
 {
+  "security_peers": {
+    "limits": "Windows IPv4 loopback or subprocess pipes. Aquilliam v1.0.2 supplies security. The adapters supply the resource and transport. OSCORE uses the plgd v3.6.0 codec. Supplemental only. No native plgd, performance, persistence or combined EDHOC grade.",
+    "rows": [
+      {
+        "id": "AQ/S-EDHOC/aquilliam/intact",
+        "case": "S-EDHOC",
+        "direction": "aquilliam to coaptic",
+        "transport": "stdio",
+        "profile": "Method 3, suite 2, synthetic CCS, message 4",
+        "procedure": "Both sessions complete and all five exports agree",
+        "rfc": [
+          "RFC 9528 sections 3.2, 3.3.3, 3.6, 4.2.1, 5.2-5.5, A.1, A.2.1",
+          "RFC 8613 sections 8.1-8.4",
+          "RFC 9668 sections 2, 4.1"
+        ],
+        "actual": "4 frames, 2 session receipts, 5 equal exports",
+        "status": "PASS",
+        "suite": "2d88ff0a2934aeef8da2df7f70a1867e827cc82d",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "evidence": "handshake-1.json#/cases/0",
+        "oracle": "provider_handshake.verify",
+        "limits": "Pinned metadata consistency only. No re-decryption, raw replay or proof of XOR. Only Go receives tampering."
+      },
+      {
+        "id": "AQ/S-EDHOC/coaptic/intact",
+        "case": "S-EDHOC",
+        "direction": "coaptic to aquilliam",
+        "transport": "stdio",
+        "profile": "Method 3, suite 2, synthetic CCS, message 4",
+        "procedure": "Both sessions complete and all five exports agree",
+        "rfc": [
+          "RFC 9528 sections 3.2, 3.3.3, 3.6, 4.2.1, 5.2-5.5, A.1, A.2.1",
+          "RFC 8613 sections 8.1-8.4",
+          "RFC 9668 sections 2, 4.1"
+        ],
+        "actual": "4 frames, 2 session receipts, 5 equal exports",
+        "status": "PASS",
+        "suite": "2d88ff0a2934aeef8da2df7f70a1867e827cc82d",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "evidence": "handshake-1.json#/cases/1",
+        "oracle": "provider_handshake.verify",
+        "limits": "Pinned metadata consistency only. No re-decryption, raw replay or proof of XOR. Only Go receives tampering."
+      },
+      {
+        "id": "AQ/S-EDHOC/aquilliam/M2",
+        "case": "S-EDHOC",
+        "direction": "aquilliam to coaptic",
+        "transport": "stdio",
+        "profile": "Method 3, suite 2, synthetic CCS, message 4",
+        "procedure": "Flip the final bit of M2 and require Go to reject M2 authentication",
+        "rfc": [
+          "RFC 9528 sections 3.2, 3.3.3, 3.6, 4.2.1, 5.2-5.5, A.1, A.2.1",
+          "RFC 8613 sections 8.1-8.4",
+          "RFC 9668 sections 2, 4.1"
+        ],
+        "actual": "2 frames, 0 session receipts, ERROR message_2 authentication",
+        "status": "PASS",
+        "suite": "2d88ff0a2934aeef8da2df7f70a1867e827cc82d",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "evidence": "handshake-1.json#/cases/2",
+        "oracle": "provider_handshake.verify",
+        "limits": "Pinned metadata consistency only. No re-decryption, raw replay or proof of XOR. Only Go receives tampering."
+      },
+      {
+        "id": "AQ/S-EDHOC/coaptic/M3",
+        "case": "S-EDHOC",
+        "direction": "coaptic to aquilliam",
+        "transport": "stdio",
+        "profile": "Method 3, suite 2, synthetic CCS, message 4",
+        "procedure": "Flip the final bit of M3 and require Go to reject M3 authentication",
+        "rfc": [
+          "RFC 9528 sections 3.2, 3.3.3, 3.6, 4.2.1, 5.2-5.5, A.1, A.2.1",
+          "RFC 8613 sections 8.1-8.4",
+          "RFC 9668 sections 2, 4.1"
+        ],
+        "actual": "3 frames, 0 session receipts, ERROR message_3 authentication",
+        "status": "PASS",
+        "suite": "2d88ff0a2934aeef8da2df7f70a1867e827cc82d",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "evidence": "handshake-1.json#/cases/3",
+        "oracle": "provider_handshake.verify",
+        "limits": "Pinned metadata consistency only. No re-decryption, raw replay or proof of XOR. Only Go receives tampering."
+      },
+      {
+        "id": "AQ/S-EDHOC/aquilliam/M4",
+        "case": "S-EDHOC",
+        "direction": "aquilliam to coaptic",
+        "transport": "stdio",
+        "profile": "Method 3, suite 2, synthetic CCS, message 4",
+        "procedure": "Flip the final bit of M4 and require Go to reject M4 authentication",
+        "rfc": [
+          "RFC 9528 sections 3.2, 3.3.3, 3.6, 4.2.1, 5.2-5.5, A.1, A.2.1",
+          "RFC 8613 sections 8.1-8.4",
+          "RFC 9668 sections 2, 4.1"
+        ],
+        "actual": "4 frames, 1 session receipts, ERROR message_4 authentication",
+        "status": "PASS",
+        "suite": "2d88ff0a2934aeef8da2df7f70a1867e827cc82d",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "evidence": "handshake-1.json#/cases/4",
+        "oracle": "provider_handshake.verify",
+        "limits": "Pinned metadata consistency only. No re-decryption, raw replay or proof of XOR. Only Go receives tampering."
+      },
+      {
+        "id": "AQ/S-EDHOC-COAP/aquilliam/intact",
+        "case": "S-EDHOC-COAP",
+        "direction": "aquilliam to coaptic",
+        "transport": "udp",
+        "profile": "Method 3, suite 2, synthetic CCS, message 4",
+        "procedure": "Both sessions complete and the protected PUT and response match",
+        "rfc": [
+          "RFC 9528 sections 3.2, 3.3.3, 3.6, 4.2.1, 5.2-5.5, A.1, A.2.1",
+          "RFC 8613 sections 8.1-8.4",
+          "RFC 9668 sections 2, 4.1"
+        ],
+        "actual": "6 frames, 2 session receipts, 2 application receipts",
+        "status": "PASS",
+        "suite": "2d88ff0a2934aeef8da2df7f70a1867e827cc82d",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "evidence": "handshake-1.json#/cases/5",
+        "oracle": "provider_handshake.verify",
+        "limits": "Pinned metadata consistency only. No re-decryption, raw replay or proof of XOR. Only Go receives tampering."
+      },
+      {
+        "id": "AQ/S-EDHOC-COAP/coaptic/intact",
+        "case": "S-EDHOC-COAP",
+        "direction": "coaptic to aquilliam",
+        "transport": "udp",
+        "profile": "Method 3, suite 2, synthetic CCS, message 4",
+        "procedure": "Both sessions complete and the protected PUT and response match",
+        "rfc": [
+          "RFC 9528 sections 3.2, 3.3.3, 3.6, 4.2.1, 5.2-5.5, A.1, A.2.1",
+          "RFC 8613 sections 8.1-8.4",
+          "RFC 9668 sections 2, 4.1"
+        ],
+        "actual": "6 frames, 2 session receipts, 2 application receipts",
+        "status": "PASS",
+        "suite": "2d88ff0a2934aeef8da2df7f70a1867e827cc82d",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "evidence": "handshake-1.json#/cases/6",
+        "oracle": "provider_handshake.verify",
+        "limits": "Pinned metadata consistency only. No re-decryption, raw replay or proof of XOR. Only Go receives tampering."
+      },
+      {
+        "id": "AQ/S-EDHOC-COAP/coaptic/PUT",
+        "case": "S-EDHOC-COAP",
+        "direction": "coaptic to aquilliam",
+        "transport": "udp",
+        "profile": "Method 3, suite 2, synthetic CCS, message 4",
+        "procedure": "Flip the final bit of PUT and require Go to reject the protected PUT",
+        "rfc": [
+          "RFC 9528 sections 3.2, 3.3.3, 3.6, 4.2.1, 5.2-5.5, A.1, A.2.1",
+          "RFC 8613 sections 8.1-8.4",
+          "RFC 9668 sections 2, 4.1"
+        ],
+        "actual": "5 frames, 2 session receipts, 0 application receipts, ERROR application decrypt",
+        "status": "PASS",
+        "suite": "2d88ff0a2934aeef8da2df7f70a1867e827cc82d",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "evidence": "handshake-1.json#/cases/7",
+        "oracle": "provider_handshake.verify",
+        "limits": "Pinned metadata consistency only. No re-decryption, raw replay or proof of XOR. Only Go receives tampering."
+      },
+      {
+        "id": "AQ/S-EDHOC-COAP/aquilliam/response",
+        "case": "S-EDHOC-COAP",
+        "direction": "aquilliam to coaptic",
+        "transport": "udp",
+        "profile": "Method 3, suite 2, synthetic CCS, message 4",
+        "procedure": "Flip the final bit of response and require Go to reject the protected response",
+        "rfc": [
+          "RFC 9528 sections 3.2, 3.3.3, 3.6, 4.2.1, 5.2-5.5, A.1, A.2.1",
+          "RFC 8613 sections 8.1-8.4",
+          "RFC 9668 sections 2, 4.1"
+        ],
+        "actual": "6 frames, 2 session receipts, 1 application receipts, ERROR application decrypt",
+        "status": "PASS",
+        "suite": "2d88ff0a2934aeef8da2df7f70a1867e827cc82d",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "evidence": "handshake-1.json#/cases/8",
+        "oracle": "provider_handshake.verify",
+        "limits": "Pinned metadata consistency only. No re-decryption, raw replay or proof of XOR. Only Go receives tampering."
+      },
+      {
+        "id": "AQ/S-OSCORE-INTEROP/aq-oscore->coaptic",
+        "case": "S-OSCORE-INTEROP",
+        "direction": "aq-oscore to coaptic",
+        "transport": "udp",
+        "profile": "Windows x64 IPv4 UDP loopback. Public C.1, AES-CCM-16-64-128, HKDF-SHA256. One live server per direction. The Go adapter supplies UDP and resources, plgd supplies a codec and aquilliam supplies OSCORE. One volatile 64-entry replay window, 1152-byte datagrams, 64-byte methods value, one authenticated Echo retry. No loss injection, persistence, native plgd OSCORE, retransmission or performance claim.",
+        "procedure": "Verify a protected GET, PUT and readback after each of two refusals. Require the updated value to survive wrong-key and plaintext writes.",
+        "rfc": [
+          "RFC 8613 section-7.4",
+          "RFC 8613 section-8.1",
+          "RFC 8613 section-8.2",
+          "RFC 8613 section-8.3",
+          "RFC 8613 section-8.4",
+          "RFC 8613 appendix-B.1.2"
+        ],
+        "status": "PASS",
+        "actual": "protected gets 3, protected puts 1, refusals 2, wrong key request timed out, datagrams 11",
+        "suite": "2d88ff0a2934aeef8da2df7f70a1867e827cc82d",
+        "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e",
+        "evidence": "provider-oscore-1.json#/rows/aq-oscore->coaptic",
+        "oracle": "provider_oscore.verify and the retained aiocoap request/response decryptor. Verify relay identities, exact options, sequence, callback state, receipts and budgets.",
+        "limits": "One lifecycle per direction. The independent wire driver shares aiocoap with Python. The controls grade the Go adapter only. No product attribution from the provider to plgd itself. No stale-state, setup or link-performance inference."
+      },
+      {
+        "id": "AQ/S-OSCORE-INTEROP/coaptic->aq-oscore",
+        "case": "S-OSCORE-INTEROP",
+        "direction": "coaptic to aq-oscore",
+        "transport": "udp",
+        "profile": "Windows x64 IPv4 UDP loopback. Public C.1, AES-CCM-16-64-128, HKDF-SHA256. One live server per direction. The Go adapter supplies UDP and resources, plgd supplies a codec and aquilliam supplies OSCORE. One volatile 64-entry replay window, 1152-byte datagrams, 64-byte methods value, one authenticated Echo retry. No loss injection, persistence, native plgd OSCORE, retransmission or performance claim.",
+        "procedure": "Verify a protected GET, PUT and readback after each of two refusals. Require the updated value to survive wrong-key and plaintext writes.",
+        "rfc": [
+          "RFC 8613 section-7.4",
+          "RFC 8613 section-8.1",
+          "RFC 8613 section-8.2",
+          "RFC 8613 section-8.3",
+          "RFC 8613 section-8.4",
+          "RFC 8613 appendix-B.1.2"
+        ],
+        "status": "PASS",
+        "actual": "protected gets 3, protected puts 1, refusals 2, wrong key request timed out, datagrams 12",
+        "suite": "2d88ff0a2934aeef8da2df7f70a1867e827cc82d",
+        "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e",
+        "evidence": "provider-oscore-1.json#/rows/coaptic->aq-oscore",
+        "oracle": "provider_oscore.verify and the retained aiocoap request/response decryptor. Verify relay identities, exact options, sequence, callback state, receipts and budgets.",
+        "limits": "One lifecycle per direction. The independent wire driver shares aiocoap with Python. The controls grade the Go adapter only. No product attribution from the provider to plgd itself. No stale-state, setup or link-performance inference."
+      },
+      {
+        "id": "AQ/S-OSCORE-INTEROP/aq-oscore->libcoap",
+        "case": "S-OSCORE-INTEROP",
+        "direction": "aq-oscore to libcoap",
+        "transport": "udp",
+        "profile": "Windows x64 IPv4 UDP loopback. Public C.1, AES-CCM-16-64-128, HKDF-SHA256. One live server per direction. The Go adapter supplies UDP and resources, plgd supplies a codec and aquilliam supplies OSCORE. One volatile 64-entry replay window, 1152-byte datagrams, 64-byte methods value, one authenticated Echo retry. No loss injection, persistence, native plgd OSCORE, retransmission or performance claim.",
+        "procedure": "Verify a protected GET, PUT and readback after each of two refusals. Require the updated value to survive wrong-key and plaintext writes.",
+        "rfc": [
+          "RFC 8613 section-7.4",
+          "RFC 8613 section-8.1",
+          "RFC 8613 section-8.2",
+          "RFC 8613 section-8.3",
+          "RFC 8613 section-8.4",
+          "RFC 8613 appendix-B.1.2"
+        ],
+        "status": "PASS",
+        "actual": "protected gets 3, protected puts 1, refusals 2, wrong key request timed out, datagrams 22",
+        "suite": "2d88ff0a2934aeef8da2df7f70a1867e827cc82d",
+        "core": null,
+        "evidence": "provider-oscore-1.json#/rows/aq-oscore->libcoap",
+        "oracle": "provider_oscore.verify and the retained aiocoap request/response decryptor. Verify relay identities, exact options, sequence, callback state, receipts and budgets.",
+        "limits": "One lifecycle per direction. The independent wire driver shares aiocoap with Python. The controls grade the Go adapter only. No product attribution from the provider to plgd itself. No stale-state, setup or link-performance inference."
+      },
+      {
+        "id": "AQ/S-OSCORE-INTEROP/libcoap->aq-oscore",
+        "case": "S-OSCORE-INTEROP",
+        "direction": "libcoap to aq-oscore",
+        "transport": "udp",
+        "profile": "Windows x64 IPv4 UDP loopback. Public C.1, AES-CCM-16-64-128, HKDF-SHA256. One live server per direction. The Go adapter supplies UDP and resources, plgd supplies a codec and aquilliam supplies OSCORE. One volatile 64-entry replay window, 1152-byte datagrams, 64-byte methods value, one authenticated Echo retry. No loss injection, persistence, native plgd OSCORE, retransmission or performance claim.",
+        "procedure": "Verify a protected GET, PUT and readback after each of two refusals. Require the updated value to survive wrong-key and plaintext writes.",
+        "rfc": [
+          "RFC 8613 section-7.4",
+          "RFC 8613 section-8.1",
+          "RFC 8613 section-8.2",
+          "RFC 8613 section-8.3",
+          "RFC 8613 section-8.4",
+          "RFC 8613 appendix-B.1.2"
+        ],
+        "status": "PASS",
+        "actual": "protected gets 3, protected puts 1, refusals 2, wrong key unprotected 4.00, datagrams 12",
+        "suite": "2d88ff0a2934aeef8da2df7f70a1867e827cc82d",
+        "core": null,
+        "evidence": "provider-oscore-1.json#/rows/libcoap->aq-oscore",
+        "oracle": "provider_oscore.verify and the retained aiocoap request/response decryptor. Verify relay identities, exact options, sequence, callback state, receipts and budgets.",
+        "limits": "One lifecycle per direction. The independent wire driver shares aiocoap with Python. The controls grade the Go adapter only. No product attribution from the provider to plgd itself. No stale-state, setup or link-performance inference."
+      },
+      {
+        "id": "AQ/S-OSCORE-INTEROP/aq-oscore->aiocoap",
+        "case": "S-OSCORE-INTEROP",
+        "direction": "aq-oscore to aiocoap",
+        "transport": "udp",
+        "profile": "Windows x64 IPv4 UDP loopback. Public C.1, AES-CCM-16-64-128, HKDF-SHA256. One live server per direction. The Go adapter supplies UDP and resources, plgd supplies a codec and aquilliam supplies OSCORE. One volatile 64-entry replay window, 1152-byte datagrams, 64-byte methods value, one authenticated Echo retry. No loss injection, persistence, native plgd OSCORE, retransmission or performance claim.",
+        "procedure": "Verify a protected GET, PUT and readback after each of two refusals. Require the updated value to survive wrong-key and plaintext writes.",
+        "rfc": [
+          "RFC 8613 section-7.4",
+          "RFC 8613 section-8.1",
+          "RFC 8613 section-8.2",
+          "RFC 8613 section-8.3",
+          "RFC 8613 section-8.4",
+          "RFC 8613 appendix-B.1.2"
+        ],
+        "status": "PASS",
+        "actual": "protected gets 3, protected puts 1, refusals 2, wrong key request timed out, datagrams 12",
+        "suite": "2d88ff0a2934aeef8da2df7f70a1867e827cc82d",
+        "core": null,
+        "evidence": "provider-oscore-1.json#/rows/aq-oscore->aiocoap",
+        "oracle": "provider_oscore.verify and the retained aiocoap request/response decryptor. Verify relay identities, exact options, sequence, callback state, receipts and budgets.",
+        "limits": "One lifecycle per direction. The independent wire driver shares aiocoap with Python. The controls grade the Go adapter only. No product attribution from the provider to plgd itself. No stale-state, setup or link-performance inference."
+      },
+      {
+        "id": "AQ/S-OSCORE-INTEROP/aiocoap->aq-oscore",
+        "case": "S-OSCORE-INTEROP",
+        "direction": "aiocoap to aq-oscore",
+        "transport": "udp",
+        "profile": "Windows x64 IPv4 UDP loopback. Public C.1, AES-CCM-16-64-128, HKDF-SHA256. One live server per direction. The Go adapter supplies UDP and resources, plgd supplies a codec and aquilliam supplies OSCORE. One volatile 64-entry replay window, 1152-byte datagrams, 64-byte methods value, one authenticated Echo retry. No loss injection, persistence, native plgd OSCORE, retransmission or performance claim.",
+        "procedure": "Verify a protected GET, PUT and readback after each of two refusals. Require the updated value to survive wrong-key and plaintext writes.",
+        "rfc": [
+          "RFC 8613 section-7.4",
+          "RFC 8613 section-8.1",
+          "RFC 8613 section-8.2",
+          "RFC 8613 section-8.3",
+          "RFC 8613 section-8.4",
+          "RFC 8613 appendix-B.1.2"
+        ],
+        "status": "PASS",
+        "actual": "protected gets 3, protected puts 1, refusals 2, wrong key NotAProtectedMessage, datagrams 12",
+        "suite": "2d88ff0a2934aeef8da2df7f70a1867e827cc82d",
+        "core": null,
+        "evidence": "provider-oscore-1.json#/rows/aiocoap->aq-oscore",
+        "oracle": "provider_oscore.verify and the retained aiocoap request/response decryptor. Verify relay identities, exact options, sequence, callback state, receipts and budgets.",
+        "limits": "One lifecycle per direction. The independent wire driver shares aiocoap with Python. The controls grade the Go adapter only. No product attribution from the provider to plgd itself. No stale-state, setup or link-performance inference."
+      },
+      {
+        "id": "AQ/S-OSCORE-REPLAY/server_control",
+        "case": "S-OSCORE-REPLAY",
+        "direction": "aiocoap wire driver to Go server",
+        "transport": "udp",
+        "profile": "Windows x64 IPv4 UDP loopback. Public C.1, AES-CCM-16-64-128, HKDF-SHA256. One live server per direction. The Go adapter supplies UDP and resources, plgd supplies a codec and aquilliam supplies OSCORE. One volatile 64-entry replay window, 1152-byte datagrams, 64-byte methods value, one authenticated Echo retry. No loss injection, persistence, native plgd OSCORE, retransmission or performance claim.",
+        "procedure": "Separate aiocoap wire driver. PUT alpha, replay under fresh MID/token, flip last tag bit on beta, read alpha, send intact delayed beta with same PIV, replay alpha, read beta. Require exactly two committed updates.",
+        "rfc": [
+          "RFC 8613 section-7.4",
+          "RFC 8613 section-8.1",
+          "RFC 8613 section-8.2",
+          "RFC 8613 section-8.3",
+          "RFC 8613 section-8.4",
+          "RFC 8613 appendix-B.1.2"
+        ],
+        "status": "PASS",
+        "actual": "replays 2, bitflips 1, writes 2, readbacks 2",
+        "suite": "2d88ff0a2934aeef8da2df7f70a1867e827cc82d",
+        "core": null,
+        "evidence": "provider-oscore-1.json#/server_control",
+        "oracle": "provider_oscore.verify and the retained aiocoap request/response decryptor. Verify relay identities, exact options, sequence, callback state, receipts and budgets.",
+        "limits": "One lifecycle per direction. The independent wire driver shares aiocoap with Python. The controls grade the Go adapter only. No product attribution from the provider to plgd itself. No stale-state, setup or link-performance inference."
+      },
+      {
+        "id": "AQ/S-OSCORE-REPLAY/client_control",
+        "case": "S-OSCORE-REPLAY",
+        "direction": "Go client to aiocoap wire driver",
+        "transport": "udp",
+        "profile": "Windows x64 IPv4 UDP loopback. Public C.1, AES-CCM-16-64-128, HKDF-SHA256. One live server per direction. The Go adapter supplies UDP and resources, plgd supplies a codec and aquilliam supplies OSCORE. One volatile 64-entry replay window, 1152-byte datagrams, 64-byte methods value, one authenticated Echo retry. No loss injection, persistence, native plgd OSCORE, retransmission or performance claim.",
+        "procedure": "Separate aiocoap wire driver. Flip response tag, then deliver the intact response to the same Go Call after 30 ms. Require one rejected reply, one receipt.",
+        "rfc": [
+          "RFC 8613 section-7.4",
+          "RFC 8613 section-8.1",
+          "RFC 8613 section-8.2",
+          "RFC 8613 section-8.3",
+          "RFC 8613 section-8.4",
+          "RFC 8613 appendix-B.1.2"
+        ],
+        "status": "PASS",
+        "actual": "bitflips 1, rejected responses 1, readbacks 1",
+        "suite": "2d88ff0a2934aeef8da2df7f70a1867e827cc82d",
+        "core": null,
+        "evidence": "provider-oscore-1.json#/client_control",
+        "oracle": "provider_oscore.verify and the retained aiocoap request/response decryptor. Verify relay identities, exact options, sequence, callback state, receipts and budgets.",
+        "limits": "One lifecycle per direction. The independent wire driver shares aiocoap with Python. The controls grade the Go adapter only. No product attribution from the provider to plgd itself. No stale-state, setup or link-performance inference."
+      }
+    ]
+  },
   "providers": [
     {
       "id": "oscore/TestKeyDerivationVectors/C.1.1",
@@ -2947,6 +3316,16 @@
     "effects-2.json": {
       "sha256": "5152d687c02b3061cbbed4aeb4bedc8f280e334e42613cda0092588429f5d1d2",
       "suite": "0fe1cbbfafa58ee8bbfd5f041e0555f7cb767128",
+      "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
+    },
+    "handshake-1.json": {
+      "sha256": "9e5406fffcdb06424b2862e58dea1637e91bfd56fcf675054f11f955011edcba",
+      "suite": "2d88ff0a2934aeef8da2df7f70a1867e827cc82d",
+      "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a"
+    },
+    "provider-oscore-1.json": {
+      "sha256": "b0a76f7ce104c5007d43a3e72de71845c31e8da66385803ea6e72fe241f21fa8",
+      "suite": "2d88ff0a2934aeef8da2df7f70a1867e827cc82d",
       "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
     },
     "libcoap-source-1.json": {
@@ -19899,7 +20278,7 @@
     {
       "case": "S-OSCORE-KAT",
       "count": 4,
-      "reason": "No C.1 provider in the selected Go and coap-rs profiles. Document independent providers and cryptographic trust boundaries."
+      "reason": "No C.1 provider in the selected Go and coap-rs profiles. Separate Aquilliam Go tests and protected roles do not add this feature to the original builds."
     },
     {
       "case": "S-OSCORE-INTEROP",
@@ -19909,12 +20288,12 @@
     {
       "case": "S-EDHOC",
       "count": 20,
-      "reason": "No independently implemented matched method, suite and credentials in these five builds. The libedhoc controls belong to a different population."
+      "reason": "No independently implemented matched method, suite and credentials in these five builds. Independent libedhoc and Aquilliam controls belong to separate populations."
     },
     {
       "case": "S-EDHOC-COAP",
       "count": 18,
-      "reason": "Independently establish EDHOC over CoAP and verify both exported contexts through protected application traffic."
+      "reason": "Aquilliam and Coaptic exchanged protected data in both directions. The original five-stack directions still require compatible native implementations."
     },
     {
       "case": "S-EDHOC-COMBINED",

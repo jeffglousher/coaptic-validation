@@ -303,6 +303,12 @@ archive, both programs and log independently of the trial pin. The provider
 examples have their own table and denominator. None converts a missing
 stock endpoint into a measured endpoint.
 
+The independent Go [protocol and recovery trials](PROVIDERS.md#protected-peer-acquisition)
+at 2d88ff0 added two sequential CoAP directions through a protected PUT,
+two exporter checks, five corruption cases, six established OSCORE directions
+and two recovery controls. The Protected peers table binds each result to
+its source, exact procedure and record. This is a separate 17-case population.
+
 ### Native queueing and extended-token controls
 
 The [Go client capacity trial](evidence/windows-20261211/extended/queue-1.json)

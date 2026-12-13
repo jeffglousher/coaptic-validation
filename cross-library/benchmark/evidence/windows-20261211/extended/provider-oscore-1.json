@@ -1,0 +1,3121 @@
+{
+  "suite": "2d88ff0a2934aeef8da2df7f70a1867e827cc82d",
+  "diagnostic": false,
+  "manifest": {
+    "reference": "eda036d14d5830f5d261038ff74f731cb27507f9d543e29235759ced43c752fc",
+    "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e",
+    "rust_build": "f5314ec3b9ac9aa43a30d04d57320c34fb3979da",
+    "rust_lock": "fd1fd2e52adbb36a9423fa40a0dea4c4cecbd71c43bd1e415933a1988dcc854b",
+    "rust_flags": "Rust 1.99.0 MSVC dev profile, codegen-units 14 on peer-coaptic and coaptic. C stock peer as in candidate_process. See process_campaign.build.",
+    "stacks": {
+      "aq-oscore": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+      "coaptic": "coaptic OSCORE",
+      "libcoap": "libcoap 4.3.5b",
+      "aiocoap": "aiocoap 0.4.16"
+    },
+    "binaries": {
+      "aq-oscore": "6960dfaf6087abf7ebb18ffd7da32ca7e1f2b707578e384ae250c2ff342ae4cc",
+      "coaptic": "d016df3c3d7b3e5610c67cce75ad3e4e23885e4442199982bfaa9ba4acf4eb8e",
+      "libcoap": "574c5f8f9e4a1efb89675245daa401139fd579c55c81487440ca580b23ac3fec"
+    },
+    "dependencies": {
+      "aiocoap": "0.4.16",
+      "cbor2": "5.8.0",
+      "cryptography": "49.0.0"
+    },
+    "go_log": "9baaf0c1cacf201966d08eb7cb1d180b36264e3446d2018e3e4ed7d283c0365e",
+    "go": "go1.26.9 windows/amd64",
+    "flags": "go build -mod=readonly -trimpath -buildvcs=false -ldflags=-s -o aq-oscore.exe .",
+    "cgo": false,
+    "policy": {
+      "case": "S-OSCORE-INTEROP",
+      "controls": "S-OSCORE-REPLAY",
+      "rfc": [
+        "8613#section-7.4",
+        "8613#section-8.1",
+        "8613#section-8.2",
+        "8613#section-8.3",
+        "8613#section-8.4",
+        "8613#appendix-B.1.2"
+      ],
+      "requirement": "Independent volatile pairwise OSCORE endpoints using public C.1 material.",
+      "procedure": "Read, write alpha, attempt wrong-key overwrite, read, attempt plaintext overwrite, read. Distinct fresh clients. One live server per direction. Client sequence bases 0,100,200,300,400.",
+      "expected": "Authenticated GET, 2.01 update, both attempted overwrites refused and two authenticated readbacks of alpha. No substituted response body.",
+      "directions": [
+        "aq-oscore->coaptic",
+        "coaptic->aq-oscore",
+        "aq-oscore->libcoap",
+        "libcoap->aq-oscore",
+        "aq-oscore->aiocoap",
+        "aiocoap->aq-oscore"
+      ],
+      "profile": "Windows x64 IPv4 UDP loopback. Public C.1, AES-CCM-16-64-128, HKDF-SHA256. One live server per direction. The Go adapter supplies UDP and resources, plgd supplies a codec and aquilliam supplies OSCORE. One volatile 64-entry replay window, 1152-byte datagrams, 64-byte methods value, one authenticated Echo retry. No loss injection, persistence, native plgd OSCORE, retransmission or performance claim.",
+      "refusal": "Unprotected diagnostics are never authenticated successes. Go clients ignore them until the 1.5 s timeout. libcoap exposes the Go diagnostic as 4.00, aiocoap reports NotAProtectedMessage. Verify protected readbacks and Go write counts independently.",
+      "server_control": "Separate aiocoap wire driver. PUT alpha, replay under fresh MID/token, flip last tag bit on beta, read alpha, send intact delayed beta with same PIV, replay alpha, read beta. Require exactly two committed updates.",
+      "client_control": "Separate aiocoap wire driver. Flip response tag, then deliver the intact response to the same Go Call after 30 ms. Require one rejected reply, one receipt.",
+      "limits": "One lifecycle per direction. The independent wire driver shares aiocoap with Python. The controls grade the Go adapter only. No product attribution from the provider to plgd itself. No stale-state, setup or link-performance inference.",
+      "budget": "Python/native 5/6 s per positive exchange, 1.5 s negative. Relay drain >=30 ms. Wire controls 2 s per datagram. Host envelope up to 10 s (5.5 s wrong-key). Full acquisition <=120 s.",
+      "go_timing": "Host monotonic process start, first stdout arrival and process exit bracket the relay. Go time.Since is retained as a coarse diagnostic. Zero-tick deltas are possible. Require the wire minimum and receipt maximum within 16 ms. No comparative timing claim.",
+      "oracle": "provider_oscore.verify and the retained aiocoap request/response decryptor. Verify relay identities, exact options, sequence, callback state, receipts and budgets."
+    },
+    "sources": {
+      "cross-library/benchmark/aiocoap_client_state.py": "1585a55070a1554503b8df8726290bed562cd7ae75478576791662c316425e67",
+      "cross-library/benchmark/aiocoap_state.py": "a5f74257c6df39328ec10132309d17ec5ff251005d55de471ae386fa270f8230",
+      "cross-library/benchmark/check_aiocoap_client_state.py": "87514c0cf9dbcae0afc63824d976a42569fe2e381fe337bd14c4fd1230bf8f00",
+      "cross-library/benchmark/check_aiocoap_state.py": "61b6adb2bbbc9aad4cf81d8a2b0bffecebf32de1d0361db1699896526e7171ba",
+      "cross-library/benchmark/process_audit.py": "1a363325957230b21896279d9557749b317b504ff1b3bb5ca42a2b3902288335",
+      "tools/interop/run.py": "2e63601c122cc2f270f91d7ac7b90a209c186e4c3166817937132f25df7997ad",
+      "tools/interop/oscore_qblock1.py": "5cca11b233a1a6e0e448b89460f934ea54f2a966e4d4ec62cca6e23050757ddc",
+      "cross-library/benchmark/protected_pairs.py": "562830d2ba3c771e5a14bcf51a15ac314c60c9f350c56620fc9ee26bfbe41b59",
+      "cross-library/benchmark/provider_oscore.py": "4b66d91d1d44af3f1f65b79d36372917029b4a801d5f483739fa938d5c8ac7ab",
+      "cross-library/benchmark/benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+      "cross-library/benchmark/replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+      "cross-library/peers/aq-oscore/main.go": "55e80a2a078ee11b1913957a849fdc7d768a03d65fe7bce9917188bf58a7ad55",
+      "cross-library/peers/aq-oscore/main_test.go": "58ecc057cbf67554376dd05a4b4d2435f9177d9ed0e8f21412ff0613ca2d0af8",
+      "cross-library/peers/aq-oscore/go.mod": "2bf7f370eec1168dc7a52ececa45660e6b49891c43c5ab0bcfc74c776153cebf",
+      "cross-library/peers/aq-oscore/go.sum": "8462f80457b3e50fa34782d6c95542b009a5d5fa9fa13c980e63ba2bc3d05738"
+    }
+  },
+  "build_log": "{\n  \"environment\": {\n    \"CGO_ENABLED\": \"0\",\n    \"GOAMD64\": \"v1\",\n    \"GOARCH\": \"amd64\",\n    \"GOENV\": \"off\",\n    \"GOFLAGS\": \"\",\n    \"GOMAXPROCS\": \"2\",\n    \"GOOS\": \"windows\",\n    \"GOPROXY\": \"off\",\n    \"GOSUMDB\": \"off\",\n    \"GOTOOLCHAIN\": \"local\",\n    \"GOWORK\": \"off\"\n  },\n  \"executable\": \"6960dfaf6087abf7ebb18ffd7da32ca7e1f2b707578e384ae250c2ff342ae4cc\",\n  \"go\": \"5b25a4a434c7bbba11112a94c3fa9c1502c0f377bd971705ee8e07b8e3c12620\",\n  \"jobs\": [\n    [\n      \"version\"\n    ],\n    [\n      \"mod\",\n      \"verify\"\n    ],\n    [\n      \"build\",\n      \"-mod=readonly\",\n      \"-trimpath\",\n      \"-buildvcs=false\",\n      \"-ldflags=-s\",\n      \"-o\",\n      \"aq-oscore.exe\",\n      \".\"\n    ],\n    [\n      \"version\",\n      \"-m\",\n      \"aq-oscore.exe\"\n    ],\n    [\n      \"test\",\n      \"-mod=readonly\",\n      \"-trimpath\",\n      \"-buildvcs=false\",\n      \"-count=1\",\n      \"-json\",\n      \".\"\n    ],\n    [\n      \"mod\",\n      \"verify\"\n    ]\n  ],\n  \"metadata\": \"aq-oscore.exe: go1.26.9\\n\\tpath\\texample.invalid/coaptic-validation/aq-oscore\\n\\tmod\\texample.invalid/coaptic-validation/aq-oscore\\t(devel)\\t\\n\\tdep\\tgithub.com/aquilliam/oscore\\tv1.0.2\\th1:YHII6b2qzn31XDxL/Tl0RZUKkswSsG8RchRbjikKpXA=\\n\\tdep\\tgithub.com/pion/dtls/v4\\tv4.0.2\\th1:BOUlZEl/AOvKMQlnC0VWvh8LHQznTs0ziBfwLaywOxU=\\n\\tdep\\tgithub.com/plgd-dev/go-coap/v3\\tv3.6.0\\th1:GczDqDxS2ZKBfaXD4LkCOuJ8WH+1HLJd3igqgtPNeQI=\\n\\tdep\\tgolang.org/x/crypto\\tv0.59.0\\th1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=\\n\\tdep\\tgolang.org/x/exp\\tv0.0.0-20261014143641-f0251eb4aa3e\\th1:HgI6W1OolKK6tcV74is+rl9SMT0njsHlp0TbQiGXI/A=\\n\\tdep\\tgolang.org/x/sys\\tv0.50.0\\th1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=\\n\\tbuild\\t-buildmode=exe\\n\\tbuild\\t-compiler=gc\\n\\tbuild\\t-trimpath=true\\n\\tbuild\\tCGO_ENABLED=0\\n\\tbuild\\tGOARCH=amd64\\n\\tbuild\\tGOOS=windows\\n\\tbuild\\tGOAMD64=v1\",\n  \"modules\": [\n    \"github.com/aquilliam/oscore v1.0.2 h1:YHII6b2qzn31XDxL/Tl0RZUKkswSsG8RchRbjikKpXA=\",\n    \"github.com/pion/dtls/v4 v4.0.2 h1:BOUlZEl/AOvKMQlnC0VWvh8LHQznTs0ziBfwLaywOxU=\",\n    \"github.com/plgd-dev/go-coap/v3 v3.6.0 h1:GczDqDxS2ZKBfaXD4LkCOuJ8WH+1HLJd3igqgtPNeQI=\",\n    \"golang.org/x/crypto v0.59.0 h1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=\",\n    \"golang.org/x/exp v0.0.0-20261014143641-f0251eb4aa3e h1:HgI6W1OolKK6tcV74is+rl9SMT0njsHlp0TbQiGXI/A=\",\n    \"golang.org/x/sys v0.50.0 h1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=\"\n  ],\n  \"name\": \"aq-oscore\",\n  \"sources\": {\n    \"go.mod\": \"2bf7f370eec1168dc7a52ececa45660e6b49891c43c5ab0bcfc74c776153cebf\",\n    \"go.sum\": \"8462f80457b3e50fa34782d6c95542b009a5d5fa9fa13c980e63ba2bc3d05738\",\n    \"main.go\": \"55e80a2a078ee11b1913957a849fdc7d768a03d65fe7bce9917188bf58a7ad55\",\n    \"main_test.go\": \"58ecc057cbf67554376dd05a4b4d2435f9177d9ed0e8f21412ff0613ca2d0af8\"\n  },\n  \"tests\": [\n    \"TestAuthenticationAndReplayDoNotWrite\",\n    \"TestSecondProtectedRequestCarriesEcho\"\n  ]\n}\n",
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "system": "Windows-11-10.0.26300-SP0",
+  "python_sha256": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+  "start": 158701957404300,
+  "rows": {
+    "aq-oscore->coaptic": {
+      "start": 158701958433400,
+      "exchanges": [
+        {
+          "start": 158701978104500,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4802210614be4e0cd645027c920900ffae8d2a106298739aa8cccd2bd0f6",
+              "forwarded_hex": "4802210614be4e0cd645027c920900ffae8d2a106298739aa8cccd2bd0f6",
+              "time_ns": 158701993048800,
+              "source": [
+                "127.0.0.1",
+                50419
+              ],
+              "destination": [
+                "127.0.0.1",
+                50416
+              ],
+              "relay": [
+                "127.0.0.1",
+                50418
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6844210614be4e0cd645027c90ff18c2df5cdb38091e04f730d4ee87800b55ddee6e4ee17717ab0f6b",
+              "forwarded_hex": "6844210614be4e0cd645027c90ff18c2df5cdb38091e04f730d4ee87800b55ddee6e4ee17717ab0f6b",
+              "time_ns": 158701993806700,
+              "source": [
+                "127.0.0.1",
+                50416
+              ],
+              "destination": [
+                "127.0.0.1",
+                50419
+              ],
+              "relay": [
+                "127.0.0.1",
+                50417
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "time.Since",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 1476000,
+            "event": "response",
+            "payload_hex": "636f72652d746573742d7061796c6f6164",
+            "peer": "aq-oscore",
+            "rejected_responses": 0,
+            "schema": "coaptic-peer/2",
+            "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+            "transport": "oscore",
+            "host_start": 158701978345000,
+            "host_receipt": 158701994277200,
+            "host_exit": 158701995822800,
+            "exit_code": 0,
+            "host_total_ns": 17477800,
+            "host_total_us": 17477.8
+          },
+          "finish": 158701996349200,
+          "closed": 158702046786800
+        },
+        {
+          "start": 158702047297700,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4802e7d06075426d5fe2d40b920964ffc7d3f27b545e67dbb14b309cdab5505377d9b87859457122dc",
+              "forwarded_hex": "4802e7d06075426d5fe2d40b920964ffc7d3f27b545e67dbb14b309cdab5505377d9b87859457122dc",
+              "time_ns": 158702064848000,
+              "source": [
+                "127.0.0.1",
+                50422
+              ],
+              "destination": [
+                "127.0.0.1",
+                50416
+              ],
+              "relay": [
+                "127.0.0.1",
+                50421
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6844e7d06075426d5fe2d40b90ff09fd58073e2b9a66ec",
+              "forwarded_hex": "6844e7d06075426d5fe2d40b90ff09fd58073e2b9a66ec",
+              "time_ns": 158702066283500,
+              "source": [
+                "127.0.0.1",
+                50416
+              ],
+              "destination": [
+                "127.0.0.1",
+                50422
+              ],
+              "relay": [
+                "127.0.0.1",
+                50420
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "time.Since",
+              "resolution_ns": null
+            },
+            "code": 65,
+            "echo_retries": 0,
+            "elapsed_ns": 1780700,
+            "event": "response",
+            "payload_hex": "",
+            "peer": "aq-oscore",
+            "rejected_responses": 0,
+            "schema": "coaptic-peer/2",
+            "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+            "transport": "oscore",
+            "host_start": 158702047396400,
+            "host_receipt": 158702066707800,
+            "host_exit": 158702067703700,
+            "exit_code": 0,
+            "host_total_ns": 20307300,
+            "host_total_us": 20307.3
+          },
+          "finish": 158702068145600,
+          "closed": 158702119606900
+        },
+        {
+          "start": 158702120060900,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "48020d4e21db89d4b9cfd89a9209c8ff8895123a64b91be8fabb033cbe54e5144e94e971d921640befaa",
+              "forwarded_hex": "48020d4e21db89d4b9cfd89a9209c8ff8895123a64b91be8fabb033cbe54e5144e94e971d921640befaa",
+              "time_ns": 158702136816400,
+              "source": [
+                "127.0.0.1",
+                50425
+              ],
+              "destination": [
+                "127.0.0.1",
+                50416
+              ],
+              "relay": [
+                "127.0.0.1",
+                50424
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "time.Since",
+              "resolution_ns": null
+            },
+            "echo_retries": 0,
+            "elapsed_ns": 1500431500,
+            "event": "error",
+            "message": "request timed out",
+            "peer": "aq-oscore",
+            "rejected_responses": 0,
+            "schema": "coaptic-peer/2",
+            "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+            "transport": "oscore",
+            "host_start": 158702120141000,
+            "host_receipt": 158703637139800,
+            "host_exit": 158703640474000,
+            "exit_code": 1,
+            "host_total_ns": 1520333000,
+            "host_total_us": 1520333.0
+          },
+          "finish": 158703640883600,
+          "closed": 158703676063500
+        },
+        {
+          "start": 158703676572300,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "48021c8fa0283461ca6d9651930a012cffab4da277bf6e3ccc4a2aeb27461aec4d8e",
+              "forwarded_hex": "48021c8fa0283461ca6d9651930a012cffab4da277bf6e3ccc4a2aeb27461aec4d8e",
+              "time_ns": 158703693629300,
+              "source": [
+                "127.0.0.1",
+                50428
+              ],
+              "destination": [
+                "127.0.0.1",
+                50416
+              ],
+              "relay": [
+                "127.0.0.1",
+                50427
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "68441c8fa0283461ca6d965190ff069d6169baa206bcb3bc7d0cc31ad9",
+              "forwarded_hex": "68441c8fa0283461ca6d965190ff069d6169baa206bcb3bc7d0cc31ad9",
+              "time_ns": 158703694838000,
+              "source": [
+                "127.0.0.1",
+                50416
+              ],
+              "destination": [
+                "127.0.0.1",
+                50428
+              ],
+              "relay": [
+                "127.0.0.1",
+                50426
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "time.Since",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 1535400,
+            "event": "response",
+            "payload_hex": "616c706861",
+            "peer": "aq-oscore",
+            "rejected_responses": 0,
+            "schema": "coaptic-peer/2",
+            "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+            "transport": "oscore",
+            "host_start": 158703676646200,
+            "host_receipt": 158703695243800,
+            "host_exit": 158703696377200,
+            "exit_code": 0,
+            "host_total_ns": 19731000,
+            "host_total_us": 19731.0
+          },
+          "finish": 158703696839800,
+          "closed": 158703747012200
+        },
+        {
+          "start": 158703747411000,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "48039f74c728834563b32d75b76d6574686f6473112aff706f69736f6e",
+              "forwarded_hex": "48039f74c728834563b32d75b76d6574686f6473112aff706f69736f6e",
+              "time_ns": 158703762883400,
+              "source": [
+                "127.0.0.1",
+                50431
+              ],
+              "destination": [
+                "127.0.0.1",
+                50416
+              ],
+              "relay": [
+                "127.0.0.1",
+                50430
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "68819f74c728834563b32d75c2010120ffa2206c556e617574686f72697a6564231881",
+              "forwarded_hex": "68819f74c728834563b32d75c2010120ffa2206c556e617574686f72697a6564231881",
+              "time_ns": 158703764433100,
+              "source": [
+                "127.0.0.1",
+                50416
+              ],
+              "destination": [
+                "127.0.0.1",
+                50431
+              ],
+              "relay": [
+                "127.0.0.1",
+                50429
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "time.Since",
+              "resolution_ns": null
+            },
+            "code": 129,
+            "echo_retries": 0,
+            "elapsed_ns": 2547800,
+            "event": "response",
+            "payload_hex": "a2206c556e617574686f72697a6564231881",
+            "peer": "aq-oscore",
+            "rejected_responses": 0,
+            "schema": "coaptic-peer/2",
+            "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+            "transport": "udp",
+            "host_start": 158703747478600,
+            "host_receipt": 158703764823600,
+            "host_exit": 158703766309900,
+            "exit_code": 0,
+            "host_total_ns": 18831300,
+            "host_total_us": 18831.3
+          },
+          "finish": 158703766688300,
+          "closed": 158703815056500
+        },
+        {
+          "start": 158703815548400,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "48020f23486c3af1ef6caf99930a0190ff251c48ec8af40e877615e4b36c8e1313ad",
+              "forwarded_hex": "48020f23486c3af1ef6caf99930a0190ff251c48ec8af40e877615e4b36c8e1313ad",
+              "time_ns": 158703831425400,
+              "source": [
+                "127.0.0.1",
+                50434
+              ],
+              "destination": [
+                "127.0.0.1",
+                50416
+              ],
+              "relay": [
+                "127.0.0.1",
+                50433
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "68440f23486c3af1ef6caf9990ff7d1f611b929ce5524d9ef1b980d4b3",
+              "forwarded_hex": "68440f23486c3af1ef6caf9990ff7d1f611b929ce5524d9ef1b980d4b3",
+              "time_ns": 158703832386700,
+              "source": [
+                "127.0.0.1",
+                50416
+              ],
+              "destination": [
+                "127.0.0.1",
+                50434
+              ],
+              "relay": [
+                "127.0.0.1",
+                50432
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "time.Since",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 1291700,
+            "event": "response",
+            "payload_hex": "616c706861",
+            "peer": "aq-oscore",
+            "rejected_responses": 0,
+            "schema": "coaptic-peer/2",
+            "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+            "transport": "oscore",
+            "host_start": 158703815623200,
+            "host_receipt": 158703832799800,
+            "host_exit": 158703834418400,
+            "exit_code": 0,
+            "host_total_ns": 18795200,
+            "host_total_us": 18795.2
+          },
+          "finish": 158703834826600,
+          "closed": 158703884533700
+        }
+      ],
+      "server": {
+        "event": "ready",
+        "peer": "coaptic",
+        "port": 50416,
+        "schema": "coaptic-peer/2",
+        "stack": "coaptic OSCORE",
+        "transport": "oscore"
+      },
+      "end": 158703886167500
+    },
+    "coaptic->aq-oscore": {
+      "start": 158703887849400,
+      "exchanges": [
+        {
+          "start": 158703905313400,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "48021f76a745dcddc6f337f3920900ffae8d2a106298739aa8cccd2bd0f6",
+              "forwarded_hex": "48021f76a745dcddc6f337f3920900ffae8d2a106298739aa8cccd2bd0f6",
+              "time_ns": 158703920351900,
+              "source": [
+                "127.0.0.1",
+                50438
+              ],
+              "destination": [
+                "127.0.0.1",
+                50435
+              ],
+              "relay": [
+                "127.0.0.1",
+                50437
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "68441f76a745dcddc6f337f390ff18c2df5cdb38091e04f730d4ee87800b55ddee6e4ee17717ab0f6b",
+              "forwarded_hex": "68441f76a745dcddc6f337f390ff18c2df5cdb38091e04f730d4ee87800b55ddee6e4ee17717ab0f6b",
+              "time_ns": 158703920599600,
+              "source": [
+                "127.0.0.1",
+                50435
+              ],
+              "destination": [
+                "127.0.0.1",
+                50438
+              ],
+              "relay": [
+                "127.0.0.1",
+                50436
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 4085600,
+            "elapsed_us": 4085.6,
+            "event": "response",
+            "payload_hex": "636f72652d746573742d7061796c6f6164",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 18725900,
+            "host_total_us": 18725.9,
+            "exit_code": 0
+          },
+          "finish": 158703924394800,
+          "closed": 158703967707300
+        },
+        {
+          "start": 158703968107800,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "480257a7eb07df7816db4856920964ffc7d3f27b545e67dbb14b309cdab5505377d9b87859457122dc",
+              "forwarded_hex": "480257a7eb07df7816db4856920964ffc7d3f27b545e67dbb14b309cdab5505377d9b87859457122dc",
+              "time_ns": 158703982865100,
+              "source": [
+                "127.0.0.1",
+                50441
+              ],
+              "destination": [
+                "127.0.0.1",
+                50435
+              ],
+              "relay": [
+                "127.0.0.1",
+                50440
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "684457a7eb07df7816db485690ff09fd58073e2b9a66ec",
+              "forwarded_hex": "684457a7eb07df7816db485690ff09fd58073e2b9a66ec",
+              "time_ns": 158703983076500,
+              "source": [
+                "127.0.0.1",
+                50435
+              ],
+              "destination": [
+                "127.0.0.1",
+                50441
+              ],
+              "relay": [
+                "127.0.0.1",
+                50439
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 65,
+            "echo_retries": 0,
+            "elapsed_ns": 3822600,
+            "elapsed_us": 3822.6,
+            "event": "response",
+            "payload_hex": "",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 18255600,
+            "host_total_us": 18255.6,
+            "exit_code": 0
+          },
+          "finish": 158703986598400,
+          "closed": 158704031622200
+        },
+        {
+          "start": 158704032112600,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "48027a27f4216a51a5374ce49209c8ff8895123a64b91be8fabb033cbe54e5144e94e971d921640befaa",
+              "forwarded_hex": "48027a27f4216a51a5374ce49209c8ff8895123a64b91be8fabb033cbe54e5144e94e971d921640befaa",
+              "time_ns": 158704047778200,
+              "source": [
+                "127.0.0.1",
+                50444
+              ],
+              "destination": [
+                "127.0.0.1",
+                50435
+              ],
+              "relay": [
+                "127.0.0.1",
+                50443
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "68807a27f4216a51a5374ce4d001ff44656372797074696f6e206661696c6564",
+              "forwarded_hex": "68807a27f4216a51a5374ce4d001ff44656372797074696f6e206661696c6564",
+              "time_ns": 158704047974100,
+              "source": [
+                "127.0.0.1",
+                50435
+              ],
+              "destination": [
+                "127.0.0.1",
+                50444
+              ],
+              "relay": [
+                "127.0.0.1",
+                50442
+              ]
+            }
+          ],
+          "event": {
+            "event": "error",
+            "message": "request timed out",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 1517491800,
+            "host_total_us": 1517491.8,
+            "exit_code": 1
+          },
+          "finish": 158705549907200,
+          "closed": 158705599733800
+        },
+        {
+          "start": 158705600256600,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4802423a5440fdfb0f49e723930a012cffab4da277bf6e3ccc4a2aeb27461aec4d8e",
+              "forwarded_hex": "4802423a5440fdfb0f49e723930a012cffab4da277bf6e3ccc4a2aeb27461aec4d8e",
+              "time_ns": 158705615997300,
+              "source": [
+                "127.0.0.1",
+                50447
+              ],
+              "destination": [
+                "127.0.0.1",
+                50435
+              ],
+              "relay": [
+                "127.0.0.1",
+                50446
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6844423a5440fdfb0f49e72390ff069d6169baa206bcb3bc7d0cc31ad9",
+              "forwarded_hex": "6844423a5440fdfb0f49e72390ff069d6169baa206bcb3bc7d0cc31ad9",
+              "time_ns": 158705616190500,
+              "source": [
+                "127.0.0.1",
+                50435
+              ],
+              "destination": [
+                "127.0.0.1",
+                50447
+              ],
+              "relay": [
+                "127.0.0.1",
+                50445
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 4282900,
+            "elapsed_us": 4282.9,
+            "event": "response",
+            "payload_hex": "616c706861",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 19504200,
+            "host_total_us": 19504.2,
+            "exit_code": 0
+          },
+          "finish": 158705620057600,
+          "closed": 158705662215300
+        },
+        {
+          "start": 158705662727800,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4803d14450b62fba98521fe1b76d6574686f6473112aff706f69736f6e",
+              "forwarded_hex": "4803d14450b62fba98521fe1b76d6574686f6473112aff706f69736f6e",
+              "time_ns": 158705679452400,
+              "source": [
+                "127.0.0.1",
+                50450
+              ],
+              "destination": [
+                "127.0.0.1",
+                50435
+              ],
+              "relay": [
+                "127.0.0.1",
+                50449
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6881d14450b62fba98521fe1d001",
+              "forwarded_hex": "6881d14450b62fba98521fe1d001",
+              "time_ns": 158705679664100,
+              "source": [
+                "127.0.0.1",
+                50435
+              ],
+              "destination": [
+                "127.0.0.1",
+                50450
+              ],
+              "relay": [
+                "127.0.0.1",
+                50448
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 129,
+            "echo_retries": 0,
+            "elapsed_ns": 4019300,
+            "elapsed_us": 4019.3,
+            "event": "response",
+            "payload_hex": "",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 20079300,
+            "host_total_us": 20079.3,
+            "exit_code": 0
+          },
+          "finish": 158705683086200,
+          "closed": 158705724834700
+        },
+        {
+          "start": 158705725327000,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "48024d6eaf18ba9f386448b2930a0190ff251c48ec8af40e877615e4b36c8e1313ad",
+              "forwarded_hex": "48024d6eaf18ba9f386448b2930a0190ff251c48ec8af40e877615e4b36c8e1313ad",
+              "time_ns": 158705741992200,
+              "source": [
+                "127.0.0.1",
+                50453
+              ],
+              "destination": [
+                "127.0.0.1",
+                50435
+              ],
+              "relay": [
+                "127.0.0.1",
+                50452
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "68444d6eaf18ba9f386448b290ff7d1f611b929ce5524d9ef1b980d4b3",
+              "forwarded_hex": "68444d6eaf18ba9f386448b290ff7d1f611b929ce5524d9ef1b980d4b3",
+              "time_ns": 158705742191900,
+              "source": [
+                "127.0.0.1",
+                50435
+              ],
+              "destination": [
+                "127.0.0.1",
+                50453
+              ],
+              "relay": [
+                "127.0.0.1",
+                50451
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "std::time::Duration",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 3914400,
+            "elapsed_us": 3914.4,
+            "event": "response",
+            "payload_hex": "616c706861",
+            "schema": "coaptic-peer/2",
+            "host_total_ns": 20993200,
+            "host_total_us": 20993.2,
+            "exit_code": 0
+          },
+          "finish": 158705746626000,
+          "closed": 158705787464100
+        }
+      ],
+      "server": {
+        "event": "ready",
+        "peer": "aq-oscore",
+        "port": 50435,
+        "schema": "coaptic-peer/2",
+        "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+        "transport": "oscore"
+      },
+      "callbacks": [
+        {
+          "code": 69,
+          "event": "handled",
+          "mid": 8054,
+          "ordinal": 1,
+          "outcome": "read",
+          "peer": "aq-oscore",
+          "schema": "coaptic-peer/2",
+          "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+          "token_hex": "a745dcddc6f337f3",
+          "transport": "oscore",
+          "updates": 0
+        },
+        {
+          "code": 65,
+          "event": "handled",
+          "mid": 22439,
+          "ordinal": 2,
+          "outcome": "write",
+          "peer": "aq-oscore",
+          "schema": "coaptic-peer/2",
+          "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+          "token_hex": "eb07df7816db4856",
+          "transport": "oscore",
+          "updates": 1
+        },
+        {
+          "code": 128,
+          "event": "handled",
+          "mid": 31271,
+          "ordinal": 3,
+          "outcome": "decrypt",
+          "peer": "aq-oscore",
+          "schema": "coaptic-peer/2",
+          "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+          "token_hex": "f4216a51a5374ce4",
+          "transport": "oscore",
+          "updates": 1
+        },
+        {
+          "code": 69,
+          "event": "handled",
+          "mid": 16954,
+          "ordinal": 4,
+          "outcome": "read",
+          "peer": "aq-oscore",
+          "schema": "coaptic-peer/2",
+          "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+          "token_hex": "5440fdfb0f49e723",
+          "transport": "oscore",
+          "updates": 1
+        },
+        {
+          "code": 129,
+          "event": "handled",
+          "mid": 53572,
+          "ordinal": 5,
+          "outcome": "plaintext",
+          "peer": "aq-oscore",
+          "schema": "coaptic-peer/2",
+          "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+          "token_hex": "50b62fba98521fe1",
+          "transport": "oscore",
+          "updates": 1
+        },
+        {
+          "code": 69,
+          "event": "handled",
+          "mid": 19822,
+          "ordinal": 6,
+          "outcome": "read",
+          "peer": "aq-oscore",
+          "schema": "coaptic-peer/2",
+          "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+          "token_hex": "af18ba9f386448b2",
+          "transport": "oscore",
+          "updates": 1
+        }
+      ],
+      "end": 158705789706000
+    },
+    "aq-oscore->libcoap": {
+      "start": 158705791098500,
+      "exchanges": [
+        {
+          "start": 158705806786600,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "48029c00b4d58ead7b990f9a920900ffae8d2a106298739aa8cccd2bd0f6",
+              "forwarded_hex": "48029c00b4d58ead7b990f9a920900ffae8d2a106298739aa8cccd2bd0f6",
+              "time_ns": 158705823754200,
+              "source": [
+                "127.0.0.1",
+                50457
+              ],
+              "destination": [
+                "127.0.0.1",
+                50454
+              ],
+              "relay": [
+                "127.0.0.1",
+                50456
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "68449c00b4d58ead7b990f9a920100ff896bb46c6c60fbbece786e248e55bc0cf0e1a7",
+              "forwarded_hex": "68449c00b4d58ead7b990f9a920100ff896bb46c6c60fbbece786e248e55bc0cf0e1a7",
+              "time_ns": 158705825082300,
+              "source": [
+                "127.0.0.1",
+                50454
+              ],
+              "destination": [
+                "127.0.0.1",
+                50457
+              ],
+              "relay": [
+                "127.0.0.1",
+                50455
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "48029c011210e6ec9f74845e920901ff19403046c7c41eae2e260d0ed44388619ca7ecbe5bea31d1",
+              "forwarded_hex": "48029c011210e6ec9f74845e920901ff19403046c7c41eae2e260d0ed44388619ca7ecbe5bea31d1",
+              "time_ns": 158705825197800,
+              "source": [
+                "127.0.0.1",
+                50457
+              ],
+              "destination": [
+                "127.0.0.1",
+                50454
+              ],
+              "relay": [
+                "127.0.0.1",
+                50456
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "60009c01",
+              "forwarded_hex": "60009c01",
+              "time_ns": 158705825330900,
+              "source": [
+                "127.0.0.1",
+                50454
+              ],
+              "destination": [
+                "127.0.0.1",
+                50457
+              ],
+              "relay": [
+                "127.0.0.1",
+                50455
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "484440491210e6ec9f74845e90ff477d50612e8bc76dcbf1449b0b87061c943b8fe6e605b5612c4312f8378297",
+              "forwarded_hex": "484440491210e6ec9f74845e90ff477d50612e8bc76dcbf1449b0b87061c943b8fe6e605b5612c4312f8378297",
+              "time_ns": 158705825392800,
+              "source": [
+                "127.0.0.1",
+                50454
+              ],
+              "destination": [
+                "127.0.0.1",
+                50457
+              ],
+              "relay": [
+                "127.0.0.1",
+                50455
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "60004049",
+              "forwarded_hex": "60004049",
+              "time_ns": 158705825473700,
+              "source": [
+                "127.0.0.1",
+                50457
+              ],
+              "destination": [
+                "127.0.0.1",
+                50454
+              ],
+              "relay": [
+                "127.0.0.1",
+                50456
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "time.Since",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 1,
+            "elapsed_ns": 1721700,
+            "event": "response",
+            "payload_hex": "636f72652d746573742d7061796c6f6164",
+            "peer": "aq-oscore",
+            "rejected_responses": 0,
+            "schema": "coaptic-peer/2",
+            "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+            "transport": "oscore",
+            "host_start": 158705806962900,
+            "host_receipt": 158705825813500,
+            "host_exit": 158705826844200,
+            "exit_code": 0,
+            "host_total_ns": 19881300,
+            "host_total_us": 19881.3
+          },
+          "finish": 158705827275500,
+          "closed": 158705891072600
+        },
+        {
+          "start": 158705891600600,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "48026bcb8772ffa26573fef7920964ffc7d3f27b545e67dbb14b309cdab5505377d9b87859457122dc",
+              "forwarded_hex": "48026bcb8772ffa26573fef7920964ffc7d3f27b545e67dbb14b309cdab5505377d9b87859457122dc",
+              "time_ns": 158705908994100,
+              "source": [
+                "127.0.0.1",
+                50460
+              ],
+              "destination": [
+                "127.0.0.1",
+                50454
+              ],
+              "relay": [
+                "127.0.0.1",
+                50459
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "60006bcb",
+              "forwarded_hex": "60006bcb",
+              "time_ns": 158705909178600,
+              "source": [
+                "127.0.0.1",
+                50454
+              ],
+              "destination": [
+                "127.0.0.1",
+                50460
+              ],
+              "relay": [
+                "127.0.0.1",
+                50458
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "484495128772ffa26573fef790ff09fd58073e2b9a66ec",
+              "forwarded_hex": "484495128772ffa26573fef790ff09fd58073e2b9a66ec",
+              "time_ns": 158705909223500,
+              "source": [
+                "127.0.0.1",
+                50454
+              ],
+              "destination": [
+                "127.0.0.1",
+                50460
+              ],
+              "relay": [
+                "127.0.0.1",
+                50458
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "60009512",
+              "forwarded_hex": "60009512",
+              "time_ns": 158705909299800,
+              "source": [
+                "127.0.0.1",
+                50460
+              ],
+              "destination": [
+                "127.0.0.1",
+                50454
+              ],
+              "relay": [
+                "127.0.0.1",
+                50459
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "time.Since",
+              "resolution_ns": null
+            },
+            "code": 65,
+            "echo_retries": 0,
+            "elapsed_ns": 517900,
+            "event": "response",
+            "payload_hex": "",
+            "peer": "aq-oscore",
+            "rejected_responses": 0,
+            "schema": "coaptic-peer/2",
+            "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+            "transport": "oscore",
+            "host_start": 158705891686000,
+            "host_receipt": 158705909647800,
+            "host_exit": 158705910637900,
+            "exit_code": 0,
+            "host_total_ns": 18951900,
+            "host_total_us": 18951.9
+          },
+          "finish": 158705910985800,
+          "closed": 158705954014800
+        },
+        {
+          "start": 158705954543200,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4802acd7e9f57257044ef08b9209c8ff8895123a64b91be8fabb033cbe54e5144e94e971d921640befaa",
+              "forwarded_hex": "4802acd7e9f57257044ef08b9209c8ff8895123a64b91be8fabb033cbe54e5144e94e971d921640befaa",
+              "time_ns": 158705970938600,
+              "source": [
+                "127.0.0.1",
+                50463
+              ],
+              "destination": [
+                "127.0.0.1",
+                50454
+              ],
+              "relay": [
+                "127.0.0.1",
+                50462
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6880acd7e9f57257044ef08bd001ff44656372797074696f6e206661696c6564",
+              "forwarded_hex": "6880acd7e9f57257044ef08bd001ff44656372797074696f6e206661696c6564",
+              "time_ns": 158705971104200,
+              "source": [
+                "127.0.0.1",
+                50454
+              ],
+              "destination": [
+                "127.0.0.1",
+                50463
+              ],
+              "relay": [
+                "127.0.0.1",
+                50461
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "time.Since",
+              "resolution_ns": null
+            },
+            "echo_retries": 0,
+            "elapsed_ns": 1500518200,
+            "event": "error",
+            "message": "request timed out",
+            "peer": "aq-oscore",
+            "rejected_responses": 1,
+            "schema": "coaptic-peer/2",
+            "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+            "transport": "oscore",
+            "host_start": 158705954627000,
+            "host_receipt": 158707471594200,
+            "host_exit": 158707472738100,
+            "exit_code": 1,
+            "host_total_ns": 1518111100,
+            "host_total_us": 1518111.1
+          },
+          "finish": 158707473131600,
+          "closed": 158707516580100
+        },
+        {
+          "start": 158707517006500,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "48022f298335a10ac7227fa2930a012cffab4da277bf6e3ccc4a2aeb27461aec4d8e",
+              "forwarded_hex": "48022f298335a10ac7227fa2930a012cffab4da277bf6e3ccc4a2aeb27461aec4d8e",
+              "time_ns": 158707531860700,
+              "source": [
+                "127.0.0.1",
+                50466
+              ],
+              "destination": [
+                "127.0.0.1",
+                50454
+              ],
+              "relay": [
+                "127.0.0.1",
+                50465
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "60002f29",
+              "forwarded_hex": "60002f29",
+              "time_ns": 158707532099600,
+              "source": [
+                "127.0.0.1",
+                50454
+              ],
+              "destination": [
+                "127.0.0.1",
+                50466
+              ],
+              "relay": [
+                "127.0.0.1",
+                50464
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "48442fd78335a10ac7227fa290ff069d6169baa206bcb3bc7d0cc31ad9",
+              "forwarded_hex": "48442fd78335a10ac7227fa290ff069d6169baa206bcb3bc7d0cc31ad9",
+              "time_ns": 158707532164500,
+              "source": [
+                "127.0.0.1",
+                50454
+              ],
+              "destination": [
+                "127.0.0.1",
+                50466
+              ],
+              "relay": [
+                "127.0.0.1",
+                50464
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "60002fd7",
+              "forwarded_hex": "60002fd7",
+              "time_ns": 158707532250700,
+              "source": [
+                "127.0.0.1",
+                50466
+              ],
+              "destination": [
+                "127.0.0.1",
+                50454
+              ],
+              "relay": [
+                "127.0.0.1",
+                50465
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "time.Since",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 515400,
+            "event": "response",
+            "payload_hex": "616c706861",
+            "peer": "aq-oscore",
+            "rejected_responses": 0,
+            "schema": "coaptic-peer/2",
+            "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+            "transport": "oscore",
+            "host_start": 158707517075500,
+            "host_receipt": 158707532517000,
+            "host_exit": 158707533985900,
+            "exit_code": 0,
+            "host_total_ns": 16910400,
+            "host_total_us": 16910.4
+          },
+          "finish": 158707534405100,
+          "closed": 158707585921800
+        },
+        {
+          "start": 158707586370300,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4803a3498bef933fa393f78cb76d6574686f6473112aff706f69736f6e",
+              "forwarded_hex": "4803a3498bef933fa393f78cb76d6574686f6473112aff706f69736f6e",
+              "time_ns": 158707602413500,
+              "source": [
+                "127.0.0.1",
+                50469
+              ],
+              "destination": [
+                "127.0.0.1",
+                50454
+              ],
+              "relay": [
+                "127.0.0.1",
+                50468
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6881a3498bef933fa393f78cff556e617574686f72697a6564",
+              "forwarded_hex": "6881a3498bef933fa393f78cff556e617574686f72697a6564",
+              "time_ns": 158707602605400,
+              "source": [
+                "127.0.0.1",
+                50454
+              ],
+              "destination": [
+                "127.0.0.1",
+                50469
+              ],
+              "relay": [
+                "127.0.0.1",
+                50467
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "time.Since",
+              "resolution_ns": null
+            },
+            "code": 129,
+            "echo_retries": 0,
+            "elapsed_ns": 524300,
+            "event": "response",
+            "payload_hex": "556e617574686f72697a6564",
+            "peer": "aq-oscore",
+            "rejected_responses": 0,
+            "schema": "coaptic-peer/2",
+            "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+            "transport": "udp",
+            "host_start": 158707586439200,
+            "host_receipt": 158707603136800,
+            "host_exit": 158707604832300,
+            "exit_code": 0,
+            "host_total_ns": 18393100,
+            "host_total_us": 18393.1
+          },
+          "finish": 158707605211500,
+          "closed": 158707655370500
+        },
+        {
+          "start": 158707655797100,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "480231b77b2223f6b7124063930a0190ff251c48ec8af40e877615e4b36c8e1313ad",
+              "forwarded_hex": "480231b77b2223f6b7124063930a0190ff251c48ec8af40e877615e4b36c8e1313ad",
+              "time_ns": 158707669846800,
+              "source": [
+                "127.0.0.1",
+                50472
+              ],
+              "destination": [
+                "127.0.0.1",
+                50454
+              ],
+              "relay": [
+                "127.0.0.1",
+                50471
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "600031b7",
+              "forwarded_hex": "600031b7",
+              "time_ns": 158707670014400,
+              "source": [
+                "127.0.0.1",
+                50454
+              ],
+              "destination": [
+                "127.0.0.1",
+                50472
+              ],
+              "relay": [
+                "127.0.0.1",
+                50470
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "48447dc67b2223f6b712406390ff7d1f611b929ce5524d9ef1b980d4b3",
+              "forwarded_hex": "48447dc67b2223f6b712406390ff7d1f611b929ce5524d9ef1b980d4b3",
+              "time_ns": 158707670057300,
+              "source": [
+                "127.0.0.1",
+                50454
+              ],
+              "destination": [
+                "127.0.0.1",
+                50472
+              ],
+              "relay": [
+                "127.0.0.1",
+                50470
+              ]
+            },
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "60007dc6",
+              "forwarded_hex": "60007dc6",
+              "time_ns": 158707670138100,
+              "source": [
+                "127.0.0.1",
+                50472
+              ],
+              "destination": [
+                "127.0.0.1",
+                50454
+              ],
+              "relay": [
+                "127.0.0.1",
+                50471
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "time.Since",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 516700,
+            "event": "response",
+            "payload_hex": "616c706861",
+            "peer": "aq-oscore",
+            "rejected_responses": 0,
+            "schema": "coaptic-peer/2",
+            "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+            "transport": "oscore",
+            "host_start": 158707655865600,
+            "host_receipt": 158707670491700,
+            "host_exit": 158707671821000,
+            "exit_code": 0,
+            "host_total_ns": 15955400,
+            "host_total_us": 15955.4
+          },
+          "finish": 158707672212900,
+          "closed": 158707717838500
+        }
+      ],
+      "server": {
+        "schema": "coaptic-peer/2",
+        "event": "ready",
+        "peer": "libcoap",
+        "stack": "libcoap 4.3.5b",
+        "port": 50454,
+        "transport": "oscore",
+        "libcoap_patch_sha256": "none"
+      },
+      "end": 158707718937900
+    },
+    "libcoap->aq-oscore": {
+      "start": 158707720057700,
+      "exchanges": [
+        {
+          "start": 158707733379900,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4102b84201920900ffae8d2a106298c996b27ed26f02c4a3dc6abc7fb43d",
+              "forwarded_hex": "4102b84201920900ffae8d2a106298c996b27ed26f02c4a3dc6abc7fb43d",
+              "time_ns": 158707743919400,
+              "source": [
+                "127.0.0.1",
+                50476
+              ],
+              "destination": [
+                "127.0.0.1",
+                50473
+              ],
+              "relay": [
+                "127.0.0.1",
+                50475
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6144b8420190ff18c2df5cdb38091e04f730d4ee87800b55ddee6e4ee17717ab0f6b",
+              "forwarded_hex": "6144b8420190ff18c2df5cdb38091e04f730d4ee87800b55ddee6e4ee17717ab0f6b",
+              "time_ns": 158707744102400,
+              "source": [
+                "127.0.0.1",
+                50473
+              ],
+              "destination": [
+                "127.0.0.1",
+                50476
+              ],
+              "relay": [
+                "127.0.0.1",
+                50474
+              ]
+            }
+          ],
+          "event": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 69,
+            "payload_hex": "636f72652d746573742d7061796c6f6164",
+            "elapsed_ns": 2338600,
+            "elapsed_us": 2338.6,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 12280400,
+            "host_total_us": 12280.4,
+            "exit_code": 0
+          },
+          "finish": 158707745965400,
+          "closed": 158707794102900
+        },
+        {
+          "start": 158707794521100,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4102229301920964ffc7d3f27b545e67dbb14b3087bbd2aa9f49a617a2e507727013d792676eafdc3b",
+              "forwarded_hex": "4102229301920964ffc7d3f27b545e67dbb14b3087bbd2aa9f49a617a2e507727013d792676eafdc3b",
+              "time_ns": 158707806869400,
+              "source": [
+                "127.0.0.1",
+                50479
+              ],
+              "destination": [
+                "127.0.0.1",
+                50473
+              ],
+              "relay": [
+                "127.0.0.1",
+                50478
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "614422930190ff09fd58073e2b9a66ec",
+              "forwarded_hex": "614422930190ff09fd58073e2b9a66ec",
+              "time_ns": 158707807069800,
+              "source": [
+                "127.0.0.1",
+                50473
+              ],
+              "destination": [
+                "127.0.0.1",
+                50479
+              ],
+              "relay": [
+                "127.0.0.1",
+                50477
+              ]
+            }
+          ],
+          "event": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 65,
+            "payload_hex": "",
+            "elapsed_ns": 3169400,
+            "elapsed_us": 3169.4,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 14762400,
+            "host_total_us": 14762.4,
+            "exit_code": 0
+          },
+          "finish": 158707809536700,
+          "closed": 158707856850600
+        },
+        {
+          "start": 158707857283800,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "41029ae7019209c8ff8895123a64b91be8fabb0327ce307cb036a6da26e7fddb9fad1ff76beef6108e57",
+              "forwarded_hex": "41029ae7019209c8ff8895123a64b91be8fabb0327ce307cb036a6da26e7fddb9fad1ff76beef6108e57",
+              "time_ns": 158707870246600,
+              "source": [
+                "127.0.0.1",
+                50482
+              ],
+              "destination": [
+                "127.0.0.1",
+                50473
+              ],
+              "relay": [
+                "127.0.0.1",
+                50481
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "61809ae701d001ff44656372797074696f6e206661696c6564",
+              "forwarded_hex": "61809ae701d001ff44656372797074696f6e206661696c6564",
+              "time_ns": 158707870475800,
+              "source": [
+                "127.0.0.1",
+                50473
+              ],
+              "destination": [
+                "127.0.0.1",
+                50482
+              ],
+              "relay": [
+                "127.0.0.1",
+                50480
+              ]
+            }
+          ],
+          "event": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 128,
+            "payload_hex": "44656372797074696f6e206661696c6564",
+            "elapsed_ns": 2869900,
+            "elapsed_us": 2869.9,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 15251500,
+            "host_total_us": 15251.5,
+            "exit_code": 0
+          },
+          "finish": 158707872815700,
+          "closed": 158707917255400
+        },
+        {
+          "start": 158707917676700,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4102b89801930a012cffab4da277bf6e3ccc4a1177834b56d78b3f6d2ea6656ddfd3",
+              "forwarded_hex": "4102b89801930a012cffab4da277bf6e3ccc4a1177834b56d78b3f6d2ea6656ddfd3",
+              "time_ns": 158707931666500,
+              "source": [
+                "127.0.0.1",
+                50485
+              ],
+              "destination": [
+                "127.0.0.1",
+                50473
+              ],
+              "relay": [
+                "127.0.0.1",
+                50484
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6144b8980190ff069d6169baa206bcb3bc7d0cc31ad9",
+              "forwarded_hex": "6144b8980190ff069d6169baa206bcb3bc7d0cc31ad9",
+              "time_ns": 158707931869400,
+              "source": [
+                "127.0.0.1",
+                50473
+              ],
+              "destination": [
+                "127.0.0.1",
+                50485
+              ],
+              "relay": [
+                "127.0.0.1",
+                50483
+              ]
+            }
+          ],
+          "event": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 69,
+            "payload_hex": "616c706861",
+            "elapsed_ns": 3107000,
+            "elapsed_us": 3107.0,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 16724400,
+            "host_total_us": 16724.4,
+            "exit_code": 0
+          },
+          "finish": 158707934636200,
+          "closed": 158707974806100
+        },
+        {
+          "start": 158707975245700,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "410354d901b76d6574686f6473112ae4000b47990d53ff706f69736f6e",
+              "forwarded_hex": "410354d901b76d6574686f6473112ae4000b47990d53ff706f69736f6e",
+              "time_ns": 158707989117000,
+              "source": [
+                "127.0.0.1",
+                50488
+              ],
+              "destination": [
+                "127.0.0.1",
+                50473
+              ],
+              "relay": [
+                "127.0.0.1",
+                50487
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "618154d901d001",
+              "forwarded_hex": "618154d901d001",
+              "time_ns": 158707989317000,
+              "source": [
+                "127.0.0.1",
+                50473
+              ],
+              "destination": [
+                "127.0.0.1",
+                50488
+              ],
+              "relay": [
+                "127.0.0.1",
+                50486
+              ]
+            }
+          ],
+          "event": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 129,
+            "payload_hex": "",
+            "elapsed_ns": 3709300,
+            "elapsed_us": 3709.3,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 15755100,
+            "host_total_us": 15755.1,
+            "exit_code": 0
+          },
+          "finish": 158707991234800,
+          "closed": 158708039930800
+        },
+        {
+          "start": 158708040468200,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "41024f8501930a0190ff251c48ec8af40e8776a376920f5ff05d53fc9ecf98582e3c",
+              "forwarded_hex": "41024f8501930a0190ff251c48ec8af40e8776a376920f5ff05d53fc9ecf98582e3c",
+              "time_ns": 158708054660900,
+              "source": [
+                "127.0.0.1",
+                50491
+              ],
+              "destination": [
+                "127.0.0.1",
+                50473
+              ],
+              "relay": [
+                "127.0.0.1",
+                50490
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "61444f850190ff7d1f611b929ce5524d9ef1b980d4b3",
+              "forwarded_hex": "61444f850190ff7d1f611b929ce5524d9ef1b980d4b3",
+              "time_ns": 158708054916700,
+              "source": [
+                "127.0.0.1",
+                50473
+              ],
+              "destination": [
+                "127.0.0.1",
+                50491
+              ],
+              "relay": [
+                "127.0.0.1",
+                50489
+              ]
+            }
+          ],
+          "event": {
+            "schema": "coaptic-peer/2",
+            "event": "response",
+            "code": 69,
+            "payload_hex": "616c706861",
+            "elapsed_ns": 3932300,
+            "elapsed_us": 3932.3,
+            "clock": {
+              "name": "QueryPerformanceCounter",
+              "resolution_ns": 100
+            },
+            "host_total_ns": 16528100,
+            "host_total_us": 16528.1,
+            "exit_code": 0
+          },
+          "finish": 158708057264000,
+          "closed": 158708109898400
+        }
+      ],
+      "server": {
+        "event": "ready",
+        "peer": "aq-oscore",
+        "port": 50473,
+        "schema": "coaptic-peer/2",
+        "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+        "transport": "oscore"
+      },
+      "callbacks": [
+        {
+          "code": 69,
+          "event": "handled",
+          "mid": 47170,
+          "ordinal": 1,
+          "outcome": "read",
+          "peer": "aq-oscore",
+          "schema": "coaptic-peer/2",
+          "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+          "token_hex": "01",
+          "transport": "oscore",
+          "updates": 0
+        },
+        {
+          "code": 65,
+          "event": "handled",
+          "mid": 8851,
+          "ordinal": 2,
+          "outcome": "write",
+          "peer": "aq-oscore",
+          "schema": "coaptic-peer/2",
+          "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+          "token_hex": "01",
+          "transport": "oscore",
+          "updates": 1
+        },
+        {
+          "code": 128,
+          "event": "handled",
+          "mid": 39655,
+          "ordinal": 3,
+          "outcome": "decrypt",
+          "peer": "aq-oscore",
+          "schema": "coaptic-peer/2",
+          "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+          "token_hex": "01",
+          "transport": "oscore",
+          "updates": 1
+        },
+        {
+          "code": 69,
+          "event": "handled",
+          "mid": 47256,
+          "ordinal": 4,
+          "outcome": "read",
+          "peer": "aq-oscore",
+          "schema": "coaptic-peer/2",
+          "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+          "token_hex": "01",
+          "transport": "oscore",
+          "updates": 1
+        },
+        {
+          "code": 129,
+          "event": "handled",
+          "mid": 21721,
+          "ordinal": 5,
+          "outcome": "plaintext",
+          "peer": "aq-oscore",
+          "schema": "coaptic-peer/2",
+          "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+          "token_hex": "01",
+          "transport": "oscore",
+          "updates": 1
+        },
+        {
+          "code": 69,
+          "event": "handled",
+          "mid": 20357,
+          "ordinal": 6,
+          "outcome": "read",
+          "peer": "aq-oscore",
+          "schema": "coaptic-peer/2",
+          "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+          "token_hex": "01",
+          "transport": "oscore",
+          "updates": 1
+        }
+      ],
+      "end": 158708111530000
+    },
+    "aq-oscore->aiocoap": {
+      "start": 158708113081500,
+      "exchanges": [
+        {
+          "start": 158708119914900,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "480284c303405469d9af681c920900ffae8d2a106298739aa8cccd2bd0f6",
+              "forwarded_hex": "480284c303405469d9af681c920900ffae8d2a106298739aa8cccd2bd0f6",
+              "time_ns": 158708135161100,
+              "source": [
+                "127.0.0.1",
+                50495
+              ],
+              "destination": [
+                "127.0.0.1",
+                50492
+              ],
+              "relay": [
+                "127.0.0.1",
+                50494
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "684484c303405469d9af681c90ff18c2df5cdb38091e04f730d4ee87800b55ddee6e4ee17717ab0f6b",
+              "forwarded_hex": "684484c303405469d9af681c90ff18c2df5cdb38091e04f730d4ee87800b55ddee6e4ee17717ab0f6b",
+              "time_ns": 158708136620900,
+              "source": [
+                "127.0.0.1",
+                50492
+              ],
+              "destination": [
+                "127.0.0.1",
+                50495
+              ],
+              "relay": [
+                "127.0.0.1",
+                50493
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "time.Since",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 514200,
+            "event": "response",
+            "payload_hex": "636f72652d746573742d7061796c6f6164",
+            "peer": "aq-oscore",
+            "rejected_responses": 0,
+            "schema": "coaptic-peer/2",
+            "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+            "transport": "oscore",
+            "host_start": 158708120098400,
+            "host_receipt": 158708137012600,
+            "host_exit": 158708138120700,
+            "exit_code": 0,
+            "host_total_ns": 18022300,
+            "host_total_us": 18022.3
+          },
+          "finish": 158708138445400,
+          "closed": 158708183183200
+        },
+        {
+          "start": 158708183626800,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4802dceda0c59d12d7f84afe920964ffc7d3f27b545e67dbb14b309cdab5505377d9b87859457122dc",
+              "forwarded_hex": "4802dceda0c59d12d7f84afe920964ffc7d3f27b545e67dbb14b309cdab5505377d9b87859457122dc",
+              "time_ns": 158708198678600,
+              "source": [
+                "127.0.0.1",
+                50498
+              ],
+              "destination": [
+                "127.0.0.1",
+                50492
+              ],
+              "relay": [
+                "127.0.0.1",
+                50497
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6844dceda0c59d12d7f84afe90ff09fd58073e2b9a66ec",
+              "forwarded_hex": "6844dceda0c59d12d7f84afe90ff09fd58073e2b9a66ec",
+              "time_ns": 158708199471200,
+              "source": [
+                "127.0.0.1",
+                50492
+              ],
+              "destination": [
+                "127.0.0.1",
+                50498
+              ],
+              "relay": [
+                "127.0.0.1",
+                50496
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "time.Since",
+              "resolution_ns": null
+            },
+            "code": 65,
+            "echo_retries": 0,
+            "elapsed_ns": 1123500,
+            "event": "response",
+            "payload_hex": "",
+            "peer": "aq-oscore",
+            "rejected_responses": 0,
+            "schema": "coaptic-peer/2",
+            "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+            "transport": "oscore",
+            "host_start": 158708183705400,
+            "host_receipt": 158708199976400,
+            "host_exit": 158708200888800,
+            "exit_code": 0,
+            "host_total_ns": 17183400,
+            "host_total_us": 17183.4
+          },
+          "finish": 158708201218900,
+          "closed": 158708252676400
+        },
+        {
+          "start": 158708253101900,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "480289fdf8a524b8869409289209c8ff8895123a64b91be8fabb033cbe54e5144e94e971d921640befaa",
+              "forwarded_hex": "480289fdf8a524b8869409289209c8ff8895123a64b91be8fabb033cbe54e5144e94e971d921640befaa",
+              "time_ns": 158708269225400,
+              "source": [
+                "127.0.0.1",
+                50502
+              ],
+              "destination": [
+                "127.0.0.1",
+                50492
+              ],
+              "relay": [
+                "127.0.0.1",
+                50501
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "688089fdf8a524b886940928ff44656372797074696f6e206661696c6564",
+              "forwarded_hex": "688089fdf8a524b886940928ff44656372797074696f6e206661696c6564",
+              "time_ns": 158708269854900,
+              "source": [
+                "127.0.0.1",
+                50492
+              ],
+              "destination": [
+                "127.0.0.1",
+                50502
+              ],
+              "relay": [
+                "127.0.0.1",
+                50500
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "time.Since",
+              "resolution_ns": null
+            },
+            "echo_retries": 0,
+            "elapsed_ns": 1500439800,
+            "event": "error",
+            "message": "request timed out",
+            "peer": "aq-oscore",
+            "rejected_responses": 1,
+            "schema": "coaptic-peer/2",
+            "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+            "transport": "oscore",
+            "host_start": 158708253182900,
+            "host_receipt": 158709769868800,
+            "host_exit": 158709770998800,
+            "exit_code": 1,
+            "host_total_ns": 1517815900,
+            "host_total_us": 1517815.9
+          },
+          "finish": 158709771430700,
+          "closed": 158709822223500
+        },
+        {
+          "start": 158709822885900,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4802e5b44feef95ef1a4f041930a012cffab4da277bf6e3ccc4a2aeb27461aec4d8e",
+              "forwarded_hex": "4802e5b44feef95ef1a4f041930a012cffab4da277bf6e3ccc4a2aeb27461aec4d8e",
+              "time_ns": 158709841995000,
+              "source": [
+                "127.0.0.1",
+                50505
+              ],
+              "destination": [
+                "127.0.0.1",
+                50492
+              ],
+              "relay": [
+                "127.0.0.1",
+                50504
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6844e5b44feef95ef1a4f04190ff069d6169baa206bcb3bc7d0cc31ad9",
+              "forwarded_hex": "6844e5b44feef95ef1a4f04190ff069d6169baa206bcb3bc7d0cc31ad9",
+              "time_ns": 158709842770500,
+              "source": [
+                "127.0.0.1",
+                50492
+              ],
+              "destination": [
+                "127.0.0.1",
+                50505
+              ],
+              "relay": [
+                "127.0.0.1",
+                50503
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "time.Since",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 917600,
+            "event": "response",
+            "payload_hex": "616c706861",
+            "peer": "aq-oscore",
+            "rejected_responses": 0,
+            "schema": "coaptic-peer/2",
+            "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+            "transport": "oscore",
+            "host_start": 158709822957700,
+            "host_receipt": 158709843302200,
+            "host_exit": 158709844834600,
+            "exit_code": 0,
+            "host_total_ns": 21876900,
+            "host_total_us": 21876.9
+          },
+          "finish": 158709845258600,
+          "closed": 158709891549600
+        },
+        {
+          "start": 158709892100300,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4803b9bb97d5a2d13ce246e1b76d6574686f6473112aff706f69736f6e",
+              "forwarded_hex": "4803b9bb97d5a2d13ce246e1b76d6574686f6473112aff706f69736f6e",
+              "time_ns": 158709909721800,
+              "source": [
+                "127.0.0.1",
+                50508
+              ],
+              "destination": [
+                "127.0.0.1",
+                50492
+              ],
+              "relay": [
+                "127.0.0.1",
+                50507
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6881b9bb97d5a2d13ce246e1",
+              "forwarded_hex": "6881b9bb97d5a2d13ce246e1",
+              "time_ns": 158709910330100,
+              "source": [
+                "127.0.0.1",
+                50492
+              ],
+              "destination": [
+                "127.0.0.1",
+                50508
+              ],
+              "relay": [
+                "127.0.0.1",
+                50506
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "time.Since",
+              "resolution_ns": null
+            },
+            "code": 129,
+            "echo_retries": 0,
+            "elapsed_ns": 513600,
+            "event": "response",
+            "payload_hex": "",
+            "peer": "aq-oscore",
+            "rejected_responses": 0,
+            "schema": "coaptic-peer/2",
+            "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+            "transport": "udp",
+            "host_start": 158709892171500,
+            "host_receipt": 158709910866900,
+            "host_exit": 158709912507100,
+            "exit_code": 0,
+            "host_total_ns": 20335600,
+            "host_total_us": 20335.6
+          },
+          "finish": 158709912903500,
+          "closed": 158709953979800
+        },
+        {
+          "start": 158709954421600,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "480258e419417a82a8f970ba930a0190ff251c48ec8af40e877615e4b36c8e1313ad",
+              "forwarded_hex": "480258e419417a82a8f970ba930a0190ff251c48ec8af40e877615e4b36c8e1313ad",
+              "time_ns": 158709969923300,
+              "source": [
+                "127.0.0.1",
+                50511
+              ],
+              "destination": [
+                "127.0.0.1",
+                50492
+              ],
+              "relay": [
+                "127.0.0.1",
+                50510
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "684458e419417a82a8f970ba90ff7d1f611b929ce5524d9ef1b980d4b3",
+              "forwarded_hex": "684458e419417a82a8f970ba90ff7d1f611b929ce5524d9ef1b980d4b3",
+              "time_ns": 158709970571900,
+              "source": [
+                "127.0.0.1",
+                50492
+              ],
+              "destination": [
+                "127.0.0.1",
+                50511
+              ],
+              "relay": [
+                "127.0.0.1",
+                50509
+              ]
+            }
+          ],
+          "event": {
+            "clock": {
+              "name": "time.Since",
+              "resolution_ns": null
+            },
+            "code": 69,
+            "echo_retries": 0,
+            "elapsed_ns": 941300,
+            "event": "response",
+            "payload_hex": "616c706861",
+            "peer": "aq-oscore",
+            "rejected_responses": 0,
+            "schema": "coaptic-peer/2",
+            "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+            "transport": "oscore",
+            "host_start": 158709954494100,
+            "host_receipt": 158709970912600,
+            "host_exit": 158709972608900,
+            "exit_code": 0,
+            "host_total_ns": 18114800,
+            "host_total_us": 18114.8
+          },
+          "finish": 158709973025600,
+          "closed": 158710024883200
+        }
+      ],
+      "server": {
+        "schema": "coaptic-peer/2",
+        "peer": "aiocoap",
+        "stack": "aiocoap 0.4.16",
+        "transport": "oscore",
+        "event": "ready",
+        "port": 50492
+      },
+      "updates": [
+        "616c706861"
+      ],
+      "end": 158710025135900
+    },
+    "aiocoap->aq-oscore": {
+      "start": 158710026768500,
+      "exchanges": [
+        {
+          "start": 158710044670000,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4202db7f8403920900ffae8d2a106298739aa8cccd2bd0f6",
+              "forwarded_hex": "4202db7f8403920900ffae8d2a106298739aa8cccd2bd0f6",
+              "time_ns": 158710047376500,
+              "source": [
+                "127.0.0.1",
+                50515
+              ],
+              "destination": [
+                "127.0.0.1",
+                50512
+              ],
+              "relay": [
+                "127.0.0.1",
+                50514
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6244db7f840390ff18c2df5cdb38091e04f730d4ee87800b55ddee6e4ee17717ab0f6b",
+              "forwarded_hex": "6244db7f840390ff18c2df5cdb38091e04f730d4ee87800b55ddee6e4ee17717ab0f6b",
+              "time_ns": 158710047606600,
+              "source": [
+                "127.0.0.1",
+                50512
+              ],
+              "destination": [
+                "127.0.0.1",
+                50515
+              ],
+              "relay": [
+                "127.0.0.1",
+                50513
+              ]
+            }
+          ],
+          "event": {
+            "event": "response",
+            "code": 69,
+            "payload_hex": "636f72652d746573742d7061796c6f6164",
+            "elapsed_ns": 1754800
+          },
+          "finish": 158710048170000,
+          "closed": 158710101683800
+        },
+        {
+          "start": 158710102139600,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "42024e357e2d920964ffc7d3f27b545e67dbb14b309cdab5505377d9b87859457122dc",
+              "forwarded_hex": "42024e357e2d920964ffc7d3f27b545e67dbb14b309cdab5505377d9b87859457122dc",
+              "time_ns": 158710103385300,
+              "source": [
+                "127.0.0.1",
+                50518
+              ],
+              "destination": [
+                "127.0.0.1",
+                50512
+              ],
+              "relay": [
+                "127.0.0.1",
+                50517
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "62444e357e2d90ff09fd58073e2b9a66ec",
+              "forwarded_hex": "62444e357e2d90ff09fd58073e2b9a66ec",
+              "time_ns": 158710103581100,
+              "source": [
+                "127.0.0.1",
+                50512
+              ],
+              "destination": [
+                "127.0.0.1",
+                50518
+              ],
+              "relay": [
+                "127.0.0.1",
+                50516
+              ]
+            }
+          ],
+          "event": {
+            "event": "response",
+            "code": 65,
+            "payload_hex": "",
+            "elapsed_ns": 1446600
+          },
+          "finish": 158710104064600,
+          "closed": 158710148277700
+        },
+        {
+          "start": 158710148641000,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "4202c64ce4729209c8ff8895123a64b91be8fabb033cbe54e5144e94e971d921640befaa",
+              "forwarded_hex": "4202c64ce4729209c8ff8895123a64b91be8fabb033cbe54e5144e94e971d921640befaa",
+              "time_ns": 158710149490600,
+              "source": [
+                "127.0.0.1",
+                50521
+              ],
+              "destination": [
+                "127.0.0.1",
+                50512
+              ],
+              "relay": [
+                "127.0.0.1",
+                50520
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "6280c64ce472d001ff44656372797074696f6e206661696c6564",
+              "forwarded_hex": "6280c64ce472d001ff44656372797074696f6e206661696c6564",
+              "time_ns": 158710149649000,
+              "source": [
+                "127.0.0.1",
+                50512
+              ],
+              "destination": [
+                "127.0.0.1",
+                50521
+              ],
+              "relay": [
+                "127.0.0.1",
+                50519
+              ]
+            }
+          ],
+          "event": {
+            "event": "error",
+            "message": "NotAProtectedMessage",
+            "elapsed_ns": 958900
+          },
+          "finish": 158710149938100,
+          "closed": 158710196917600
+        },
+        {
+          "start": 158710197295100,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "420228fa09fa930a012cffab4da277bf6e3ccc4a2aeb27461aec4d8e",
+              "forwarded_hex": "420228fa09fa930a012cffab4da277bf6e3ccc4a2aeb27461aec4d8e",
+              "time_ns": 158710198038900,
+              "source": [
+                "127.0.0.1",
+                50524
+              ],
+              "destination": [
+                "127.0.0.1",
+                50512
+              ],
+              "relay": [
+                "127.0.0.1",
+                50523
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "624428fa09fa90ff069d6169baa206bcb3bc7d0cc31ad9",
+              "forwarded_hex": "624428fa09fa90ff069d6169baa206bcb3bc7d0cc31ad9",
+              "time_ns": 158710198189300,
+              "source": [
+                "127.0.0.1",
+                50512
+              ],
+              "destination": [
+                "127.0.0.1",
+                50524
+              ],
+              "relay": [
+                "127.0.0.1",
+                50522
+              ]
+            }
+          ],
+          "event": {
+            "event": "response",
+            "code": 69,
+            "payload_hex": "616c706861",
+            "elapsed_ns": 966800
+          },
+          "finish": 158710198513100,
+          "closed": 158710245236500
+        },
+        {
+          "start": 158710245640300,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "42031ecc52b0b76d6574686f6473112aff706f69736f6e",
+              "forwarded_hex": "42031ecc52b0b76d6574686f6473112aff706f69736f6e",
+              "time_ns": 158710246170400,
+              "source": [
+                "127.0.0.1",
+                50527
+              ],
+              "destination": [
+                "127.0.0.1",
+                50512
+              ],
+              "relay": [
+                "127.0.0.1",
+                50526
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "62811ecc52b0d001",
+              "forwarded_hex": "62811ecc52b0d001",
+              "time_ns": 158710246337000,
+              "source": [
+                "127.0.0.1",
+                50512
+              ],
+              "destination": [
+                "127.0.0.1",
+                50527
+              ],
+              "relay": [
+                "127.0.0.1",
+                50525
+              ]
+            }
+          ],
+          "event": {
+            "event": "response",
+            "code": 129,
+            "payload_hex": "",
+            "elapsed_ns": 726200
+          },
+          "finish": 158710246580400,
+          "closed": 158710287240600
+        },
+        {
+          "start": 158710287629600,
+          "trace": [
+            {
+              "direction": "request",
+              "action": "forward",
+              "hex": "42025c91bb2b930a0190ff251c48ec8af40e877615e4b36c8e1313ad",
+              "forwarded_hex": "42025c91bb2b930a0190ff251c48ec8af40e877615e4b36c8e1313ad",
+              "time_ns": 158710288361900,
+              "source": [
+                "127.0.0.1",
+                50530
+              ],
+              "destination": [
+                "127.0.0.1",
+                50512
+              ],
+              "relay": [
+                "127.0.0.1",
+                50529
+              ]
+            },
+            {
+              "direction": "response",
+              "action": "forward",
+              "hex": "62445c91bb2b90ff7d1f611b929ce5524d9ef1b980d4b3",
+              "forwarded_hex": "62445c91bb2b90ff7d1f611b929ce5524d9ef1b980d4b3",
+              "time_ns": 158710288505800,
+              "source": [
+                "127.0.0.1",
+                50512
+              ],
+              "destination": [
+                "127.0.0.1",
+                50530
+              ],
+              "relay": [
+                "127.0.0.1",
+                50528
+              ]
+            }
+          ],
+          "event": {
+            "event": "response",
+            "code": 69,
+            "payload_hex": "616c706861",
+            "elapsed_ns": 933200
+          },
+          "finish": 158710288837500,
+          "closed": 158710335828900
+        }
+      ],
+      "server": {
+        "event": "ready",
+        "peer": "aq-oscore",
+        "port": 50512,
+        "schema": "coaptic-peer/2",
+        "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+        "transport": "oscore"
+      },
+      "callbacks": [
+        {
+          "code": 69,
+          "event": "handled",
+          "mid": 56191,
+          "ordinal": 1,
+          "outcome": "read",
+          "peer": "aq-oscore",
+          "schema": "coaptic-peer/2",
+          "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+          "token_hex": "8403",
+          "transport": "oscore",
+          "updates": 0
+        },
+        {
+          "code": 65,
+          "event": "handled",
+          "mid": 20021,
+          "ordinal": 2,
+          "outcome": "write",
+          "peer": "aq-oscore",
+          "schema": "coaptic-peer/2",
+          "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+          "token_hex": "7e2d",
+          "transport": "oscore",
+          "updates": 1
+        },
+        {
+          "code": 128,
+          "event": "handled",
+          "mid": 50764,
+          "ordinal": 3,
+          "outcome": "decrypt",
+          "peer": "aq-oscore",
+          "schema": "coaptic-peer/2",
+          "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+          "token_hex": "e472",
+          "transport": "oscore",
+          "updates": 1
+        },
+        {
+          "code": 69,
+          "event": "handled",
+          "mid": 10490,
+          "ordinal": 4,
+          "outcome": "read",
+          "peer": "aq-oscore",
+          "schema": "coaptic-peer/2",
+          "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+          "token_hex": "09fa",
+          "transport": "oscore",
+          "updates": 1
+        },
+        {
+          "code": 129,
+          "event": "handled",
+          "mid": 7884,
+          "ordinal": 5,
+          "outcome": "plaintext",
+          "peer": "aq-oscore",
+          "schema": "coaptic-peer/2",
+          "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+          "token_hex": "52b0",
+          "transport": "oscore",
+          "updates": 1
+        },
+        {
+          "code": 69,
+          "event": "handled",
+          "mid": 23697,
+          "ordinal": 6,
+          "outcome": "read",
+          "peer": "aq-oscore",
+          "schema": "coaptic-peer/2",
+          "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+          "token_hex": "bb2b",
+          "transport": "oscore",
+          "updates": 1
+        }
+      ],
+      "end": 158710338062500
+    }
+  },
+  "server_control": {
+    "start": 158710338531300,
+    "events": [
+      {
+        "start": 158710354901500,
+        "request": "430204b100000192090aff4096790ab2bf81445ee6828b62e6d216fd89cf353219644789",
+        "sent": 158710355015400,
+        "received": 158710355132000,
+        "response": "634404b100000190ffa7c162496c812a775b",
+        "sender": [
+          "127.0.0.1",
+          50531
+        ],
+        "closed": 158710391248600
+      },
+      {
+        "start": 158710391268600,
+        "request": "430204b200000292090aff4096790ab2bf81445ee6828b62e6d216fd89cf353219644789",
+        "sent": 158710391320200,
+        "received": 158710391404700,
+        "response": "638104b2000002d001ff5265706c6179206465746563746564",
+        "sender": [
+          "127.0.0.1",
+          50531
+        ],
+        "closed": 158710425975800
+      },
+      {
+        "start": 158710425996800,
+        "request": "430204b300000392090bff837397b57202771ea07735359419c5951939cc796eb59607",
+        "sent": 158710426041600,
+        "received": 158710426114500,
+        "response": "638004b3000003d001ff44656372797074696f6e206661696c6564",
+        "sender": [
+          "127.0.0.1",
+          50531
+        ],
+        "closed": 158710460676500
+      },
+      {
+        "start": 158710460696000,
+        "request": "430204b400000492090cffed7e6c914658a6df57f7851b00929dd5fe",
+        "sent": 158710460733600,
+        "received": 158710460817700,
+        "response": "634404b400000490ff8c9be48614982580091be76cd03467",
+        "sender": [
+          "127.0.0.1",
+          50531
+        ],
+        "closed": 158710495555400
+      },
+      {
+        "start": 158710495576100,
+        "request": "430204b500000592090bff837397b57202771ea07735359419c5951939cc796eb59606",
+        "sent": 158710495616500,
+        "received": 158710495694800,
+        "response": "634404b500000590ff59872a67e610444d44",
+        "sender": [
+          "127.0.0.1",
+          50531
+        ],
+        "closed": 158710530126400
+      },
+      {
+        "start": 158710530142400,
+        "request": "430204b600000692090aff4096790ab2bf81445ee6828b62e6d216fd89cf353219644789",
+        "sent": 158710530181100,
+        "received": 158710530259100,
+        "response": "638104b6000006d001ff5265706c6179206465746563746564",
+        "sender": [
+          "127.0.0.1",
+          50531
+        ],
+        "closed": 158710564968200
+      },
+      {
+        "start": 158710564985900,
+        "request": "430204b700000792090dff3a135cdb2c08c529df667f7d5abf27b1c5",
+        "sent": 158710565035600,
+        "received": 158710565117400,
+        "response": "634404b700000790ffbedb924dc08930f2f658cd3f998e",
+        "sender": [
+          "127.0.0.1",
+          50531
+        ],
+        "closed": 158710599572200
+      }
+    ],
+    "server": {
+      "event": "ready",
+      "peer": "aq-oscore",
+      "port": 50531,
+      "schema": "coaptic-peer/2",
+      "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+      "transport": "oscore"
+    },
+    "local": 50532,
+    "end": 158710601426800,
+    "callbacks": [
+      {
+        "code": 65,
+        "event": "handled",
+        "mid": 1201,
+        "ordinal": 1,
+        "outcome": "write",
+        "peer": "aq-oscore",
+        "schema": "coaptic-peer/2",
+        "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+        "token_hex": "000001",
+        "transport": "oscore",
+        "updates": 1
+      },
+      {
+        "code": 129,
+        "event": "handled",
+        "mid": 1202,
+        "ordinal": 2,
+        "outcome": "replay",
+        "peer": "aq-oscore",
+        "schema": "coaptic-peer/2",
+        "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+        "token_hex": "000002",
+        "transport": "oscore",
+        "updates": 1
+      },
+      {
+        "code": 128,
+        "event": "handled",
+        "mid": 1203,
+        "ordinal": 3,
+        "outcome": "decrypt",
+        "peer": "aq-oscore",
+        "schema": "coaptic-peer/2",
+        "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+        "token_hex": "000003",
+        "transport": "oscore",
+        "updates": 1
+      },
+      {
+        "code": 69,
+        "event": "handled",
+        "mid": 1204,
+        "ordinal": 4,
+        "outcome": "read",
+        "peer": "aq-oscore",
+        "schema": "coaptic-peer/2",
+        "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+        "token_hex": "000004",
+        "transport": "oscore",
+        "updates": 1
+      },
+      {
+        "code": 68,
+        "event": "handled",
+        "mid": 1205,
+        "ordinal": 5,
+        "outcome": "write",
+        "peer": "aq-oscore",
+        "schema": "coaptic-peer/2",
+        "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+        "token_hex": "000005",
+        "transport": "oscore",
+        "updates": 2
+      },
+      {
+        "code": 129,
+        "event": "handled",
+        "mid": 1206,
+        "ordinal": 6,
+        "outcome": "replay",
+        "peer": "aq-oscore",
+        "schema": "coaptic-peer/2",
+        "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+        "token_hex": "000006",
+        "transport": "oscore",
+        "updates": 2
+      },
+      {
+        "code": 69,
+        "event": "handled",
+        "mid": 1207,
+        "ordinal": 7,
+        "outcome": "read",
+        "peer": "aq-oscore",
+        "schema": "coaptic-peer/2",
+        "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+        "token_hex": "000007",
+        "transport": "oscore",
+        "updates": 2
+      }
+    ]
+  },
+  "client_control": {
+    "start": 158710601646700,
+    "challenge": "4709e38635727faf79bdfb84093b296d",
+    "local": 50533,
+    "received": 158710617039000,
+    "request": "48027d82f4deea16b29cca65920900ffae8d2a106298739aa8cccd2bd0f6",
+    "sender": [
+      "127.0.0.1",
+      50534
+    ],
+    "flipped": {
+      "start": 158710617385400,
+      "packet": "68447d82f4deea16b29cca6590ff18c2fb3a4adb11181e2b3d446562f05c13d1c70d2c35c2564e5a",
+      "destination": [
+        "127.0.0.1",
+        50534
+      ],
+      "sent": 158710617426900
+    },
+    "intact": {
+      "start": 158710648238400,
+      "packet": "68447d82f4deea16b29cca6590ff18c2fb3a4adb11181e2b3d446562f05c13d1c70d2c35c2564e5b",
+      "destination": [
+        "127.0.0.1",
+        50534
+      ],
+      "sent": 158710648287300
+    },
+    "event": {
+      "clock": {
+        "name": "time.Since",
+        "resolution_ns": null
+      },
+      "code": 69,
+      "echo_retries": 0,
+      "elapsed_ns": 31534700,
+      "event": "response",
+      "payload_hex": "4709e38635727faf79bdfb84093b296d",
+      "peer": "aq-oscore",
+      "rejected_responses": 1,
+      "schema": "coaptic-peer/2",
+      "stack": "aquilliam/oscore v1.0.2 + plgd/go-coap v3.6.0 codec",
+      "transport": "oscore",
+      "host_start": 158710602042000,
+      "host_receipt": 158710648676800,
+      "host_exit": 158710649774900,
+      "exit_code": 0,
+      "host_total_ns": 47732900,
+      "host_total_us": 47732.9
+    },
+    "finish": 158710650073800,
+    "end": 158710683126300
+  },
+  "end": 158710683149800,
+  "finished": "2026-12-13T04:35:32.622081+00:00",
+  "grades": {
+    "aq-oscore->coaptic": {
+      "status": "PASS",
+      "protected_gets": 3,
+      "protected_puts": 1,
+      "refusals": 2,
+      "wrong_key": "request timed out",
+      "datagrams": 11
+    },
+    "coaptic->aq-oscore": {
+      "status": "PASS",
+      "protected_gets": 3,
+      "protected_puts": 1,
+      "refusals": 2,
+      "wrong_key": "request timed out",
+      "datagrams": 12
+    },
+    "aq-oscore->libcoap": {
+      "status": "PASS",
+      "protected_gets": 3,
+      "protected_puts": 1,
+      "refusals": 2,
+      "wrong_key": "request timed out",
+      "datagrams": 22
+    },
+    "libcoap->aq-oscore": {
+      "status": "PASS",
+      "protected_gets": 3,
+      "protected_puts": 1,
+      "refusals": 2,
+      "wrong_key": "unprotected 4.00",
+      "datagrams": 12
+    },
+    "aq-oscore->aiocoap": {
+      "status": "PASS",
+      "protected_gets": 3,
+      "protected_puts": 1,
+      "refusals": 2,
+      "wrong_key": "request timed out",
+      "datagrams": 12
+    },
+    "aiocoap->aq-oscore": {
+      "status": "PASS",
+      "protected_gets": 3,
+      "protected_puts": 1,
+      "refusals": 2,
+      "wrong_key": "NotAProtectedMessage",
+      "datagrams": 12
+    },
+    "server_control": {
+      "status": "PASS",
+      "replays": 2,
+      "bitflips": 1,
+      "writes": 2,
+      "readbacks": 2
+    },
+    "client_control": {
+      "status": "PASS",
+      "bitflips": 1,
+      "rejected_responses": 1,
+      "readbacks": 1
+    }
+  }
+}

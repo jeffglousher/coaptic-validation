@@ -12,6 +12,7 @@ import client_results
 import go_block_loss
 import source_limit
 import provider_vectors
+import provider_results
 import long_view
 import go_limits
 import coaptic_limit
@@ -47,6 +48,10 @@ ROOT = CAPTURE / "extended"
 # SHA-256 after newline normalization and the commit of each collecting program.
 PINS = {
     **state_controls.PINS,
+    "handshake-1": ("9e5406fffcdb06424b2862e58dea1637e91bfd56fcf675054f11f955011edcba",
+                "2d88ff0a2934aeef8da2df7f70a1867e827cc82d"),
+    "provider-oscore-1": ("b0a76f7ce104c5007d43a3e72de71845c31e8da66385803ea6e72fe241f21fa8",
+                "2d88ff0a2934aeef8da2df7f70a1867e827cc82d"),
     "libcoap-source-1": ("ce0a1d41856f56ecb5e980158ce3b48c6062831a6a478a79ef8810307dab6552",
                 "a0b19a5efb641f3f7a10fb2ed6321879d953e903"),
     "providers-1": ("b79dc9d321718027aa77b0a344836314749d7cfd83d12d2da886a56466b2e25e",
@@ -155,6 +160,7 @@ def verify_fresh_c(doc):
 
 
 def verify(base, docs):
+    provider_results.verify(docs, PINS)
     verify_fresh_c(docs["libcoap-source-1"])
     provider_vectors.verify(docs["providers-1"],PINS["providers-1"][1])
     edhoc_current.verify(docs["edhoc-current"])
@@ -373,6 +379,10 @@ def summarize(trials):
 
 
 def record_core(doc):
+    if doc.get("schema")=="provider-handshake/1":
+        return doc["build"]["core"]
+    if "server_control" in doc and "client_control" in doc:
+        return doc["manifest"]["core"]
     if "compiled" in doc and doc.get("policy",{}).get("actor")=="coaptic":
         return doc["compiled"]
     if "core" in doc:
@@ -476,7 +486,8 @@ def build(base, docs):
                     evidence="providers-1.json#/cases/"+str(i),
                     events="providers-1.json#/jobs/"+case["id"].split("/")[0]+"/events")
                for i,case in enumerate(vectors["cases"])]
-    return dict(providers=providers,provider_limits=vectors["policy"]["limits"],existing=legacy, host_jobs=existing.summary(base["existing"])["jobs"],
+    return dict(security_peers=provider_results.summary(docs),
+                providers=providers,provider_limits=vectors["policy"]["limits"],existing=legacy, host_jobs=existing.summary(base["existing"])["jobs"],
                 plugtest=dict(pairs=existing.PAIRS, rows=existing.td_matrix(base["replay_plug"]),
                               core=base["replay_plug"]["core"], counts=check_replay_plug.verify(base)),
                 schema="progress/1", qualification=base["coaptic_qualification"],
@@ -528,6 +539,7 @@ def render(doc):
         lines.append(f"| [{case['id']}]({case['evidence']}) | RFC {case['rfc']} | "
                      f"{case['provider']} {case['version']} | {case['status']} | [events]({case['events']}) |")
     lines.append("")
+    lines += provider_results.markdown(doc["security_peers"])
     lines += client_results.markdown(doc)
     lines += coverage_views.sections(doc)
     lines += scope_gate.lines(doc['gate'])
@@ -579,6 +591,7 @@ def main():
     publish(ROOT/"progress.json", json.dumps(doc, indent=2, ensure_ascii=False)+"\n", args.write)
     publish(ROOT/"PROGRESS.md", render(doc), args.write)
     print("Original obligations", dict(Counter(r["status"] for r in doc["rows"] if r["scheduled"])))
+    print("Supplemental security peers",dict(Counter(r["status"] for r in doc["security_peers"]["rows"])))
     print("Additional profiles", dict(Counter(r["status"] for r in doc["rows"] if not r["scheduled"])))
 
 

@@ -52,6 +52,22 @@ def results(text):
     return seen[:-1]
 
 
+def verify_receipt(info, name):
+    directory = PEERS/name
+    sources = {f:sha256((directory/f).read_bytes().replace(b"\r\n",b"\n")).hexdigest()
+               for f in ("main.go",EXTRA[name],"go.mod","go.sum")}
+    modules = check_graph(info["metadata"],(directory/"go.sum").read_text(),name)
+    flags = ["-mod=readonly","-trimpath","-buildvcs=false"]
+    jobs = [["version"],["mod","verify"],["build",*flags,"-ldflags=-s","-o",name+".exe","."],
+            ["version","-m",name+".exe"]]
+    if name=="aq-oscore":
+        jobs.append(["test",*flags,"-count=1","-json","."])
+    expected = dict(name=name, executable=PINS[name], environment=ENV, go=vectors.GO_SHA256,
+                    jobs=jobs+[["mod","verify"]], sources=sources, modules=modules,
+                    metadata=info["metadata"], tests=TESTS if name=="aq-oscore" else [])
+    require(info==expected, "Go receipt does not describe the installed adapter")
+
+
 def build(stage, driver):
     require(digest(driver)==vectors.GO_SHA256, "wrong Go 1.26.9 driver")
     env = {k:v for k,v in os.environ.items() if not k.upper().startswith("GO") or
@@ -89,6 +105,7 @@ def build(stage, driver):
         receipt = dict(name=name, executable=pin, environment=ENV, go=vectors.GO_SHA256, jobs=history,
                        sources={f:sha256(data).hexdigest() for f,data in inputs.items()},
                        modules=modules, metadata=info, tests=tested)
+        verify_receipt(receipt,name)
         with (target/"rebuild.json").open("x", encoding="utf8", newline="\n") as stream:
             json.dump(receipt,stream,sort_keys=True,indent=2)
             stream.write("\n")

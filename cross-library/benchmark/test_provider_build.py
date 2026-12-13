@@ -27,6 +27,15 @@ class Rebuild(unittest.TestCase):
             with self.assertRaises(ValueError):
                 graph(altered)
 
+    def test_receipt_contents_independent_of_digest(self):
+        info = json.loads((build.PEERS/"aq-edhoc/rebuild.json").read_bytes())
+        build.verify_receipt(info,"aq-edhoc")
+        for patch in (dict(executable="1"*64),dict(sources={}),dict(environment={}),
+                      dict(tests=build.TESTS),dict(go="0"*64),dict(jobs=info["jobs"][:-1]),
+                      dict(modules=info["modules"][:-1]),dict(name="aq-oscore")):
+            with self.assertRaises(ValueError):
+                build.verify_receipt(dict(info,**patch),"aq-edhoc")
+
     def test_go_unit_events_require_both_and_exit(self):
         passes = [json.dumps(dict(Test=t,Action="pass")) for t in build.TESTS]
         exit_ok = '{"Action":"pass"}'

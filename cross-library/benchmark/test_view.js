@@ -36,7 +36,7 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
-assert.equal(ids.nav.children.length, 16);
+assert.equal(ids.nav.children.length, 17);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -58,6 +58,15 @@ for (const tab of ids.nav.children) {
     assert.equal(all(ids.rows).filter(n=>n.tag==="summary" && n.textContent.startsWith("Round ")).length,36);
     assert.equal(all(ids.rows).filter(n=>n.tag==="a" && n.href.endsWith(".bin.gz")).length,36);
     filter("repeat");assert.equal(rows(),1);
+  }
+  if (tab.textContent === "Protected peers") {
+    assert.equal(rows(),17);
+    assert.equal(all(ids.rows).filter(e=>e.tag==="a").length,17);
+    filter("stdio");assert.equal(rows(),5);
+    filter("S-OSCORE-INTEROP");assert.equal(rows(),6);
+    filter("S-EDHOC-COAP");assert.equal(rows(),4);
+    filter("S-OSCORE-REPLAY");assert.equal(rows(),2);
+    filter("NotAProtectedMessage");assert.equal(rows(),1);
   }
   if (tab.textContent === "Provider tests") {
     assert.equal(rows(),13);

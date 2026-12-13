@@ -365,6 +365,54 @@ class Protocol(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"substituted native"):
                 progress.verify_fresh_c(altered)
 
+    def test_rejected_security_exchanges_remain_visible(self):
+        mod = progress.provider_results
+        doc = get("handshake-1")
+        doc["cases"][2].update(issue="accepted-corruption",status="FAIL",
+                                work=dict(receiver="aquilliam",stage="message_3",size=19,sha256="a"*64))
+        doc["cases"][5].update(issue="application-mismatch",status="FAIL",
+                                work=dict(receiver="coaptic",stage="application",fields=["payload"]))
+        doc["cases"][0].update(issue="startup",status="BLOCKED",events=[],work=None)
+        doc["cases"][1]["work"]["exporters"][0]["equal"] = False
+        doc["cases"][1]["status"] = "FAIL"
+        mod.hand.verify(doc, progress.PINS["handshake-1"][1])
+        rows = list(mod.hand_rows(doc))
+        rendered = "\n".join(mod.markdown(dict(limits=mod.LIMITS,rows=rows)))
+        self.assertIn("4 equal exports",rendered)
+        self.assertIn("accepted-corruption",rendered)
+        self.assertIn("coaptic at application, payload",rendered)
+        self.assertEqual(rendered.count("| FAIL |"),3)
+        self.assertEqual(rendered.count("| BLOCKED |"),1)
+
+    def test_provider_campaigns(self):
+        keys = ("handshake-1","provider-oscore-1")
+        docs = {key:get(key) for key in keys}
+        progress.provider_results.verify(docs,progress.PINS)
+        rows = progress.provider_results.summary(docs)["rows"]
+        self.assertEqual(len(rows),17)
+        self.assertEqual(len({r["id"] for r in rows}),17)
+        self.assertEqual(len({r["evidence"] for r in rows}),17)
+        self.assertEqual(sum(r["case"]=="S-OSCORE-INTEROP" for r in rows),6)
+        self.assertEqual(sum(r["core"] is not None for r in rows),11)
+        self.assertEqual(sum("ERROR " in r["actual"] for r in rows),5)
+        for r in rows:
+            key,pointer = r["evidence"].split(".json#/")
+            raw = docs[key]
+            self.assertEqual(r["suite"],progress.PINS[key][1])
+            if r["core"]:
+                self.assertEqual(r["core"],progress.record_core(raw))
+            for token in pointer.split("/"):
+                raw = raw[int(token)] if isinstance(raw,list) else raw[token]
+            self.assertTrue(raw)
+            self.assertEqual(r["status"],"PASS")
+        import test_provider_oscore
+        self.assertEqual(test_provider_oscore.attack(docs[keys[1]]),66)
+        for key in keys:
+            altered = deepcopy(docs)
+            altered[key]["diagnostic"] = True
+            with self.assertRaises(ValueError):
+                progress.provider_results.verify(altered,progress.PINS)
+
     def test_population(self):
         docs = {k:get(k) for k in progress.PINS}
         base = progress.load_release()
