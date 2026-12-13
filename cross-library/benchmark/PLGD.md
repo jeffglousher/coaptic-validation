@@ -61,6 +61,43 @@ request tags, content format, Max-Age and ETag, as well as full exchange
 times against the raw wire for each build. A successful rerun cannot
 replace the earlier failure. Peer clocks are consistency checks only.
 
+## Independent checks for both roles at 186c4fd
+
+The [six observations](evidence/windows-20261211/extended/plgd-roles.json)
+use the published [RFC 8613 Appendix C](https://www.rfc-editor.org/rfc/rfc8613.html#appendix-C)
+examples with salt, without salt and with ID Context. All six passed.
+The built-in upstream tests above cover client derivation. The separate
+test here exercises each role directly, including the server with an empty
+recipient ID. Volatile state applies only to these public test contexts.
+
+1. Use the pinned Go 1.26.9 Windows x64 toolchain, the cached dependencies
+   from step 2 above and the Python 3.14.4 replay environment. From a clean
+   checkout at the collector revision, set PYTHONPATH to tools/interop.
+   From cross-library/benchmark run
+   `python -B plgd_roles.py GO_EXE STAGE/new-roles.json` with a fresh output
+   outside the checkout. Allow up to 120 seconds for each build step and
+   12 seconds for the test process. Module downloads are off.
+2. The runner checks the compiler and module checksum. It asks Go for
+   the selected production files, copies them byte for byte into an
+   isolated package and adds one test. The temporary module uses
+   fixtures/plgd/roles.mod and the existing peer's go.sum. Compiling
+   against the original peer's minimal go.mod failed at ed6364c because
+   two transitive imports of the application are direct fixture imports.
+   No library or cache source patch is involved.
+3. Compare both keys, common IV and both nonces against the published
+   values at Partial IV zero. Seal and Open add a separate fixture with
+   plaintext `fixture`, associated data `C.1-C.3` and an eight-byte tag.
+   Python cryptography 49.0.0 AESCCM calculates each expected ciphertext.
+   The first control at 6986bf5 passed but used its opposite sender's
+   output. An incorrect sender could cause a correct receiver to fail.
+   The accepted rerun at 186c4fd supplies independent reference inputs
+   to each receiver. The compiled test's exit is a process check. Only
+   replaying its observed bytes produces a grade.
+4. Run `python -B -m unittest test_plgd_roles` for the pinned receipt
+   and faulty-input checks. The **Go versions** view links C.1 to the
+   two relevant roles. The **Go 3.9.2** view includes all six examples.
+   No substitution for UDP, persistence or timing results is allowed.
+
 ## Independent aiocoap direction checks
 
 At 696af26 the same plgd 3.9.2 image and aiocoap 0.4.16 on Python

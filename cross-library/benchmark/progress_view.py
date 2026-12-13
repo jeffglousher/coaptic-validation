@@ -172,6 +172,8 @@ function versionRows(){
   }else{
    if(r.role==="client")trials("plgd/oscore/TestRFC8613AppendixC1DerivationWithMasterSalt");
    const section=r.role==="client"?"C.1.1":"C.1.2";
+   const v=data.plgd_roles.rows.find(x=>x.rfc==="8613#appendix-"+section && x.role===r.role);
+   if(v)row.native.push(v);
    const a=data.providers.find(x=>x.id==="oscore/TestKeyDerivationVectors/"+section);
    if(a)row.other.push({...a,label:a.provider+" "+a.version,actual:a.id});
   }
@@ -205,7 +207,8 @@ function draw(){
   el(more,"summary","Versions, workload and comparison limits");
   el(more,"p",Object.entries(data.versions).map(([k,v])=>k+" "+v).join(" · "));
   el(more,"p","plgd "+g.policy.commit+" · "+g.policy.expected+" "+g.policy.limits);
-  el(more,"p",g.policy.vectors.limits+" "+data.plgd_python.policy.limits);
+  el(more,"p","Upstream package tests · "+g.policy.vectors.limits+" "+data.plgd_python.policy.limits);
+  el(more,"p","Separate role fixture · "+data.plgd_roles.policy.oracle+" "+data.plgd_roles.policy.limits);
   el(more,"p","Aquilliam v1.0.2 is a separate provider. Its UDP fixture uses the Go 3.6.0 codec. C.1 checks are package tests. Q-Block entries list each flow and peer separately. Repeated C and Go controls are labeled by validation commit. No CPU or memory ranking follows.");
   header(["Case and role","Original schedule","Native Go "+g.policy.version,"Separate provider"]);
   for(const x of versionRows()){
@@ -571,7 +574,7 @@ function draw(){
   const g=data.plgd;
   by("intro").textContent="Stock plgd/go-coap 3.9.2. The first two campaigns are labeled by Coaptic commit. The Python comparison ran separately. Go 3.9.2 performance with separate CON responses under OSCORE is NOT TESTED. Go and libcoap controls ran again in both campaigns. Open any outcome to inspect the recorded operations.";
   by("note").textContent=g.limits;
-  header(["Profile","Client to server",...g.runs.map(r=>r.core.slice(0,7)),"aiocoap 0.4.16"]);
+  header(["Profile","Client to server",...g.runs.map(r=>r.core.slice(0,7)),"aiocoap 0.4.16","Role fixture"]);
   for(const r of g.rows){
    if(!match([r.id,r.label,r.direction,...r.rfc,...r.results.map(v=>v.status)].join(" ")))continue;
    n++;const tr=el(by("rows"),"tr","");
@@ -585,7 +588,7 @@ function draw(){
     for(const step of v.steps)el(d,"p",step.operation+" / "+step.packets+" packets / client exit "+step.client_exit);
     link(d,v.evidence);
    });
-   el(tr,"td","");
+   el(tr,"td","");el(tr,"td","");
   }
   for(const r of data.plgd_python.rows){
    if(!match([r.id,r.direction,"OSCORE GET, PUT, GET Python 3.14.4 aiocoap 0.4.16",...data.plgd_python.policy.requirement,r.status].join(" ")))continue;
@@ -595,10 +598,19 @@ function draw(){
    const d=el(el(tr,"td",""),"details","");
    el(d,"summary",r.status+" / "+r.packets+" datagrams","pass");
    el(d,"p",r.actual);el(d,"p",data.plgd_python.policy.limits);
-   link(d,r.evidence);
+   link(d,r.evidence);el(tr,"td","");
+  }
+  const roles=data.plgd_roles;
+  for(const r of roles.rows){
+   if(!match([r.id,r.rfc,r.label,r.role,r.suite,r.status].join(" ")))continue;
+   n++;const tr=el(by("rows"),"tr","");
+   el(tr,"td",r.label);el(tr,"td",r.role);
+   for(let i=0;i<3;i++)el(tr,"td","—");
+   revisionCell(tr,[r]);
   }
   const more=el(by("note"),"details","");
   el(more,"summary","Builds, release criteria and limits");
+  el(more,"p","Separate role fixture · "+roles.policy.procedure+" "+roles.policy.oracle+" "+roles.policy.limits);
   for(const txt of [g.policy.procedure,g.policy.expected,g.policy.limits,g.policy.vectors.limits])el(more,"p",txt);
   const px=data.plgd_python;
   el(more,"p","Python 3.14.4 with aiocoap 0.4.16 / validation "+px.suite);

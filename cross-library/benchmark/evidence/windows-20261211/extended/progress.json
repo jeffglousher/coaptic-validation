@@ -73158,6 +73158,123 @@
       "limits": "Windows host, one serial lifecycle per direction. OSCORE positives only. No replay, persistence, protected Q, benchmark, EDHOC or full release credit. Coaptic fixture has 14 routes, four calls, zero deferred, 4096-byte bodies. Go buffers whole representations. Resource guarantees are unmatched."
     }
   },
+  "plgd_roles": {
+    "suite": "186c4fd8c56aae63e7989c4dcc97a3cb7f4c4455",
+    "sha256": "9578f16cc74368698dd8e4ec26712635ac4df75492bf3c99e9089ce6925b7c95",
+    "binary": "031475027fb9e28ed5f759560c8c8c8e3b7075cda19545c3e80c83761aab5154",
+    "policy": {
+      "schema": "plgd-roles/2",
+      "module": "github.com/plgd-dev/go-coap/v3",
+      "version": "3.9.2",
+      "checksum": "h1:NpUyvKnmA68Wa27D/QvP9MG5Cpv6ZfSDT4kps6kuCs4=",
+      "commit": "4ed141d680a666713373aed252a7d95eb6c555cb",
+      "compiler": "go version go1.26.9 windows/amd64",
+      "tool_sha256": "5b25a4a434c7bbba11112a94c3fa9c1502c0f377bd971705ee8e07b8e3c12620",
+      "flags": [
+        "test",
+        "-p=1",
+        "-mod=readonly",
+        "-trimpath",
+        "-buildvcs=false",
+        "-c",
+        "-o",
+        "kat.test.exe",
+        "./kat"
+      ],
+      "run": [
+        "-test.run=^TestPublicRoles$",
+        "-test.count=1",
+        "-test.timeout=10s"
+      ],
+      "env": {
+        "GOOS": "windows",
+        "GOARCH": "amd64",
+        "GOAMD64": "v1",
+        "GOWORK": "off",
+        "GOTOOLCHAIN": "local",
+        "GOPROXY": "off",
+        "GOENV": "off",
+        "GOMAXPROCS": "2",
+        "CGO_ENABLED": "0",
+        "GOFLAGS": ""
+      },
+      "compile_budget_s": 120,
+      "test_budget_s": 12,
+      "requirement": "RFC 8613 Appendix C.1.1 to C.3.2, both roles, Partial IV zero.",
+      "obligation": "Supplementary public reference examples, conditional on OSCORE support.",
+      "procedure": "Compile the selected stock Go files in an isolated test package with a test-only observer. Create six contexts and check each role independently.",
+      "oracle": "Both deriveKey outputs, context IV and both nonces must match the published bytes. Check active sender Seal with independent cryptography AESCCM and recipient Open with separate reference ciphertext. Seal and Open are additional controls.",
+      "limits": "Package test on Windows x64. A dash in the record means absent. Volatile test contexts. No UDP, CPU, persistence or plgd 3.6.0 grade."
+    },
+    "rows": [
+      {
+        "id": "plgd-3.9.2/RFC8613/C.1.1",
+        "rfc": "8613#appendix-C.1.1",
+        "role": "client",
+        "label": "RFC 8613 C.1.1 · role fixture",
+        "status": "PASS",
+        "actual": "Both IDs, both keys, common IV, both nonces, Seal and Open agreed.",
+        "suite": "186c4fd8c56aae63e7989c4dcc97a3cb7f4c4455",
+        "evidence": "plgd-roles.json#/observations/0",
+        "limits": "Package test on Windows x64. A dash in the record means absent. Volatile test contexts. No UDP, CPU, persistence or plgd 3.6.0 grade."
+      },
+      {
+        "id": "plgd-3.9.2/RFC8613/C.1.2",
+        "rfc": "8613#appendix-C.1.2",
+        "role": "server",
+        "label": "RFC 8613 C.1.2 · role fixture",
+        "status": "PASS",
+        "actual": "Both IDs, both keys, common IV, both nonces, Seal and Open agreed.",
+        "suite": "186c4fd8c56aae63e7989c4dcc97a3cb7f4c4455",
+        "evidence": "plgd-roles.json#/observations/1",
+        "limits": "Package test on Windows x64. A dash in the record means absent. Volatile test contexts. No UDP, CPU, persistence or plgd 3.6.0 grade."
+      },
+      {
+        "id": "plgd-3.9.2/RFC8613/C.2.1",
+        "rfc": "8613#appendix-C.2.1",
+        "role": "client",
+        "label": "RFC 8613 C.2.1 · role fixture",
+        "status": "PASS",
+        "actual": "Both IDs, both keys, common IV, both nonces, Seal and Open agreed.",
+        "suite": "186c4fd8c56aae63e7989c4dcc97a3cb7f4c4455",
+        "evidence": "plgd-roles.json#/observations/2",
+        "limits": "Package test on Windows x64. A dash in the record means absent. Volatile test contexts. No UDP, CPU, persistence or plgd 3.6.0 grade."
+      },
+      {
+        "id": "plgd-3.9.2/RFC8613/C.2.2",
+        "rfc": "8613#appendix-C.2.2",
+        "role": "server",
+        "label": "RFC 8613 C.2.2 · role fixture",
+        "status": "PASS",
+        "actual": "Both IDs, both keys, common IV, both nonces, Seal and Open agreed.",
+        "suite": "186c4fd8c56aae63e7989c4dcc97a3cb7f4c4455",
+        "evidence": "plgd-roles.json#/observations/3",
+        "limits": "Package test on Windows x64. A dash in the record means absent. Volatile test contexts. No UDP, CPU, persistence or plgd 3.6.0 grade."
+      },
+      {
+        "id": "plgd-3.9.2/RFC8613/C.3.1",
+        "rfc": "8613#appendix-C.3.1",
+        "role": "client",
+        "label": "RFC 8613 C.3.1 · role fixture",
+        "status": "PASS",
+        "actual": "Both IDs, both keys, common IV, both nonces, Seal and Open agreed.",
+        "suite": "186c4fd8c56aae63e7989c4dcc97a3cb7f4c4455",
+        "evidence": "plgd-roles.json#/observations/4",
+        "limits": "Package test on Windows x64. A dash in the record means absent. Volatile test contexts. No UDP, CPU, persistence or plgd 3.6.0 grade."
+      },
+      {
+        "id": "plgd-3.9.2/RFC8613/C.3.2",
+        "rfc": "8613#appendix-C.3.2",
+        "role": "server",
+        "label": "RFC 8613 C.3.2 · role fixture",
+        "status": "PASS",
+        "actual": "Both IDs, both keys, common IV, both nonces, Seal and Open agreed.",
+        "suite": "186c4fd8c56aae63e7989c4dcc97a3cb7f4c4455",
+        "evidence": "plgd-roles.json#/observations/5",
+        "limits": "Package test on Windows x64. A dash in the record means absent. Volatile test contexts. No UDP, CPU, persistence or plgd 3.6.0 grade."
+      }
+    ]
+  },
   "plgd_loss": {
     "rows": [
       {

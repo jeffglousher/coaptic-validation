@@ -41,6 +41,7 @@ test_pin_comparison
 test_plgd_loss
 test_plgd_native
 test_plgd_python
+test_plgd_roles
 test_plgd_vectors
 test_plug_current
 test_portable_host

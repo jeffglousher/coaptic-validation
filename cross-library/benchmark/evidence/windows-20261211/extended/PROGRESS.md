@@ -192,6 +192,23 @@ Q1 two blocks 1024+976, one tag, Size1, 2.01 and counters 0:0 to 1:1. Q2 two blo
 | RFC 8613 C.7 | Go package test | [PASS](plgd-before.json#/vectors/events) | [PASS](plgd-after.json#/vectors/events) | Server response envelope, empty OSCORE option and ciphertext. Client checks code, payload and replay refusal. |
 | RFC 8613 C.8 | Go package test | [PASS](plgd-before.json#/vectors/events) | [PASS](plgd-after.json#/vectors/events) | Server OSCORE option with Partial IV, ciphertext and next Partial IV. Client checks response code and payload. |
 
+### Go 3.9.2 role fixture
+
+Validation `186c4fd8c56aae63e7989c4dcc97a3cb7f4c4455`.
+
+Supplementary public reference examples, conditional on OSCORE support. Compile the selected stock Go files in an isolated test package with a test-only observer. Create six contexts and check each role independently. Both deriveKey outputs, context IV and both nonces must match the published bytes. Check active sender Seal with independent cryptography AESCCM and recipient Open with separate reference ciphertext. Seal and Open are additional controls.
+
+Package test on Windows x64. A dash in the record means absent. Volatile test contexts. No UDP, CPU, persistence or plgd 3.6.0 grade.
+
+| Example | Role | Grade | Observed |
+|---|---|---|---|
+| RFC 8613#appendix-C.1.1 | client | [PASS](plgd-roles.json#/observations/0) | Both IDs, both keys, common IV, both nonces, Seal and Open agreed. |
+| RFC 8613#appendix-C.1.2 | server | [PASS](plgd-roles.json#/observations/1) | Both IDs, both keys, common IV, both nonces, Seal and Open agreed. |
+| RFC 8613#appendix-C.2.1 | client | [PASS](plgd-roles.json#/observations/2) | Both IDs, both keys, common IV, both nonces, Seal and Open agreed. |
+| RFC 8613#appendix-C.2.2 | server | [PASS](plgd-roles.json#/observations/3) | Both IDs, both keys, common IV, both nonces, Seal and Open agreed. |
+| RFC 8613#appendix-C.3.1 | client | [PASS](plgd-roles.json#/observations/4) | Both IDs, both keys, common IV, both nonces, Seal and Open agreed. |
+| RFC 8613#appendix-C.3.2 | server | [PASS](plgd-roles.json#/observations/5) | Both IDs, both keys, common IV, both nonces, Seal and Open agreed. |
+
 ### Native Go and Python OSCORE
 
 Windows IPv4 UDP loopback. Forwarding relay. One persistent server per direction. Fresh client per request, sequences 0, 100, 300. Five seconds per exchange. One attempt per role with a sixteen second host limit per operation.

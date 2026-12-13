@@ -30,6 +30,7 @@ import long_view
 import secure_view
 import plgd_report
 import plgd_python_report
+import plgd_role_report
 import plgd_loss_report
 import blocks_view
 import profile_history
@@ -852,6 +853,7 @@ def render(doc):
     lines.append("")
     lines += provider_results.markdown(doc["security_peers"])
     lines += plgd_report.markdown(doc["plgd"])
+    lines += plgd_role_report.markdown(doc["plgd_roles"])
     lines += plgd_python_report.markdown(doc["plgd_python"])
     lines += plgd_loss_report.markdown(doc["plgd_loss"])
     lines += profile_history.markdown(doc["profile_history"])
@@ -932,6 +934,7 @@ def main():
     doc["protected_cpu"] = secure_view.load(ROOT)
     doc["plug_current"] = plug_report.verify(*plug_report.receipts(ROOT),doc["candidate"])
     doc["plgd"] = plgd_report.load(ROOT)
+    doc["plgd_roles"] = plgd_role_report.load(ROOT)
     doc["plgd_loss"] = plgd_loss_report.load(ROOT,base)
     doc["plgd_python"] = plgd_python_report.load(ROOT)
     doc["profile_history"] = profile_history.load()

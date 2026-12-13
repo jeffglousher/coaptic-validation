@@ -67,7 +67,7 @@ for (const tab of ids.nav.children) {
     assert.equal(selected().filter(r=>original(r).textContent==="NOT TESTED").length,24);
     assert.equal(ids.head.children[0].children[1].textContent,"Original schedule");
     filter("3.6.0");assert.equal(rows(),12);
-    filter("3.9.2");assert.equal(rows(),9);
+    filter("3.9.2");assert.equal(rows(),10);
     filter("1.0.2");assert.equal(rows(),8);
     ids.status.value="PASS";filter("go-coap");assert.equal(rows(),0);
     ids.status.value="NOT TESTED";filter("go-coap");assert.equal(rows(),12);
@@ -90,7 +90,9 @@ for (const tab of ids.nav.children) {
     filter("S-OSCORE-KAT");assert.equal(rows(),10);
     for(const role of ["client","server"]){
       const r=selected().find(row=>row.children[0].textContent.endsWith("go-coap "+role));
-      assert.equal(links(r,2).length,role==="client"?2:0);
+      assert.equal(links(r,2).length,role==="client"?3:1);
+      assert.equal(links(r,2).at(-1),"plgd-roles.json");
+      assert.ok(show(r,2).includes("#/observations/"+(role==="client"?0:1)));
       assert.equal(links(r,3).length,1);
       assert.ok(show(r,3).includes(role==="client"?"C.1.1":"C.1.2"));
     }
@@ -389,9 +391,14 @@ for (const tab of ids.nav.children) {
     filter("coaptic");assert.equal(rows(),2);
   }
   if(tab.textContent==="Go 3.9.2"){
-    assert.equal(rows(),22);
+    assert.equal(rows(),28);
     const evidence=()=>all(ids.rows).filter(v=>v.tag==="a");
-    assert.equal(evidence().length,42);
+    assert.equal(evidence().length,48);
+    assert.ok(ids.rows.children.every(r=>r.children.length===6));
+    filter("role fixture");assert.equal(rows(),6);
+    assert.ok(evidence().every(a=>a.href==="plgd-roles.json"));
+    filter("server");assert.equal(rows(),3);
+    filter("186c4fd");assert.equal(rows(),6);
     filter("FAIL");assert.equal(rows(),1);
     assert.deepEqual(evidence().map(v=>v.href),["plgd-before.json","plgd-after.json"]);
     filter("Q-Block1");assert.equal(rows(),4);
