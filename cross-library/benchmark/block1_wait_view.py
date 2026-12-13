@@ -28,11 +28,12 @@ def direction(rows):
         times={}
         for key in LABELS:
             row=indexed[key,turn]
-            eligible &= (row["confirmed"]==row["atomic"]==18 and row["missed"]==0 and not row["refusals"]
+            eligible &= (row["status"]=="PASS" and row["m_clear"]==0 and row["requests"]==309
+                         and row["confirmed"]==row["atomic"]==18 and row["missed"]==0 and not row["refusals"]
                          and len(row["delays"])==10 and all(0<t<slots.STEP for t in row["delays"]))
             times[key]=max(row["delays"])
         a,b=times["coaptic"],times["sleep"]
-        pairs.append(dict(round=turn,ns=times,difference_ns=a-b,pct=round(100*(a-b)/b,3),
+        pairs.append(dict(round=turn,ns=times,difference_ns=a-b,pct=100*(a-b)/b,
                           control_ns=max(abs(times["repeat"]-a),abs(times["sleep-repeat"]-b))))
     floor=max(r["control_ns"] for r in pairs)
     effects=[r["difference_ns"] for r in pairs]

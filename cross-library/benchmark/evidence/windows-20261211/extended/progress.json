@@ -200811,7 +200811,7 @@
                 "sleep-repeat": 52981800
               },
               "difference_ns": -50314000,
-              "pct": -95.257,
+              "pct": -95.25702774748576,
               "control_ns": 162600
             },
             {
@@ -200823,7 +200823,7 @@
                 "sleep-repeat": 53041300
               },
               "difference_ns": -50901800,
-              "pct": -95.404,
+              "pct": -95.40390598643026,
               "control_ns": 433900
             },
             {
@@ -200835,7 +200835,7 @@
                 "sleep-repeat": 52909600
               },
               "difference_ns": -50448000,
-              "pct": -94.492,
+              "pct": -94.49225956900831,
               "control_ns": 478900
             },
             {
@@ -200847,7 +200847,7 @@
                 "sleep-repeat": 51876400
               },
               "difference_ns": -50196400,
-              "pct": -95.746,
+              "pct": -95.74623520547814,
               "control_ns": 645900
             },
             {
@@ -200859,7 +200859,7 @@
                 "sleep-repeat": 51477800
               },
               "difference_ns": -51800500,
-              "pct": -95.702,
+              "pct": -95.7017754540248,
               "control_ns": 2649200
             },
             {
@@ -200871,7 +200871,7 @@
                 "sleep-repeat": 51885100
               },
               "difference_ns": -50627700,
-              "pct": -94.534,
+              "pct": -94.5343834726299,
               "control_ns": 1669700
             },
             {
@@ -200883,7 +200883,7 @@
                 "sleep-repeat": 53052500
               },
               "difference_ns": -50961200,
-              "pct": -95.224,
+              "pct": -95.22449917689552,
               "control_ns": 464400
             },
             {
@@ -200895,17 +200895,17 @@
                 "sleep-repeat": 53452200
               },
               "difference_ns": -50731200,
-              "pct": -94.902,
+              "pct": -94.90201360360967,
               "control_ns": 490600
             }
           ],
           "eligible": true,
           "control_ns": 2649200,
           "median_ns": -50679450.0,
-          "median_pct": -95.2405,
+          "median_pct": -95.24076346219064,
           "range_pct": [
-            -95.746,
-            -94.492
+            -95.74623520547814,
+            -94.49225956900831
           ],
           "outcome": "lower",
           "text": "Readiness vs 1 ms sleep at two slots. Worst group time per window was lower. Paired median change -95.24% (-95.75% to -94.49%). Maximum identical-mode difference 2.649 ms. No CPU rank."

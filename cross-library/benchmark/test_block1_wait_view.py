@@ -19,14 +19,15 @@ class Wait(unittest.TestCase):
             self.assertEqual(row["atomic"],0 if row["actor"]=="coap-rs" else 144)
 
     def test_one_bad_repeat_blocks_direction(self):
-        for change in (dict(missed=1),dict(atomic=17),dict(confirmed=17),dict(refusals=[[0,0,"4.08"]]),
+        for change in (dict(m_clear=1),dict(status="FAIL"),dict(requests=308),
+                       dict(missed=1),dict(atomic=17),dict(confirmed=17),dict(refusals=[[0,0,"4.08"]]),
                        dict(delays=[110_000_000]*10),dict(delays=[125_000_000]*10)):
             rows=deepcopy(self.result["rows"])
             next(r for r in rows if r["actor"]=="sleep-repeat").update(change)
             self.assertEqual(wait.direction(rows)["outcome"],"unresolved")
 
     def test_strict_margin_and_sign(self):
-        samples=[dict(actor=key,round=i,missed=0,atomic=18,confirmed=18,refusals=[],
+        samples=[dict(actor=key,round=i,status="PASS",m_clear=0,requests=309,missed=0,atomic=18,confirmed=18,refusals=[],
                       delays=[v]*10) for i in range(8) for key,v in
                  zip(wait.LABELS,[100,200,105,190],strict=True)]
         self.assertEqual(wait.direction(samples)["outcome"],"lower")
