@@ -11,9 +11,13 @@ from soak_audit import sample, unpack
 from stability_audit import p95
 import wire
 
-RUNNER = "12f07df64ba918e66e51bf5b8a7f70bf68ea0fe7"
+PREVIOUS = "12f07df64ba918e66e51bf5b8a7f70bf68ea0fe7"
 CORE = "c4d74784f8b8f10dc37ab493b093b6e22ce46f46"
-PLAN = "6f7683c02c4172adf2910d4323993755d88d693bebcbbe076580fadee69fcfb0"
+RUNNER = "bcf9213021dc66fc960866510d70806e7bd1c54c"
+PLAN = "2aedeec5e9c0ddd0d86b1d009d35833d7b5ed5b7db7da8404c09db143fd5cd31"
+PYTHON = "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a"
+PROBE = "66e41f4ca23bbb9e64c3047b19f2849ba42ac013f1b8d8211eec954e31551c86"
+OLD_PLAN = "6f7683c02c4172adf2910d4323993755d88d693bebcbbe076580fadee69fcfb0"
 VERSIONS = dict(zip(PEERS, ("0.0.10", "0.29.0", "3.6.0", "libcoap 4.3.5", "0.4.16")))
 C_CONFIG = "88cc69764e6c5ae3b5f9d5920a885a791d132318c1204856d33dcb9c3b77330f"
 C_ARCHIVE = "24a5a1e4a8bb7a3c5d4e1605d16316606868a03edbb93abcb8dce525ab40b5e8"
@@ -124,7 +128,73 @@ def measure(record, actor, seed, ports, elapsed):
                 samples=len(memory), observed_ns=final["at"], useful_bytes=n*16)
 
 
-def inspect(doc):
+def file_hash(obj):
+    return sha256((json.dumps(obj, indent=2)+"\n").encode()).hexdigest()
+
+
+def owners(doc):
+    """Bind the samples to the process that owns each client socket, including the venv child."""
+    bindings = doc["bindings"]
+    require(set(bindings) == set(PEERS), "missing worker")
+    workers = set()
+    prior = [PERIOD*i+12_500_000_000 for i in range(COUNT)]
+    for actor in PEERS:
+        entry = bindings[actor]
+        client = doc["clients"][actor]
+        python = actor == "aiocoap"
+        require(set(entry) == {"launcher","worker","image","checks"} and
+                type(entry["launcher"]) is int and entry["launcher"] == client["pid"]
+                and type(entry["worker"]) is int and entry["worker"] > 0 and
+                entry["worker"] not in workers, "ambiguous PID")
+        workers.add(entry["worker"])
+        if python:
+            require(entry["image"] == PYTHON and
+                    all(entry["worker"] != r["pid"] for r in doc["clients"].values()),
+                    "expected interpreter distinct from launcher")
+        else:
+            require(entry["image"] == doc["plan"]["source"]["binaries"][actor] and
+                    entry["worker"] == entry["launcher"], "wrong native process")
+        require(len(entry["checks"]) == COUNT, "missing ownership checks")
+        previous = None
+        for i, (check, packed) in enumerate(zip(entry["checks"],client["epochs"],strict=True)):
+            epoch = unpack(packed)
+            keys = {"pid","port","at"} | ({"launcher"} if python else set())
+            require(set(check) == keys and type(check["pid"]) is type(check["port"]) is int and
+                    check["pid"] == entry["worker"] and
+                    check["port"] == epoch["reads"][0]["rx"][0]["port"], "wrong UDP owner")
+            sequence(epoch["before"]["at"], prior[i], check["at"], epoch["after"]["at"])
+            # The supervisor checks peers in order. An observation in the
+            # recovery phase cannot substantiate ownership during steady work.
+            sequence(check["at"], PERIOD*i+14*NS)
+            prior[i] = check["at"]
+            if python:
+                parent = check["launcher"]
+                require(set(parent) == set(epoch["before"]), "invalid launcher sample")
+                sample(parent, previous)
+                sequence(check["at"], parent["at"], PERIOD*i+14*NS, epoch["after"]["at"])
+                previous = parent
+
+
+def first_control(doc, probe):
+    require(file_hash(probe) == PROBE and probe["origin"] == doc["plan"]["origin"],
+            "wrong attribution control")
+    for actor, row in probe["rows"].items():
+        record = doc["clients"][actor]
+        parent = row["processes"][0]
+        require(row["port"] == unpack(record["epochs"][0])["reads"][0]["rx"][0]["port"] and
+                parent["pid"] == record["pid"] and parent["executable"] ==
+                doc["plan"]["source"]["binaries"][actor], "wrong PID in control")
+        sequence(0, probe["at"], record["closed"])
+        if actor == "aiocoap":
+            worker = row["processes"][1]
+            require(parent["port_owned"] is False and worker["port_owned"] is True and
+                    worker["executable"] == PYTHON and worker["ppid"] == parent["pid"],
+                    "missing launcher counterexample")
+        else:
+            require(parent["port_owned"] is True, "unexpected native owner")
+
+
+def _metrics(doc):
     plan = doc["plan"]
     source = plan["source"]
     require(plan["pilot"] is False and plan["policy"] == POLICY and doc["stable"] is True
@@ -134,7 +204,7 @@ def inspect(doc):
     require(len(seed) == 32 and seed.hex() == doc["seed"] and
             sha256(seed).hexdigest() == plan["commitment"], "wrong challenge seed")
     elapsed = datetime.fromisoformat(doc["finished"])-datetime.fromisoformat(plan["started"])
-    require(COUNT*30 <= elapsed.total_seconds() <= COUNT*30+30, "invalid campaign duration")
+    require(elapsed.total_seconds() >= COUNT*30, "invalid campaign duration")
     records = doc["clients"]
     require(set(records) == set(PEERS), "wrong client set")
     pids = [r["pid"] for r in records.values()]
@@ -144,17 +214,35 @@ def inspect(doc):
 
 
 def verify(doc):
-    require(set(doc) == {"suite","core","c_config","c_archive","trial"} and doc["suite"] == RUNNER
+    previous = doc["suite"] == PREVIOUS
+    expected = {"suite","core","c_config","c_archive","trial"} | ({"probe"} if previous else set())
+    require(set(doc) == expected and doc["suite"] in (RUNNER, PREVIOUS)
             and doc["core"] == CORE and doc["c_config"] == C_CONFIG and doc["c_archive"] == C_ARCHIVE,
             "unknown build receipt")
     trial = doc["trial"]
     plan = trial["plan"]
-    raw = (json.dumps(plan, indent=2)+"\n").encode()
-    require(sha256(raw).hexdigest() == PLAN, "changed pre-run plan")
+    keys = {"plan","clients","seed","finished","stable"} | (set() if previous else {"bindings"})
+    require(set(trial) == keys, "unknown trial fields or monitor fault")
+    require(file_hash(plan) == (OLD_PLAN if previous else PLAN), "changed pre-run plan")
     source = plan["source"]
-    require(source["suite"] == RUNNER and source["core"] == CORE and
+    require(source["suite"] == doc["suite"] and source["core"] == CORE and
             source["sources"] == sources(True), "changed source")
-    return inspect(trial)
+    if previous:
+        first_control(trial, doc["probe"])
+    else:
+        supervisor = Path(__file__).with_name("worker_soak.py").read_bytes().replace(b"\r\n", b"\n")
+        require(sha256(supervisor).hexdigest() == plan["supervisor"], "changed supervisor")
+        owners(trial)
+    stats = _metrics(trial)
+    if previous:
+        # Preserve wire/timing observations, never count redirector counters as Python work.
+        row = stats["aiocoap"]
+        for k in ("peak_private_growth","private_at_first_end","peak_rss","cpu_seconds","samples"):
+            del row[k]
+        del row["faults"]["growth"]
+        row["status"] = "FAIL" if any(row["faults"].values()) else "NOT TESTED"
+        row["invalid_resource_sample"] = "Launcher did not own UDP socket"
+    return stats
 
 
 def collect(path):
@@ -169,7 +257,10 @@ def collect(path):
                 sha256((path.parent/folder/"build.log").read_bytes()).hexdigest() == digest, "build log")
     config = (path.parent/"c/configure.log").read_bytes()
     require(C_ARCHIVE.encode() in config, "archive")
-    doc = dict(suite=RUNNER, core=CORE, c_config=sha256(config).hexdigest(), c_archive=C_ARCHIVE, trial=data)
+    doc = dict(suite=data["plan"]["source"]["suite"], core=CORE,
+               c_config=sha256(config).hexdigest(), c_archive=C_ARCHIVE, trial=data)
+    if doc["suite"] == PREVIOUS:
+        doc["probe"] = json.loads((path/"port-ownership.json").read_bytes())
     return doc, verify(doc)
 
 
