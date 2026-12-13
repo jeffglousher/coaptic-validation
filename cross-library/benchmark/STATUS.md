@@ -10,7 +10,7 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 [Combined matrix](evidence/windows-20261211/extended/index.html) · [Remaining work, findings and reproduction](BATCH.md). Rebuild from pinned local captures with `python -B release_progress.py --write` and recheck with `python -B audit_release.py --require-ready`. The new comparison retains the five-source control, interruption failures, OSCORE state, Observe modes, extension trials and scoped soaks. Evidence remains local pending security review.
 
-The updated schedule has 239 PASS, 25 FAIL, 7 PARTIAL and 99 NOT TESTED
+The updated schedule has 240 PASS, 26 FAIL, 7 PARTIAL, 96 NOT TESTED and one NOT IMPLEMENTED
 across 370 cells. All ten Observe roles have a trial. The Go application's
 default writer missed Reset cancellation. Its single-datagram control
 passed. A stale coap-rs notification reached the client callback. The
@@ -23,7 +23,13 @@ The first 200 server windows and two later 49-window experiments are
 indexed together. No CPU ranking follows. All five native clients have a
 tagged overlap trial. Go preserved the tag but put the next request in an
 ACK. Test client resource ceilings and refusal independently of tag support.
-The four non-Coaptic client capacity cases still need release evidence.
+Go admitted two requests after Empty ACKs. Its two native queues
+expired at the caller deadlines and subsequent reads verified reuse.
+Three other client capacity profiles lack release evidence. All five
+previously unreached Go Block2 loss trials now demonstrate the drop
+and absence of a retry. coap-rs timed out on a nine-byte token. Go
+rejected four extended lengths locally. The latter remains open for
+applicability review.
 The 30-minute single-flight client repeat verified 8,100 deliveries, 300
 losses and 300 socket-owner samples. Four clients met the profile. Go
 had 14 late retries and 13.9319 ms positive p95 drift. The first

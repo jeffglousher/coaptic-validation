@@ -9,6 +9,9 @@ from check_receiver import load_release
 import check_long
 import check_clients
 import client_results
+import go_block_loss
+import go_limits
+import token_clients
 import coverage_views
 import edhoc_current
 import edhoc_aiocoap
@@ -37,6 +40,12 @@ ROOT = CAPTURE / "extended"
 # SHA-256 after newline normalization and the commit of each collecting program.
 PINS = {
     **state_controls.PINS,
+    "queue-1": ("3f1498b57a07267583981e7bab1415a67ded8cb34eb0db31eb4d88a3f0cab312",
+                "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7"),
+    "go-loss-1": ("5f290585d04f049fc047f2e5766268c322b1121183748e2dedc06fafeaae0709",
+                "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7"),
+    "token-1": ("2df2e63a03c262d2875303f636c85030619fc909572e4418f91f5dc7acd25399",
+                "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7"),
     "clients-2": ("e1a958b8fcca7bb608a3bdd14bc5ed26be646589ea08c0afd57fb2ed2ed69c33",
                   check_clients.RUNNER),
     "clients-1": ("a0de3ac57ed9891c735028d9bd19b0466d5068f1dc9716973eab69cb2c26a3d0",
@@ -121,6 +130,9 @@ def check_get_ids(row):
 def verify(base, docs):
     edhoc_current.verify(docs["edhoc-current"])
     edhoc_aiocoap.verify(docs["mapping-1"])
+    go_block_loss.verify(docs["go-loss-1"], PINS["go-loss-1"][1], base)
+    go_limits.verify(docs["queue-1"], PINS["queue-1"][1])
+    token_clients.verify(docs["token-1"], PINS["token-1"][1])
     g, u, o, w, v, f, s, n = (docs[key] for key in (
         "retained-gap-1","upload-1","observe-python","wide-1","vectors-1",
         "upload-closure","protected-1","observe-native"))
@@ -166,6 +178,31 @@ def observe(docs):
                          suite=PINS[name][1], coaptic_core=core if "coaptic" in key[2:] else None)
 
     yield from state_controls.observe(docs, hit, cell)
+    for name, row in docs["go-loss-1"]["rows"].items():
+        key = (cell("R-BLOCK2-LOSS","client","go-coap") if name=="reference" else
+               cell("I-BLOCK2-LOSS","pair","go-coap",name))
+        grade = go_block_loss.replay(name,row)
+        require(grade == row["verdict"] and grade["drop"]==1 and grade["m_set"]==[1]
+                and grade["retry_ns"] is None, "unexpected follow-up result")
+        key, trial = hit(key,"go-loss-1","rows/"+name,grade["status"],
+                         "Original binaries, continue through M error",
+                         "Dropped second request with M set. No retry in 12.5 s. "
+                         "Context deadline expired. Only block zero was served.")
+        yield key, dict(trial, loss_injected="yes", metrics=grade)
+    result = go_limits.verify(docs["queue-1"],PINS["queue-1"][1])
+    waits = result["deadline_us"]
+    yield hit(cell("R-CAPACITY","client","go-coap"), "queue-1","row", result["status"],
+              "Go native per-path and connection limits of two",
+              f"Two outstanding after Empty ACKs. Queued deadlines at {waits['endpoint']} and "
+              f"{waits['client']} µs. No immediate refusal. Five verified, three after reuse.")
+    boundary = docs["token-1"]
+    token_clients.verify(boundary,PINS["token-1"][1])
+    for i, row in enumerate(boundary["rows"]):
+        case = "P-TOKEN-CONTROL" if row["control"] else "P-EXT-TOKEN"
+        name = (str(row["length"])+" B" if row["length"] else "Context managed")
+        yield hit(cell(case,"client",row["client"]), "token-1",f"rows/{i}",row["result"]["status"],
+                  f"Client token boundary, {name}", row["result"]["reason"]+
+                  f". {len(row['events'])} requests observed. No discovery claim.")
     for direction, row in docs["mapping-1"]["rows"].items():
         client, server = direction.split("->")
         yield hit(cell("S-EDHOC-COAP","pair",client,server), "mapping-1", "rows/"+direction,
@@ -246,6 +283,7 @@ def observe(docs):
                   "Authenticated readbacks after wrong-key and unprotected writes")
 
 EXTRA = {
+    "P-TOKEN-CONTROL": ("client", "P-EXT-TOKEN"),
     "S-OSCORE-REPLAY": ("pair", "S-OSCORE-INTEROP"),
     "P-OBSERVE-RESET": ("client", "P-OBSERVE"),
     "I-BLOCK1": ("pair", "P-BLOCK1"),
@@ -264,6 +302,14 @@ def summarize(trials):
     if len(states) == 1:
         return states.pop()
     return "PARTIAL"
+
+
+def record_core(doc):
+    if "core" in doc:
+        return doc["core"]
+    if "source" in doc and isinstance(doc["source"],dict):
+        return doc["source"].get("fixture",{}).get("core")
+    return doc.get("identity",doc.get("original",{})).get("core")
 
 
 def build(base, docs):
@@ -318,6 +364,13 @@ def build(base, docs):
         if case == "P-EXT-TOKEN-SUFFIX":
             origin = dict(rfc=wide.POLICY["rfc"], level="Token matching control",
                           expect="Ignore the wrong suffix and complete only with the correct response.")
+        if case == "P-TOKEN-CONTROL":
+            origin = dict(rfc=["7252#section-5.3.1","7252#section-5.3.2"],
+                          level="Ordinary token control",expect="Verify a non-extended GET and receipt.")
+        if case == "P-EXT-TOKEN" and role == "client":
+            origin = dict(origin,rfc=token_clients.POLICY["rfc"])
+        if case in ("I-BLOCK2-LOSS","R-BLOCK2-LOSS"):
+            origin = dict(origin,rfc=go_block_loss.POLICY["rfc"])
         if case == "R-SOAK" and role == "client":
             origin = dict(origin, rfc=check_clients.POLICY["rfc"])
         if case == "S-EDHOC-COAP":
@@ -347,8 +400,7 @@ def build(base, docs):
                 archive_core=common["coaptic_checkout"]["candidate_commit"],
                 versions={k: common["implementations"][k]["version"] for k in readiness.STACKS},
                 files={key+".json":dict(sha256=digest, suite=revision,
-                       core=docs[key]["source"]["fixture"]["core"] if key=="mapping-1" else
-                            docs[key].get("core", docs[key].get("identity", docs[key].get("original", {})).get("core")))
+                       core=record_core(docs[key]))
                        for key, (digest, revision) in PINS.items()}, rows=rows)
 
 
@@ -363,14 +415,14 @@ def render(doc):
              "See [all trial pointers and revisions](progress.json), [five-server controls](SERVERS.md), [Block2 timing](TIMING.md), "
              "[Plugtest and original cells](../release-gaps.md), [reproduction and limits](../../../BATCH.md).", "",
              "Of the 370 original obligations, " + ", ".join(f"{totals[k]} {k}" for k in
-             ("PASS","FAIL","PARTIAL","NOT TESTED")) + ". A failure remains in view if any trial failed. "
+             ("PASS","FAIL","PARTIAL","NOT TESTED","NOT IMPLEMENTED","BLOCKED") if totals[k]) + ". A failure remains in view if any trial failed. "
              "Mixed incomplete and passing configurations stay partial. "
              "A dash means no trial for that configuration. Pair counts belong to the initiating client.", "",
              "Observe client modes differ. The explicit App and Go clients both deregistered. "
              "The older Coaptic peer CLI exited without cancelling. The combined cell stays partial. "
              "aiocoap used passive cancellation and missed its immediate reset target. Go, coap-rs and aiocoap missed the extra "
              "two-reset control. This does not establish a general RFC violation.", "",
-             "All five failing Go Block2 loss trials stopped before the drop. "
+             "The first five Go Block2 failures stopped before the drop. The same binaries reached all five losses on replay with a live relay. No retry arrived. "
              "Server soak rows use the archived 09e8357 core and its 1,800 s policy. "
              "Server samples are under /candidate_soak/epochs. Client rows link to separate runs.", ""]
     for planned in (True, False):

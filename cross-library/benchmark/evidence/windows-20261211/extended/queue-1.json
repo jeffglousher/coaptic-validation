@@ -1,0 +1,322 @@
+{
+  "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
+  "policy": {
+    "case": "R-CAPACITY",
+    "actor": "go-coap",
+    "role": "client",
+    "version": "3.6.0",
+    "rfc": [
+      "7252#section-4.7",
+      "7252#section-5.2.2",
+      "7252#section-5.3.2"
+    ],
+    "obligation": "Configured resource contract, native Go request queues",
+    "profile": "Unprotected CON GET on one IPv4 loopback UDP connection, NSTART 1, WithLimitClientParallelRequest(2), WithLimitClientEndpointParallelRequest(2). Native SZX64 blockwise enabled, all responses single datagram.",
+    "procedure": "Admit two /test requests, each followed by Empty ACK. Hold both separate replies. Probe /test and /other sequentially with 400 ms contexts, then complete B before A. Repeat two pending requests after release and complete a final /other.",
+    "expected": "Five CON GETs, five separate CON 2.05 deliveries with exact ACKs and receipts. The first timeout must identify the Uri-Path queue and the next the connection limit. No probe packet, 120 ms quiet after each timeout and after exit.",
+    "oracle": "Native error branch and context deadline, port continuity, raw UDP and stdout trace. Per-event 2 s and overall 7 s. Require 390 to 1200 ms native waits within the enclosing monotonic command-to-receipt intervals, allowing 10 ms clock tolerance.",
+    "seed": "Private run-local 16-byte challenge seed. ACK bodies derived from index and request.",
+    "limits": "A queued operation expiring is distinct from immediate refusal. This checks admission and reuse on two paths only. No heap, sustained fairness or ranking claim.",
+    "toolchain": "go1.26.9 windows/amd64, -mod=readonly -trimpath, GOWORK=off, CGO_ENABLED=1"
+  },
+  "diagnostic": false,
+  "sources": {
+    "cross-library/benchmark/go_limits.py": "e13dc4aa7ec2fa5d26a3b0376751a3b01a411df4eb085edcc7f4a5864e22b4d8",
+    "tools/benchmark/peers/go/cmd/limit-client/main.go": "eb4cecacf8874a8625659c562a0e05f893a5859e78a8f57c8c1bfae8ec701133",
+    "tools/benchmark/peers/go/go.mod": "f00529632e3f74ac8e63033c84877f615a1df4ef437176b3268802c9bc870543",
+    "tools/benchmark/peers/go/go.sum": "e7c06b188d8fa4cba3d9541ca561d907ed7aa7b80ec040b3005d6e0b75a5620b",
+    "cross-library/benchmark/benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "cross-library/benchmark/wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+    "cross-library/benchmark/replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+    "cross-library/benchmark/observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+    "cross-library/benchmark/client_soak.py": "72c40f7c15d0e44c9a7fe0959d8c21ea409984b55d403b237f3a44e7bb539e65",
+    "cross-library/benchmark/stability.py": "b1e9a2fb4069d9de8a57af6721b1a115e7c4191780ae333f33ae1212b27e7e47"
+  },
+  "binary": "024c7fbde6595959f4c80b124c013922a11f61493cc6c10187e1e234401e4e35",
+  "build": "9eb593120ff91e58acba1f0d6e94375b4502c12d0b89174003c28aa2149871b0",
+  "version": "3.6.0",
+  "os": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "python_sha256": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+  "row": {
+    "commitment": "d7efa4ff08e40abfcfacbf8432c6ad75f99530a8e28f99ccb5648fb7609febb0",
+    "seed": "92075edf45269cd7296034dfd97d8ce8",
+    "trace": [
+      {
+        "action": "cmd",
+        "start": 8100,
+        "value": "GET 1",
+        "end": 48300
+      },
+      {
+        "action": "rx",
+        "start": 51800,
+        "value": "48010fb5ea0c392051b90242b474657374",
+        "peer": 62995,
+        "end": 481400
+      },
+      {
+        "action": "tx",
+        "start": 621500,
+        "value": "60000fb5",
+        "peer": 62995,
+        "end": 670600
+      },
+      {
+        "action": "cmd",
+        "start": 673500,
+        "value": "GET 2",
+        "end": 688200
+      },
+      {
+        "action": "rx",
+        "start": 689300,
+        "value": "48010fb6f04a940925bbfb06b474657374",
+        "peer": 62995,
+        "end": 845000
+      },
+      {
+        "action": "tx",
+        "start": 885800,
+        "value": "60000fb6",
+        "peer": 62995,
+        "end": 927000
+      },
+      {
+        "action": "cmd",
+        "start": 930800,
+        "value": "GET 3",
+        "end": 949600
+      },
+      {
+        "action": "app",
+        "start": 951200,
+        "value": "TIMEOUT 3 endpoint 5b77e08b32b66d2f 400519",
+        "received": 401589200,
+        "end": 401877300
+      },
+      {
+        "action": "quiet",
+        "start": 401989600,
+        "value": null,
+        "end": 527668100
+      },
+      {
+        "action": "cmd",
+        "start": 527676000,
+        "value": "GET 4",
+        "end": 527715700
+      },
+      {
+        "action": "app",
+        "start": 527717500,
+        "value": "TIMEOUT 4 client c10b88447d248dc5 400395",
+        "received": 928194500,
+        "end": 928250000
+      },
+      {
+        "action": "quiet",
+        "start": 928451700,
+        "value": null,
+        "end": 1048521900
+      },
+      {
+        "action": "tx",
+        "start": 1048545500,
+        "value": "48457b02f04a940925bbfb06ffe521790910a609a5b35498c229b05c0c",
+        "peer": 62995,
+        "end": 1048607600
+      },
+      {
+        "action": "rx",
+        "start": 1048613700,
+        "value": "60007b02",
+        "peer": 62995,
+        "end": 1048820100
+      },
+      {
+        "action": "app",
+        "start": 1048824900,
+        "value": "RESULT 2 69 f04a940925bbfb06 e521790910a609a5b35498c229b05c0c",
+        "received": 1048930600,
+        "end": 1048965900
+      },
+      {
+        "action": "tx",
+        "start": 1048973600,
+        "value": "48457b01ea0c392051b90242ffff3d48ed5ea8bfb34cd50a07160f7757",
+        "peer": 62995,
+        "end": 1049005600
+      },
+      {
+        "action": "rx",
+        "start": 1049010500,
+        "value": "60007b01",
+        "peer": 62995,
+        "end": 1049086900
+      },
+      {
+        "action": "app",
+        "start": 1049090500,
+        "value": "RESULT 1 69 ea0c392051b90242 ff3d48ed5ea8bfb34cd50a07160f7757",
+        "received": 1049188500,
+        "end": 1049212700
+      },
+      {
+        "action": "cmd",
+        "start": 1049217200,
+        "value": "GET 5",
+        "end": 1049234200
+      },
+      {
+        "action": "rx",
+        "start": 1049235300,
+        "value": "48010fb9ccfb96a8ca5df1c4b474657374",
+        "peer": 62995,
+        "end": 1049324300
+      },
+      {
+        "action": "tx",
+        "start": 1049361100,
+        "value": "60000fb9",
+        "peer": 62995,
+        "end": 1049386000
+      },
+      {
+        "action": "cmd",
+        "start": 1049388900,
+        "value": "GET 6",
+        "end": 1049405500
+      },
+      {
+        "action": "rx",
+        "start": 1049406600,
+        "value": "48010fba4172f25d33c7f183b474657374",
+        "peer": 62995,
+        "end": 1049462900
+      },
+      {
+        "action": "tx",
+        "start": 1049483600,
+        "value": "60000fba",
+        "peer": 62995,
+        "end": 1049506700
+      },
+      {
+        "action": "tx",
+        "start": 1049512500,
+        "value": "48457b064172f25d33c7f183ffaff4b36efcd78e8e395ccff150703fac",
+        "peer": 62995,
+        "end": 1049533600
+      },
+      {
+        "action": "rx",
+        "start": 1049536800,
+        "value": "60007b06",
+        "peer": 62995,
+        "end": 1049597100
+      },
+      {
+        "action": "app",
+        "start": 1049601100,
+        "value": "RESULT 6 69 4172f25d33c7f183 aff4b36efcd78e8e395ccff150703fac",
+        "received": 1049665400,
+        "end": 1049685600
+      },
+      {
+        "action": "tx",
+        "start": 1049690200,
+        "value": "48457b05ccfb96a8ca5df1c4ffdfee6898b2e7110bf2236a4c36cb86a1",
+        "peer": 62995,
+        "end": 1049723300
+      },
+      {
+        "action": "rx",
+        "start": 1049726900,
+        "value": "60007b05",
+        "peer": 62995,
+        "end": 1049779800
+      },
+      {
+        "action": "app",
+        "start": 1049783300,
+        "value": "RESULT 5 69 ccfb96a8ca5df1c4 dfee6898b2e7110bf2236a4c36cb86a1",
+        "received": 1049832000,
+        "end": 1049853700
+      },
+      {
+        "action": "cmd",
+        "start": 1049857300,
+        "value": "GET 7",
+        "end": 1049870400
+      },
+      {
+        "action": "rx",
+        "start": 1049871400,
+        "value": "48010fbd294f8c3615faec8eb56f74686572",
+        "peer": 62995,
+        "end": 1049940900
+      },
+      {
+        "action": "tx",
+        "start": 1049963400,
+        "value": "60000fbd",
+        "peer": 62995,
+        "end": 1049986200
+      },
+      {
+        "action": "tx",
+        "start": 1049992500,
+        "value": "48457b07294f8c3615faec8eff5a29a68a75faead8aaf9843768b5fbd8",
+        "peer": 62995,
+        "end": 1050015200
+      },
+      {
+        "action": "rx",
+        "start": 1050017200,
+        "value": "60007b07",
+        "peer": 62995,
+        "end": 1050065900
+      },
+      {
+        "action": "app",
+        "start": 1050068100,
+        "value": "RESULT 7 69 294f8c3615faec8e 5a29a68a75faead8aaf9843768b5fbd8",
+        "received": 1050117600,
+        "end": 1050135400
+      },
+      {
+        "action": "cmd",
+        "start": 1050136900,
+        "value": "STOP",
+        "end": 1050148600
+      },
+      {
+        "action": "exit",
+        "start": 1050149500,
+        "value": "0",
+        "end": 1051487500
+      },
+      {
+        "action": "quiet",
+        "start": 1051488800,
+        "value": null,
+        "end": 1173363000
+      }
+    ],
+    "port": 62994,
+    "peer": 62995
+  },
+  "result": {
+    "status": "PASS",
+    "completions": 5,
+    "deadline_us": {
+      "endpoint": 400519,
+      "client": 400395
+    },
+    "queued_timeouts": 2,
+    "immediate_refusals": 0,
+    "reused": 3
+  },
+  "finished": "2026-12-13T03:28:30.128507+00:00"
+}

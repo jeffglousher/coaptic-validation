@@ -53,7 +53,14 @@ The original Syn and fixture failures and their prepared reruns are distinct.
   All five origins resumed. Four client fixtures completed after a fresh
   process restart. The Go request had M set. The sender and receiver
   obligations differ under [RFC 7959 §2.4](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.4).
-  Five historical failures stopped before the planned loss.
+  Five historical failures stopped before the planned loss. The
+  [second-request follow-up](evidence/windows-20261211/extended/go-loss-1.json)
+  used the same binaries and unmodified traffic. In all five cases the
+  client set M on the second request. The relay discarded that request
+  and listened for 12.5 seconds. No retry arrived. The client reported
+  its context deadline and exited 1. Only block zero reached each server.
+  This trial provides no evidence of server handling of an incorrect M
+  bit. The earlier sender violations remain failures.
 * **Observe** checks order, serial wrap, stale delivery and cancellation in
   distinct roles. A separate response to CON needs acknowledgment within the
   selected two-second check. coap-rs returned NON with neither registration
@@ -77,6 +84,17 @@ The original Syn and fixture failures and their prepared reruns are distinct.
   and directions. The separate wrong-suffix ACK then correct ACK with the
   same MID left C incomplete. Its clean GET passed. See
   [RFC 8974 §2](https://www.rfc-editor.org/rfc/rfc8974.html#section-2).
+  The [client boundary probes](evidence/windows-20261211/extended/token-1.json)
+  sent a private random challenge with each valid ACK. coap-rs 0.29.0
+  issued the nine-byte GET and retried once. The origin sent two matching
+  ACKs. The application timed out. The Go API gave a typed local rejection
+  for lengths 9, 12, 13 and 32. Both clients passed the surrounding
+  eight-byte controls. aiocoap's public context chooses the token, so its
+  ordinary GET remains a control only. Rust lengths above nine are open.
+  A local rejection gives NOT IMPLEMENTED for that build. It is not an
+  approved exclusion. The discovery oracle now accepts an exact extended
+  echo in a valid error response under [RFC 8974 §2.2.2](https://www.rfc-editor.org/rfc/rfc8974.html#section-2.2.2).
+  Application GET still requires the declared 2.05 representation.
 * **Q-Block** selected the two enabled native peers. Each direction checks
   both options with 2,000 useful bytes split 1,024 + 976, the exact payload
   and one upload effect. The relay excludes support discovery from payload
@@ -198,6 +216,39 @@ method 3 and suite 2. Coaptic uses a vendored Lakers 0.8 fork. aiocoap
 edhoc.py can use lakers-python 0.6.2. Pairing those bindings cannot
 establish independent transcript implementations. The [standards register](capabilities.json)
 and conditional obligations require rechecking with each new profile.
+
+### Native queueing and extended-token controls
+
+The [Go client capacity trial](evidence/windows-20261211/extended/queue-1.json)
+reaches two native limits on one UDP connection. With two calls waiting
+for separate responses after Empty ACKs, the same-path request hit its
+400 ms context deadline in the path queue. A different path hit the
+connection queue. Neither probe reached the wire. Five responses reached
+the caller in total, three after release. This measures queueing and reuse,
+without establishing a bound on memory. The Go profile is distinct from
+the Coaptic tagged upload refusal profile.
+
+Use the Windows setup in [CLIENT-SOAK.md](CLIENT-SOAK.md). From
+`tools/benchmark/peers/go`, run
+`go build -mod=readonly -trimpath -o limit-client.exe ./cmd/limit-client`
+and the analogous command with `extended-client`. From `cross-library`
+use the exact Cargo command in `token-1.json#/programs/coap-rs/flags`.
+Verify the coap, coap-lite and rs-extended units rebuilt. Put limit-client
+in QUEUE, extended-client in TOKENS/go and rs-extended in TOKENS/rust.
+Beside each executable, keep UTF-8 build.log with one line each prefixed
+`toolchain `, `Flags: `, `Source SHA256 ` (adapter, LF-normalized),
+`Executable SHA256 ` (raw binary), then the compiler artifact JSON for
+Rust or the complete `go version -m` output for Go from that directory.
+Use lowercase hashes. The scripts verify the build identities.
+
+Run `python -B go_limits.py NEW.json --capture QUEUE` and
+`python -B token_clients.py NEW.json --capture TOKENS` with separate outputs.
+Replay either with `NEW.json --suite COMMIT --sha256 DIGEST`. For the
+five loss cases use `python -B go_block_loss.py NEW.json ORIGINAL PYTHON`.
+ORIGINAL holds coaptic-udp, common-coap, common-libcoap and coap-rs-peer
+matching the original candidate_common hashes. PYTHON is that record's
+base interpreter. Retain the original profiles, envelopes and versions.
+The release auditor pins and rechecks all three acquisitions.
 
 ### Sequential EDHOC on the native CoAP endpoints
 

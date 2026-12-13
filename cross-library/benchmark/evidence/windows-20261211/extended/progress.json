@@ -2816,6 +2816,21 @@
       "suite": "0fe1cbbfafa58ee8bbfd5f041e0555f7cb767128",
       "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
     },
+    "queue-1.json": {
+      "sha256": "3f1498b57a07267583981e7bab1415a67ded8cb34eb0db31eb4d88a3f0cab312",
+      "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
+      "core": null
+    },
+    "go-loss-1.json": {
+      "sha256": "5f290585d04f049fc047f2e5766268c322b1121183748e2dedc06fafeaae0709",
+      "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
+      "core": "09e83572a908938a4053e76baca90761962c8c9f"
+    },
+    "token-1.json": {
+      "sha256": "2df2e63a03c262d2875303f636c85030619fc909572e4418f91f5dc7acd25399",
+      "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
+      "core": null
+    },
     "clients-2.json": {
       "sha256": "e1a958b8fcca7bb608a3bdd14bc5ed26be646589ea08c0afd57fb2ed2ed69c33",
       "suite": "bcf9213021dc66fc960866510d70806e7bd1c54c",
@@ -5889,7 +5904,11 @@
       "actor": "coaptic",
       "server": "aiocoap",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Conditional. Block2 request sender MUST clear M.",
       "requirement": "Relay discards the second CON GET. Require identical bytes and client endpoint after one to six seconds, consistent representation and exact assembled result.",
       "status": "PASS",
@@ -5909,7 +5928,11 @@
       "actor": "coaptic",
       "server": "coap-rs",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Conditional. Block2 request sender MUST clear M.",
       "requirement": "Relay discards the second CON GET. Require identical bytes and client endpoint after one to six seconds, consistent representation and exact assembled result.",
       "status": "PASS",
@@ -5929,7 +5952,11 @@
       "actor": "coaptic",
       "server": "go-coap",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Conditional. Block2 request sender MUST clear M.",
       "requirement": "Relay discards the second CON GET. Require identical bytes and client endpoint after one to six seconds, consistent representation and exact assembled result.",
       "status": "PASS",
@@ -5949,7 +5976,11 @@
       "actor": "coaptic",
       "server": "libcoap",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Conditional. Block2 request sender MUST clear M.",
       "requirement": "Relay discards the second CON GET. Require identical bytes and client endpoint after one to six seconds, consistent representation and exact assembled result.",
       "status": "PASS",
@@ -5969,7 +6000,11 @@
       "actor": "aiocoap",
       "server": "coaptic",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Conditional. Block2 request sender MUST clear M.",
       "requirement": "Relay discards the second CON GET. Require identical bytes and client endpoint after one to six seconds, consistent representation and exact assembled result.",
       "status": "PASS",
@@ -5989,7 +6024,11 @@
       "actor": "aiocoap",
       "server": "coap-rs",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Conditional. Block2 request sender MUST clear M.",
       "requirement": "Relay discards the second CON GET. Require identical bytes and client endpoint after one to six seconds, consistent representation and exact assembled result.",
       "status": "PASS",
@@ -6009,7 +6048,11 @@
       "actor": "aiocoap",
       "server": "go-coap",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Conditional. Block2 request sender MUST clear M.",
       "requirement": "Relay discards the second CON GET. Require identical bytes and client endpoint after one to six seconds, consistent representation and exact assembled result.",
       "status": "PASS",
@@ -6029,7 +6072,11 @@
       "actor": "aiocoap",
       "server": "libcoap",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Conditional. Block2 request sender MUST clear M.",
       "requirement": "Relay discards the second CON GET. Require identical bytes and client endpoint after one to six seconds, consistent representation and exact assembled result.",
       "status": "PASS",
@@ -6049,7 +6096,11 @@
       "actor": "coap-rs",
       "server": "coaptic",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Conditional. Block2 request sender MUST clear M.",
       "requirement": "Relay discards the second CON GET. Require identical bytes and client endpoint after one to six seconds, consistent representation and exact assembled result.",
       "status": "PASS",
@@ -6069,7 +6120,11 @@
       "actor": "coap-rs",
       "server": "aiocoap",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Conditional. Block2 request sender MUST clear M.",
       "requirement": "Relay discards the second CON GET. Require identical bytes and client endpoint after one to six seconds, consistent representation and exact assembled result.",
       "status": "PASS",
@@ -6089,7 +6144,11 @@
       "actor": "coap-rs",
       "server": "go-coap",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Conditional. Block2 request sender MUST clear M.",
       "requirement": "Relay discards the second CON GET. Require identical bytes and client endpoint after one to six seconds, consistent representation and exact assembled result.",
       "status": "PASS",
@@ -6109,7 +6168,11 @@
       "actor": "coap-rs",
       "server": "libcoap",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Conditional. Block2 request sender MUST clear M.",
       "requirement": "Relay discards the second CON GET. Require identical bytes and client endpoint after one to six seconds, consistent representation and exact assembled result.",
       "status": "PASS",
@@ -6129,7 +6192,11 @@
       "actor": "go-coap",
       "server": "coaptic",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Conditional. Block2 request sender MUST clear M.",
       "requirement": "Relay discards the second CON GET. Require identical bytes and client endpoint after one to six seconds, consistent representation and exact assembled result.",
       "status": "FAIL",
@@ -6140,6 +6207,27 @@
           "status": "FAIL",
           "loss_injected": "no",
           "evidence": "../results.json#/candidate_common/results/482"
+        },
+        {
+          "evidence": "go-loss-1.json#/rows/coaptic",
+          "status": "FAIL",
+          "profile": "Original binaries, continue through M error",
+          "reason": "Dropped second request with M set. No retry in 12.5 s. Context deadline expired. Only block zero was served.",
+          "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
+          "coaptic_core": "09e83572a908938a4053e76baca90761962c8c9f",
+          "loss_injected": "yes",
+          "metrics": {
+            "status": "FAIL",
+            "m_set": [
+              1
+            ],
+            "drop": 1,
+            "retry_ns": null,
+            "timely": false,
+            "delivered": false,
+            "blocks": 1,
+            "useful": 0
+          }
         }
       ]
     },
@@ -6149,7 +6237,11 @@
       "actor": "go-coap",
       "server": "aiocoap",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Conditional. Block2 request sender MUST clear M.",
       "requirement": "Relay discards the second CON GET. Require identical bytes and client endpoint after one to six seconds, consistent representation and exact assembled result.",
       "status": "FAIL",
@@ -6160,6 +6252,27 @@
           "status": "FAIL",
           "loss_injected": "no",
           "evidence": "../results.json#/candidate_common/results/484"
+        },
+        {
+          "evidence": "go-loss-1.json#/rows/aiocoap",
+          "status": "FAIL",
+          "profile": "Original binaries, continue through M error",
+          "reason": "Dropped second request with M set. No retry in 12.5 s. Context deadline expired. Only block zero was served.",
+          "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
+          "coaptic_core": null,
+          "loss_injected": "yes",
+          "metrics": {
+            "status": "FAIL",
+            "m_set": [
+              1
+            ],
+            "drop": 1,
+            "retry_ns": null,
+            "timely": false,
+            "delivered": false,
+            "blocks": 1,
+            "useful": 0
+          }
         }
       ]
     },
@@ -6169,7 +6282,11 @@
       "actor": "go-coap",
       "server": "coap-rs",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Conditional. Block2 request sender MUST clear M.",
       "requirement": "Relay discards the second CON GET. Require identical bytes and client endpoint after one to six seconds, consistent representation and exact assembled result.",
       "status": "FAIL",
@@ -6180,6 +6297,27 @@
           "status": "FAIL",
           "loss_injected": "no",
           "evidence": "../results.json#/candidate_common/results/485"
+        },
+        {
+          "evidence": "go-loss-1.json#/rows/coap-rs",
+          "status": "FAIL",
+          "profile": "Original binaries, continue through M error",
+          "reason": "Dropped second request with M set. No retry in 12.5 s. Context deadline expired. Only block zero was served.",
+          "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
+          "coaptic_core": null,
+          "loss_injected": "yes",
+          "metrics": {
+            "status": "FAIL",
+            "m_set": [
+              1
+            ],
+            "drop": 1,
+            "retry_ns": null,
+            "timely": false,
+            "delivered": false,
+            "blocks": 1,
+            "useful": 0
+          }
         }
       ]
     },
@@ -6189,7 +6327,11 @@
       "actor": "go-coap",
       "server": "libcoap",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Conditional. Block2 request sender MUST clear M.",
       "requirement": "Relay discards the second CON GET. Require identical bytes and client endpoint after one to six seconds, consistent representation and exact assembled result.",
       "status": "FAIL",
@@ -6200,6 +6342,27 @@
           "status": "FAIL",
           "loss_injected": "no",
           "evidence": "../results.json#/candidate_common/results/486"
+        },
+        {
+          "evidence": "go-loss-1.json#/rows/libcoap",
+          "status": "FAIL",
+          "profile": "Original binaries, continue through M error",
+          "reason": "Dropped second request with M set. No retry in 12.5 s. Context deadline expired. Only block zero was served.",
+          "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
+          "coaptic_core": null,
+          "loss_injected": "yes",
+          "metrics": {
+            "status": "FAIL",
+            "m_set": [
+              1
+            ],
+            "drop": 1,
+            "retry_ns": null,
+            "timely": false,
+            "delivered": false,
+            "blocks": 1,
+            "useful": 0
+          }
         }
       ]
     },
@@ -6209,7 +6372,11 @@
       "actor": "libcoap",
       "server": "coaptic",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Conditional. Block2 request sender MUST clear M.",
       "requirement": "Relay discards the second CON GET. Require identical bytes and client endpoint after one to six seconds, consistent representation and exact assembled result.",
       "status": "PASS",
@@ -6229,7 +6396,11 @@
       "actor": "libcoap",
       "server": "aiocoap",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Conditional. Block2 request sender MUST clear M.",
       "requirement": "Relay discards the second CON GET. Require identical bytes and client endpoint after one to six seconds, consistent representation and exact assembled result.",
       "status": "PASS",
@@ -6249,7 +6420,11 @@
       "actor": "libcoap",
       "server": "coap-rs",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Conditional. Block2 request sender MUST clear M.",
       "requirement": "Relay discards the second CON GET. Require identical bytes and client endpoint after one to six seconds, consistent representation and exact assembled result.",
       "status": "PASS",
@@ -6269,7 +6444,11 @@
       "actor": "libcoap",
       "server": "go-coap",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Conditional. Block2 request sender MUST clear M.",
       "requirement": "Relay discards the second CON GET. Require identical bytes and client endpoint after one to six seconds, consistent representation and exact assembled result.",
       "status": "PASS",
@@ -7269,7 +7448,12 @@
       "actor": "coaptic",
       "server": "",
       "scheduled": true,
-      "rfc": "8974#section-2",
+      "rfc": [
+        "8974#section-2.1",
+        "8974#section-2.2.2",
+        "7252#section-5.3.1",
+        "7252#section-5.3.2"
+      ],
       "obligation": "Conditional",
       "requirement": "Exchange a request with an extended token when configured.",
       "status": "PASS",
@@ -7329,7 +7513,12 @@
       "actor": "aiocoap",
       "server": "",
       "scheduled": true,
-      "rfc": "8974#section-2",
+      "rfc": [
+        "8974#section-2.1",
+        "8974#section-2.2.2",
+        "7252#section-5.3.1",
+        "7252#section-5.3.2"
+      ],
       "obligation": "Conditional",
       "requirement": "Exchange a request with an extended token when configured.",
       "status": "NOT TESTED",
@@ -7349,10 +7538,15 @@
       "actor": "coap-rs",
       "server": "",
       "scheduled": true,
-      "rfc": "8974#section-2",
+      "rfc": [
+        "8974#section-2.1",
+        "8974#section-2.2.2",
+        "7252#section-5.3.1",
+        "7252#section-5.3.2"
+      ],
       "obligation": "Conditional",
       "requirement": "Exchange a request with an extended token when configured.",
-      "status": "NOT TESTED",
+      "status": "FAIL",
       "trials": [
         {
           "profile": "Common archive",
@@ -7360,6 +7554,14 @@
           "status": "NOT TESTED",
           "loss_injected": "",
           "evidence": "../results.json#/candidate_common/results/588"
+        },
+        {
+          "evidence": "token-1.json#/rows/1",
+          "status": "FAIL",
+          "profile": "Client token boundary, 9 B",
+          "reason": "No timely exact application receipt after matching ACK. 2 requests observed. No discovery claim.",
+          "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
+          "coaptic_core": null
         }
       ]
     },
@@ -7369,10 +7571,15 @@
       "actor": "go-coap",
       "server": "",
       "scheduled": true,
-      "rfc": "8974#section-2",
+      "rfc": [
+        "8974#section-2.1",
+        "8974#section-2.2.2",
+        "7252#section-5.3.1",
+        "7252#section-5.3.2"
+      ],
       "obligation": "Conditional",
       "requirement": "Exchange a request with an extended token when configured.",
-      "status": "NOT TESTED",
+      "status": "NOT IMPLEMENTED",
       "trials": [
         {
           "profile": "Common archive",
@@ -7380,6 +7587,38 @@
           "status": "NOT TESTED",
           "loss_injected": "",
           "evidence": "../results.json#/candidate_common/results/589"
+        },
+        {
+          "evidence": "token-1.json#/rows/4",
+          "status": "NOT IMPLEMENTED",
+          "profile": "Client token boundary, 9 B",
+          "reason": "Native UDP endpoint rejected this token length locally. 0 requests observed. No discovery claim.",
+          "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
+          "coaptic_core": null
+        },
+        {
+          "evidence": "token-1.json#/rows/5",
+          "status": "NOT IMPLEMENTED",
+          "profile": "Client token boundary, 12 B",
+          "reason": "Native UDP endpoint rejected this token length locally. 0 requests observed. No discovery claim.",
+          "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
+          "coaptic_core": null
+        },
+        {
+          "evidence": "token-1.json#/rows/6",
+          "status": "NOT IMPLEMENTED",
+          "profile": "Client token boundary, 13 B",
+          "reason": "Native UDP endpoint rejected this token length locally. 0 requests observed. No discovery claim.",
+          "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
+          "coaptic_core": null
+        },
+        {
+          "evidence": "token-1.json#/rows/7",
+          "status": "NOT IMPLEMENTED",
+          "profile": "Client token boundary, 32 B",
+          "reason": "Native UDP endpoint rejected this token length locally. 0 requests observed. No discovery claim.",
+          "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
+          "coaptic_core": null
         }
       ]
     },
@@ -7389,7 +7628,12 @@
       "actor": "libcoap",
       "server": "",
       "scheduled": true,
-      "rfc": "8974#section-2",
+      "rfc": [
+        "8974#section-2.1",
+        "8974#section-2.2.2",
+        "7252#section-5.3.1",
+        "7252#section-5.3.2"
+      ],
       "obligation": "Conditional",
       "requirement": "Exchange a request with an extended token when configured.",
       "status": "PASS",
@@ -10608,7 +10852,7 @@
       "rfc": null,
       "obligation": "Configured resource contract",
       "requirement": "Measure capacity and documented behavior at the configured ceiling.",
-      "status": "NOT TESTED",
+      "status": "PASS",
       "trials": [
         {
           "profile": "Common archive",
@@ -10616,6 +10860,14 @@
           "status": "NOT TESTED",
           "loss_injected": "",
           "evidence": "../results.json#/candidate_common/results/967"
+        },
+        {
+          "evidence": "queue-1.json#/row",
+          "status": "PASS",
+          "profile": "Go native per-path and connection limits of two",
+          "reason": "Two outstanding after Empty ACKs. Queued deadlines at 400519 and 400395 µs. No immediate refusal. Five verified, three after reuse.",
+          "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
+          "coaptic_core": null
         }
       ]
     },
@@ -10793,7 +11045,11 @@
       "actor": "coaptic",
       "server": "",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Single-drop profile recovery",
       "requirement": "Drop the request for the second Block2 segment. The same request is sent again after one to six seconds and the assembled body matches.",
       "status": "PASS",
@@ -10813,7 +11069,11 @@
       "actor": "aiocoap",
       "server": "",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Single-drop profile recovery",
       "requirement": "Drop the request for the second Block2 segment. The same request is sent again after one to six seconds and the assembled body matches.",
       "status": "PASS",
@@ -10833,7 +11093,11 @@
       "actor": "coap-rs",
       "server": "",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Single-drop profile recovery",
       "requirement": "Drop the request for the second Block2 segment. The same request is sent again after one to six seconds and the assembled body matches.",
       "status": "PASS",
@@ -10853,7 +11117,11 @@
       "actor": "go-coap",
       "server": "",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Single-drop profile recovery",
       "requirement": "Drop the request for the second Block2 segment. The same request is sent again after one to six seconds and the assembled body matches.",
       "status": "FAIL",
@@ -10864,6 +11132,27 @@
           "status": "FAIL",
           "loss_injected": "no",
           "evidence": "../results.json#/candidate_common/results/985"
+        },
+        {
+          "evidence": "go-loss-1.json#/rows/reference",
+          "status": "FAIL",
+          "profile": "Original binaries, continue through M error",
+          "reason": "Dropped second request with M set. No retry in 12.5 s. Context deadline expired. Only block zero was served.",
+          "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
+          "coaptic_core": null,
+          "loss_injected": "yes",
+          "metrics": {
+            "status": "FAIL",
+            "m_set": [
+              1
+            ],
+            "drop": 1,
+            "retry_ns": null,
+            "timely": false,
+            "delivered": false,
+            "blocks": 1,
+            "useful": 0
+          }
         }
       ]
     },
@@ -10873,7 +11162,11 @@
       "actor": "libcoap",
       "server": "",
       "scheduled": true,
-      "rfc": "7959#section-2.4",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.4",
+        "7252#section-4.2"
+      ],
       "obligation": "Single-drop profile recovery",
       "requirement": "Drop the request for the second Block2 segment. The same request is sent again after one to six seconds and the assembled body matches.",
       "status": "PASS",
@@ -18250,6 +18543,94 @@
       ]
     },
     {
+      "case": "P-TOKEN-CONTROL",
+      "role": "client",
+      "actor": "coap-rs",
+      "server": "",
+      "scheduled": false,
+      "rfc": [
+        "7252#section-5.3.1",
+        "7252#section-5.3.2"
+      ],
+      "obligation": "Ordinary token control",
+      "requirement": "Verify a non-extended GET and receipt.",
+      "status": "PASS",
+      "trials": [
+        {
+          "evidence": "token-1.json#/rows/0",
+          "status": "PASS",
+          "profile": "Client token boundary, 8 B",
+          "reason": "Ordinary control only. 1 requests observed. No discovery claim.",
+          "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
+          "coaptic_core": null
+        },
+        {
+          "evidence": "token-1.json#/rows/2",
+          "status": "PASS",
+          "profile": "Client token boundary, 8 B",
+          "reason": "Ordinary control only. 1 requests observed. No discovery claim.",
+          "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
+          "coaptic_core": null
+        }
+      ]
+    },
+    {
+      "case": "P-TOKEN-CONTROL",
+      "role": "client",
+      "actor": "go-coap",
+      "server": "",
+      "scheduled": false,
+      "rfc": [
+        "7252#section-5.3.1",
+        "7252#section-5.3.2"
+      ],
+      "obligation": "Ordinary token control",
+      "requirement": "Verify a non-extended GET and receipt.",
+      "status": "PASS",
+      "trials": [
+        {
+          "evidence": "token-1.json#/rows/3",
+          "status": "PASS",
+          "profile": "Client token boundary, 8 B",
+          "reason": "Ordinary control only. 1 requests observed. No discovery claim.",
+          "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
+          "coaptic_core": null
+        },
+        {
+          "evidence": "token-1.json#/rows/8",
+          "status": "PASS",
+          "profile": "Client token boundary, 8 B",
+          "reason": "Ordinary control only. 1 requests observed. No discovery claim.",
+          "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
+          "coaptic_core": null
+        }
+      ]
+    },
+    {
+      "case": "P-TOKEN-CONTROL",
+      "role": "client",
+      "actor": "aiocoap",
+      "server": "",
+      "scheduled": false,
+      "rfc": [
+        "7252#section-5.3.1",
+        "7252#section-5.3.2"
+      ],
+      "obligation": "Ordinary token control",
+      "requirement": "Verify a non-extended GET and receipt.",
+      "status": "PASS",
+      "trials": [
+        {
+          "evidence": "token-1.json#/rows/9",
+          "status": "PASS",
+          "profile": "Client token boundary, Context managed",
+          "reason": "Ordinary control only. 1 requests observed. No discovery claim.",
+          "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
+          "coaptic_core": null
+        }
+      ]
+    },
+    {
       "case": "I-BLOCK1",
       "role": "pair",
       "actor": "coaptic",
@@ -19185,8 +19566,8 @@
   "open": [
     {
       "case": "P-EXT-TOKEN",
-      "count": 3,
-      "reason": "Client limits, wire encoding and recovery. Go and coap-lite-based client builds cap tokens at eight bytes."
+      "count": 1,
+      "reason": "aiocoap manages its own tokens. An ordinary GET cannot test configured extended lengths."
     },
     {
       "case": "P-QBLOCK",
@@ -19225,7 +19606,7 @@
     },
     {
       "case": "R-CAPACITY",
-      "count": 4,
+      "count": 3,
       "reason": "No equivalent matched ceiling and recovery test for this role. Observe server and tagged client tests cover specific dimensions only."
     }
   ],
@@ -37196,44 +37577,19 @@
     "schema": "windows-release/1",
     "status": "PARTIAL",
     "scheduled": {
-      "PASS": 239,
-      "FAIL": 25,
+      "PASS": 240,
+      "FAIL": 26,
       "PARTIAL": 7,
-      "NOT TESTED": 99
+      "NOT TESTED": 96,
+      "NOT IMPLEMENTED": 1
     },
     "additional": {
       "FAIL": 9,
-      "PASS": 29,
+      "PASS": 32,
       "PARTIAL": 1
     },
     "approved_exclusions": [],
-    "unreached_faults": [
-      {
-        "case": "I-BLOCK2-LOSS",
-        "client": "go-coap",
-        "server": "coaptic"
-      },
-      {
-        "case": "I-BLOCK2-LOSS",
-        "client": "go-coap",
-        "server": "aiocoap"
-      },
-      {
-        "case": "I-BLOCK2-LOSS",
-        "client": "go-coap",
-        "server": "coap-rs"
-      },
-      {
-        "case": "I-BLOCK2-LOSS",
-        "client": "go-coap",
-        "server": "libcoap"
-      },
-      {
-        "case": "R-BLOCK2-LOSS",
-        "client": "go-coap",
-        "server": ""
-      }
-    ],
+    "unreached_faults": [],
     "axes": [
       {
         "name": "Sources",
@@ -37253,7 +37609,7 @@
       {
         "name": "Reliability",
         "status": "PARTIAL",
-        "remaining": "Reproduce outstanding faults past early failures. Match refusal limits, reconnect, pool reuse and duplicate/reorder schedules across roles."
+        "remaining": "Confirm capacity ceilings across comparable builds, reconnect, pool reuse and duplicate/reorder schedules across roles."
       },
       {
         "name": "Performance",

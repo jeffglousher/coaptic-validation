@@ -1,0 +1,342 @@
+{
+  "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
+  "diagnostic": false,
+  "os": "Windows-11-10.0.26300-SP0",
+  "target": "AMD64",
+  "policy": {
+    "case": "P-EXT-TOKEN",
+    "role": "client",
+    "obligation": "Conditional extension",
+    "rfc": [
+      "8974#section-2.1",
+      "8974#section-2.2.2",
+      "7252#section-5.3.1",
+      "7252#section-5.3.2"
+    ],
+    "requirement": "Where configured, send the requested token and complete a GET with its exact echo.",
+    "procedure": "Fresh stateful client per request. Preconfigured 32-byte-capable reference on IPv4 UDP loopback, unprotected CON GET /test. Send 2.05 with echoed token and MID for every valid request including retries. Explicit tokens contain bytes 01 through length. Only the Rust and Go public request APIs select token bytes. Each probe gets a fresh 128-bit nonce. A 16-byte SHA-256 prefix binds the response to the nonce, client, requested length (zero for automatic), both ports and complete request.",
+    "expected": "Exact native result and challenge within three seconds including startup, shutdown and a post-exit UDP drain. Record typed local rejection without packets separately from malformed wire and failed completion.",
+    "limits": "No discovery, pair, stateless or performance claim. Ordinary controls cannot prove extended support. Fresh trailing controls cannot prove same-session recovery. Untested lengths stay open.",
+    "oracle": "token_clients.outcome",
+    "deadline_ms": 3000,
+    "watchdog_ms": 5000,
+    "max_packets": 8,
+    "plan": {
+      "coap-rs": [
+        8,
+        9,
+        8
+      ],
+      "go-coap": [
+        8,
+        9,
+        12,
+        13,
+        32,
+        8
+      ],
+      "aiocoap": [
+        null
+      ]
+    },
+    "unexercised": {
+      "coap-rs": {
+        "lengths": [
+          12,
+          13,
+          32
+        ],
+        "reason": "Boundary only. coap-lite 0.13.3 Header::set_token_length stores a bare nibble and asserts above 15."
+      },
+      "aiocoap": {
+        "lengths": [
+          8,
+          9,
+          12,
+          13,
+          32
+        ],
+        "reason": "Context owns token selection. Message(token=...) is deprecated without replacement. Ordinary GET is a control only."
+      }
+    }
+  },
+  "sources": {
+    "cross-library/benchmark/token_clients.py": "f88727bc7e901554bf583573d5e2419b0f0dfe3a445357be4dc064afe7362848",
+    "cross-library/benchmark/benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "cross-library/benchmark/observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+    "cross-library/benchmark/wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+    "cross-library/benchmark/replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+    "cross-library/Cargo.lock": "d2b89d22fe04192d5a08c6cc0e518c822fe172a522defb03dc31d3408c1bdbe6",
+    "cross-library/Cargo.toml": "f6acefae91169819484b3e5857b1b6a31378a07d714b3ae2b71351d3ccdb19fb",
+    "cross-library/peers/aiocoap_peer.py": "94df89b4f70cd286ddda2e55ebb840e12402d828b5ee85822567b30c2f82713a",
+    "cross-library/peers/coap-rs-peer/Cargo.toml": "03b86ad32e3cef3c73bfa1bf600b67b396b3fdda2a7434cc04e8852f9a309a3d",
+    "cross-library/peers/coap-rs-peer/examples/rs-extended.rs": "a0e3f6e229979aded0a79d20471f5991c7463c319bbcca347d62017bac24a224",
+    "tools/benchmark/peers/go/go.mod": "f00529632e3f74ac8e63033c84877f615a1df4ef437176b3268802c9bc870543",
+    "tools/benchmark/peers/go/go.sum": "e7c06b188d8fa4cba3d9541ca561d907ed7aa7b80ec040b3005d6e0b75a5620b",
+    "tools/benchmark/peers/go/cmd/extended-client/main.go": "c9bff5155fa28ace1eda8c7f8205c06dd73e66f06ea729fd084fad62eed8fb72"
+  },
+  "versions": {
+    "coap-rs": "0.29.0",
+    "coap-lite": "0.13.3",
+    "go-coap": "3.6.0",
+    "aiocoap": "0.4.16"
+  },
+  "programs": {
+    "coap-rs": {
+      "binary": "61f65fef670e936ea4be375871059610b2b830a384f42fd160302c97d7507509",
+      "build": "3fdf97d559c036bdb9f54e49e9f6cc0973cab6ac8778e637511b96606d68e9a4",
+      "toolchain": "rustc 1.99.0 (b940084d7 2026-09-28), cargo 1.99.0 (5f94df478 2026-08-27)",
+      "flags": "cargo +1.99.0 build --offline --locked --release -p coap-rs-peer --example rs-extended --config profile.release.package.coap.codegen-units=19 --config profile.release.package.coap-lite.codegen-units=19 --message-format=json-render-diagnostics"
+    },
+    "go-coap": {
+      "binary": "7228af2506965798123a11df92e047a532fd6c54d4663376d595fbf952d2d7a7",
+      "build": "7ce4be6b238dfbc622517eb44bbbb8849b8a26fcb9c3741f45d47260a61c3369",
+      "toolchain": "go version go1.26.9 windows/amd64",
+      "flags": "go build -mod=readonly -trimpath -o extended-client.exe ./cmd/extended-client"
+    },
+    "aiocoap": {
+      "binary": "bf920ac18e26fc0a4353feb695839db0fea2574f6434fc497916668fccc205bc",
+      "flags": "-I -B, simple6, Context-managed token",
+      "interpreter": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+      "toolchain": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]"
+    }
+  },
+  "rows": [
+    {
+      "client": "coap-rs",
+      "length": 8,
+      "control": true,
+      "port": 49416,
+      "nonce": "bd0bda41b5d840b743696d811c4eeebd",
+      "events": [
+        {
+          "tx": "480168280102030405060708b474657374",
+          "rx": "684568280102030405060708ff96a50002b62d35051b84b79fa127c60a",
+          "peer": 49418,
+          "start": 11219900,
+          "end": 11268500
+        }
+      ],
+      "killed": false,
+      "ns": 33739400,
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "RESULT 69 96a50002b62d35051b84b79fa127c60a\n",
+      "result": {
+        "status": "PASS",
+        "reason": "Ordinary control only"
+      },
+      "binary": "61f65fef670e936ea4be375871059610b2b830a384f42fd160302c97d7507509"
+    },
+    {
+      "client": "coap-rs",
+      "length": 9,
+      "control": false,
+      "port": 49419,
+      "nonce": "1aa6a8e0a1cf48d42e0e25845d328f3c",
+      "events": [
+        {
+          "tx": "4901e853010203040506070809b474657374",
+          "rx": "6945e853010203040506070809ff88803c1b439ed4a7b07c6fdfe74e700a",
+          "peer": 49421,
+          "start": 11914500,
+          "end": 11972000
+        },
+        {
+          "tx": "4901e853010203040506070809b474657374",
+          "rx": "6945e853010203040506070809ff88803c1b439ed4a7b07c6fdfe74e700a",
+          "peer": 49421,
+          "start": 2325466800,
+          "end": 2325546200
+        }
+      ],
+      "killed": false,
+      "ns": 3034479900,
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "TIMEOUT\n",
+      "result": {
+        "status": "FAIL",
+        "reason": "No timely exact application receipt after matching ACK"
+      },
+      "binary": "61f65fef670e936ea4be375871059610b2b830a384f42fd160302c97d7507509"
+    },
+    {
+      "client": "coap-rs",
+      "length": 8,
+      "control": true,
+      "port": 49423,
+      "nonce": "6fe21e534a0cdb2231461c1999b9efae",
+      "events": [
+        {
+          "tx": "4801c86c0102030405060708b474657374",
+          "rx": "6845c86c0102030405060708ff20c1afbd634e12810a1897a815b9be50",
+          "peer": 49425,
+          "start": 10644200,
+          "end": 10679000
+        }
+      ],
+      "killed": false,
+      "ns": 34045100,
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "RESULT 69 20c1afbd634e12810a1897a815b9be50\n",
+      "result": {
+        "status": "PASS",
+        "reason": "Ordinary control only"
+      },
+      "binary": "61f65fef670e936ea4be375871059610b2b830a384f42fd160302c97d7507509"
+    },
+    {
+      "client": "go-coap",
+      "length": 8,
+      "control": true,
+      "port": 49426,
+      "nonce": "b757a11f3f5bc3b242915384c4e7dbdc",
+      "events": [
+        {
+          "tx": "4801a1660102030405060708b474657374",
+          "rx": "6845a1660102030405060708ff0a7ed9c1e1db7df7a5892fb2c3c029d2",
+          "peer": 49427,
+          "start": 12866200,
+          "end": 12944200
+        }
+      ],
+      "killed": false,
+      "ns": 41383300,
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "RESULT 69 0a7ed9c1e1db7df7a5892fb2c3c029d2\n",
+      "result": {
+        "status": "PASS",
+        "reason": "Ordinary control only"
+      },
+      "binary": "7228af2506965798123a11df92e047a532fd6c54d4663376d595fbf952d2d7a7"
+    },
+    {
+      "client": "go-coap",
+      "length": 9,
+      "control": false,
+      "port": 49428,
+      "nonce": "c9f39f30b5cc350907c1ed536c5bad95",
+      "events": [],
+      "killed": false,
+      "ns": 34371300,
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "REJECT invalid token length\n",
+      "result": {
+        "status": "NOT IMPLEMENTED",
+        "reason": "Native UDP endpoint rejected this token length locally"
+      },
+      "binary": "7228af2506965798123a11df92e047a532fd6c54d4663376d595fbf952d2d7a7"
+    },
+    {
+      "client": "go-coap",
+      "length": 12,
+      "control": false,
+      "port": 49430,
+      "nonce": "1ce77f4ec8ec68d456b89d5925444d14",
+      "events": [],
+      "killed": false,
+      "ns": 34568600,
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "REJECT invalid token length\n",
+      "result": {
+        "status": "NOT IMPLEMENTED",
+        "reason": "Native UDP endpoint rejected this token length locally"
+      },
+      "binary": "7228af2506965798123a11df92e047a532fd6c54d4663376d595fbf952d2d7a7"
+    },
+    {
+      "client": "go-coap",
+      "length": 13,
+      "control": false,
+      "port": 49432,
+      "nonce": "e00ec7aa342d5535bf1eb2d0d8c7b0a0",
+      "events": [],
+      "killed": false,
+      "ns": 34401500,
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "REJECT invalid token length\n",
+      "result": {
+        "status": "NOT IMPLEMENTED",
+        "reason": "Native UDP endpoint rejected this token length locally"
+      },
+      "binary": "7228af2506965798123a11df92e047a532fd6c54d4663376d595fbf952d2d7a7"
+    },
+    {
+      "client": "go-coap",
+      "length": 32,
+      "control": false,
+      "port": 49434,
+      "nonce": "ab730b40e21c799c3151b6371d6fc432",
+      "events": [],
+      "killed": false,
+      "ns": 48130600,
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "REJECT invalid token length\n",
+      "result": {
+        "status": "NOT IMPLEMENTED",
+        "reason": "Native UDP endpoint rejected this token length locally"
+      },
+      "binary": "7228af2506965798123a11df92e047a532fd6c54d4663376d595fbf952d2d7a7"
+    },
+    {
+      "client": "go-coap",
+      "length": 8,
+      "control": true,
+      "port": 49436,
+      "nonce": "909435bee3979fa02f3e50c0e1462880",
+      "events": [
+        {
+          "tx": "4801f4620102030405060708b474657374",
+          "rx": "6845f4620102030405060708ff85b345fb9d89298e4e4d0df066fecd60",
+          "peer": 49437,
+          "start": 14073200,
+          "end": 14126300
+        }
+      ],
+      "killed": false,
+      "ns": 41739900,
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "RESULT 69 85b345fb9d89298e4e4d0df066fecd60\n",
+      "result": {
+        "status": "PASS",
+        "reason": "Ordinary control only"
+      },
+      "binary": "7228af2506965798123a11df92e047a532fd6c54d4663376d595fbf952d2d7a7"
+    },
+    {
+      "client": "aiocoap",
+      "length": null,
+      "control": true,
+      "port": 49438,
+      "nonce": "da11635c52a394d266330a0e760126dc",
+      "events": [
+        {
+          "tx": "4201e3be44dab474657374",
+          "rx": "6245e3be44daffdeb20a4f64bce210bbf0e8dd7da31177",
+          "peer": 49439,
+          "start": 191883200,
+          "end": 191938200
+        }
+      ],
+      "killed": false,
+      "ns": 230443400,
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "RESULT 69 deb20a4f64bce210bbf0e8dd7da31177\n",
+      "result": {
+        "status": "PASS",
+        "reason": "Ordinary control only"
+      },
+      "binary": "bf920ac18e26fc0a4353feb695839db0fea2574f6434fc497916668fccc205bc"
+    }
+  ],
+  "finished": "2026-12-13T03:29:18.748886+00:00"
+}

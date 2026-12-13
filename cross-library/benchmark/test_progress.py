@@ -279,7 +279,7 @@ class Protocol(unittest.TestCase):
         gate=scope_gate.evaluate(doc)
         self.assertEqual(gate,doc["gate"])
         self.assertEqual(gate["status"],"PARTIAL")
-        self.assertEqual(len(gate["unreached_faults"]),5)
+        self.assertEqual(gate["unreached_faults"],[])
         self.assertEqual(gate["screening"]["at_floor"],{"driver":0,"server":0})
         for edit in (
                 lambda d: d["open"].pop(),
@@ -362,6 +362,10 @@ class Protocol(unittest.TestCase):
         self.assertEqual(len(index),len(data["rows"]))
         self.assertEqual(sum(r["scheduled"] for r in index.values()),370)
         for key, verdict in (
+            (("R-CAPACITY","client","go-coap",""),"PASS"),
+            (("P-EXT-TOKEN","client","go-coap",""),"NOT IMPLEMENTED"),
+            (("P-EXT-TOKEN","client","coap-rs",""),"FAIL"),
+            (("P-EXT-TOKEN","client","aiocoap",""),"NOT TESTED"),
             (("R-SOAK","client","go-coap",""),"FAIL"),
             (("S-EDHOC-COAP","pair","aiocoap","coaptic"),"FAIL"),
             (("S-EDHOC-COAP","pair","coaptic","aiocoap"),"FAIL"),

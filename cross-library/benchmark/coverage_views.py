@@ -7,7 +7,7 @@ from replay import require
 
 GAPS = {
     "P-OBSERVE": "Observe registration, reordering, cancellation, quiet and independent readback.",
-    "P-EXT-TOKEN": "Client limits, wire encoding and recovery. Go and coap-lite-based client builds cap tokens at eight bytes.",
+    "P-EXT-TOKEN": "aiocoap manages its own tokens. An ordinary GET cannot test configured extended lengths.",
     "P-QBLOCK": "No native Q transfer implementation in these Go, coap-rs and Python profiles. Recheck other versions or document approved exclusions.",
     "P-REQUEST-TAG": "Concurrent operations sharing one origin, tag selection, collision and subsequent reuse. A serial PUT is insufficient.",
     "S-OSCORE-KAT": "No C.1 provider in the selected Go and coap-rs profiles. Document independent providers and cryptographic trust boundaries.",

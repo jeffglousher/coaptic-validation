@@ -1,0 +1,461 @@
+{
+  "core": "09e83572a908938a4053e76baca90761962c8c9f",
+  "original": "e074b504b86b38beed4323993f4ebdb1a90405a0",
+  "versions": {
+    "coaptic": "0.0.10",
+    "go-coap": "3.6.0",
+    "coap-rs": "0.29.0",
+    "libcoap": "4.3.5",
+    "aiocoap": "0.4.16"
+  },
+  "binaries": {
+    "coaptic": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+    "go-coap": "eafc89acb4f6bf4f3418b14409c1af3efff3404309832f38428f716e331c213a",
+    "coap-rs": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+    "libcoap": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+    "aiocoap": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a"
+  },
+  "adapter": "20c6ba29c723a096607c16f2cd2d3054d167a7ab8f8baee0f59d151a94163d0b",
+  "package_sha256": "bf920ac18e26fc0a4353feb695839db0fea2574f6434fc497916668fccc205bc",
+  "policy": {
+    "cases": [
+      "R-BLOCK2-LOSS",
+      "I-BLOCK2-LOSS"
+    ],
+    "client": "go-coap",
+    "rfc": [
+      "7959#section-2.3",
+      "7959#section-2.4",
+      "7252#section-4.2"
+    ],
+    "obligation": "Conditional. Block2 request M MUST be zero. Receivers ignore it.",
+    "procedure": "Use original five binaries. One native GET /large per server and reference. IPv4 loopback, unprotected CON, 16 x 64 B. Drop request for block 1 once. Ignore request M only at the reference and when inspecting transfer progress. Never alter a packet. A dropped request with no retry never reaches the origin.",
+    "expected": "Retry identical request after 1\u20136 s on same socket, exact relay traffic and verified 1024-byte receipt. Any request M violation or missed retry window still fails.",
+    "oracle": "Separate M-bit violation count from retransmission and delivery. Check raw datagrams and native application output. Watch 12.5 s through the native 12 s deadline for a late retry.",
+    "limits": "Diagnostic after a sender violation. Configured 12 s client deadline. Exit time not measured. Single transfer. No ranking, capacity or endpoint-wide compliance inference.",
+    "budget": "100 ms between driver steps, 24 s total trace, 3 s per ordinary wire operation.",
+    "seed": "Original LARGE_BODY pattern. Native random MID and token."
+  },
+  "sources": {
+    "go_block_loss.py": "63bd1646c2542e8774e1537323615cd985fb52133d1a0d9773cdfa2446838585",
+    "aiocoap_peer.py": "94df89b4f70cd286ddda2e55ebb840e12402d828b5ee85822567b30c2f82713a",
+    "wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+    "observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+    "benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+    "replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826"
+  },
+  "suite": "bc4c7270ee87176664ab7a9b50ea2713ce3a19f7",
+  "diagnostic": false,
+  "rows": {
+    "reference": {
+      "trace": [
+        {
+          "start": 6300,
+          "action": "client",
+          "value": "4801a8e2909c06db57d658e5b56c61726765c102",
+          "local": 62996,
+          "peer": 62997,
+          "end": 12070500
+        },
+        {
+          "start": 12102900,
+          "action": "deliver",
+          "value": "6845a8e2909c06db57d658e5d10a0aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "local": 62996,
+          "peer": 62997,
+          "end": 12148100
+        },
+        {
+          "start": 12191800,
+          "action": "client",
+          "value": "4801a8e4909c06db57d658e5b56c61726765c11a",
+          "local": 62996,
+          "peer": 62997,
+          "end": 12458200
+        },
+        {
+          "start": 12485200,
+          "action": "retry",
+          "value": null,
+          "end": 12515614000
+        },
+        {
+          "start": 12515622300,
+          "action": "timeout",
+          "value": "context deadline exceeded",
+          "end": 12516179900
+        },
+        {
+          "start": 12516181000,
+          "action": "quiet",
+          "value": null,
+          "end": 12640563400
+        }
+      ],
+      "start": 154689530020600,
+      "origin": "reference",
+      "server_sha256": null,
+      "ports": {
+        "down": 62996,
+        "client": 62997
+      },
+      "exit": 1,
+      "verdict": {
+        "status": "FAIL",
+        "m_set": [
+          1
+        ],
+        "drop": 1,
+        "retry_ns": null,
+        "timely": false,
+        "delivered": false,
+        "blocks": 1,
+        "useful": 0
+      },
+      "stop": 154702179760100
+    },
+    "coaptic": {
+      "trace": [
+        {
+          "start": 4400,
+          "action": "client",
+          "value": "4801f584cbf8ea8485f79c3bb56c61726765c102",
+          "local": 64950,
+          "peer": 64953,
+          "end": 7408000
+        },
+        {
+          "start": 7421700,
+          "action": "forward",
+          "value": "4801f584cbf8ea8485f79c3bb56c61726765c102",
+          "local": 64951,
+          "peer": 64952,
+          "end": 7504500
+        },
+        {
+          "start": 7506700,
+          "action": "server",
+          "value": "6845f584cbf8ea8485f79c3b486c617267652d7631812ab10aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "local": 64951,
+          "peer": 64952,
+          "end": 7681600
+        },
+        {
+          "start": 7685000,
+          "action": "deliver",
+          "value": "6845f584cbf8ea8485f79c3b486c617267652d7631812ab10aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "local": 64950,
+          "peer": 64953,
+          "end": 7708300
+        },
+        {
+          "start": 7747400,
+          "action": "client",
+          "value": "4801f586cbf8ea8485f79c3bb56c61726765c11a",
+          "local": 64950,
+          "peer": 64953,
+          "end": 7850800
+        },
+        {
+          "start": 7862100,
+          "action": "retry",
+          "value": null,
+          "end": 12509726100
+        },
+        {
+          "start": 12509731800,
+          "action": "timeout",
+          "value": "context deadline exceeded",
+          "end": 12510220500
+        },
+        {
+          "start": 12510221600,
+          "action": "quiet",
+          "value": null,
+          "end": 12634913100
+        }
+      ],
+      "start": 154702179795100,
+      "origin": "coaptic",
+      "server_sha256": "0b4709222ff7380de00b5707129272aab9fbd667af2ae7a8092c4bfe9baad3d1",
+      "ports": {
+        "down": 64950,
+        "up": 64951,
+        "server": 64952,
+        "client": 64953
+      },
+      "exit": 1,
+      "verdict": {
+        "status": "FAIL",
+        "m_set": [
+          1
+        ],
+        "drop": 1,
+        "retry_ns": null,
+        "timely": false,
+        "delivered": false,
+        "blocks": 1,
+        "useful": 0
+      },
+      "stop": 154714855987100
+    },
+    "libcoap": {
+      "trace": [
+        {
+          "start": 4200,
+          "action": "client",
+          "value": "48017b9700d3875c6c35d5cdb56c61726765c102",
+          "local": 49383,
+          "peer": 49386,
+          "end": 8215400
+        },
+        {
+          "start": 8232600,
+          "action": "forward",
+          "value": "48017b9700d3875c6c35d5cdb56c61726765c102",
+          "local": 49384,
+          "peer": 49385,
+          "end": 8348000
+        },
+        {
+          "start": 8350500,
+          "action": "server",
+          "value": "68457b9700d3875c6c35d5cd4101812ab10a520400ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "local": 49384,
+          "peer": 49385,
+          "end": 9542300
+        },
+        {
+          "start": 9545200,
+          "action": "deliver",
+          "value": "68457b9700d3875c6c35d5cd4101812ab10a520400ff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "local": 49383,
+          "peer": 49386,
+          "end": 9569600
+        },
+        {
+          "start": 9611800,
+          "action": "client",
+          "value": "48017b9900d3875c6c35d5cdb56c61726765c11a",
+          "local": 49383,
+          "peer": 49386,
+          "end": 9717400
+        },
+        {
+          "start": 9728800,
+          "action": "retry",
+          "value": null,
+          "end": 12515129200
+        },
+        {
+          "start": 12515135100,
+          "action": "timeout",
+          "value": "context deadline exceeded",
+          "end": 12515721900
+        },
+        {
+          "start": 12515723000,
+          "action": "quiet",
+          "value": null,
+          "end": 12640184000
+        }
+      ],
+      "start": 154714856012700,
+      "origin": "libcoap",
+      "server_sha256": "1c198d7d20bd878aab2b8a2ad530aa881a22356a638a91a11d0df4abe1a1805a",
+      "ports": {
+        "down": 49383,
+        "up": 49384,
+        "server": 49385,
+        "client": 49386
+      },
+      "exit": 1,
+      "verdict": {
+        "status": "FAIL",
+        "m_set": [
+          1
+        ],
+        "drop": 1,
+        "retry_ns": null,
+        "timely": false,
+        "delivered": false,
+        "blocks": 1,
+        "useful": 0
+      },
+      "stop": 154727536214800
+    },
+    "coap-rs": {
+      "trace": [
+        {
+          "start": 3800,
+          "action": "client",
+          "value": "4801a8ad4381298495f456aeb56c61726765c102",
+          "local": 49409,
+          "peer": 49413,
+          "end": 7033900
+        },
+        {
+          "start": 7046700,
+          "action": "forward",
+          "value": "4801a8ad4381298495f456aeb56c61726765c102",
+          "local": 49410,
+          "peer": 49412,
+          "end": 7128500
+        },
+        {
+          "start": 7130400,
+          "action": "server",
+          "value": "6845a8ad4381298495f456ae486c617267652d7631812ab10aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "local": 49410,
+          "peer": 49412,
+          "end": 7403600
+        },
+        {
+          "start": 7406800,
+          "action": "deliver",
+          "value": "6845a8ad4381298495f456ae486c617267652d7631812ab10aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "local": 49409,
+          "peer": 49413,
+          "end": 7436300
+        },
+        {
+          "start": 7472300,
+          "action": "client",
+          "value": "4801a8af4381298495f456aeb56c61726765c11a",
+          "local": 49409,
+          "peer": 49413,
+          "end": 7577600
+        },
+        {
+          "start": 7588800,
+          "action": "retry",
+          "value": null,
+          "end": 12512084100
+        },
+        {
+          "start": 12512090200,
+          "action": "timeout",
+          "value": "context deadline exceeded",
+          "end": 12512706600
+        },
+        {
+          "start": 12512708000,
+          "action": "quiet",
+          "value": null,
+          "end": 12645861100
+        }
+      ],
+      "start": 154727536233400,
+      "origin": "coap-rs",
+      "server_sha256": "52e3b1c2e6759f3a7be799b8d547dc9b27ffa241c342881c37c4c95be866fa70",
+      "ports": {
+        "down": 49409,
+        "up": 49410,
+        "server": 49412,
+        "client": 49413
+      },
+      "exit": 1,
+      "verdict": {
+        "status": "FAIL",
+        "m_set": [
+          1
+        ],
+        "drop": 1,
+        "retry_ns": null,
+        "timely": false,
+        "delivered": false,
+        "blocks": 1,
+        "useful": 0
+      },
+      "stop": 154740221215900
+    },
+    "aiocoap": {
+      "trace": [
+        {
+          "start": 4200,
+          "action": "client",
+          "value": "480104405e215211cd58cc14b56c61726765c102",
+          "local": 60433,
+          "peer": 60436,
+          "end": 8867400
+        },
+        {
+          "start": 8885800,
+          "action": "forward",
+          "value": "480104405e215211cd58cc14b56c61726765c102",
+          "local": 60434,
+          "peer": 60435,
+          "end": 8962600
+        },
+        {
+          "start": 8964800,
+          "action": "server",
+          "value": "684504405e215211cd58cc14486c617267652d7631812ab10aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "local": 60434,
+          "peer": 60435,
+          "end": 9653800
+        },
+        {
+          "start": 9657400,
+          "action": "deliver",
+          "value": "684504405e215211cd58cc14486c617267652d7631812ab10aff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+          "local": 60433,
+          "peer": 60436,
+          "end": 9694800
+        },
+        {
+          "start": 9733600,
+          "action": "client",
+          "value": "480104425e215211cd58cc14b56c61726765c11a",
+          "local": 60433,
+          "peer": 60436,
+          "end": 9873100
+        },
+        {
+          "start": 9890400,
+          "action": "retry",
+          "value": null,
+          "end": 12511312500
+        },
+        {
+          "start": 12511317900,
+          "action": "timeout",
+          "value": "context deadline exceeded",
+          "end": 12511833000
+        },
+        {
+          "start": 12511834300,
+          "action": "quiet",
+          "value": null,
+          "end": 12636262600
+        }
+      ],
+      "start": 154740221235800,
+      "origin": "aiocoap",
+      "server_sha256": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+      "ports": {
+        "down": 60433,
+        "up": 60434,
+        "server": 60435,
+        "client": 60436
+      },
+      "exit": 1,
+      "verdict": {
+        "status": "FAIL",
+        "m_set": [
+          1
+        ],
+        "drop": 1,
+        "retry_ns": null,
+        "timely": false,
+        "delivered": false,
+        "blocks": 1,
+        "useful": 0
+      },
+      "stop": 154753127216200
+    }
+  },
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "driver_sha256": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+  "started": "2026-12-13T03:28:31.468925+00:00"
+}

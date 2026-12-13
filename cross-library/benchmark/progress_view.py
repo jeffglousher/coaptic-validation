@@ -81,7 +81,7 @@ let page=0;
 for(const [i,name] of pages.entries()){
  const b=el(by("nav"),"button",name);b.onclick=()=>{page=i;by("query").value="";by("status").value="All";draw()}
 }
-for(const s of ["All","PASS","FAIL","PARTIAL","NOT TESTED"])el(by("status"),"option",s);
+for(const s of ["All","PASS","FAIL","PARTIAL","NOT TESTED","NOT IMPLEMENTED","BLOCKED"])el(by("status"),"option",s);
 by("state").textContent="Suite "+data.readiness+" · Coaptic qualification "+data.qualification+
  ". Observations span multiple source revisions. Open a cell for its evidence and limits.";
 function draw(){

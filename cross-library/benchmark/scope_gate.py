@@ -12,7 +12,7 @@ AXES = (
      "option/error boundaries, state-changing effects, Observe loss and re-registration."),
     ("Security", "PARTIAL", "Resolve independent peer support for OSCORE and EDHOC, including combined "
      "requests. Check setup, authenticated failures, replay and recovery for each applicable build."),
-    ("Reliability", "PARTIAL", "Reproduce outstanding faults past early failures. Match refusal limits, "
+    ("Reliability", "PARTIAL", "Confirm capacity ceilings across comparable builds, "
      "reconnect, pool reuse and duplicate/reorder schedules across roles."),
     ("Performance", "PARTIAL", "Match control, Block1 and Block2 in both roles with one and concurrent "
      "peers. Separate setup from established protection. Measure idle through saturation and recovery."),
@@ -33,7 +33,7 @@ def evaluate(doc):
     require(len(keys)==len(original)==370 and Counter(r["actor"] for r in original)==
             {name:74 for name in doc["versions"]}, "changed release population")
     counts = Counter(r["status"] for r in original)
-    require(set(counts) <= {"PASS","FAIL","PARTIAL","NOT TESTED"}, "unapproved classification")
+    require(set(counts) <= {"PASS","FAIL","PARTIAL","NOT TESTED","NOT IMPLEMENTED","BLOCKED"}, "unapproved classification")
     unmeasured = Counter(r["case"] for r in original if r["status"]=="NOT TESTED")
     require(unmeasured == {row["case"]:row["count"] for row in doc["open"]},
             "inconsistent open cases")
@@ -47,7 +47,7 @@ def evaluate(doc):
     ticks = {role:sum(w[role+"_ticks"]>=controls["minimum_ticks"] for w in windows)
              for role in ("server","driver")}
     axes = [dict(name=name,status=status,remaining=reason) for name,status,reason in AXES]
-    unresolved = counts["NOT TESTED"]+counts["PARTIAL"]+len(missed)
+    unresolved = len(missed)+sum(counts[k] for k in ("NOT TESTED","PARTIAL","NOT IMPLEMENTED","BLOCKED"))
     incomplete = unresolved or any(r["status"]=="PARTIAL" for r in extra) or any(
         axis["status"]!="PASS" for axis in axes)
     return dict(schema="windows-release/1", status="PARTIAL" if incomplete else "PASS",
@@ -63,8 +63,8 @@ def lines(gate):
     screen = gate["screening"]
     return ["## Release requirements outside the original schedule", "",
             "A measured failure counts as evidence. A fault that never occurred stays open. "
-            f"{len(gate['unreached_faults'])} planned Block2 losses were never reached. "
-            "These overlap failed cells. No exclusions have been approved.", "",
+            f"{len(gate['unreached_faults'])} planned Block2 losses remain unreached. "
+            "NOT IMPLEMENTED stays open for applicability review. No exclusions have been approved.", "",
             f"The earlier {screen['windows']} server windows include {screen['verified']:,} verified "
             f"completions and {screen['late']} late finishes. At least {screen['ticks_required']} CPU "
             f"ticks were observed in {screen['at_floor']['server']} server windows and "
