@@ -1,6 +1,6 @@
 # Release coverage across five endpoint stacks
 
-Suite **PARTIAL**. Coaptic qualification **NOT TESTED**. These are observations across pinned profiles and revisions. No single candidate has run all of them. See [all trial pointers and revisions](progress.json), [five-server controls](SERVERS.md), [October 22](OCTOBER.md), [October 23](OCTOBER23.md), [current fixed profiles](FIXED-PROFILES.md), [withheld memory experiment](TABLE-PINS.md), [extended rotations](SUSTAINED.md), [protected CPU and timers](SECURE.md), [Block2 timing](TIMING.md), [Plugtest and original cells](../release-gaps.md), [reproduction and limits](../../../BATCH.md).
+Suite **PARTIAL**. Coaptic qualification **NOT TESTED**. These are observations across pinned profiles and revisions. No single candidate has run all of them. See [all trial pointers and revisions](progress.json), [fresh common run](COMMON-392.md), [five-server controls](SERVERS.md), [October 22](OCTOBER.md), [October 23](OCTOBER23.md), [current fixed profiles](FIXED-PROFILES.md), [withheld memory experiment](TABLE-PINS.md), [extended rotations](SUSTAINED.md), [protected CPU and timers](SECURE.md), [Block2 timing](TIMING.md), [Plugtest and original cells](../release-gaps.md), [reproduction and limits](../../../BATCH.md).
 
 Of the 370 original obligations, 242 PASS, 27 FAIL, 9 PARTIAL, 90 NOT TESTED, 2 NOT IMPLEMENTED. A failure remains in view if any trial failed. Mixed incomplete and passing configurations stay partial. A dash means no trial for that configuration. Pair counts belong to the initiating client.
 

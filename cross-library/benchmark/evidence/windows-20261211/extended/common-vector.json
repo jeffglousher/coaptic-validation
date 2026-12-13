@@ -1,0 +1,58 @@
+{
+  "finished": "2026-12-13T20:57:03.272545+00:00",
+  "meta": {
+    "base": "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a",
+    "driver": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+    "package": "bf920ac18e26fc0a4353feb695839db0fea2574f6434fc497916668fccc205bc",
+    "pins": {
+      "aiocoap": "0.4.16",
+      "cbor-diag": "1.2.0",
+      "cbor2": "5.8.0",
+      "cffi": "2.1.0",
+      "cryptography": "49.0.0",
+      "fe25519": "2.0.0",
+      "filelock": "3.32.0",
+      "ge25519": "2.0.0",
+      "lakers-python": "0.6.2",
+      "psutil": "7.2.2",
+      "pycparser": "3.0"
+    },
+    "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+    "script": "20c6ba29c723a096607c16f2cd2d3054d167a7ab8f8baee0f59d151a94163d0b",
+    "source": "c068162b564540fa5243f7e1009b304a73a69a0493b9b1cd0a0cf0a6ca7dd6d1",
+    "suite": "48b74ebc9bd858ddbbe602741317d0485c6d98b4"
+  },
+  "results": [
+    {
+      "case": "S-OSCORE-KAT",
+      "implementation": "aiocoap",
+      "observed": {
+        "datagrams": [],
+        "elapsed_ms": 658,
+        "exit": 0,
+        "stderr": "",
+        "stdout": "OSCORE-C1 f0910ed7295e6ad4b54fc793154302ff ffb14e093c94c9cac9471648b4f98710 4622d4dd6d944168eefb54987c",
+        "vector": "RFC 8613 Appendix C.1"
+      },
+      "reason": "Observed the declared acceptance criteria.",
+      "role": "client",
+      "status": "PASS"
+    },
+    {
+      "case": "S-OSCORE-KAT",
+      "implementation": "aiocoap",
+      "observed": {
+        "datagrams": [],
+        "elapsed_ms": 616,
+        "exit": 0,
+        "stderr": "",
+        "stdout": "OSCORE-C1 ffb14e093c94c9cac9471648b4f98710 f0910ed7295e6ad4b54fc793154302ff 4622d4dd6d944168eefb54987c",
+        "vector": "RFC 8613 Appendix C.1"
+      },
+      "reason": "Observed the declared acceptance criteria.",
+      "role": "server",
+      "status": "PASS"
+    }
+  ],
+  "started": "2026-12-13T20:57:01.998790+00:00"
+}

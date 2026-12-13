@@ -92,7 +92,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun"];
 const metrics={"Completions/s":["rate",1,1],"Completed / planned":["done",1,0],"p50 ms":["p50",1e6,3],"p99 ms":["p99",1e6,3],"Raw server tree CPU ms":["cpu_ms",1,2],"Final private KiB":["private",1024,0]};
 for(const s of Object.keys(metrics))el(by("metric"),"option",s);
 for(const s of ["All drivers",...Object.values(data.benchmark_archive.strata)])el(by("driver"),"option",s);
@@ -110,7 +110,40 @@ function draw(){
  const match=s=>s.toLowerCase().includes(q);
  [...by("nav").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===page));
  by("archived").hidden=page!==28 && page!==31;
- by("statusLabel").hidden=page>1;by("title").textContent=pages[page];let n=0;
+ by("statusLabel").hidden=page>1 && page!==32;by("title").textContent=pages[page];let n=0;
+ if(page===32){
+  const m=data.refresh,groups=new Map(),tally={};
+  by("intro").textContent=m.policy.scope+" Validation "+m.source.slice(0,8)+" · Coaptic "+m.inputs.core.slice(0,8)+".";
+  by("note").textContent=m.policy.limits+" The client initiates pair rows. Retry timing is a recorded interval. No packet timestamps. ";
+  link(by("note"),"COMMON-392.md");link(by("note"),"CURRENT-BLOCK2.md");
+  for(const r of m.rows){
+   if(!match([r.case,r.role,r.actor,r.server,r.reason,r.loss||"",m.rules[r.case].expect].join(" "))||(f!=="All"&&r.status!==f))continue;
+   const key=r.case+" · "+r.role;if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(r);tally[r.status]=(tally[r.status]||0)+1;n++;
+  }
+  header(["Case and role",...peers.map(a=>a+" "+m.inputs.versions[a])]);
+  for(const [key,group] of groups){
+   const tr=el(by("rows"),"tr","");el(tr,"th",key).setAttribute("scope","row");
+   for(const peer of peers){
+    const td=el(tr,"td","");
+    for(const r of group.filter(r=>r.actor===peer)){
+     const d=el(td,"details",""),rule=m.rules[r.case];
+     el(d,"summary",(r.server?"→ "+r.server+"  ":"")+r.status,style(r.status));
+     el(d,"p",rule.level+" · RFC "+[rule.rfc,...(rule.also||[])].join(", "));
+     el(d,"p",rule.expect);el(d,"p",r.reason);
+     if(r.status==="BLOCKED" && r.actor==="aiocoap" && r.case==="S-OSCORE-KAT"){
+      el(d,"p","Separate environment · "+m.repeat.suite.slice(0,8)+" · "+m.repeat[r.role]+" with pinned dependencies.");
+      link(d,m.repeat.evidence);
+     }
+     if(r.datagrams)el(d,"p",r.datagrams+" observed datagrams including relay forwards.");
+     if(r.loss)el(d,"p","Fault "+r.loss+(r.retry_ms?" · "+r.retry_ms+" ms retry":""));
+     if(r.blocks)el(d,"p",r.blocks+" blocks");
+     link(d,r.evidence);
+    }
+   }
+  }
+  by("count").textContent=n+" cells · "+Object.entries(tally).map(([s,c])=>c+" "+s).join(" · ");return
+ }
  if(page<=1){
   by("intro").textContent="Each column is the endpoint under test or the initiating client. Each directed result names its server. A past failure remains visible. Partial includes mixed configurations. A blank cell has no matching selection.";
   by("note").textContent="Observe uses different cancellation modes. Q-Block roles share one transfer per direction. The 30-minute server soaks used an earlier core. Capabilities are listed separately in Trial details. Discovery allows ignored unicast queries. Only filtered responses demonstrate support.";

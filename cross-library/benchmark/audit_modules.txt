@@ -14,6 +14,7 @@ test_cgo_application
 test_cgo_handshake
 test_client_soak
 test_coaptic_limit
+test_common_replay
 test_development_replay
 test_discovery
 test_discovery_echo

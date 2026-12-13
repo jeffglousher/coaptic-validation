@@ -33,6 +33,7 @@ import blocks_view
 import profile_history
 import benchmark_archive
 import benchmark_oct23
+import common_replay
 import development_replay
 import pin_comparison
 import plug_report
@@ -804,7 +805,7 @@ def render(doc):
              "Suite **"+doc["readiness"]+"**. Coaptic qualification **"+doc["qualification"]+"**. "
              "These are observations across pinned profiles and revisions. "
              "No single candidate has run all of them. "
-             "See [all trial pointers and revisions](progress.json), [five-server controls](SERVERS.md), [October 22](OCTOBER.md), [October 23](OCTOBER23.md), [current fixed profiles](FIXED-PROFILES.md), [withheld memory experiment](TABLE-PINS.md), [extended rotations](SUSTAINED.md), [protected CPU and timers](SECURE.md), [Block2 timing](TIMING.md), "
+             "See [all trial pointers and revisions](progress.json), [fresh common run](COMMON-392.md), [five-server controls](SERVERS.md), [October 22](OCTOBER.md), [October 23](OCTOBER23.md), [current fixed profiles](FIXED-PROFILES.md), [withheld memory experiment](TABLE-PINS.md), [extended rotations](SUSTAINED.md), [protected CPU and timers](SECURE.md), [Block2 timing](TIMING.md), "
              "[Plugtest and original cells](../release-gaps.md), [reproduction and limits](../../../BATCH.md).", "",
              "Of the 370 original obligations, " + ", ".join(f"{totals[k]} {k}" for k in
              ("PASS","FAIL","PARTIAL","NOT TESTED","NOT IMPLEMENTED","BLOCKED") if totals[k]) + ". A failure remains in view if any trial failed. "
@@ -922,6 +923,7 @@ def main():
     older=doc["sustained"]
     blocks_view.account(ROOT/long_view.FOLDER,older["windows"],long_view.PIN,older["rows"])
     doc["current_blocks"] = blocks_view.load(ROOT,base,doc["sustained"])
+    doc["refresh"] = common_replay.load(ROOT,doc["current_blocks"]["inputs"])
     doc["protected_cpu"] = secure_view.load(ROOT)
     doc["plug_current"] = plug_report.verify(*plug_report.receipts(ROOT),doc["candidate"])
     doc["plgd"] = plgd_report.load(ROOT)
@@ -937,6 +939,7 @@ def main():
     publish(ROOT/"SECURE.md",secure_view.markdown(doc["protected_cpu"]),args.write)
     publish(ROOT/"TABLE-PINS.md",pin_comparison.markdown(doc["pins"]),args.write)
     publish(ROOT/"FIXED-PROFILES.md",development_replay.markdown(doc["development"]),args.write)
+    publish(ROOT/"COMMON-392.md",common_replay.markdown(doc["refresh"]),args.write)
     publish(ROOT/"OCTOBER23.md",benchmark_oct23.markdown(doc["oct23"]),args.write)
     publish(ROOT/"OCTOBER.md",benchmark_archive.markdown(doc["benchmark_archive"]),args.write)
     publish(ROOT/"CURRENT-BLOCK2.md",blocks_view.markdown(doc["current_blocks"]),args.write)

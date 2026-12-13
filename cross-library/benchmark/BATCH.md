@@ -20,6 +20,24 @@ C, Go and coap-rs query adapters use separate images from full-directory
 clients. The earlier timing observations use different builds. The 45
 additional discovery checks carry no performance or parser grade.
 
+## Common cases with the current Block2 executables
+
+[All 370 decisions](evidence/windows-20261211/extended/COMMON-392.md) use
+the same executable and package fingerprints as the current Block2 timing
+campaign. Compare protocol status and timing for those artifacts only.
+Client fixtures and traffic profiles differ between campaigns. Keep the
+original Go 3.6.0 schedule and all earlier failures in the release view.
+
+At validation 2171959 run `python -B common_refresh.py STAGE NATIVE NEW.json`
+from this directory. Reuse the private builds described in the current
+Block2 instructions. This check starts new processes for each trial.
+It records five nonce-based controls and every datagram. The two aiocoap
+C.1 cases lacked cryptography in the base interpreter. At 48b74eb run
+`python -B common_vector_repeat.py NEW-VECTOR.json` with requirements-replay.txt
+to check just those cases. The same aiocoap package and script passed
+in both roles. Retain the original blocked outcomes. Only public C.1
+inputs and outputs are used. No protected UDP inference follows.
+
 ## Current development profile coverage
 
 [All 32 native socket measurements](evidence/windows-20261211/extended/FIXED-PROFILES.md)

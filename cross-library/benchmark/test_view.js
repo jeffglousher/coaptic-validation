@@ -36,7 +36,7 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
-assert.equal(ids.nav.children.length, 32);
+assert.equal(ids.nav.children.length, 33);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -126,6 +126,17 @@ for (const tab of ids.nav.children) {
       filter(q);assert.equal(rows(),count,q);
     }
     for(const n of ["282000","312712","312736"])assert.ok(cells().includes(n));
+  }
+  if(tab.textContent==="Common rerun"){
+    assert.equal(rows(),370);
+    assert.equal(all(ids.rows).filter(n=>n.tag==="summary").length,370);
+    assert.equal(all(ids.rows).filter(n=>n.tag==="a" && n.href==="common-vector.json").length,2);
+    for(const [label,want] of [["FAIL",10],["PASS",182],["NOT TESTED",176],["BLOCKED",2],["All",370]]){
+      ids.status.value=label;ids.status.onchange();assert.equal(rows(),want);
+    }
+    filter("not reached");assert.equal(rows(),5);
+    filter("I-BLOCK2-LOSS");assert.equal(rows(),20);
+    filter("S-OSCORE-KAT");assert.equal(rows(),10);
   }
   if(tab.textContent==="October 23"){
     const cells=()=>all(ids.rows).filter(n=>n.tag==="summary");
