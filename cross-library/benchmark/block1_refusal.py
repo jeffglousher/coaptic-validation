@@ -48,12 +48,20 @@ LIMIT_POLICY=dict(POLICY,id="WIN-BLOCK1-SIZE1",version=1,rfc=POLICY["rfc"]+["725
              "Retain every original service, refusal and return control, including the four other peers.")
 
 
-def inputs(stage,limit=False):
+REUSE_BUILD="e330ec14571aaeb2e1be2863d522c8eb4f959b8f73730295f47206a900450405"
+REUSE_POLICY=dict(LIMIT_POLICY,id="WIN-BLOCK1-OVERFLOW-RETURN",post_max_ns=500_000_000,
+    start_bound="Time from receiving the fixed-size refusal through sending the fresh NUM 0 must "
+                "be at most 500 ms, including the intervening counter read. A later success is partial.")
+
+
+def inputs(stage,limit=False,reuse=False):
     suite=b.git(b.SUITE,"rev-parse","HEAD")
     commands,meta=retry.pin(stage,suite,False)
     builds={}
     refs=(("old","upload-refusal-1",AFTER),("new","upload-size-1",LIMIT_BUILD)) if limit else (
           ("old","upload-wait-1",control.BUILD),("new","upload-refusal-1",AFTER))
+    if reuse:
+        refs=(("old","upload-size-1",LIMIT_BUILD),("new","upload-size-2",REUSE_BUILD))
     for key,folder,expected in refs:
         root=stage/folder
         binary=root/(build.NAME+".exe")
@@ -67,12 +75,12 @@ def inputs(stage,limit=False):
             commands[key+"-"+mode]=[binary,mode]
     core=b.SUITE.parent/"coaptic-benchmark-source"
     require(builds["new"]["core"]==b.git(core,"rev-parse","HEAD") and not b.git(core,"status","--porcelain")
-            and (x.c.observe.digest(build.SOURCE)==builds["old"]["source"] if not limit else
+            and (x.c.observe.digest(build.SOURCE)==builds["old"]["source"] if not (limit or reuse) else
                  b.digest(stage/"upload-wait-1/build.json")==control.BUILD and
                  json.loads((stage/"upload-wait-1/build.json").read_bytes())["source"]==x.c.observe.digest(build.SOURCE)),
             "changed input")
     sources={p.name:x.c.observe.digest(p) for p in map(Path,(__file__,pair.__file__,retry.__file__,clock.__file__))}
-    return commands,dict(suite=suite,builds=builds,reference=meta,sources=sources,policy=LIMIT_POLICY if limit else POLICY)
+    return commands,dict(suite=suite,builds=builds,reference=meta,sources=sources,policy=REUSE_POLICY if reuse else LIMIT_POLICY if limit else POLICY)
 
 
 def target(doc,arm):
@@ -189,7 +197,7 @@ def trial(doc,cmd,row):
             event.extend([received,raw.hex()])
             return response(req,raw,step,received-sent,large)
         if large:
-            overflow(exchange,doc["policy"]==LIMIT_POLICY)
+            overflow(exchange,doc["policy"] in (LIMIT_POLICY,REUSE_POLICY))
         else:
             program(exchange)
         require(not select.select(sockets,[],[],0.12)[0],"trailing traffic")
@@ -202,9 +210,9 @@ def order():
             ("overflow",("old-one","new-one"))) for arm in arms]
 
 
-def capture(stage,out,limit=False):
+def capture(stage,out,limit=False,reuse=False):
     require(not out.exists() and not out.resolve().is_relative_to(b.SUITE.parent),"new private directory required")
-    commands,meta=inputs(stage,limit)
+    commands,meta=inputs(stage,limit,reuse)
     out.mkdir()
     clock.save(out/"plan.json",dict(**meta,order=order(),started=datetime.now(timezone.utc).isoformat()))
     cycles=clock.five.windows_cycle_reader()
@@ -235,7 +243,7 @@ def capture(stage,out,limit=False):
         hashes.append(b.digest(path))
         print(index,kind,arm,len(row["events"]),row.get("error","complete"),flush=True)
         require(total<=POLICY["max_bytes"],"capture limit")
-    x.equal(inputs(stage,limit)[1],meta,"source drift")
+    x.equal(inputs(stage,limit,reuse)[1],meta,"source drift")
     clock.save(out/"finish.json",dict(hashes=hashes,plan=b.digest(out/"plan.json"),
                finished=datetime.now(timezone.utc).isoformat()))
     print(b.digest(out/"finish.json"),total,flush=True)
@@ -245,5 +253,7 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage",type=Path)
     parser.add_argument("out",type=Path)
-    parser.add_argument("--limit",action="store_true")
+    comparison=parser.add_mutually_exclusive_group()
+    comparison.add_argument("--limit",action="store_true")
+    comparison.add_argument("--reuse",action="store_true")
     capture(**vars(parser.parse_args()))
