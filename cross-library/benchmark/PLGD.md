@@ -1,0 +1,47 @@
+# Native plgd 3.9.2 supplement
+
+The original release selected go-coap 3.6.0. Preserve its cells and the
+separate Aquilliam composite. Stock [3.7.0](https://github.com/plgd-dev/go-coap/releases/tag/v3.7.0)
+added experimental Q-Block and [3.9.0](https://github.com/plgd-dev/go-coap/releases/tag/v3.9.0)
+added native OSCORE. The [3.9.2](https://github.com/plgd-dev/go-coap/releases/tag/v3.9.2)
+pin includes later Blockwise fixes. The two command sources in
+`cross-library/peers/plgd392` are built **individually by filename**.
+
+Run this standalone profile once per build. Four directions pair Go
+with stock C and Coaptic. Each uses a fresh process per client operation.
+Three flows have independent verdicts. Eight stock OSCORE unit tests
+stay separate. See `plgd_native.POLICY` and `plgd_vectors.POLICY` for
+the obligations, references, release order, exact checks and budgets.
+The collector checks executable SHA-256 pins. A new build with changed
+hashes is a new profile requiring review.
+
+1. Use the Windows x64 candidate Plugtest tree prepared from 893cde4
+   and 25207ac, including its selected Cargo.lock. Build the stock C
+   binary as for `qblock_campaign`. Use Rust 1.99.0 and Go 1.26.9.
+   Copy the four files from `peers/plgd392` to an empty STAGE.
+2. In STAGE run `go mod download all` with checksum verification.
+   Use the environment in `plgd_native.ENV` for subsequent Go steps.
+   Run `go mod verify`, then
+   `go build -mod=readonly -trimpath -buildvcs=false -p=2 -o qmatch.exe qmatch.go`
+   and the equivalent command for protected.exe from protected.go.
+3. With incremental compilation off, from `cross-library/benchmark`
+   run `python -B plgd_rust.py VALIDATION_REPO PREPARED_VALIDATION STAGE`.
+   Both the peer and core must compile from the verified source tree.
+   For an already-built peer use its exact receipt. Set PYTHONPATH
+   to the checkout's tools/interop. Use the release replay environment.
+4. Run `python -B plgd_native.py STAGE GO_EXE NEW_OUTPUT` under the
+   registered build wrapper when present. Keep the record local. Source,
+   build and raw trace checks precede comparison. A server exit vetoes
+   success. If the final response is missing, the application effect is
+   unknown. Do not infer that an upload was never applied.
+
+The exploratory Q-only control asked for Q-Block2 even for the tiny
+counter reads. The retained Coaptic process stopped and the C counter
+reply did not complete at the Go client. Those attempts cannot measure
+Q-Block1. The matched profile uses the same ordinary control GETs as the
+reference pair, Q-only for the actual transfers, and rejects RFC 7959
+fallback. Go may request Q-Block2 alongside Q-Block1 per RFC 9177
+sections 4.2 and 4.7. The C discovery probe is checked independently.
+The positive OSCORE profile keeps sequence numbers 0, 100 and 300
+from the earlier fixture, with one authenticated Echo retry when
+required. No negative or persistence case is credited here.
