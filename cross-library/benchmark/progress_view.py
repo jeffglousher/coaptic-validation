@@ -89,7 +89,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring"];
 let page=0;
 for(const [i,name] of pages.entries()){
  const b=el(by("nav"),"button",name);b.onclick=()=>{page=i;by("query").value="";by("status").value="All";draw()}
@@ -183,10 +183,34 @@ function draw(){
   header(["Capacity","Live","Baseline B","Candidate B","Saved B"]);
   for(const r of data.memory){if(!match(Object.values(r).join(" ")))continue;n++;const tr=el(by("rows"),"tr","");Object.values(r).forEach(v=>el(tr,"td",v))}
  }else if(page===9){
-  by("intro").textContent="PC and physical ESP32 on the same LAN. Monitoring covered three proxies. No routed, cloud or BLE throughput verdict.";
-  header(["Case","Status","Expected","Limits","Evidence"]);
-  for(const r of data.lan){if(!match(r.id+" "+r.expected))continue;n++;const tr=el(by("rows"),"tr","");
-   [r.id,r.status,r.expected,r.limits].forEach(v=>el(tr,"td",v));link(el(tr,"td",""),r.evidence)}
+  by("intro").textContent="Windows PC to ESP32 libcoap on the same Ethernet LAN. Unprotected. Direct reads exclude identity checks and large replies include ETag. Relayed reads include an identity row, omit ETag and include a requested 1 ms client wait.";
+  by("note").textContent="Median and nearest-rank p95 of client elapsed time. The clients, ACK schedules, metadata and monitoring rates differ. No speed ranking. Expand each client for sources and device readings. Proxy monitoring covers three devices.";
+  header(["Client / scope","Path","Reply","Body B","Verified","Median ms","p95 ms","Max ms","CoAP"]);
+  for(const r of data.lan)for(const x of r.reads){
+   if(!match([r.id,r.client,r.core,x.path,x.mode,x.body].join(" ")))continue;
+   n++;const tr=el(by("rows"),"tr",""),d=el(el(tr,"td",""),"details",""),v=r.resources;
+   el(d,"summary",r.client);el(d,"p",r.id+" ? "+r.expected);el(d,"p",r.timing+" "+r.limits);
+   el(d,"p","Device 8-bit heap free at readiness "+v.heap_ready+" B, minimum reported at cleanup "+v.heap_min+" B. Task stack reserved "+v.stack_reserved+" B and minimum free "+v.stack_free+" B. Refused "+v.refused+". No summation or library memory attribution.");
+   el(d,"p","Client fixture "+r.source+(r.core?" ? Coaptic "+r.core:"")+" ? Server "+r.server_source);
+   link(d,r.evidence);
+   [x.path,x.mode,x.body,x.count,x.median_ms,x.p95_ms,x.max_ms].forEach(v=>el(tr,"td",v));
+   el(tr,"td",r.status,style(r.status));
+  }
+ }else if(page===22){
+  by("intro").textContent="Only C ran the CoAP server. The three proxies were monitored separately. The burst grade concerns encrypted management round trips. Inside and outside values show probe counts and median RTT in ms. Of 994 probes outside bursts, 468 were wholly within the 30 s service window. Expand each client for sampling and sources.";
+  by("note").textContent="Stable window scanner snapshots showed activity, no restarts and no failure increase. Direct sampling could not isolate bursts. Reboot losses count timeouts per 40 separately sampled probes at deployment and restoration. A separate deployment identity failure is excluded. Proxy C returned to proxy-only service. Six overlapping samples cannot establish cause or Bluetooth throughput.";
+  header(["Client","Proxy","Burst n / ms","Service outside bursts n / ms","All outside bursts n / ms","Service probes / total","Service scanner snapshots / total","Oldest detection s","Deploy lost","Restore lost","Burst grade"]);
+  for(const r of data.lan)for(const x of r.monitoring){
+   if(!match([r.id,r.client,"proxy "+x.proxy,r.proxy_status].join(" ")))continue;
+   n++;const tr=el(by("rows"),"tr",""),cell=el(tr,"td","");
+   const d=el(cell,"details","");el(d,"summary",r.client);el(d,"p",r.limits);
+   el(d,"p","Full monitor median RTT "+x.during_ms+" ms. Median gap between completed probes "+x.spacing_ms+" ms. Wholly outside service "+x.outside_service+". Crossing a service boundary "+x.crossing+". The service-only comparison is descriptive.");
+   link(d,r.evidence+"/capture/health");link(d,r.evidence+"/capture/transitions");
+   const pair=(a,b)=>a===undefined?"n/a":a+" / "+b;
+   [x.proxy,pair(x.inside,x.inside_ms),pair(x.background,x.background_ms),pair(x.outside,x.outside_ms),
+    pair(x.in_service,x.probes),pair(x.service_scans,x.scans),x.max_age_s,...["deploy","restore"].map(k=>x.transitions[k].join(" / "))].forEach(v=>el(tr,"td",v));
+   el(tr,"td",r.proxy_status,style(r.proxy_status))
+  }
  }else if(page===11){
   const m=data.servers;
   by("intro").textContent="Earlier unprotected server profiles on Windows loopback, Coaptic "+m.core.slice(0,9)+". Five one-second rotations per row. Verified and late are totals. Other metrics are medians across windows. Expand a workload for limits and each window.";

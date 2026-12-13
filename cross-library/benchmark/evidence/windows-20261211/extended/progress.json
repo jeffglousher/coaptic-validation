@@ -30577,14 +30577,264 @@
       "status": "PASS",
       "expected": "96 verified reads of 7 or 2000 bytes, 1024-byte blocks. Identity checks excluded. Device terminal success and no refused peer.",
       "limits": "Single physical server and local host. No cloud, persistence, protected traffic, BLE throughput, Coaptic comparison or sustained qualification. Management samples do not isolate brief bursts.",
-      "evidence": "../results.json#/ethernet_trial"
+      "evidence": "../results.json#/ethernet_trial",
+      "client": "Python socket + aiocoap codec",
+      "source": "a61dbdfb064fe8f140b1e37c104fc11adda42ee8",
+      "core": null,
+      "server_source": "612d07920802e85ce6c357e291503b2d8ffa4bc5",
+      "timing": "Client elapsed includes encoding, socket calls, verification and final ACK send. Datagram timestamps are relative perf_counter_ns. Device log receipt, group and health times are host wall ns relative to readiness. No synchronized device clock.",
+      "reads": [
+        {
+          "path": "test",
+          "mode": "piggyback",
+          "count": 24,
+          "body": 7,
+          "median_ms": 3.301,
+          "p95_ms": 4.357,
+          "max_ms": 5.047
+        },
+        {
+          "path": "test",
+          "mode": "separate-con",
+          "count": 24,
+          "body": 7,
+          "median_ms": 4.803,
+          "p95_ms": 6.071,
+          "max_ms": 6.833
+        },
+        {
+          "path": "large",
+          "mode": "piggyback",
+          "count": 24,
+          "body": 2000,
+          "median_ms": 5.907,
+          "p95_ms": 8.414,
+          "max_ms": 9.752
+        },
+        {
+          "path": "large",
+          "mode": "separate-con",
+          "count": 24,
+          "body": 2000,
+          "median_ms": 11.356,
+          "p95_ms": 14.15,
+          "max_ms": 16.581
+        }
+      ],
+      "monitoring": [
+        {
+          "proxy": "A",
+          "scans": 4,
+          "max_age_s": 0.286,
+          "probes": 32,
+          "transitions": {
+            "deploy": [
+              0,
+              40
+            ],
+            "restore": [
+              0,
+              40
+            ]
+          },
+          "in_service": 12,
+          "service_scans": 2,
+          "outside_service": 20,
+          "crossing": 0,
+          "spacing_ms": 2506.341,
+          "during_ms": 3.386
+        },
+        {
+          "proxy": "B",
+          "scans": 4,
+          "max_age_s": 0.842,
+          "probes": 32,
+          "transitions": {
+            "deploy": [
+              0,
+              40
+            ],
+            "restore": [
+              0,
+              40
+            ]
+          },
+          "in_service": 12,
+          "service_scans": 2,
+          "outside_service": 20,
+          "crossing": 0,
+          "spacing_ms": 2506.269,
+          "during_ms": 3.34
+        },
+        {
+          "proxy": "C",
+          "scans": 4,
+          "max_age_s": 0.237,
+          "probes": 32,
+          "transitions": {
+            "deploy": [
+              4,
+              40
+            ],
+            "restore": [
+              4,
+              40
+            ]
+          },
+          "in_service": 12,
+          "service_scans": 2,
+          "outside_service": 20,
+          "crossing": 0,
+          "spacing_ms": 2506.176,
+          "during_ms": 3.304
+        }
+      ],
+      "proxy_status": "NOT TESTED",
+      "resources": {
+        "heap_ready": 90516,
+        "heap_min": 88540,
+        "stack_reserved": 16384,
+        "stack_free": 13952,
+        "refused": 0
+      }
     },
     {
       "id": "LAN-COAPTIC-GET-02",
       "status": "PASS",
       "expected": "72 exact reads, including 24 identity checks. No retransmission or refusal. Maintain scanner activity and encrypted API access during the sample.",
       "limits": "Six overlapping probes per device. No causal attribution, BLE throughput, acceptance threshold for RTT, CPU or cloud qualification. The two LAN trials use different clients, metadata, ACK schedules and sampling rates.",
-      "evidence": "../results.json#/lan_client"
+      "evidence": "../results.json#/lan_client",
+      "client": "Coaptic via UDP relay",
+      "source": "ee5d7ae9113a259e4dd540b14f1285b597aaa36e",
+      "core": "5da2509db03142edbeb86e5794e8c32964163935",
+      "server_source": "612d07920802e85ce6c357e291503b2d8ffa4bc5",
+      "timing": "Operation times include a requested 1 ms synchronous wait and relay. The 50 ms probe target is subject to host scheduling. Each burst spans its first and last relay packet. Only whole probe intervals inside count as overlapping.",
+      "reads": [
+        {
+          "path": "identity",
+          "mode": "piggyback",
+          "count": 24,
+          "body": 32,
+          "median_ms": 4.079,
+          "p95_ms": 5.648,
+          "max_ms": 5.804
+        },
+        {
+          "path": "test",
+          "mode": "piggyback",
+          "count": 24,
+          "body": 7,
+          "median_ms": 3.068,
+          "p95_ms": 5.607,
+          "max_ms": 6.113
+        },
+        {
+          "path": "large",
+          "mode": "piggyback",
+          "count": 24,
+          "body": 2000,
+          "median_ms": 8.634,
+          "p95_ms": 10.635,
+          "max_ms": 10.702
+        }
+      ],
+      "monitoring": [
+        {
+          "proxy": "A",
+          "scans": 5,
+          "max_age_s": 0.316,
+          "probes": 1000,
+          "transitions": {
+            "deploy": [
+              0,
+              40
+            ],
+            "restore": [
+              0,
+              40
+            ]
+          },
+          "in_service": 474,
+          "service_scans": 3,
+          "outside_service": 526,
+          "crossing": 0,
+          "spacing_ms": 63.834,
+          "during_ms": 3.355,
+          "inside": 6,
+          "inside_ms": 3.44,
+          "outside": 994,
+          "outside_ms": 3.354,
+          "background": 468,
+          "background_ms": 3.363,
+          "max_ms": 5.646
+        },
+        {
+          "proxy": "B",
+          "scans": 5,
+          "max_age_s": 0.417,
+          "probes": 1000,
+          "transitions": {
+            "deploy": [
+              0,
+              40
+            ],
+            "restore": [
+              0,
+              40
+            ]
+          },
+          "in_service": 474,
+          "service_scans": 3,
+          "outside_service": 526,
+          "crossing": 0,
+          "spacing_ms": 63.809,
+          "during_ms": 3.272,
+          "inside": 6,
+          "inside_ms": 3.218,
+          "outside": 994,
+          "outside_ms": 3.273,
+          "background": 468,
+          "background_ms": 3.274,
+          "max_ms": 5.374
+        },
+        {
+          "proxy": "C",
+          "scans": 5,
+          "max_age_s": 0.321,
+          "probes": 1000,
+          "transitions": {
+            "deploy": [
+              4,
+              40
+            ],
+            "restore": [
+              4,
+              40
+            ]
+          },
+          "in_service": 474,
+          "service_scans": 3,
+          "outside_service": 525,
+          "crossing": 1,
+          "spacing_ms": 63.835,
+          "during_ms": 3.159,
+          "inside": 6,
+          "inside_ms": 7.135,
+          "outside": 994,
+          "outside_ms": 3.155,
+          "background": 468,
+          "background_ms": 3.185,
+          "max_ms": 30.434
+        }
+      ],
+      "proxy_status": "PARTIAL",
+      "resources": {
+        "heap_ready": 90588,
+        "heap_min": 87612,
+        "stack_reserved": 16384,
+        "stack_free": 14028,
+        "refused": 0
+      }
     }
   ],
   "timing": [

@@ -50,6 +50,15 @@ default port and multicast remain open. Continue the remaining
 query-roles, discovery-roles, secure-25207ac and py-agreement captures through review
 and settlement. No device, public service or shared runtime change.
 
+The LAN and Proxy monitoring tabs now replay both earlier physical
+records. Direct and relayed reads have different identities, ACK modes,
+metadata and timing. For each monitored proxy, six relayed probes fell
+inside bursts, 468 elsewhere within service, and 994 outside bursts across
+the longer monitoring interval. All stable snapshots showed scanner
+activity. Each reboot interrupted four of 40 C probes, separate from
+the deployment identity failure. No device action or new physical claim.
+Keep this history private under [device review](DEVICE_REVIEW.md).
+
 At 2d88ff0 all 17 supplemental [protected Go trials](PROVIDERS.md)
 passed. These include Coaptic e07fcad in both sequential EDHOC directions
 and da69b49 in both established OSCORE directions. In those 17 trials only Go received tampered messages. Keep the independent adapter and the original five builds separate.

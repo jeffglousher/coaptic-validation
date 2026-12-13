@@ -2,6 +2,7 @@
 from collections import Counter
 
 import check_scale
+import lan_view
 import edhoc_evidence
 from replay import require
 
@@ -50,9 +51,7 @@ def supplement(doc, base, current):
                     id=row["id"], campaign=f"{label} {kind}", source=run["sources"]["core"]["commit"],
                     peer=revisions[run["binaries"]["libedhoc"]], inputs=row["inputs"],
                     status=row["status"], evidence=f"{pointer}/{kind}/rows/{index}"))
-    doc["lan"] = [dict(id=base[k]["id"], status=base[k]["status"], expected=base[k]["expected"],
-                       limits=base[k]["limits"], evidence="../results.json#/"+k)
-                  for k in ("ethernet_trial","lan_client")]
+    doc["lan"] = list(lan_view.results(base))
 
 
 def sections(doc):
@@ -90,9 +89,4 @@ def sections(doc):
     for name in dict.fromkeys(r["campaign"] for r in doc["libedhoc"]):
         subset=[r for r in doc["libedhoc"] if r["campaign"]==name]
         lines.append(f"| {name} | {subset[0]['source'][:9]} | {sum(r['status']=='PASS' for r in subset)} | {len(subset)} |")
-    lines += ["","## Physical LAN evidence", "",
-              "Earlier PC to physical ESP32 runs with proxy monitoring. "
-              "Separate sampling policies preclude a before/after comparison. No routed or cloud inference.",""]
-    for item in doc["lan"]:
-        lines.append(f"* {item['id']} {item['status']}. {item['expected']} See {item['evidence']}.")
-    return lines+[""]
+    return lines+lan_view.markdown(doc["lan"])

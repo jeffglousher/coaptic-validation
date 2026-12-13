@@ -20,6 +20,19 @@ C, Go and coap-rs query adapters use separate images from full-directory
 clients. The earlier timing observations use different builds. The 45
 additional discovery checks carry no performance or parser grade.
 
+## Local device readout
+
+The [LAN and proxy views](evidence/windows-20261211/extended/index.html)
+use the earlier [two checked captures](DEVICE_REVIEW.md) without a new
+deployment. The projection checks their digests before deriving any
+statistics. Proxy C alone served unprotected CoAP. The six encrypted
+management observations during the relayed bursts are compared with
+468 whole probes during service outside bursts. Preserve the original
+994 outside-burst comparison over the longer monitor interval as well.
+These groups overlap. The one C probe crossing the start is in neither
+service group. The three devices have no specified radio orientation.
+No Bluetooth throughput, library ranking or location effect follows.
+
 ## Q-Block server observations
 
 The Q-Block servers view separates ordinary control, option handling and

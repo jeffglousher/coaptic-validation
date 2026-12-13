@@ -239,10 +239,33 @@ Coaptic and libedhoc. These checks do not fill five-stack pair cells. The intera
 
 ## Physical LAN evidence
 
-Earlier PC to physical ESP32 runs with proxy monitoring. Separate sampling policies preclude a before/after comparison. No routed or cloud inference.
+Unprotected Ethernet on one LAN. The Windows PC used two different client paths. Only proxy C hosted ESP32 libcoap. Report the 24 relayed identity reads separately. Direct reads exclude the bracketing identity checks. The direct large replies include ETag. The relayed replies omit it. No cross-run ranking.
 
-* LAN-ESP32-GET-01 PASS. 96 verified reads of 7 or 2000 bytes, 1024-byte blocks. Identity checks excluded. Device terminal success and no refused peer. See ../results.json#/ethernet_trial.
-* LAN-COAPTIC-GET-02 PASS. 72 exact reads, including 24 identity checks. No retransmission or refusal. Maintain scanner activity and encrypted API access during the sample. See ../results.json#/lan_client.
+| Client | Path | Reply | Body B | Verified | Median ms | p95 ms | Max ms |
+|---|---|---|---:|---:|---:|---:|---:|
+| Python socket + aiocoap codec | test | piggyback | 7 | 24 | 3.301 | 4.357 | 5.047 |
+| Python socket + aiocoap codec | test | separate-con | 7 | 24 | 4.803 | 6.071 | 6.833 |
+| Python socket + aiocoap codec | large | piggyback | 2000 | 24 | 5.907 | 8.414 | 9.752 |
+| Python socket + aiocoap codec | large | separate-con | 2000 | 24 | 11.356 | 14.15 | 16.581 |
+| Coaptic via UDP relay | identity | piggyback | 32 | 24 | 4.079 | 5.648 | 5.804 |
+| Coaptic via UDP relay | test | piggyback | 7 | 24 | 3.068 | 5.607 | 6.113 |
+| Coaptic via UDP relay | large | piggyback | 2000 | 24 | 8.634 | 10.635 | 10.702 |
+
+Proxy management RTT uses a separate encrypted channel. Medians cover the monitoring full monitoring interval or probes wholly inside or outside the relayed bursts. The 30 s service window starts at readiness. Of 994 outside-burst probes, only 468 are wholly inside this window. The service-only analysis is descriptive. Direct sampling cannot isolate bursts. Spacing is the median gap between probe completions. Deploy and restore show timeouts per 40 separately sampled probes across each reboot. The separate deployment identity failure is excluded from those counts.
+
+| Trial | Proxy | Service scanner snapshots / total | Max detection age s | Service probes / total | Crossing | Spacing ms | Full monitor RTT median ms | Burst n / ms | Service outside bursts n / ms | All outside bursts n / ms | Deploy | Restore |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| LAN-ESP32-GET-01 | A | 2 / 4 | 0.286 | 12 / 32 | 0 | 2506.341 | 3.386 | n/a | n/a | n/a | 0 | 0 |
+| LAN-ESP32-GET-01 | B | 2 / 4 | 0.842 | 12 / 32 | 0 | 2506.269 | 3.34 | n/a | n/a | n/a | 0 | 0 |
+| LAN-ESP32-GET-01 | C | 2 / 4 | 0.237 | 12 / 32 | 0 | 2506.176 | 3.304 | n/a | n/a | n/a | 4 | 4 |
+| LAN-COAPTIC-GET-02 | A | 3 / 5 | 0.316 | 474 / 1000 | 0 | 63.834 | 3.355 | 6 / 3.44 | 468 / 3.363 | 994 / 3.354 | 0 | 0 |
+| LAN-COAPTIC-GET-02 | B | 3 / 5 | 0.417 | 474 / 1000 | 0 | 63.809 | 3.272 | 6 / 3.218 | 468 / 3.274 | 994 / 3.273 | 0 | 0 |
+| LAN-COAPTIC-GET-02 | C | 3 / 5 | 0.321 | 474 / 1000 | 1 | 63.835 | 3.159 | 6 / 7.135 | 468 / 3.185 | 994 / 3.155 | 4 | 4 |
+
+No Bluetooth throughput, causal, routed, cloud or candidate qualification claim. Proxy C returned to proxy-only service after each test. Each reboot also interrupted monitoring. Reported free memory and stack figures are separate device readings. They cannot be summed or attributed to the CoAP library.
+
+* LAN-ESP32-GET-01 PASS. Proxy burst performance NOT TESTED. Client elapsed includes encoding, socket calls, verification and final ACK send. Datagram timestamps are relative perf_counter_ns. Device log receipt, group and health times are host wall ns relative to readiness. No synchronized device clock. Device 8-bit heap free at readiness 90516 B, minimum reported at cleanup 88540 B. Task stack reserved 16384 B, minimum free 13952 B. Refusals 0. See ../results.json#/ethernet_trial.
+* LAN-COAPTIC-GET-02 PASS. Proxy burst performance PARTIAL. Operation times include a requested 1 ms synchronous wait and relay. The 50 ms probe target is subject to host scheduling. Each burst spans its first and last relay packet. Only whole probe intervals inside count as overlapping. Device 8-bit heap free at readiness 90588 B, minimum reported at cleanup 87612 B. Task stack reserved 16384 B, minimum free 14028 B. Refusals 0. See ../results.json#/lan_client.
 
 ## Standards review
 

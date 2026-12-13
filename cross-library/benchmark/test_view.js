@@ -36,7 +36,7 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
-assert.equal(ids.nav.children.length, 22);
+assert.equal(ids.nav.children.length, 23);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -150,6 +150,22 @@ for (const tab of ids.nav.children) {
     filter("Candidate fixed");assert.equal(rows(),1);
     filter("Recheck esphome");assert.equal(rows(),1);
     assert.ok(all(ids.rows).find(x=>x.href==="esphome-recheck-1.json"));
+  }
+  if(tab.textContent==="LAN"){
+    assert.equal(rows(),7);
+    filter("identity");assert.equal(rows(),1);
+    filter("2000");assert.equal(rows(),3);
+    filter("Coaptic");assert.equal(rows(),3);
+    filter("separate-con");assert.equal(rows(),2);
+  }
+  if(tab.textContent==="Proxy monitoring"){
+    assert.equal(rows(),6);
+    filter("partial");assert.equal(rows(),3);
+    filter("proxy C");assert.equal(rows(),2);
+    assert.equal(all(ids.rows).filter(n=>n.textContent==="4 / 40").length,4);
+    assert.equal(all(ids.rows).filter(n=>n.textContent==="6 / 7.135").length,1);
+    assert.equal(all(ids.rows).filter(n=>n.textContent==="468 / 3.185").length,1);
+    assert.equal(all(ids.rows).filter(n=>n.textContent==="994 / 3.155").length,1);
   }
   if(tab.textContent==="Discovery"){
     assert.equal(rows(),5);
