@@ -98,7 +98,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions","CPU calibration"];
 const metrics={"Completions/s":["rate",1,1],"Completed / planned":["done",1,0],"p50 ms":["p50",1e6,3],"p99 ms":["p99",1e6,3],"Raw server tree CPU ms":["cpu_ms",1,2],"Final private KiB":["private",1024,0]};
 for(const s of Object.keys(metrics))el(by("metric"),"option",s);
 for(const s of ["All drivers",...Object.values(data.benchmark_archive.strata)])el(by("driver"),"option",s);
@@ -200,7 +200,32 @@ function draw(){
  [...by("nav").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===page));
  by("archived").hidden=page!==28 && page!==31;
  by("statusLabel").hidden=page>1 && page!==32 && page!==36;by("title").textContent=pages[page];let n=0;
- if(page===36){
+ if(page===37){
+  const c=data.phase,p=c.policy;
+  by("intro").textContent=p.question+" Same two servers and 18 uploads in each window. Each process row describes the same work as its partner. Expand a row for all observations.";
+  by("note").textContent=p.limits+" ";
+  const more=el(by("note"),"details","");
+  el(more,"summary","Workload and criteria");
+  for(const text of [p.schedule,p.timing,p.acceptance,p.workload.requirement,p.workload.oracle,p.workload.limits])el(more,"p",text);
+  el(more,"p","Offsets start from each window. No OS clock alignment was measured. Dispatch uses both timestamps just before sendto. A missed dispatch tolerance invalidates the experiment for both servers and the shared driver.");
+  el(more,"p","Validation "+c.suite+" · Coaptic "+c.core);link(more,"BLOCK1.md");
+  header(["Server and process","Release","Zero CPU / 8","≥20 ticks / 8","Outside tolerance / 64","Late / 80","Atomic / 144","p99 ms","Jitter ms","CPU ms","Idle CPU ms","Raw µs / effect","Zero count change"]);
+  const ms=t=>(t/1e6).toFixed(3);
+  for(const r of c.summary)for(const a of [r.fixed,r.spread]){
+   if(!match([r.label,r.role,c.core,c.suite,a.name,r.result].join(" ")))continue;
+   n++;const tr=el(by("rows"),"tr",""),d=el(el(tr,"th",""),"details","");
+   el(d,"summary",r.label+" · "+r.role);
+   el(d,"p","Zero readings, primary and repeat · "+a.zeros.join(" + ")+". "+a.verified+" verified uploads.");
+   for(const i of a.windows){
+    const w=c.rows[i],cost=w[r.role];
+    el(d,"p","Window "+i+" · round "+w.round+" · copy "+w.repeat+" · "+w.atomic+" atomic · "+w.outside+" pairs outside tolerance · "+ms(cost.cpu_ns)+" ms CPU · "+cost.cycles+" cycles");
+    link(d,c.evidence+"#/windows/"+i);
+   }
+   [a.name,a.zeros[0]+a.zeros[1],a.at_floor,a.outside,a.missed,a.atomic,ms(a.p99_ns),ms(a.jitter_ns),ms(a.cpu_ns),ms(a.idle_ns),a.us_per_effect??"—"].forEach(v=>el(tr,"td",v));
+   el(tr,"td",a.name==="fixed"?"Reference":r.zero_delta.join(" / ")+" · "+r.result);
+  }
+  by("count").textContent=n+" rows";return
+ }else if(page===36){
   by("intro").textContent="Direction runs from client to server. Go 3.6.0 appears only in the 12 go-coap rows. The result filter applies only to the original schedule. Later Go tests and the separate provider have their own evidence. A dash means no matching supplement.";
   const g=data.plgd;
   const more=el(by("note"),"details","");

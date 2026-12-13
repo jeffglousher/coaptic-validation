@@ -349,6 +349,44 @@ functions and 2 fixed-storage checks passed. The Engine skips for
 directions. Private combined stdout log SHA-256
 `b38686199118c72e8fa24943cdb1b62077e900771de5546ae385fb461d46da8b`.
 
+## CPU accounting control for the same two servers
+
+Run `python -B block1_phase.py STAGE NEW_OUTPUT --pilot` on Windows
+at eff5941 with the stage above. Check the four complete windows before
+running the same command without --pilot in another new folder.
+The collector checks the exact Coaptic 472b188 and libcoap 4.3.5
+server images and the same driver inputs against the archived timing run.
+Use block1_slot_view.assemble, sorted compact JSON with LF and gzip level
+9 with mtime zero to retain all 32 windows. Replay verifies both the
+archive and the original capture hashes. The original driver is retained
+as block1-paired-25e0f37.py.txt for older receipt checks.
+
+The 125 ms interval equals eight observed 15.625 ms CPU increments.
+To test sensitivity to release timing, shift the middle eight groups
+across that interval's CPU increments while holding both single releases
+and the total observation time fixed. Offsets are relative to each window.
+The experiment does not measure the phase of the operating system clock.
+Dispatch uses timestamps immediately before sendto on both sockets.
+Each shifted pair targets the middle of
+one of eight bins spanning a single increment. Require both first
+sends to be within 976,562 ns of their target. The ungraded pilot
+included one late dispatch in the fixed libcoap arm. All other work
+and dispatch criteria stay fixed for the separate calibration.
+
+[Individual windows and both process counters](evidence/windows-20261211/extended/BLOCK1.md#cpu-accounting-control)
+cover 9,888 exchanges and 576 confirmed atomic writes in 64.278 s
+including setup and idle. All 320 groups met 125 ms. Two Coaptic
+groups exceeded the separate dispatch tolerance, one per schedule.
+The server zero counts fell from 7 to 3 on Coaptic and from 7 to 5
+on libcoap. The repeat for libcoap tied. During the libcoap subset the shared
+driver had seven fixed zeros and one spread zero. All four comparisons
+retain the same campaign-wide dispatch requirement. The experiment remains
+inconclusive. None of the 64 process measurements met 20 ticks.
+The 100 ns unit of [Windows process times](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocesstimes)
+does not establish effective resolution. Preserve
+[process cycles](https://learn.microsoft.com/en-us/windows/win32/api/realtimeapiset/nf-realtimeapiset-queryprocesscycletime)
+as cycles. Do not infer clock implementation, processor speed or a winner.
+
 ## Timing on the recovered candidate
 
 Validation c827021 runs `block1_wait.py STAGE NEW_OUTPUT --candidate`

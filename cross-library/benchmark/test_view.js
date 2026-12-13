@@ -36,7 +36,7 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
-assert.equal(ids.nav.children.length, 37);
+assert.equal(ids.nav.children.length, 38);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -56,6 +56,18 @@ for (const tab of ids.nav.children) {
       ids.close.onclick();
       assert.ok(!ids.detail.open);
     }
+  }
+  if(tab.textContent==="CPU calibration"){
+    assert.equal(rows(),8);
+    const samples=()=>all(ids.rows).filter(n=>n.href==="block1-phase.json.gz");
+    assert.equal(samples().length,64);
+    assert.ok(ids.rows.children.every(r=>r.children.length===13&&r.children[3].textContent===0));
+    filter("spread");assert.equal(rows(),4);
+    filter("Coaptic ready");assert.equal(rows(),4);
+    filter("libcoap 4.3.5 server");assert.equal(rows(),2);
+    assert.equal(samples().length,16);
+    filter("eff5941");assert.equal(rows(),8);
+    filter("Unresolved");assert.equal(rows(),8);
   }
   if(tab.textContent==="Go versions"){
     assert.equal(rows(),40);

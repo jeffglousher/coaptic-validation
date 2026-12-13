@@ -600,3 +600,70 @@ Time from receiving the fixed-size refusal through sending the fresh NUM 0 must 
 
 `cargo +1.99.0 test --offline --locked --test plugtest --test block_sweep -- --test-threads=1`
 `cargo +1.99.0 test --offline --locked --features std --test std_fixed_storage -- --test-threads=1`
+
+## CPU accounting control
+
+Validation eff59417a2496f94f11d7e1f8962be9fb044b0bf. Coaptic 472b188423d3aec5b510cfb6684d13092f706a49 and libcoap 4.3.5. [Raw windows](block1-phase.json.gz). Duration 64.278 seconds.
+
+Does spreading eight paired releases over one observed 15.625 ms accounting increment reduce zero CPU readings on identical servers? One of each phase and server in the pilot. Four balanced rounds per server in the calibration, alternating the leading server. Each configuration has an identical repeat. Same two single releases and 1.25 s observation interval.
+
+Deadlines remain 125 ms from each intended release. Report dispatch slip, scheduled group jitter and all misses. Record idle and active process CPU and cycles separately for driver and server. No subtraction or conversion. Require 309 exchanges, 18 confirmed atomic effects, no late groups and all 8 paired dispatches within half a phase bin of the target in every window for a controlled observation. Compare zero counts per process. Declare fewer zeros only with a strict reduction on both primary and repeat sets. Report all differences, even if unresolved.
+
+Diagnostic only. Short sample. No claim about the clock mechanism. Require 20 ticks per window on each process even to consider CPU resolution. Service guarantees and retention differ. No cross-library rank.
+
+Release offsets in nanoseconds for the spread schedule are 0, 976562, 2929687, 4882812, 6835937, 8789062, 10742187, 12695312, 14648437, 0. The fixed offsets are zero. Offsets are relative to each window. No alignment with the OS accounting clock was measured. Slip uses both timestamps immediately before sendto. These are not wire times. A single dispatch outside the tolerance blocks a controlled result for the experiment. The driver is the reference sender. Its work, timing and effects refer to the same uploads as the server row.
+
+| Server | Process | Schedule | Zeros primary + repeat | ≥20 ticks / 8 | Raw CPU ms | Idle CPU ms | Raw µs / effect | Dispatch outside / 64 | Atomic / 144 | p99 ms | Jitter ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Coaptic ready | server | fixed | 3 + 4 | 0 | 62.500 | 0.000 | 434.028 | 1 | 144 | 4.848 | 2.687 |
+| Coaptic ready | server | spread | 0 + 3 | 0 | 78.125 | 0.000 | 542.535 | 1 | 144 | 9.955 | 7.632 |
+| Coaptic ready | driver | fixed | 3 + 3 | 0 | 93.750 | 0.000 | 651.042 | 1 | 144 | 4.848 | 2.687 |
+| Coaptic ready | driver | spread | 1 + 1 | 0 | 125.000 | 0.000 | 868.056 | 1 | 144 | 9.955 | 7.632 |
+| libcoap 4.3.5 | server | fixed | 4 + 3 | 0 | 31.250 | 0.000 | 217.014 | 0 | 144 | 4.103 | 1.888 |
+| libcoap 4.3.5 | server | spread | 2 + 3 | 0 | 62.500 | 0.000 | 434.028 | 0 | 144 | 4.242 | 2.069 |
+| libcoap 4.3.5 | driver | fixed | 4 + 3 | 0 | 93.750 | 0.000 | 651.042 | 0 | 144 | 4.103 | 1.888 |
+| libcoap 4.3.5 | driver | spread | 1 + 0 | 0 | 140.625 | 15.625 | 976.562 | 0 | 144 | 4.242 | 2.069 |
+
+Spread minus fixed zero counts, primary and repeat windows separately.
+
+- Coaptic ready server -3 and -1. Unresolved dispatch or workload.
+- Coaptic ready driver -2 and -2. Unresolved dispatch or workload.
+- libcoap 4.3.5 server -2 and +0. Unresolved dispatch or workload.
+- libcoap 4.3.5 driver -3 and -3. Unresolved dispatch or workload.
+
+### Individual calibration windows
+
+| Index | Server | Schedule | Round | Copy | Atomic | Late | Max paired slip ms | p99 ms | Server ticks | Driver ticks | Server cycles | Driver cycles |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| [0](block1-phase.json.gz#/windows/0) | Coaptic ready | fixed | 0 | 1 | 18 | 0 | 0.6319 | 2.2349 | 0 | 0 | 17665040 | 48083480 |
+| [1](block1-phase.json.gz#/windows/1) | Coaptic ready | spread | 0 | 1 | 18 | 0 | 0.8162 | 2.3719 | 1 | 1 | 19551700 | 49990540 |
+| [2](block1-phase.json.gz#/windows/2) | Coaptic ready | spread | 0 | 2 | 18 | 0 | 0.5739 | 2.1805 | 0 | 0 | 20413600 | 50910240 |
+| [3](block1-phase.json.gz#/windows/3) | Coaptic ready | fixed | 0 | 2 | 18 | 0 | 0.5263 | 2.6365 | 0 | 1 | 20867500 | 51235280 |
+| [4](block1-phase.json.gz#/windows/4) | libcoap 4.3.5 | fixed | 0 | 1 | 18 | 0 | 0.7729 | 2.7905 | 0 | 0 | 30783600 | 57091100 |
+| [5](block1-phase.json.gz#/windows/5) | libcoap 4.3.5 | spread | 0 | 1 | 18 | 0 | 0.5978 | 2.5758 | 2 | 2 | 25484020 | 50219360 |
+| [6](block1-phase.json.gz#/windows/6) | libcoap 4.3.5 | spread | 0 | 2 | 18 | 0 | 0.6036 | 2.4920 | 1 | 2 | 24963820 | 50275800 |
+| [7](block1-phase.json.gz#/windows/7) | libcoap 4.3.5 | fixed | 0 | 2 | 18 | 0 | 0.5836 | 2.6765 | 0 | 0 | 23603480 | 51567460 |
+| [8](block1-phase.json.gz#/windows/8) | libcoap 4.3.5 | spread | 1 | 1 | 18 | 0 | 0.7744 | 2.6691 | 0 | 1 | 24544600 | 50257440 |
+| [9](block1-phase.json.gz#/windows/9) | libcoap 4.3.5 | fixed | 1 | 2 | 18 | 0 | 0.5836 | 2.9329 | 0 | 0 | 24776820 | 49809320 |
+| [10](block1-phase.json.gz#/windows/10) | libcoap 4.3.5 | fixed | 1 | 1 | 18 | 0 | 0.4759 | 2.5896 | 0 | 0 | 26367000 | 48987540 |
+| [11](block1-phase.json.gz#/windows/11) | libcoap 4.3.5 | spread | 1 | 2 | 18 | 0 | 0.5645 | 2.6465 | 0 | 1 | 26289820 | 50544740 |
+| [12](block1-phase.json.gz#/windows/12) | Coaptic ready | spread | 1 | 1 | 18 | 0 | 0.4810 | 2.3712 | 1 | 0 | 18571140 | 50443420 |
+| [13](block1-phase.json.gz#/windows/13) | Coaptic ready | fixed | 1 | 2 | 18 | 0 | 0.5429 | 1.9418 | 0 | 0 | 17537540 | 48115100 |
+| [14](block1-phase.json.gz#/windows/14) | Coaptic ready | fixed | 1 | 1 | 18 | 0 | 0.7065 | 2.7547 | 0 | 0 | 25928400 | 61948000 |
+| [15](block1-phase.json.gz#/windows/15) | Coaptic ready | spread | 1 | 2 | 18 | 0 | 0.5916 | 3.4985 | 1 | 1 | 33145580 | 77921880 |
+| [16](block1-phase.json.gz#/windows/16) | Coaptic ready | fixed | 2 | 2 | 18 | 0 | 1.6378 | 4.8481 | 0 | 0 | 33798720 | 79040480 |
+| [17](block1-phase.json.gz#/windows/17) | Coaptic ready | spread | 2 | 2 | 18 | 0 | 0.7767 | 3.6526 | 0 | 2 | 29410000 | 78452620 |
+| [18](block1-phase.json.gz#/windows/18) | Coaptic ready | spread | 2 | 1 | 18 | 0 | 2.8696 | 9.9550 | 1 | 2 | 30285160 | 80010160 |
+| [19](block1-phase.json.gz#/windows/19) | Coaptic ready | fixed | 2 | 1 | 18 | 0 | 0.6294 | 3.6260 | 4 | 5 | 30967880 | 82820260 |
+| [20](block1-phase.json.gz#/windows/20) | libcoap 4.3.5 | fixed | 2 | 2 | 18 | 0 | 0.5863 | 4.0682 | 0 | 0 | 37234420 | 78075900 |
+| [21](block1-phase.json.gz#/windows/21) | libcoap 4.3.5 | spread | 2 | 2 | 18 | 0 | 0.7537 | 4.2418 | 0 | 1 | 41353520 | 82353440 |
+| [22](block1-phase.json.gz#/windows/22) | libcoap 4.3.5 | spread | 2 | 1 | 18 | 0 | 0.6529 | 4.1211 | 0 | 1 | 39763340 | 82820260 |
+| [23](block1-phase.json.gz#/windows/23) | libcoap 4.3.5 | fixed | 2 | 1 | 18 | 0 | 0.6196 | 4.1032 | 0 | 0 | 35414060 | 63033280 |
+| [24](block1-phase.json.gz#/windows/24) | libcoap 4.3.5 | spread | 3 | 2 | 18 | 0 | 0.5853 | 2.8768 | 0 | 1 | 27627380 | 55513160 |
+| [25](block1-phase.json.gz#/windows/25) | libcoap 4.3.5 | fixed | 3 | 1 | 18 | 0 | 0.8249 | 3.1054 | 0 | 0 | 33874880 | 63113520 |
+| [26](block1-phase.json.gz#/windows/26) | libcoap 4.3.5 | fixed | 3 | 2 | 18 | 0 | 0.5350 | 3.6868 | 2 | 6 | 33530460 | 67250640 |
+| [27](block1-phase.json.gz#/windows/27) | libcoap 4.3.5 | spread | 3 | 1 | 18 | 0 | 0.7348 | 3.6480 | 1 | 0 | 33652180 | 66448920 |
+| [28](block1-phase.json.gz#/windows/28) | Coaptic ready | spread | 3 | 2 | 18 | 0 | 0.5437 | 2.9741 | 0 | 1 | 26898420 | 62494380 |
+| [29](block1-phase.json.gz#/windows/29) | Coaptic ready | fixed | 3 | 1 | 18 | 0 | 0.4745 | 3.3658 | 0 | 0 | 30467060 | 73758580 |
+| [30](block1-phase.json.gz#/windows/30) | Coaptic ready | fixed | 3 | 2 | 18 | 0 | 0.6181 | 2.9988 | 0 | 0 | 26042300 | 60505720 |
+| [31](block1-phase.json.gz#/windows/31) | Coaptic ready | spread | 3 | 1 | 18 | 0 | 0.8689 | 3.3713 | 1 | 1 | 26501980 | 72367300 |
