@@ -98,7 +98,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions"];
 const metrics={"Completions/s":["rate",1,1],"Completed / planned":["done",1,0],"p50 ms":["p50",1e6,3],"p99 ms":["p99",1e6,3],"Raw server tree CPU ms":["cpu_ms",1,2],"Final private KiB":["private",1024,0]};
 for(const s of Object.keys(metrics))el(by("metric"),"option",s);
 for(const s of ["All drivers",...Object.values(data.benchmark_archive.strata)])el(by("driver"),"option",s);
@@ -128,6 +128,67 @@ function timingBars(run){
   el(one,"small",value);
  }
 }
+// Join by directed role, never by a substring of a display label. Each
+// column is a separate source and never contributes to a scheduled grade.
+function versionRows(){
+ const g=data.plgd,go="plgd-"+g.policy.version;
+ const cases={"S-OSCORE-INTEROP":"OSCORE","S-OSCORE-KAT":"C.1","P-QBLOCK":"Q-Block"};
+ const rows=[];
+ for(const r of data.rows){
+  if(!r.scheduled||!Object.hasOwn(cases,r.case))continue;
+  const row={r,topic:cases[r.case],who:r.role==="pair"?r.actor+" → "+r.server:r.actor+" "+r.role,native:[],other:[]};
+  rows.push(row);
+  const hasGo=[r.actor,r.server].includes("go-coap");
+  if(!hasGo)continue;
+  const mapped=(s,alias)=>s==="go-coap"?alias:s;
+  const direction=alias=>mapped(r.actor,alias)+"->"+mapped(r.server,alias);
+  function trials(id){
+   const t=g.rows.find(x=>x.id===id);
+   if(t){
+    for(const run of g.runs){
+     const v=t.results.find(a=>a.evidence.startsWith(run.evidence+"#"));
+     if(!v)continue;
+     const both=id.split("/")[0].split("->").includes("coaptic");
+     row.native.push({...v,label:t.label,core:both?run.core:null,suite:run.suite});
+    }
+   }
+  }
+  if(r.case==="P-QBLOCK"){
+   for(const peer of ["coaptic","libcoap"]){
+    const key=r.role==="client"?go+"->"+peer:peer+"->"+go;
+    for(const flow of ["upload","large"]){
+     const start=row.native.length;
+     trials(key+"/"+flow);
+     for(const a of row.native.slice(start))a.label=peer+" · "+a.label;
+    }
+   }
+  }else if(r.case==="S-OSCORE-INTEROP"){
+   const id=direction(go)+"/oscore";
+   trials(id);
+   const v=data.plgd_python.rows.find(x=>x.id===id);
+   if(v)row.native.push({...v,label:"OSCORE GET, PUT, GET",suite:data.plgd_python.suite});
+   const a=data.security_peers.rows.find(x=>x.id==="AQ/"+r.case+"/"+direction("aq-oscore"));
+   if(a)row.other.push({...a,label:"Aquilliam + codec",core:[r.actor,r.server].includes("coaptic")?a.core:null});
+  }else{
+   if(r.role==="client")trials("plgd/oscore/TestRFC8613AppendixC1DerivationWithMasterSalt");
+   const section=r.role==="client"?"C.1.1":"C.1.2";
+   const a=data.providers.find(x=>x.id==="oscore/TestKeyDerivationVectors/"+section);
+   if(a)row.other.push({...a,label:a.provider+" "+a.version,actual:a.id});
+  }
+ }
+ return rows;
+}
+function revisionCell(tr,arr){
+ const cell=el(tr,"td",arr.length?"":"—");
+ for(const a of arr){
+  const d=el(cell,"details","");
+  const tag=a.core?" · "+a.core.slice(0,7):" · suite "+a.suite.slice(0,7);
+  el(d,"summary",a.status+" · "+a.label+tag,style(a.status));
+  el(d,"p",a.actual);el(d,"p","Validation "+a.suite+(a.core?" · Coaptic "+a.core:""),"dim");
+  if(a.limits)el(d,"p",a.limits);
+  link(d,a.evidence);
+ }
+}
 function draw(){
  by("blockBars").replaceChildren();
  by("blockBars").hidden=page!==34||Boolean(by("query").value.trim());
@@ -136,8 +197,30 @@ function draw(){
  const match=s=>s.toLowerCase().includes(q);
  [...by("nav").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===page));
  by("archived").hidden=page!==28 && page!==31;
- by("statusLabel").hidden=page>1 && page!==32;by("title").textContent=pages[page];let n=0;
- if(page===35){
+ by("statusLabel").hidden=page>1 && page!==32 && page!==36;by("title").textContent=pages[page];let n=0;
+ if(page===36){
+  by("intro").textContent="Direction runs from client to server. Go 3.6.0 appears only in the 12 go-coap rows. The result filter applies only to the original schedule. Later Go tests and the separate provider have their own evidence. A dash means no matching supplement.";
+  const g=data.plgd;
+  const more=el(by("note"),"details","");
+  el(more,"summary","Versions, workload and comparison limits");
+  el(more,"p",Object.entries(data.versions).map(([k,v])=>k+" "+v).join(" · "));
+  el(more,"p","plgd "+g.policy.commit+" · "+g.policy.expected+" "+g.policy.limits);
+  el(more,"p",g.policy.vectors.limits+" "+data.plgd_python.policy.limits);
+  el(more,"p","Aquilliam v1.0.2 is a separate provider. Its UDP fixture uses the Go 3.6.0 codec. C.1 checks are package tests. Q-Block entries list each flow and peer separately. Repeated C and Go controls are labeled by validation commit. No CPU or memory ranking follows.");
+  header(["Case and role","Original schedule","Native Go "+g.policy.version,"Separate provider"]);
+  for(const x of versionRows()){
+   const {r,native,other}=x;
+   if(f!=="All"&&r.status!==f)continue;
+   const tags=[...native,...other].flatMap(v=>[v.label,v.suite,v.core,v.status,v.evidence]);
+   const versions=[data.versions[r.actor],data.versions[r.server],native.length?g.policy.version:"",other.length?"Aquilliam v1.0.2":""];
+   if(!match([r.case,r.role,x.who,x.topic,r.status,...versions,...tags].join(" ")))continue;
+   n++;const tr=el(by("rows"),"tr","");
+   const name=el(tr,"th",x.topic+" · "+x.who);name.setAttribute("scope","row");
+   const b=el(el(tr,"td",""),"button",r.status,style(r.status));b.onclick=()=>detail(r);
+   revisionCell(tr,native);revisionCell(tr,other);
+  }
+  by("count").textContent=n+" rows";return
+ }else if(page===35){
   const batches=[data.uploads.reuse,data.uploads.limit,data.uploads.recovery];
   by("intro").textContent="Block1 · 1 KiB in 64 B blocks on Windows loopback · 36 uploads per arm. Separate checks cover both arrival orders. The latest comparison tests the Size1 recommendation on a 4,160-byte body against a known 4,096-byte limit.";
   by("note").textContent=batches[0].limits+" "+batches[0].policy.interpretation+" The next sender must finish with one effect in that same process. "+batches[0].policy.start_bound+" Only the first comparison of 801e306 with 61683af lacks Size1 grades. ";

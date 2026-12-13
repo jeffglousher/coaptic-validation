@@ -10,6 +10,15 @@ revision for each participating Coaptic build. The original archive stays
 intact. A SHA-256 check detects substitution relative to a trusted checkout.
 It cannot authenticate the person who collected a file.
 
+The **Go versions** tab keeps 40 original OSCORE and Q-Block decisions
+beside later native and provider tests. Filter for `go-coap` to see the 12
+roles involving 3.6.0, all originally untested. The 16 original passes
+in this view involve other stacks. The result selector grades only the
+original schedule. A free-text search also covers the later results.
+Expand each control to inspect the exact role, commit and raw record.
+One direction can have multiple distinct controls. Never count them as
+additional scheduled passes. See [the Go procedure](PLGD.md).
+
 The [Discovery tab](DISCOVERY.md) compares unicast directory delivery
 and optional filtering. The 37 initial observations include three queries
 per non-Coaptic server from the native Coaptic client. A further 65

@@ -36,7 +36,7 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
-assert.equal(ids.nav.children.length, 36);
+assert.equal(ids.nav.children.length, 37);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -56,6 +56,61 @@ for (const tab of ids.nav.children) {
       ids.close.onclick();
       assert.ok(!ids.detail.open);
     }
+  }
+  if(tab.textContent==="Go versions"){
+    assert.equal(rows(),40);
+    const selected=()=>ids.rows.children;
+    const cell=(row,i)=>all(row.children[i]);
+    const links=(r,i)=>cell(r,i).filter(x=>x.tag==="a").map(x=>x.href);
+    const original=r=>cell(r,1).find(x=>x.tag==="button");
+    const show=(row,i)=>cell(row,i).map(n=>n.textContent).join(" ");
+    assert.equal(selected().filter(r=>original(r).textContent==="NOT TESTED").length,24);
+    assert.equal(ids.head.children[0].children[1].textContent,"Original schedule");
+    filter("3.6.0");assert.equal(rows(),12);
+    filter("3.9.2");assert.equal(rows(),9);
+    filter("1.0.2");assert.equal(rows(),8);
+    ids.status.value="PASS";filter("go-coap");assert.equal(rows(),0);
+    ids.status.value="NOT TESTED";filter("go-coap");assert.equal(rows(),12);
+    ids.status.value="All";filter("S-OSCORE-INTEROP");assert.equal(rows(),20);
+    const directions=selected().filter(r=>links(r,2).length);
+    assert.equal(directions.length,6);
+    for(const r of directions){
+      const pair=r.children[0].textContent.split(" · ")[1];
+      const id=pair.replace("go-coap","plgd-3.9.2").replace(" → ","->");
+      const py=id.includes("aiocoap");
+      assert.deepEqual(links(r,2),py?["plgd-python.json"]:["plgd-before.json","plgd-after.json"]);
+      assert.ok(show(r,2).includes("#/runs/"+id+(py?"":"~1oscore")));
+      assert.ok(show(r,3).includes("#/rows/"+id.replace("plgd-3.9.2","aq-oscore")));
+      assert.equal(show(r,2).includes("Coaptic dc685f9"),id.includes("coaptic"));
+      assert.equal(original(r).textContent,"NOT TESTED");
+      original(r).onclick();assert.ok(ids.detail.open);
+      assert.equal(all(ids.info).filter(n=>n.href).length,1);
+      ids.close.onclick();
+    }
+    filter("S-OSCORE-KAT");assert.equal(rows(),10);
+    for(const role of ["client","server"]){
+      const r=selected().find(row=>row.children[0].textContent.endsWith("go-coap "+role));
+      assert.equal(links(r,2).length,role==="client"?2:0);
+      assert.equal(links(r,3).length,1);
+      assert.ok(show(r,3).includes(role==="client"?"C.1.1":"C.1.2"));
+    }
+    filter("P-QBLOCK");assert.equal(rows(),10);
+    for(const role of ["client","server"]){
+      const r=selected().find(row=>row.children[0].textContent.endsWith("go-coap "+role));
+      assert.equal(links(r,2).length,8);
+      assert.equal(links(r,3).length,0);
+      for(const peer of ["coaptic","libcoap"])for(const flow of ["upload","large"]){
+        const key=(role==="client"?"plgd-3.9.2->"+peer:peer+"->plgd-3.9.2")+"~1"+flow;
+        assert.equal(show(r,2).split(key).length-1,2);
+      }
+      assert.equal(show(r,2).includes("FAIL · coaptic · Q-Block1 POST · 25207ac"),role==="client");
+      assert.ok(show(r,2).includes("PASS · coaptic · Q-Block1 POST · dc685f9"));
+    }
+    filter("FAIL");assert.equal(rows(),1);
+    ids.status.value="PASS";filter("FAIL");assert.equal(rows(),0);
+    ids.status.value="NOT TESTED";filter("");assert.equal(rows(),24);
+    ids.status.value="All";filter("coap-rs");assert.equal(rows(),12);
+    assert.ok(selected().every(r=>!links(r,2).length&&!links(r,3).length));
   }
   if (tab.textContent === "Current Block2") {
     assert.equal(rows(),6);
