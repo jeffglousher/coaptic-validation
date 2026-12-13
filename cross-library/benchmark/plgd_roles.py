@@ -23,7 +23,7 @@ FLAGS = ["test", "-p=1", "-mod=readonly", "-trimpath", "-buildvcs=false", "-c",
          "-o", "kat.test.exe", "./kat"]
 RUN = ["-test.run=^TestPublicRoles$", "-test.count=1", "-test.timeout=10s"]
 POLICY = dict(
-    schema="plgd-roles/1", module=native.POLICY["module"], version="3.9.2",
+    schema="plgd-roles/2", module=native.POLICY["module"], version="3.9.2",
     checksum=native.POLICY["sum"], commit=native.POLICY["commit"],
     compiler=native.POLICY["go"], tool_sha256=DRIVER, flags=FLAGS, run=RUN,
     env=native.ENV, compile_budget_s=120, test_budget_s=12,
@@ -33,7 +33,7 @@ POLICY = dict(
               "test-only observer. Create six contexts and check each role independently.",
     oracle="Both deriveKey outputs, context IV and both nonces must match the published "
            "bytes. Check active sender Seal with independent cryptography AESCCM and "
-           "recipient Open with the opposite role. Seal and Open are additional controls.",
+           "recipient Open with separate reference ciphertext. Seal and Open are additional controls.",
     limits="Package test on Windows x64. A dash in the record means absent. Volatile test "
            "contexts. No UDP, CPU, persistence or plgd 3.6.0 grade.")
 SALT = "9e7ca92223786340"
@@ -58,10 +58,12 @@ def expected():
                 (cid, "01", ck, sk, cn, sn), ("01", cid, sk, ck, sn, cn)), 1):
             sealed = AESCCM(bytes.fromhex(sender), tag_length=8).encrypt(
                 bytes.fromhex(nonce), b"fixture", b"C.1-C.3")
+            received = AESCCM(bytes.fromhex(recipient), tag_length=8).encrypt(
+                bytes.fromhex(other), b"fixture", b"C.1-C.3")
             yield dict(section=f"C.{index}.{role}", salt=salt, context=context,
                        sid=sid, rid=rid, sender=sender, recipient=recipient, iv=iv,
                        sender_nonce=nonce, recipient_nonce=other, partial="00",
-                       sealed=sealed.hex(), opened=b"fixture".hex())
+                       sealed=sealed.hex(), open_input=received.hex(), opened=b"fixture".hex())
 
 
 def grade(rows):
@@ -70,7 +72,7 @@ def grade(rows):
     for i, (row, target) in enumerate(zip(rows, expected(), strict=True)):
         require(type(row) is dict and set(row) == set(target)
                 and all(type(value) is str for value in row.values()), "observation fields")
-        require(all(row[k] == target[k] for k in ("section", "context", "salt")),
+        require(all(row[k] == target[k] for k in ("section", "context", "salt", "open_input")),
                 "wrong order, role or inputs")
         mismatch = [k for k, v in target.items() if row[k] != v]
         section = target["section"]

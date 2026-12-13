@@ -33,9 +33,15 @@ func TestPublicRoles(t *testing.T) {
 		{"-", "-", "00"},
 		{salt, "37cbf3210017a2d3", ""},
 	}
+	// Open uses the independent AESCCM reference for the other role.
+	// A failure of the stock sender must not change a receiver's test input.
+	inputs := [3][2]string{
+		{"6eda23778a9abc395b4a7a23388cb5", "c9502601649e480cbdc867f3a0bdfe"},
+		{"83949330c2f4084737fa6a73ed58e6", "c62c83b30deaf6cab8cd284da3a396"},
+		{"f13ce86dbca54412c7ba7ae127a6f5", "639761fd8fde76306bb0921bccf63a"},
+	}
 	var rows []map[string]string
 	for index, v := range examples {
-		var pair []*Context
 		for role := 1; role <= 2; role++ {
 			sid, rid := v.client, "01"
 			if role == 2 {
@@ -52,7 +58,6 @@ func TestPublicRoles(t *testing.T) {
 			if err != nil {
 				t.Fatal("public context creation failed")
 			}
-			pair = append(pair, ctx)
 			key := func(id []byte) string {
 				return check(deriveKey(cfg.MasterSecret, cfg.MasterSalt, id,
 					cfg.IDContext, "Key", 16, cfg.Algorithm))
@@ -62,8 +67,15 @@ func TestPublicRoles(t *testing.T) {
 			partial, sealed, err := ctx.Seal([]byte("fixture"), func([]byte) ([]byte, error) {
 				return []byte("C.1-C.3"), nil
 			})
+			encoded := hex.EncodeToString(sealed)
 			if err != nil {
-				t.Fatal("public context Seal failed")
+				encoded = "refused"
+			}
+			input := inputs[index][role-1]
+			plain, err := ctx.Open([]byte{0}, decode(input), []byte("C.1-C.3"))
+			opened := hex.EncodeToString(plain)
+			if err != nil {
+				opened = "refused"
 			}
 			rows = append(rows, map[string]string{
 				"section": fmt.Sprintf("C.%d.%d", index+1, role),
@@ -73,17 +85,9 @@ func TestPublicRoles(t *testing.T) {
 				"iv":              hex.EncodeToString(ctx.commonIV),
 				"sender_nonce":    check(ctx.nonce([]byte{0}, cfg.SenderID)),
 				"recipient_nonce": check(ctx.nonce([]byte{0}, cfg.RecipientID)),
-				"partial":         hex.EncodeToString(partial), "sealed": hex.EncodeToString(sealed),
+				"partial":         hex.EncodeToString(partial), "sealed": encoded,
+				"open_input": input, "opened": opened,
 			})
-		}
-		for i, ctx := range pair {
-			peer := rows[len(rows)-1-i]
-			plain, err := ctx.Open(decode(peer["partial"]), decode(peer["sealed"]), []byte("C.1-C.3"))
-			if err != nil {
-				rows[len(rows)-2+i]["opened"] = "refused"
-			} else {
-				rows[len(rows)-2+i]["opened"] = hex.EncodeToString(plain)
-			}
 		}
 	}
 	raw, err := json.Marshal(rows)
