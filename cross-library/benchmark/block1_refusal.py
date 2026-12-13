@@ -31,11 +31,30 @@ POLICY=dict(id="WIN-BLOCK1-RETURN",role="server",rfc=["7959#section-2.3","7959#s
     timeout_ns=pair.LIMIT,max_bytes=3*1024**2)
 
 
-def inputs(stage):
+LIMIT_BUILD="651d29fdb21fc41e88a3c43f89aacd554f4889d0c6b81c3d299418d950ab111e"
+LIMIT_POLICY=dict(POLICY,id="WIN-BLOCK1-SIZE1",version=1,rfc=POLICY["rfc"]+["7252#section-5.10.9","7959#section-4"],
+    obligation="RFC 7252 sections 5.9.2.9 and 5.10.9. Conditional SHOULD when a maximum is available.",
+    applicability="Only the two one-slot Coaptic instances in the fixed byte control declare this limit. "
+                  "No Size1 requirement on competing senders or unknown peer limits.",
+    expected_limit=4096,
+    interpretation="Size1 here is the maximum reassembly capacity. The synthetic application only "
+                   "stores its exact 1024-byte fixture. It can reject smaller or different data.",
+    post_overflow="Immediately after the rejection and counter read, require a new 1 KiB operation "
+                  "from the other port to finish in the same one-slot process. Require 15 valid "
+                  "atomic Continue replies, one receipt, then one increment. Separate local "
+                  "recovery target. No timeout or automatic retry credit.",
+    overflow="After 64 accepted blocks, the 65th block must be refused with 4.13 and no effect. "
+             "Record Size1 independently. Require a single correct maximum in that response. "
+             "Retain every original service, refusal and return control, including the four other peers.")
+
+
+def inputs(stage,limit=False):
     suite=b.git(b.SUITE,"rev-parse","HEAD")
     commands,meta=retry.pin(stage,suite,False)
     builds={}
-    for key,folder,expected in (("old","upload-wait-1",control.BUILD),("new","upload-refusal-1",AFTER)):
+    refs=(("old","upload-refusal-1",AFTER),("new","upload-size-1",LIMIT_BUILD)) if limit else (
+          ("old","upload-wait-1",control.BUILD),("new","upload-refusal-1",AFTER))
+    for key,folder,expected in refs:
         root=stage/folder
         binary=root/(build.NAME+".exe")
         path=root/"build.json"
@@ -48,17 +67,20 @@ def inputs(stage):
             commands[key+"-"+mode]=[binary,mode]
     core=b.SUITE.parent/"coaptic-benchmark-source"
     require(builds["new"]["core"]==b.git(core,"rev-parse","HEAD") and not b.git(core,"status","--porcelain")
-            and builds["old"]["source"]==x.c.observe.digest(build.SOURCE),"changed input")
+            and (x.c.observe.digest(build.SOURCE)==builds["old"]["source"] if not limit else
+                 b.digest(stage/"upload-wait-1/build.json")==control.BUILD and
+                 json.loads((stage/"upload-wait-1/build.json").read_bytes())["source"]==x.c.observe.digest(build.SOURCE)),
+            "changed input")
     sources={p.name:x.c.observe.digest(p) for p in map(Path,(__file__,pair.__file__,retry.__file__,clock.__file__))}
-    return commands,dict(suite=suite,builds=builds,reference=meta,sources=sources,policy=POLICY)
+    return commands,dict(suite=suite,builds=builds,reference=meta,sources=sources,policy=LIMIT_POLICY if limit else POLICY)
 
 
 def target(doc,arm):
     inputs=doc["reference"]["inputs"]
     if not arm.startswith(("new-","old-")):
         return arm,inputs
-    image=doc["builds"][arm.split("-")[0]]["binary"]
-    return "coaptic",dict(inputs,server=dict(inputs["server"],coaptic=image))
+    active=doc["builds"][arm.split("-")[0]]
+    return "coaptic",dict(inputs,core=active["core"],server=dict(inputs["server"],coaptic=active["binary"]))
 
 
 def program(exchange):
@@ -96,7 +118,7 @@ def program(exchange):
     return results
 
 
-def overflow(exchange):
+def overflow(exchange,post=False):
     before=exchange(2,pair.u.probe(0),None)
     for i in range(65):
         value=(16*i+(10 if i<64 else 2)).to_bytes(1 if i<16 else 2,"big")
@@ -105,12 +127,30 @@ def overflow(exchange):
         result=exchange(0,req,i)
         if result!="continue":
             break
-    return dict(before=before,after=exchange(2,pair.u.probe(1),None),step=i,answer=result)
+    data=dict(before=before,after=exchange(2,pair.u.probe(1),None),step=i,answer=result)
+    if post:
+        answers=[]
+        for index in range(16):
+            reply=exchange(1,pair.put(0,1,index),index)
+            answers.append(reply)
+            if reply not in ("continue","clear"):
+                break
+        data.update(post=answers,final=exchange(2,pair.u.probe(2),None))
+    return data
 
 
 def response(req,raw,step,duration,large):
-    if large and step is not None:
-        msg=pair.u.reply(dict(tx=req.hex(),rx=raw.hex(),ns=duration),req)
+    if large and step is not None and req[2]==0x71:
+        # Size1 is meaningful on a 4.13. Keep other Block1 profiles and
+        # the complete saved reply unchanged, including its option bytes.
+        msg=wire.decode(raw,block1_response=True)
+        if msg.code==141 and 60 in dict(msg.options):
+            require(0<duration<=pair.LIMIT and msg.type==wire.ACK and msg.mid==req[2:4]
+                    and msg.token==req[4:4+(req[0]&15)] and
+                    all(n in (27,60) or n==12 and v in (b"",b"\x01\x01") for n,v in msg.options),
+                    "bad limit response")
+        else:
+            msg=pair.u.reply(dict(tx=req.hex(),rx=raw.hex(),ns=duration),req)
         if msg.code>=128:
             return f"{msg.code>>5}.{msg.code&31:02d}"
         opt=dict(msg.options).get(27)
@@ -157,7 +197,10 @@ def trial(doc,cmd,row):
             require(addr==(b.LOOPBACK,port) and len(raw)<=1472 and received-sent<=pair.LIMIT,"endpoint or timing")
             event.extend([received,raw.hex()])
             return response(req,raw,step,received-sent,large)
-        (overflow if large else program)(exchange)
+        if large:
+            overflow(exchange,doc["policy"]==LIMIT_POLICY)
+        else:
+            program(exchange)
         require(not select.select(sockets,[],[],0.12)[0],"trailing traffic")
         row["owned_after"]=owned()
     require(not diagnostics.get("server_stderr"),"server diagnostic")
@@ -168,9 +211,9 @@ def order():
             ("overflow",("old-one","new-one"))) for arm in arms]
 
 
-def capture(stage,out):
+def capture(stage,out,limit=False):
     require(not out.exists() and not out.resolve().is_relative_to(b.SUITE.parent),"new private directory required")
-    commands,meta=inputs(stage)
+    commands,meta=inputs(stage,limit)
     out.mkdir()
     clock.save(out/"plan.json",dict(**meta,order=order(),started=datetime.now(timezone.utc).isoformat()))
     cycles=clock.five.windows_cycle_reader()
@@ -201,7 +244,7 @@ def capture(stage,out):
         hashes.append(b.digest(path))
         print(index,kind,arm,len(row["events"]),row.get("error","complete"),flush=True)
         require(total<=POLICY["max_bytes"],"capture limit")
-    x.equal(inputs(stage)[1],meta,"source drift")
+    x.equal(inputs(stage,limit)[1],meta,"source drift")
     clock.save(out/"finish.json",dict(hashes=hashes,plan=b.digest(out/"plan.json"),
                finished=datetime.now(timezone.utc).isoformat()))
     print(b.digest(out/"finish.json"),total,flush=True)
@@ -211,4 +254,5 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage",type=Path)
     parser.add_argument("out",type=Path)
+    parser.add_argument("--limit",action="store_true")
     capture(**vars(parser.parse_args()))
