@@ -354,6 +354,17 @@ class Protocol(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"round budget"):
             replay(late)
 
+    def test_fresh_c_requires_the_separate_build_pin(self):
+        original = get("libcoap-source-1")
+        progress.verify_fresh_c(original)
+        for field in original["receipt"]["files"]:
+            altered = get("libcoap-source-1")
+            altered["receipt"]["files"][field] = "c"*64
+            if field==progress.source_limit.boot.ARCHIVE:
+                altered["policy"]["archive"]="c"*64
+            with self.assertRaisesRegex(ValueError,"substituted native"):
+                progress.verify_fresh_c(altered)
+
     def test_population(self):
         docs = {k:get(k) for k in progress.PINS}
         base = progress.load_release()

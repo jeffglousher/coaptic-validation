@@ -39,6 +39,10 @@ previously unreached Go Block2 loss trials now demonstrate the drop
 and absence of a retry. coap-rs timed out on a nine-byte token. Go
 rejected four extended lengths locally. The latter remains open for
 applicability review.
+The a0b19a5 acquisition repeats the C trial on a verified clean build and
+checks 11 OSCORE and two EDHOC published examples through separate Go
+providers. See [the security profile](PROVIDERS.md). Keep provider tests
+separate from plgd and stock transport capability claims.
 The 30-minute single-flight client repeat verified 8,100 deliveries, 300
 losses and 300 socket-owner samples. Four clients met the profile. Go
 had 14 late retries and 13.9319 ms positive p95 drift. The first

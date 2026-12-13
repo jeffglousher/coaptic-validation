@@ -82,7 +82,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests"];
 let page=0;
 for(const [i,name] of pages.entries()){
  const b=el(by("nav"),"button",name);b.onclick=()=>{page=i;by("query").value="";by("status").value="All";draw()}
@@ -207,6 +207,18 @@ function draw(){
      v.peak_private_growth===undefined?"Excluded":(v.peak_private_growth/1024).toFixed(1),
      v.owner_checks||"See control"].forEach(x=>el(tr,"td",x));
    }
+  }
+ }else if(page===15){
+  by("intro").textContent="Independent Go security packages · published examples. Each row links its upstream test events. These results are separate from transport, plgd and stock endpoint grades.";
+  by("note").textContent=data.provider_limits;
+  header(["Provider","Version","Reference","Upstream test","Result","Evidence"]);
+  for(const v of data.providers){
+   if(!match([v.provider,v.id,v.rfc,v.status].join(" ")))continue;
+   n++;const tr=el(by("rows"),"tr","");
+   [v.provider,v.version,"RFC "+v.rfc,v.id].forEach(k=>el(tr,"td",k));
+   el(tr,"td",v.status,style(v.status));const d=el(el(tr,"td",""),"details","");
+   el(d,"summary","Trial and events");link(d,v.evidence);el(d,"br","");link(d,v.events);
+   el(d,"p","Validation "+v.suite);
   }
  }else if(page===14){
   const s=data.sustained;

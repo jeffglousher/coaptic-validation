@@ -36,7 +36,7 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
-assert.equal(ids.nav.children.length, 15);
+assert.equal(ids.nav.children.length, 16);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -59,6 +59,11 @@ for (const tab of ids.nav.children) {
     assert.equal(all(ids.rows).filter(n=>n.tag==="a" && n.href.endsWith(".bin.gz")).length,36);
     filter("repeat");assert.equal(rows(),1);
   }
+  if (tab.textContent === "Provider tests") {
+    assert.equal(rows(),13);
+    filter("9529");assert.equal(rows(),2);
+    filter("8613");assert.equal(rows(),11);
+  }
   if (tab.textContent === "Capacity") {
     const trials=data.rows.filter(r=>r.case==="R-CAPACITY").flatMap(r=>r.trials.filter(t=>t.status!=="NOT TESTED"));
     assert.equal(rows(),trials.length);
@@ -68,7 +73,7 @@ for (const tab of ids.nav.children) {
     assert.ok(all(ids.rows).some(e=>e.textContent==="PASS"));
     assert.ok(all(ids.rows).some(e=>e.textContent==="FAIL"));
     filter("NSTART");
-    assert.equal(rows(),2);
+    assert.equal(rows(),3);
   }
   if (tab.textContent === "Client endurance") {
     assert.equal(rows(),10);

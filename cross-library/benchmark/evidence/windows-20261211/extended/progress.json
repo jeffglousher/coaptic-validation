@@ -1,4 +1,137 @@
 {
+  "providers": [
+    {
+      "id": "oscore/TestKeyDerivationVectors/C.1.1",
+      "rfc": "8613#appendix-C.1.1",
+      "status": "PASS",
+      "provider": "aquilliam/oscore",
+      "version": "v1.0.2",
+      "suite": "a0b19a5efb641f3f7a10fb2ed6321879d953e903",
+      "evidence": "providers-1.json#/cases/0",
+      "events": "providers-1.json#/jobs/oscore/events"
+    },
+    {
+      "id": "oscore/TestKeyDerivationVectors/C.1.2",
+      "rfc": "8613#appendix-C.1.2",
+      "status": "PASS",
+      "provider": "aquilliam/oscore",
+      "version": "v1.0.2",
+      "suite": "a0b19a5efb641f3f7a10fb2ed6321879d953e903",
+      "evidence": "providers-1.json#/cases/1",
+      "events": "providers-1.json#/jobs/oscore/events"
+    },
+    {
+      "id": "oscore/TestKeyDerivationVectors/C.2.1",
+      "rfc": "8613#appendix-C.2.1",
+      "status": "PASS",
+      "provider": "aquilliam/oscore",
+      "version": "v1.0.2",
+      "suite": "a0b19a5efb641f3f7a10fb2ed6321879d953e903",
+      "evidence": "providers-1.json#/cases/2",
+      "events": "providers-1.json#/jobs/oscore/events"
+    },
+    {
+      "id": "oscore/TestKeyDerivationVectors/C.2.2",
+      "rfc": "8613#appendix-C.2.2",
+      "status": "PASS",
+      "provider": "aquilliam/oscore",
+      "version": "v1.0.2",
+      "suite": "a0b19a5efb641f3f7a10fb2ed6321879d953e903",
+      "evidence": "providers-1.json#/cases/3",
+      "events": "providers-1.json#/jobs/oscore/events"
+    },
+    {
+      "id": "oscore/TestKeyDerivationVectors/C.3.1",
+      "rfc": "8613#appendix-C.3.1",
+      "status": "PASS",
+      "provider": "aquilliam/oscore",
+      "version": "v1.0.2",
+      "suite": "a0b19a5efb641f3f7a10fb2ed6321879d953e903",
+      "evidence": "providers-1.json#/cases/4",
+      "events": "providers-1.json#/jobs/oscore/events"
+    },
+    {
+      "id": "oscore/TestKeyDerivationVectors/C.3.2",
+      "rfc": "8613#appendix-C.3.2",
+      "status": "PASS",
+      "provider": "aquilliam/oscore",
+      "version": "v1.0.2",
+      "suite": "a0b19a5efb641f3f7a10fb2ed6321879d953e903",
+      "evidence": "providers-1.json#/cases/5",
+      "events": "providers-1.json#/jobs/oscore/events"
+    },
+    {
+      "id": "oscore/TestRequestVectors/C.4",
+      "rfc": "8613#appendix-C.4",
+      "status": "PASS",
+      "provider": "aquilliam/oscore",
+      "version": "v1.0.2",
+      "suite": "a0b19a5efb641f3f7a10fb2ed6321879d953e903",
+      "evidence": "providers-1.json#/cases/6",
+      "events": "providers-1.json#/jobs/oscore/events"
+    },
+    {
+      "id": "oscore/TestRequestVectors/C.5",
+      "rfc": "8613#appendix-C.5",
+      "status": "PASS",
+      "provider": "aquilliam/oscore",
+      "version": "v1.0.2",
+      "suite": "a0b19a5efb641f3f7a10fb2ed6321879d953e903",
+      "evidence": "providers-1.json#/cases/7",
+      "events": "providers-1.json#/jobs/oscore/events"
+    },
+    {
+      "id": "oscore/TestRequestVectors/C.6",
+      "rfc": "8613#appendix-C.6",
+      "status": "PASS",
+      "provider": "aquilliam/oscore",
+      "version": "v1.0.2",
+      "suite": "a0b19a5efb641f3f7a10fb2ed6321879d953e903",
+      "evidence": "providers-1.json#/cases/8",
+      "events": "providers-1.json#/jobs/oscore/events"
+    },
+    {
+      "id": "oscore/TestResponseVectors/C.7",
+      "rfc": "8613#appendix-C.7",
+      "status": "PASS",
+      "provider": "aquilliam/oscore",
+      "version": "v1.0.2",
+      "suite": "a0b19a5efb641f3f7a10fb2ed6321879d953e903",
+      "evidence": "providers-1.json#/cases/9",
+      "events": "providers-1.json#/jobs/oscore/events"
+    },
+    {
+      "id": "oscore/TestResponseVectors/C.8",
+      "rfc": "8613#appendix-C.8",
+      "status": "PASS",
+      "provider": "aquilliam/oscore",
+      "version": "v1.0.2",
+      "suite": "a0b19a5efb641f3f7a10fb2ed6321879d953e903",
+      "evidence": "providers-1.json#/cases/10",
+      "events": "providers-1.json#/jobs/oscore/events"
+    },
+    {
+      "id": "edhoc/TestTrace1",
+      "rfc": "9529#section-2",
+      "status": "PASS",
+      "provider": "aquilliam/edhoc",
+      "version": "v1.0.2",
+      "suite": "a0b19a5efb641f3f7a10fb2ed6321879d953e903",
+      "evidence": "providers-1.json#/cases/11",
+      "events": "providers-1.json#/jobs/edhoc/events"
+    },
+    {
+      "id": "edhoc/TestTrace2",
+      "rfc": "9529#section-3",
+      "status": "PASS",
+      "provider": "aquilliam/edhoc",
+      "version": "v1.0.2",
+      "suite": "a0b19a5efb641f3f7a10fb2ed6321879d953e903",
+      "evidence": "providers-1.json#/cases/12",
+      "events": "providers-1.json#/jobs/edhoc/events"
+    }
+  ],
+  "provider_limits": "Provider tests. No plgd or UDP claim. Key comparisons use test-side HKDF on checked info. The common IV, nonce, request and response paths also exercise production code. C.7/C.8 set the private freshness flag. EDHOC injects trace keys and the responder receives the published unsupported-suite first attempt. No first-attempt initiator comparison. No direct observation of cleared keys. No credentials or raw failure text kept.",
   "existing": {
     "existing": {
       "evidence": "../results.json#/existing",
@@ -2815,6 +2948,16 @@
       "sha256": "5152d687c02b3061cbbed4aeb4bedc8f280e334e42613cda0092588429f5d1d2",
       "suite": "0fe1cbbfafa58ee8bbfd5f041e0555f7cb767128",
       "core": "da69b4973f02807067f0b7eb7ea4aca2ad68c89e"
+    },
+    "libcoap-source-1.json": {
+      "sha256": "ce0a1d41856f56ecb5e980158ce3b48c6062831a6a478a79ef8810307dab6552",
+      "suite": "a0b19a5efb641f3f7a10fb2ed6321879d953e903",
+      "core": null
+    },
+    "providers-1.json": {
+      "sha256": "b79dc9d321718027aa77b0a344836314749d7cfd83d12d2da886a56466b2e25e",
+      "suite": "a0b19a5efb641f3f7a10fb2ed6321879d953e903",
+      "core": null
     },
     "aiocoap-limit-1.json": {
       "sha256": "990c67de0b7dc3f979a4ba9352c5ae9d741fe54e7745c0114ac0de1cf3b1a366",
@@ -11039,6 +11182,34 @@
               120700
             ]
           }
+        },
+        {
+          "evidence": "libcoap-source-1.json#/row",
+          "status": "PASS",
+          "profile": "NSTART 1, fresh CMake archive",
+          "reason": "4 verified, 2 queued, 0 immediately refused, 2 reused. Stock source 851533c, serial event loop. Queue depth unknown.",
+          "suite": "a0b19a5efb641f3f7a10fb2ed6321879d953e903",
+          "coaptic_core": null,
+          "metrics": {
+            "status": "PASS",
+            "completions": 4,
+            "queued": 2,
+            "immediate_refusals": 0,
+            "reused": 2,
+            "hold_ns": [
+              410163000,
+              416914000
+            ],
+            "polls": [
+              29,
+              30
+            ],
+            "release_to_wire_ns": [
+              159400,
+              135400
+            ]
+          },
+          "observations": "libcoap-source-1.json#/receipt"
         }
       ]
     },

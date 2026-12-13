@@ -69,6 +69,26 @@ The first five Go Block2 failures stopped before the drop. The same binaries rea
 | I-EXT-TOKEN | pair | 1 PASS | 1 PASS | — | — | — |
 | P-BLOCK1-FINAL-ECHO | client | PASS | PASS | PASS | FAIL | PASS |
 
+## Supplemental Go security provider tests
+
+Provider tests. No plgd or UDP claim. Key comparisons use test-side HKDF on checked info. The common IV, nonce, request and response paths also exercise production code. C.7/C.8 set the private freshness flag. EDHOC injects trace keys and the responder receives the published unsupported-suite first attempt. No first-attempt initiator comparison. No direct observation of cleared keys. No credentials or raw failure text kept.
+
+| Case | Reference | Provider | Status | Events |
+|---|---|---|---|---|
+| [oscore/TestKeyDerivationVectors/C.1.1](providers-1.json#/cases/0) | RFC 8613#appendix-C.1.1 | aquilliam/oscore v1.0.2 | PASS | [events](providers-1.json#/jobs/oscore/events) |
+| [oscore/TestKeyDerivationVectors/C.1.2](providers-1.json#/cases/1) | RFC 8613#appendix-C.1.2 | aquilliam/oscore v1.0.2 | PASS | [events](providers-1.json#/jobs/oscore/events) |
+| [oscore/TestKeyDerivationVectors/C.2.1](providers-1.json#/cases/2) | RFC 8613#appendix-C.2.1 | aquilliam/oscore v1.0.2 | PASS | [events](providers-1.json#/jobs/oscore/events) |
+| [oscore/TestKeyDerivationVectors/C.2.2](providers-1.json#/cases/3) | RFC 8613#appendix-C.2.2 | aquilliam/oscore v1.0.2 | PASS | [events](providers-1.json#/jobs/oscore/events) |
+| [oscore/TestKeyDerivationVectors/C.3.1](providers-1.json#/cases/4) | RFC 8613#appendix-C.3.1 | aquilliam/oscore v1.0.2 | PASS | [events](providers-1.json#/jobs/oscore/events) |
+| [oscore/TestKeyDerivationVectors/C.3.2](providers-1.json#/cases/5) | RFC 8613#appendix-C.3.2 | aquilliam/oscore v1.0.2 | PASS | [events](providers-1.json#/jobs/oscore/events) |
+| [oscore/TestRequestVectors/C.4](providers-1.json#/cases/6) | RFC 8613#appendix-C.4 | aquilliam/oscore v1.0.2 | PASS | [events](providers-1.json#/jobs/oscore/events) |
+| [oscore/TestRequestVectors/C.5](providers-1.json#/cases/7) | RFC 8613#appendix-C.5 | aquilliam/oscore v1.0.2 | PASS | [events](providers-1.json#/jobs/oscore/events) |
+| [oscore/TestRequestVectors/C.6](providers-1.json#/cases/8) | RFC 8613#appendix-C.6 | aquilliam/oscore v1.0.2 | PASS | [events](providers-1.json#/jobs/oscore/events) |
+| [oscore/TestResponseVectors/C.7](providers-1.json#/cases/9) | RFC 8613#appendix-C.7 | aquilliam/oscore v1.0.2 | PASS | [events](providers-1.json#/jobs/oscore/events) |
+| [oscore/TestResponseVectors/C.8](providers-1.json#/cases/10) | RFC 8613#appendix-C.8 | aquilliam/oscore v1.0.2 | PASS | [events](providers-1.json#/jobs/oscore/events) |
+| [edhoc/TestTrace1](providers-1.json#/cases/11) | RFC 9529#section-2 | aquilliam/edhoc v1.0.2 | PASS | [events](providers-1.json#/jobs/edhoc/events) |
+| [edhoc/TestTrace2](providers-1.json#/cases/12) | RFC 9529#section-3 | aquilliam/edhoc v1.0.2 | PASS | [events](providers-1.json#/jobs/edhoc/events) |
+
 ## Client endurance across two overlapping runs
 
 Each row is 30 minutes with one native UDP client, 60 single-request losses and 120 subsequent recovery reads. A retry must start at least 1.9 s after the dropped request and complete within 6 s of dispatch. Other reads have a 100 ms limit. Absolute p95 drift must be at most 5 ms and sampled private growth at most 8 MiB. Only the second run checks the socket owner every epoch. Run 1 measured the Python launcher, so its process counters are excluded. Timings include IPC and the test driver. The runs overlapped on this shared host. No CPU, memory or latency ranking. See [limits and reproduction](../../../CLIENT-SOAK.md).
@@ -114,6 +134,7 @@ These profiles exercise different resources. Queued work, refusal, datagram limi
 | coap-rs | client | [RX 1,499 / 1,500 / 1,501 B](rs-limit-1.json#/result/rx) | FAIL | exact, exact, WSAEMSGSIZE, WSAEMSGSIZE, WSAEMSGSIZE. 0 of two small controls recovered. A stored socket error can recur. |
 | go-coap | client | [Go native per-path and connection limits of two](queue-1.json#/row) | PASS | Two outstanding after Empty ACKs. Queued deadlines at 400519 and 400395 µs. No immediate refusal. Five verified, three after reuse. |
 | libcoap | client | [NSTART 1, two CON GETs per cycle](libcoap-limit-1.json#/row) | PASS | ACK holds of 409.95 and 416.54 ms. 2 queued, 0 immediately refused. 4 verified, 2 in the second cycle. Queue depth unknown. |
+| libcoap | client | [NSTART 1, fresh CMake archive](libcoap-source-1.json#/row) | PASS | 4 verified, 2 queued, 0 immediately refused, 2 reused. Stock source 851533c, serial event loop. Queue depth unknown. |
 | coaptic | server | [Observe relations, two waves](capacity-1.json#/rows/coaptic) | PASS | Observed 2 subscribers in each wave. 4 removals and 2 no-op cancellations. Third GET declined Observe. Both slots reused. |
 | aiocoap | server | [Observe relations, two waves](capacity-1.json#/rows/aiocoap) | PARTIAL | Observed 3 subscribers in each wave. 6 removals and 0 no-op cancellations. No declared ceiling. |
 | coap-rs | server | [Observe relations, two waves](capacity-1.json#/rows/coap-rs) | FAIL | Observed 3 subscribers in each wave. 6 removals and 0 no-op cancellations. No declared ceiling. 6 missing ACKs. Capacity PARTIAL. |
@@ -287,6 +308,7 @@ Paths after # are JSON Pointers. Read the configuration before comparing results
 | R-CAPACITY | coap-rs client | RX 1,499 / 1,500 / 1,501 B | FAIL | exact, exact, WSAEMSGSIZE, WSAEMSGSIZE, WSAEMSGSIZE. 0 of two small controls recovered. A stored socket error can recur. | [/result/rx](rs-limit-1.json) |
 | R-CAPACITY | go-coap client | Go native per-path and connection limits of two | PASS | Two outstanding after Empty ACKs. Queued deadlines at 400519 and 400395 µs. No immediate refusal. Five verified, three after reuse. | [/row](queue-1.json) |
 | R-CAPACITY | libcoap client | NSTART 1, two CON GETs per cycle | PASS | ACK holds of 409.95 and 416.54 ms. 2 queued, 0 immediately refused. 4 verified, 2 in the second cycle. Queue depth unknown. | [/row](libcoap-limit-1.json) |
+| R-CAPACITY | libcoap client | NSTART 1, fresh CMake archive | PASS | 4 verified, 2 queued, 0 immediately refused, 2 reused. Stock source 851533c, serial event loop. Queue depth unknown. | [/row](libcoap-source-1.json) |
 | R-CAPACITY | coaptic server | Observe relations, two waves | PASS | Observed 2 subscribers in each wave. 4 removals and 2 no-op cancellations. Third GET declined Observe. Both slots reused. | [/rows/coaptic](capacity-1.json) |
 | R-CAPACITY | aiocoap server | Observe relations, two waves | PARTIAL | Observed 3 subscribers in each wave. 6 removals and 0 no-op cancellations. No declared ceiling. | [/rows/aiocoap](capacity-1.json) |
 | R-CAPACITY | coap-rs server | Observe relations, two waves | FAIL | Observed 3 subscribers in each wave. 6 removals and 0 no-op cancellations. No declared ceiling. 6 missing ACKs. Capacity PARTIAL. | [/rows/coap-rs](capacity-1.json) |

@@ -10,6 +10,8 @@ import check_long
 import check_clients
 import client_results
 import go_block_loss
+import source_limit
+import provider_vectors
 import long_view
 import go_limits
 import coaptic_limit
@@ -45,6 +47,10 @@ ROOT = CAPTURE / "extended"
 # SHA-256 after newline normalization and the commit of each collecting program.
 PINS = {
     **state_controls.PINS,
+    "libcoap-source-1": ("ce0a1d41856f56ecb5e980158ce3b48c6062831a6a478a79ef8810307dab6552",
+                "a0b19a5efb641f3f7a10fb2ed6321879d953e903"),
+    "providers-1": ("b79dc9d321718027aa77b0a344836314749d7cfd83d12d2da886a56466b2e25e",
+                "a0b19a5efb641f3f7a10fb2ed6321879d953e903"),
     "aiocoap-limit-1": ("990c67de0b7dc3f979a4ba9352c5ae9d741fe54e7745c0114ac0de1cf3b1a366",
                 "ce4c97295348e4039a1a4edd302e48244c3cfc8c"),
     "libcoap-limit-1": ("ee02e86e39d003eb1532b39137c6054994bf2840835df2f52863f849586fef6c",
@@ -140,7 +146,17 @@ def check_get_ids(row):
     require(len(set(mids)) == len(mids), "reused discovery MID")
 
 
+def verify_fresh_c(doc):
+    # This digest comes from the build stage, independently of the trial file.
+    raw=(json.dumps(doc["receipt"],sort_keys=True,indent=2)+"\n").encode()
+    require(sha256(raw).hexdigest()=="0e7eb765b251d11e4eca8ca445b59369d41f2b60355ad67cdcbe86a6eb92080d",
+            "substituted native build receipt")
+    source_limit.verify(doc,PINS["libcoap-source-1"][1])
+
+
 def verify(base, docs):
+    verify_fresh_c(docs["libcoap-source-1"])
+    provider_vectors.verify(docs["providers-1"],PINS["providers-1"][1])
     edhoc_current.verify(docs["edhoc-current"])
     edhoc_aiocoap.verify(docs["mapping-1"])
     go_block_loss.verify(docs["go-loss-1"], PINS["go-loss-1"][1], base)
@@ -222,6 +238,14 @@ def observe(docs):
                          f"{grade['completions']} verified, {grade['reused']} in the second cycle. "
                          "Queue depth unknown.")
         yield key, dict(trial, metrics=grade)
+    name = "libcoap-source-1"
+    grade = docs[name]["result"]
+    key, trial = hit(cell("R-CAPACITY","client","libcoap"),name,"row",grade["status"],
+                     "NSTART 1, fresh CMake archive",
+                     f"{grade['completions']} verified, {grade['queued']} queued, "
+                     f"{grade['immediate_refusals']} immediately refused, {grade['reused']} reused. "
+                     "Stock source 851533c, serial event loop. Queue depth unknown.")
+    yield key, dict(trial,metrics=grade,observations=name+".json#/receipt")
     name = "rs-limit-1"
     grade = docs[name]["result"]
     for part, label, values, note in (
@@ -446,7 +470,13 @@ def build(base, docs):
               for name in ("existing","replay_plug") for section in (base[name],)}
     legacy["process"] = dict(evidence="../results.json#/candidate_process/capture/cases",
                              cases=len(process["cases"]), core=process["source"])
-    return dict(existing=legacy, host_jobs=existing.summary(base["existing"])["jobs"],
+    vectors=docs["providers-1"]
+    providers=[dict(case,provider="aquilliam/"+case["id"].split("/")[0],
+                    version=vectors["policy"]["version"],suite=vectors["suite"],
+                    evidence="providers-1.json#/cases/"+str(i),
+                    events="providers-1.json#/jobs/"+case["id"].split("/")[0]+"/events")
+               for i,case in enumerate(vectors["cases"])]
+    return dict(providers=providers,provider_limits=vectors["policy"]["limits"],existing=legacy, host_jobs=existing.summary(base["existing"])["jobs"],
                 plugtest=dict(pairs=existing.PAIRS, rows=existing.td_matrix(base["replay_plug"]),
                               core=base["replay_plug"]["core"], counts=check_replay_plug.verify(base)),
                 schema="progress/1", qualification=base["coaptic_qualification"],
@@ -492,6 +522,12 @@ def render(doc):
                              ("—" if status=="NOT TESTED" else status) for status,n in counts.items()) or "—")
             lines.append(f"| {case} | {role} | " + " | ".join(cells) + " |")
         lines.append("")
+    lines += ["## Supplemental Go security provider tests","",doc["provider_limits"],"",
+              "| Case | Reference | Provider | Status | Events |","|---|---|---|---|---|"]
+    for case in doc["providers"]:
+        lines.append(f"| [{case['id']}]({case['evidence']}) | RFC {case['rfc']} | "
+                     f"{case['provider']} {case['version']} | {case['status']} | [events]({case['events']}) |")
+    lines.append("")
     lines += client_results.markdown(doc)
     lines += coverage_views.sections(doc)
     lines += scope_gate.lines(doc['gate'])

@@ -291,6 +291,18 @@ text and type-sensitive results. Go’s historical admission capture checks
 UDP continuity and the original digest. It cannot independently establish
 socket ownership. Its stricter replay retains the original five completions.
 
+### Independent source rebuild and security provider examples
+
+The [second C archive trial](evidence/windows-20261211/extended/libcoap-source-1.json)
+and [provider tests](evidence/windows-20261211/extended/providers-1.json)
+use revision a0b19a5. See [the C build recipe](SOURCE-C.md) and
+[provider provenance](PROVIDERS.md). The new native build repeated both
+queue holds, four completions and zero immediate refusals. A separate
+SHA-256 over the source-build receipt binds the compiler, generated headers,
+archive, both programs and log independently of the trial pin. The provider
+examples have their own table and denominator. None converts a missing
+stock endpoint into a measured endpoint.
+
 ### Native queueing and extended-token controls
 
 The [Go client capacity trial](evidence/windows-20261211/extended/queue-1.json)

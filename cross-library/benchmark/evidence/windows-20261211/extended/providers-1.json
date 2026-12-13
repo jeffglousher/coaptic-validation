@@ -1,0 +1,333 @@
+{
+  "suite": "a0b19a5efb641f3f7a10fb2ed6321879d953e903",
+  "runner": "ff1893cf1e96e8823ae6c271cd61f3625c4373a2a2cf3145b5b734dfda8eb8d9",
+  "go": "5b25a4a434c7bbba11112a94c3fa9c1502c0f377bd971705ee8e07b8e3c12620",
+  "policy": {
+    "schema": "go-security-vectors/1",
+    "rfc": {
+      "oscore": [
+        "8613#appendix-C.1.1",
+        "8613#appendix-C.1.2",
+        "8613#appendix-C.2.1",
+        "8613#appendix-C.2.2",
+        "8613#appendix-C.3.1",
+        "8613#appendix-C.3.2",
+        "8613#appendix-C.4",
+        "8613#appendix-C.5",
+        "8613#appendix-C.6",
+        "8613#appendix-C.7",
+        "8613#appendix-C.8"
+      ],
+      "edhoc": [
+        "9529#section-2",
+        "9529#section-3"
+      ]
+    },
+    "version": "v1.0.2",
+    "commits": {
+      "oscore": "275616a07cf56485de99268ec1a2614a3267b65f",
+      "edhoc": "18d559f35101492d3a2149c0e5e540610aff5caf"
+    },
+    "requirement": "Exact reproduction of published OSCORE and EDHOC examples through upstream tests.",
+    "procedure": "Check pinned module sums before and after each uncached Go test run. Require exactly one run and terminal result for every named test, subtest, parent and package.",
+    "limits": "Provider tests. No plgd or UDP claim. Key comparisons use test-side HKDF on checked info. The common IV, nonce, request and response paths also exercise production code. C.7/C.8 set the private freshness flag. EDHOC injects trace keys and the responder receives the published unsupported-suite first attempt. No first-attempt initiator comparison. No direct observation of cleared keys. No credentials or raw failure text kept.",
+    "toolchain": "go version go1.26.9 windows/amd64",
+    "env": {
+      "GOTOOLCHAIN": "local",
+      "GOWORK": "off",
+      "GOOS": "windows",
+      "GOARCH": "amd64",
+      "GOAMD64": "v1",
+      "GOFLAGS": "",
+      "GOMAXPROCS": "2",
+      "GOENV": "off",
+      "CGO_ENABLED": "0",
+      "GOPROXY": "off"
+    },
+    "module": "module validation-vectors\n\ngo 1.26.0\n\nrequire (\n    github.com/aquilliam/edhoc v1.0.2\n    github.com/aquilliam/oscore v1.0.2\n    github.com/pion/dtls/v4 v4.0.2\n    golang.org/x/crypto v0.59.0\n    golang.org/x/sys v0.50.0\n)\n",
+    "checksums": "github.com/aquilliam/edhoc v1.0.2 h1:qOaHaItU8ocs8SMgc2tcJQjmtALvriW3LZ477vsYTxc=\ngithub.com/aquilliam/edhoc v1.0.2/go.mod h1:DYAPWHf56cxxoUPBTUyQD87Ij7C7lJA/G/02rofxikg=\ngithub.com/aquilliam/oscore v1.0.2 h1:YHII6b2qzn31XDxL/Tl0RZUKkswSsG8RchRbjikKpXA=\ngithub.com/aquilliam/oscore v1.0.2/go.mod h1:5/zobA4UJsWpDrUR6la3Ucvfp3gEahsaHp7LMKUHnog=\ngithub.com/pion/dtls/v4 v4.0.2 h1:BOUlZEl/AOvKMQlnC0VWvh8LHQznTs0ziBfwLaywOxU=\ngithub.com/pion/dtls/v4 v4.0.2/go.mod h1:2fJZQvjuB/GlMwrtZQiSdJpWhhsxA5w8urFV00aum9E=\ngolang.org/x/crypto v0.59.0 h1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=\ngolang.org/x/crypto v0.59.0/go.mod h1:veDyUwATGs3c+vN3VfTbzViMGXeTBk3WyhBOkn+F/4U=\ngolang.org/x/sys v0.50.0 h1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=\ngolang.org/x/sys v0.50.0/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=\n"
+  },
+  "diagnostic": false,
+  "jobs": {
+    "oscore": {
+      "args": [
+        "test",
+        "-mod=readonly",
+        "-count=1",
+        "-json",
+        "-p=1",
+        "-run",
+        "^(TestKeyDerivationVectors|TestRequestVectors|TestResponseVectors)$",
+        "github.com/aquilliam/oscore"
+      ],
+      "exit": 0,
+      "events": [
+        [
+          "start",
+          "",
+          null
+        ],
+        [
+          "run",
+          "TestKeyDerivationVectors",
+          null
+        ],
+        [
+          "run",
+          "TestKeyDerivationVectors/C.1.1",
+          null
+        ],
+        [
+          "pass",
+          "TestKeyDerivationVectors/C.1.1",
+          0
+        ],
+        [
+          "run",
+          "TestKeyDerivationVectors/C.1.2",
+          null
+        ],
+        [
+          "pass",
+          "TestKeyDerivationVectors/C.1.2",
+          0
+        ],
+        [
+          "run",
+          "TestKeyDerivationVectors/C.2.1",
+          null
+        ],
+        [
+          "pass",
+          "TestKeyDerivationVectors/C.2.1",
+          0
+        ],
+        [
+          "run",
+          "TestKeyDerivationVectors/C.2.2",
+          null
+        ],
+        [
+          "pass",
+          "TestKeyDerivationVectors/C.2.2",
+          0
+        ],
+        [
+          "run",
+          "TestKeyDerivationVectors/C.3.1",
+          null
+        ],
+        [
+          "pass",
+          "TestKeyDerivationVectors/C.3.1",
+          0
+        ],
+        [
+          "run",
+          "TestKeyDerivationVectors/C.3.2",
+          null
+        ],
+        [
+          "pass",
+          "TestKeyDerivationVectors/C.3.2",
+          0
+        ],
+        [
+          "pass",
+          "TestKeyDerivationVectors",
+          0
+        ],
+        [
+          "run",
+          "TestRequestVectors",
+          null
+        ],
+        [
+          "run",
+          "TestRequestVectors/C.4",
+          null
+        ],
+        [
+          "pass",
+          "TestRequestVectors/C.4",
+          0
+        ],
+        [
+          "run",
+          "TestRequestVectors/C.5",
+          null
+        ],
+        [
+          "pass",
+          "TestRequestVectors/C.5",
+          0
+        ],
+        [
+          "run",
+          "TestRequestVectors/C.6",
+          null
+        ],
+        [
+          "pass",
+          "TestRequestVectors/C.6",
+          0
+        ],
+        [
+          "pass",
+          "TestRequestVectors",
+          0
+        ],
+        [
+          "run",
+          "TestResponseVectors",
+          null
+        ],
+        [
+          "run",
+          "TestResponseVectors/C.7",
+          null
+        ],
+        [
+          "pass",
+          "TestResponseVectors/C.7",
+          0
+        ],
+        [
+          "run",
+          "TestResponseVectors/C.8",
+          null
+        ],
+        [
+          "pass",
+          "TestResponseVectors/C.8",
+          0
+        ],
+        [
+          "pass",
+          "TestResponseVectors",
+          0
+        ],
+        [
+          "pass",
+          "",
+          0.704
+        ]
+      ],
+      "events_sha256": "5194ac0059ce2e79677afd9b529c6fee51d0dc2205929833596a12e2788c1701"
+    },
+    "edhoc": {
+      "args": [
+        "test",
+        "-mod=readonly",
+        "-count=1",
+        "-json",
+        "-p=1",
+        "-run",
+        "^(TestTrace1|TestTrace2)$",
+        "github.com/aquilliam/edhoc"
+      ],
+      "exit": 0,
+      "events": [
+        [
+          "start",
+          "",
+          null
+        ],
+        [
+          "run",
+          "TestTrace2",
+          null
+        ],
+        [
+          "pass",
+          "TestTrace2",
+          0
+        ],
+        [
+          "run",
+          "TestTrace1",
+          null
+        ],
+        [
+          "pass",
+          "TestTrace1",
+          0
+        ],
+        [
+          "pass",
+          "",
+          1.012
+        ]
+      ],
+      "events_sha256": "28f2f3cbdffffacfb9262094c2e804728f9a8715848ed22a18ab3b211f5979f0"
+    }
+  },
+  "cases": [
+    {
+      "id": "oscore/TestKeyDerivationVectors/C.1.1",
+      "rfc": "8613#appendix-C.1.1",
+      "status": "PASS"
+    },
+    {
+      "id": "oscore/TestKeyDerivationVectors/C.1.2",
+      "rfc": "8613#appendix-C.1.2",
+      "status": "PASS"
+    },
+    {
+      "id": "oscore/TestKeyDerivationVectors/C.2.1",
+      "rfc": "8613#appendix-C.2.1",
+      "status": "PASS"
+    },
+    {
+      "id": "oscore/TestKeyDerivationVectors/C.2.2",
+      "rfc": "8613#appendix-C.2.2",
+      "status": "PASS"
+    },
+    {
+      "id": "oscore/TestKeyDerivationVectors/C.3.1",
+      "rfc": "8613#appendix-C.3.1",
+      "status": "PASS"
+    },
+    {
+      "id": "oscore/TestKeyDerivationVectors/C.3.2",
+      "rfc": "8613#appendix-C.3.2",
+      "status": "PASS"
+    },
+    {
+      "id": "oscore/TestRequestVectors/C.4",
+      "rfc": "8613#appendix-C.4",
+      "status": "PASS"
+    },
+    {
+      "id": "oscore/TestRequestVectors/C.5",
+      "rfc": "8613#appendix-C.5",
+      "status": "PASS"
+    },
+    {
+      "id": "oscore/TestRequestVectors/C.6",
+      "rfc": "8613#appendix-C.6",
+      "status": "PASS"
+    },
+    {
+      "id": "oscore/TestResponseVectors/C.7",
+      "rfc": "8613#appendix-C.7",
+      "status": "PASS"
+    },
+    {
+      "id": "oscore/TestResponseVectors/C.8",
+      "rfc": "8613#appendix-C.8",
+      "status": "PASS"
+    },
+    {
+      "id": "edhoc/TestTrace1",
+      "rfc": "9529#section-2",
+      "status": "PASS"
+    },
+    {
+      "id": "edhoc/TestTrace2",
+      "rfc": "9529#section-3",
+      "status": "PASS"
+    }
+  ],
+  "finished": "2026-12-13T04:19:56.844488+00:00"
+}
