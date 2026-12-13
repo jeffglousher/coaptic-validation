@@ -222,7 +222,8 @@ def load(root):
             ["coaptic"],"peer changes")
     import block1_wait_view as wait
     runs.append(wait.load(root))
-    return dict(scope=SCOPE,limits=LIMITS,runs=runs)
+    import block1_return_view as recovery
+    return dict(scope=SCOPE,limits=LIMITS,runs=runs,recovery=recovery.load(root))
 
 
 def markdown(data):
@@ -264,4 +265,6 @@ def markdown(data):
                          f"{row['confirmed']} | {row['atomic']} | {row['missed']} | {max(row['delays'])/1e6:.3f} | "
                          f"{row['server']['cpu_ns']/1e6:.3f} | {row['driver']['cpu_ns']/1e6:.3f} |")
         lines+=[""]
+    import block1_return_view as recovery
+    lines+=recovery.lines(data["recovery"])
     return "\n".join(lines)

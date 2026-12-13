@@ -217,6 +217,34 @@ This measures the Windows adapter and wait policy. The CPU floor remains
 unmet. All eight primary readiness windows reported zero CPU ticks.
 Keep the four peer trials per round and the earlier capacity loss visible.
 
+## Block1 storage refusal and recovery
+
+The [storage refusal table](evidence/windows-20261211/extended/BLOCK1.md#storage-refusal-and-reuse)
+compares Coaptic 801e306 with 61683af. This is a selected explicit storage
+policy under [RFC 7959 section 2.5](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.5)
+and [section 2.9.3](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.9.3).
+A saturated atomic receive pool has no useful smaller block or request
+size to suggest. The Coaptic gap response remains 4.08. The capacity
+response is 4.13. The old version echoed the incoming Block1 M flag on
+refusal. The new version omits the control option. Both versions rejected
+a 4,160-byte upload at block 64 with 4.13 and no effect. The new version
+also omits the old final-block echo on that path. Overflow is a separate
+Coaptic control. No new one-slot concurrency credit follows.
+
+At validation 9753e19 use the same existing lane and settings to run
+block1_refusal_build.py STAGE STAGE/upload-refusal-1 with core 61683af
+and the earlier upload-wait-1 artifacts. Verify fresh compilation of both
+targets and unchanged per-mode App sizes. At 451e3be run
+block1_refusal.py STAGE NEW_OUTPUT. Retain all 26 trials and pack as for
+the timing control. Reuse the identical upload server from each prior
+peer build. The two service windows reverse arm order. The extra return
+trial interchanges ports without a restart. Each checks the effect count
+after both initial admissions but before the first completion. Complete
+all admitted bodies and read the counter again. Then the second sender
+starts a new operation on the same port. Verify one more effect and
+repeat with opposite roles. This is controlled reuse on loopback.
+No automatic client retry, persistence, memory parity or timing rank follows.
+
 ## Current Block2 campaign
 
 [Results by endpoint and scheduled window](evidence/windows-20261211/extended/CURRENT-BLOCK2.md)

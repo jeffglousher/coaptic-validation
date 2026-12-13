@@ -6,6 +6,7 @@ test_benchmark
 test_benchmark_archive
 test_benchmark_oct23
 test_block1_retry
+test_block1_return_view
 test_block1_server
 test_block1_slot_view
 test_block1_wait_view

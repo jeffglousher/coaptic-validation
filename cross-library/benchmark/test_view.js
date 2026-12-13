@@ -36,7 +36,7 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
-assert.equal(ids.nav.children.length, 35);
+assert.equal(ids.nav.children.length, 36);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -126,6 +126,15 @@ for (const tab of ids.nav.children) {
       filter(q);assert.equal(rows(),count,q);
     }
     for(const n of ["282000","312712","312736"])assert.ok(cells().includes(n));
+  }
+  if(tab.textContent==="Block1 reuse"){
+    assert.equal(rows(),8);
+    assert.equal(all(ids.rows).filter(n=>n.href==="block1-return.json.gz").length,26);
+    filter("4.08");assert.equal(rows(),1);
+    filter("4.13");assert.equal(rows(),1);
+    filter("Coaptic");assert.equal(rows(),4);
+    filter("new-one");assert.equal(rows(),1);
+    assert.equal(all(ids.rows).filter(n=>n.textContent==="FAIL").length,1);
   }
   if(tab.textContent==="Paired Block1"){
     assert.equal(rows(),21);

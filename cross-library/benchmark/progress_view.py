@@ -92,7 +92,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse"];
 const metrics={"Completions/s":["rate",1,1],"Completed / planned":["done",1,0],"p50 ms":["p50",1e6,3],"p99 ms":["p99",1e6,3],"Raw server tree CPU ms":["cpu_ms",1,2],"Final private KiB":["private",1024,0]};
 for(const s of Object.keys(metrics))el(by("metric"),"option",s);
 for(const s of ["All drivers",...Object.values(data.benchmark_archive.strata)])el(by("driver"),"option",s);
@@ -111,7 +111,25 @@ function draw(){
  [...by("nav").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===page));
  by("archived").hidden=page!==28 && page!==31;
  by("statusLabel").hidden=page>1 && page!==32;by("title").textContent=pages[page];let n=0;
- if(page===34){
+ if(page===35){
+  const r=data.uploads.recovery;
+  by("intro").textContent="Classic Block1 · 1 KiB in 64 B blocks on Windows loopback. Old "+r.cores.old.slice(0,9)+" and new "+r.cores.new.slice(0,9)+". Each arm offered 36 uploads. Separate return checks use both arrival orders.";
+  by("note").textContent=r.limits+" ";
+  link(by("note"),"BLOCK1.md");
+  header(["Server","Atomic service","Confirmed / 36","Atomic / 36","Late groups / 20","Refusal policy","Code","Refused starts¹","Block1 echoed¹","Port reuse","Overflow"]);
+  for(const row of r.rows){
+   if(!match([row.label,row.actor,row.handling,row.reuse,row.service,...row.codes].join(" ")))continue;
+   n++;const tr=el(by("rows"),"tr",""),title=el(tr,"th","");title.setAttribute("scope","row");
+   const d=el(title,"details","");el(d,"summary",row.label);
+   el(d,"p","¹ Includes first-block refusals from both the service and separate return trials. The return check grades effect counts separately from atomic M signaling.");
+   for(const t of row.returned)el(d,"p","Sender "+t.first+" began · sender "+t.second+" got "+t.contender+" · effects "+t.counts.join(" → ")+" · M clear "+t.m_clear);
+   const over=row.overflow;
+   if(over)el(d,"p","Overflow at NUM "+over.step+" · "+over.answer+" · "+over.after+" effects · echoed Block1 "+(over.errors[0]?.echoed?"yes":"no"));
+   for(const k of [...row.work.map(w=>w.index),row.return_index,...(over?[over.index]:[])])link(d,r.file+"#/windows/"+k);
+   for(const v of [row.service,row.confirmed,row.atomic,row.missed,row.handling,row.codes.join(" ")||"—",row.rejected,row.echoed,row.reuse,over?.verdict||"—"])el(tr,"td",v,style(v))
+  }
+  by("count").textContent=n+" rows";return
+ }else if(page===34){
   const a=data.uploads;
   by("intro").textContent=a.scope;
   by("note").textContent=a.runs.find(run=>run.contrast).contrast.text+" "+a.limits+" ";

@@ -268,3 +268,22 @@ The two-slot implementation, request schedule, compiler and Coaptic artifacts ma
 | 61 | 7 | go-coap | 309 | 18 | 18 | 0 | 3.456 | 0.000 | 15.625 |
 | 62 | 7 | aiocoap | 309 | 18 | 18 | 0 | 14.092 | 156.250 | 0.000 |
 | 63 | 7 | sleep | 309 | 18 | 18 | 0 | 53.456 | 15.625 | 15.625 |
+
+## Storage refusal and reuse
+
+[Raw comparison](block1-return.json.gz) at validation 451e3bebd56b354d402a124139eef192ec31388d. Old Coaptic 801e306e0c4ba5284e9d20ea8aabd92db6838a23. New Coaptic 61683afd2e171b957d1a195318e07c648a43079c.
+
+Control and candidate use identical capacities per mode. A 4.13 without a Block1 hint is the selected response to exhausted atomic storage. It is a permitted policy. Both one-slot versions fail the two-upload service. The return check starts a fresh operation on the competing sender port after release. Shared data gives only aggregate effect counts.
+
+Two windows of 18 attempted uploads per arm. Reuse and overflow are separate. The refusal counts include both fresh return trials. Reuse requires the expected aggregate effect counts in both orders. A refusal policy grade applies only when the competing request is refused. Overflow requires a final 4.13 without an M=1 signal or an application effect on a 4,160-byte request. An optional Block1 response must match the requested block exactly. The old overflow reply echoed NUM 64, M=0, SZX 2. The new one omitted that option. No CPU or timing claim.
+
+| Arm | Atomic service | Confirmed | Atomic | Refusal | Code | Refused | Echoed | Port reuse | Overflow |
+|---|---|---:|---:|---|---|---:|---:|---|---|
+| Old Coaptic · 1 slot | FAIL | 20/36 | 20/36 | FAIL | 4.08 | 18 | 18 | PASS | PASS |
+| New Coaptic · 2 slots | PASS | 36/36 | 36/36 | NOT APPLICABLE | — | 0 | 0 | PASS | — |
+| libcoap 4.3.5 | PASS | 36/36 | 36/36 | NOT APPLICABLE | — | 0 | 0 | PASS | — |
+| Go 3.6.0 | PASS | 36/36 | 36/36 | NOT APPLICABLE | — | 0 | 0 | PASS | — |
+| Old Coaptic · 2 slots | PASS | 36/36 | 36/36 | NOT APPLICABLE | — | 0 | 0 | PASS | — |
+| New Coaptic · 1 slot | FAIL | 20/36 | 20/36 | PASS | 4.13 | 18 | 0 | PASS | PASS |
+| aiocoap 0.4.16 | PASS | 36/36 | 36/36 | NOT APPLICABLE | — | 0 | 0 | PASS | — |
+| coap-rs 0.29.0 | FAIL | 36/36 | 0/36 | NOT APPLICABLE | — | 0 | 0 | PASS | — |
