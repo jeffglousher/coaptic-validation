@@ -1,0 +1,61 @@
+{
+  "environment": {
+    "CGO_ENABLED": "0",
+    "GOAMD64": "v1",
+    "GOARCH": "amd64",
+    "GOENV": "off",
+    "GOFLAGS": "",
+    "GOMAXPROCS": "2",
+    "GOOS": "windows",
+    "GOPROXY": "off",
+    "GOSUMDB": "off",
+    "GOTOOLCHAIN": "local",
+    "GOWORK": "off"
+  },
+  "executable": "e4d21b1fea81df0858b4b24a2d62a4b666dbd2056903128ee530253c8f929fb9",
+  "go": "5b25a4a434c7bbba11112a94c3fa9c1502c0f377bd971705ee8e07b8e3c12620",
+  "jobs": [
+    [
+      "version"
+    ],
+    [
+      "mod",
+      "verify"
+    ],
+    [
+      "build",
+      "-mod=readonly",
+      "-trimpath",
+      "-buildvcs=false",
+      "-ldflags=-s",
+      "-o",
+      "aq-edhoc.exe",
+      "."
+    ],
+    [
+      "version",
+      "-m",
+      "aq-edhoc.exe"
+    ],
+    [
+      "mod",
+      "verify"
+    ]
+  ],
+  "metadata": "aq-edhoc.exe: go1.26.9\n\tpath\tcoaptic-validation/aq-edhoc\n\tmod\tcoaptic-validation/aq-edhoc\t(devel)\t\n\tdep\tgithub.com/aquilliam/edhoc\tv1.0.2\th1:qOaHaItU8ocs8SMgc2tcJQjmtALvriW3LZ477vsYTxc=\n\tdep\tgithub.com/aquilliam/oscore\tv1.0.2\th1:YHII6b2qzn31XDxL/Tl0RZUKkswSsG8RchRbjikKpXA=\n\tdep\tgithub.com/pion/dtls/v4\tv4.0.2\th1:BOUlZEl/AOvKMQlnC0VWvh8LHQznTs0ziBfwLaywOxU=\n\tdep\tgolang.org/x/crypto\tv0.59.0\th1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=\n\tdep\tgolang.org/x/sys\tv0.50.0\th1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=\n\tbuild\t-buildmode=exe\n\tbuild\t-compiler=gc\n\tbuild\t-trimpath=true\n\tbuild\tCGO_ENABLED=0\n\tbuild\tGOARCH=amd64\n\tbuild\tGOOS=windows\n\tbuild\tGOAMD64=v1",
+  "modules": [
+    "github.com/aquilliam/edhoc v1.0.2 h1:qOaHaItU8ocs8SMgc2tcJQjmtALvriW3LZ477vsYTxc=",
+    "github.com/aquilliam/oscore v1.0.2 h1:YHII6b2qzn31XDxL/Tl0RZUKkswSsG8RchRbjikKpXA=",
+    "github.com/pion/dtls/v4 v4.0.2 h1:BOUlZEl/AOvKMQlnC0VWvh8LHQznTs0ziBfwLaywOxU=",
+    "golang.org/x/crypto v0.59.0 h1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=",
+    "golang.org/x/sys v0.50.0 h1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs="
+  ],
+  "name": "aq-edhoc",
+  "sources": {
+    "go.mod": "f1bbba8fc0e8628ccb3ef15f59286fbcc11f10c02f3cee4dbebe8ca0e7e85f44",
+    "go.sum": "4b2c0c017ee42472eda2186c8b8d3354af31e047979578edef51cbd68f8b070a",
+    "main.go": "e76262ec233b7ee124e55e4de0367cc08d2bdf0ec967b490fa7c0ecce4e32bf3",
+    "udp.go": "eb977b2283269b59fc63d939224cbfa04acb5d310fe6326efa695f3e781167df"
+  },
+  "tests": []
+}
