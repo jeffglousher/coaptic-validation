@@ -36,7 +36,7 @@ for (const item of ids.status.children) {
   assert.equal(rows(), data.rows.filter(r => r.scheduled &&
     (item.textContent === "All" || r.status === item.textContent)).length);
 }
-assert.equal(ids.nav.children.length, 24);
+assert.equal(ids.nav.children.length, 25);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -155,6 +155,17 @@ for (const tab of ids.nav.children) {
     filter("Candidate fixed");assert.equal(rows(),1);
     filter("Recheck esphome");assert.equal(rows(),1);
     assert.ok(all(ids.rows).find(x=>x.href==="esphome-recheck-1.json"));
+  }
+  if(tab.textContent==="Go 3.9.2"){
+    assert.equal(rows(),20);
+    const evidence=()=>all(ids.rows).filter(v=>v.tag==="a");
+    assert.equal(evidence().length,40);
+    filter("FAIL");assert.equal(rows(),1);
+    assert.deepEqual(evidence().map(v=>v.href),["plgd-before.json","plgd-after.json"]);
+    filter("Q-Block1");assert.equal(rows(),4);
+    filter("Q-Block2");assert.equal(rows(),4);
+    filter("package test");assert.equal(rows(),8);
+    filter("OSCORE GET");assert.equal(rows(),4);
   }
   if(tab.textContent==="PUT retry"){
     assert.equal(rows(),20);

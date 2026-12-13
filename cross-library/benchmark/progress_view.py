@@ -90,7 +90,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2"];
 let page=0;
 for(const [i,name] of pages.entries()){
  const b=el(by("nav"),"button",name);b.onclick=()=>{page=i;by("query").value="";by("status").value="All";draw()}
@@ -196,6 +196,32 @@ function draw(){
    link(d,r.evidence);
    [x.path,x.mode,x.body,x.count,x.median_ms,x.p95_ms,x.max_ms].forEach(v=>el(tr,"td",v));
    el(tr,"td",r.status,style(r.status));
+  }
+ }else if(page===24){
+  const g=data.plgd;
+  by("intro").textContent="Stock plgd/go-coap 3.9.2. Each column is a full campaign labeled by its Coaptic commit. Go and libcoap controls ran again in both campaigns. Open any outcome to inspect the recorded operations.";
+  by("note").textContent=g.limits;
+  header(["Profile","Client to server",...g.runs.map(r=>r.core.slice(0,7))]);
+  for(const r of g.rows){
+   if(!match([r.id,r.label,r.direction,...r.rfc,...r.results.map(v=>v.status)].join(" ")))continue;
+   n++;const tr=el(by("rows"),"tr","");
+   const kind=el(el(tr,"td",""),"details","");
+   el(kind,"summary",r.label);el(kind,"p",r.id);el(kind,"p",r.rfc.join(", "));
+   el(tr,"td",r.direction);
+   r.results.forEach(v=>{
+    const d=el(el(tr,"td",""),"details","");
+    el(d,"summary",v.status+(v.datagrams===null?"":" / "+v.datagrams+" datagrams"),v.status==="PASS"?"pass":"fail");
+    el(d,"p",v.actual);
+    for(const step of v.steps)el(d,"p",step.operation+" / "+step.packets+" packets / client exit "+step.client_exit);
+    link(d,v.evidence);
+   });
+  }
+  const more=el(by("note"),"details","");
+  el(more,"summary","Builds, release criteria and limits");
+  for(const txt of [g.policy.procedure,g.policy.expected,g.policy.limits,g.policy.vectors.limits])el(more,"p",txt);
+  for(const r of g.runs){
+   el(more,"p","Core "+r.core+" / validation "+r.suite+" / "+r.finished);
+   el(more,"p","SHA-256 "+r.sha256);link(more,r.evidence);
   }
  }else if(page===23){
   by("intro").textContent="Unprotected PUT on Windows loopback. Original upload servers, Coaptic e07fcad. Suppress the final ACK at the reference receiver, replay the exact request, then upload again with a fresh identity.";

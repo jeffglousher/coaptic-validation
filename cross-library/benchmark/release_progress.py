@@ -26,6 +26,7 @@ import discovery_roles
 import block1_retry
 import long_view
 import secure_view
+import plgd_report
 import go_limits
 import coaptic_limit
 import aiocoap_limit
@@ -837,6 +838,7 @@ def render(doc):
                      f"{case['provider']} {case['version']} | {case['status']} | [events]({case['events']}) |")
     lines.append("")
     lines += provider_results.markdown(doc["security_peers"])
+    lines += plgd_report.markdown(doc["plgd"])
     lines += client_results.markdown(doc)
     lines += retry_lines(doc)
     lines += coverage_views.sections(doc)
@@ -902,6 +904,7 @@ def main():
     doc["servers"] = server_workloads.summarize(base,doc)
     doc["sustained"] = long_view.load(ROOT,base)
     doc["protected_cpu"] = secure_view.load(ROOT)
+    doc["plgd"] = plgd_report.load(ROOT)
     doc["gate"] = scope_gate.evaluate(doc)
     doc["readiness"] = doc["gate"]["status"]
     publish(ROOT/"SECURE.md",secure_view.markdown(doc["protected_cpu"]),args.write)

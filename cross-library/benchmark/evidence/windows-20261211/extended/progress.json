@@ -28964,17 +28964,17 @@
     {
       "case": "P-QBLOCK",
       "count": 6,
-      "reason": "No native Q transfer implementation in these Go, coap-rs and Python profiles. The six fragment controls and separate directed server tests include a matched Go refusal at 64 B. None completes both native 2,000-byte transfers for these peers. No approved exclusions."
+      "reason": "No native Q transfer in Go 3.6.0, coap-rs or Python here. The separate 3.9.2 supplement verifies both Go transfers. The six fragment controls and separate directed server tests include a matched Go refusal at 64 B. None completes both native 2,000-byte transfers for these peers. No approved exclusions."
     },
     {
       "case": "S-OSCORE-KAT",
       "count": 4,
-      "reason": "No C.1 provider in the selected Go and coap-rs profiles. Separate Aquilliam Go tests and protected roles do not add this feature to the original builds."
+      "reason": "No C.1 provider in the selected Go 3.6.0 and coap-rs profiles. Native 3.9.2 client derivation is separate. Separate Aquilliam Go tests and protected roles do not add this feature to the original builds."
     },
     {
       "case": "S-OSCORE-INTEROP",
       "count": 14,
-      "reason": "Every missing direction includes Go or coap-rs without a comparable OSCORE endpoint in this build."
+      "reason": "These directions include Go 3.6.0 or coap-rs. Go 3.9.2 native positive checks do not cover the full refusal sequence."
     },
     {
       "case": "S-EDHOC",
@@ -61931,6 +61931,1215 @@
         ]
       }
     ]
+  },
+  "plgd": {
+    "runs": [
+      {
+        "core": "25207ace119e793bd552b4d88f49561c1dea8190",
+        "suite": "55f3b27f0e07f8694bbf3b67aacda044e7f00a90",
+        "evidence": "plgd-before.json",
+        "sha256": "fb34d929964bbf77f0375f142df00156848a62c9aad2a0cb89b099fb0775eac4",
+        "finished": "2026-12-13T18:17:50.811186+00:00",
+        "inputs": {
+          "arch": "AMD64",
+          "builds": {
+            "protected": [
+              "protected.exe: go1.26.9",
+              "\tpath\tcommand-line-arguments",
+              "\tdep\tgithub.com/dsnet/golib/memfile\tv1.0.0\th1:J9pUspY2bDCbF9o+YGwcf3uG6MdyITfh/Fk3/CaEiFs=",
+              "\tdep\tgithub.com/pion/dtls/v3\tv3.1.16\th1:xZgZsNO24nM3wNGHvmKCt/6J6nwy6KORjFY0YlQGDdA=",
+              "\tdep\tgithub.com/pion/logging\tv0.2.4\th1:tTew+7cmQ+Mc1pTBLKH2puKsOvhm32dROumOZ655zB8=",
+              "\tdep\tgithub.com/pion/transport/v5\tv5.1.6\th1:UX28ez9Hn1kwiDEfUd4dB5RC7Ufjv/zhZ6PB0EkxEU4=",
+              "\tdep\tgithub.com/plgd-dev/go-coap/v3\tv3.9.2\th1:NpUyvKnmA68Wa27D/QvP9MG5Cpv6ZfSDT4kps6kuCs4=",
+              "\tdep\tgolang.org/x/crypto\tv0.59.0\th1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=",
+              "\tdep\tgolang.org/x/exp\tv0.0.0-20261201173642-769317750722\th1:VosQxzHsylmMUdAOvSmy86vLnKp0f828pM1YXo1mpy4=",
+              "\tdep\tgolang.org/x/net\tv0.63.0\th1:HCoTmNh9EpD1PpK8gBNFY4gcTY4N+KQEO8ylfIKqFJ0=",
+              "\tdep\tgolang.org/x/sync\tv0.25.0\th1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs=",
+              "\tdep\tgolang.org/x/sys\tv0.50.0\th1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=",
+              "\tbuild\t-buildmode=exe",
+              "\tbuild\t-compiler=gc",
+              "\tbuild\t-trimpath=true",
+              "\tbuild\tCGO_ENABLED=0",
+              "\tbuild\tGOARCH=amd64",
+              "\tbuild\tGOOS=windows",
+              "\tbuild\tGOAMD64=v1"
+            ],
+            "qmatch": [
+              "qmatch.exe: go1.26.9",
+              "\tpath\tcommand-line-arguments",
+              "\tdep\tgithub.com/dsnet/golib/memfile\tv1.0.0\th1:J9pUspY2bDCbF9o+YGwcf3uG6MdyITfh/Fk3/CaEiFs=",
+              "\tdep\tgithub.com/pion/dtls/v3\tv3.1.16\th1:xZgZsNO24nM3wNGHvmKCt/6J6nwy6KORjFY0YlQGDdA=",
+              "\tdep\tgithub.com/pion/logging\tv0.2.4\th1:tTew+7cmQ+Mc1pTBLKH2puKsOvhm32dROumOZ655zB8=",
+              "\tdep\tgithub.com/pion/transport/v5\tv5.1.6\th1:UX28ez9Hn1kwiDEfUd4dB5RC7Ufjv/zhZ6PB0EkxEU4=",
+              "\tdep\tgithub.com/plgd-dev/go-coap/v3\tv3.9.2\th1:NpUyvKnmA68Wa27D/QvP9MG5Cpv6ZfSDT4kps6kuCs4=",
+              "\tdep\tgolang.org/x/crypto\tv0.59.0\th1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=",
+              "\tdep\tgolang.org/x/exp\tv0.0.0-20261201173642-769317750722\th1:VosQxzHsylmMUdAOvSmy86vLnKp0f828pM1YXo1mpy4=",
+              "\tdep\tgolang.org/x/net\tv0.63.0\th1:HCoTmNh9EpD1PpK8gBNFY4gcTY4N+KQEO8ylfIKqFJ0=",
+              "\tdep\tgolang.org/x/sync\tv0.25.0\th1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs=",
+              "\tdep\tgolang.org/x/sys\tv0.50.0\th1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=",
+              "\tbuild\t-buildmode=exe",
+              "\tbuild\t-compiler=gc",
+              "\tbuild\t-trimpath=true",
+              "\tbuild\tCGO_ENABLED=0",
+              "\tbuild\tGOARCH=amd64",
+              "\tbuild\tGOOS=windows",
+              "\tbuild\tGOAMD64=v1"
+            ]
+          },
+          "driver": "5b25a4a434c7bbba11112a94c3fa9c1502c0f377bd971705ee8e07b8e3c12620",
+          "platform": "Windows-11-10.0.26300-SP0",
+          "python": "3.14.4",
+          "rust": {
+            "args": [
+              "cargo",
+              "+1.99.0",
+              "build",
+              "--offline",
+              "--locked",
+              "-p",
+              "peer-coaptic",
+              "--bin",
+              "peer-coaptic",
+              "--message-format=json-render-diagnostics",
+              "--config",
+              "profile.dev.package.coaptic.codegen-units=17",
+              "--config",
+              "profile.dev.package.peer-coaptic.codegen-units=17"
+            ],
+            "binary": "860370a5d01e8cef29b2f4bbc703bda92a06f9b626019a6ad91e82a37a22566c",
+            "core": "25207ace119e793bd552b4d88f49561c1dea8190",
+            "lock": "fd1fd2e52adbb36a9423fa40a0dea4c4cecbd71c43bd1e415933a1988dcc854b",
+            "log": "ef890ffd5ca98da996907a381a8a047c3c1546aeda757163bb35282622e6cdc2",
+            "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)\nbinary: rustc\ncommit-hash: b940084d7eb6a299eb4bfeb8e34901bc051e7ac4\ncommit-date: 2026-09-28\nhost: x86_64-pc-windows-msvc\nrelease: 1.99.0\nLLVM version: 23.1.1",
+            "sources": {
+              "core": "7c2119b412fd749c0e6fddbd3b68b5f5a0952c2e166daf3d1f3a258758a321ac",
+              "suite": "75d2529ad4d6c8bde03f24a2844fbff0631144277d1e283b3880b58f985139b1"
+            },
+            "suite": "893cde4e460d78a56877b32be5e095f3bea44602",
+            "units": {
+              "coaptic": {
+                "features": [
+                  "default",
+                  "oscore",
+                  "std"
+                ],
+                "fresh": false,
+                "profile": {
+                  "debug_assertions": true,
+                  "debuginfo": 2,
+                  "opt_level": "0",
+                  "overflow_checks": true,
+                  "test": false
+                }
+              },
+              "peer-coaptic": {
+                "features": [],
+                "fresh": false,
+                "profile": {
+                  "debug_assertions": true,
+                  "debuginfo": 2,
+                  "opt_level": "0",
+                  "overflow_checks": true,
+                  "test": false
+                }
+              }
+            }
+          },
+          "sources": {
+            "crates/peer-coaptic/src/main.rs": "91ab1e9f63fa07e6ac0007634ce252a1351d64c3205b2c53e5ef47014da79149",
+            "cross-library/benchmark/benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+            "cross-library/benchmark/plgd_native.py": "12fbaa9fadfff4efc999321a8da684e13cb179390448611a679ca8ddeb5cd0e1",
+            "cross-library/benchmark/plgd_rust.py": "f78919887943f38ea7f7d93cc6563e7e4beaa0ce04c1b9a96b25b60a848e3338",
+            "cross-library/benchmark/plgd_vectors.py": "4a0b78c19cad87dadfe50bffd0482af74e853483663f0ab6fd7fc92c56cdc1f8",
+            "cross-library/benchmark/process_audit.py": "1a363325957230b21896279d9557749b317b504ff1b3bb5ca42a2b3902288335",
+            "cross-library/benchmark/protected_pairs.py": "562830d2ba3c771e5a14bcf51a15ac314c60c9f350c56620fc9ee26bfbe41b59",
+            "cross-library/benchmark/provider_oscore.py": "4b66d91d1d44af3f1f65b79d36372917029b4a801d5f483739fa938d5c8ac7ab",
+            "cross-library/benchmark/qblock_campaign.py": "ace26544757bd7de3f695d98a15510444d98de4f01a3ef29f836edcd9cea5537",
+            "cross-library/benchmark/replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+            "cross-library/benchmark/wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+            "cross-library/peers/plgd392/go.mod": "74635cb07d77fd45d9b42677e0f468d77cf5cc0a0a6751b7052aab4df727b247",
+            "cross-library/peers/plgd392/go.sum": "8b841b282d77c1ea93bcd8ff4efc79e91e2abf3ca6980a50a1472692e55d6d17",
+            "cross-library/peers/plgd392/protected.go": "a1d8169b9bd3595b1fdd661ffd1e665984dace4ceca9990706344be5b74a6248",
+            "cross-library/peers/plgd392/qmatch.go": "59634718e7d81634a8e550e9eecc3924e4158d1893ed3b9624ef6c0e19c16a7a",
+            "tools/interop/libcoap/peer.c": "4134b809cfd3bae26fe89afe054d0a45865bea7b0c56014afebfdccfcfa51633",
+            "tools/interop/oscore_qblock1.py": "5cca11b233a1a6e0e448b89460f934ea54f2a966e4d4ec62cca6e23050757ddc",
+            "tools/interop/run.py": "2e63601c122cc2f270f91d7ac7b90a209c186e4c3166817937132f25df7997ad"
+          },
+          "suite": "55f3b27f0e07f8694bbf3b67aacda044e7f00a90"
+        }
+      },
+      {
+        "core": "dc685f9fc20fe25f3bfd3fce3a3eeda2cd738bc5",
+        "suite": "2240ba6dd0d2b505b91627bf168c0d7344c0ec99",
+        "evidence": "plgd-after.json",
+        "sha256": "7c49c74c283757fb189a2fc6c26bd20be851a09e107d502cf267b7ff065fdc83",
+        "finished": "2026-12-13T18:30:26.407670+00:00",
+        "inputs": {
+          "arch": "AMD64",
+          "builds": {
+            "protected": [
+              "protected.exe: go1.26.9",
+              "\tpath\tcommand-line-arguments",
+              "\tdep\tgithub.com/dsnet/golib/memfile\tv1.0.0\th1:J9pUspY2bDCbF9o+YGwcf3uG6MdyITfh/Fk3/CaEiFs=",
+              "\tdep\tgithub.com/pion/dtls/v3\tv3.1.16\th1:xZgZsNO24nM3wNGHvmKCt/6J6nwy6KORjFY0YlQGDdA=",
+              "\tdep\tgithub.com/pion/logging\tv0.2.4\th1:tTew+7cmQ+Mc1pTBLKH2puKsOvhm32dROumOZ655zB8=",
+              "\tdep\tgithub.com/pion/transport/v5\tv5.1.6\th1:UX28ez9Hn1kwiDEfUd4dB5RC7Ufjv/zhZ6PB0EkxEU4=",
+              "\tdep\tgithub.com/plgd-dev/go-coap/v3\tv3.9.2\th1:NpUyvKnmA68Wa27D/QvP9MG5Cpv6ZfSDT4kps6kuCs4=",
+              "\tdep\tgolang.org/x/crypto\tv0.59.0\th1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=",
+              "\tdep\tgolang.org/x/exp\tv0.0.0-20261201173642-769317750722\th1:VosQxzHsylmMUdAOvSmy86vLnKp0f828pM1YXo1mpy4=",
+              "\tdep\tgolang.org/x/net\tv0.63.0\th1:HCoTmNh9EpD1PpK8gBNFY4gcTY4N+KQEO8ylfIKqFJ0=",
+              "\tdep\tgolang.org/x/sync\tv0.25.0\th1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs=",
+              "\tdep\tgolang.org/x/sys\tv0.50.0\th1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=",
+              "\tbuild\t-buildmode=exe",
+              "\tbuild\t-compiler=gc",
+              "\tbuild\t-trimpath=true",
+              "\tbuild\tCGO_ENABLED=0",
+              "\tbuild\tGOARCH=amd64",
+              "\tbuild\tGOOS=windows",
+              "\tbuild\tGOAMD64=v1"
+            ],
+            "qmatch": [
+              "qmatch.exe: go1.26.9",
+              "\tpath\tcommand-line-arguments",
+              "\tdep\tgithub.com/dsnet/golib/memfile\tv1.0.0\th1:J9pUspY2bDCbF9o+YGwcf3uG6MdyITfh/Fk3/CaEiFs=",
+              "\tdep\tgithub.com/pion/dtls/v3\tv3.1.16\th1:xZgZsNO24nM3wNGHvmKCt/6J6nwy6KORjFY0YlQGDdA=",
+              "\tdep\tgithub.com/pion/logging\tv0.2.4\th1:tTew+7cmQ+Mc1pTBLKH2puKsOvhm32dROumOZ655zB8=",
+              "\tdep\tgithub.com/pion/transport/v5\tv5.1.6\th1:UX28ez9Hn1kwiDEfUd4dB5RC7Ufjv/zhZ6PB0EkxEU4=",
+              "\tdep\tgithub.com/plgd-dev/go-coap/v3\tv3.9.2\th1:NpUyvKnmA68Wa27D/QvP9MG5Cpv6ZfSDT4kps6kuCs4=",
+              "\tdep\tgolang.org/x/crypto\tv0.59.0\th1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=",
+              "\tdep\tgolang.org/x/exp\tv0.0.0-20261201173642-769317750722\th1:VosQxzHsylmMUdAOvSmy86vLnKp0f828pM1YXo1mpy4=",
+              "\tdep\tgolang.org/x/net\tv0.63.0\th1:HCoTmNh9EpD1PpK8gBNFY4gcTY4N+KQEO8ylfIKqFJ0=",
+              "\tdep\tgolang.org/x/sync\tv0.25.0\th1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs=",
+              "\tdep\tgolang.org/x/sys\tv0.50.0\th1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=",
+              "\tbuild\t-buildmode=exe",
+              "\tbuild\t-compiler=gc",
+              "\tbuild\t-trimpath=true",
+              "\tbuild\tCGO_ENABLED=0",
+              "\tbuild\tGOARCH=amd64",
+              "\tbuild\tGOOS=windows",
+              "\tbuild\tGOAMD64=v1"
+            ]
+          },
+          "driver": "5b25a4a434c7bbba11112a94c3fa9c1502c0f377bd971705ee8e07b8e3c12620",
+          "platform": "Windows-11-10.0.26300-SP0",
+          "python": "3.14.4",
+          "rust": {
+            "args": [
+              "cargo",
+              "+1.99.0",
+              "build",
+              "--offline",
+              "--locked",
+              "-p",
+              "peer-coaptic",
+              "--bin",
+              "peer-coaptic",
+              "--message-format=json-render-diagnostics",
+              "--config",
+              "profile.dev.package.coaptic.codegen-units=17",
+              "--config",
+              "profile.dev.package.peer-coaptic.codegen-units=17"
+            ],
+            "binary": "b6adf4be74f146435c64668a43e53e9d932afe281408be85edb976e95385201a",
+            "core": "dc685f9fc20fe25f3bfd3fce3a3eeda2cd738bc5",
+            "lock": "fd1fd2e52adbb36a9423fa40a0dea4c4cecbd71c43bd1e415933a1988dcc854b",
+            "log": "07122c6e48f4bd5134cf41937ce9485630344ee08cc6645f061fc7c1c395199c",
+            "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)\nbinary: rustc\ncommit-hash: b940084d7eb6a299eb4bfeb8e34901bc051e7ac4\ncommit-date: 2026-09-28\nhost: x86_64-pc-windows-msvc\nrelease: 1.99.0\nLLVM version: 23.1.1",
+            "sources": {
+              "core": "8a54920db5bfc6580a465869d4a9e64bca62b3e0080aa57abaebba20603bd1fe",
+              "interop": "1c52344e71fdbf7c6e105c0822bee00397c204807b99bb6e3f1ec593b2236fae",
+              "suite": "75d2529ad4d6c8bde03f24a2844fbff0631144277d1e283b3880b58f985139b1"
+            },
+            "suite": "893cde4e460d78a56877b32be5e095f3bea44602",
+            "units": {
+              "coaptic": {
+                "features": [
+                  "default",
+                  "oscore",
+                  "std"
+                ],
+                "fresh": false,
+                "profile": {
+                  "debug_assertions": true,
+                  "debuginfo": 2,
+                  "opt_level": "0",
+                  "overflow_checks": true,
+                  "test": false
+                }
+              },
+              "peer-coaptic": {
+                "features": [],
+                "fresh": false,
+                "profile": {
+                  "debug_assertions": true,
+                  "debuginfo": 2,
+                  "opt_level": "0",
+                  "overflow_checks": true,
+                  "test": false
+                }
+              }
+            }
+          },
+          "sources": {
+            "crates/peer-coaptic/src/main.rs": "91ab1e9f63fa07e6ac0007634ce252a1351d64c3205b2c53e5ef47014da79149",
+            "cross-library/benchmark/benchmark.py": "f6f506ac60b738a1aa8858ed9e6fe4470f8a992530745c9959002539e4ac8c01",
+            "cross-library/benchmark/plgd_native.py": "1d53621e437c493b073950ba5f9463c9cee2f64c07f361f0f2f7383858b52c91",
+            "cross-library/benchmark/plgd_rust.py": "ff4366f3a344c7818ddeb07afbe5fc504653a7a3326e53f9b1a37ea695e750bf",
+            "cross-library/benchmark/plgd_vectors.py": "4a0b78c19cad87dadfe50bffd0482af74e853483663f0ab6fd7fc92c56cdc1f8",
+            "cross-library/benchmark/process_audit.py": "1a363325957230b21896279d9557749b317b504ff1b3bb5ca42a2b3902288335",
+            "cross-library/benchmark/protected_pairs.py": "562830d2ba3c771e5a14bcf51a15ac314c60c9f350c56620fc9ee26bfbe41b59",
+            "cross-library/benchmark/provider_oscore.py": "4b66d91d1d44af3f1f65b79d36372917029b4a801d5f483739fa938d5c8ac7ab",
+            "cross-library/benchmark/qblock_campaign.py": "ace26544757bd7de3f695d98a15510444d98de4f01a3ef29f836edcd9cea5537",
+            "cross-library/benchmark/replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826",
+            "cross-library/benchmark/wire.py": "771e27985463bd9af22ed18f070cedbee8828f1f8b2b5fdd2b44be163cac5c16",
+            "cross-library/peers/plgd392/go.mod": "74635cb07d77fd45d9b42677e0f468d77cf5cc0a0a6751b7052aab4df727b247",
+            "cross-library/peers/plgd392/go.sum": "8b841b282d77c1ea93bcd8ff4efc79e91e2abf3ca6980a50a1472692e55d6d17",
+            "cross-library/peers/plgd392/protected.go": "a1d8169b9bd3595b1fdd661ffd1e665984dace4ceca9990706344be5b74a6248",
+            "cross-library/peers/plgd392/qmatch.go": "59634718e7d81634a8e550e9eecc3924e4158d1893ed3b9624ef6c0e19c16a7a",
+            "tools/interop/libcoap/peer.c": "4134b809cfd3bae26fe89afe054d0a45865bea7b0c56014afebfdccfcfa51633",
+            "tools/interop/oscore_qblock1.py": "5cca11b233a1a6e0e448b89460f934ea54f2a966e4d4ec62cca6e23050757ddc",
+            "tools/interop/run.py": "2e63601c122cc2f270f91d7ac7b90a209c186e4c3166817937132f25df7997ad"
+          },
+          "suite": "2240ba6dd0d2b505b91627bf168c0d7344c0ec99"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "plgd-3.9.2->coaptic/upload",
+        "label": "Q-Block1 POST",
+        "direction": "plgd-3.9.2 -> coaptic",
+        "results": [
+          {
+            "status": "FAIL",
+            "actual": "Empty ACK for block 0. Block 1 retried. Server exited with MissingIdentity. No 2.01 or final counter. Upload effect unknown.",
+            "datagrams": 6,
+            "evidence": "plgd-before.json#/runs/plgd-3.9.2->coaptic~1upload",
+            "steps": [
+              {
+                "operation": "before",
+                "packets": 2,
+                "client_exit": 0
+              },
+              {
+                "operation": "upload",
+                "packets": 4,
+                "client_exit": 1
+              }
+            ]
+          },
+          {
+            "status": "PASS",
+            "actual": "2.01 and 0:0 to 1:1. One accepted upload, one handler call.",
+            "datagrams": 8,
+            "evidence": "plgd-after.json#/runs/plgd-3.9.2->coaptic~1upload",
+            "steps": [
+              {
+                "operation": "before",
+                "packets": 2,
+                "client_exit": 0
+              },
+              {
+                "operation": "upload",
+                "packets": 4,
+                "client_exit": 0
+              },
+              {
+                "operation": "after",
+                "packets": 2,
+                "client_exit": 0
+              }
+            ]
+          }
+        ],
+        "rfc": [
+          "9177#section-4.2",
+          "9177#section-4.3",
+          "9177#section-4.4",
+          "9177#section-4.6",
+          "9177#section-6",
+          "9177#section-7",
+          "7252#section-4.2",
+          "7252#section-5.3",
+          "9177#section-4.7"
+        ]
+      },
+      {
+        "id": "plgd-3.9.2->coaptic/large",
+        "label": "Q-Block2 GET",
+        "direction": "plgd-3.9.2 -> coaptic",
+        "results": [
+          {
+            "status": "PASS",
+            "actual": "2.05 and 2,000 verified bytes. Stable ETag, Size2 and final ACK where required.",
+            "datagrams": 4,
+            "evidence": "plgd-before.json#/runs/plgd-3.9.2->coaptic~1large",
+            "steps": [
+              {
+                "operation": "large",
+                "packets": 4,
+                "client_exit": 0
+              }
+            ]
+          },
+          {
+            "status": "PASS",
+            "actual": "2.05 and 2,000 verified bytes. Stable ETag, Size2 and final ACK where required.",
+            "datagrams": 4,
+            "evidence": "plgd-after.json#/runs/plgd-3.9.2->coaptic~1large",
+            "steps": [
+              {
+                "operation": "large",
+                "packets": 4,
+                "client_exit": 0
+              }
+            ]
+          }
+        ],
+        "rfc": [
+          "9177#section-4.2",
+          "9177#section-4.3",
+          "9177#section-4.4",
+          "9177#section-4.6",
+          "9177#section-6",
+          "9177#section-7",
+          "7252#section-4.2",
+          "7252#section-5.3",
+          "9177#section-4.7"
+        ]
+      },
+      {
+        "id": "plgd-3.9.2->coaptic/oscore",
+        "label": "OSCORE GET, PUT, GET",
+        "direction": "plgd-3.9.2 -> coaptic",
+        "results": [
+          {
+            "status": "PASS",
+            "actual": "Authenticated 2.05, 2.01, 2.05. Exact alpha readback.",
+            "datagrams": 6,
+            "evidence": "plgd-before.json#/runs/plgd-3.9.2->coaptic~1oscore",
+            "steps": [
+              {
+                "operation": "initial",
+                "packets": 2,
+                "client_exit": 0
+              },
+              {
+                "operation": "put",
+                "packets": 2,
+                "client_exit": 0
+              },
+              {
+                "operation": "readback",
+                "packets": 2,
+                "client_exit": 0
+              }
+            ]
+          },
+          {
+            "status": "PASS",
+            "actual": "Authenticated 2.05, 2.01, 2.05. Exact alpha readback.",
+            "datagrams": 6,
+            "evidence": "plgd-after.json#/runs/plgd-3.9.2->coaptic~1oscore",
+            "steps": [
+              {
+                "operation": "initial",
+                "packets": 2,
+                "client_exit": 0
+              },
+              {
+                "operation": "put",
+                "packets": 2,
+                "client_exit": 0
+              },
+              {
+                "operation": "readback",
+                "packets": 2,
+                "client_exit": 0
+              }
+            ]
+          }
+        ],
+        "rfc": [
+          "8613#section-7.4",
+          "8613#section-8",
+          "8613#appendix-C.1"
+        ]
+      },
+      {
+        "id": "coaptic->plgd-3.9.2/upload",
+        "label": "Q-Block1 POST",
+        "direction": "coaptic -> plgd-3.9.2",
+        "results": [
+          {
+            "status": "PASS",
+            "actual": "2.01 and 0:0 to 1:1. One accepted upload, one handler call.",
+            "datagrams": 8,
+            "evidence": "plgd-before.json#/runs/coaptic->plgd-3.9.2~1upload",
+            "steps": [
+              {
+                "operation": "before",
+                "packets": 2,
+                "client_exit": 0
+              },
+              {
+                "operation": "upload",
+                "packets": 4,
+                "client_exit": 0
+              },
+              {
+                "operation": "after",
+                "packets": 2,
+                "client_exit": 0
+              }
+            ]
+          },
+          {
+            "status": "PASS",
+            "actual": "2.01 and 0:0 to 1:1. One accepted upload, one handler call.",
+            "datagrams": 8,
+            "evidence": "plgd-after.json#/runs/coaptic->plgd-3.9.2~1upload",
+            "steps": [
+              {
+                "operation": "before",
+                "packets": 2,
+                "client_exit": 0
+              },
+              {
+                "operation": "upload",
+                "packets": 4,
+                "client_exit": 0
+              },
+              {
+                "operation": "after",
+                "packets": 2,
+                "client_exit": 0
+              }
+            ]
+          }
+        ],
+        "rfc": [
+          "9177#section-4.2",
+          "9177#section-4.3",
+          "9177#section-4.4",
+          "9177#section-4.6",
+          "9177#section-6",
+          "9177#section-7",
+          "7252#section-4.2",
+          "7252#section-5.3",
+          "9177#section-4.7"
+        ]
+      },
+      {
+        "id": "coaptic->plgd-3.9.2/large",
+        "label": "Q-Block2 GET",
+        "direction": "coaptic -> plgd-3.9.2",
+        "results": [
+          {
+            "status": "PASS",
+            "actual": "2.05 and 2,000 verified bytes. Stable ETag, Size2 and final ACK where required.",
+            "datagrams": 4,
+            "evidence": "plgd-before.json#/runs/coaptic->plgd-3.9.2~1large",
+            "steps": [
+              {
+                "operation": "large",
+                "packets": 4,
+                "client_exit": 0
+              }
+            ]
+          },
+          {
+            "status": "PASS",
+            "actual": "2.05 and 2,000 verified bytes. Stable ETag, Size2 and final ACK where required.",
+            "datagrams": 4,
+            "evidence": "plgd-after.json#/runs/coaptic->plgd-3.9.2~1large",
+            "steps": [
+              {
+                "operation": "large",
+                "packets": 4,
+                "client_exit": 0
+              }
+            ]
+          }
+        ],
+        "rfc": [
+          "9177#section-4.2",
+          "9177#section-4.3",
+          "9177#section-4.4",
+          "9177#section-4.6",
+          "9177#section-6",
+          "9177#section-7",
+          "7252#section-4.2",
+          "7252#section-5.3",
+          "9177#section-4.7"
+        ]
+      },
+      {
+        "id": "coaptic->plgd-3.9.2/oscore",
+        "label": "OSCORE GET, PUT, GET",
+        "direction": "coaptic -> plgd-3.9.2",
+        "results": [
+          {
+            "status": "PASS",
+            "actual": "Authenticated 2.05, 2.01, 2.05. Exact alpha readback.",
+            "datagrams": 6,
+            "evidence": "plgd-before.json#/runs/coaptic->plgd-3.9.2~1oscore",
+            "steps": [
+              {
+                "operation": "initial",
+                "packets": 2,
+                "client_exit": 0
+              },
+              {
+                "operation": "put",
+                "packets": 2,
+                "client_exit": 0
+              },
+              {
+                "operation": "readback",
+                "packets": 2,
+                "client_exit": 0
+              }
+            ]
+          },
+          {
+            "status": "PASS",
+            "actual": "Authenticated 2.05, 2.01, 2.05. Exact alpha readback.",
+            "datagrams": 6,
+            "evidence": "plgd-after.json#/runs/coaptic->plgd-3.9.2~1oscore",
+            "steps": [
+              {
+                "operation": "initial",
+                "packets": 2,
+                "client_exit": 0
+              },
+              {
+                "operation": "put",
+                "packets": 2,
+                "client_exit": 0
+              },
+              {
+                "operation": "readback",
+                "packets": 2,
+                "client_exit": 0
+              }
+            ]
+          }
+        ],
+        "rfc": [
+          "8613#section-7.4",
+          "8613#section-8",
+          "8613#appendix-C.1"
+        ]
+      },
+      {
+        "id": "plgd-3.9.2->libcoap/upload",
+        "label": "Q-Block1 POST",
+        "direction": "plgd-3.9.2 -> libcoap",
+        "results": [
+          {
+            "status": "PASS",
+            "actual": "2.01 and 0:0 to 1:1. One accepted upload, one handler call.",
+            "datagrams": 8,
+            "evidence": "plgd-before.json#/runs/plgd-3.9.2->libcoap~1upload",
+            "steps": [
+              {
+                "operation": "before",
+                "packets": 2,
+                "client_exit": 0
+              },
+              {
+                "operation": "upload",
+                "packets": 4,
+                "client_exit": 0
+              },
+              {
+                "operation": "after",
+                "packets": 2,
+                "client_exit": 0
+              }
+            ]
+          },
+          {
+            "status": "PASS",
+            "actual": "2.01 and 0:0 to 1:1. One accepted upload, one handler call.",
+            "datagrams": 8,
+            "evidence": "plgd-after.json#/runs/plgd-3.9.2->libcoap~1upload",
+            "steps": [
+              {
+                "operation": "before",
+                "packets": 2,
+                "client_exit": 0
+              },
+              {
+                "operation": "upload",
+                "packets": 4,
+                "client_exit": 0
+              },
+              {
+                "operation": "after",
+                "packets": 2,
+                "client_exit": 0
+              }
+            ]
+          }
+        ],
+        "rfc": [
+          "9177#section-4.2",
+          "9177#section-4.3",
+          "9177#section-4.4",
+          "9177#section-4.6",
+          "9177#section-6",
+          "9177#section-7",
+          "7252#section-4.2",
+          "7252#section-5.3",
+          "9177#section-4.7"
+        ]
+      },
+      {
+        "id": "plgd-3.9.2->libcoap/large",
+        "label": "Q-Block2 GET",
+        "direction": "plgd-3.9.2 -> libcoap",
+        "results": [
+          {
+            "status": "PASS",
+            "actual": "2.05 and 2,000 verified bytes. Stable ETag, Size2 and final ACK where required.",
+            "datagrams": 4,
+            "evidence": "plgd-before.json#/runs/plgd-3.9.2->libcoap~1large",
+            "steps": [
+              {
+                "operation": "large",
+                "packets": 4,
+                "client_exit": 0
+              }
+            ]
+          },
+          {
+            "status": "PASS",
+            "actual": "2.05 and 2,000 verified bytes. Stable ETag, Size2 and final ACK where required.",
+            "datagrams": 4,
+            "evidence": "plgd-after.json#/runs/plgd-3.9.2->libcoap~1large",
+            "steps": [
+              {
+                "operation": "large",
+                "packets": 4,
+                "client_exit": 0
+              }
+            ]
+          }
+        ],
+        "rfc": [
+          "9177#section-4.2",
+          "9177#section-4.3",
+          "9177#section-4.4",
+          "9177#section-4.6",
+          "9177#section-6",
+          "9177#section-7",
+          "7252#section-4.2",
+          "7252#section-5.3",
+          "9177#section-4.7"
+        ]
+      },
+      {
+        "id": "plgd-3.9.2->libcoap/oscore",
+        "label": "OSCORE GET, PUT, GET",
+        "direction": "plgd-3.9.2 -> libcoap",
+        "results": [
+          {
+            "status": "PASS",
+            "actual": "Authenticated 2.05, 2.01, 2.05. Exact alpha readback.",
+            "datagrams": 14,
+            "evidence": "plgd-before.json#/runs/plgd-3.9.2->libcoap~1oscore",
+            "steps": [
+              {
+                "operation": "initial",
+                "packets": 6,
+                "client_exit": 0
+              },
+              {
+                "operation": "put",
+                "packets": 4,
+                "client_exit": 0
+              },
+              {
+                "operation": "readback",
+                "packets": 4,
+                "client_exit": 0
+              }
+            ]
+          },
+          {
+            "status": "PASS",
+            "actual": "Authenticated 2.05, 2.01, 2.05. Exact alpha readback.",
+            "datagrams": 14,
+            "evidence": "plgd-after.json#/runs/plgd-3.9.2->libcoap~1oscore",
+            "steps": [
+              {
+                "operation": "initial",
+                "packets": 6,
+                "client_exit": 0
+              },
+              {
+                "operation": "put",
+                "packets": 4,
+                "client_exit": 0
+              },
+              {
+                "operation": "readback",
+                "packets": 4,
+                "client_exit": 0
+              }
+            ]
+          }
+        ],
+        "rfc": [
+          "8613#section-7.4",
+          "8613#section-8",
+          "8613#appendix-C.1"
+        ]
+      },
+      {
+        "id": "libcoap->plgd-3.9.2/upload",
+        "label": "Q-Block1 POST",
+        "direction": "libcoap -> plgd-3.9.2",
+        "results": [
+          {
+            "status": "PASS",
+            "actual": "2.01 and 0:0 to 1:1. One accepted upload, one handler call.",
+            "datagrams": 10,
+            "evidence": "plgd-before.json#/runs/libcoap->plgd-3.9.2~1upload",
+            "steps": [
+              {
+                "operation": "before",
+                "packets": 2,
+                "client_exit": 0
+              },
+              {
+                "operation": "upload",
+                "packets": 6,
+                "client_exit": 0
+              },
+              {
+                "operation": "after",
+                "packets": 2,
+                "client_exit": 0
+              }
+            ]
+          },
+          {
+            "status": "PASS",
+            "actual": "2.01 and 0:0 to 1:1. One accepted upload, one handler call.",
+            "datagrams": 10,
+            "evidence": "plgd-after.json#/runs/libcoap->plgd-3.9.2~1upload",
+            "steps": [
+              {
+                "operation": "before",
+                "packets": 2,
+                "client_exit": 0
+              },
+              {
+                "operation": "upload",
+                "packets": 6,
+                "client_exit": 0
+              },
+              {
+                "operation": "after",
+                "packets": 2,
+                "client_exit": 0
+              }
+            ]
+          }
+        ],
+        "rfc": [
+          "9177#section-4.2",
+          "9177#section-4.3",
+          "9177#section-4.4",
+          "9177#section-4.6",
+          "9177#section-6",
+          "9177#section-7",
+          "7252#section-4.2",
+          "7252#section-5.3",
+          "9177#section-4.7"
+        ]
+      },
+      {
+        "id": "libcoap->plgd-3.9.2/large",
+        "label": "Q-Block2 GET",
+        "direction": "libcoap -> plgd-3.9.2",
+        "results": [
+          {
+            "status": "PASS",
+            "actual": "2.05 and 2,000 verified bytes. Stable ETag, Size2 and final ACK where required.",
+            "datagrams": 6,
+            "evidence": "plgd-before.json#/runs/libcoap->plgd-3.9.2~1large",
+            "steps": [
+              {
+                "operation": "large",
+                "packets": 6,
+                "client_exit": 0
+              }
+            ]
+          },
+          {
+            "status": "PASS",
+            "actual": "2.05 and 2,000 verified bytes. Stable ETag, Size2 and final ACK where required.",
+            "datagrams": 6,
+            "evidence": "plgd-after.json#/runs/libcoap->plgd-3.9.2~1large",
+            "steps": [
+              {
+                "operation": "large",
+                "packets": 6,
+                "client_exit": 0
+              }
+            ]
+          }
+        ],
+        "rfc": [
+          "9177#section-4.2",
+          "9177#section-4.3",
+          "9177#section-4.4",
+          "9177#section-4.6",
+          "9177#section-6",
+          "9177#section-7",
+          "7252#section-4.2",
+          "7252#section-5.3",
+          "9177#section-4.7"
+        ]
+      },
+      {
+        "id": "libcoap->plgd-3.9.2/oscore",
+        "label": "OSCORE GET, PUT, GET",
+        "direction": "libcoap -> plgd-3.9.2",
+        "results": [
+          {
+            "status": "PASS",
+            "actual": "Authenticated 2.05, 2.01, 2.05. Exact alpha readback.",
+            "datagrams": 6,
+            "evidence": "plgd-before.json#/runs/libcoap->plgd-3.9.2~1oscore",
+            "steps": [
+              {
+                "operation": "initial",
+                "packets": 2,
+                "client_exit": 0
+              },
+              {
+                "operation": "put",
+                "packets": 2,
+                "client_exit": 0
+              },
+              {
+                "operation": "readback",
+                "packets": 2,
+                "client_exit": 0
+              }
+            ]
+          },
+          {
+            "status": "PASS",
+            "actual": "Authenticated 2.05, 2.01, 2.05. Exact alpha readback.",
+            "datagrams": 6,
+            "evidence": "plgd-after.json#/runs/libcoap->plgd-3.9.2~1oscore",
+            "steps": [
+              {
+                "operation": "initial",
+                "packets": 2,
+                "client_exit": 0
+              },
+              {
+                "operation": "put",
+                "packets": 2,
+                "client_exit": 0
+              },
+              {
+                "operation": "readback",
+                "packets": 2,
+                "client_exit": 0
+              }
+            ]
+          }
+        ],
+        "rfc": [
+          "8613#section-7.4",
+          "8613#section-8",
+          "8613#appendix-C.1"
+        ]
+      },
+      {
+        "id": "plgd/oscore/TestRFC8613AppendixC1DerivationWithMasterSalt",
+        "label": "RFC 8613 C.1.1",
+        "direction": "Go package test",
+        "rfc": [
+          "8613#appendix-C.1.1"
+        ],
+        "results": [
+          {
+            "status": "PASS",
+            "actual": "Client with master salt. Sender and recipient key derivations and context common IV.",
+            "datagrams": null,
+            "evidence": "plgd-before.json#/vectors/events",
+            "steps": []
+          },
+          {
+            "status": "PASS",
+            "actual": "Client with master salt. Sender and recipient key derivations and context common IV.",
+            "datagrams": null,
+            "evidence": "plgd-after.json#/vectors/events",
+            "steps": []
+          }
+        ]
+      },
+      {
+        "id": "plgd/oscore/TestRFC8613AppendixC2DerivationAndNonce",
+        "label": "RFC 8613 C.2.1",
+        "direction": "Go package test",
+        "rfc": [
+          "8613#appendix-C.2.1"
+        ],
+        "results": [
+          {
+            "status": "PASS",
+            "actual": "Client without salt. Both key derivations, common IV and both nonces at Partial IV zero.",
+            "datagrams": null,
+            "evidence": "plgd-before.json#/vectors/events",
+            "steps": []
+          },
+          {
+            "status": "PASS",
+            "actual": "Client without salt. Both key derivations, common IV and both nonces at Partial IV zero.",
+            "datagrams": null,
+            "evidence": "plgd-after.json#/vectors/events",
+            "steps": []
+          }
+        ]
+      },
+      {
+        "id": "plgd/oscore/TestRFC8613AppendixC3DerivationWithIDContext",
+        "label": "RFC 8613 C.3.1",
+        "direction": "Go package test",
+        "rfc": [
+          "8613#appendix-C.3.1"
+        ],
+        "results": [
+          {
+            "status": "PASS",
+            "actual": "Client with ID Context. Both key derivations and context common IV.",
+            "datagrams": null,
+            "evidence": "plgd-before.json#/vectors/events",
+            "steps": []
+          },
+          {
+            "status": "PASS",
+            "actual": "Client with ID Context. Both key derivations and context common IV.",
+            "datagrams": null,
+            "evidence": "plgd-after.json#/vectors/events",
+            "steps": []
+          }
+        ]
+      },
+      {
+        "id": "plgd/oscore/TestRFC8613AppendixC4Encryption",
+        "label": "RFC 8613 C.4",
+        "direction": "Go package test",
+        "rfc": [
+          "8613#appendix-C.4"
+        ],
+        "results": [
+          {
+            "status": "PASS",
+            "actual": "Supplied plaintext and AAD. Client Seal checks Partial IV and ciphertext. Server Open checks plaintext.",
+            "datagrams": null,
+            "evidence": "plgd-before.json#/vectors/events",
+            "steps": []
+          },
+          {
+            "status": "PASS",
+            "actual": "Supplied plaintext and AAD. Client Seal checks Partial IV and ciphertext. Server Open checks plaintext.",
+            "datagrams": null,
+            "evidence": "plgd-after.json#/vectors/events",
+            "steps": []
+          }
+        ]
+      },
+      {
+        "id": "plgd/oscore/TestRFC8613AppendixC5ProtectedRequest",
+        "label": "RFC 8613 C.5",
+        "direction": "Go package test",
+        "rfc": [
+          "8613#appendix-C.5"
+        ],
+        "results": [
+          {
+            "status": "PASS",
+            "actual": "Client ProtectRequest without salt. Check envelope, OSCORE option, outer host, hidden path and ciphertext.",
+            "datagrams": null,
+            "evidence": "plgd-before.json#/vectors/events",
+            "steps": []
+          },
+          {
+            "status": "PASS",
+            "actual": "Client ProtectRequest without salt. Check envelope, OSCORE option, outer host, hidden path and ciphertext.",
+            "datagrams": null,
+            "evidence": "plgd-after.json#/vectors/events",
+            "steps": []
+          }
+        ]
+      },
+      {
+        "id": "plgd/oscore/TestRFC8613AppendixC6ProtectedRequestWithIDContext",
+        "label": "RFC 8613 C.6",
+        "direction": "Go package test",
+        "rfc": [
+          "8613#appendix-C.6"
+        ],
+        "results": [
+          {
+            "status": "PASS",
+            "actual": "Client ProtectRequest with ID Context. Check envelope, OSCORE option, outer host, hidden path and ciphertext.",
+            "datagrams": null,
+            "evidence": "plgd-before.json#/vectors/events",
+            "steps": []
+          },
+          {
+            "status": "PASS",
+            "actual": "Client ProtectRequest with ID Context. Check envelope, OSCORE option, outer host, hidden path and ciphertext.",
+            "datagrams": null,
+            "evidence": "plgd-after.json#/vectors/events",
+            "steps": []
+          }
+        ]
+      },
+      {
+        "id": "plgd/oscore/TestRFC8613AppendixC7ProtectedResponse",
+        "label": "RFC 8613 C.7",
+        "direction": "Go package test",
+        "rfc": [
+          "8613#appendix-C.7"
+        ],
+        "results": [
+          {
+            "status": "PASS",
+            "actual": "Server response envelope, empty OSCORE option and ciphertext. Client checks code, payload and replay refusal.",
+            "datagrams": null,
+            "evidence": "plgd-before.json#/vectors/events",
+            "steps": []
+          },
+          {
+            "status": "PASS",
+            "actual": "Server response envelope, empty OSCORE option and ciphertext. Client checks code, payload and replay refusal.",
+            "datagrams": null,
+            "evidence": "plgd-after.json#/vectors/events",
+            "steps": []
+          }
+        ]
+      },
+      {
+        "id": "plgd/oscore/TestRFC8613AppendixC8ProtectedResponseWithPartialIV",
+        "label": "RFC 8613 C.8",
+        "direction": "Go package test",
+        "rfc": [
+          "8613#appendix-C.8"
+        ],
+        "results": [
+          {
+            "status": "PASS",
+            "actual": "Server OSCORE option with Partial IV, ciphertext and next Partial IV. Client checks response code and payload.",
+            "datagrams": null,
+            "evidence": "plgd-before.json#/vectors/events",
+            "steps": []
+          },
+          {
+            "status": "PASS",
+            "actual": "Server OSCORE option with Partial IV, ciphertext and next Partial IV. Client checks response code and payload.",
+            "datagrams": null,
+            "evidence": "plgd-after.json#/vectors/events",
+            "steps": []
+          }
+        ]
+      }
+    ],
+    "limits": "Positive interoperability and stock unit tests only. These are separate from plgd 3.6.0, the Aquilliam composite and CPU timing. The same Go and C executables ran both times. The Coaptic comparison uses the same Rust fixture, lock, features and build flags.",
+    "policy": {
+      "schema": "plgd-native/1",
+      "version": "3.9.2",
+      "commit": "4ed141d680a666713373aed252a7d95eb6c555cb",
+      "module": "github.com/plgd-dev/go-coap/v3",
+      "sum": "h1:NpUyvKnmA68Wa27D/QvP9MG5Cpv6ZfSDT4kps6kuCs4=",
+      "go": "go version go1.26.9 windows/amd64",
+      "flags": [
+        "build",
+        "-mod=readonly",
+        "-trimpath",
+        "-buildvcs=false",
+        "-p=2"
+      ],
+      "env": {
+        "GOOS": "windows",
+        "GOARCH": "amd64",
+        "GOAMD64": "v1",
+        "GOWORK": "off",
+        "GOTOOLCHAIN": "local",
+        "GOPROXY": "off",
+        "GOENV": "off",
+        "GOMAXPROCS": "2",
+        "CGO_ENABLED": "0",
+        "GOFLAGS": ""
+      },
+      "binaries": {
+        "qmatch": "e34e0a48b16b3d8d394fbb76fb2b800a22750c7958b40e501a998d00fd09c70e",
+        "protected": "95228885c793e11598f2d929bc342f71fb32222f78c7396c3d00aebd54c21de8",
+        "coaptic": "b6adf4be74f146435c64668a43e53e9d932afe281408be85edb976e95385201a",
+        "libcoap": "574c5f8f9e4a1efb89675245daa401139fd579c55c81487440ca580b23ac3fec"
+      },
+      "C": "4.3.5 (4.3.5b banner) 851533c3cf63d16984d370ce39d586ecb3694971, stock, CMake 4.4.3 MSVC 19.44.35228.0 x64 Release /O2 /Ob2 /DNDEBUG, Mbed TLS 3.6.7, DTLS and OSCORE compiled, Q-Block enabled, single-body native reassembly.",
+      "rust": "dc685f9fc20fe25f3bfd3fce3a3eeda2cd738bc5",
+      "driver": "893cde4e460d78a56877b32be5e095f3bea44602",
+      "lock": "fd1fd2e52adbb36a9423fa40a0dea4c4cecbd71c43bd1e415933a1988dcc854b",
+      "vectors": {
+        "schema": "plgd-oscore-vectors/1",
+        "package": "github.com/plgd-dev/go-coap/v3/net/oscore",
+        "timeout_seconds": 120,
+        "rfc": [
+          "8613#appendix-C.1.1",
+          "8613#appendix-C.2.1",
+          "8613#appendix-C.3.1",
+          "8613#appendix-C.4",
+          "8613#appendix-C.5",
+          "8613#appendix-C.6",
+          "8613#appendix-C.7",
+          "8613#appendix-C.8"
+        ],
+        "requirement": "Match the selected public RFC 8613 examples in the stock native OSCORE package.",
+        "procedure": "Run eight named Go unit tests once without test-result caching. Require one serial run and one outcome per name, matching package outcome and process exit.",
+        "oracle": "Upstream assertions plus ordered Go JSON events. Retain names, outcomes and durations only.",
+        "limits": "Unit tests only. C.1-C.3 call deriveKey directly for client inputs. No server derivation grade. C.4 supplies AAD. C.7 and C.8 inject exchange state. Volatile sequences and replay state loss are enabled. No UDP, persistence, endpoint interoperability or speed grade."
+      },
+      "roles": [
+        "plgd-3.9.2->coaptic",
+        "coaptic->plgd-3.9.2",
+        "plgd-3.9.2->libcoap",
+        "libcoap->plgd-3.9.2"
+      ],
+      "qblock": [
+        "9177#section-4.2",
+        "9177#section-4.3",
+        "9177#section-4.4",
+        "9177#section-4.6",
+        "9177#section-6",
+        "9177#section-7",
+        "7252#section-4.2",
+        "7252#section-5.3",
+        "9177#section-4.7"
+      ],
+      "oscore": [
+        "8613#section-7.4",
+        "8613#section-8",
+        "8613#appendix-C.1"
+      ],
+      "obligation": "Supplementary, conditional on native support. No substitution for plgd 3.6.0.",
+      "procedure": "IPv4 UDP loopback, forwarding relay, one fresh client per operation. One server per flow. One attempt each. 12 s request budget (Go OSCORE 5 s), 16 s host cap. Unprotected CON POST /upload 2000 bytes i modulo 251, counters before and after. CON GET /large with the same pattern. Q-only transfers, ordinary counter reads. OSCORE C.1 volatile GET /test, PUT /methods alpha, GET /methods at sequences 0, 100, 300. Require a single authenticated Echo retry on the first GET to C. Go replay window 32.",
+      "expected": "Q1 two blocks 1024+976, one tag, Size1, 2.01 and counters 0:0 to 1:1. Q2 two blocks 1024+976, stable ETag, Size2, 2.05 and exact bytes at the client. OSCORE 2.05 core-test-payload, 2.01 empty, 2.05 alpha verified independently.",
+      "limits": "Windows host, one serial lifecycle per direction. OSCORE positives only. No replay, persistence, protected Q, benchmark, EDHOC or full release credit. Coaptic fixture has 14 routes, four calls, zero deferred, 4096-byte bodies. Go buffers whole representations. Resource guarantees are unmatched."
+    }
   },
   "gate": {
     "schema": "windows-release/1",

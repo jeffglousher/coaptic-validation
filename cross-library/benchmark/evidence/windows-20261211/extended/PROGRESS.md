@@ -159,6 +159,39 @@ Windows IPv4 loopback or subprocess pipes. Aquilliam v1.0.2 supplies Go security
 | [Agreement/libedhoc→aiocoap](py-agreement-c-1.json#/rows/0) | libedhoc to aiocoap (stdio) | All four messages, trusted credentials, reversed IDs, two matching nonzero 16-byte keys, matching nonzero 13-byte IV and clean completion in each direction. | 4 messages, reciprocal IDs, 3/3 key and IV comparisons matched. Exit 0. | PASS | — |
 | [Agreement/aiocoap→libedhoc](py-agreement-c-1.json#/rows/1) | aiocoap to libedhoc (stdio) | All four messages, trusted credentials, reversed IDs, two matching nonzero 16-byte keys, matching nonzero 13-byte IV and clean completion in each direction. | 4 messages, reciprocal IDs, 3/3 key and IV comparisons matched. Exit 0. | PASS | — |
 
+## Native plgd 3.9.2 on Windows loopback
+
+Positive interoperability and stock unit tests only. These are separate from plgd 3.6.0, the Aquilliam composite and CPU timing. The same Go and C executables ran both times. The Coaptic comparison uses the same Rust fixture, lock, features and build flags.
+
+Build columns identify Coaptic. The Go and C controls and unit tests ran independently in each campaign.
+
+IPv4 UDP loopback, forwarding relay, one fresh client per operation. One server per flow. One attempt each. 12 s request budget (Go OSCORE 5 s), 16 s host cap. Unprotected CON POST /upload 2000 bytes i modulo 251, counters before and after. CON GET /large with the same pattern. Q-only transfers, ordinary counter reads. OSCORE C.1 volatile GET /test, PUT /methods alpha, GET /methods at sequences 0, 100, 300. Require a single authenticated Echo retry on the first GET to C. Go replay window 32.
+
+Q1 two blocks 1024+976, one tag, Size1, 2.01 and counters 0:0 to 1:1. Q2 two blocks 1024+976, stable ETag, Size2, 2.05 and exact bytes at the client. OSCORE 2.05 core-test-payload, 2.01 empty, 2.05 alpha verified independently.
+
+| Flow | Client to server | 25207ac | dc685f9 | Observed |
+|---|---|---|---|---|
+| Q-Block1 POST | plgd-3.9.2 -> coaptic | [FAIL](plgd-before.json#/runs/plgd-3.9.2->coaptic~1upload) | [PASS](plgd-after.json#/runs/plgd-3.9.2->coaptic~1upload) | Empty ACK for block 0. Block 1 retried. Server exited with MissingIdentity. No 2.01 or final counter. Upload effect unknown. Then 2.01 and 0:0 to 1:1. One accepted upload, one handler call. |
+| Q-Block2 GET | plgd-3.9.2 -> coaptic | [PASS](plgd-before.json#/runs/plgd-3.9.2->coaptic~1large) | [PASS](plgd-after.json#/runs/plgd-3.9.2->coaptic~1large) | 2.05 and 2,000 verified bytes. Stable ETag, Size2 and final ACK where required. |
+| OSCORE GET, PUT, GET | plgd-3.9.2 -> coaptic | [PASS](plgd-before.json#/runs/plgd-3.9.2->coaptic~1oscore) | [PASS](plgd-after.json#/runs/plgd-3.9.2->coaptic~1oscore) | Authenticated 2.05, 2.01, 2.05. Exact alpha readback. |
+| Q-Block1 POST | coaptic -> plgd-3.9.2 | [PASS](plgd-before.json#/runs/coaptic->plgd-3.9.2~1upload) | [PASS](plgd-after.json#/runs/coaptic->plgd-3.9.2~1upload) | 2.01 and 0:0 to 1:1. One accepted upload, one handler call. |
+| Q-Block2 GET | coaptic -> plgd-3.9.2 | [PASS](plgd-before.json#/runs/coaptic->plgd-3.9.2~1large) | [PASS](plgd-after.json#/runs/coaptic->plgd-3.9.2~1large) | 2.05 and 2,000 verified bytes. Stable ETag, Size2 and final ACK where required. |
+| OSCORE GET, PUT, GET | coaptic -> plgd-3.9.2 | [PASS](plgd-before.json#/runs/coaptic->plgd-3.9.2~1oscore) | [PASS](plgd-after.json#/runs/coaptic->plgd-3.9.2~1oscore) | Authenticated 2.05, 2.01, 2.05. Exact alpha readback. |
+| Q-Block1 POST | plgd-3.9.2 -> libcoap | [PASS](plgd-before.json#/runs/plgd-3.9.2->libcoap~1upload) | [PASS](plgd-after.json#/runs/plgd-3.9.2->libcoap~1upload) | 2.01 and 0:0 to 1:1. One accepted upload, one handler call. |
+| Q-Block2 GET | plgd-3.9.2 -> libcoap | [PASS](plgd-before.json#/runs/plgd-3.9.2->libcoap~1large) | [PASS](plgd-after.json#/runs/plgd-3.9.2->libcoap~1large) | 2.05 and 2,000 verified bytes. Stable ETag, Size2 and final ACK where required. |
+| OSCORE GET, PUT, GET | plgd-3.9.2 -> libcoap | [PASS](plgd-before.json#/runs/plgd-3.9.2->libcoap~1oscore) | [PASS](plgd-after.json#/runs/plgd-3.9.2->libcoap~1oscore) | Authenticated 2.05, 2.01, 2.05. Exact alpha readback. |
+| Q-Block1 POST | libcoap -> plgd-3.9.2 | [PASS](plgd-before.json#/runs/libcoap->plgd-3.9.2~1upload) | [PASS](plgd-after.json#/runs/libcoap->plgd-3.9.2~1upload) | 2.01 and 0:0 to 1:1. One accepted upload, one handler call. |
+| Q-Block2 GET | libcoap -> plgd-3.9.2 | [PASS](plgd-before.json#/runs/libcoap->plgd-3.9.2~1large) | [PASS](plgd-after.json#/runs/libcoap->plgd-3.9.2~1large) | 2.05 and 2,000 verified bytes. Stable ETag, Size2 and final ACK where required. |
+| OSCORE GET, PUT, GET | libcoap -> plgd-3.9.2 | [PASS](plgd-before.json#/runs/libcoap->plgd-3.9.2~1oscore) | [PASS](plgd-after.json#/runs/libcoap->plgd-3.9.2~1oscore) | Authenticated 2.05, 2.01, 2.05. Exact alpha readback. |
+| RFC 8613 C.1.1 | Go package test | [PASS](plgd-before.json#/vectors/events) | [PASS](plgd-after.json#/vectors/events) | Client with master salt. Sender and recipient key derivations and context common IV. |
+| RFC 8613 C.2.1 | Go package test | [PASS](plgd-before.json#/vectors/events) | [PASS](plgd-after.json#/vectors/events) | Client without salt. Both key derivations, common IV and both nonces at Partial IV zero. |
+| RFC 8613 C.3.1 | Go package test | [PASS](plgd-before.json#/vectors/events) | [PASS](plgd-after.json#/vectors/events) | Client with ID Context. Both key derivations and context common IV. |
+| RFC 8613 C.4 | Go package test | [PASS](plgd-before.json#/vectors/events) | [PASS](plgd-after.json#/vectors/events) | Supplied plaintext and AAD. Client Seal checks Partial IV and ciphertext. Server Open checks plaintext. |
+| RFC 8613 C.5 | Go package test | [PASS](plgd-before.json#/vectors/events) | [PASS](plgd-after.json#/vectors/events) | Client ProtectRequest without salt. Check envelope, OSCORE option, outer host, hidden path and ciphertext. |
+| RFC 8613 C.6 | Go package test | [PASS](plgd-before.json#/vectors/events) | [PASS](plgd-after.json#/vectors/events) | Client ProtectRequest with ID Context. Check envelope, OSCORE option, outer host, hidden path and ciphertext. |
+| RFC 8613 C.7 | Go package test | [PASS](plgd-before.json#/vectors/events) | [PASS](plgd-after.json#/vectors/events) | Server response envelope, empty OSCORE option and ciphertext. Client checks code, payload and replay refusal. |
+| RFC 8613 C.8 | Go package test | [PASS](plgd-before.json#/vectors/events) | [PASS](plgd-after.json#/vectors/events) | Server OSCORE option with Partial IV, ciphertext and next Partial IV. Client checks response code and payload. |
+
 ## Client endurance across two overlapping runs
 
 Each row is 30 minutes with one native UDP client, 60 single-request losses and 120 subsequent recovery reads. A retry must start at least 1.9 s after the dropped request and complete within 6 s of dispatch. Other reads have a 100 ms limit. Absolute p95 drift must be at most 5 ms and sampled private growth at most 8 MiB. Only the second run checks the socket owner every epoch. Run 1 measured the Python launcher, so its process counters are excluded. Timings include IPC and the test driver. The runs overlapped on this shared host. No CPU, memory or latency ranking. See [limits and reproduction](../../../CLIENT-SOAK.md).
@@ -207,9 +240,9 @@ Earlier upload servers. Compare each pair of observations with and without an in
 
 | Case | Cells | Remaining evidence or applicability decision |
 |---|---:|---|
-| P-QBLOCK | 6 | No native Q transfer implementation in these Go, coap-rs and Python profiles. The six fragment controls and separate directed server tests include a matched Go refusal at 64 B. None completes both native 2,000-byte transfers for these peers. No approved exclusions. |
-| S-OSCORE-KAT | 4 | No C.1 provider in the selected Go and coap-rs profiles. Separate Aquilliam Go tests and protected roles do not add this feature to the original builds. |
-| S-OSCORE-INTEROP | 14 | Every missing direction includes Go or coap-rs without a comparable OSCORE endpoint in this build. |
+| P-QBLOCK | 6 | No native Q transfer in Go 3.6.0, coap-rs or Python here. The separate 3.9.2 supplement verifies both Go transfers. The six fragment controls and separate directed server tests include a matched Go refusal at 64 B. None completes both native 2,000-byte transfers for these peers. No approved exclusions. |
+| S-OSCORE-KAT | 4 | No C.1 provider in the selected Go 3.6.0 and coap-rs profiles. Native 3.9.2 client derivation is separate. Separate Aquilliam Go tests and protected roles do not add this feature to the original builds. |
+| S-OSCORE-INTEROP | 14 | These directions include Go 3.6.0 or coap-rs. Go 3.9.2 native positive checks do not cover the full refusal sequence. |
 | S-EDHOC | 18 | The shared-Lakers Coaptic and aiocoap controls are partial. Other native directions need matched method, suite and credentials. Independent libedhoc and Aquilliam controls remain separate. |
 | S-EDHOC-COAP | 18 | Aquilliam and Coaptic exchanged protected data in both directions. The original five-stack directions still require compatible native implementations. |
 | S-EDHOC-COMBINED | 20 | Optional combined request. Confirm compatible endpoint builds and prove the combined operation separately. |
