@@ -171,7 +171,7 @@ def probe(x):
     return {req.token}
 
 
-def go_upload(x):
+def go_upload(x,*,interrupted=False):
     tag=None
     for i,block in enumerate((b"\x0e",b"\x16")):
         req=x.take("request",0,2)
@@ -179,7 +179,71 @@ def go_upload(x):
         require(req.body==q.BODY[i*1024:(i+1)*1024] and req.options==
                 {11:[b"upload"],12:[b"*"],19:[block],31:[b"\x0e"],60:[b"\x07\xd0"],292:tag},
                 "Go Q-Block1 with Q-Block2 preference")
-        x.ack(req,65 if i else 0)
+        if not i or not interrupted:
+            x.ack(req,65 if i else 0)
+
+
+
+def check_profile(step,client,server,secure):
+    # These are native fixture invariants, not general RFC restrictions.
+    trace=step["trace"]
+    first=trace[0]["time_ns"]
+    last=max(e["time_ns"] for e in trace if e["direction"]=="response")
+    budget=5 if secure and client==GO else 12
+    require(0<last-first<=budget*10**9,"wire exceeds request budget")
+    result=step["result"]
+    if client!=GO:
+        require(result["host_total_ns"]>=trace[-1]["time_ns"]-first and
+                result["elapsed_ns"]>=last-first and
+                result["elapsed_us"]==result["elapsed_ns"]/1000 and
+                result["host_total_us"]==result["host_total_ns"]/1000,"native clock consistency")
+    if secure:
+        return
+    for event in trace:
+        m=q.decode(bytes.fromhex(event["hex"]))
+        if event["direction"]=="request" and m.code:
+            if client==GO and step["operation"] in ("large","upload"):
+                require(len(q.tag(m)[0])==8 and len(m.token)==8,"native Go identity")
+            if client==C and m.options.get(11)!=[b".well-known",b"core"]:
+                protected.audit.check_native_tag(q.tag(m)[0])
+            if client==APP and m.code==2:
+                require(len(q.tag(m)[0])==8,"native Coaptic tag")
+        if event["direction"]=="response" and 31 in m.options and len(m.body)>16:
+            metadata={k:v for k,v in m.options.items() if k in (4,12,14)}
+            require(metadata=={APP:{4:[b"lg-1"]},GO:{4:[b"large"],12:[b"*"]},
+                    C:{4:[b"\x01"],12:[b"*"],14:[b"<"]}}[server],"native representation changed")
+
+
+def check_exit(row):
+    # An interrupted transaction is evidence only for the exact verified prefix.
+    diagnostic=b'{"event":"error","message":"poll: Q-Block requires a body identity","schema":"coaptic-peer/2"}\n'
+    require(row["server_events"]==[sha256(diagnostic).hexdigest()] and
+            type(row["server_exit"]) is int and row["server_exit"]==1 and row["alive"] is False,
+            "missing native exit report")
+    ready=row["server"]
+    require(ready==dict(peer=APP,port=ready["port"],transport="udp",event="ready",
+                        schema=run.SCHEMA,stack="coaptic UDP"),"different server")
+    pre,st=row["steps"]
+    require(pre["operation"]=="before" and "relay_error" not in pre
+            and encoded(pre["result"])==encoded(dict(exit_code=0,line="RESULT 69 303a30",diagnostic=None))
+            and st["operation"]=="upload" and st["relay_error"]=="WinError 10054"
+            and encoded(st["result"])==encoded(dict(exit_code=1,line="",
+                diagnostic="7c8a201a212ce8d38198c2a80d61c87737ea86cadf1cb4904fddea0eafd71ef6")),
+            "changed interrupted receipts")
+    require(0<pre["start"]<pre["finish"]<st["start"]<st["finish"] and
+            all(0<step["finish"]-step["start"]<=16*10**9 for step in (pre,st)),
+            "interrupted order")
+    x=q.Exchange(pre,ready["port"],pre["start"])
+    control(x,GO,APP,b"0:0")
+    require(not x.items and x.last<=pre["finish"],"bad initial counter")
+    check_profile(pre,GO,APP,False)
+    y=q.Exchange(st,ready["port"],st["start"])
+    require(y.last<=st["finish"] and len(st["trace"])==4 and
+            st["trace"][-1]["direction"]=="request" and
+            st["trace"][-1]["hex"]==st["trace"][-2]["hex"],"retry differs")
+    go_upload(y,interrupted=True)
+    require(len(y.items)==1,"missing exact final retry")
+    check_profile(st,GO,APP,False)
 
 
 def check_row(row,client,server,flow,previous):
@@ -214,6 +278,7 @@ def check_row(row,client,server,flow,previous):
                 else:
                     (q.upload if name=="upload" else q.download)(x,probes)
             require(not x.items,"extra datagram")
+        check_profile(step,client,server,secure)
         result=step["result"]
         if client==GO:
             prefix=f"RESULT {i} " if secure else "RESULT "
@@ -252,12 +317,15 @@ def summarize(data):
     return dict(cases=cases,results=results)
 
 
-def paths(stage):
-    return {APP:stage/"peer-coaptic.exe",C:b.SUITE/"target/interop-stock/Release/peer-libcoap.exe",
+def paths(stage,recheck=False):
+    rust_dir=stage/"recheck" if recheck else stage
+    return {APP:rust_dir/"peer-coaptic.exe",C:b.SUITE/"target/interop-stock/Release/peer-libcoap.exe",
             **{key:stage/(key+".exe") for key in ("qmatch","protected")}}
 
 
-def identity(stage,go,env):
+def identity(stage,go,env,policy):
+    recheck=policy is not POLICY
+    rust_dir=stage/"recheck" if recheck else stage
     require(not b.git(q.ROOT,"status","--porcelain"),"collector requires committed source")
     for name in FILES:
         require((stage/name).read_bytes().replace(b"\r\n",b"\n")==
@@ -269,16 +337,16 @@ def identity(stage,go,env):
     require(info["Version"]=="v"+POLICY["version"] and info["Sum"]==POLICY["sum"]
             and "Replace" not in info,"substituted dependency")
     require(b.digest(go)=="5b25a4a434c7bbba11112a94c3fa9c1502c0f377bd971705ee8e07b8e3c12620","compiler")
-    require({name:b.digest(path) for name,path in paths(stage).items()}==IMAGES,"changed images")
+    require({name:b.digest(path) for name,path in paths(stage,recheck).items()}==policy["binaries"],"changed images")
     builds={}
     for key in ("qmatch","protected"):
         text=cmd("version","-m",key+".exe")
         require("\tdep\t"+POLICY["module"]+"\tv3.9.2\t"+POLICY["sum"] in text,"wrong plgd")
         builds[key]=text.splitlines()
-    proof=json.loads((stage/"rust.json").read_bytes())
-    require(proof["binary"]==IMAGES[APP] and proof["core"]==rust.CORE and proof["suite"]==rust.BASE
+    proof=json.loads((rust_dir/"rust.json").read_bytes())
+    require(proof["binary"]==policy["binaries"][APP] and proof["core"]==policy["rust"] and proof["suite"]==rust.BASE
             and proof["args"]==rust.ARGS and proof["lock"]==rust.LOCK and
-            proof["log"]==b.digest(stage/"rust-build.jsonl") and
+            proof["log"]==b.digest(rust_dir/"rust-build.jsonl") and
             all(proof["units"][key]["fresh"] is False for key in ("coaptic","peer-coaptic")),
             "Rust provenance")
     return dict(builds=builds,rust=proof,driver=b.digest(go),sources=sources(),
@@ -286,14 +354,20 @@ def identity(stage,go,env):
                 suite=b.git(q.ROOT,"rev-parse","HEAD"))
 
 
-def capture(stage,go,out):
+RECHECK=dict(POLICY,rust="dc685f9fc20fe25f3bfd3fce3a3eeda2cd738bc5",binaries=dict(IMAGES,coaptic="b6adf4be74f146435c64668a43e53e9d932afe281408be85edb976e95385201a"),
+             qblock=[*POLICY["qblock"],"9177#section-4.7"],
+             procedure=POLICY["procedure"].replace("Allow a single","Require a single"))
+
+
+def capture(stage,go,out,recheck):
+    policy=RECHECK if recheck else POLICY
     env={k:v for k,v in os.environ.items() if not k.upper().startswith("GO") or
          k in ("GOCACHE","GOMODCACHE","GOPATH")}
     env.update(ENV)
     require(not out.exists() and out.parent.is_dir() and not out.is_relative_to(q.ROOT),"fresh output")
-    before=identity(stage,go,env)
-    data=dict(policy=POLICY,inputs=before,vectors=vectors.collect(go,stage,env),runs={})
-    images=paths(stage)
+    before=identity(stage,go,env,policy)
+    data=dict(policy=policy,inputs=before,vectors=vectors.collect(go,stage,env),runs={})
+    images=paths(stage,recheck)
     for client,server in DIRECTIONS:
         for flow in STEPS:
             key=client+"->"+server+"/"+flow
@@ -301,7 +375,7 @@ def capture(stage,go,out):
             data["runs"][key]=observe(images,client,server,flow)
             print(key,data["runs"][key]["server_exit"],flush=True)
     data["finished"]=datetime.now(timezone.utc).isoformat()
-    require(identity(stage,go,env)==before,"changed build or collector")
+    require(identity(stage,go,env,policy)==before,"changed build or collector")
     data["summary"]=summarize(data)
     body=encoded(data)
     require(len(body)<=512*1024,"record budget")
@@ -316,5 +390,6 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     for arg in ("stage","go","output"):
         parser.add_argument(arg,type=Path)
+    parser.add_argument("--recheck",action="store_true")
     args=parser.parse_args()
-    capture(args.stage.resolve(),args.go.resolve(),args.output.resolve())
+    capture(args.stage.resolve(),args.go.resolve(),args.output.resolve(),args.recheck)

@@ -45,3 +45,18 @@ sections 4.2 and 4.7. The C discovery probe is checked independently.
 The positive OSCORE profile keeps sequence numbers 0, 100 and 300
 from the earlier fixture, with one authenticated Echo retry when
 required. No negative or persistence case is credited here.
+
+## Matched rerun for whole-body response preferences
+
+The Go upload to 25207ac exited without a Created response. Retain its
+prefix including the retransmission and the server's MissingIdentity
+diagnostic digest. For the rerun keep both Go binaries, libcoap, toolchains,
+fixture sources, Cargo.lock, thresholds, peer order and workload. Recompile
+only the Rust endpoint with dc685f9. Use the prepared tree as above with
+`python -B plgd_rust.py VALIDATION_REPO PREPARED_VALIDATION STAGE/recheck dc685f9fc20fe25f3bfd3fce3a3eeda2cd738bc5`.
+Run the full collector again with `--recheck` and a fresh output filename.
+
+Require the Echo exchange with the C server. Verify the actual fixture
+request tags, content format, Max-Age and ETag, as well as full exchange
+times against the raw wire for each build. A successful rerun cannot
+replace the earlier failure. Peer clocks are consistency checks only.

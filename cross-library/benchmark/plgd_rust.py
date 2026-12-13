@@ -46,11 +46,12 @@ def match(root,git,commit,paths):
     return sha256(json.dumps(tracked,sort_keys=True).encode()).hexdigest()
 
 
-def run(repo,src,out):
+def run(repo,src,out,core=CORE):
     def inputs():
         check(digest(src/"Cargo.lock")==LOCK,"wrong prepared lock")
-        return dict(suite=match(src,repo,BASE,["Cargo.toml","crates/peer-coaptic","vendor/webrtc-dtls"]),
-                    core=match(src/"coaptic",repo/"coaptic",CORE,["Cargo.toml","src","crates"]))
+        return dict(interop=match(src,repo,BASE,["tools/interop/support.rs","tools/interop/dtls_listener.rs"]),
+                    suite=match(src,repo,BASE,["Cargo.toml","crates/peer-coaptic","vendor/webrtc-dtls"]),
+                    core=match(src/"coaptic",repo/"coaptic",core,["Cargo.toml","src","crates"]))
     check(not any(name.startswith("CARGO_PROFILE_") or name in ("RUSTFLAGS","CARGO_ENCODED_RUSTFLAGS")
                   for name in os.environ) and os.environ.get("CARGO_INCREMENTAL")=="0","inherited flags")
     proof=inputs()
@@ -70,12 +71,39 @@ def run(repo,src,out):
     check(inputs()==proof,"changed source")
     with exe.open("xb") as dest:
         dest.write(Path(entry["executable"]).read_bytes())
-    result=dict(sources=proof,core=CORE,suite=BASE,lock=LOCK,args=ARGS,units=builds,binary=digest(exe),
+    result=dict(sources=proof,core=core,suite=BASE,lock=LOCK,args=ARGS,units=builds,binary=digest(exe),
                 rustc=subprocess.check_output(["rustc","+1.99.0","-Vv"],text=True).strip(),log=digest(log))
     with (out/"rust.json").open("x",encoding="utf8") as f:
         json.dump(result,f,sort_keys=True)
     print(result["binary"],builds)
 
 
+def recheck(repo,src,out,revision):
+    """Swap only the pinned core in a fresh copy of the prepared workspace."""
+    import tempfile
+    from shutil import copytree, copy2
+    check(len(revision)==40 and all(c in "0123456789abcdef" for c in revision),"expected full hash")
+    out.mkdir()
+    with tempfile.TemporaryDirectory(dir=src.parent,prefix="q-compare-") as tmp:
+        tree=Path(tmp)
+        for folder in ("crates","vendor"):
+            copytree(src/folder,tree/folder)
+        for name in ("Cargo.toml","Cargo.lock","tools/interop/support.rs","tools/interop/dtls_listener.rs"):
+            (tree/name).parent.mkdir(exist_ok=True,parents=True)
+            copy2(src/name,tree/name)
+        library=repo/"coaptic"
+        check(subprocess.check_output(["git","rev-parse","HEAD"],cwd=library,text=True).strip()==revision
+              and not subprocess.check_output(["git","status","--porcelain"],cwd=library),"dirty library")
+        for folder in ("src","crates"):
+            copytree(library/folder,tree/"coaptic"/folder)
+        for name in ("Cargo.toml","README.md"):
+            copy2(library/name,tree/"coaptic"/name)
+        run(repo,tree,out,core=revision)
+
+
 if __name__=="__main__":
-    run(*map(Path,sys.argv[1:]))
+    paths=list(map(Path,sys.argv[1:4]))
+    if len(sys.argv)==5:
+        recheck(*paths,sys.argv[4])
+    else:
+        run(*paths)
