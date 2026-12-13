@@ -15,7 +15,7 @@ class SecureReplay(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.data=view.load(ROOT)
-        cls.doc=cls.data["run"]
+        cls.repeat,cls.doc=cls.data["campaigns"]
         cls.manifest=json.loads((ROOT/cls.doc["manifest"]).read_bytes())
         cls.row=json.loads(gzip.decompress((ROOT/cls.doc["windows"][0]["evidence"]).read_bytes()))
 
@@ -27,12 +27,33 @@ class SecureReplay(unittest.TestCase):
         self.assertEqual(sum(r["completed"] for r in self.doc["windows"]),6400*len(self.doc['windows']))
         self.assertEqual(sum(r["verified_bytes"] for r in self.doc["windows"]),425984000-sum(6400*f['size'] for f in self.doc['failures']))
         self.assertEqual(len({r["evidence"] for r in self.doc["windows"]}),len(self.doc['windows']))
-        for group in self.data["comparisons"]:
+        for group in self.doc["comparisons"]:
             self.assertEqual(len(group["rounds"]),4-len({r["turn"] for r in self.doc["failures"] if r["size"]==group["size"]}))
             self.assertEqual(set(group["totals"]),{"coaptic-async","libcoap"})
             self.assertEqual(sum(r["windows"] for r in group["totals"].values()),16-group['interrupted'])
             if any(t["timing"]<8 or t["resolved"]<8 for t in group["totals"].values()):
                 self.assertEqual(group["direction"],"Inconclusive")
+
+    def test_repeat_is_independent_and_cannot_repair_the_interruption(self):
+        self.assertEqual([c["name"] for c in self.data["campaigns"]],["run-2","run-1"])
+        self.assertEqual(self.repeat["failures"],[])
+        self.assertEqual(len(self.repeat["windows"]),32)
+        self.assertEqual(len(self.repeat["timers"]),5)
+        self.assertEqual(sum(r["completed"] for r in self.repeat["windows"]),204800)
+        self.assertEqual(sum(r["verified_bytes"] for r in self.repeat["windows"]),425984000)
+        self.assertEqual(self.repeat["build"],self.doc["build"])
+        self.assertEqual(self.repeat["policy"],self.doc["policy"])
+        self.assertNotEqual(self.repeat["suite"],self.doc["suite"])
+        for group in self.repeat["comparisons"]:
+            self.assertEqual(len(group["rounds"]),4)
+            self.assertTrue(all(t["windows"]==8 for t in group["totals"].values()))
+            if any(t["timing"]<8 or t["resolved"]<8 for t in group["totals"].values()):
+                self.assertEqual(group["direction"],"Inconclusive")
+        for name in ("run-1","run-2"):
+            self.assertIn(f"{name}/clock-4.json.gz",view.markdown(self.data))
+        with self.assertRaisesRegex(ValueError,"mixed campaigns"):
+            view.compare(self.doc["windows"]+[self.repeat["windows"][19]],64)
+        self.assertIn("19.incomplete.json.gz",view.markdown(self.data))
 
     def test_wire_evidence_and_preflight_boundary(self):
         rows=self.data["wire"]["rows"]
@@ -63,7 +84,7 @@ class SecureReplay(unittest.TestCase):
     def test_separate_pins(self):
         for name,profile in view.PROFILES.items():
             folder=ROOT/view.FOLDER/name
-            doc=view.pinned(folder/("campaign.json" if name=="pilot-1" else "incomplete.json"),profile[1])
+            doc=view.pinned(folder/("incomplete.json" if name=="run-1" else "campaign.json"),profile[1])
             for key in ("policy","sources","build","checkouts"):
                 corrupt=deepcopy(doc["info"])
                 corrupt[key]={}
@@ -72,7 +93,7 @@ class SecureReplay(unittest.TestCase):
             with self.assertRaises(ValueError):
                 view.pinned(folder/"01.json.gz",doc["receipts"][0]["sha256"])
             with self.assertRaises(ValueError):
-                view.pinned(folder/("campaign.json" if name=="pilot-1" else "incomplete.json"),"0"*64)
+                view.pinned(folder/("incomplete.json" if name=="run-1" else "campaign.json"),"0"*64)
         with self.assertRaises(ValueError):
             view.metadata(self.manifest["info"],*view.PROFILES["pilot-1"][::2],True)
 

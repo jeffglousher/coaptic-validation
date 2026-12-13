@@ -639,7 +639,7 @@ def main():
     publish(ROOT/"progress.json", json.dumps(doc, indent=2, ensure_ascii=False)+"\n", args.write)
     publish(ROOT/"PROGRESS.md", render(doc), args.write)
     print("Original obligations", dict(Counter(r["status"] for r in doc["rows"] if r["scheduled"])))
-    print("Protected CPU windows",len(doc["protected_cpu"]["run"]["windows"]))
+    print("Protected CPU windows", {x["name"]:len(x["windows"]) for x in doc["protected_cpu"]["campaigns"]})
     print("Supplemental security peers",dict(Counter(r["status"] for r in doc["security_peers"]["rows"])))
     print("Additional profiles", dict(Counter(r["status"] for r in doc["rows"] if not r["scheduled"])))
 

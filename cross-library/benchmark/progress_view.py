@@ -209,10 +209,10 @@ function draw(){
    }
   }
  }else if(page===17){
-  const s=data.protected_cpu, run=s.run;
-  by("intro").textContent="Established OSCORE · 400 releases/s · separate CON responses · 6,400 verified GETs per window. A and C share the Coaptic binary. B and D share libcoap. Expand a server for all eight attempts.";
+  const s=data.protected_cpu;
+  by("intro").textContent="Established OSCORE · 400 releases/s · separate CON responses · 6,400 verified GETs per window. A and C share the Coaptic binary. B and D share libcoap. Each campaign has its own controls and verdict. Expand a server for all eight attempts.";
   by("note").textContent="Medians [minimum, maximum] use complete windows. Late means ≥2.5 ms from scheduled release to verified completion. Positive Δ means Coaptic used more server CPU. Timing and CPU floors apply per window. The timer control sends no network traffic.";
-  header(["Bytes","Server and trials","Verified","Late","Timing eligible","CPU resolved","Useful/s","Service p99 ms","Scheduled p99 ms","Jitter ms","Server µs/GET","Client µs/GET","Paired server Δ %","Coaptic CPU"]);
+  header(["Startup","Bytes","Server and trials","Verified","Late","Timing eligible","CPU resolved","Useful/s","Service p99 ms","Scheduled p99 ms","Jitter ms","Server µs/GET","Client µs/GET","Paired server Δ %","Coaptic CPU"]);
   const span=(v,k=1)=>v?(v[0]/k).toFixed(2)+" ["+(v[1]/k).toFixed(2)+", "+(v[2]/k).toFixed(2)+"]":"unresolved";
   const windowDetail=(node,r)=>{
     const j=el(node,"details","");
@@ -228,10 +228,11 @@ function draw(){
     el(j,"p","Timing "+(r.timing_eligible?"PASS":"FAIL")+" · CPU "+(r.cpu_floor_met?"resolved":"below floor"));
     link(j,r.evidence);
   };
-  for(const p of s.comparisons){
+  for(const run of s.campaigns)for(const p of run.comparisons){
    for(const [kind,v] of Object.entries(p.totals)){
-    if(!match([p.size,kind,p.direction,...p.reasons].join(" ")))continue;
-    n++;const tr=el(by("rows"),"tr","");el(tr,"td",p.size);
+    if(!match([run.name,run.startup,run.suite,p.size,kind,p.direction,...p.reasons].join(" ")))continue;
+    n++;const tr=el(by("rows"),"tr","");
+    el(tr,"td",run.name+" · "+run.startup);el(tr,"td",p.size);
     const d=el(el(tr,"td",""),"details","");
     el(d,"summary",kind+" · "+v.windows+"/8 complete");
     const rows=run.windows.filter(r=>r.size===p.size&&r.kind===kind);
@@ -252,15 +253,17 @@ function draw(){
   }
   const more=el(by("note"),"details","");
   el(more,"summary","Timer controls, pilot and eligibility");
-  el(more,"p",run.policy.timer+" "+run.policy.decision);
-  run.timers.forEach((v,i)=>{
-   const e=el(more,"p","Timer "+(i+1)+" · "+v.missed+" late / 6400 · p99 "+(v.p99_ns/1e6).toFixed(3)+" ms · ");
-   link(e,v.evidence);
-  });
+  el(more,"p",s.campaigns[0].policy.timer+" "+s.campaigns[0].policy.decision);
+  for(const run of s.campaigns){
+   el(more,"p",run.name+" · "+run.startup+" · "+run.suite+" · Coaptic "+run.build.sources.core.commit);
+   el(more,"p",run.policy.limits);link(more,run.manifest);
+   run.timers.forEach((v,i)=>{
+    const e=el(more,"p","Timer "+(i+1)+" · "+v.missed+" late / 6400 · p99 "+(v.p99_ns/1e6).toFixed(3)+" ms · ");
+    link(e,v.evidence);
+   });
+  }
   el(more,"p","Excluded pilot · "+s.pilot.suite);link(more,s.pilot.manifest);
   for(const r of s.pilot.windows)windowDetail(more,r);
-  el(more,"p","Timed suite "+run.suite+" · Coaptic "+run.build.sources.core.commit);
-  el(more,"p",run.policy.limits);link(more,run.manifest);
   el(more,"p","Separate authenticated wire control · "+s.wire.suite);
   for(const r of s.wire.rows)el(more,"p",r.server+" · "+r.size+" B · "+r.verified_reads+" measured GETs · "+r.events+" total datagrams · "+r.bootstrap_echo_challenges+" Echo");
   el(more,"p",s.wire.policy.limits);link(more,s.wire.evidence);

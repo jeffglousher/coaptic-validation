@@ -77,11 +77,19 @@ before startup. The 64-byte and 4,096-byte paired server CPU differences
 were −60.32% and −36.94% at the median, with timing and repeat gates
 unmet. Coaptic had 10,904 late 4 KiB completions against 7,337 for C.
 Keep the failed timing, missing pair, five timer controls and earlier
-four-window pilot. Next remove the competing readiness bind, recheck
-on the same workload and preserve both populations. Validation owns
-secure-window-build and secure-windows* under the existing private PC
-stage until review and settlement. No measured job or service remains
-active for this capture.
+four-window pilot.
+
+Validation 0a8f1ff replaced the competing bind. All 32 repeat windows
+completed with the same images and policy, verifying 204,800 reads.
+Six windows failed timing. Coaptic and libcoap missed 2,839 and 3,172
+deadlines at 64 B and 119 and 3,094 at 4 KiB, each out of 51,200.
+Neither CPU direction cleared the predeclared conditions. Both runs
+remain separate. A clean f362db4 export passed 370 tests and the
+readiness fix passed 407 local replay checks. Next integrate the
+independent C and Go EDHOC exchange and check both initiator roles.
+Validation owns secure-window-build, secure-windows*, bind-dev and
+cgo-dev in the private stage through review and settlement. No live
+benchmark remains. Publication is on hold.
 
 ### Original release coverage audit
 

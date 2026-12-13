@@ -60,14 +60,21 @@ for (const tab of ids.nav.children) {
     filter("repeat");assert.equal(rows(),1);
   }
   if (tab.textContent === "OSCORE CPU") {
-    assert.equal(rows(),4);
+    assert.equal(rows(),8);
     const trials=()=>all(ids.rows).filter(n=>n.tag==="a" && n.href.endsWith(".json.gz"));
+    assert.equal(trials().length,64);
+    assert.equal(new Set(trials().map(n=>n.href)).size,64);
+    assert.equal(all(ids.note).filter(n=>n.tag==="a" && n.href.endsWith(".json.gz")).length,15);
+    filter("4096");assert.equal(rows(),4);
     assert.equal(trials().length,32);
-    assert.equal(all(ids.note).filter(n=>n.tag==="a" && n.href.endsWith(".json.gz")).length,10);
-    filter("4096");assert.equal(rows(),2);
-    assert.equal(trials().length,16);
-    filter("libcoap");assert.equal(rows(),2);
-    filter("coaptic-async");assert.equal(rows(),2);
+    filter("libcoap");assert.equal(rows(),4);
+    filter("coaptic-async");assert.equal(rows(),4);
+    for (const id of ["run-1","run-2"]) {
+      filter(id);assert.equal(rows(),4);
+      assert.equal(trials().length,32);
+      assert.ok(trials().every(n=>n.href.includes("/"+id+"/")));
+      assert.equal(trials().filter(n=>n.href.endsWith(".incomplete.json.gz")).length,id==="run-1"?1:0);
+    }
   }
   if (tab.textContent === "Protected peers") {
     assert.equal(rows(),17);

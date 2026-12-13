@@ -160,6 +160,28 @@ and three complete paired rounds. Its eighth scheduled attempt remains
 visible and vetoes a CPU direction. The collector returned a nonzero exit
 and retained all other trials under the incomplete manifest.
 
+## Repeat with passive socket ownership checks
+
+Validation 0a8f1ff retained all 204,800 measured completions. The
+64-byte paired server CPU differences ranged from −23.30% to +12.86%
+with a median of −0.95%. One libcoap server window had only 19 CPU
+ticks. At 4 KiB every paired difference was negative, with a median
+of −36.29% and range of −50.27% to −34.77%. The largest within-stack
+repeat gap was 175.78 µs per read. Both payloads failed timing and the
+repeat guard. Neither supports a CPU direction.
+
+Six windows in the last rotation exceeded the deadline budget.
+Of 2,103 late starts in libcoap window 27, 1,339 followed an operation
+that finished at least one period past this release. In Coaptic window
+29, 1,364 of 2,669 late starts met this condition. The last independent
+timer missed 263 releases. Earlier timers missed 0, 0, 4 and 0.
+Clock delays can occur without a server. These observations do not
+apportion the misses to a library, the scheduler or the client.
+
+At 4 KiB the deadline ordering reversed between runs. No endpoint
+binary changed. Neither the startup change nor an endpoint optimization
+can be credited with the change in ordering from these data.
+
 ## Resource boundary
 
 The Coaptic App contains its adapter, which contains UDP scratch. Its
