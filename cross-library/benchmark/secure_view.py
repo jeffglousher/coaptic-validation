@@ -9,6 +9,7 @@ from statistics import median
 
 from replay import require
 import secure_campaign as run
+import catchup_view
 
 # Pins are independent of the contents of the submitted directory.
 CURRENT="candidate-25207ac"
@@ -219,6 +220,8 @@ def read(root,name,owners,samples):
         metrics=run.check_timer(values,result-trial["start"])
         require(same(metrics,trial["metrics"]) and trial["sha256"] not in samples,"stale timer")
         samples.add(trial["sha256"])
+        if name==META:
+            metrics.update(catchup_view.backlog(values, PERIOD))
         timers.append(dict(metrics,evidence=relative+label))
         return result
 
@@ -455,7 +458,8 @@ def load(root):
         campaigns.append(doc)
     by_name={c["name"]:c for c in campaigns}
     require(same(by_name[RESOLUTION]["build"],by_name[CURRENT]["build"]),"different candidate builds")
-    return dict(wire=witness(root),resolution_wire=by_name[RESOLUTION].pop("candidate_wire"),
+    catchup=catchup_view.audit(pinned(root/catchup_view.FILE,catchup_view.PIN))
+    return dict(catchup=catchup,wire=witness(root),resolution_wire=by_name[RESOLUTION].pop("candidate_wire"),
                 candidate_wire=by_name[CURRENT].pop("candidate_wire"),
                 metadata_wire=by_name[META].pop("candidate_wire"),
                 timing_context=timing_context(by_name[META]),
@@ -488,7 +492,8 @@ def markdown(data):
            "Each campaign has separate arms, controls and decisions. See the trial ledger for the interrupted attempt.",""]
     for doc in campaigns:
         lines+=campaign_table(doc)
-    return "\n".join(lines+timing_table(data["timing_context"])+component_table(data["components"])+controls(data))
+    return "\n".join(lines+timing_table(data["timing_context"])+component_table(data["components"])+
+                     catchup_view.markdown(data)+controls(data))
 
 
 def campaign_table(primary):

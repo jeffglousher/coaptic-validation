@@ -200,17 +200,25 @@ Run `python -B catchup_clock.py NEW_PRIVATE_DIRECTORY` on Windows
 from a clean checkout. The [predeclared plan](catchup_clock.py)
 builds [one program](catchup_clock.rs) with Rust 1.99.0 and records
 its digest before launch. Use 16 windows of 256 releases at 400 Hz.
-Each of four pauses per window forces 16 due slots. A and C always
+Each of four pauses per window forces at least 16 due slots. A and C always
 call sleep after the first slot. B and D skip it when already due.
 The four orders balance position and immediate predecessors.
 
 Within each rotation subtract the mean wall time of B and D from
 that of A and C over the fixed 64 slots per window. Measure from
-the decision to release, including both clock reads and scheduling.
+the decision timestamp to the release timestamp, including scheduling.
+For a pause at p, select p through p+15 even if p+16 is already due.
 Require all four differences to clear the largest within-policy
 repeat gap in the same direction. Preserve every window and all
 timestamps. No socket, CPU ranking, endpoint correction or change
 to acceptance follows from this isolated control.
+
+The [replay](catchup_view.py) checks the pinned receipt, predeclared
+plan, hash of the reconstructed output, timeline and all forced slots.
+A native request can dispatch immediately when already due at admission.
+It can still reach a zero wait if the due time passes between two
+checks. This synthetic delay comparison cannot count native zero waits
+or explain an individual stall. Do not scale it by late GET counts.
 
 ## Separate wire evidence
 

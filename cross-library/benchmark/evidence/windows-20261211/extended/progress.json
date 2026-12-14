@@ -57133,6 +57133,80 @@
     ]
   },
   "protected_cpu": {
+    "catchup": {
+      "policy": {
+        "case": "HOST-WAIT-400",
+        "scope": "Windows timer only, no protocol grade or CPU attribution",
+        "orders": [
+          "ABDC",
+          "BCAD",
+          "CDBA",
+          "DACB"
+        ],
+        "period_ns": 2500000,
+        "count": 256,
+        "pauses": [
+          32,
+          96,
+          160,
+          224
+        ],
+        "late_slots": 16,
+        "always": [
+          "A",
+          "C"
+        ],
+        "skip": [
+          "B",
+          "D"
+        ],
+        "metric": "Mean wall ns from decision to release across 64 forced slots per window",
+        "acceptance": "All four signed paired mean differences must exceed the largest absolute within-arm repeat gap in a consistent direction. Keep all raw timestamps.",
+        "limits": "Two clock reads bracket a branch and an optional wait. Includes scheduling. No simulated network, application work, or estimate of endpoint savings.",
+        "max_bytes": 262144,
+        "max_seconds": 45
+      },
+      "evidence": "catchup-clock.json",
+      "suite": "925da1e8db96d68efb9e02f3a5e7803131e93327",
+      "sha256": "e4a72bd0fb9ab60c66cb278434edb69528e13a4b56a34eedd5822cdec745d9ea",
+      "rows": [
+        {
+          "A": 412.5,
+          "B": 43.75,
+          "D": 40.625,
+          "C": 354.6875,
+          "delta_ns": 341.40625
+        },
+        {
+          "B": 37.5,
+          "C": 307.8125,
+          "A": 339.0625,
+          "D": 37.5,
+          "delta_ns": 285.9375
+        },
+        {
+          "C": 339.0625,
+          "D": 37.5,
+          "B": 37.5,
+          "A": 340.625,
+          "delta_ns": 302.34375
+        },
+        {
+          "D": 39.0625,
+          "A": 359.375,
+          "C": 314.0625,
+          "B": 48.4375,
+          "delta_ns": 292.96875
+        }
+      ],
+      "elapsed_ns": 10260567300,
+      "zeros": {
+        "always": 0,
+        "skip": 308
+      },
+      "guard_ns": 57.8125,
+      "verdict": "Skipping overdue waits took less time"
+    },
     "wire": {
       "rows": [
         {
@@ -58284,6 +58358,10 @@
             "p50_ns": 52600,
             "p99_ns": 514800,
             "max_ns": 916200,
+            "max_gap_ns": 3366000,
+            "already_due": 0,
+            "forced": 0,
+            "streak": 0,
             "evidence": "secure-windows/metadata-1cb9dfc/clock-0.json.gz"
           },
           {
@@ -58291,6 +58369,10 @@
             "p50_ns": 269800,
             "p99_ns": 514400,
             "max_ns": 771100,
+            "max_gap_ns": 3113400,
+            "already_due": 0,
+            "forced": 0,
+            "streak": 0,
             "evidence": "secure-windows/metadata-1cb9dfc/clock-1.json.gz"
           },
           {
@@ -58298,6 +58380,10 @@
             "p50_ns": 271800,
             "p99_ns": 519800,
             "max_ns": 3623100,
+            "max_gap_ns": 5607500,
+            "already_due": 0,
+            "forced": 0,
+            "streak": 1,
             "evidence": "secure-windows/metadata-1cb9dfc/clock-2.json.gz"
           },
           {
@@ -58305,6 +58391,10 @@
             "p50_ns": 479700,
             "p99_ns": 452130100,
             "max_ns": 473410800,
+            "max_gap_ns": 37130400,
+            "already_due": 1417,
+            "forced": 1232,
+            "streak": 535,
             "evidence": "secure-windows/metadata-1cb9dfc/clock-3.json.gz"
           },
           {
@@ -58312,6 +58402,10 @@
             "p50_ns": 130700,
             "p99_ns": 515100,
             "max_ns": 1104600,
+            "max_gap_ns": 3195800,
+            "already_due": 0,
+            "forced": 0,
+            "streak": 0,
             "evidence": "secure-windows/metadata-1cb9dfc/clock-4.json.gz"
           }
         ],

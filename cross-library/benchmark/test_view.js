@@ -367,6 +367,9 @@ for (const tab of ids.nav.children) {
     assert.equal(rows(),18);
     const trials=()=>all(ids.rows).filter(n=>n.tag==="a" && n.href.endsWith(".json.gz"));
     assert.equal(trials().length,144);
+    assert.equal(all(ids.note).filter(n=>n.href==="catchup-clock.json").length,1);
+    assert.ok(all(ids.note).some(n=>n.tag==="p"&&n.textContent.includes("max lag 473.4108 ms · max gap 37.1304 ms")));
+    assert.equal(all(ids.note).filter(n=>n.tag==="p"&&n.textContent.includes("always minus skip")).length,4);
     assert.equal(new Set(trials().map(n=>n.href)).size,144);
     assert.equal(all(ids.note).filter(n=>n.tag==="a" && n.href.endsWith(".json.gz")).length,33);
     filter("4096");assert.equal(rows(),8);

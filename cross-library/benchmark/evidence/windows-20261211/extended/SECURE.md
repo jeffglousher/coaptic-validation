@@ -203,6 +203,37 @@ Each payload has 16 client readings and eight Rust server readings per build. Bo
 | 4096 | Server App including adapter | 13,416 | 13,416 | +0 |
 | 4096 | Server loop future borrowing App | 11,448 | 11,328 | -120 |
 
+## Timer backlog on 1cb9dfc
+
+Lag measures time since a due release. Gap measures time between releases. Already due counts late releases whose predecessor reached their due time. Forced late is the subset already one full period behind at that point. Streak counts consecutive late releases. These are separate no-socket runs.
+
+| Timer | Late | Max lag ms | Max gap ms | Late and already due | Forced late | Streak |
+|---|---:|---:|---:|---:|---:|---:|
+| [1](secure-windows/metadata-1cb9dfc/clock-0.json.gz) | 0 | 0.9162 | 3.3660 | 0 | 0 | 0 |
+| [2](secure-windows/metadata-1cb9dfc/clock-1.json.gz) | 0 | 0.7711 | 3.1134 | 0 | 0 | 0 |
+| [3](secure-windows/metadata-1cb9dfc/clock-2.json.gz) | 1 | 3.6231 | 5.6075 | 0 | 0 | 1 |
+| [4](secure-windows/metadata-1cb9dfc/clock-3.json.gz) | 1530 | 473.4108 | 37.1304 | 1417 | 1232 | 535 |
+| [5](secure-windows/metadata-1cb9dfc/clock-4.json.gz) | 0 | 1.1046 | 3.1958 | 0 | 0 | 0 |
+
+### HOST-WAIT-400
+
+The timer calls sleep even when due. The client can dispatch immediately. A and C always call sleep after slot zero. B and D skip an expired wait. The diagnostic forces a backlog four times per window. Δ is the mean of A and C minus the mean of B and D.
+
+Mean wall ns from decision to release across 64 forced slots per window. All four signed paired mean differences must exceed the largest absolute within-arm repeat gap in a consistent direction. Keep all raw timestamps.
+
+| Rotation | A ns | B ns | C ns | D ns | Δ ns |
+|---|---:|---:|---:|---:|---:|
+| 1 | 412.50 | 43.75 | 354.69 | 40.62 | 341.41 |
+| 2 | 339.06 | 37.50 | 307.81 | 37.50 | 285.94 |
+| 3 | 340.62 | 37.50 | 339.06 | 37.50 | 302.34 |
+| 4 | 359.38 | 48.44 | 314.06 | 39.06 | 292.97 |
+
+Skipping overdue waits took less time. Largest repeat gap 57.81 ns. Elapsed 10.261 s. Two clock reads bracket a branch and an optional wait. Includes scheduling. No simulated network, application work, or estimate of endpoint savings.
+
+Of 512 intervals per policy, 308 skipped waits and 0 unconditional waits read zero at the observed 100 ns timestamp granularity. A zero reading does not imply zero work.
+
+[Plan and raw timestamp pairs](catchup-clock.json) at validation 925da1e8db96d68efb9e02f3a5e7803131e93327.
+
 
 ## Separate authenticated wire control
 

@@ -59,6 +59,46 @@ class SecureReplay(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"timer"):
             view.timing_context(dict(self.shared,timers=self.shared["timers"][:-1]))
 
+    def test_timer_backlog_distinguishes_already_due_and_already_late(self):
+        self.assertEqual(view.catchup_view.backlog([0,30,42,49,51],10),
+                         dict(max_gap_ns=30,already_due=3,forced=2,streak=4))
+        # The second slot missed but the third caught up, despite already being due.
+        self.assertEqual(view.catchup_view.backlog([0,21,24],10)["already_due"],0)
+        t=self.shared["timers"][3]
+        self.assertEqual([t[k] for k in ("already_due","forced","streak","max_gap_ns")],
+                         [1417,1232,535,37130400])
+
+    def test_backlog_control_checks_order_pause_transcript_and_elapsed(self):
+        study=view.catchup_view
+        original=json.loads((ROOT/study.FILE).read_bytes())
+        for reason in ("order","timeline","pause","stdout","duration","plan"):
+            doc=deepcopy(original)
+            sample=doc["windows"][0]["samples"]
+            if reason=="order":
+                doc["windows"][1]["arm"]="A"
+            elif reason=="pause":
+                sample[32][0]=32*2_500_000
+            elif reason=="timeline":
+                sample[-1][0]=False
+            elif reason=="stdout":
+                sample[32][1]-=1
+            elif reason=="duration":
+                doc["elapsed_ns"]=10**9
+            else:
+                doc["plan"]["policy"]["late_slots"]=17
+            with self.subTest(reason=reason),self.assertRaisesRegex(ValueError,reason):
+                study.audit(doc)
+
+    def test_backlog_control_requires_all_rotations_to_clear_repeat_gap(self):
+        trial=self.data["catchup"]
+        self.assertEqual(trial["guard_ns"],57.8125)
+        self.assertEqual(trial["zeros"],dict(always=0,skip=308))
+        self.assertEqual(trial["verdict"],"Skipping overdue waits took less time")
+        for d in (0,trial["guard_ns"],-500):
+            rows=deepcopy(trial["rows"])
+            rows[-1]["delta_ns"]=d
+            self.assertEqual(view.catchup_view.decide(rows)[1],"Inconclusive")
+
     def test_layout_uses_every_window_and_matched_profile(self):
         before,after=self.candidate,self.shared
         for doc,wrong in ((after,screen.CANDIDATE),(before,screen.METADATA)):

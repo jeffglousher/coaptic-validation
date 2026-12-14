@@ -1647,6 +1647,22 @@ function draw(){
   }
   const more=el(by("note"),"details","");
   el(more,"summary","Timer controls, pilot and eligibility");
+  const timerStudy=el(by("note"),"details",""),study=s.catchup;
+  el(timerStudy,"summary","Timer backlog · "+study.policy.case);
+  el(timerStudy,"p","Lag is time since a due release. Gap is time between releases. Forced late means the previous release already reached the next deadline. No adjustment to GET timing.");
+  s.campaigns[0].timers.forEach((t,i)=>{
+   el(timerStudy,"p","Timer "+(i+1)+" · "+t.missed+" late · max lag "+(t.max_ns/1e6).toFixed(4)+
+    " ms · max gap "+(t.max_gap_ns/1e6).toFixed(4)+" ms · "+t.already_due+" late and already due · "+
+    t.forced+" forced late · longest late streak "+t.streak);
+  });
+  el(timerStudy,"p","Synthetic pauses · A and C always call sleep after slot zero. B and D skip expired waits. "+
+   study.policy.metric+". "+study.policy.acceptance);
+  study.rows.forEach((r,i)=>el(timerStudy,"p","Rotation "+(i+1)+" · A/B/C/D "+
+   [..."ABCD"].map(k=>r[k].toFixed(2)).join(" / ")+" ns · always minus skip "+r.delta_ns.toFixed(2)+" ns"));
+  el(timerStudy,"p",study.verdict+". Largest repeat gap "+study.guard_ns.toFixed(2)+" ns. "+study.policy.limits);
+  el(timerStudy,"p",study.zeros.skip+" of 512 skip intervals and "+study.zeros.always+
+   " of 512 unconditional waits read zero at 100 ns granularity. A zero reading does not imply zero work.");
+  link(timerStudy,study.evidence);
   const timeline=el(by("note"),"details","");
   el(timeline,"summary","Deadline misses · 1cb9dfc by rotation");
   el(timeline,"p","Both sizes share the same timers before and after each rotation. Each timer measures 6,400 starts without sockets. Each server has 12,800 GETs per row. These controls do not assign a cause or offset misses.");
