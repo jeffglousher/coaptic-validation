@@ -12,6 +12,7 @@ test_block1_marked
 test_block1_pace
 test_block1_phase
 test_block1_q
+test_block1_window
 test_block1_retry
 test_block1_return_view
 test_block1_server

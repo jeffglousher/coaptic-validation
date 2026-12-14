@@ -28,6 +28,7 @@ import first_put_view
 import block1_hold_view
 import block1_depth_view
 import block1_q_view
+import block1_window_view
 import block1_marked_view
 import block1_axis_view
 import block1_order_view
@@ -972,6 +973,7 @@ def main():
     doc["direct"] = rs_direct_view.load(ROOT)
     doc["first_put"] = first_put_view.load(ROOT)
     doc["compact"] = block1_q_view.load(ROOT)
+    doc["window"] = block1_window_view.load(ROOT)
     doc["plgd_receipt"] = plgd_ack_view.load(ROOT)
     doc["plug_q"] = plug_q_view.load(ROOT, doc["plug_current"], doc["plug_recovery"])
     doc["marked"] = block1_marked_view.load(ROOT)
@@ -981,6 +983,7 @@ def main():
         block1_slot_view.markdown(doc["uploads"]), block1_phase_view.markdown(doc["phase"]),
         block1_hold_view.markdown(doc["hold"]), block1_depth_view.markdown(doc["depth"]),
         block1_pace_view.markdown(doc["pace"]), block1_q_view.markdown(doc["compact"]),
+        block1_window_view.markdown(doc["window"]),
         block1_marked_view.markdown(doc["marked"]),
         block1_axis_view.markdown(doc["axes"]),
         block1_order_view.markdown(doc["ordering"],doc["axes"][0])]), args.write)

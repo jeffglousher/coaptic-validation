@@ -233684,5 +233684,788 @@
         }
       ]
     }
+  },
+  "window": {
+    "rows": [
+      {
+        "actor": "coaptic",
+        "index": 0,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "requests": 57,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          2,
+          3
+        ],
+        "held": 2,
+        "complete": 2,
+        "refusal": [
+          {
+            "lane": 2,
+            "step": 0,
+            "code": "4.13",
+            "block": false,
+            "size1": false,
+            "fresh": false
+          }
+        ],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          831488,
+          831488,
+          831488,
+          831488,
+          831488,
+          831488
+        ],
+        "peak": [
+          5005312,
+          5042176,
+          5042176,
+          5046272,
+          5046272,
+          5046272
+        ],
+        "arm": "two",
+        "three": "FAIL",
+        "matched": true,
+        "identical": 57,
+        "wire_match": true
+      },
+      {
+        "actor": "libcoap",
+        "index": 1,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          913408,
+          925696,
+          925696,
+          937984,
+          937984,
+          937984
+        ],
+        "peak": [
+          5439488,
+          5459968,
+          5459968,
+          5472256,
+          5472256,
+          5472256
+        ],
+        "arm": "libcoap",
+        "three": "PASS",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "coaptic",
+        "index": 2,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          851968,
+          851968,
+          851968,
+          851968,
+          851968,
+          851968
+        ],
+        "peak": [
+          5029888,
+          5058560,
+          5058560,
+          5058560,
+          5058560,
+          5058560
+        ],
+        "arm": "three",
+        "three": "PASS",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "go-coap",
+        "index": 3,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          46735360,
+          47411200,
+          47542272,
+          47640576,
+          47648768,
+          47697920
+        ],
+        "peak": [
+          8712192,
+          8900608,
+          8998912,
+          9076736,
+          9109504,
+          9146368
+        ],
+        "arm": "go-coap",
+        "three": "PASS",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "coaptic",
+        "index": 4,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          835584,
+          839680,
+          839680,
+          839680,
+          839680,
+          839680
+        ],
+        "peak": [
+          5001216,
+          5046272,
+          5046272,
+          5046272,
+          5046272,
+          5046272
+        ],
+        "arm": "short",
+        "three": "PASS",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "coap-rs",
+        "index": 5,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "FAIL",
+        "m_clear": 60,
+        "reused": true,
+        "private": [
+          966656,
+          966656,
+          966656,
+          974848,
+          974848,
+          974848
+        ],
+        "peak": [
+          5304320,
+          5320704,
+          5320704,
+          5324800,
+          5337088,
+          5337088
+        ],
+        "arm": "coap-rs",
+        "three": "FAIL",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "aiocoap",
+        "index": 6,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          19464192,
+          20516864,
+          20516864,
+          20516864,
+          20783104,
+          20783104
+        ],
+        "peak": [
+          28835840,
+          28962816,
+          29052928,
+          29155328,
+          29446144,
+          29540352
+        ],
+        "arm": "aiocoap",
+        "three": "PASS",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "aiocoap",
+        "index": 7,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          19664896,
+          20713472,
+          20713472,
+          20713472,
+          20713472,
+          20713472
+        ],
+        "peak": [
+          28893184,
+          29020160,
+          29110272,
+          29212672,
+          29241344,
+          29339648
+        ],
+        "arm": "aiocoap",
+        "three": "PASS",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "coap-rs",
+        "index": 8,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "FAIL",
+        "m_clear": 60,
+        "reused": true,
+        "private": [
+          962560,
+          962560,
+          962560,
+          966656,
+          966656,
+          978944
+        ],
+        "peak": [
+          5308416,
+          5320704,
+          5320704,
+          5320704,
+          5332992,
+          5345280
+        ],
+        "arm": "coap-rs",
+        "three": "FAIL",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "coaptic",
+        "index": 9,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          835584,
+          839680,
+          839680,
+          839680,
+          839680,
+          839680
+        ],
+        "peak": [
+          5001216,
+          5046272,
+          5046272,
+          5046272,
+          5046272,
+          5046272
+        ],
+        "arm": "short",
+        "three": "PASS",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "go-coap",
+        "index": 10,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          46743552,
+          47435776,
+          47468544,
+          47517696,
+          47558656,
+          47599616
+        ],
+        "peak": [
+          8720384,
+          8921088,
+          8933376,
+          8966144,
+          9015296,
+          9064448
+        ],
+        "arm": "go-coap",
+        "three": "PASS",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "coaptic",
+        "index": 11,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          843776,
+          843776,
+          843776,
+          843776,
+          843776,
+          843776
+        ],
+        "peak": [
+          5025792,
+          5054464,
+          5054464,
+          5054464,
+          5054464,
+          5054464
+        ],
+        "arm": "three",
+        "three": "PASS",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "libcoap",
+        "index": 12,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          917504,
+          925696,
+          933888,
+          933888,
+          933888,
+          933888
+        ],
+        "peak": [
+          5443584,
+          5459968,
+          5468160,
+          5468160,
+          5468160,
+          5468160
+        ],
+        "arm": "libcoap",
+        "three": "PASS",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "coaptic",
+        "index": 13,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "requests": 57,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          2,
+          3
+        ],
+        "held": 2,
+        "complete": 2,
+        "refusal": [
+          {
+            "lane": 0,
+            "step": 0,
+            "code": "4.13",
+            "block": false,
+            "size1": false,
+            "fresh": false
+          }
+        ],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          843776,
+          843776,
+          843776,
+          843776,
+          843776,
+          843776
+        ],
+        "peak": [
+          5013504,
+          5050368,
+          5050368,
+          5054464,
+          5054464,
+          5054464
+        ],
+        "arm": "two",
+        "three": "FAIL",
+        "matched": true,
+        "identical": 57,
+        "wire_match": true
+      }
+    ],
+    "identical": 990,
+    "exchanges": 990,
+    "saved": {
+      "two": 24,
+      "three": 32,
+      "short": 32
+    },
+    "required": {
+      "two": 24,
+      "three": 32,
+      "short": 32
+    },
+    "status": "PASS",
+    "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
+    "suite": "b1b9b9f94de4941b90899dd8c57aa1737c17d8e1",
+    "span_s": 5.043307,
+    "policy": {
+      "id": "WIN-BLOCK1-Q-WINDOW",
+      "case": "P-BLOCK1",
+      "role": "server",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.5",
+        "7959#section-2.9.1",
+        "9175#section-3.3",
+        "7252#section-5.8.3",
+        "7252#section-5.2.1",
+        "7252#section-5.9.2.9",
+        "7252#section-5.9.3.4",
+        "7252#section-5.10.5"
+      ],
+      "obligation": "Grade both two and three concurrent 1 KiB operations. Each requires strict atomic responses and successful reuse on the third socket. A permitted third refusal can pass two but fails the three-operation target.",
+      "setup": "Same unprotected IPv4 loopback driver and four original peers. One Coaptic example with two 4096 B slots, three 4096 B slots or three 1024 B slots. Readiness throughout.",
+      "procedure": "Take the first 15 blocks of three 1 KiB PUTs in turn, suspending each at 960 bytes. Count effects after every prefix. Then finish admitted operations in reverse and read the count after every final block. Reuse the third sender for a fresh PUT. Reverse server and sender order in the second round. Finish with 120 ms quiet.",
+      "expected": "Zero early effects. First two prefixes must continue. Third may continue or receive 4.13 or 5.03 without a Block1 option at block zero. Require a stored receipt and exactly one effect for each admitted operation and for the fresh third sender. Any M clear on Continue fails atomic service even if the counter advances.",
+      "oracle": "block1_window_view.verify and block1_hold_view.replay",
+      "seed": "Block1 pair groups 0 and 2 with lanes 0 to 2. Counter probes in ascending order. MIDs and tokens differ per request. Tags are constant per upload and fresh on reuse.",
+      "memory": "Sample Windows server private and peak working-set bytes immediately after the initial counter, each prefix readback, all original final readbacks and the reuse readback. Report the readings separately. Do not add or subtract the overlapping measurements.",
+      "limits": "The short treatment lowers a configured capacity. It is a separate service profile. Report inline bound App size including storage, separate from both process readings. Equal count of completed 1 KiB requests cannot establish equivalent retention limits, per-client attribution, platform costs, CPU or memory superiority.",
+      "block_bytes": 64,
+      "body_sha256": "b944b552ffc5447036cf26032de5573852f71299090e4a5fed948e6663b44d27",
+      "deadline_ns": 500000000,
+      "max_bytes": 655360,
+      "acceptance": "All 14 ordered service results and all request and reply bytes must match the 1e43e51 control. The fixed App must save at least eight bytes per configured transmit and receive slot in all three profiles without changing capacities or features. Do not offset a loss with another arm. All original product failures remain visible. This checks shared storage on classic Block1. No Q-Block wire result or CPU rank."
+    },
+    "modes": {
+      "two": [
+        2,
+        4096
+      ],
+      "three": [
+        3,
+        4096
+      ],
+      "short": [
+        3,
+        1024
+      ]
+    },
+    "versions": {
+      "coaptic": "0.0.10",
+      "libcoap": "libcoap 4.3.5",
+      "go-coap": "3.6.0",
+      "coap-rs": "0.29.0",
+      "aiocoap": "0.4.16"
+    },
+    "evidence": "block1-window.json.gz",
+    "sizes": {
+      "short": 31064,
+      "three": 40280,
+      "two": 35504
+    },
+    "before": {
+      "short": 31096,
+      "three": 40312,
+      "two": 35528
+    }
   }
 }

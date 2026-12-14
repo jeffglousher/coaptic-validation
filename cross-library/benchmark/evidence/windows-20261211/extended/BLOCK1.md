@@ -872,6 +872,37 @@ Storage regression target **PASS**. 14 of 14 service results matched. 990 of 990
 | [libcoap 4.3.5](block1-q-receipt.json.gz#/windows/12) | [2, 1, 0] | 3 | 3 | yes | 0 | PASS | PASS | — | 928 | 5344 |
 | [Coaptic 2 x 4096 B](block1-q-receipt.json.gz#/windows/13) | [2, 1, 0] | 2 | 2 | yes | 0 | PASS | FAIL | 35528 | 816 | 4936 |
 
+## Window-relative Q-Block metadata on the classic Block1 workload
+
+Validation b1b9b9f94de4941b90899dd8c57aa1737c17d8e1. Coaptic 18909fa73a92b9ee328a08359ddd6bb5708e8f4f against 1e43e5129076c8dc650d0ac5868d9eacc092ea2b. [Current build and trials](block1-window.json.gz) · [earlier build and trials](block1-q-receipt.json.gz).
+
+All 14 ordered service results and all request and reply bytes must match the 1e43e51 control. The fixed App must save at least eight bytes per configured transmit and receive slot in all three profiles without changing capacities or features. Do not offset a loss with another arm. All original product failures remain visible. This checks shared storage on classic Block1. No Q-Block wire result or CPU rank.
+
+Storage regression target **PASS**. 14 of 14 service results matched. 990 of 990 request and response pairs matched. The bound App includes one transmit slot and all receive slots. The change in transfer size is included in this total.
+
+| Receive slots | Earlier App B | Current App B | Saved B | Minimum B |
+|---|---:|---:|---:|---:|
+| 2 × 4096 | 35528 | 35504 | 24 | 24 |
+| 3 × 4096 | 40312 | 40280 | 32 | 32 |
+| 3 × 1024 | 31096 | 31064 | 32 | 32 |
+
+| Server | Port order | Prefixes acknowledged | Confirmed | Fresh write | M clear | Two | Three | App B | Private KiB | Peak KiB |
+|---|---|---:|---:|---|---:|---|---|---:|---:|---:|
+| [Coaptic 2 x 4096 B](block1-window.json.gz#/windows/0) | [0, 1, 2] | 2 | 2 | yes | 0 | PASS | FAIL | 35504 | 812 | 4928 |
+| [libcoap 4.3.5](block1-window.json.gz#/windows/1) | [0, 1, 2] | 3 | 3 | yes | 0 | PASS | PASS | — | 916 | 5344 |
+| [Coaptic 3 x 4096 B](block1-window.json.gz#/windows/2) | [0, 1, 2] | 3 | 3 | yes | 0 | PASS | PASS | 40280 | 832 | 4940 |
+| [go-coap 3.6.0](block1-window.json.gz#/windows/3) | [0, 1, 2] | 3 | 3 | yes | 0 | PASS | PASS | — | 46524 | 8932 |
+| [Coaptic 3 x 1024 B](block1-window.json.gz#/windows/4) | [0, 1, 2] | 3 | 3 | yes | 0 | PASS | PASS | 31064 | 820 | 4928 |
+| [coap-rs 0.29.0](block1-window.json.gz#/windows/5) | [0, 1, 2] | 3 | 3 | yes | 60 | FAIL | FAIL | — | 952 | 5212 |
+| [aiocoap 0.4.16](block1-window.json.gz#/windows/6) | [0, 1, 2] | 3 | 3 | yes | 0 | PASS | PASS | — | 20036 | 28848 |
+| [aiocoap 0.4.16](block1-window.json.gz#/windows/7) | [2, 1, 0] | 3 | 3 | yes | 0 | PASS | PASS | — | 20228 | 28652 |
+| [coap-rs 0.29.0](block1-window.json.gz#/windows/8) | [2, 1, 0] | 3 | 3 | yes | 60 | FAIL | FAIL | — | 944 | 5220 |
+| [Coaptic 3 x 1024 B](block1-window.json.gz#/windows/9) | [2, 1, 0] | 3 | 3 | yes | 0 | PASS | PASS | 31064 | 820 | 4928 |
+| [go-coap 3.6.0](block1-window.json.gz#/windows/10) | [2, 1, 0] | 3 | 3 | yes | 0 | PASS | PASS | — | 46404 | 8852 |
+| [Coaptic 3 x 4096 B](block1-window.json.gz#/windows/11) | [2, 1, 0] | 3 | 3 | yes | 0 | PASS | PASS | 40280 | 824 | 4936 |
+| [libcoap 4.3.5](block1-window.json.gz#/windows/12) | [2, 1, 0] | 3 | 3 | yes | 0 | PASS | PASS | — | 912 | 5340 |
+| [Coaptic 2 x 4096 B](block1-window.json.gz#/windows/13) | [2, 1, 0] | 2 | 2 | yes | 0 | PASS | FAIL | 35504 | 824 | 4936 |
+
 ## Which concurrent PUT advanced the application counter? · distinct ports and tags
 
 Coaptic 1e43e5129076c8dc650d0ac5868d9eacc092ea2b · validation 0d9b2f41994a2c7da231d734d1930b7ff0037476 · [receipts](block1-marked.json.gz).
