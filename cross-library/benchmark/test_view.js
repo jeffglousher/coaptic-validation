@@ -319,20 +319,25 @@ for (const tab of ids.nav.children) {
     assert.equal(all(ids.rows).filter(n=>Number(n.textContent)===3072).length,32);
   }
   if(tab.textContent==="Upload depth"){
-    assert.equal(rows(),24);
-    assert.equal(all(ids.rows).filter(n=>n.textContent==="FAIL").length,8);
+    assert.equal(rows(),38);
+    assert.equal(all(ids.rows).filter(n=>n.textContent==="FAIL").length,14);
+    filter("Compact");assert.equal(rows(),14);
+    assert.equal(all(ids.rows).filter(n=>n.href==="block1-q-receipt.json.gz").length,14);
+    for(const size of [35528,40312,31096]){
+      assert.equal(all(ids.rows).filter(n=>Number(n.textContent)===size).length,2);
+    }
     filter("Depth");assert.equal(rows(),14);
     filter("Original");assert.equal(rows(),10);
-    filter("4.13");assert.equal(rows(),4);
-    filter("short");assert.equal(rows(),2);
+    filter("4.13");assert.equal(rows(),6);
+    filter("short");assert.equal(rows(),4);
     assert.ok(all(ids.rows).some(n=>Number(n.textContent)===31128));
-    filter("two");assert.equal(rows(),2);
+    filter("two");assert.equal(rows(),4);
     for(const tr of ids.rows.children){
       assert.equal(tr.children[1].textContent,"PASS");
       assert.equal(tr.children[2].textContent,"FAIL");
     }
-    filter("coap-rs");assert.equal(rows(),4);
-    filter("aiocoap");assert.equal(rows(),4);
+    filter("coap-rs");assert.equal(rows(),6);
+    filter("aiocoap");assert.equal(rows(),6);
     assert.equal(all(ids.rows).filter(n=>n.href==="block1-depth.json.gz").length,2);
   }
   if(tab.textContent==="Same builds"){

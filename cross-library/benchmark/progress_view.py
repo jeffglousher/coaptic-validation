@@ -394,7 +394,19 @@ function draw(){
   el(more,"p","All six readings follow the initial counter, the first, second and third offers, completion of the originals, and fresh use.");
   link(more,"BLOCK1.md");
   header(["Server · receive slots","Two","Three","Prefixes ACKed","Confirmed","Fresh write","M clear","Port order","App B","Private KiB","Peak KiB"]);
-  for(const [label,run] of [["Depth",a],["Original",data.hold]])for(const r of run.rows){
+  const latest=data.compact;
+  const summary=el(by("note"),"details","");summary.open=true;
+  el(summary,"summary","Coaptic "+latest.core.slice(0,7)+" against "+a.core.slice(0,7)+" · fixed App bytes, including one transmit slot");
+  el(summary,"p",latest.rows.filter(r=>r.matched).length+" / 14 service results matched. "+latest.identical+" / "+latest.exchanges+" request and response pairs matched byte for byte in the same lanes. Matching failures remain failures. Each row below compares identical capacities. The workload uses classic Block1 and exercises the shared storage.");
+  const table=el(summary,"table",""),h=el(table,"tr","");
+  for(const text of ["Receive slots","Earlier App B","Current App B","Saved B"])el(h,"th",text);
+  for(const [key,mode] of Object.entries(latest.modes)){
+   const tr=el(table,"tr","");
+   el(tr,"th",mode.join(" × ")+" B");
+   for(const v of [latest.before[key],latest.sizes[key],latest.saved[key]])el(tr,"td",v);
+  }
+  el(more,"p",latest.policy.acceptance);
+  for(const [label,run] of [["Compact",latest],["Depth",a],["Original",data.hold]])for(const r of run.rows){
    const mode=run.modes?.[r.arm],version=run.versions[r.actor];
    const name=r.actor==="coaptic"?"Coaptic "+run.core.slice(0,7)+" · "+(mode||[2,4096]).join(" × ")+" B":version.startsWith(r.actor)?version:r.actor+" "+version;
    const refused=r.refusal.map(v=>v.code+" at block "+v.step).join(", ");
@@ -405,6 +417,7 @@ function draw(){
    el(d,"p",r.requests+" exchanges · effects "+r.counts.join(" → ")+". "+(refused||"No refusal")+".");
    el(d,"p","Server private KiB · "+r.private.map(k=>k/1024).join(" / ")+". Peak working set KiB · "+r.peak.map(k=>k/1024).join(" / "));
    el(d,"p","Validation "+run.suite+" · Coaptic build in this set "+run.core);
+   if(label==="Compact")el(d,"p",r.matched?"Same service result as the depth control.":"Changed service result. Compare this arm and port order against Depth.");
    link(d,run.evidence+"#/windows/"+r.index);
    el(tr,"td",r.status,style(r.status));
    el(tr,"td",r.three||"—",r.three?style(r.three):"dim");

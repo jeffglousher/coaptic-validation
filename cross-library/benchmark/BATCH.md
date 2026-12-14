@@ -10,6 +10,29 @@ revision for each participating Coaptic build. The original archive stays
 intact. A SHA-256 check detects substitution relative to a trusted checkout.
 It cannot authenticate the person who collected a file.
 
+The **Upload depth** tab compares release 1e43e51 against 9b7fe6d at
+identical storage capacities. Run `python block1_q_receipt.py STAGE NEW`
+at validation 63d9c4c with the documented Windows depth controls and clean
+`coaptic-benchmark-source` pointing at 1e43e51. Keep the original builds.
+Use the registered Cargo lane with two jobs, incremental disabled and
+the same Rust 1.99.0 release flags. The driver requires a fresh library
+and application rebuild and checks compiler, lock, source and both units.
+It reuses the original offer and peer binaries. Use build.core and build.binary
+for the measured Coaptic server. The reference field records the earlier
+control and the current collection script. Keep NEW private. The
+[byte comparison and both service grades](evidence/windows-20261211/extended/BLOCK1.md)
+link to the frozen loopback capture. A smaller App is a local storage
+result. The matched service failures remain failures.
+
+The original direct write test at f90a27c returned offset zero for
+both outgoing Q-Block roles. The fixed public test in `tests/block_sweep.rs`
+requires IdentityMismatch with the entire transfer unchanged across all
+seven datagram SZX values. Run `cargo test --locked --test block_sweep`
+and `cargo test --locked --all-features --lib q_receipt_ -- --nocapture`.
+The latter prints the Q window, transfer, pool and whole App sizes.
+These measurements overlap. Do not sum them. The network regression uses
+the shared storage under classic Block1. It supplies no Q-Block wire grade.
+
 In **Gaps**, expand a requirement to inspect each untested direction
 and source build. Search by a precise role such as `go-coap 3.6.0 → coaptic`.
 The Go and separate-provider evidence stays attached only to matching

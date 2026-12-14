@@ -804,3 +804,34 @@ Full rotations only. Positive differences mean more total CPU in the Coaptic win
 Server cleared the floor in 16/16 windows. Primary median delta -320.312 ms. Largest same-image difference 718.750 ms.
 
 Driver cleared the floor in 16/16 windows. Primary median delta -632.812 ms. Largest same-image difference 1187.500 ms.
+
+## Compact Q-Block receipt storage with the same classic upload workload
+
+Validation 63d9c4cf18816a9eae39d9f59a02cae41bd0cfa8. Coaptic 1e43e5129076c8dc650d0ac5868d9eacc092ea2b against 9b7fe6d1a7f095d54e0193eec460dae75a122636. [Complete build and wire observations](block1-q-receipt.json.gz).
+
+Same two and three service verdicts, admitted prefixes, confirmed effects, refusal types, atomic handling and reuse as the original for each arm and lane order. Whole bound App must shrink with identical body and exchange capacities. Retain all peer losses. No CPU ranking. Separate private allocation and peak working set.
+
+Storage regression target **PASS**. 14 of 14 service results matched. 990 of 990 request and response pairs matched byte for byte in the same lane and position. The build field identifies the new producer. The reference field points to earlier controls. A matching product failure stays a failure. The App owns one transmit slot in addition to the listed receive slots. Slot and pool savings are already included. This measures a classic Block1 workload using shared storage. No Q-Block wire, peak memory, embedded target or CPU comparison follows.
+
+| Receive slots | Earlier App B | Current App B | Saved B |
+|---|---:|---:|---:|
+| 2 × 4096 | 35552 | 35528 | 24 |
+| 3 × 4096 | 40344 | 40312 | 32 |
+| 3 × 1024 | 31128 | 31096 | 32 |
+
+| Server | Port order | Prefixes acknowledged | Confirmed | Fresh write | M clear | Two | Three | App B | Private KiB | Peak KiB |
+|---|---|---:|---:|---|---:|---|---|---:|---:|---:|
+| [Coaptic 2 x 4096 B](block1-q-receipt.json.gz#/windows/0) | [0, 1, 2] | 2 | 2 | yes | 0 | PASS | FAIL | 35528 | 816 | 4936 |
+| [libcoap 4.3.5](block1-q-receipt.json.gz#/windows/1) | [0, 1, 2] | 3 | 3 | yes | 0 | PASS | PASS | — | 912 | 5336 |
+| [Coaptic 3 x 4096 B](block1-q-receipt.json.gz#/windows/2) | [0, 1, 2] | 3 | 3 | yes | 0 | PASS | PASS | 40312 | 824 | 4952 |
+| [go-coap 3.6.0](block1-q-receipt.json.gz#/windows/3) | [0, 1, 2] | 3 | 3 | yes | 0 | PASS | PASS | — | 46512 | 8980 |
+| [Coaptic 3 x 1024 B](block1-q-receipt.json.gz#/windows/4) | [0, 1, 2] | 3 | 3 | yes | 0 | PASS | PASS | 31096 | 816 | 4944 |
+| [coap-rs 0.29.0](block1-q-receipt.json.gz#/windows/5) | [0, 1, 2] | 3 | 3 | yes | 60 | FAIL | FAIL | — | 956 | 5212 |
+| [aiocoap 0.4.16](block1-q-receipt.json.gz#/windows/6) | [0, 1, 2] | 3 | 3 | yes | 0 | PASS | PASS | — | 20276 | 28556 |
+| [aiocoap 0.4.16](block1-q-receipt.json.gz#/windows/7) | [2, 1, 0] | 3 | 3 | yes | 0 | PASS | PASS | — | 20072 | 28472 |
+| [coap-rs 0.29.0](block1-q-receipt.json.gz#/windows/8) | [2, 1, 0] | 3 | 3 | yes | 60 | FAIL | FAIL | — | 952 | 5208 |
+| [Coaptic 3 x 1024 B](block1-q-receipt.json.gz#/windows/9) | [2, 1, 0] | 3 | 3 | yes | 0 | PASS | PASS | 31096 | 812 | 4940 |
+| [go-coap 3.6.0](block1-q-receipt.json.gz#/windows/10) | [2, 1, 0] | 3 | 3 | yes | 0 | PASS | PASS | — | 46572 | 8960 |
+| [Coaptic 3 x 4096 B](block1-q-receipt.json.gz#/windows/11) | [2, 1, 0] | 3 | 3 | yes | 0 | PASS | PASS | 40312 | 824 | 4952 |
+| [libcoap 4.3.5](block1-q-receipt.json.gz#/windows/12) | [2, 1, 0] | 3 | 3 | yes | 0 | PASS | PASS | — | 928 | 5344 |
+| [Coaptic 2 x 4096 B](block1-q-receipt.json.gz#/windows/13) | [2, 1, 0] | 2 | 2 | yes | 0 | PASS | FAIL | 35528 | 816 | 4936 |

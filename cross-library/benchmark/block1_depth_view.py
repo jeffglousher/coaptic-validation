@@ -72,6 +72,11 @@ def markdown(data):
              "Final peak working set is in KiB.", ""]
     for key in ("obligation","setup","procedure","expected","memory","limits"):
         lines.extend([p[key], ""])
+    return "\n".join(lines)+"\n"+table(data)
+
+
+def table(data):
+    lines = []
     lines.extend(["| Server | Port order | Prefixes acknowledged | Confirmed | Fresh write | M clear | Two | Three | App B | Private KiB | Peak KiB |",
                   "|---|---|---:|---:|---|---:|---|---|---:|---:|---:|"])
     for r in data["rows"]:
@@ -82,7 +87,7 @@ def markdown(data):
         else:
             label = data["versions"][mode]
             name = label if label.startswith(mode) else mode+" "+label
-        lines.append(f"| [{name}]({FILE}#/windows/{r['index']}) | {r['lanes']} | {r['held']} | "
+        lines.append(f"| [{name}]({data['evidence']}#/windows/{r['index']}) | {r['lanes']} | {r['held']} | "
                      f"{r['complete']} | {'yes' if r['reused'] else 'no'} | {r['m_clear']} | "
                      f"{r['status']} | {r['three']} | {data['sizes'].get(mode,'—')} | "
                      f"{r['private'][3]/1024:g} | {r['peak'][-1]/1024:g} |")
