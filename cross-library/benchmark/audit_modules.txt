@@ -95,6 +95,7 @@ test_secure_view
 test_secure_wire
 test_two_peer
 test_five_native
+test_server_path
 test_source_limit
 test_supplement_host
 test_token_clients

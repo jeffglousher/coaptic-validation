@@ -115,6 +115,10 @@ for (const tab of ids.nav.children) {
     const full=m.windows.filter(w=>!w.interrupted),count=full.length;
     if(five){
       assert.ok(all(ids.note).some(n=>n.textContent.includes("4096 B · aiocoap · Inconclusive · interrupted attempt")));
+      assert.ok(all(ids.note).some(n=>n.href==="NATIVE-PATH.md"));
+      assert.ok(all(ids.note).some(n=>n.textContent.includes("57,600 verified GETs")));
+      assert.equal(all(ids.note).filter(n=>n.textContent.includes("CPU time inconclusive")).length,3);
+      assert.ok(all(ids.note).some(n=>n.textContent.includes("+55,496 cycles/GET")));
       assert.equal(all(ids.rows).filter(n=>n.tag==="p"&&n.textContent.startsWith("Before timing · ")).length,full.length*2);
     }
     const missing=m.windows.length-count;

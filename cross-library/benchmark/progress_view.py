@@ -470,6 +470,8 @@ function compareLibraries(match,f){
  el(help,"h3","Shared GETs · five servers");
  for(const field of ["scope","procedure","timing","cpu","limits"])el(help,"p",data.five_native.policy[field]);
  link(help,"FIVE-NATIVE.md");
+ el(help,"p","A separate single-client diagnostic compares server paths at 64 B.");
+ link(help,"NATIVE-PATH.md");
  const dual=data.two_clients;
  el(help,"h3","Two clients · "+dual.core.slice(0,7));
  for(const field of ["scope","procedure","timing","cpu","limits"])el(help,"p",dual.policy[field]);
@@ -599,6 +601,18 @@ function draw(){
   by("intro").textContent="Unprotected Windows loopback · two native Coaptic clients at 200 GETs/s each · one server · 16 s planned per window. Each client needs fewer than 32 missed starts and fewer than 32 late completions per 3,200 GETs at 5 ms. Shared timing also requires at least 15.84 s overlap and bounded wall and CPU intervals. Simultaneous body retention is unverified.";
   by("note").textContent="Coaptic "+m.core.slice(0,7)+" · stock libcoap "+m.build.libcoap.slice(0,8)+". CPU differences use Coaptic minus the named server. "+m.policy.cpu+" "+m.policy.limits+" ";
   link(by("note"),five?"FIVE-NATIVE.md":"TWO-PEER.md");link(by("note"),m.plan);link(by("note"),m.manifest);
+  if(five){
+   const path=data.server_path, panel=el(by("note"),"details","");
+   el(panel,"summary","Separate diagnostic · one client · 64 B · async, Mio and libcoap");
+   const done=path.windows.reduce((n,w)=>n+w.work.completed,0);
+   el(panel,"p",done.toLocaleString("en-US")+" verified GETs at 200/s. Each difference is the median of three rounds, left minus right. Every round must exceed the largest same-mode repeat gap in the same direction. CPU time also requires sufficient ticks and agreement with cycles.");
+   const direction=sign=>sign>0?"higher":sign<0?"lower":"inconclusive";
+   for(const d of path.comparisons){
+    el(panel,"p",d.left+" − "+d.right+" · "+(d.cycles.median>0?"+":"")+Math.round(d.cycles.median).toLocaleString("en-US")+" cycles/GET · repeat gap "+Math.round(d.cycles.guard).toLocaleString("en-US")+" · cycles "+direction(d.cycle_signal)+" · CPU time "+direction(d.cpu_signal));
+   }
+   el(panel,"p","These are whole server paths. The first attempt stopped at a missing checker function and is excluded.");
+   link(panel,"NATIVE-PATH.md");
+  }
   const details=el(by("note"),"details","");
   el(details,"summary","Paired server CPU differences and noise thresholds");
   const profiles=m.comparisons.flatMap(c=>five?Object.entries(c.pairs).map(([peer,p])=>({...p,size:c.size,peer})):[{...c,peer:"libcoap"}]);
