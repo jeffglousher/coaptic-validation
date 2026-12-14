@@ -546,6 +546,18 @@ function draw(){
    el(info,"p",run.policy.applicability+" "+run.policy.limits);
   }
   link(info,"BLOCK1.md");
+  const late=el(by("note"),"details","");
+  el(late,"summary","Where the deadline was reached · both revisions");
+  el(late,"p","Read left to right. Count each late pair once. The preceding pair can finish at or after this pair’s deadline. Next check the stamps just before each socket call. If both precede the deadline, compare the first stamp through counter verification to the scheduled slot. Equality counts as late. Streaks reset each window. Driver time is included. This retrospective breakdown does not change a grade.");
+  const crossings=el(late,"table",""),labels=el(crossings,"tr","");
+  for(const s of ["Server · run","Late","Previous pair","First stamp","Second stamp","Both early, ≥ slot","Both early, < slot","Longest streak · median [range]"])el(labels,"th",s).setAttribute("scope","col");
+  for(const pair of a.results)for(const run of [a,data.field]){
+   const r=run.results.find(z=>z.actor===pair.actor),tr=el(crossings,"tr","");
+   el(tr,"th",r.actor+" · "+run.core.slice(0,7)).setAttribute("scope","row");
+   for(const v of [r.misses,r.trace.previous,r.trace.first,r.trace.second,r.trace.full,r.trace.short])el(tr,"td",String(v));
+   const [mid,lo,hi]=r.longest;
+   el(tr,"td",mid+" ["+lo+", "+hi+"]");
+  }
   const idle=data.rest;
   const curve=el(by("note"),"details","");
   el(curve,"summary","aiocoap 0.4.16 · after 260 s idle · fresh pair "+idle.reuse);
@@ -586,12 +598,14 @@ function draw(){
    el(detail,"summary",r.actor+" "+run.versions[r.actor]+" · "+run.core.slice(0,7));
    const bytes=run.bytes[r.actor];
    el(detail,"p",r.confirmed+" confirmed effects. "+r.m_clear+" Continue replies with M clear. Each window had "+bytes.sent+" request bytes and "+bytes.received+" reply bytes.");
-   el(detail,"p",r.late_start+" late at first send and "+r.late_finish+" late afterward. First pair includes an initial GET.");
+   el(detail,"p",r.late_start+" already late by the first stamp, including "+r.trace.previous+" previous-pair overruns. Another "+r.late_finish+" reached the deadline afterward. The first pair includes an initial GET.");
    el(detail,"p","Send-to-counter p99 ms "+format(r.sent_p99,1e6)+" excludes delay before the first send. Server private change KiB "+format(r.private_change,1024)+" compares process samples before and after active work. This cannot establish a leak.");
    for(const role of ["server","driver"])el(detail,"p",role+" · cycles/PUT "+format(r[role].cycles)+" · private KiB "+format(r[role].private,1024)+" · peak working KiB "+format(r[role].peak,1024));
    for(const w of run.windows.filter(w=>w.actor===r.actor)){
     const d=el(detail,"details","");
     el(d,"summary",w.index+" · "+w.arm+" · "+w.misses+" late");
+    const t=w.trace;
+    el(d,"p","Late at previous pair / first stamp / second stamp / full slot / shorter interval · "+[t.previous,t.first,t.second,t.full,t.short].join(" / ")+". Longest streak "+t.longest+".");
     el(d,"p",w.verified+" PUTs · scheduled p50 / p99 "+ms(w.p50)+" / "+ms(w.p99)+" ms · "+w.per_s+" PUT/s");
     for(const role of ["server","driver","launcher"])if(w[role])el(d,"p",role+" · "+ms(w[role].cpu_ns)+" ms active CPU · "+ms(w[role].idle_ns)+" ms idle CPU");
     link(d,w.evidence);

@@ -103,10 +103,40 @@ def replay(data,meta,*,finish=FINISH):
     return [observation(r) for r in rows]
 
 
+CROSSINGS = ("previous","first","second","full","short")
+
+
+def deadline_trace(groups):
+    """Locate the first recorded deadline crossing. Never infer server-only time."""
+    trace = dict.fromkeys(CROSSINGS,0)
+    previous = streak = longest = 0
+    for i,(first,second,end) in enumerate(groups):
+        release,due = i*NS//RATE,(i+1)*NS//RATE
+        if end < due:
+            streak = 0
+        else:
+            if previous >= due:
+                key = "previous"
+            elif first >= due:
+                key = "first"
+            elif second >= due:
+                key = "second"
+            else:
+                key = "full" if end-first >= due-release else "short"
+            trace[key] += 1
+            streak += 1
+            longest = max(longest,streak)
+        previous = end
+    return dict(**trace,longest=longest)
+
+
 def observation(r):
     result = window(dict(r,arm=r["label"]))
     first,rest = partition(r["groups"])
-    require(first+rest==result["misses"],"deadline partition")
+    trace = deadline_trace(r["groups"])
+    require(first+rest==result["misses"]==sum(trace[k] for k in CROSSINGS)
+            and first==trace["previous"]+trace["first"],"deadline partition")
+    result["trace"] = trace
     result.update(late_start=first,late_finish=rest,evidence=FILE+f"#/windows/{r['index']}",
                   sent_p99=slots.quantile([t-a for a,_,t in r["groups"]],99),
                   private_change=r["after"]["server"][2]-r["before"]["server"][2])
@@ -145,6 +175,8 @@ def summary(rows,name):
     return dict(actor=name,atomic="PASS" if strict else "FAIL",
                 timing="PASS" if strict and not misses else "FAIL",
                 confirmed=20*N,eligible=strict and not misses,groups=10*N,misses=misses,
+                trace={k:sum(r["trace"][k] for r in trials) for k in CROSSINGS},
+                longest=spread(r["trace"]["longest"] for r in trials),
                 late_start=sum(r["late_start"] for r in trials),
                 late_finish=sum(r["late_finish"] for r in trials),
                 m_clear=0 if strict else 20*N*15,maximum=max(r["maximum"] for r in trials),
@@ -207,7 +239,7 @@ def markdown(doc):
               "Each window has 512 pairs. The ranges show the median, minimum and maximum of "
               "ten window statistics. Jitter is the difference between scheduled p99 and p50. "
               "Timed service requires valid atomic replies and no late groups.","",
-              "| Server | Atomic | Timed service | Effects | M clear | Late / 5120 | Already late on first send | Scheduled p99 ms | Worst ms | Jitter ms | PUT/s |",
+              "| Server | Atomic | Timed service | Effects | M clear | Late / 5120 | Late by first stamp including previous pair | Scheduled p99 ms | Worst ms | Jitter ms | PUT/s |",
               "|---|---|---|---:|---:|---:|---:|---|---:|---|---|"]
     def band(values,k=1):
         mid,lo,hi = values
@@ -218,6 +250,20 @@ def markdown(doc):
         lines.append(f"| {label} | {r['atomic']} | {r['timing']} | {r['confirmed']} | "
                      f"{r['m_clear']} | {r['misses']} | {r['late_start']} | {band(r['p99'],1e6)} | "
                      f"{r['maximum']/1e6:.3f} | {band(r['jitter'],1e6)} | {band(r['per_s'])} |")
+    lines += ["","### Where the deadline was reached","",
+              "Retrospective timing breakdown. Count each missed pair once from left to right. "
+              "The preceding pair can finish at or beyond the current deadline. Next check the "
+              "two timestamps just before the socket calls. If both are early, compare the interval "
+              "from the first stamp through counter verification with that pair's scheduled slot. "
+              "Deadlines use successive integer releases at 97 Hz. Equality counts as late. "
+              "The longest streak resets each window and shows median [min, max]. "
+              "These times include the driver and cannot assign blame or change a verdict.","",
+              "| Server | Previous pair | First stamp | Second stamp | Both early, full slot or longer | Both early, shorter | Longest streak |",
+              "|---|---:|---:|---:|---:|---:|---|"]
+    for r in doc["results"]:
+        values = " | ".join(str(r["trace"][k]) for k in CROSSINGS)
+        mid,lo,hi = r["longest"]
+        lines.append(f"| {r['actor']} | {values} | {mid:g} [{lo}, {hi}] |")
     lines += ["","### Dispatch and process memory","",
               "Send-to-counter includes both sockets and verification after the first send "
               "timestamp. It excludes earlier backlog. The scheduled deadline remains unchanged. "

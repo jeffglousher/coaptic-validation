@@ -33,6 +33,19 @@ class FivePairedServers(unittest.TestCase):
             self.assertEqual(r["timing"],"FAIL" if r["m_clear"] or late else "PASS")
             self.assertEqual(r["m_clear"],153600 if r["actor"]=="coap-rs" else 0)
 
+    def test_deadline_edges_and_streak_reset(self):
+        tick = 10**9//97
+        # The third slot has one extra ns. A constant rounded period would
+        # classify the third interval as full, despite its late start.
+        times = [(0,1,2*tick), (2*tick,2*tick,2*tick+1),
+                 (2*tick+1,2*tick+2,3*tick+1), (3*tick+1,3*tick+2,3*tick+3),
+                 (5*tick+1,5*tick+2,5*tick+3)]
+        self.assertEqual(v.deadline_trace(times),
+                         dict(previous=1,first=1,second=0,full=1,short=1,longest=3))
+        self.assertEqual(v.deadline_trace([(0,tick,tick+1)])["second"],1)
+        self.assertEqual(v.deadline_trace([(0,1,tick)])["full"],1)
+        self.assertEqual(v.deadline_trace([(0,1,tick-1)])["longest"],0)
+
     def test_first_send_and_private_series(self):
         for row,raw in zip(self.doc["windows"],self.data["windows"],strict=True):
             self.assertEqual(row["sent_p99"],sorted(t-a for a,_,t in raw["groups"])[506])

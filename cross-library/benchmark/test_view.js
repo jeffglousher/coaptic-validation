@@ -470,6 +470,15 @@ for (const tab of ids.nav.children) {
     assert.equal(all(ids.rows).filter(n=>n.href==="block1-meta-field.json.gz").length,55);
     assert.equal(all(ids.rows).filter(n=>n.href==="block1-field.json.gz").length,55);
     assert.equal(all(ids.note).filter(n=>n.href==="block1-rest.json.gz").length,10);
+    const crossings=all(ids.note).filter(n=>n.tag==="tr"&&n.children.length===8);
+    assert.equal(crossings.length,11);
+    assert.ok(all(ids.rows).some(n=>String(n.textContent).includes("1058 already late by the first stamp, including 1058 previous-pair overruns.")));
+    const values=crossings.slice(1).map(r=>r.children.map(c=>c.textContent));
+    assert.deepEqual(values.find(r=>r[0]==="go-coap · 1efed8b"),
+        ["go-coap · 1efed8b","1794","1058","0","1","415","320","78 [42, 217]"]);
+    assert.deepEqual(values.find(r=>r[0]==="aiocoap · 18909fa"),
+        ["aiocoap · 18909fa","4865","4525","0","1","169","170","511.5 [74, 512]"]);
+    assert.equal(all(ids.rows).filter(n=>String(n.textContent).startsWith("Late at previous pair")).length,110);
     assert.equal(all(ids.note).filter(n=>n.className==="relativeBar").length,10);
     assert.ok(all(ids.note).some(n=>n.textContent.includes("missed 510 of 512 pair deadlines")));
     assert.ok(all(ids.note).some(n=>n.tag==="summary"&&n.textContent.includes("fresh pair PASS")));

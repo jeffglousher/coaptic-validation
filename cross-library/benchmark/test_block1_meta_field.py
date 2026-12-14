@@ -63,6 +63,19 @@ class NewReleaseField(unittest.TestCase):
                     view.original.replay(data,self.profile,finish=view.END)
                 self.assertNotIn("unsealed campaign",str(err.exception))
 
+    def test_miss_accounting_across_windows(self):
+        for source,go,python in (
+                (view.original, (206,1,0,199,130,78), (4525,0,1,169,170,512)),
+                (view, (1058,0,1,415,320,217), (5087,0,0,32,1,512))):
+            doc = source.load(ROOT)
+            for r in doc["results"]:
+                counts = r["trace"]
+                expected = {"go-coap":go,"aiocoap":python}.get(r["actor"],(0,)*6)
+                self.assertEqual((counts["previous"],counts["first"],counts["second"],
+                                  counts["full"],counts["short"],r["longest"][2]),expected)
+                self.assertEqual(sum(counts.values()),r["misses"])
+                self.assertEqual(counts["previous"]+counts["first"],r["late_start"])
+
     def test_cpu_order_and_gap(self):
         doc = view.load(ROOT)
         rows = doc["windows"][5:]

@@ -985,13 +985,25 @@ Aggregate effects. Distinct tags and identical payloads. No causal attribution, 
 
 One fresh server per window. All totals exclude pilots. A group counts as late when its independent post-final count reaches the next release or later. Each window has 512 pairs. The ranges show the median, minimum and maximum of ten window statistics. Jitter is the difference between scheduled p99 and p50. Timed service requires valid atomic replies and no late groups.
 
-| Server | Atomic | Timed service | Effects | M clear | Late / 5120 | Already late on first send | Scheduled p99 ms | Worst ms | Jitter ms | PUT/s |
+| Server | Atomic | Timed service | Effects | M clear | Late / 5120 | Late by first stamp including previous pair | Scheduled p99 ms | Worst ms | Jitter ms | PUT/s |
 |---|---|---|---:|---:|---:|---:|---|---:|---|---|
 | coaptic 0.0.10 | PASS | PASS | 10240 | 0 | 0 | 0 | 2.592 [2.458, 2.779] | 3.454 | 0.692 [0.581, 0.808] | 193.988 [193.983, 193.993] |
 | libcoap 4.3.5 | PASS | PASS | 10240 | 0 | 0 | 0 | 2.723 [2.635, 3.102] | 4.082 | 0.734 [0.647, 0.931] | 193.991 [193.982, 193.998] |
 | go-coap 3.6.0 | PASS | FAIL | 10240 | 0 | 536 | 207 | 24.604 [10.810, 72.765] | 75.354 | 18.564 [3.994, 66.471] | 193.268 [191.642, 193.997] |
 | coap-rs 0.29.0 | FAIL | FAIL | 10240 | 153600 | 0 | 0 | 3.174 [3.136, 3.263] | 4.127 | 0.808 [0.737, 0.891] | 193.990 [193.982, 193.999] |
 | aiocoap 0.4.16 | PASS | FAIL | 10240 | 0 | 4865 | 4525 | 546.222 [56.262, 784.466] | 786.222 | 230.271 [44.968, 423.974] | 176.175 [169.404, 193.985] |
+
+### Where the deadline was reached
+
+Retrospective timing breakdown. Count each missed pair once from left to right. The preceding pair can finish at or beyond the current deadline. Next check the two timestamps just before the socket calls. If both are early, compare the interval from the first stamp through counter verification with that pair's scheduled slot. Deadlines use successive integer releases at 97 Hz. Equality counts as late. The longest streak resets each window and shows median [min, max]. These times include the driver and cannot assign blame or change a verdict.
+
+| Server | Previous pair | First stamp | Second stamp | Both early, full slot or longer | Both early, shorter | Longest streak |
+|---|---:|---:|---:|---:|---:|---|
+| coaptic | 0 | 0 | 0 | 0 | 0 | 0 [0, 0] |
+| libcoap | 0 | 0 | 0 | 0 | 0 | 0 [0, 0] |
+| go-coap | 206 | 1 | 0 | 199 | 130 | 31 [3, 78] |
+| coap-rs | 0 | 0 | 0 | 0 | 0 | 0 [0, 0] |
+| aiocoap | 4525 | 0 | 1 | 169 | 170 | 511.5 [74, 512] |
 
 ### Dispatch and process memory
 
@@ -1127,13 +1139,25 @@ Aggregate effects. Distinct tags and identical payloads. No causal attribution, 
 
 One fresh server per window. All totals exclude pilots. A group counts as late when its independent post-final count reaches the next release or later. Each window has 512 pairs. The ranges show the median, minimum and maximum of ten window statistics. Jitter is the difference between scheduled p99 and p50. Timed service requires valid atomic replies and no late groups.
 
-| Server | Atomic | Timed service | Effects | M clear | Late / 5120 | Already late on first send | Scheduled p99 ms | Worst ms | Jitter ms | PUT/s |
+| Server | Atomic | Timed service | Effects | M clear | Late / 5120 | Late by first stamp including previous pair | Scheduled p99 ms | Worst ms | Jitter ms | PUT/s |
 |---|---|---|---:|---:|---:|---:|---|---:|---|---|
 | coaptic 0.0.10 | PASS | PASS | 10240 | 0 | 0 | 0 | 4.018 [3.343, 5.934] | 8.521 | 1.720 [1.216, 3.328] | 193.992 [193.975, 193.998] |
 | libcoap 4.3.5 | PASS | PASS | 10240 | 0 | 0 | 0 | 3.830 [3.468, 5.160] | 9.184 | 1.587 [1.239, 2.773] | 193.990 [193.979, 193.999] |
 | go-coap 3.6.0 | PASS | FAIL | 10240 | 0 | 1794 | 1058 | 138.744 [31.029, 712.329] | 781.109 | 129.461 [22.492, 702.867] | 191.211 [169.280, 193.567] |
 | coap-rs 0.29.0 | FAIL | FAIL | 10240 | 153600 | 0 | 0 | 4.755 [3.569, 6.100] | 8.211 | 1.912 [0.906, 2.991] | 193.986 [193.979, 193.997] |
 | aiocoap 0.4.16 | PASS | FAIL | 10240 | 0 | 5120 | 5087 | 1961.167 [1467.086, 3014.925] | 3056.114 | 1004.685 [547.904, 1841.498] | 141.470 [123.015, 151.883] |
+
+### Where the deadline was reached
+
+Retrospective timing breakdown. Count each missed pair once from left to right. The preceding pair can finish at or beyond the current deadline. Next check the two timestamps just before the socket calls. If both are early, compare the interval from the first stamp through counter verification with that pair's scheduled slot. Deadlines use successive integer releases at 97 Hz. Equality counts as late. The longest streak resets each window and shows median [min, max]. These times include the driver and cannot assign blame or change a verdict.
+
+| Server | Previous pair | First stamp | Second stamp | Both early, full slot or longer | Both early, shorter | Longest streak |
+|---|---:|---:|---:|---:|---:|---|
+| coaptic | 0 | 0 | 0 | 0 | 0 | 0 [0, 0] |
+| libcoap | 0 | 0 | 0 | 0 | 0 | 0 [0, 0] |
+| go-coap | 1058 | 0 | 1 | 415 | 320 | 78 [42, 217] |
+| coap-rs | 0 | 0 | 0 | 0 | 0 | 0 [0, 0] |
+| aiocoap | 5087 | 0 | 0 | 32 | 1 | 512 [512, 512] |
 
 ### Dispatch and process memory
 

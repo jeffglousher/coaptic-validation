@@ -223895,6 +223895,14 @@
           "at_floor": true,
           "us_per_upload": 732.422
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/0",
@@ -223940,6 +223948,14 @@
           "ticks": 43,
           "at_floor": true,
           "us_per_upload": 656.128
+        },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
         },
         "late_start": 0,
         "late_finish": 0,
@@ -223987,6 +224003,14 @@
           "at_floor": true,
           "us_per_upload": 869.751
         },
+        "trace": {
+          "previous": 53,
+          "first": 1,
+          "second": 0,
+          "full": 47,
+          "short": 33,
+          "longest": 68
+        },
         "late_start": 54,
         "late_finish": 80,
         "evidence": "block1-field.json.gz#/windows/2",
@@ -224033,6 +224057,14 @@
           "at_floor": true,
           "us_per_upload": 839.233
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/3",
@@ -224078,6 +224110,14 @@
           "ticks": 59,
           "at_floor": true,
           "us_per_upload": 900.269
+        },
+        "trace": {
+          "previous": 495,
+          "first": 0,
+          "second": 0,
+          "full": 14,
+          "short": 3,
+          "longest": 512
         },
         "late_start": 495,
         "late_finish": 17,
@@ -224133,6 +224173,14 @@
           "at_floor": true,
           "us_per_upload": 793.457
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/5",
@@ -224178,6 +224226,14 @@
           "ticks": 48,
           "at_floor": true,
           "us_per_upload": 732.422
+        },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
         },
         "late_start": 0,
         "late_finish": 0,
@@ -224225,6 +224281,14 @@
           "at_floor": true,
           "us_per_upload": 778.198
         },
+        "trace": {
+          "previous": 43,
+          "first": 0,
+          "second": 0,
+          "full": 20,
+          "short": 7,
+          "longest": 62
+        },
         "late_start": 43,
         "late_finish": 27,
         "evidence": "block1-field.json.gz#/windows/7",
@@ -224271,6 +224335,14 @@
           "at_floor": true,
           "us_per_upload": 762.939
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/8",
@@ -224316,6 +224388,14 @@
           "ticks": 43,
           "at_floor": true,
           "us_per_upload": 656.128
+        },
+        "trace": {
+          "previous": 503,
+          "first": 0,
+          "second": 1,
+          "full": 7,
+          "short": 0,
+          "longest": 511
         },
         "late_start": 503,
         "late_finish": 8,
@@ -224371,6 +224451,14 @@
           "at_floor": true,
           "us_per_upload": 778.198
         },
+        "trace": {
+          "previous": 118,
+          "first": 0,
+          "second": 0,
+          "full": 79,
+          "short": 116,
+          "longest": 74
+        },
         "late_start": 118,
         "late_finish": 195,
         "evidence": "block1-field.json.gz#/windows/10",
@@ -224425,6 +224513,14 @@
           "at_floor": true,
           "us_per_upload": 686.646
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/11",
@@ -224470,6 +224566,14 @@
           "ticks": 46,
           "at_floor": true,
           "us_per_upload": 701.904
+        },
+        "trace": {
+          "previous": 14,
+          "first": 0,
+          "second": 0,
+          "full": 20,
+          "short": 12,
+          "longest": 34
         },
         "late_start": 14,
         "late_finish": 32,
@@ -224517,6 +224621,14 @@
           "at_floor": true,
           "us_per_upload": 793.457
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/13",
@@ -224562,6 +224674,14 @@
           "ticks": 45,
           "at_floor": true,
           "us_per_upload": 686.646
+        },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
         },
         "late_start": 0,
         "late_finish": 0,
@@ -224609,6 +224729,14 @@
           "at_floor": true,
           "us_per_upload": 747.681
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/15",
@@ -224654,6 +224782,14 @@
           "ticks": 54,
           "at_floor": true,
           "us_per_upload": 823.975
+        },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 7,
+          "short": 4,
+          "longest": 3
         },
         "late_start": 0,
         "late_finish": 11,
@@ -224701,6 +224837,14 @@
           "at_floor": true,
           "us_per_upload": 747.681
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/17",
@@ -224746,6 +224890,14 @@
           "ticks": 62,
           "at_floor": true,
           "us_per_upload": 946.045
+        },
+        "trace": {
+          "previous": 477,
+          "first": 0,
+          "second": 0,
+          "full": 17,
+          "short": 14,
+          "longest": 503
         },
         "late_start": 477,
         "late_finish": 31,
@@ -224801,6 +224953,14 @@
           "at_floor": true,
           "us_per_upload": 686.646
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/19",
@@ -224847,6 +225007,14 @@
           "at_floor": true,
           "us_per_upload": 762.939
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/20",
@@ -224892,6 +225060,14 @@
           "ticks": 52,
           "at_floor": true,
           "us_per_upload": 793.457
+        },
+        "trace": {
+          "previous": 490,
+          "first": 0,
+          "second": 0,
+          "full": 11,
+          "short": 6,
+          "longest": 498
         },
         "late_start": 490,
         "late_finish": 17,
@@ -224947,6 +225123,14 @@
           "at_floor": true,
           "us_per_upload": 976.562
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/22",
@@ -224992,6 +225176,14 @@
           "ticks": 42,
           "at_floor": true,
           "us_per_upload": 640.869
+        },
+        "trace": {
+          "previous": 7,
+          "first": 1,
+          "second": 0,
+          "full": 19,
+          "short": 4,
+          "longest": 28
         },
         "late_start": 8,
         "late_finish": 23,
@@ -225039,6 +225231,14 @@
           "at_floor": true,
           "us_per_upload": 762.939
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/24",
@@ -225084,6 +225284,14 @@
           "ticks": 55,
           "at_floor": true,
           "us_per_upload": 839.233
+        },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 12,
+          "short": 11,
+          "longest": 14
         },
         "late_start": 0,
         "late_finish": 23,
@@ -225131,6 +225339,14 @@
           "at_floor": true,
           "us_per_upload": 732.422
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/26",
@@ -225176,6 +225392,14 @@
           "ticks": 55,
           "at_floor": true,
           "us_per_upload": 839.233
+        },
+        "trace": {
+          "previous": 425,
+          "first": 0,
+          "second": 0,
+          "full": 19,
+          "short": 22,
+          "longest": 433
         },
         "late_start": 425,
         "late_finish": 41,
@@ -225231,6 +225455,14 @@
           "at_floor": true,
           "us_per_upload": 686.646
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/28",
@@ -225276,6 +225508,14 @@
           "ticks": 37,
           "at_floor": true,
           "us_per_upload": 564.575
+        },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
         },
         "late_start": 0,
         "late_finish": 0,
@@ -225323,6 +225563,14 @@
           "at_floor": true,
           "us_per_upload": 732.422
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/30",
@@ -225369,6 +225617,14 @@
           "at_floor": true,
           "us_per_upload": 701.904
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/31",
@@ -225414,6 +225670,14 @@
           "ticks": 66,
           "at_floor": true,
           "us_per_upload": 1007.08
+        },
+        "trace": {
+          "previous": 493,
+          "first": 0,
+          "second": 0,
+          "full": 10,
+          "short": 9,
+          "longest": 512
         },
         "late_start": 493,
         "late_finish": 19,
@@ -225469,6 +225733,14 @@
           "at_floor": true,
           "us_per_upload": 717.163
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/33",
@@ -225514,6 +225786,14 @@
           "ticks": 64,
           "at_floor": true,
           "us_per_upload": 976.562
+        },
+        "trace": {
+          "previous": 5,
+          "first": 0,
+          "second": 0,
+          "full": 40,
+          "short": 29,
+          "longest": 24
         },
         "late_start": 5,
         "late_finish": 69,
@@ -225561,6 +225841,14 @@
           "at_floor": true,
           "us_per_upload": 839.233
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/35",
@@ -225606,6 +225894,14 @@
           "ticks": 66,
           "at_floor": true,
           "us_per_upload": 1007.08
+        },
+        "trace": {
+          "previous": 505,
+          "first": 0,
+          "second": 0,
+          "full": 6,
+          "short": 1,
+          "longest": 512
         },
         "late_start": 505,
         "late_finish": 7,
@@ -225661,6 +225957,14 @@
           "at_floor": true,
           "us_per_upload": 762.939
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/37",
@@ -225706,6 +226010,14 @@
           "ticks": 41,
           "at_floor": true,
           "us_per_upload": 625.61
+        },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
         },
         "late_start": 0,
         "late_finish": 0,
@@ -225753,6 +226065,14 @@
           "at_floor": true,
           "us_per_upload": 885.01
         },
+        "trace": {
+          "previous": 59,
+          "first": 0,
+          "second": 0,
+          "full": 27,
+          "short": 16,
+          "longest": 78
+        },
         "late_start": 59,
         "late_finish": 43,
         "evidence": "block1-field.json.gz#/windows/39",
@@ -225798,6 +226118,14 @@
           "ticks": 45,
           "at_floor": true,
           "us_per_upload": 686.646
+        },
+        "trace": {
+          "previous": 61,
+          "first": 0,
+          "second": 0,
+          "full": 12,
+          "short": 16,
+          "longest": 71
         },
         "late_start": 61,
         "late_finish": 28,
@@ -225845,6 +226173,14 @@
           "at_floor": true,
           "us_per_upload": 778.198
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/41",
@@ -225891,6 +226227,14 @@
           "at_floor": true,
           "us_per_upload": 732.422
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/42",
@@ -225936,6 +226280,14 @@
           "ticks": 61,
           "at_floor": true,
           "us_per_upload": 930.786
+        },
+        "trace": {
+          "previous": 502,
+          "first": 0,
+          "second": 0,
+          "full": 8,
+          "short": 2,
+          "longest": 512
         },
         "late_start": 502,
         "late_finish": 10,
@@ -225991,6 +226343,14 @@
           "at_floor": true,
           "us_per_upload": 747.681
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/44",
@@ -226036,6 +226396,14 @@
           "ticks": 64,
           "at_floor": true,
           "us_per_upload": 976.562
+        },
+        "trace": {
+          "previous": 508,
+          "first": 0,
+          "second": 0,
+          "full": 4,
+          "short": 0,
+          "longest": 512
         },
         "late_start": 508,
         "late_finish": 4,
@@ -226091,6 +226459,14 @@
           "at_floor": true,
           "us_per_upload": 701.904
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/46",
@@ -226136,6 +226512,14 @@
           "ticks": 50,
           "at_floor": true,
           "us_per_upload": 762.939
+        },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
         },
         "late_start": 0,
         "late_finish": 0,
@@ -226183,6 +226567,14 @@
           "at_floor": true,
           "us_per_upload": 885.01
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 13,
+          "short": 9,
+          "longest": 10
+        },
         "late_start": 0,
         "late_finish": 22,
         "evidence": "block1-field.json.gz#/windows/48",
@@ -226228,6 +226620,14 @@
           "ticks": 53,
           "at_floor": true,
           "us_per_upload": 808.716
+        },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
         },
         "late_start": 0,
         "late_finish": 0,
@@ -226275,6 +226675,14 @@
           "at_floor": true,
           "us_per_upload": 747.681
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/50",
@@ -226320,6 +226728,14 @@
           "ticks": 64,
           "at_floor": true,
           "us_per_upload": 976.562
+        },
+        "trace": {
+          "previous": 17,
+          "first": 0,
+          "second": 0,
+          "full": 29,
+          "short": 22,
+          "longest": 38
         },
         "late_start": 17,
         "late_finish": 51,
@@ -226367,6 +226783,14 @@
           "at_floor": true,
           "us_per_upload": 747.681
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-field.json.gz#/windows/52",
@@ -226412,6 +226836,14 @@
           "ticks": 52,
           "at_floor": true,
           "us_per_upload": 793.457
+        },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
         },
         "late_start": 0,
         "late_finish": 0,
@@ -226459,6 +226891,14 @@
           "at_floor": true,
           "us_per_upload": 946.045
         },
+        "trace": {
+          "previous": 504,
+          "first": 0,
+          "second": 0,
+          "full": 8,
+          "short": 0,
+          "longest": 512
+        },
         "late_start": 504,
         "late_finish": 8,
         "evidence": "block1-field.json.gz#/windows/54",
@@ -226483,6 +226923,18 @@
         "eligible": true,
         "groups": 5120,
         "misses": 0,
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0
+        },
+        "longest": [
+          0.0,
+          0,
+          0
+        ],
         "late_start": 0,
         "late_finish": 0,
         "m_clear": 0,
@@ -226582,6 +227034,18 @@
         "eligible": true,
         "groups": 5120,
         "misses": 0,
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0
+        },
+        "longest": [
+          0.0,
+          0,
+          0
+        ],
         "late_start": 0,
         "late_finish": 0,
         "m_clear": 0,
@@ -226681,6 +227145,18 @@
         "eligible": false,
         "groups": 5120,
         "misses": 536,
+        "trace": {
+          "previous": 206,
+          "first": 1,
+          "second": 0,
+          "full": 199,
+          "short": 130
+        },
+        "longest": [
+          31.0,
+          3,
+          78
+        ],
         "late_start": 207,
         "late_finish": 329,
         "m_clear": 0,
@@ -226780,6 +227256,18 @@
         "eligible": false,
         "groups": 5120,
         "misses": 0,
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0
+        },
+        "longest": [
+          0.0,
+          0,
+          0
+        ],
         "late_start": 0,
         "late_finish": 0,
         "m_clear": 153600,
@@ -226879,6 +227367,18 @@
         "eligible": false,
         "groups": 5120,
         "misses": 4865,
+        "trace": {
+          "previous": 4525,
+          "first": 0,
+          "second": 1,
+          "full": 169,
+          "short": 170
+        },
+        "longest": [
+          511.5,
+          74,
+          512
+        ],
         "late_start": 4525,
         "late_finish": 340,
         "m_clear": 0,
@@ -228368,6 +228868,14 @@
           "at_floor": true,
           "us_per_upload": 793.457
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/0",
@@ -228413,6 +228921,14 @@
           "ticks": 47,
           "at_floor": true,
           "us_per_upload": 717.163
+        },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
         },
         "late_start": 0,
         "late_finish": 0,
@@ -228460,6 +228976,14 @@
           "at_floor": true,
           "us_per_upload": 991.821
         },
+        "trace": {
+          "previous": 134,
+          "first": 0,
+          "second": 0,
+          "full": 21,
+          "short": 16,
+          "longest": 147
+        },
         "late_start": 134,
         "late_finish": 37,
         "evidence": "block1-meta-field.json.gz#/windows/2",
@@ -228506,6 +229030,14 @@
           "at_floor": true,
           "us_per_upload": 1037.598
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/3",
@@ -228551,6 +229083,14 @@
           "ticks": 73,
           "at_floor": true,
           "us_per_upload": 1113.892
+        },
+        "trace": {
+          "previous": 509,
+          "first": 0,
+          "second": 0,
+          "full": 3,
+          "short": 0,
+          "longest": 512
         },
         "late_start": 509,
         "late_finish": 3,
@@ -228606,6 +229146,14 @@
           "at_floor": true,
           "us_per_upload": 793.457
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/5",
@@ -228651,6 +229199,14 @@
           "ticks": 47,
           "at_floor": true,
           "us_per_upload": 717.163
+        },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
         },
         "late_start": 0,
         "late_finish": 0,
@@ -228698,6 +229254,14 @@
           "at_floor": true,
           "us_per_upload": 915.527
         },
+        "trace": {
+          "previous": 213,
+          "first": 0,
+          "second": 0,
+          "full": 41,
+          "short": 44,
+          "longest": 163
+        },
         "late_start": 213,
         "late_finish": 85,
         "evidence": "block1-meta-field.json.gz#/windows/7",
@@ -228744,6 +229308,14 @@
           "at_floor": true,
           "us_per_upload": 900.269
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/8",
@@ -228789,6 +229361,14 @@
           "ticks": 59,
           "at_floor": true,
           "us_per_upload": 900.269
+        },
+        "trace": {
+          "previous": 507,
+          "first": 0,
+          "second": 0,
+          "full": 4,
+          "short": 1,
+          "longest": 512
         },
         "late_start": 507,
         "late_finish": 5,
@@ -228844,6 +229424,14 @@
           "at_floor": true,
           "us_per_upload": 976.562
         },
+        "trace": {
+          "previous": 510,
+          "first": 0,
+          "second": 0,
+          "full": 2,
+          "short": 0,
+          "longest": 512
+        },
         "late_start": 510,
         "late_finish": 2,
         "evidence": "block1-meta-field.json.gz#/windows/10",
@@ -228898,6 +229486,14 @@
           "at_floor": true,
           "us_per_upload": 930.786
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/11",
@@ -228943,6 +229539,14 @@
           "ticks": 65,
           "at_floor": true,
           "us_per_upload": 991.821
+        },
+        "trace": {
+          "previous": 78,
+          "first": 0,
+          "second": 0,
+          "full": 61,
+          "short": 58,
+          "longest": 63
         },
         "late_start": 78,
         "late_finish": 119,
@@ -228990,6 +229594,14 @@
           "at_floor": true,
           "us_per_upload": 900.269
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/13",
@@ -229035,6 +229647,14 @@
           "ticks": 47,
           "at_floor": true,
           "us_per_upload": 717.163
+        },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
         },
         "late_start": 0,
         "late_finish": 0,
@@ -229082,6 +229702,14 @@
           "at_floor": true,
           "us_per_upload": 839.233
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/15",
@@ -229127,6 +229755,14 @@
           "ticks": 64,
           "at_floor": true,
           "us_per_upload": 976.562
+        },
+        "trace": {
+          "previous": 76,
+          "first": 0,
+          "second": 0,
+          "full": 53,
+          "short": 37,
+          "longest": 79
         },
         "late_start": 76,
         "late_finish": 90,
@@ -229174,6 +229810,14 @@
           "at_floor": true,
           "us_per_upload": 686.646
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/17",
@@ -229219,6 +229863,14 @@
           "ticks": 81,
           "at_floor": true,
           "us_per_upload": 1235.962
+        },
+        "trace": {
+          "previous": 511,
+          "first": 0,
+          "second": 0,
+          "full": 1,
+          "short": 0,
+          "longest": 512
         },
         "late_start": 511,
         "late_finish": 1,
@@ -229274,6 +229926,14 @@
           "at_floor": true,
           "us_per_upload": 869.751
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/19",
@@ -229320,6 +229980,14 @@
           "at_floor": true,
           "us_per_upload": 900.269
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/20",
@@ -229365,6 +230033,14 @@
           "ticks": 60,
           "at_floor": true,
           "us_per_upload": 915.527
+        },
+        "trace": {
+          "previous": 508,
+          "first": 0,
+          "second": 0,
+          "full": 4,
+          "short": 0,
+          "longest": 512
         },
         "late_start": 508,
         "late_finish": 4,
@@ -229420,6 +230096,14 @@
           "at_floor": true,
           "us_per_upload": 900.269
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/22",
@@ -229465,6 +230149,14 @@
           "ticks": 67,
           "at_floor": true,
           "us_per_upload": 1022.339
+        },
+        "trace": {
+          "previous": 33,
+          "first": 0,
+          "second": 1,
+          "full": 52,
+          "short": 39,
+          "longest": 48
         },
         "late_start": 33,
         "late_finish": 92,
@@ -229512,6 +230204,14 @@
           "at_floor": true,
           "us_per_upload": 778.198
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/24",
@@ -229557,6 +230257,14 @@
           "ticks": 51,
           "at_floor": true,
           "us_per_upload": 778.198
+        },
+        "trace": {
+          "previous": 14,
+          "first": 0,
+          "second": 0,
+          "full": 35,
+          "short": 24,
+          "longest": 42
         },
         "late_start": 14,
         "late_finish": 59,
@@ -229604,6 +230312,14 @@
           "at_floor": true,
           "us_per_upload": 961.304
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/26",
@@ -229649,6 +230365,14 @@
           "ticks": 69,
           "at_floor": true,
           "us_per_upload": 1052.856
+        },
+        "trace": {
+          "previous": 506,
+          "first": 0,
+          "second": 0,
+          "full": 6,
+          "short": 0,
+          "longest": 512
         },
         "late_start": 506,
         "late_finish": 6,
@@ -229704,6 +230428,14 @@
           "at_floor": true,
           "us_per_upload": 839.233
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/28",
@@ -229749,6 +230481,14 @@
           "ticks": 51,
           "at_floor": true,
           "us_per_upload": 778.198
+        },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
         },
         "late_start": 0,
         "late_finish": 0,
@@ -229796,6 +230536,14 @@
           "at_floor": true,
           "us_per_upload": 778.198
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/30",
@@ -229842,6 +230590,14 @@
           "at_floor": true,
           "us_per_upload": 869.751
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/31",
@@ -229887,6 +230643,14 @@
           "ticks": 73,
           "at_floor": true,
           "us_per_upload": 1113.892
+        },
+        "trace": {
+          "previous": 510,
+          "first": 0,
+          "second": 0,
+          "full": 2,
+          "short": 0,
+          "longest": 512
         },
         "late_start": 510,
         "late_finish": 2,
@@ -229942,6 +230706,14 @@
           "at_floor": true,
           "us_per_upload": 930.786
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/33",
@@ -229987,6 +230759,14 @@
           "ticks": 53,
           "at_floor": true,
           "us_per_upload": 808.716
+        },
+        "trace": {
+          "previous": 131,
+          "first": 0,
+          "second": 0,
+          "full": 34,
+          "short": 37,
+          "longest": 111
         },
         "late_start": 131,
         "late_finish": 71,
@@ -230034,6 +230814,14 @@
           "at_floor": true,
           "us_per_upload": 930.786
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/35",
@@ -230079,6 +230867,14 @@
           "ticks": 60,
           "at_floor": true,
           "us_per_upload": 915.527
+        },
+        "trace": {
+          "previous": 508,
+          "first": 0,
+          "second": 0,
+          "full": 4,
+          "short": 0,
+          "longest": 512
         },
         "late_start": 508,
         "late_finish": 4,
@@ -230134,6 +230930,14 @@
           "at_floor": true,
           "us_per_upload": 717.163
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/37",
@@ -230179,6 +230983,14 @@
           "ticks": 54,
           "at_floor": true,
           "us_per_upload": 823.975
+        },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
         },
         "late_start": 0,
         "late_finish": 0,
@@ -230226,6 +231038,14 @@
           "at_floor": true,
           "us_per_upload": 961.304
         },
+        "trace": {
+          "previous": 86,
+          "first": 0,
+          "second": 0,
+          "full": 59,
+          "short": 38,
+          "longest": 77
+        },
         "late_start": 86,
         "late_finish": 97,
         "evidence": "block1-meta-field.json.gz#/windows/39",
@@ -230271,6 +231091,14 @@
           "ticks": 55,
           "at_floor": true,
           "us_per_upload": 839.233
+        },
+        "trace": {
+          "previous": 26,
+          "first": 0,
+          "second": 0,
+          "full": 31,
+          "short": 16,
+          "longest": 51
         },
         "late_start": 26,
         "late_finish": 47,
@@ -230318,6 +231146,14 @@
           "at_floor": true,
           "us_per_upload": 1083.374
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/41",
@@ -230364,6 +231200,14 @@
           "at_floor": true,
           "us_per_upload": 778.198
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/42",
@@ -230409,6 +231253,14 @@
           "ticks": 74,
           "at_floor": true,
           "us_per_upload": 1129.15
+        },
+        "trace": {
+          "previous": 510,
+          "first": 0,
+          "second": 0,
+          "full": 2,
+          "short": 0,
+          "longest": 512
         },
         "late_start": 510,
         "late_finish": 2,
@@ -230464,6 +231316,14 @@
           "at_floor": true,
           "us_per_upload": 823.975
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/44",
@@ -230509,6 +231369,14 @@
           "ticks": 85,
           "at_floor": true,
           "us_per_upload": 1296.997
+        },
+        "trace": {
+          "previous": 508,
+          "first": 0,
+          "second": 0,
+          "full": 4,
+          "short": 0,
+          "longest": 512
         },
         "late_start": 508,
         "late_finish": 4,
@@ -230564,6 +231432,14 @@
           "at_floor": true,
           "us_per_upload": 701.904
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/46",
@@ -230609,6 +231485,14 @@
           "ticks": 55,
           "at_floor": true,
           "us_per_upload": 839.233
+        },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
         },
         "late_start": 0,
         "late_finish": 0,
@@ -230656,6 +231540,14 @@
           "at_floor": true,
           "us_per_upload": 1159.668
         },
+        "trace": {
+          "previous": 194,
+          "first": 0,
+          "second": 0,
+          "full": 35,
+          "short": 20,
+          "longest": 114
+        },
         "late_start": 194,
         "late_finish": 55,
         "evidence": "block1-meta-field.json.gz#/windows/48",
@@ -230701,6 +231593,14 @@
           "ticks": 68,
           "at_floor": true,
           "us_per_upload": 1037.598
+        },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
         },
         "late_start": 0,
         "late_finish": 0,
@@ -230748,6 +231648,14 @@
           "at_floor": true,
           "us_per_upload": 885.01
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/50",
@@ -230793,6 +231701,14 @@
           "ticks": 68,
           "at_floor": true,
           "us_per_upload": 1037.598
+        },
+        "trace": {
+          "previous": 207,
+          "first": 0,
+          "second": 0,
+          "full": 14,
+          "short": 7,
+          "longest": 217
         },
         "late_start": 207,
         "late_finish": 21,
@@ -230840,6 +231756,14 @@
           "at_floor": true,
           "us_per_upload": 839.233
         },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
+        },
         "late_start": 0,
         "late_finish": 0,
         "evidence": "block1-meta-field.json.gz#/windows/52",
@@ -230885,6 +231809,14 @@
           "ticks": 49,
           "at_floor": true,
           "us_per_upload": 747.681
+        },
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0,
+          "longest": 0
         },
         "late_start": 0,
         "late_finish": 0,
@@ -230932,6 +231864,14 @@
           "at_floor": true,
           "us_per_upload": 1007.08
         },
+        "trace": {
+          "previous": 509,
+          "first": 0,
+          "second": 0,
+          "full": 3,
+          "short": 0,
+          "longest": 512
+        },
         "late_start": 509,
         "late_finish": 3,
         "evidence": "block1-meta-field.json.gz#/windows/54",
@@ -230956,6 +231896,18 @@
         "eligible": true,
         "groups": 5120,
         "misses": 0,
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0
+        },
+        "longest": [
+          0.0,
+          0,
+          0
+        ],
         "late_start": 0,
         "late_finish": 0,
         "m_clear": 0,
@@ -231055,6 +232007,18 @@
         "eligible": true,
         "groups": 5120,
         "misses": 0,
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0
+        },
+        "longest": [
+          0.0,
+          0,
+          0
+        ],
         "late_start": 0,
         "late_finish": 0,
         "m_clear": 0,
@@ -231154,6 +232118,18 @@
         "eligible": false,
         "groups": 5120,
         "misses": 1794,
+        "trace": {
+          "previous": 1058,
+          "first": 0,
+          "second": 1,
+          "full": 415,
+          "short": 320
+        },
+        "longest": [
+          78.0,
+          42,
+          217
+        ],
         "late_start": 1058,
         "late_finish": 736,
         "m_clear": 0,
@@ -231253,6 +232229,18 @@
         "eligible": false,
         "groups": 5120,
         "misses": 0,
+        "trace": {
+          "previous": 0,
+          "first": 0,
+          "second": 0,
+          "full": 0,
+          "short": 0
+        },
+        "longest": [
+          0.0,
+          0,
+          0
+        ],
         "late_start": 0,
         "late_finish": 0,
         "m_clear": 153600,
@@ -231352,6 +232340,18 @@
         "eligible": false,
         "groups": 5120,
         "misses": 5120,
+        "trace": {
+          "previous": 5087,
+          "first": 0,
+          "second": 0,
+          "full": 32,
+          "short": 1
+        },
+        "longest": [
+          512.0,
+          512,
+          512
+        ],
         "late_start": 5087,
         "late_finish": 33,
         "m_clear": 0,
