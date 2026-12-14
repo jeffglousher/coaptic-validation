@@ -19,12 +19,16 @@ HOST=b.LOOPBACK
 NS=10**9
 BUILD="04099f945e54036b9f8b21cb7b4b25da22867143dda9db053becd018ebfe2bb6"
 ORDER=[[R,A],[A,R],[R,P],[P,R]]
-POLICY=dict(case="S-EDHOC-OPTIONAL-RS",parent="S-EDHOC",order=ORDER,
+POLICY=dict(case="S-EDHOC-OPTIONAL-RS",parent="S-EDHOC",order=[ORDER[i] for i in (0,1,3)],
+    repeat="Check both Rust roles again. Wait up to one second for the Coaptic completion "
+           "record before stop. Revisit the unobserved Python client only. A unique wildcard "
+           "sender port owned by Python can match only a packet from IPv4 loopback. Keep "
+           "all original rows. No repeat of the Python server setup.",
     rfc=["9528#appendix-A.2","9528#appendix-A.2.1","9528#section-3.3.3","9528#section-10.9",
          "9668#section-2","7252#section-5.3.2"],
     obligation="Optional EDHOC and router features on coap 0.29.0. Direct native CoAP mapping only.",
     profile="Method 3, suite 2, message 4, preconfigured public synthetic P-256 CCS by KID. "
-            "Fresh processes and ephemeral keys, compact connection IDs. No combined operation.",
+            "Fresh native children and Python contexts, ephemeral keys and compact IDs. No combined operation.",
     procedure="One fresh pair per direction. Forward unmodified loopback UDP between the two "
               "named sockets through one observer. Stop at the fourth handshake datagram or "
               "first non-handshake traffic. No protected application forwarding. Retain only "
@@ -98,6 +102,26 @@ async def launch(exe,role,implementation,port,children,row):
     return host,int(raw)
 
 
+def python_udp(address, listener):
+    # The source was observed as IPv4 loopback. Windows can report a
+    # wildcard for the local side of the client's connected UDP socket.
+    import psutil
+    import ipaddress
+    ip,port=address
+    require(ip==HOST and port!=listener,"different local origin")
+    sockets=[m for m in psutil.Process().net_connections(kind="udp") if m.laddr.port==port]
+    require(len(sockets)==1,"ambiguous Python UDP port")
+    s=sockets[0]
+    addr=ipaddress.ip_address(s.laddr.ip)
+    if addr.version==6 and addr.ipv4_mapped is not None:
+        addr=addr.ipv4_mapped
+    require(str(addr)==HOST or addr.is_unspecified,"nonlocal Python transport")
+    if s.raddr:
+        require(s.raddr.port==listener and ipaddress.ip_address(s.raddr.ip).is_loopback,
+                "different connected UDP peer")
+    return "wildcard" if addr.is_unspecified else "loopback"
+
+
 async def transport(row,sock,addresses):
     client,server=row["pair"]
     identifiers={}
@@ -119,9 +143,8 @@ async def transport(row,sock,addresses):
             addresses[P]=addr
         require(addr in addresses.values(),"unregistered endpoint")
         if P in addresses:
-            import psutil
-            require(addresses[P] in [tuple(m.laddr) for m in psutil.Process().net_connections(kind="udp4")],
-                    "unexpected Python transport")
+            mode=python_udp(addresses[P],sock.getsockname()[1])
+            require(row.setdefault("binding",mode)==mode,"changed UDP binding")
             row["python_socket"]=True
         name=client if addr==addresses[client] else server
         target=addresses[server if name==client else client]
@@ -144,6 +167,13 @@ async def transport(row,sock,addresses):
 
 
 async def consume(row,children,ids):
+    first=b""
+    if A in children and row["boundary"]=="four":
+        # Read the local test receipt before the stop command can win
+        # the next poll. No application datagram is forwarded.
+        first=await asyncio.wait_for(children[A].stdout.readline(),1)
+        require(first.endswith(b"\n") and len(first)<=4096,"missing completion")
+        row["completion_before_stop"]=json.loads(first).get("complete") is True
     for name,child in children.items():
         if name==A and child.returncode is None:
             await p.send(child,b"stop")
@@ -151,6 +181,8 @@ async def consume(row,children,ids):
             await p.send(child,b"STOP")
     for name,child in children.items():
         output,error=await child.communicate()
+        if name==A:
+            output=first+output
         require(len(output)<=8192 and len(error)<=1024,"fixture output budget")
         row["exits"][name]=dict(code=child.returncode,diagnostic=bool(error))
         for line in output.splitlines():
@@ -233,7 +265,7 @@ async def capture(stage,out):
     require(not out.exists() and not out.is_relative_to(b.SUITE.parent),"new private receipt")
     logging.disable(logging.CRITICAL)
     data=dict(inputs=inputs(stage),started=datetime.now(timezone.utc).isoformat(),rows=[])
-    for pair in ORDER:
+    for pair in POLICY["order"]:
         row=await attempt(pair,stage)
         data["rows"].append(row)
         print(pair,row["boundary"],row["issue"],row["sessions"],
