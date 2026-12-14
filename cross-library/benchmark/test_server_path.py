@@ -17,7 +17,7 @@ def example():
         cost = dict(ticks=40, cpu_ns_per_completion=200_000*factor,
                     cycles_per_completion=50_000*factor)
         rows.append(dict(index=index, server=server, status=True,
-                         client=dict(ticks=25), server_cost=cost))
+                         work=dict(completed=3200), client=dict(ticks=25), server_cost=cost))
     return rows
 
 
@@ -125,3 +125,52 @@ class ServerPath(unittest.TestCase):
                 if r["server"] == A:
                     r["server_cost"]["cpu_ns_per_completion"] = 200_000 + gap
             self.assertEqual(view.contrast(rows, A, B)["cpu_signal"], 0)
+
+    def test_higher_rate_isolated_and_reproduced(self):
+        data = view.load(ROOT, 400)
+        self.assertEqual((view.pair.RATE, view.pair.PERIOD), (200, 5_000_000))
+        self.assertEqual(sum(w["work"]["completed"] for w in data["windows"]), 115_200)
+        self.assertEqual(sum(w["work"]["bytes"] for w in data["windows"]), 7_372_800)
+        self.assertTrue(all(w["status"] and not w["work"]["late"] and not w["work"]["missed_starts"]
+                            for w in data["windows"]))
+        self.assertEqual([(c["cycle_signal"], c["cpu_signal"]) for c in data["comparisons"]],
+                         [(1, 0), (0, 0), (1, 0)])
+        report = view.markdown(data)
+        self.assertIn("6,400 GETs at 400/s",report)
+        self.assertIn("2.5 ms", report)
+        self.assertNotIn("3,200",report)
+        with self.assertRaisesRegex(ValueError, "different operations"):
+            view.contrast(data["windows"], A, B, 3200)
+
+    def test_wrong_rate_or_busy_compiler(self):
+        with self.assertRaises(ValueError):
+            view.profile(399)
+        fast = view.profile(400)
+        with self.assertRaises(ValueError):
+            view.check(self.row, 0, self.plan, set(), set(), fast)
+        directory = ROOT / "native-rate/complete"
+        manifest = view.pinned(directory / "campaign.json", view.FAST_SEAL)
+        plan = view.pinned(directory / "plan.json", manifest["plan"])
+        row = view.pinned(directory / "00.json.gz", manifest["entries"][0])
+        with self.assertRaises(ValueError):
+            view.check(row, 0, plan, set(), set())
+        for gate in ("quiet_start", "quiet_end"):
+            with self.assertRaises(ValueError):
+                view.check(dict(row, **{gate:False}), 0, plan, set(), set(), fast)
+        wrong_rate = dict(row["raw"], requested_operations_per_second=200)
+        with self.assertRaises(ValueError):
+            view.check(dict(row,raw=wrong_rate), 0, plan, set(), set(), fast)
+
+    def test_module_identity_and_flags(self):
+        directory = ROOT / "native-rate/complete"
+        manifest = view.pinned(directory / "campaign.json", view.FAST_SEAL)
+        proof = view.pinned(directory / "plan.json", manifest["plan"])["imports"]
+        view.validate_imports(proof)
+        for key in ("safe_path", "no_user_site", "no_bytecode_writes"):
+            with self.assertRaises(ValueError):
+                view.validate_imports(dict(proof, **{key:False}))
+        for source in proof["loaded"]:
+            changed = deepcopy(proof)
+            changed["loaded"][source] = "1"*64
+            with self.assertRaises(ValueError):
+                view.validate_imports(changed)

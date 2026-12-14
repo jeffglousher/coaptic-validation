@@ -8,7 +8,9 @@
 or read the [five-server procedure](FIVE-NATIVE.md). Open **Shared GETs**
 in the offline matrix for each timing and CPU sample.
 The [single-client 64 B diagnostic](evidence/windows-20261211/extended/NATIVE-PATH.md)
-compares async, Mio and stock libcoap with [separate controls](NATIVE-PATH.md).
+compares async, Mio and stock libcoap at 200/s. See the
+[400/s repeat](evidence/windows-20261211/extended/NATIVE-RATE.md) and
+[separate controls](NATIVE-PATH.md).
 
 The earlier [two-client measurements](evidence/windows-20261211/extended/TWO-PEER.md)
 show each process on Windows loopback and link to the

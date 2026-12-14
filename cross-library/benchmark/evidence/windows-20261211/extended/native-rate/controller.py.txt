@@ -1,0 +1,162 @@
+"""Private HOST-PATH-C1-64-400 probe of the adapter cost in the same Coaptic image."""
+from contextlib import ExitStack
+from hashlib import sha256
+from pathlib import Path
+from unittest.mock import patch
+import gzip, json, socket, subprocess, sys, time
+from base64 import b64decode, b64encode
+from statistics import median
+import two_peer as t
+from replay import require
+from secure_view import pinned
+
+stage=Path(__file__).resolve().parent
+base,grade,n=t.base,t.grade,t.native
+A,B,C=base.RUST,"coaptic-mio",base.C
+arms=dict(A=A,B=B,C=C)
+orders=("ABCCBA","BCAACB","CABBAC")
+OPS=6400
+POLICY=dict(id="HOST-PATH-C1-64-400", hypothesis="Does the higher cycle count on the async path persist at 400/s from one client? This changes arrival intervals. Directly compare only within this campaign.",
+ scope="Unprotected UDP Windows loopback. Native Coaptic client. Observe one successful 64 B CON GET route. ETag fixture, piggybacked 2.05. No other traffic.",
+ expected="14 byte-exact replies across two test ports per server before timing. C1 direct trials expect one datagram each way per verified completion, one bootstrap, 32 warmups, 1 s idle then 6400 at 400/s for 16 s. All three server modes separately.",
+ timing="Require fewer than 64 start misses and fewer than 64 finish misses at 2.5 ms. No scheduled latency of 1s or more, client span within 1% and resource span <=16.16s. Record every attempt.",
+ rule="Diagnostic only. Pair within round. Track the mean of each identical-mode pair and max absolute same-mode repeat gap per comparison. Require all timing and all paired cycle deltas outside repeat spread in one direction for a stable cycle difference. CPU requires 20 ticks per process, all CPU deltas beyond max(2 ticks per 6400, same-mode repeat gap), plus agreement with cycles. Incomplete suppresses aggregate comparisons.",
+ limits="Not the two-client profile. Runtime scheduling, wait, receive, dispatch and resource shape can all differ. No product ranking or isolated causal attribution. Fixed-capacity and OSCORE results stay separate. Reject direction if a compiler is observed at any start or end gate.",
+ rate=400,ops=OPS,size=64,orders=orders,arms=arms,seconds=600,bytes=6*1024**2,refs=["7252#section-4.7","7252#section-5.2.1","7252#section-5.3"])
+
+def modules():
+    import replay, secure_view
+    require(sys.flags.safe_path and sys.dont_write_bytecode and sys.flags.no_user_site,"unsafe import configuration")
+    roots=base.ROOT.resolve()
+    names=dict(two_peer=t,secure_grade=grade,check_performance=grade.controls,secure_campaign=base,
+               native_diagnostic=n,development_suite=base.dev,replay=replay,secure_view=secure_view)
+    checked={}
+    for name,obj in names.items():
+        key=("tools/benchmark/" if name in ("native_diagnostic","development_suite")
+             else "cross-library/benchmark/")+name+".py"
+        path=Path(obj.__file__).resolve(strict=True)
+        require(path==roots/key, "wrong imported module")
+        checked[key]=sha256(path.read_bytes().replace(b"\r\n",b"\n")).hexdigest()
+    return dict(relative_to="validation", safe_path=True, no_bytecode_writes=True, no_user_site=True, loaded=checked)
+
+def quiet_gate():
+    names={"rustc.exe","cargo.exe","compile.exe","link.exe","cl.exe","go.exe"}
+    return not any((p.info["name"] or "").lower() in names for p in n.psutil.process_iter(["name"]))
+
+def inputs():
+    provenance=modules()
+    paths,build=base.tool_inputs(stage,base.METADATA)
+    paths[B]=paths[A]
+    refs={k:n.source_identity(p) for k,p in (("core",base.ROOT/"coaptic"),("suite",base.ROOT))}
+    require(all(x["status"]=="" for x in refs.values()) and refs["core"]["revision"]=="913ca42280fe03791b3d2fc1268217f0ca38351f"
+            and refs["suite"]["revision"]=="3663eb53baa8303c7b15bb0e232ee2ac7ed86455"
+            and base.dev.git(base.ROOT/"coaptic","diff","--name-only",base.METADATA.core,"HEAD")=="PLAN.md","source mismatch")
+    return paths,dict(imports=provenance,build=build,checkouts=refs,sources=dict(base.source(),controller=n.digest(Path(__file__)),
+      pair=n.digest(Path(t.__file__))),policy=POLICY)
+
+def wire(paths,kind):
+    folder=base.HERE/"evidence/windows-20261211/extended/two-native"
+    manifest=pinned(folder/"campaign.json","ec5e74daee4a5ed15478089cd932ead119ebf32954096cb1e283232bb1a82ede")
+    proof=pinned(folder/"00.json.gz",manifest["receipts"][0]["sha256"])
+    require(t.witness(proof)==28,"control inputs")
+    events=proof["events"]
+    with ExitStack() as stack:
+        with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as bind:
+            bind.bind((t.LOOP,0));target=bind.getsockname()
+        args=([t.LOOP,str(target[1]),"64","--fixture-etag"] if kind==C else [kind,t.LOOP,str(target[1]),"64","1472"])
+        proc=stack.enter_context(subprocess.Popen([str(paths[kind]),*args],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL))
+        stack.callback(t.benchmark.stop,proc)
+        n.wait_udp_owner(proc,target[1])
+        server=base.identify_process(n.psutil.Process(proc.pid),paths[kind])
+        require(server["port"]==target[1] and n.psutil.Process(proc.pid).cmdline()[1:]==args,"wire owner")
+        ends=[stack.enter_context(socket.socket(socket.AF_INET,socket.SOCK_DGRAM)) for _ in range(2)]
+        for s in ends:
+            s.bind((t.LOOP,0));s.connect(target);s.settimeout(1)
+        packets=[]
+        for i in range(0,28,4):
+            for s,item in zip(ends,events[i:i+2],strict=True):s.send(b64decode(item["wire"]))
+            for s,item in zip(ends,events[i+2:i+4],strict=True):
+                raw=s.recv(1473)
+                require(raw==b64decode(item["wire"]),"different reply")
+                packets.append(b64encode(raw).decode())
+        for s in ends:t.secure_wire.quiet(s,10_000_000)
+        return dict(kind=kind,replies=packets,server=server,requests=manifest["receipts"][0]["sha256"])
+
+def check(row,kind,info,owners):
+    raw=row["raw"]
+    require(raw["server_kind"]==kind and raw["observed_sources"]==info["checkouts"] and
+        raw["cpu_boundary"].startswith("post-warmup") and raw["expected_exchange"]=="piggyback","window mismatch")
+    for name in ("client","server"):
+        event=row["bindings"][name]
+        image=base.METADATA.binaries["client" if name=="client" else C if kind==C else A]
+        require(event["image"]==image==raw[name+"_sha256"] and event["owner"] not in owners,"window owner")
+        owners.add(event["owner"])
+    if kind==C:n.validate_c_handler(raw["server_resources"],kind,64,"unprotected","piggyback")
+    else:grade.controls.validate_server_storage(raw["server_resources"],kind)
+    grade.controls.validate_gates(raw,dict(logical_cpus=1))
+    grade.fields(raw,requested_operations_per_second=400,message_type="con",concurrency=1,phase_timeout_seconds=40,
+                 schema="coaptic-native-cost/1",cpu_boundary=grade.CPU_GATE)
+    if kind==B:n.validate_profile_resources(raw["server_resources"],B,"host-control",64,"unprotected",1472)
+    if kind==A:grade.fields(raw["server_resources"],response_exchange="piggyback")
+    with patch.object(t,"RATE",400),patch.object(t,"PERIOD",2_500_000):
+        r=t.endpoint_work(raw["report"],dict(size=64,server=kind),OPS,32)
+    return dict(client=grade.endpoint(raw,"client",OPS),server=grade.endpoint(raw,"server",OPS),
+                status=r["timing"] and raw["resource_window_ns"]<=16_160_000_000,work=r)
+
+def take(paths,kind,row):
+    start=n.server_resources
+    def observe(*args,**kwargs):
+        result=start(*args,**kwargs)
+        client,server=paths["client"],paths[kind]
+        clients=[p for p in n.psutil.Process().children() if Path(p.exe()).samefile(client)]
+        proc=n.psutil.Process(kwargs["server"].pid)
+        require(len(clients)==1 and (kind==C or proc.cmdline()[1]==kind),"server mode")
+        bound=row["bindings"]=dict(server=base.identify_process(proc,server),client=base.identify_process(clients[0],client))
+        require(str(bound["server"]["port"])==clients[0].cmdline()[1],"wrong client destination")
+        return result
+    with patch.object(n,"server_resources",observe):
+        row["raw"]=n.measure(paths[kind],paths["client"],64,OPS,32,1000,"spin","unprotected",
+            server_kind=kind,rate=400,cpu_gated=True,phase_timeout_seconds=40,windows_process_cycles=True,
+            expect_exchange="piggyback",sample_idle=True)
+
+def capture(folder):
+    paths,info=inputs()
+    require(quiet_gate(),"compiler active before startup")
+    folder.mkdir()
+    entries=[]
+    def write(name,data):
+        payload=base.encoded(data)
+        if name.endswith(".gz"):payload=gzip.compress(payload,mtime=0)
+        require(sum(p.stat().st_size for p in folder.iterdir())+len(payload)<=POLICY["bytes"],"space")
+        base.save(folder/name,payload)
+        return sha256(payload).hexdigest()
+    plan=write("plan.json",info)
+    start=t.now()
+    proof=write("proof.json",[wire(paths,k) for k in arms.values()])
+    owners=set()
+    for i,letter in enumerate("".join(orders)):
+        require(t.now()-start < 545*10**9,"time limit")
+        k=arms[letter]
+        row=dict(index=i,server=k,quiet_start=quiet_gate(),start=t.now())
+        try:
+            require(row["quiet_start"],"compiler active at start")
+            take(paths,k,row)
+            row["quiet_end"]=quiet_gate()
+            require(row["quiet_end"],"compiler active at end")
+            result=check(row,k,info,owners)
+            row["summary"]=result
+        except Exception as e:
+            row["error"]=[type(e).__name__,str(e)[:200]]
+        row["end"]=t.now()
+        entries.append(write(f"{i:02}.json.gz",row))
+        if "error" in row:
+            print(i,k,row["error"],flush=True)
+            break
+        print(i,k,result["work"]["late"],result["status"],round(result["server"]["cycles_per_completion"]),flush=True)
+    require(inputs()[1]==info,"source change")
+    print("seal",write("campaign.json",dict(plan=plan,proof=proof,entries=entries,start=start,end=t.now())),flush=True)
+    require(len(entries)==18 and "error" not in row,"incomplete")
+
+if __name__=="__main__":
+    require(len(sys.argv)==2 and sys.argv[1].startswith("native-rate-913ca42-") and sys.argv[1].removeprefix("native-rate-913ca42-").isdigit(),"fresh stage name")
+    capture(stage/sys.argv[1])

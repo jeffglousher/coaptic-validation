@@ -63,3 +63,33 @@ sets the minimum gap. All three signed differences must exceed that gap
 with a consistent sign. This screens repeatability. It supplies no confidence interval. Keep process cycles and CPU time separate. Directional CPU claims
 also require all timing, tick and agreement checks in the plan. The release
 matrix does not borrow results between one-client and two-client trials.
+
+## Repeat at 400 GETs/s
+
+[Inspect the 400/s results and every receipt](evidence/windows-20261211/extended/NATIVE-RATE.md).
+This second control changes the offered rate for a single client.
+The original comparison retains its own timing, source and noise gates.
+Even at the same aggregate rate, two independent peers can send in pairs
+or have different offsets. Never combine these three schedules.
+
+Use clean validation 3663eb5 with Coaptic 913ca42, the same 1cb9dfc
+images and the same PowerShell environment described above. Save the
+[second frozen controller](evidence/windows-20261211/extended/native-rate/controller.py.txt)
+as `native-rate-913ca42.py` with LF endings. Choose a fresh numeric suffix.
+
+```powershell
+& "$stage/existing-285/env/Scripts/python.exe" -P -B -u "$stage/native-rate-913ca42.py" native-rate-913ca42-1
+```
+
+The controller checks eight module paths and stores their digests, safe
+path and user-site settings. It checks for competing toolchains at the
+window boundaries. Each 16 s window now offers 6,400 GETs. The period is
+2.5 ms. The 1% limit means fewer than 64 misses separately for starts
+and completions. Two Windows ticks per window cost 4.8828125 µs/GET.
+Archive the manifest hash before independent replay.
+
+During initial postprocessing a separate checker incorrectly compared
+the per-GET byte count with the per-window total. The native reporter
+records 64 bytes per GET. The window records 409,600 bytes for 6,400
+verified completions. The independent recount and integrated replay
+verify both against the unmodified manifest.

@@ -117,7 +117,10 @@ for (const tab of ids.nav.children) {
       assert.ok(all(ids.note).some(n=>n.textContent.includes("4096 B · aiocoap · Inconclusive · interrupted attempt")));
       assert.ok(all(ids.note).some(n=>n.href==="NATIVE-PATH.md"));
       assert.ok(all(ids.note).some(n=>n.textContent.includes("57,600 verified GETs")));
-      assert.equal(all(ids.note).filter(n=>n.textContent.includes("CPU time inconclusive")).length,3);
+      assert.ok(all(ids.note).some(n=>n.href==="NATIVE-RATE.md"));
+      assert.ok(all(ids.note).some(n=>n.textContent.includes("115,200 verified GETs at 400/s")));
+      assert.equal(all(ids.note).filter(n=>n.textContent.includes("CPU time inconclusive")).length,6);
+      assert.ok(all(ids.note).some(n=>n.textContent.includes("+53,851 cycles/GET")));
       assert.ok(all(ids.note).some(n=>n.textContent.includes("+55,496 cycles/GET")));
       assert.equal(all(ids.rows).filter(n=>n.tag==="p"&&n.textContent.startsWith("Before timing · ")).length,full.length*2);
     }
