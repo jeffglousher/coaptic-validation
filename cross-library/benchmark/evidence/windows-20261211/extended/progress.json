@@ -223934,6 +223934,789 @@
     "unchanged": true,
     "status": "PASS"
   },
+  "window": {
+    "rows": [
+      {
+        "actor": "coaptic",
+        "index": 0,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "requests": 57,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          2,
+          3
+        ],
+        "held": 2,
+        "complete": 2,
+        "refusal": [
+          {
+            "lane": 2,
+            "step": 0,
+            "code": "4.13",
+            "block": false,
+            "size1": false,
+            "fresh": false
+          }
+        ],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          831488,
+          831488,
+          831488,
+          831488,
+          831488,
+          831488
+        ],
+        "peak": [
+          5005312,
+          5042176,
+          5042176,
+          5046272,
+          5046272,
+          5046272
+        ],
+        "arm": "two",
+        "three": "FAIL",
+        "matched": true,
+        "identical": 57,
+        "wire_match": true
+      },
+      {
+        "actor": "libcoap",
+        "index": 1,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          913408,
+          925696,
+          925696,
+          937984,
+          937984,
+          937984
+        ],
+        "peak": [
+          5439488,
+          5459968,
+          5459968,
+          5472256,
+          5472256,
+          5472256
+        ],
+        "arm": "libcoap",
+        "three": "PASS",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "coaptic",
+        "index": 2,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          851968,
+          851968,
+          851968,
+          851968,
+          851968,
+          851968
+        ],
+        "peak": [
+          5029888,
+          5058560,
+          5058560,
+          5058560,
+          5058560,
+          5058560
+        ],
+        "arm": "three",
+        "three": "PASS",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "go-coap",
+        "index": 3,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          46735360,
+          47411200,
+          47542272,
+          47640576,
+          47648768,
+          47697920
+        ],
+        "peak": [
+          8712192,
+          8900608,
+          8998912,
+          9076736,
+          9109504,
+          9146368
+        ],
+        "arm": "go-coap",
+        "three": "PASS",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "coaptic",
+        "index": 4,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          835584,
+          839680,
+          839680,
+          839680,
+          839680,
+          839680
+        ],
+        "peak": [
+          5001216,
+          5046272,
+          5046272,
+          5046272,
+          5046272,
+          5046272
+        ],
+        "arm": "short",
+        "three": "PASS",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "coap-rs",
+        "index": 5,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "FAIL",
+        "m_clear": 60,
+        "reused": true,
+        "private": [
+          966656,
+          966656,
+          966656,
+          974848,
+          974848,
+          974848
+        ],
+        "peak": [
+          5304320,
+          5320704,
+          5320704,
+          5324800,
+          5337088,
+          5337088
+        ],
+        "arm": "coap-rs",
+        "three": "FAIL",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "aiocoap",
+        "index": 6,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          19464192,
+          20516864,
+          20516864,
+          20516864,
+          20783104,
+          20783104
+        ],
+        "peak": [
+          28835840,
+          28962816,
+          29052928,
+          29155328,
+          29446144,
+          29540352
+        ],
+        "arm": "aiocoap",
+        "three": "PASS",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "aiocoap",
+        "index": 7,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          19664896,
+          20713472,
+          20713472,
+          20713472,
+          20713472,
+          20713472
+        ],
+        "peak": [
+          28893184,
+          29020160,
+          29110272,
+          29212672,
+          29241344,
+          29339648
+        ],
+        "arm": "aiocoap",
+        "three": "PASS",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "coap-rs",
+        "index": 8,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "FAIL",
+        "m_clear": 60,
+        "reused": true,
+        "private": [
+          962560,
+          962560,
+          962560,
+          966656,
+          966656,
+          978944
+        ],
+        "peak": [
+          5308416,
+          5320704,
+          5320704,
+          5320704,
+          5332992,
+          5345280
+        ],
+        "arm": "coap-rs",
+        "three": "FAIL",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "coaptic",
+        "index": 9,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          835584,
+          839680,
+          839680,
+          839680,
+          839680,
+          839680
+        ],
+        "peak": [
+          5001216,
+          5046272,
+          5046272,
+          5046272,
+          5046272,
+          5046272
+        ],
+        "arm": "short",
+        "three": "PASS",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "go-coap",
+        "index": 10,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          46743552,
+          47435776,
+          47468544,
+          47517696,
+          47558656,
+          47599616
+        ],
+        "peak": [
+          8720384,
+          8921088,
+          8933376,
+          8966144,
+          9015296,
+          9064448
+        ],
+        "arm": "go-coap",
+        "three": "PASS",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "coaptic",
+        "index": 11,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          843776,
+          843776,
+          843776,
+          843776,
+          843776,
+          843776
+        ],
+        "peak": [
+          5025792,
+          5054464,
+          5054464,
+          5054464,
+          5054464,
+          5054464
+        ],
+        "arm": "three",
+        "three": "PASS",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "libcoap",
+        "index": 12,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "requests": 73,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          3,
+          4
+        ],
+        "held": 3,
+        "complete": 3,
+        "refusal": [],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          917504,
+          925696,
+          933888,
+          933888,
+          933888,
+          933888
+        ],
+        "peak": [
+          5443584,
+          5459968,
+          5468160,
+          5468160,
+          5468160,
+          5468160
+        ],
+        "arm": "libcoap",
+        "three": "PASS",
+        "matched": true,
+        "identical": 73,
+        "wire_match": true
+      },
+      {
+        "actor": "coaptic",
+        "index": 13,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "requests": 57,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          2,
+          3
+        ],
+        "held": 2,
+        "complete": 2,
+        "refusal": [
+          {
+            "lane": 0,
+            "step": 0,
+            "code": "4.13",
+            "block": false,
+            "size1": false,
+            "fresh": false
+          }
+        ],
+        "early": false,
+        "status": "PASS",
+        "m_clear": 0,
+        "reused": true,
+        "private": [
+          843776,
+          843776,
+          843776,
+          843776,
+          843776,
+          843776
+        ],
+        "peak": [
+          5013504,
+          5050368,
+          5050368,
+          5054464,
+          5054464,
+          5054464
+        ],
+        "arm": "two",
+        "three": "FAIL",
+        "matched": true,
+        "identical": 57,
+        "wire_match": true
+      }
+    ],
+    "identical": 990,
+    "exchanges": 990,
+    "saved": {
+      "two": 24,
+      "three": 32,
+      "short": 32
+    },
+    "required": {
+      "two": 24,
+      "three": 32,
+      "short": 32
+    },
+    "status": "PASS",
+    "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
+    "suite": "b1b9b9f94de4941b90899dd8c57aa1737c17d8e1",
+    "span_s": 5.043307,
+    "policy": {
+      "id": "WIN-BLOCK1-Q-WINDOW",
+      "case": "P-BLOCK1",
+      "role": "server",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.5",
+        "7959#section-2.9.1",
+        "9175#section-3.3",
+        "7252#section-5.8.3",
+        "7252#section-5.2.1",
+        "7252#section-5.9.2.9",
+        "7252#section-5.9.3.4",
+        "7252#section-5.10.5"
+      ],
+      "obligation": "Grade both two and three concurrent 1 KiB operations. Each requires strict atomic responses and successful reuse on the third socket. A permitted third refusal can pass two but fails the three-operation target.",
+      "setup": "Same unprotected IPv4 loopback driver and four original peers. One Coaptic example with two 4096 B slots, three 4096 B slots or three 1024 B slots. Readiness throughout.",
+      "procedure": "Take the first 15 blocks of three 1 KiB PUTs in turn, suspending each at 960 bytes. Count effects after every prefix. Then finish admitted operations in reverse and read the count after every final block. Reuse the third sender for a fresh PUT. Reverse server and sender order in the second round. Finish with 120 ms quiet.",
+      "expected": "Zero early effects. First two prefixes must continue. Third may continue or receive 4.13 or 5.03 without a Block1 option at block zero. Require a stored receipt and exactly one effect for each admitted operation and for the fresh third sender. Any M clear on Continue fails atomic service even if the counter advances.",
+      "oracle": "block1_window_view.verify and block1_hold_view.replay",
+      "seed": "Block1 pair groups 0 and 2 with lanes 0 to 2. Counter probes in ascending order. MIDs and tokens differ per request. Tags are constant per upload and fresh on reuse.",
+      "memory": "Sample Windows server private and peak working-set bytes immediately after the initial counter, each prefix readback, all original final readbacks and the reuse readback. Report the readings separately. Do not add or subtract the overlapping measurements.",
+      "limits": "The short treatment lowers a configured capacity. It is a separate service profile. Report inline bound App size including storage, separate from both process readings. Equal count of completed 1 KiB requests cannot establish equivalent retention limits, per-client attribution, platform costs, CPU or memory superiority.",
+      "block_bytes": 64,
+      "body_sha256": "b944b552ffc5447036cf26032de5573852f71299090e4a5fed948e6663b44d27",
+      "deadline_ns": 500000000,
+      "max_bytes": 655360,
+      "acceptance": "All 14 ordered service results and all request and reply bytes must match the 1e43e51 control. The fixed App must save at least eight bytes per configured transmit and receive slot in all three profiles without changing capacities or features. Do not offset a loss with another arm. All original product failures remain visible. This checks shared storage on classic Block1. No Q-Block wire result or CPU rank."
+    },
+    "modes": {
+      "two": [
+        2,
+        4096
+      ],
+      "three": [
+        3,
+        4096
+      ],
+      "short": [
+        3,
+        1024
+      ]
+    },
+    "versions": {
+      "coaptic": "0.0.10",
+      "libcoap": "libcoap 4.3.5",
+      "go-coap": "3.6.0",
+      "coap-rs": "0.29.0",
+      "aiocoap": "0.4.16"
+    },
+    "evidence": "block1-window.json.gz",
+    "sizes": {
+      "short": 31064,
+      "three": 40280,
+      "two": 35504
+    },
+    "before": {
+      "short": 31096,
+      "three": 40312,
+      "two": 35528
+    }
+  },
   "plgd_receipt": {
     "core": "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
     "suite": "2796a90d4d1d6c899d7002680a3f9c8c35ad9d8b",
@@ -224473,6 +225256,611 @@
     "differences": {},
     "previous": "472b188423d3aec5b510cfb6684d13092f706a49",
     "finished": "2026-12-14T01:27:55.195809+00:00",
+    "breakdown": [
+      {
+        "name": "Engine",
+        "counts": {
+          "PASS": 52,
+          "FAIL": 0,
+          "NOT TESTED": 0,
+          "NOT APPLICABLE": 7,
+          "PARTIAL": 0
+        }
+      },
+      {
+        "name": "coap-rs→coaptic",
+        "counts": {
+          "PASS": 44,
+          "FAIL": 0,
+          "NOT TESTED": 15,
+          "NOT APPLICABLE": 0,
+          "PARTIAL": 0
+        }
+      },
+      {
+        "name": "coaptic→coap-rs",
+        "counts": {
+          "PASS": 40,
+          "FAIL": 0,
+          "NOT TESTED": 19,
+          "NOT APPLICABLE": 0,
+          "PARTIAL": 0
+        }
+      },
+      {
+        "name": "coaptic→coaptic",
+        "counts": {
+          "PASS": 54,
+          "FAIL": 0,
+          "NOT TESTED": 5,
+          "NOT APPLICABLE": 0,
+          "PARTIAL": 0
+        }
+      }
+    ],
+    "guard": "PASS"
+  },
+  "plug_observe": {
+    "policy": {
+      "id": "PLUG-OBS-CAPTURE",
+      "rfc": [
+        "7641#section-3.1",
+        "7641#section-3.2",
+        "7641#section-3.4",
+        "7641#section-4.2",
+        "7252#section-4.2",
+        "7252#section-4.3"
+      ],
+      "scope": "Retrospective cross-check of Windows loopback Plugtest App captures. Coaptic server. Coaptic and coap-rs 0.28.1 clients. No reverse or device credit.",
+      "procedure": "Validate the synthetic IPv4/UDP packet framing and roles. Compare both endpoint copies in self tests before counting one exchange. The coap-rs test records only the Coaptic side. Reconstruct the exact GET, Observe, 2.05, payload and ACK bytes.",
+      "expected": "Observe 0 then two notifications. OBS_01 requires CON and empty matching ACKs. OBS_02 uses NON. OBS_09 also requires Observe 3 and 4 with two fresh GETs reading back the updated bodies. The fixture sets these exact sequence values.",
+      "limits": "The server log alone cannot prove delivery to a coap-rs NON client. Recording times must fit the campaign after excluding the Engine duration. That interval includes setup and teardown. The archived job hashes, recording windows and file names link these later-collected copies to each run. The original harness did not record their hashes. These dedicated capture tests run separately from the grouped TD checks. The hashes are pinned at import. No CPU, retransmission, network latency or general RFC verdict follows.",
+      "oracle": "plug_observe_view.inspect"
+    },
+    "rows": [
+      {
+        "core": "472b188423d3aec5b510cfb6684d13092f706a49",
+        "case": "TD_COAP_OBS_01",
+        "client": "coap-rs",
+        "status": "PASS",
+        "evidence": "plug-observe.json.gz#/0/pcaps/obs-01-coap-rs.pcap",
+        "records": 6,
+        "datagrams": 6,
+        "notifications": 2,
+        "acks": 2,
+        "readbacks": 0,
+        "sha256": "768db8aeda33c0f7e23f1da2ff38fb7b35123d0b8b2d22c34b375dba0a20bcce"
+      },
+      {
+        "core": "472b188423d3aec5b510cfb6684d13092f706a49",
+        "case": "TD_COAP_OBS_01",
+        "client": "coaptic",
+        "status": "PASS",
+        "evidence": "plug-observe.json.gz#/0/pcaps/obs-01-coaptic.pcap",
+        "records": 12,
+        "datagrams": 6,
+        "notifications": 2,
+        "acks": 2,
+        "readbacks": 0,
+        "sha256": "55c585fa95e03aa963b15e479b1eebacdebb5c23c662e4132f5f9fd86b1d29da"
+      },
+      {
+        "core": "472b188423d3aec5b510cfb6684d13092f706a49",
+        "case": "TD_COAP_OBS_02",
+        "client": "coap-rs",
+        "status": "PASS",
+        "evidence": "plug-observe.json.gz#/0/pcaps/obs-02-coap-rs.pcap",
+        "records": 4,
+        "datagrams": 4,
+        "notifications": 2,
+        "acks": 0,
+        "readbacks": 0,
+        "sha256": "107364934cbc665d350aef450fd9ac5ce564bc96d89626df44056f4d414a3404"
+      },
+      {
+        "core": "472b188423d3aec5b510cfb6684d13092f706a49",
+        "case": "TD_COAP_OBS_02",
+        "client": "coaptic",
+        "status": "PASS",
+        "evidence": "plug-observe.json.gz#/0/pcaps/obs-02-coaptic.pcap",
+        "records": 8,
+        "datagrams": 4,
+        "notifications": 2,
+        "acks": 0,
+        "readbacks": 0,
+        "sha256": "26d43c2a713e240d9071f11362e3c3075ea51609336738403f1d80fda85a111e"
+      },
+      {
+        "core": "472b188423d3aec5b510cfb6684d13092f706a49",
+        "case": "TD_COAP_OBS_09",
+        "client": "coap-rs",
+        "status": "PASS",
+        "evidence": "plug-observe.json.gz#/0/pcaps/obs-09-coap-rs.pcap",
+        "records": 14,
+        "datagrams": 14,
+        "notifications": 4,
+        "acks": 4,
+        "readbacks": 2,
+        "sha256": "9b8219455cb50996a3dbbbb74ba7d4d810663cb0a708ae5ef3b182c063a95342"
+      },
+      {
+        "core": "472b188423d3aec5b510cfb6684d13092f706a49",
+        "case": "TD_COAP_OBS_09",
+        "client": "coaptic",
+        "status": "PASS",
+        "evidence": "plug-observe.json.gz#/0/pcaps/obs-09-coaptic.pcap",
+        "records": 28,
+        "datagrams": 14,
+        "notifications": 4,
+        "acks": 4,
+        "readbacks": 2,
+        "sha256": "84a17c78aae0833e5dd70387f966d77c993e10e13920ada8af88a7ef9bc98fe7"
+      },
+      {
+        "core": "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
+        "case": "TD_COAP_OBS_01",
+        "client": "coap-rs",
+        "status": "PASS",
+        "evidence": "plug-observe.json.gz#/1/pcaps/obs-01-coap-rs.pcap",
+        "records": 6,
+        "datagrams": 6,
+        "notifications": 2,
+        "acks": 2,
+        "readbacks": 0,
+        "sha256": "7fc0c20ba0ab011b0d03b063fe5e2fd8f0744216ced02da2c8e0c67835bd31e9"
+      },
+      {
+        "core": "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
+        "case": "TD_COAP_OBS_01",
+        "client": "coaptic",
+        "status": "PASS",
+        "evidence": "plug-observe.json.gz#/1/pcaps/obs-01-coaptic.pcap",
+        "records": 12,
+        "datagrams": 6,
+        "notifications": 2,
+        "acks": 2,
+        "readbacks": 0,
+        "sha256": "9460bd9049d108478ae0151448834d86991c58d6565414c639bd62054666f5ac"
+      },
+      {
+        "core": "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
+        "case": "TD_COAP_OBS_02",
+        "client": "coap-rs",
+        "status": "PASS",
+        "evidence": "plug-observe.json.gz#/1/pcaps/obs-02-coap-rs.pcap",
+        "records": 4,
+        "datagrams": 4,
+        "notifications": 2,
+        "acks": 0,
+        "readbacks": 0,
+        "sha256": "27d9fb9fdf6e491c4767f44b04702f3fe91389a3c7b387166251da5bbb80b273"
+      },
+      {
+        "core": "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
+        "case": "TD_COAP_OBS_02",
+        "client": "coaptic",
+        "status": "PASS",
+        "evidence": "plug-observe.json.gz#/1/pcaps/obs-02-coaptic.pcap",
+        "records": 8,
+        "datagrams": 4,
+        "notifications": 2,
+        "acks": 0,
+        "readbacks": 0,
+        "sha256": "d670d3039f2bf3d1ab466defd178aa9587c5ae4cc53543bc1e16fa822aca7893"
+      },
+      {
+        "core": "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
+        "case": "TD_COAP_OBS_09",
+        "client": "coap-rs",
+        "status": "PASS",
+        "evidence": "plug-observe.json.gz#/1/pcaps/obs-09-coap-rs.pcap",
+        "records": 14,
+        "datagrams": 14,
+        "notifications": 4,
+        "acks": 4,
+        "readbacks": 2,
+        "sha256": "9449b780495484f7b9b4be8180ea27289e468e8ba916e77897550aef471baa99"
+      },
+      {
+        "core": "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
+        "case": "TD_COAP_OBS_09",
+        "client": "coaptic",
+        "status": "PASS",
+        "evidence": "plug-observe.json.gz#/1/pcaps/obs-09-coaptic.pcap",
+        "records": 28,
+        "datagrams": 14,
+        "notifications": 4,
+        "acks": 4,
+        "readbacks": 2,
+        "sha256": "d8aa7f164e504de98b86b76474dbfdc9dfc04aa016c8bf218a352698d580af72"
+      },
+      {
+        "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
+        "case": "TD_COAP_OBS_01",
+        "client": "coap-rs",
+        "status": "PASS",
+        "evidence": "plug-observe.json.gz#/2/pcaps/obs-01-coap-rs.pcap",
+        "records": 6,
+        "datagrams": 6,
+        "notifications": 2,
+        "acks": 2,
+        "readbacks": 0,
+        "sha256": "d4f2d68d4918adbe230c124d62e705f8cb25c4c98b41ce8eb2541783280a19a8"
+      },
+      {
+        "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
+        "case": "TD_COAP_OBS_01",
+        "client": "coaptic",
+        "status": "PASS",
+        "evidence": "plug-observe.json.gz#/2/pcaps/obs-01-coaptic.pcap",
+        "records": 12,
+        "datagrams": 6,
+        "notifications": 2,
+        "acks": 2,
+        "readbacks": 0,
+        "sha256": "877e4f7ea3988f43093caf8baaeaab02d0aae4d34593eab47b3d20400fe7f9ea"
+      },
+      {
+        "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
+        "case": "TD_COAP_OBS_02",
+        "client": "coap-rs",
+        "status": "PASS",
+        "evidence": "plug-observe.json.gz#/2/pcaps/obs-02-coap-rs.pcap",
+        "records": 4,
+        "datagrams": 4,
+        "notifications": 2,
+        "acks": 0,
+        "readbacks": 0,
+        "sha256": "aade5102cb706e0b244830a1be92db4bcd52588682daf16084af6db7943c5980"
+      },
+      {
+        "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
+        "case": "TD_COAP_OBS_02",
+        "client": "coaptic",
+        "status": "PASS",
+        "evidence": "plug-observe.json.gz#/2/pcaps/obs-02-coaptic.pcap",
+        "records": 8,
+        "datagrams": 4,
+        "notifications": 2,
+        "acks": 0,
+        "readbacks": 0,
+        "sha256": "62d97b07ea9ee5d957063354dceef7061c8ecf71e0b5559198d3e6c1661b7c11"
+      },
+      {
+        "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
+        "case": "TD_COAP_OBS_09",
+        "client": "coap-rs",
+        "status": "PASS",
+        "evidence": "plug-observe.json.gz#/2/pcaps/obs-09-coap-rs.pcap",
+        "records": 14,
+        "datagrams": 14,
+        "notifications": 4,
+        "acks": 4,
+        "readbacks": 2,
+        "sha256": "d83557924e7ff66ed63761399127fc0841f712cfd58171c2f74e1fdcc5cc4daa"
+      },
+      {
+        "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
+        "case": "TD_COAP_OBS_09",
+        "client": "coaptic",
+        "status": "PASS",
+        "evidence": "plug-observe.json.gz#/2/pcaps/obs-09-coaptic.pcap",
+        "records": 28,
+        "datagrams": 14,
+        "notifications": 4,
+        "acks": 4,
+        "readbacks": 2,
+        "sha256": "0a8f8e3373e9dc284e1f41dcb9656bb14bc737affeedadb706506a5721da7b62"
+      }
+    ]
+  },
+  "plgd_window": {
+    "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
+    "suite": "da77dbe129e6f6bd7f47d725c6ad4ab157dfd6dd",
+    "evidence": "plgd-window.json.gz",
+    "sha256": "5f3bd659e0af61bca56f79d968802e16d702c8da601c2cdb3d02585d45e79e73",
+    "finished": "2026-12-14T02:27:47.209939+00:00",
+    "rows": [
+      {
+        "id": "plgd-3.9.2->coaptic/upload",
+        "status": "PASS",
+        "actual": "2,000 bytes. Counter advanced once.",
+        "steps": [
+          {
+            "operation": "before",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "upload",
+            "packets": 4,
+            "client_exit": 0
+          },
+          {
+            "operation": "after",
+            "packets": 2,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 8,
+        "evidence": "plgd-window.json.gz#/runs/plgd-3.9.2->coaptic~1upload"
+      },
+      {
+        "id": "plgd-3.9.2->coaptic/large",
+        "status": "PASS",
+        "actual": "Exact 2,000 bytes and stable ETag.",
+        "steps": [
+          {
+            "operation": "large",
+            "packets": 4,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 4,
+        "evidence": "plgd-window.json.gz#/runs/plgd-3.9.2->coaptic~1large"
+      },
+      {
+        "id": "plgd-3.9.2->coaptic/oscore",
+        "status": "PASS",
+        "actual": "Initial GET, PUT and authenticated alpha readback.",
+        "steps": [
+          {
+            "operation": "initial",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "put",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "readback",
+            "packets": 2,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 6,
+        "evidence": "plgd-window.json.gz#/runs/plgd-3.9.2->coaptic~1oscore"
+      },
+      {
+        "id": "coaptic->plgd-3.9.2/upload",
+        "status": "PASS",
+        "actual": "2,000 bytes. Counter advanced once.",
+        "steps": [
+          {
+            "operation": "before",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "upload",
+            "packets": 4,
+            "client_exit": 0
+          },
+          {
+            "operation": "after",
+            "packets": 2,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 8,
+        "evidence": "plgd-window.json.gz#/runs/coaptic->plgd-3.9.2~1upload"
+      },
+      {
+        "id": "coaptic->plgd-3.9.2/large",
+        "status": "PASS",
+        "actual": "Exact 2,000 bytes and stable ETag.",
+        "steps": [
+          {
+            "operation": "large",
+            "packets": 4,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 4,
+        "evidence": "plgd-window.json.gz#/runs/coaptic->plgd-3.9.2~1large"
+      },
+      {
+        "id": "coaptic->plgd-3.9.2/oscore",
+        "status": "PASS",
+        "actual": "Initial GET, PUT and authenticated alpha readback.",
+        "steps": [
+          {
+            "operation": "initial",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "put",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "readback",
+            "packets": 2,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 6,
+        "evidence": "plgd-window.json.gz#/runs/coaptic->plgd-3.9.2~1oscore"
+      },
+      {
+        "id": "plgd-3.9.2->libcoap/upload",
+        "status": "PASS",
+        "actual": "2,000 bytes. Counter advanced once.",
+        "steps": [
+          {
+            "operation": "before",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "upload",
+            "packets": 4,
+            "client_exit": 0
+          },
+          {
+            "operation": "after",
+            "packets": 2,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 8,
+        "evidence": "plgd-window.json.gz#/runs/plgd-3.9.2->libcoap~1upload"
+      },
+      {
+        "id": "plgd-3.9.2->libcoap/large",
+        "status": "PASS",
+        "actual": "Exact 2,000 bytes and stable ETag.",
+        "steps": [
+          {
+            "operation": "large",
+            "packets": 4,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 4,
+        "evidence": "plgd-window.json.gz#/runs/plgd-3.9.2->libcoap~1large"
+      },
+      {
+        "id": "plgd-3.9.2->libcoap/oscore",
+        "status": "PASS",
+        "actual": "Initial GET, PUT and authenticated alpha readback. Final ACK present this time. Earlier missing ACK remains unexplained.",
+        "steps": [
+          {
+            "operation": "initial",
+            "packets": 6,
+            "client_exit": 0
+          },
+          {
+            "operation": "put",
+            "packets": 4,
+            "client_exit": 0
+          },
+          {
+            "operation": "readback",
+            "packets": 4,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 14,
+        "evidence": "plgd-window.json.gz#/runs/plgd-3.9.2->libcoap~1oscore"
+      },
+      {
+        "id": "libcoap->plgd-3.9.2/upload",
+        "status": "PASS",
+        "actual": "2,000 bytes. Counter advanced once.",
+        "steps": [
+          {
+            "operation": "before",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "upload",
+            "packets": 6,
+            "client_exit": 0
+          },
+          {
+            "operation": "after",
+            "packets": 2,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 10,
+        "evidence": "plgd-window.json.gz#/runs/libcoap->plgd-3.9.2~1upload"
+      },
+      {
+        "id": "libcoap->plgd-3.9.2/large",
+        "status": "PASS",
+        "actual": "Exact 2,000 bytes and stable ETag.",
+        "steps": [
+          {
+            "operation": "large",
+            "packets": 6,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 6,
+        "evidence": "plgd-window.json.gz#/runs/libcoap->plgd-3.9.2~1large"
+      },
+      {
+        "id": "libcoap->plgd-3.9.2/oscore",
+        "status": "PASS",
+        "actual": "Initial GET, PUT and authenticated alpha readback.",
+        "steps": [
+          {
+            "operation": "initial",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "put",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "readback",
+            "packets": 2,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 6,
+        "evidence": "plgd-window.json.gz#/runs/libcoap->plgd-3.9.2~1oscore"
+      }
+    ],
+    "limits": "All twelve local operations in the same order. Change only the Rust process image. Grade every trace independently, including both C directions. Retain previous failures. No timing or package retest."
+  },
+  "plug_window": {
+    "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
+    "suite": "893cde4e460d78a56877b32be5e095f3bea44602",
+    "collector": "da77dbe129e6f6bd7f47d725c6ad4ab157dfd6dd",
+    "tests": {
+      "engine": {
+        "passed": 21,
+        "failed": [],
+        "exit": 0
+      },
+      "app": {
+        "passed": 94,
+        "failed": [],
+        "exit": 0
+      }
+    },
+    "counts": {
+      "enginePassed": 52,
+      "appPass": 138,
+      "appSkip": 39,
+      "appFail": 0
+    },
+    "evidence": "plug-window.json.gz",
+    "limits": "In-memory Engine groups and Windows loopback App directions. The App comparison uses coap-rs 0.28.1 and a shared DTLS bridge. A policy check cannot upgrade a skipped direction. No device, certification or performance grade. DTLS_03 uses the /secure stimulus over the inconsistent /test step. DTLS_02 stays skipped.",
+    "policies": [
+      {
+        "cipher": "TLS_PSK_WITH_AES_128_CCM_8",
+        "mutations": 46,
+        "status": "PASS",
+        "elapsed": [
+          4,
+          3,
+          4
+        ]
+      },
+      {
+        "cipher": "TLS_PSK_WITH_AES_128_GCM_SHA256",
+        "mutations": 46,
+        "status": "PASS",
+        "elapsed": [
+          4,
+          2,
+          3
+        ]
+      }
+    ],
+    "differences": {},
+    "previous": "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
+    "finished": "2026-12-14T02:41:31.514501+00:00",
     "breakdown": [
       {
         "name": "Engine",
@@ -233684,1393 +235072,5 @@
         }
       ]
     }
-  },
-  "window": {
-    "rows": [
-      {
-        "actor": "coaptic",
-        "index": 0,
-        "lanes": [
-          0,
-          1,
-          2
-        ],
-        "requests": 57,
-        "counts": [
-          0,
-          0,
-          0,
-          0,
-          1,
-          2,
-          2,
-          3
-        ],
-        "held": 2,
-        "complete": 2,
-        "refusal": [
-          {
-            "lane": 2,
-            "step": 0,
-            "code": "4.13",
-            "block": false,
-            "size1": false,
-            "fresh": false
-          }
-        ],
-        "early": false,
-        "status": "PASS",
-        "m_clear": 0,
-        "reused": true,
-        "private": [
-          831488,
-          831488,
-          831488,
-          831488,
-          831488,
-          831488
-        ],
-        "peak": [
-          5005312,
-          5042176,
-          5042176,
-          5046272,
-          5046272,
-          5046272
-        ],
-        "arm": "two",
-        "three": "FAIL",
-        "matched": true,
-        "identical": 57,
-        "wire_match": true
-      },
-      {
-        "actor": "libcoap",
-        "index": 1,
-        "lanes": [
-          0,
-          1,
-          2
-        ],
-        "requests": 73,
-        "counts": [
-          0,
-          0,
-          0,
-          0,
-          1,
-          2,
-          3,
-          3,
-          4
-        ],
-        "held": 3,
-        "complete": 3,
-        "refusal": [],
-        "early": false,
-        "status": "PASS",
-        "m_clear": 0,
-        "reused": true,
-        "private": [
-          913408,
-          925696,
-          925696,
-          937984,
-          937984,
-          937984
-        ],
-        "peak": [
-          5439488,
-          5459968,
-          5459968,
-          5472256,
-          5472256,
-          5472256
-        ],
-        "arm": "libcoap",
-        "three": "PASS",
-        "matched": true,
-        "identical": 73,
-        "wire_match": true
-      },
-      {
-        "actor": "coaptic",
-        "index": 2,
-        "lanes": [
-          0,
-          1,
-          2
-        ],
-        "requests": 73,
-        "counts": [
-          0,
-          0,
-          0,
-          0,
-          1,
-          2,
-          3,
-          3,
-          4
-        ],
-        "held": 3,
-        "complete": 3,
-        "refusal": [],
-        "early": false,
-        "status": "PASS",
-        "m_clear": 0,
-        "reused": true,
-        "private": [
-          851968,
-          851968,
-          851968,
-          851968,
-          851968,
-          851968
-        ],
-        "peak": [
-          5029888,
-          5058560,
-          5058560,
-          5058560,
-          5058560,
-          5058560
-        ],
-        "arm": "three",
-        "three": "PASS",
-        "matched": true,
-        "identical": 73,
-        "wire_match": true
-      },
-      {
-        "actor": "go-coap",
-        "index": 3,
-        "lanes": [
-          0,
-          1,
-          2
-        ],
-        "requests": 73,
-        "counts": [
-          0,
-          0,
-          0,
-          0,
-          1,
-          2,
-          3,
-          3,
-          4
-        ],
-        "held": 3,
-        "complete": 3,
-        "refusal": [],
-        "early": false,
-        "status": "PASS",
-        "m_clear": 0,
-        "reused": true,
-        "private": [
-          46735360,
-          47411200,
-          47542272,
-          47640576,
-          47648768,
-          47697920
-        ],
-        "peak": [
-          8712192,
-          8900608,
-          8998912,
-          9076736,
-          9109504,
-          9146368
-        ],
-        "arm": "go-coap",
-        "three": "PASS",
-        "matched": true,
-        "identical": 73,
-        "wire_match": true
-      },
-      {
-        "actor": "coaptic",
-        "index": 4,
-        "lanes": [
-          0,
-          1,
-          2
-        ],
-        "requests": 73,
-        "counts": [
-          0,
-          0,
-          0,
-          0,
-          1,
-          2,
-          3,
-          3,
-          4
-        ],
-        "held": 3,
-        "complete": 3,
-        "refusal": [],
-        "early": false,
-        "status": "PASS",
-        "m_clear": 0,
-        "reused": true,
-        "private": [
-          835584,
-          839680,
-          839680,
-          839680,
-          839680,
-          839680
-        ],
-        "peak": [
-          5001216,
-          5046272,
-          5046272,
-          5046272,
-          5046272,
-          5046272
-        ],
-        "arm": "short",
-        "three": "PASS",
-        "matched": true,
-        "identical": 73,
-        "wire_match": true
-      },
-      {
-        "actor": "coap-rs",
-        "index": 5,
-        "lanes": [
-          0,
-          1,
-          2
-        ],
-        "requests": 73,
-        "counts": [
-          0,
-          0,
-          0,
-          0,
-          1,
-          2,
-          3,
-          3,
-          4
-        ],
-        "held": 3,
-        "complete": 3,
-        "refusal": [],
-        "early": false,
-        "status": "FAIL",
-        "m_clear": 60,
-        "reused": true,
-        "private": [
-          966656,
-          966656,
-          966656,
-          974848,
-          974848,
-          974848
-        ],
-        "peak": [
-          5304320,
-          5320704,
-          5320704,
-          5324800,
-          5337088,
-          5337088
-        ],
-        "arm": "coap-rs",
-        "three": "FAIL",
-        "matched": true,
-        "identical": 73,
-        "wire_match": true
-      },
-      {
-        "actor": "aiocoap",
-        "index": 6,
-        "lanes": [
-          0,
-          1,
-          2
-        ],
-        "requests": 73,
-        "counts": [
-          0,
-          0,
-          0,
-          0,
-          1,
-          2,
-          3,
-          3,
-          4
-        ],
-        "held": 3,
-        "complete": 3,
-        "refusal": [],
-        "early": false,
-        "status": "PASS",
-        "m_clear": 0,
-        "reused": true,
-        "private": [
-          19464192,
-          20516864,
-          20516864,
-          20516864,
-          20783104,
-          20783104
-        ],
-        "peak": [
-          28835840,
-          28962816,
-          29052928,
-          29155328,
-          29446144,
-          29540352
-        ],
-        "arm": "aiocoap",
-        "three": "PASS",
-        "matched": true,
-        "identical": 73,
-        "wire_match": true
-      },
-      {
-        "actor": "aiocoap",
-        "index": 7,
-        "lanes": [
-          2,
-          1,
-          0
-        ],
-        "requests": 73,
-        "counts": [
-          0,
-          0,
-          0,
-          0,
-          1,
-          2,
-          3,
-          3,
-          4
-        ],
-        "held": 3,
-        "complete": 3,
-        "refusal": [],
-        "early": false,
-        "status": "PASS",
-        "m_clear": 0,
-        "reused": true,
-        "private": [
-          19664896,
-          20713472,
-          20713472,
-          20713472,
-          20713472,
-          20713472
-        ],
-        "peak": [
-          28893184,
-          29020160,
-          29110272,
-          29212672,
-          29241344,
-          29339648
-        ],
-        "arm": "aiocoap",
-        "three": "PASS",
-        "matched": true,
-        "identical": 73,
-        "wire_match": true
-      },
-      {
-        "actor": "coap-rs",
-        "index": 8,
-        "lanes": [
-          2,
-          1,
-          0
-        ],
-        "requests": 73,
-        "counts": [
-          0,
-          0,
-          0,
-          0,
-          1,
-          2,
-          3,
-          3,
-          4
-        ],
-        "held": 3,
-        "complete": 3,
-        "refusal": [],
-        "early": false,
-        "status": "FAIL",
-        "m_clear": 60,
-        "reused": true,
-        "private": [
-          962560,
-          962560,
-          962560,
-          966656,
-          966656,
-          978944
-        ],
-        "peak": [
-          5308416,
-          5320704,
-          5320704,
-          5320704,
-          5332992,
-          5345280
-        ],
-        "arm": "coap-rs",
-        "three": "FAIL",
-        "matched": true,
-        "identical": 73,
-        "wire_match": true
-      },
-      {
-        "actor": "coaptic",
-        "index": 9,
-        "lanes": [
-          2,
-          1,
-          0
-        ],
-        "requests": 73,
-        "counts": [
-          0,
-          0,
-          0,
-          0,
-          1,
-          2,
-          3,
-          3,
-          4
-        ],
-        "held": 3,
-        "complete": 3,
-        "refusal": [],
-        "early": false,
-        "status": "PASS",
-        "m_clear": 0,
-        "reused": true,
-        "private": [
-          835584,
-          839680,
-          839680,
-          839680,
-          839680,
-          839680
-        ],
-        "peak": [
-          5001216,
-          5046272,
-          5046272,
-          5046272,
-          5046272,
-          5046272
-        ],
-        "arm": "short",
-        "three": "PASS",
-        "matched": true,
-        "identical": 73,
-        "wire_match": true
-      },
-      {
-        "actor": "go-coap",
-        "index": 10,
-        "lanes": [
-          2,
-          1,
-          0
-        ],
-        "requests": 73,
-        "counts": [
-          0,
-          0,
-          0,
-          0,
-          1,
-          2,
-          3,
-          3,
-          4
-        ],
-        "held": 3,
-        "complete": 3,
-        "refusal": [],
-        "early": false,
-        "status": "PASS",
-        "m_clear": 0,
-        "reused": true,
-        "private": [
-          46743552,
-          47435776,
-          47468544,
-          47517696,
-          47558656,
-          47599616
-        ],
-        "peak": [
-          8720384,
-          8921088,
-          8933376,
-          8966144,
-          9015296,
-          9064448
-        ],
-        "arm": "go-coap",
-        "three": "PASS",
-        "matched": true,
-        "identical": 73,
-        "wire_match": true
-      },
-      {
-        "actor": "coaptic",
-        "index": 11,
-        "lanes": [
-          2,
-          1,
-          0
-        ],
-        "requests": 73,
-        "counts": [
-          0,
-          0,
-          0,
-          0,
-          1,
-          2,
-          3,
-          3,
-          4
-        ],
-        "held": 3,
-        "complete": 3,
-        "refusal": [],
-        "early": false,
-        "status": "PASS",
-        "m_clear": 0,
-        "reused": true,
-        "private": [
-          843776,
-          843776,
-          843776,
-          843776,
-          843776,
-          843776
-        ],
-        "peak": [
-          5025792,
-          5054464,
-          5054464,
-          5054464,
-          5054464,
-          5054464
-        ],
-        "arm": "three",
-        "three": "PASS",
-        "matched": true,
-        "identical": 73,
-        "wire_match": true
-      },
-      {
-        "actor": "libcoap",
-        "index": 12,
-        "lanes": [
-          2,
-          1,
-          0
-        ],
-        "requests": 73,
-        "counts": [
-          0,
-          0,
-          0,
-          0,
-          1,
-          2,
-          3,
-          3,
-          4
-        ],
-        "held": 3,
-        "complete": 3,
-        "refusal": [],
-        "early": false,
-        "status": "PASS",
-        "m_clear": 0,
-        "reused": true,
-        "private": [
-          917504,
-          925696,
-          933888,
-          933888,
-          933888,
-          933888
-        ],
-        "peak": [
-          5443584,
-          5459968,
-          5468160,
-          5468160,
-          5468160,
-          5468160
-        ],
-        "arm": "libcoap",
-        "three": "PASS",
-        "matched": true,
-        "identical": 73,
-        "wire_match": true
-      },
-      {
-        "actor": "coaptic",
-        "index": 13,
-        "lanes": [
-          2,
-          1,
-          0
-        ],
-        "requests": 57,
-        "counts": [
-          0,
-          0,
-          0,
-          0,
-          1,
-          2,
-          2,
-          3
-        ],
-        "held": 2,
-        "complete": 2,
-        "refusal": [
-          {
-            "lane": 0,
-            "step": 0,
-            "code": "4.13",
-            "block": false,
-            "size1": false,
-            "fresh": false
-          }
-        ],
-        "early": false,
-        "status": "PASS",
-        "m_clear": 0,
-        "reused": true,
-        "private": [
-          843776,
-          843776,
-          843776,
-          843776,
-          843776,
-          843776
-        ],
-        "peak": [
-          5013504,
-          5050368,
-          5050368,
-          5054464,
-          5054464,
-          5054464
-        ],
-        "arm": "two",
-        "three": "FAIL",
-        "matched": true,
-        "identical": 57,
-        "wire_match": true
-      }
-    ],
-    "identical": 990,
-    "exchanges": 990,
-    "saved": {
-      "two": 24,
-      "three": 32,
-      "short": 32
-    },
-    "required": {
-      "two": 24,
-      "three": 32,
-      "short": 32
-    },
-    "status": "PASS",
-    "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
-    "suite": "b1b9b9f94de4941b90899dd8c57aa1737c17d8e1",
-    "span_s": 5.043307,
-    "policy": {
-      "id": "WIN-BLOCK1-Q-WINDOW",
-      "case": "P-BLOCK1",
-      "role": "server",
-      "rfc": [
-        "7959#section-2.3",
-        "7959#section-2.5",
-        "7959#section-2.9.1",
-        "9175#section-3.3",
-        "7252#section-5.8.3",
-        "7252#section-5.2.1",
-        "7252#section-5.9.2.9",
-        "7252#section-5.9.3.4",
-        "7252#section-5.10.5"
-      ],
-      "obligation": "Grade both two and three concurrent 1 KiB operations. Each requires strict atomic responses and successful reuse on the third socket. A permitted third refusal can pass two but fails the three-operation target.",
-      "setup": "Same unprotected IPv4 loopback driver and four original peers. One Coaptic example with two 4096 B slots, three 4096 B slots or three 1024 B slots. Readiness throughout.",
-      "procedure": "Take the first 15 blocks of three 1 KiB PUTs in turn, suspending each at 960 bytes. Count effects after every prefix. Then finish admitted operations in reverse and read the count after every final block. Reuse the third sender for a fresh PUT. Reverse server and sender order in the second round. Finish with 120 ms quiet.",
-      "expected": "Zero early effects. First two prefixes must continue. Third may continue or receive 4.13 or 5.03 without a Block1 option at block zero. Require a stored receipt and exactly one effect for each admitted operation and for the fresh third sender. Any M clear on Continue fails atomic service even if the counter advances.",
-      "oracle": "block1_window_view.verify and block1_hold_view.replay",
-      "seed": "Block1 pair groups 0 and 2 with lanes 0 to 2. Counter probes in ascending order. MIDs and tokens differ per request. Tags are constant per upload and fresh on reuse.",
-      "memory": "Sample Windows server private and peak working-set bytes immediately after the initial counter, each prefix readback, all original final readbacks and the reuse readback. Report the readings separately. Do not add or subtract the overlapping measurements.",
-      "limits": "The short treatment lowers a configured capacity. It is a separate service profile. Report inline bound App size including storage, separate from both process readings. Equal count of completed 1 KiB requests cannot establish equivalent retention limits, per-client attribution, platform costs, CPU or memory superiority.",
-      "block_bytes": 64,
-      "body_sha256": "b944b552ffc5447036cf26032de5573852f71299090e4a5fed948e6663b44d27",
-      "deadline_ns": 500000000,
-      "max_bytes": 655360,
-      "acceptance": "All 14 ordered service results and all request and reply bytes must match the 1e43e51 control. The fixed App must save at least eight bytes per configured transmit and receive slot in all three profiles without changing capacities or features. Do not offset a loss with another arm. All original product failures remain visible. This checks shared storage on classic Block1. No Q-Block wire result or CPU rank."
-    },
-    "modes": {
-      "two": [
-        2,
-        4096
-      ],
-      "three": [
-        3,
-        4096
-      ],
-      "short": [
-        3,
-        1024
-      ]
-    },
-    "versions": {
-      "coaptic": "0.0.10",
-      "libcoap": "libcoap 4.3.5",
-      "go-coap": "3.6.0",
-      "coap-rs": "0.29.0",
-      "aiocoap": "0.4.16"
-    },
-    "evidence": "block1-window.json.gz",
-    "sizes": {
-      "short": 31064,
-      "three": 40280,
-      "two": 35504
-    },
-    "before": {
-      "short": 31096,
-      "three": 40312,
-      "two": 35528
-    }
-  },
-  "plug_observe": {
-    "policy": {
-      "id": "PLUG-OBS-CAPTURE",
-      "rfc": [
-        "7641#section-3.1",
-        "7641#section-3.2",
-        "7641#section-3.4",
-        "7641#section-4.2",
-        "7252#section-4.2",
-        "7252#section-4.3"
-      ],
-      "scope": "Retrospective cross-check of Windows loopback Plugtest App captures. Coaptic server. Coaptic and coap-rs 0.28.1 clients. No reverse or device credit.",
-      "procedure": "Validate the synthetic IPv4/UDP packet framing and roles. Compare both endpoint copies in self tests before counting one exchange. The coap-rs test records only the Coaptic side. Reconstruct the exact GET, Observe, 2.05, payload and ACK bytes.",
-      "expected": "Observe 0 then two notifications. OBS_01 requires CON and empty matching ACKs. OBS_02 uses NON. OBS_09 also requires Observe 3 and 4 with two fresh GETs reading back the updated bodies. The fixture sets these exact sequence values.",
-      "limits": "The server log alone cannot prove delivery to a coap-rs NON client. Recording times must fit the campaign after excluding the Engine duration. That interval includes setup and teardown. The archived job hashes, recording windows and file names link these later-collected copies to each run. The original harness did not record their hashes. These dedicated capture tests run separately from the grouped TD checks. The hashes are pinned at import. No CPU, retransmission, network latency or general RFC verdict follows.",
-      "oracle": "plug_observe_view.inspect"
-    },
-    "rows": [
-      {
-        "core": "472b188423d3aec5b510cfb6684d13092f706a49",
-        "case": "TD_COAP_OBS_01",
-        "client": "coap-rs",
-        "status": "PASS",
-        "evidence": "plug-observe.json.gz#/0/pcaps/obs-01-coap-rs.pcap",
-        "records": 6,
-        "datagrams": 6,
-        "notifications": 2,
-        "acks": 2,
-        "readbacks": 0,
-        "sha256": "768db8aeda33c0f7e23f1da2ff38fb7b35123d0b8b2d22c34b375dba0a20bcce"
-      },
-      {
-        "core": "472b188423d3aec5b510cfb6684d13092f706a49",
-        "case": "TD_COAP_OBS_01",
-        "client": "coaptic",
-        "status": "PASS",
-        "evidence": "plug-observe.json.gz#/0/pcaps/obs-01-coaptic.pcap",
-        "records": 12,
-        "datagrams": 6,
-        "notifications": 2,
-        "acks": 2,
-        "readbacks": 0,
-        "sha256": "55c585fa95e03aa963b15e479b1eebacdebb5c23c662e4132f5f9fd86b1d29da"
-      },
-      {
-        "core": "472b188423d3aec5b510cfb6684d13092f706a49",
-        "case": "TD_COAP_OBS_02",
-        "client": "coap-rs",
-        "status": "PASS",
-        "evidence": "plug-observe.json.gz#/0/pcaps/obs-02-coap-rs.pcap",
-        "records": 4,
-        "datagrams": 4,
-        "notifications": 2,
-        "acks": 0,
-        "readbacks": 0,
-        "sha256": "107364934cbc665d350aef450fd9ac5ce564bc96d89626df44056f4d414a3404"
-      },
-      {
-        "core": "472b188423d3aec5b510cfb6684d13092f706a49",
-        "case": "TD_COAP_OBS_02",
-        "client": "coaptic",
-        "status": "PASS",
-        "evidence": "plug-observe.json.gz#/0/pcaps/obs-02-coaptic.pcap",
-        "records": 8,
-        "datagrams": 4,
-        "notifications": 2,
-        "acks": 0,
-        "readbacks": 0,
-        "sha256": "26d43c2a713e240d9071f11362e3c3075ea51609336738403f1d80fda85a111e"
-      },
-      {
-        "core": "472b188423d3aec5b510cfb6684d13092f706a49",
-        "case": "TD_COAP_OBS_09",
-        "client": "coap-rs",
-        "status": "PASS",
-        "evidence": "plug-observe.json.gz#/0/pcaps/obs-09-coap-rs.pcap",
-        "records": 14,
-        "datagrams": 14,
-        "notifications": 4,
-        "acks": 4,
-        "readbacks": 2,
-        "sha256": "9b8219455cb50996a3dbbbb74ba7d4d810663cb0a708ae5ef3b182c063a95342"
-      },
-      {
-        "core": "472b188423d3aec5b510cfb6684d13092f706a49",
-        "case": "TD_COAP_OBS_09",
-        "client": "coaptic",
-        "status": "PASS",
-        "evidence": "plug-observe.json.gz#/0/pcaps/obs-09-coaptic.pcap",
-        "records": 28,
-        "datagrams": 14,
-        "notifications": 4,
-        "acks": 4,
-        "readbacks": 2,
-        "sha256": "84a17c78aae0833e5dd70387f966d77c993e10e13920ada8af88a7ef9bc98fe7"
-      },
-      {
-        "core": "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
-        "case": "TD_COAP_OBS_01",
-        "client": "coap-rs",
-        "status": "PASS",
-        "evidence": "plug-observe.json.gz#/1/pcaps/obs-01-coap-rs.pcap",
-        "records": 6,
-        "datagrams": 6,
-        "notifications": 2,
-        "acks": 2,
-        "readbacks": 0,
-        "sha256": "7fc0c20ba0ab011b0d03b063fe5e2fd8f0744216ced02da2c8e0c67835bd31e9"
-      },
-      {
-        "core": "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
-        "case": "TD_COAP_OBS_01",
-        "client": "coaptic",
-        "status": "PASS",
-        "evidence": "plug-observe.json.gz#/1/pcaps/obs-01-coaptic.pcap",
-        "records": 12,
-        "datagrams": 6,
-        "notifications": 2,
-        "acks": 2,
-        "readbacks": 0,
-        "sha256": "9460bd9049d108478ae0151448834d86991c58d6565414c639bd62054666f5ac"
-      },
-      {
-        "core": "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
-        "case": "TD_COAP_OBS_02",
-        "client": "coap-rs",
-        "status": "PASS",
-        "evidence": "plug-observe.json.gz#/1/pcaps/obs-02-coap-rs.pcap",
-        "records": 4,
-        "datagrams": 4,
-        "notifications": 2,
-        "acks": 0,
-        "readbacks": 0,
-        "sha256": "27d9fb9fdf6e491c4767f44b04702f3fe91389a3c7b387166251da5bbb80b273"
-      },
-      {
-        "core": "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
-        "case": "TD_COAP_OBS_02",
-        "client": "coaptic",
-        "status": "PASS",
-        "evidence": "plug-observe.json.gz#/1/pcaps/obs-02-coaptic.pcap",
-        "records": 8,
-        "datagrams": 4,
-        "notifications": 2,
-        "acks": 0,
-        "readbacks": 0,
-        "sha256": "d670d3039f2bf3d1ab466defd178aa9587c5ae4cc53543bc1e16fa822aca7893"
-      },
-      {
-        "core": "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
-        "case": "TD_COAP_OBS_09",
-        "client": "coap-rs",
-        "status": "PASS",
-        "evidence": "plug-observe.json.gz#/1/pcaps/obs-09-coap-rs.pcap",
-        "records": 14,
-        "datagrams": 14,
-        "notifications": 4,
-        "acks": 4,
-        "readbacks": 2,
-        "sha256": "9449b780495484f7b9b4be8180ea27289e468e8ba916e77897550aef471baa99"
-      },
-      {
-        "core": "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
-        "case": "TD_COAP_OBS_09",
-        "client": "coaptic",
-        "status": "PASS",
-        "evidence": "plug-observe.json.gz#/1/pcaps/obs-09-coaptic.pcap",
-        "records": 28,
-        "datagrams": 14,
-        "notifications": 4,
-        "acks": 4,
-        "readbacks": 2,
-        "sha256": "d8aa7f164e504de98b86b76474dbfdc9dfc04aa016c8bf218a352698d580af72"
-      },
-      {
-        "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
-        "case": "TD_COAP_OBS_01",
-        "client": "coap-rs",
-        "status": "PASS",
-        "evidence": "plug-observe.json.gz#/2/pcaps/obs-01-coap-rs.pcap",
-        "records": 6,
-        "datagrams": 6,
-        "notifications": 2,
-        "acks": 2,
-        "readbacks": 0,
-        "sha256": "d4f2d68d4918adbe230c124d62e705f8cb25c4c98b41ce8eb2541783280a19a8"
-      },
-      {
-        "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
-        "case": "TD_COAP_OBS_01",
-        "client": "coaptic",
-        "status": "PASS",
-        "evidence": "plug-observe.json.gz#/2/pcaps/obs-01-coaptic.pcap",
-        "records": 12,
-        "datagrams": 6,
-        "notifications": 2,
-        "acks": 2,
-        "readbacks": 0,
-        "sha256": "877e4f7ea3988f43093caf8baaeaab02d0aae4d34593eab47b3d20400fe7f9ea"
-      },
-      {
-        "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
-        "case": "TD_COAP_OBS_02",
-        "client": "coap-rs",
-        "status": "PASS",
-        "evidence": "plug-observe.json.gz#/2/pcaps/obs-02-coap-rs.pcap",
-        "records": 4,
-        "datagrams": 4,
-        "notifications": 2,
-        "acks": 0,
-        "readbacks": 0,
-        "sha256": "aade5102cb706e0b244830a1be92db4bcd52588682daf16084af6db7943c5980"
-      },
-      {
-        "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
-        "case": "TD_COAP_OBS_02",
-        "client": "coaptic",
-        "status": "PASS",
-        "evidence": "plug-observe.json.gz#/2/pcaps/obs-02-coaptic.pcap",
-        "records": 8,
-        "datagrams": 4,
-        "notifications": 2,
-        "acks": 0,
-        "readbacks": 0,
-        "sha256": "62d97b07ea9ee5d957063354dceef7061c8ecf71e0b5559198d3e6c1661b7c11"
-      },
-      {
-        "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
-        "case": "TD_COAP_OBS_09",
-        "client": "coap-rs",
-        "status": "PASS",
-        "evidence": "plug-observe.json.gz#/2/pcaps/obs-09-coap-rs.pcap",
-        "records": 14,
-        "datagrams": 14,
-        "notifications": 4,
-        "acks": 4,
-        "readbacks": 2,
-        "sha256": "d83557924e7ff66ed63761399127fc0841f712cfd58171c2f74e1fdcc5cc4daa"
-      },
-      {
-        "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
-        "case": "TD_COAP_OBS_09",
-        "client": "coaptic",
-        "status": "PASS",
-        "evidence": "plug-observe.json.gz#/2/pcaps/obs-09-coaptic.pcap",
-        "records": 28,
-        "datagrams": 14,
-        "notifications": 4,
-        "acks": 4,
-        "readbacks": 2,
-        "sha256": "0a8f8e3373e9dc284e1f41dcb9656bb14bc737affeedadb706506a5721da7b62"
-      }
-    ]
-  },
-  "plgd_window": {
-    "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
-    "suite": "da77dbe129e6f6bd7f47d725c6ad4ab157dfd6dd",
-    "evidence": "plgd-window.json.gz",
-    "sha256": "5f3bd659e0af61bca56f79d968802e16d702c8da601c2cdb3d02585d45e79e73",
-    "finished": "2026-12-14T02:27:47.209939+00:00",
-    "rows": [
-      {
-        "id": "plgd-3.9.2->coaptic/upload",
-        "status": "PASS",
-        "actual": "2,000 bytes. Counter advanced once.",
-        "steps": [
-          {
-            "operation": "before",
-            "packets": 2,
-            "client_exit": 0
-          },
-          {
-            "operation": "upload",
-            "packets": 4,
-            "client_exit": 0
-          },
-          {
-            "operation": "after",
-            "packets": 2,
-            "client_exit": 0
-          }
-        ],
-        "datagrams": 8,
-        "evidence": "plgd-window.json.gz#/runs/plgd-3.9.2->coaptic~1upload"
-      },
-      {
-        "id": "plgd-3.9.2->coaptic/large",
-        "status": "PASS",
-        "actual": "Exact 2,000 bytes and stable ETag.",
-        "steps": [
-          {
-            "operation": "large",
-            "packets": 4,
-            "client_exit": 0
-          }
-        ],
-        "datagrams": 4,
-        "evidence": "plgd-window.json.gz#/runs/plgd-3.9.2->coaptic~1large"
-      },
-      {
-        "id": "plgd-3.9.2->coaptic/oscore",
-        "status": "PASS",
-        "actual": "Initial GET, PUT and authenticated alpha readback.",
-        "steps": [
-          {
-            "operation": "initial",
-            "packets": 2,
-            "client_exit": 0
-          },
-          {
-            "operation": "put",
-            "packets": 2,
-            "client_exit": 0
-          },
-          {
-            "operation": "readback",
-            "packets": 2,
-            "client_exit": 0
-          }
-        ],
-        "datagrams": 6,
-        "evidence": "plgd-window.json.gz#/runs/plgd-3.9.2->coaptic~1oscore"
-      },
-      {
-        "id": "coaptic->plgd-3.9.2/upload",
-        "status": "PASS",
-        "actual": "2,000 bytes. Counter advanced once.",
-        "steps": [
-          {
-            "operation": "before",
-            "packets": 2,
-            "client_exit": 0
-          },
-          {
-            "operation": "upload",
-            "packets": 4,
-            "client_exit": 0
-          },
-          {
-            "operation": "after",
-            "packets": 2,
-            "client_exit": 0
-          }
-        ],
-        "datagrams": 8,
-        "evidence": "plgd-window.json.gz#/runs/coaptic->plgd-3.9.2~1upload"
-      },
-      {
-        "id": "coaptic->plgd-3.9.2/large",
-        "status": "PASS",
-        "actual": "Exact 2,000 bytes and stable ETag.",
-        "steps": [
-          {
-            "operation": "large",
-            "packets": 4,
-            "client_exit": 0
-          }
-        ],
-        "datagrams": 4,
-        "evidence": "plgd-window.json.gz#/runs/coaptic->plgd-3.9.2~1large"
-      },
-      {
-        "id": "coaptic->plgd-3.9.2/oscore",
-        "status": "PASS",
-        "actual": "Initial GET, PUT and authenticated alpha readback.",
-        "steps": [
-          {
-            "operation": "initial",
-            "packets": 2,
-            "client_exit": 0
-          },
-          {
-            "operation": "put",
-            "packets": 2,
-            "client_exit": 0
-          },
-          {
-            "operation": "readback",
-            "packets": 2,
-            "client_exit": 0
-          }
-        ],
-        "datagrams": 6,
-        "evidence": "plgd-window.json.gz#/runs/coaptic->plgd-3.9.2~1oscore"
-      },
-      {
-        "id": "plgd-3.9.2->libcoap/upload",
-        "status": "PASS",
-        "actual": "2,000 bytes. Counter advanced once.",
-        "steps": [
-          {
-            "operation": "before",
-            "packets": 2,
-            "client_exit": 0
-          },
-          {
-            "operation": "upload",
-            "packets": 4,
-            "client_exit": 0
-          },
-          {
-            "operation": "after",
-            "packets": 2,
-            "client_exit": 0
-          }
-        ],
-        "datagrams": 8,
-        "evidence": "plgd-window.json.gz#/runs/plgd-3.9.2->libcoap~1upload"
-      },
-      {
-        "id": "plgd-3.9.2->libcoap/large",
-        "status": "PASS",
-        "actual": "Exact 2,000 bytes and stable ETag.",
-        "steps": [
-          {
-            "operation": "large",
-            "packets": 4,
-            "client_exit": 0
-          }
-        ],
-        "datagrams": 4,
-        "evidence": "plgd-window.json.gz#/runs/plgd-3.9.2->libcoap~1large"
-      },
-      {
-        "id": "plgd-3.9.2->libcoap/oscore",
-        "status": "PASS",
-        "actual": "Initial GET, PUT and authenticated alpha readback. Final ACK present this time. Earlier missing ACK remains unexplained.",
-        "steps": [
-          {
-            "operation": "initial",
-            "packets": 6,
-            "client_exit": 0
-          },
-          {
-            "operation": "put",
-            "packets": 4,
-            "client_exit": 0
-          },
-          {
-            "operation": "readback",
-            "packets": 4,
-            "client_exit": 0
-          }
-        ],
-        "datagrams": 14,
-        "evidence": "plgd-window.json.gz#/runs/plgd-3.9.2->libcoap~1oscore"
-      },
-      {
-        "id": "libcoap->plgd-3.9.2/upload",
-        "status": "PASS",
-        "actual": "2,000 bytes. Counter advanced once.",
-        "steps": [
-          {
-            "operation": "before",
-            "packets": 2,
-            "client_exit": 0
-          },
-          {
-            "operation": "upload",
-            "packets": 6,
-            "client_exit": 0
-          },
-          {
-            "operation": "after",
-            "packets": 2,
-            "client_exit": 0
-          }
-        ],
-        "datagrams": 10,
-        "evidence": "plgd-window.json.gz#/runs/libcoap->plgd-3.9.2~1upload"
-      },
-      {
-        "id": "libcoap->plgd-3.9.2/large",
-        "status": "PASS",
-        "actual": "Exact 2,000 bytes and stable ETag.",
-        "steps": [
-          {
-            "operation": "large",
-            "packets": 6,
-            "client_exit": 0
-          }
-        ],
-        "datagrams": 6,
-        "evidence": "plgd-window.json.gz#/runs/libcoap->plgd-3.9.2~1large"
-      },
-      {
-        "id": "libcoap->plgd-3.9.2/oscore",
-        "status": "PASS",
-        "actual": "Initial GET, PUT and authenticated alpha readback.",
-        "steps": [
-          {
-            "operation": "initial",
-            "packets": 2,
-            "client_exit": 0
-          },
-          {
-            "operation": "put",
-            "packets": 2,
-            "client_exit": 0
-          },
-          {
-            "operation": "readback",
-            "packets": 2,
-            "client_exit": 0
-          }
-        ],
-        "datagrams": 6,
-        "evidence": "plgd-window.json.gz#/runs/libcoap->plgd-3.9.2~1oscore"
-      }
-    ],
-    "limits": "All twelve local operations in the same order. Change only the Rust process image. Grade every trace independently, including both C directions. Retain previous failures. No timing or package retest."
-  },
-  "plug_window": {
-    "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
-    "suite": "893cde4e460d78a56877b32be5e095f3bea44602",
-    "collector": "da77dbe129e6f6bd7f47d725c6ad4ab157dfd6dd",
-    "tests": {
-      "engine": {
-        "passed": 21,
-        "failed": [],
-        "exit": 0
-      },
-      "app": {
-        "passed": 94,
-        "failed": [],
-        "exit": 0
-      }
-    },
-    "counts": {
-      "enginePassed": 52,
-      "appPass": 138,
-      "appSkip": 39,
-      "appFail": 0
-    },
-    "evidence": "plug-window.json.gz",
-    "limits": "In-memory Engine groups and Windows loopback App directions. The App comparison uses coap-rs 0.28.1 and a shared DTLS bridge. A policy check cannot upgrade a skipped direction. No device, certification or performance grade. DTLS_03 uses the /secure stimulus over the inconsistent /test step. DTLS_02 stays skipped.",
-    "policies": [
-      {
-        "cipher": "TLS_PSK_WITH_AES_128_CCM_8",
-        "mutations": 46,
-        "status": "PASS",
-        "elapsed": [
-          4,
-          3,
-          4
-        ]
-      },
-      {
-        "cipher": "TLS_PSK_WITH_AES_128_GCM_SHA256",
-        "mutations": 46,
-        "status": "PASS",
-        "elapsed": [
-          4,
-          2,
-          3
-        ]
-      }
-    ],
-    "differences": {},
-    "previous": "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
-    "finished": "2026-12-14T02:41:31.514501+00:00",
-    "breakdown": [
-      {
-        "name": "Engine",
-        "counts": {
-          "PASS": 52,
-          "FAIL": 0,
-          "NOT TESTED": 0,
-          "NOT APPLICABLE": 7,
-          "PARTIAL": 0
-        }
-      },
-      {
-        "name": "coap-rs→coaptic",
-        "counts": {
-          "PASS": 44,
-          "FAIL": 0,
-          "NOT TESTED": 15,
-          "NOT APPLICABLE": 0,
-          "PARTIAL": 0
-        }
-      },
-      {
-        "name": "coaptic→coap-rs",
-        "counts": {
-          "PASS": 40,
-          "FAIL": 0,
-          "NOT TESTED": 19,
-          "NOT APPLICABLE": 0,
-          "PARTIAL": 0
-        }
-      },
-      {
-        "name": "coaptic→coaptic",
-        "counts": {
-          "PASS": 54,
-          "FAIL": 0,
-          "NOT TESTED": 5,
-          "NOT APPLICABLE": 0,
-          "PARTIAL": 0
-        }
-      }
-    ],
-    "guard": "PASS"
   }
 }
