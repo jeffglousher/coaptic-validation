@@ -20,6 +20,7 @@ POLICY = dict(meta.POLICY,id="WIN-BLOCK1-SIZE1",modes=four.MODES,
         "Acceptance of the transfer cannot demonstrate that a peer consumed the estimate.",
     oracle="block1_size_view.verify and block1_reclaim_view.replay")
 PLAIN = hold.pair.put
+SCHEDULE = original.offer
 
 
 def put(group,lane,n):
@@ -50,9 +51,16 @@ def inputs(stage):
         harness=hold.source(),python=active["python_image"])
 
 
+def offer(lanes,exchange,sample):
+    # Only acquisition changes. The archived no-estimate controls must replay
+    # with their own encoder before and after all trials.
+    with patch.object(hold.pair,"put",put):
+        SCHEDULE(lanes,exchange,sample)
+
+
 def run(stage,out):
     with (patch.object(original,"inputs",inputs),patch.object(original,"MODES",four.MODES),
-          patch.object(original,"POLICY",POLICY),patch.object(hold.pair,"put",put)):
+          patch.object(original,"POLICY",POLICY),patch.object(original,"offer",offer)):
         original.run(stage,out)
 
 
