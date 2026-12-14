@@ -139,6 +139,38 @@ class PairedReceipts(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"order"):
             view.compare(rows,64)
 
+    def test_interruption_preserves_completed_peer_and_failures(self):
+        data = deepcopy(self.data)
+        rows = data["windows"]
+        kind, other = view.SERVERS
+        own = [w for w in rows if w["server"] == kind and w["size"] == 64]
+        own[0]["interrupted"] = {"error": "fixture"}
+        comparison = view.compare(rows, 64)
+        self.assertEqual(comparison["blocked"][kind]["status"], "BLOCKED")
+        self.assertEqual(comparison["totals"], {other: self.data["comparisons"][0]["totals"][other]})
+        self.assertEqual(comparison["rounds"], [])
+        own[1]["timing"] = False
+        result = view.compare(rows, 64)
+        b = result["blocked"][kind]
+        self.assertEqual((b["status"], b["passed"], b["complete"], b["completed"]), ("FAIL", 6, 7, 44_800))
+        data["comparisons"][0] = result
+        report = view.markdown(data)
+        self.assertIn(f"| 64 | {kind} | 44,800 | {b['late']:,} | FAIL", report)
+        self.assertEqual(report.count(f"| {kind} · incomplete (7/8 observed) |"), 3)
+
+    def test_no_survivors_is_blocked_without_costs(self):
+        rows = deepcopy(self.data["windows"])
+        for w in rows:
+            w["interrupted"] = {"error": "fixture"}
+        comparison = view.compare(rows, 64)
+        self.assertEqual(comparison["totals"], {})
+        self.assertEqual(set(comparison["blocked"]), set(view.SERVERS))
+        report = view.markdown(dict(self.data, windows=rows, comparisons=[comparison]))
+        self.assertEqual(report.count("BLOCKED · no observed windows"), 2)
+        self.assertNotIn("0/0", report)
+        for b in comparison["blocked"].values():
+            self.assertEqual((b["status"], b["complete"], b["costs"]), ("BLOCKED", 0, {}))
+
     def test_report_uses_the_idle_floor_per_role(self):
         data = deepcopy(self.data)
         def rows():

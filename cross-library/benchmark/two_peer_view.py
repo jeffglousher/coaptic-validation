@@ -59,14 +59,39 @@ def describe(rows):
     return totals
 
 
+def incomplete(own):
+    """Retain finished windows without projecting an eight-window estimate."""
+    require(len(own) == 8 and any("interrupted" in w for w in own),
+            "unexpected interrupted cohort")
+    good = [w for w in own if "interrupted" not in w]
+    passed = sum(w["timing"] for w in good)
+    return dict(attempts=8, complete=len(good), passed=passed,
+                status="FAIL" if passed < len(good) else "BLOCKED",
+                completed=sum(w["completed"] for w in good),
+                late=sum(w["late"] for w in good),
+                missed_starts=sum(s["missed_starts"] for w in good for s in w["clients"].values()),
+                resolved=sum(w["cpu_floor"] for w in good),
+                costs={role: {k: spread(w["costs"][role][k] for w in good)
+                              for k in good[0]["costs"][role]} for role in study.ROLES} if good else {},
+                reasons=[w["interrupted"].get("reason", "interrupted") for w in own if "interrupted" in w])
+
+
 def compare(windows, size):
     rows = [w for w in windows if w["size"]==size]
     expected = [s for s in study.plan()[4:] if s["size"]==size]
     require(len(rows)==len(expected)==16 and all(
         study.grade.same({k:r[k] for k in s},s) for r,s in zip(rows,expected,strict=True)),
         "missing or mismatched server, order or window")
-    if any(r.get("interrupted") for r in rows):
-        return dict(size=size,direction="Inconclusive",reasons=["interrupted attempt"],rounds=[],totals={})
+    if any("interrupted" in r for r in rows):
+        totals, blocked = {}, {}
+        for kind in SERVERS:
+            own = [w for w in rows if w["server"] == kind]
+            if any("interrupted" in w for w in own):
+                blocked[kind] = incomplete(own)
+            else:
+                totals[kind] = describe(own)
+        return dict(size=size, direction="Inconclusive", reasons=["interrupted attempt"],
+                    rounds=[], totals=totals, blocked=blocked)
     rounds = []
     for turn in range(4):
         costs = {r["arm"]:r["costs"]["server"] for r in rows if r["turn"]==turn}
@@ -170,6 +195,13 @@ def markdown(data):
             lines.append(f"| {c['size']} | {server} | {t['completed']:,} | {t['late']:,} | "
                          f"{t['timing']}/8 | {t['resolved']}/8 | {band(t['useful_hz'])} | "
                          f"{band(t['scheduled_p99_ns'],1e6)} | {band(t['jitter_ns'],1e6)} |")
+        for server,b in c.get("blocked", {}).items():
+            if not b["complete"]:
+                lines.append(f"| {c['size']} | {server} | — | — | BLOCKED · no observed windows | — | — | — | — |")
+                continue
+            lines.append(f"| {c['size']} | {server} | {b['completed']:,} | {b['late']:,} | "
+                         f"{b['status']} · {b['passed']}/{b['complete']} passed, "
+                         f"{8-b['complete']} blocked | {b['resolved']}/{b['complete']} | — | — | — |")
     lines += ["","### Process accounting", "",
               "Each client uses its own completions. The server uses their combined verified count. "
               "CPU is in microseconds per GET. Idle is CPU milliseconds in the idle interval. A reading below the floor in any window leaves the estimate unresolved. "
@@ -178,11 +210,12 @@ def markdown(data):
               "| Body B | Server | Process | CPU µs | Ticks | Idle ms | Peak MiB |",
               "|---:|---|---|---:|---:|---:|---:|"]
     for c in data["comparisons"]:
-        for server,t in c["totals"].items():
+        for server,t in (c["totals"] | c.get("blocked", {})).items():
+            label = server if server in c["totals"] else f"{server} · incomplete ({t['complete']}/8 observed)"
             for name,v in t["costs"].items():
                 cpu = band(v["cpu_ns_per_completion"],1e3) if v["ticks"][1]>=floor else "Unresolved"
                 idle = band(v["idle_cpu_ns"],1e6) if v["idle_cpu_ns"][1]>=floor*policy["tick_ns"] else "Unresolved"
-                lines.append(f"| {c['size']} | {server} | {name} | {cpu} | {band(v['ticks'])} | "
+                lines.append(f"| {c['size']} | {label} | {name} | {cpu} | {band(v['ticks'])} | "
                              f"{idle} | {band(v['peak_wset'],2**20)} |")
     lines += ["","### Same-binary controls", "",
               "Positive paired changes mean Coaptic used more server CPU per GET. "
@@ -206,7 +239,7 @@ def markdown(data):
               "|---:|---:|---|---|---:|---:|---:|---:|---:|---|"]
     for r in data["windows"]:
         name = f"[{r['slot']}]({r['evidence']})"
-        if r.get("interrupted"):
+        if "interrupted" in r:
             lines.append(f"| {name} | {r['size']} | {r['arm']} | {r['server']} | — | — | — | — | — | BLOCKED |")
             continue
         def pair(key, scale=1):

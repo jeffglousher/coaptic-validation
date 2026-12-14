@@ -24,8 +24,13 @@ Open the **Release** view of the [interactive comparison](evidence/windows-20261
 Its five-server filter links 35 server cells to 50 measurements across
 the eight original workloads and two paired upload campaigns. The other
 335 cells have no link in those three campaigns. **Compare libraries**
-shows 483 protocol results alongside 45 benchmark cells, including the
-97 Hz upload series. Use the row units. Upload deadlines count pairs,
+has a [coverage breakdown by library and role](FIVE-LIBRARIES.md).
+Open **Coverage by library and role** with the filters cleared. It
+counts complete, incomplete and untested benchmark cells directly from
+the displayed cohorts. The 483 protocol assignments are separate.
+An interruption preserves the other server's verified windows and
+any observed timing failure. It prevents a paired CPU conclusion.
+Use the row units. Upload deadlines count pairs,
 throughput and active CPU count confirmed PUTs. The separate 472b188
 series stays linked under **Release** and **Paired Block1**. This filter
 does not count all performance work. The **Same builds** tab uses a

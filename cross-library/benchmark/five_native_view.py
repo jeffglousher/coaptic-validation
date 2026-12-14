@@ -5,7 +5,7 @@ from pathlib import Path
 import five_native as study
 from replay import require
 from secure_view import pinned
-from two_peer_view import decide, describe, spread
+from two_peer_view import decide, describe, incomplete, spread
 
 pair = study.pair
 same = pair.grade.same
@@ -44,15 +44,7 @@ def compare(windows, size):
     for server in study.SERVERS:
         own = [w for w in rows if w["server"]==server]
         if any("interrupted" in w for w in own):
-            good = [w for w in own if "interrupted" not in w]
-            blocked[server] = dict(attempts=8, complete=len(good), passed=sum(w["timing"] for w in good),
-                                  status="FAIL" if any(not w["timing"] for w in good) else "BLOCKED",
-                                  completed=sum(w["completed"] for w in good),late=sum(w["late"] for w in good),
-                                  missed_starts=sum(s["missed_starts"] for w in good for s in w["clients"].values()),
-                                  resolved=sum(w["cpu_floor"] for w in good),
-                                  costs={role:{k:spread(w["costs"][role][k] for w in good)
-                                               for k in good[0]["costs"][role]} for role in pair.ROLES} if good else {},
-                                  reasons=[w["interrupted"]["reason"] for w in own if "interrupted" in w])
+            blocked[server] = incomplete(own)
         else:
             totals[server] = describe(own)
         if server!=study.RUST:
@@ -218,6 +210,9 @@ def markdown(data):
             t=c["totals"].get(server)
             if t is None:
                 b=c["blocked"][server]
+                if not b["complete"]:
+                    lines.append(f"| {c['size']} | {server} | BLOCKED · no observed windows | — | — | — | — | — | — | — | — |")
+                    continue
                 lines.append(f"| {c['size']} | {server} | {b['status']} · incomplete | "
                              f"{b['passed']}/{b['complete']} observed | {b['completed']:,} | {b['late']:,} | "
                              f"{b['missed_starts']:,} | {b['resolved']}/{b['complete']} observed | — | — | — |")

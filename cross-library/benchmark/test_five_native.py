@@ -170,6 +170,13 @@ class FiveReplay(unittest.TestCase):
         self.assertEqual(result["blocked"][f.RS]["completed"],sum(
             r["completed"] for r in own if "interrupted" not in r))
         self.assertEqual(result["pairs"][f.RS]["rounds"],[])
+        for r in own:
+            r.update(interrupted={"reason": "fixture"}, interrupted_ns=1_000_000_000)
+        summary = self.view.compare(rows, 64)
+        report = self.view.markdown(dict(self.data, windows=rows,
+                                        comparisons=[summary, self.data["comparisons"][1]]))
+        self.assertIn("BLOCKED · no observed windows", report)
+        self.assertNotIn("0/0", report)
 
 
     def test_readiness_timeout_and_start_delay_remain_separate(self):

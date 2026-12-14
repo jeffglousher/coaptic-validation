@@ -9,6 +9,7 @@
 body{font:15px/1.5 system-ui;margin:2rem auto;max-width:94rem;padding:0 1rem}
 h1,h2{line-height:1.2;margin:1.3em 0 .5em}p{max-width:92ch}nav button.preferred{order:-1}nav,#nav,.tools{display:flex;gap:.7em;flex-wrap:wrap;align-items:center}
 button,input,select{background:Canvas;color:CanvasText;border:1px solid var(--line);font:inherit;padding:6px 12px;border-radius:6px}
+.coverageTable{overflow-x:auto}.coverageTable td{text-align:right}.coverageTable th:not(:first-child){text-align:right}.coverageTable caption{text-align:left;margin-top:.4em}
 button{cursor:pointer}button[aria-pressed=true]{background:CanvasText;color:Canvas}
 table{border-collapse:collapse;width:100%;font-size:.94em;font-variant-numeric:tabular-nums}
 th,td{border-bottom:1px solid var(--line);padding:.58em;text-align:left;vertical-align:top}
@@ -60,7 +61,7 @@ dialog::backdrop{background:#0006}dialog button{float:right}code{font-size:13px}
 <h2 id="title"></h2><p id="intro"></p>
 <div class="tools"><label>Find <input type="search" id="query" placeholder="Case, role or stack"></label>
 <label id="paceLabel" hidden>Coaptic revision <select id="paceRun"></select></label><label id="statusLabel"><span id="statusTitle">Result</span> <select id="status"></select></label><label id="costLabel">Five-server timing <select id="cost"></select></label><span id="archived" hidden><label>Driver <select id="driver"></select></label> <label>Measure <select id="metric"></select></label></span><label id="measureLabel">Benchmark <select id="measure"></select></label><span id="count" aria-live="polite"></span></div>
-<p id="note"></p><section id="blockBars" aria-label="Blockwise comparisons" hidden></section><div class="wrap"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+<div id="note"></div><section id="blockBars" aria-label="Blockwise comparisons" hidden></section><div class="wrap"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
 <p><a href="progress.json">Full record</a> · <a href="PROGRESS.md">Trial details</a> ·
 <a href="SAME-BUILDS.md">Same builds</a> · <a href="CURRENT-BLOCK2.md">Current Block2</a> · <a href="SUSTAINED.md">Sustained Block2</a> · <a href="SERVERS.md">Server workload tables</a> · <a href="TIMING.md">Block2 rotations</a> · <a href="../comparison.html">Earlier benchmarks and capability sources</a> ·
 <a href="../../../BATCH.md">Procedure and limits</a> · <a href="../release-gaps.md">Original gaps</a></p>
@@ -384,10 +385,10 @@ function dualRows(key,m){
  return m.comparisons.map(c=>peers.map(actor=>{
   const kind=actor==="coaptic"?"coaptic-async":actor,t=c.totals[kind];
   const samples=m.windows.filter(w=>w.server===kind&&w.size===c.size);
-  if(five&&c.blocked[kind]){
+  if(c.blocked?.[kind]){
    const b=c.blocked[kind];
-   return {actor,name:"Shared GET · "+c.size+" B",profile:m.policy.case,case:"Unprotected CON GET",
-    core:m.core,suite:m.suite,build:m.build,measured:samples,version:m.policy.versions[kind],
+   return {actor,name:(five?"Shared GET · ":"Two clients · ")+c.size+" B",profile:m.policy.case,case:"Unprotected CON GET",
+    core:m.core,suite:m.suite,build:m.build,measured:samples,version:five?m.policy.versions[kind]:"",
     timed:b.status,label:labels[key],partial:b,limits:b.reasons.join(", ")};
   }
   if(!t)return null;
@@ -417,6 +418,41 @@ function dualRows(key,m){
     "Client ticks are the lower count for each window. "+reason+". "+m.policy.limits};
  }));
 }
+function coverageByRole(note,benchmarks){
+ const panel=el(note,"details","");
+ el(panel,"summary","Coverage by library and role");
+ const observations=benchmarks.flat().filter(Boolean);
+ const complete=observations.filter(r=>!r.partial).length;
+ const slots=benchmarks.length*peers.length;
+ el(panel,"p",complete+" complete benchmark cells · "+(observations.length-complete)+" incomplete · "+(slots-observations.length)+" untested. Each row and library counts once. Repeated cohorts remain separate. An incomplete run can still contain observed failures.");
+ const controls=el(panel,"div","","tools"),label=el(controls,"label","Protocol cases ");
+ const choice=el(label,"select","");
+ for(const scope of ["Original","Additional"])for(const role of ["all roles","client","server","directed pairs"]){
+  const option=el(choice,"option",scope+" · "+role);
+  option.value=option.textContent;
+ }
+ const wrap=el(panel,"div","","coverageTable");
+ const table=el(wrap,"table",""),caption=el(table,"caption","");
+ const head=el(el(table,"thead",""),"tr","");
+ for(const title of ["Verdict",...peers])el(head,"th",title).setAttribute("scope","col");
+ const body=el(table,"tbody","");
+ choice.onchange=()=>{
+  const [scope,role]=choice.value.split(" · ");
+  const selected=data.rows.filter(r=>r.scheduled===(scope==="Original")&&
+   (role==="all roles"||r.role===(role==="directed pairs"?"pair":role)));
+  caption.textContent=choice.value+" · "+selected.length+" protocol cases";
+  body.replaceChildren();
+  for(const status of ["PASS","FAIL","PARTIAL","NOT IMPLEMENTED","NOT TESTED","BLOCKED","Total"]){
+   const cells=status==="Total"?selected:selected.filter(r=>r.status===status);
+   if(!cells.length&&status==="BLOCKED")continue;
+   const tr=el(body,"tr","");
+   el(tr,"th",status).setAttribute("scope","row");
+   for(const actor of peers)el(tr,"td",String(cells.filter(r=>r.actor===actor).length));
+  }
+ };
+ choice.onchange();
+ el(panel,"p","Directed pairs count under the initiating client. Client and server counts are standalone cases. Totals span revisions. Additional obligations vary by library. Use the full table to inspect each result.");
+}
 function compareLibraries(match,f){
  const bench=data.servers,key=by("measure").value,label=bench.metrics[key];
  const decimal=v=>v.toLocaleString("en-US",{maximumFractionDigits:3});
@@ -433,7 +469,7 @@ function compareLibraries(match,f){
   el(by("note"),"p","Shared GET · "+c.size+" B · "+server+" · timing "+c.blocked[server].status+
    " on "+c.blocked[server].complete+" completed windows. A separate attempt was blocked. CPU inconclusive. See Shared GETs.");
  for(const c of data.two_clients.comparisons)if(!c.rounds.length)
-  el(by("note"),"p","Two clients · "+c.size+" B · BLOCKED · interrupted. See Two clients for the receipt.");
+  el(by("note"),"p","Two clients · "+c.size+" B · paired CPU inconclusive · interrupted. See Two clients for each server result.");
  const help=el(by("note"),"details","");
  el(help,"summary","How to compare these results");
  if(f==="All"&&!query){
@@ -483,7 +519,9 @@ function compareLibraries(match,f){
  let measurements=0,grades=0;
  const earlier=[...new Set(bench.rows.map(r=>r.profile))].map(profile=>
   peers.map(k=>bench.rows.find(r=>r.profile===profile&&r.actor===k)));
- if(f==="All")for(const rows of [uploads,...native,...earlier]){
+ const benchmarks=[uploads,...native,...earlier];
+ if(f==="All"&&!query)coverageByRole(by("note"),benchmarks);
+ if(f==="All")for(const rows of benchmarks){
   const max=Math.max(0,...rows.filter(r=>r&&!r.partial).map(r=>r.values[key][0]));
   const show=rows.map(includeBenchmark);
   if(!show.some(Boolean))continue;
@@ -506,9 +544,11 @@ function compareLibraries(match,f){
     el(d,"summary","Incomplete","partial");
     el(td,"small","Timing "+b.status,style(b.status));
     el(td,"small","CPU inconclusive","dim");
-    el(d,"p",b.resolved+"/"+b.complete+" observed windows at all CPU floors.");
-    el(d,"p",b.complete+"/8 complete · "+b.passed+" passed · "+b.late+" late of "+b.completed+
-     " verified GETs. No eight-window estimate. "+r.limits+".");
+    if(b.complete){
+     el(d,"p",b.resolved+"/"+b.complete+" observed windows at all CPU floors.");
+     el(d,"p",b.complete+"/"+b.attempts+" complete · "+b.passed+" passed · "+b.late+" late of "+b.completed+
+      " verified GETs. No eight-window estimate. "+r.limits+".");
+    }else el(d,"p","No observed windows. "+r.limits+".");
     el(d,"small",r.version);
     el(d,"small","Validation "+r.suite+" · Coaptic "+r.core);
     for(const w of r.measured)link(d,w.evidence);

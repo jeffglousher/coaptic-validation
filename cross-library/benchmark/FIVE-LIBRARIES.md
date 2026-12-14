@@ -8,6 +8,13 @@ The two runs of the shared GET workloads stay
 separate. These counts include both sets of results.
 The 483 protocol cells below them have a separate denominator.
 
+Open **Coverage by library and role** with filters cleared. Select
+the original or additional scope, then all roles, a standalone client
+or server, or directed pairs. Pairs count under the initiating client.
+The counts update from the same results as the verdict buttons.
+The [64 B server path diagnostic](evidence/windows-20261211/extended/NATIVE-PATH.md)
+uses one client. It stays outside those two-client cohorts.
+
 * Two [Shared GET rows](evidence/windows-20261211/extended/FIVE-NATIVE.md)
   compare all five servers with the same two native Coaptic clients.
   Search for `HOST-FIVE-C1-200`. Both client processes target the server

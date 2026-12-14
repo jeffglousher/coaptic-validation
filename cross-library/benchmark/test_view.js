@@ -148,6 +148,34 @@ for (const tab of ids.nav.children) {
     filter("");
   }
   if(tab.textContent==="Compare libraries"){
+    const panel=all(ids.note).find(n=>n.tag==="details"&&n.children[0].textContent==="Coverage by library and role");
+    assert.ok(panel);
+    assert.ok(all(panel).some(n=>n.textContent.startsWith("62 complete benchmark cells · 1 incomplete · 12 untested.")));
+    const select=all(panel).find(n=>n.tag==="select");
+    assert.equal(select.children.length,8);
+    const selectedRows=()=>all(panel).find(n=>n.tag==="tbody").children;
+    for(const option of select.children){
+      select.value=option.value;select.onchange();
+      const [group,role]=option.value.split(" · ");
+      const cases=data.rows.filter(r=>(r.scheduled?"Original":"Additional")===group&&
+        (role==="all roles"||(r.role==="pair"?"directed pairs":r.role)===role));
+      const title=all(panel).find(n=>n.tag==="caption").textContent;
+      assert.equal(title,option.value+" · "+cases.length+" protocol cases");
+      const rows=selectedRows();
+      assert.equal(rows.length,6);
+      const sums=Array(5).fill(0);
+      for(const tr of rows){
+        const [status,...values]=tr.children.map(n=>n.textContent);
+        assert.equal(values.length,5);
+        Object.keys(data.versions).forEach((actor,i)=>{
+          const count=cases.filter(c=>c.actor===actor&&(c.status===status||status==="Total")).length;
+          assert.equal(values[i],String(count));
+          if(status==="Total")assert.equal(sums[i],count);
+          else sums[i]+=count;
+        });
+      }
+      assert.equal(sums.reduce((a,b)=>a+b,0),cases.length);
+    }
     const latest=data.protected_cpu.campaigns.find(c=>c.name==="metadata-1cb9dfc");
     const timed=[...latest.comparisons,...data.two_clients.comparisons,...data.five_native.comparisons].flatMap(c=>Object.values(c.totals).map(t=>t.timing===8?"PASS":"FAIL"));
     const missing=data.five_native.comparisons.flatMap(c=>Object.values(c.blocked));
@@ -1058,16 +1086,28 @@ const interrupted=dual.windows[0];
 dual.windows[0]={server:interrupted.server,size:interrupted.size,arm:interrupted.arm,
   evidence:interrupted.evidence,interrupted:{error:"fixture"}};
 const unfinished=dual.comparisons.find(c=>c.size===interrupted.size);
-Object.assign(unfinished,{totals:{},rounds:[],direction:"Inconclusive",reasons:["interrupted attempt"]});
+delete unfinished.totals[interrupted.server];
+const survivors=dual.windows.filter(w=>w.server===interrupted.server&&w.size===interrupted.size&&!w.interrupted);
+survivors[0].timing=false;
+const partial={attempts:8,complete:7,passed:6,status:"FAIL",resolved:0,
+  completed:44800,late:survivors.reduce((n,w)=>n+w.late,0),reasons:["fixture"]};
+Object.assign(unfinished,{blocked:{[interrupted.server]:partial},rounds:[],direction:"Inconclusive",reasons:["interrupted attempt"]});
 const otherWindow=dual.windows.find(w=>w.size!==interrupted.size);
 otherWindow.timing=false;
 for(const [id,e] of Object.entries(ids))ids[id]=node(e.tag);
 ids.record.textContent=JSON.stringify(data);
 vm.runInNewContext(script,{document:{getElementById:id=>ids[id],createElement:node}},{timeout:5000});
 filter("");
-assert.ok(all(ids.note).some(n=>n.textContent.includes("BLOCKED · interrupted")));
+assert.ok(all(ids.note).some(n=>n.textContent.includes("paired CPU inconclusive · interrupted")));
+assert.ok(all(ids.note).some(n=>n.textContent.startsWith("61 complete benchmark cells · 2 incomplete · 12 untested.")));
+filter("HOST-TWO-C1-200");assert.equal(rows(),4);
+assert.equal(all(ids.rows).filter(n=>n.textContent==="Not tested").length,6);
+assert.equal(all(ids.rows).filter(n=>n.href?.startsWith("two-native/")).length,32);
+assert.ok(all(ids.rows).some(n=>n.textContent.includes("7/8 complete · 6 passed")));
+assert.equal(all(ids.rows).filter(n=>n.textContent==="Timing FAIL").length,1);
+filter("");
 ids.sections.value="47";ids.sections.onchange();
 filter("BLOCKED");assert.equal(rows(),1);
 assert.equal(all(ids.rows).find(n=>n.href).href,interrupted.evidence);
-filter("FAIL");assert.equal(rows(),2);
+filter("FAIL");assert.equal(rows(),4);
 assert.ok(ids.rows.children.every(r=>r.children[4].textContent==="PASS"&&r.children[5].textContent==="FAIL"));
