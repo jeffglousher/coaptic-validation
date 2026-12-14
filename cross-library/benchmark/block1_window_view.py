@@ -49,7 +49,8 @@ def compare(rows,previous,results,prior,sizes):
                 status="PASS" if ok else "FAIL")
 
 
-def verify(record,previous,prior,control):
+def verify(record,previous,depth,control):
+    prior = anchor.verify(previous,depth,control)
     plan,finish,rows = record["plan"],record["finish"],record["windows"]
     old = previous["plan"]
     build = plan["build"]
@@ -74,8 +75,7 @@ def load(root):
     previous = phase.read(root/anchor.FILE,anchor.PACKED)
     depth = phase.read(root/q.ref.FILE,q.ref.PACKED)
     control = phase.read(root/phase.REUSE_ARCHIVE,phase.REUSE_SHA)["plan"]
-    prior = anchor.verify(previous,depth,control)
-    return verify(phase.read(root/FILE,PACKED),previous,prior,control)
+    return verify(phase.read(root/FILE,PACKED),previous,depth,control)
 
 
 def markdown(data):

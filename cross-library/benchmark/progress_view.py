@@ -226,10 +226,10 @@ function timingBars(run){
 // Join by directed role, never by a substring of a display label. Each
 // column is a separate source and never contributes to a scheduled grade.
 function goCampaigns(){
- const g=data.plgd,last=data.plgd_receipt;
- return {...g,runs:[...g.runs,last],rows:g.rows.map(r=>{
-  const z=last.rows.find(x=>x.id===r.id);
-  return z?{...r,results:[...r.results,z]}:r;
+ const g=data.plgd,extra=[data.plgd_receipt,data.plgd_window];
+ return {...g,runs:[...g.runs,...extra],rows:g.rows.map(r=>{
+  const observations=extra.flatMap(run=>run.rows.filter(x=>x.id===r.id));
+  return {...r,results:[...r.results,...observations]};
  })};
 }
 function versionRows(){
@@ -872,7 +872,7 @@ function draw(){
   }
   by("note").textContent+=" ¹ Windows with ≥20 server CPU ticks. Private and working set overlap.";
  }else if(page===4){
-  const previous=data.plug_current,recovery=data.plug_recovery,plug=data.plug_q,prior=data.candidate,old=data.plugtest;
+  const previous=data.plug_current,recovery=data.plug_recovery,compact=data.plug_q,plug=data.plug_window,prior=data.candidate,old=data.plugtest;
   by("intro").textContent="CoAP#4 · Coaptic "+plug.core.slice(0,9)+" · "+plug.counts.enginePassed+" grouped Engine scenarios passed · "+plug.counts.appPass+" App directions passed · "+plug.counts.appSkip+" skipped · "+plug.counts.appFail+" failed.";
   by("note").textContent=plug.limits+" The 29 6LoWPAN fixtures remain untested. ";
   const tally=el(by("note"),"details","");tally.open=true;
@@ -885,7 +885,19 @@ function draw(){
    for(const word of kinds)el(tr,"td",item.counts[word]);
   }
   el(tally,"p","Outgoing Q-Block guard · "+plug.guard+" · one regression outside the TD counts. Result filters keep scenarios with at least one matching role. Totals show the whole run.");
-  for(const run of [plug,recovery]){
+  const audit=data.plug_observe,box=el(by("note"),"details","");
+  el(box,"summary","Independent Observe checks · "+audit.rows.length+" captures · "+audit.rows.reduce((n,r)=>n+r.records,0)+" records · "+audit.rows.reduce((n,r)=>n+r.datagrams,0)+" datagrams");
+  for(const key of ["scope","procedure","expected","limits"])el(box,"p",audit.policy[key]);
+  el(box,"p","RFC "+audit.policy.rfc.join(", RFC ")+" · "+audit.policy.oracle);
+  const grid=el(box,"table",""),row=el(grid,"tr","");
+  for(const h of ["Coaptic","Case","Client","Records","Datagrams","Notifications","ACKs","Readbacks","Evidence"])el(row,"th",h).setAttribute("scope","col");
+  for(const t of audit.rows){
+   const tr=el(grid,"tr","");el(tr,"th",t.core.slice(0,7)).setAttribute("scope","row");
+   for(const value of [t.case,t.client,t.records,t.datagrams,t.notifications,t.acks,t.readbacks])el(tr,"td",value);
+   const entry=el(el(tr,"td",""),"details","");
+   el(entry,"summary",t.status,style(t.status));link(entry,t.evidence);el(entry,"code",t.sha256);
+  }
+  for(const run of [plug,compact,recovery]){
    const latest=el(by("note"),"details","");
    el(latest,"summary",run.core.slice(0,7)+" · "+run.tests.engine.passed+" Engine and "+run.tests.app.passed+" App tests passed in the full run · "+Object.keys(run.differences).length+" TD rows changed from "+run.previous.slice(0,7));
    el(latest,"p","Collector "+run.collector+" · Suite "+run.suite+" · Coaptic "+run.core);
@@ -907,13 +919,14 @@ function draw(){
     for(const cmd of fresh.commands)el(log,"p",cmd);
     header(["ID","Objective","Engine",...previous.pairs]);
   for(const [i,r] of previous.rows.entries()){
-   const recovered=recovery.differences[r.id]||r.cells,current=plug.differences[r.id]||recovered;
+   const recovered=recovery.differences[r.id]||r.cells,receipt=compact.differences[r.id]||recovered,current=plug.differences[r.id]||receipt;
    if(!match([r.id,r.objective,r.group,r.reference].join(" "))||(f!=="All"&&!current.some(a=>a[0]===f)))continue;
    n++;const tr=el(by("rows"),"tr","");el(tr,"td",r.id);
    const cell=el(tr,"td",r.objective);el(cell,"small",r.reference+" · "+r.path+" line "+r.line);
    for(const [k,[s,reason]] of current.entries()){
     const d=el(el(tr,"td",""),"details","");el(d,"summary",s,style(s));
     if(reason)el(d,"p",reason);
+    el(d,"small",compact.core.slice(0,7)+" / "+receipt[k].join(" "));
     el(d,"small",recovery.core.slice(0,7)+" / "+recovered[k].join(" "));
     for(const prev of [previous,prior,old])el(d,"small",prev.core.slice(0,7)+" / "+prev.rows[i].cells[k].join(" "));
    }
@@ -1096,12 +1109,12 @@ function draw(){
   }
  }else if(page===24){
   const g=goCampaigns();
-  by("intro").textContent="Stock plgd/go-coap 3.9.2. The three native wire campaigns are labeled by the Coaptic commit used in that campaign. Only the Coaptic rows involve Coaptic. The Python comparison ran separately. Go 3.9.2 performance with separate CON responses under OSCORE is NOT TESTED. Go and libcoap controls ran in all three campaigns. Open any outcome to inspect the recorded operations.";
-  by("note").textContent=g.limits.replace("ran both times","ran in all three wire campaigns");
+  by("intro").textContent="Stock plgd/go-coap 3.9.2. The four native wire campaigns are labeled by the Coaptic commit used in that campaign. Only the Coaptic rows involve Coaptic. The Python comparison ran separately. Go 3.9.2 performance with separate CON responses under OSCORE is NOT TESTED. Go and libcoap controls ran in all four campaigns. Open any outcome to inspect the recorded operations.";
+  by("note").textContent=g.limits.replace("ran both times","ran in all four wire campaigns");
   const diag=data.plgd_receipt.observer;
   const control=el(by("note"),"details","");
   const format=v=>(v/1e6).toFixed(3);
-  el(control,"summary","Go → libcoap · missing ACK in the latest run · "+diag.late+" late ACKs in "+diag.rows.length+" follow-ups");
+  el(control,"summary","Go → libcoap · missing ACK in the 1e43e51 campaign · "+diag.late+" late ACKs in "+diag.rows.length+" follow-ups");
   el(control,"p","The original initial GET lacks a final client ACK in the trace. All three protected application results verified. Only the initial GET was repeated. Each follow-up measures two boundaries in one session.");
   for(const k of ["scope","procedure","expected","limits"])el(control,"p",diag.policy[k]);
   for(const [key,label] of [["margin","ACK before process return"],["drain","Extra observation"],["overhead","Return to relay close"]]){
@@ -1131,7 +1144,7 @@ function draw(){
     for(const step of v.steps)el(d,"p",step.operation+" / "+step.packets+" packets / client exit "+step.client_exit);
     link(d,v.evidence);
    });
-   if(r.results.length<g.runs.length)el(tr,"td","No rerun");
+   for(let k=r.results.length;k<g.runs.length;k++)el(tr,"td","No rerun");
    el(tr,"td","");el(tr,"td","");
   }
   for(const r of data.plgd_python.rows){

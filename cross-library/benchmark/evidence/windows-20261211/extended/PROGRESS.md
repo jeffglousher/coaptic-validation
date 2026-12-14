@@ -219,6 +219,25 @@ Coaptic 1e43e5129076c8dc650d0ac5868d9eacc092ea2b at validation 2796a90d4d1d6c899
 * Held open, median 102.403 ms [range 100.261–139.727].
 * Return to close, median 120.561 ms [range 103.977–153.679].
 
+## Native wire recheck after the window change
+
+Coaptic 18909fa73a92b9ee328a08359ddd6bb5708e8f4f at validation da77dbe129e6f6bd7f47d725c6ad4ab157dfd6dd. All twelve local operations in the same order. Change only the Rust process image. Grade every trace independently, including both C directions. Retain previous failures. No timing or package retest.
+
+| Client → server / operation | Verdict | Datagrams | Observed |
+|---|---|---:|---|
+| [plgd-3.9.2->coaptic/upload](plgd-window.json.gz#/runs/plgd-3.9.2->coaptic~1upload) | PASS | 8 | 2,000 bytes. Counter advanced once. |
+| [plgd-3.9.2->coaptic/large](plgd-window.json.gz#/runs/plgd-3.9.2->coaptic~1large) | PASS | 4 | Exact 2,000 bytes and stable ETag. |
+| [plgd-3.9.2->coaptic/oscore](plgd-window.json.gz#/runs/plgd-3.9.2->coaptic~1oscore) | PASS | 6 | Initial GET, PUT and authenticated alpha readback. |
+| [coaptic->plgd-3.9.2/upload](plgd-window.json.gz#/runs/coaptic->plgd-3.9.2~1upload) | PASS | 8 | 2,000 bytes. Counter advanced once. |
+| [coaptic->plgd-3.9.2/large](plgd-window.json.gz#/runs/coaptic->plgd-3.9.2~1large) | PASS | 4 | Exact 2,000 bytes and stable ETag. |
+| [coaptic->plgd-3.9.2/oscore](plgd-window.json.gz#/runs/coaptic->plgd-3.9.2~1oscore) | PASS | 6 | Initial GET, PUT and authenticated alpha readback. |
+| [plgd-3.9.2->libcoap/upload](plgd-window.json.gz#/runs/plgd-3.9.2->libcoap~1upload) | PASS | 8 | 2,000 bytes. Counter advanced once. |
+| [plgd-3.9.2->libcoap/large](plgd-window.json.gz#/runs/plgd-3.9.2->libcoap~1large) | PASS | 4 | Exact 2,000 bytes and stable ETag. |
+| [plgd-3.9.2->libcoap/oscore](plgd-window.json.gz#/runs/plgd-3.9.2->libcoap~1oscore) | PASS | 14 | Initial GET, PUT and authenticated alpha readback. Final ACK present this time. Earlier missing ACK remains unexplained. |
+| [libcoap->plgd-3.9.2/upload](plgd-window.json.gz#/runs/libcoap->plgd-3.9.2~1upload) | PASS | 10 | 2,000 bytes. Counter advanced once. |
+| [libcoap->plgd-3.9.2/large](plgd-window.json.gz#/runs/libcoap->plgd-3.9.2~1large) | PASS | 6 | Exact 2,000 bytes and stable ETag. |
+| [libcoap->plgd-3.9.2/oscore](plgd-window.json.gz#/runs/libcoap->plgd-3.9.2~1oscore) | PASS | 6 | Initial GET, PUT and authenticated alpha readback. |
+
 ### Go 3.9.2 role fixture
 
 Validation `186c4fd8c56aae63e7989c4dcc97a3cb7f4c4455`.
@@ -579,6 +598,57 @@ Outgoing transfer guard **PASS**. This is one Engine regression. It contributes 
 | coap-rs→coaptic | 44 | 0 | 15 | 0 | 0 |
 | coaptic→coap-rs | 40 | 0 | 19 | 0 | 0 |
 | coaptic→coaptic | 54 | 0 | 5 | 0 | 0 |
+
+## CoAP#4 on the window-relative candidate
+
+In-memory Engine groups and Windows loopback App directions. The App comparison uses coap-rs 0.28.1 and a shared DTLS bridge. A policy check cannot upgrade a skipped direction. No device, certification or performance grade. DTLS_03 uses the /secure stimulus over the inconsistent /test step. DTLS_02 stays skipped.
+
+Core 18909fa73a92b9ee328a08359ddd6bb5708e8f4f. Fixture 893cde4e460d78a56877b32be5e095f3bea44602. Collector da77dbe129e6f6bd7f47d725c6ad4ab157dfd6dd.
+[Both full jobs and their build identities](plug-window.json.gz).
+
+Engine passed 21 functions. App passed 94 functions. 52 Engine scenarios passed. App directions include 138 passes, 39 skips and 0 failures. 0 TD rows changed relative to 1e43e51. The 29 6LoWPAN scenarios remain untested.
+
+Outgoing transfer guard **PASS**. This is one Engine regression. It contributes no extra Plugtest scenario. The table covers 59 scenarios per role, excluding 6LoWPAN.
+
+| Role | PASS | FAIL | NOT TESTED | NOT APPLICABLE | PARTIAL |
+|---|---:|---:|---:|---:|---:|
+| Engine | 52 | 0 | 0 | 7 | 0 |
+| coap-rs→coaptic | 44 | 0 | 15 | 0 | 0 |
+| coaptic→coap-rs | 40 | 0 | 19 | 0 | 0 |
+| coaptic→coaptic | 54 | 0 | 5 | 0 | 0 |
+
+## Independent Observe check on Plugtest packet captures
+
+Retrospective cross-check of Windows loopback Plugtest App captures. Coaptic server. Coaptic and coap-rs 0.28.1 clients. No reverse or device credit.
+
+Validate the synthetic IPv4/UDP packet framing and roles. Compare both endpoint copies in self tests before counting one exchange. The coap-rs test records only the Coaptic side. Reconstruct the exact GET, Observe, 2.05, payload and ACK bytes.
+
+Observe 0 then two notifications. OBS_01 requires CON and empty matching ACKs. OBS_02 uses NON. OBS_09 also requires Observe 3 and 4 with two fresh GETs reading back the updated bodies. The fixture sets these exact sequence values.
+
+The server log alone cannot prove delivery to a coap-rs NON client. Recording times must fit the campaign after excluding the Engine duration. That interval includes setup and teardown. The archived job hashes, recording windows and file names link these later-collected copies to each run. The original harness did not record their hashes. These dedicated capture tests run separately from the grouped TD checks. The hashes are pinned at import. No CPU, retransmission, network latency or general RFC verdict follows.
+
+RFC 7641#section-3.1, RFC 7641#section-3.2, RFC 7641#section-3.4, RFC 7641#section-4.2, RFC 7252#section-4.2, RFC 7252#section-4.3.
+
+| Coaptic | TD | Client | Capture records | Datagrams | Notifications | Empty ACKs | Readbacks | Check |
+|---|---|---|---:|---:|---:|---:|---:|---|
+| 472b188 | TD_COAP_OBS_01 | coap-rs | 6 | 6 | 2 | 2 | 0 | [PASS](plug-observe.json.gz#/0/pcaps/obs-01-coap-rs.pcap) |
+| 472b188 | TD_COAP_OBS_01 | coaptic | 12 | 6 | 2 | 2 | 0 | [PASS](plug-observe.json.gz#/0/pcaps/obs-01-coaptic.pcap) |
+| 472b188 | TD_COAP_OBS_02 | coap-rs | 4 | 4 | 2 | 0 | 0 | [PASS](plug-observe.json.gz#/0/pcaps/obs-02-coap-rs.pcap) |
+| 472b188 | TD_COAP_OBS_02 | coaptic | 8 | 4 | 2 | 0 | 0 | [PASS](plug-observe.json.gz#/0/pcaps/obs-02-coaptic.pcap) |
+| 472b188 | TD_COAP_OBS_09 | coap-rs | 14 | 14 | 4 | 4 | 2 | [PASS](plug-observe.json.gz#/0/pcaps/obs-09-coap-rs.pcap) |
+| 472b188 | TD_COAP_OBS_09 | coaptic | 28 | 14 | 4 | 4 | 2 | [PASS](plug-observe.json.gz#/0/pcaps/obs-09-coaptic.pcap) |
+| 1e43e51 | TD_COAP_OBS_01 | coap-rs | 6 | 6 | 2 | 2 | 0 | [PASS](plug-observe.json.gz#/1/pcaps/obs-01-coap-rs.pcap) |
+| 1e43e51 | TD_COAP_OBS_01 | coaptic | 12 | 6 | 2 | 2 | 0 | [PASS](plug-observe.json.gz#/1/pcaps/obs-01-coaptic.pcap) |
+| 1e43e51 | TD_COAP_OBS_02 | coap-rs | 4 | 4 | 2 | 0 | 0 | [PASS](plug-observe.json.gz#/1/pcaps/obs-02-coap-rs.pcap) |
+| 1e43e51 | TD_COAP_OBS_02 | coaptic | 8 | 4 | 2 | 0 | 0 | [PASS](plug-observe.json.gz#/1/pcaps/obs-02-coaptic.pcap) |
+| 1e43e51 | TD_COAP_OBS_09 | coap-rs | 14 | 14 | 4 | 4 | 2 | [PASS](plug-observe.json.gz#/1/pcaps/obs-09-coap-rs.pcap) |
+| 1e43e51 | TD_COAP_OBS_09 | coaptic | 28 | 14 | 4 | 4 | 2 | [PASS](plug-observe.json.gz#/1/pcaps/obs-09-coaptic.pcap) |
+| 18909fa | TD_COAP_OBS_01 | coap-rs | 6 | 6 | 2 | 2 | 0 | [PASS](plug-observe.json.gz#/2/pcaps/obs-01-coap-rs.pcap) |
+| 18909fa | TD_COAP_OBS_01 | coaptic | 12 | 6 | 2 | 2 | 0 | [PASS](plug-observe.json.gz#/2/pcaps/obs-01-coaptic.pcap) |
+| 18909fa | TD_COAP_OBS_02 | coap-rs | 4 | 4 | 2 | 0 | 0 | [PASS](plug-observe.json.gz#/2/pcaps/obs-02-coap-rs.pcap) |
+| 18909fa | TD_COAP_OBS_02 | coaptic | 8 | 4 | 2 | 0 | 0 | [PASS](plug-observe.json.gz#/2/pcaps/obs-02-coaptic.pcap) |
+| 18909fa | TD_COAP_OBS_09 | coap-rs | 14 | 14 | 4 | 4 | 2 | [PASS](plug-observe.json.gz#/2/pcaps/obs-09-coap-rs.pcap) |
+| 18909fa | TD_COAP_OBS_09 | coaptic | 28 | 14 | 4 | 4 | 2 | [PASS](plug-observe.json.gz#/2/pcaps/obs-09-coaptic.pcap) |
 
 ## CoAP#4 on the upload recovery candidate
 

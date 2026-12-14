@@ -165,3 +165,47 @@ retained-body ceiling in this study. These observations have no grade.
 Do not combine either series with the separate
 [Rust layout measurement](https://doc.rust-lang.org/std/mem/fn.size_of.html)
 from the fixed release build.
+
+## Rechecking the compact Q-Block window
+
+At validation b1b9b9f94de4941b90899dd8c57aa1737c17d8e1 use
+`python -B block1_window.py STAGE NEW_OUTPUT` with the pinned private
+upload stage and its earlier q-receipt-1 control. Point both Coaptic
+paths at a clean 18909fa73a92b9ee328a08359ddd6bb5708e8f4f checkout.
+Use the registered lane, Cargo 1.99.0, two build jobs and incremental off.
+Require the same lock, feature set, profiles, fresh library and fixture
+artifacts, identical request and reply bytes per lane and each service
+outcome. The whole App must save eight bytes for each configured transmit
+and receive slot in every arm. The two-slot refusal and the coap-rs
+Continue failures remain. **Upload depth** shows both storage changes.
+
+At validation da77dbe129e6f6bd7f47d725c6ad4ab157dfd6dd repeat
+`plgd_rust.py VALIDATION PREPARED STAGE/q-18909fa CORE` and
+`plgd_window.py STAGE STAGE/q-18909fa/wire-1.json` in the Go 3.9.2
+stage. Keep the same C and Go images as the earlier receipt comparison.
+The updated peer repeats twelve local native wire cases. A passing repeat
+of the Go to C exchange gives no evidence of a Coaptic repair in that
+direction. The two-block native transfers do not reach a ten-block
+rollover. The separate Rust sweep covers rollover, holes and final sizes.
+
+Use `plug_window.py VALIDATION COAPTIC NEW_OUTPUT` with the earlier
+CoAP#4 fixture repository and the same verified Python helper first on
+PATH. Both original jobs use the prior flags and fresh compiler outputs.
+The collector runs in a temporary copy. Keep the receipt and local
+captures together. The replay reads bounded gzip JSON files from the
+evidence folder. The Observe bundle records the six named captures
+for each of 472b188, 1e43e51 and 18909fa as hexadecimal PCAP bytes
+alongside the full core revision and receipt digest. Its only addresses
+are synthetic IPv4 loopback endpoints. It stays private.
+
+**Plugtest** distinguishes the interface where each observation was
+made. OBS_01 checks acknowledged notifications. OBS_02 checks
+non-confirmable notifications. OBS_09 includes two ordinary GETs with
+separate tokens and checks the bodies against the corresponding updates.
+The additional tests require the exact fixture values for both clients.
+See [RFC 7641 sections 3.1–3.4](https://www.rfc-editor.org/rfc/rfc7641.html#section-3.1)
+and [RFC 7252 sections 4.2–4.3](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.2).
+The self-test capture appends both endpoint views. Each must agree
+in order and contents before collapsing a pair. A missing view or third
+copy is a mismatch. Capture collection is retrospective. These results
+add no entries to the release denominator.

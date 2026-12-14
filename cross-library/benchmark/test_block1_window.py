@@ -56,6 +56,20 @@ class WindowLayout(unittest.TestCase):
             self.assertEqual(result["status"],"FAIL")
             self.assertFalse(result["rows"][-1]["wire_match"])
 
+    def test_verify_recomputes_the_prior_from_raw_records(self):
+        root = view.x.BASE
+        depth = view.phase.read(root/view.q.ref.FILE,view.q.ref.PACKED)
+        control = view.phase.read(root/view.phase.REUSE_ARCHIVE,view.phase.REUSE_SHA)["plan"]
+        for field in ("three","short","two"):
+            baseline = deepcopy(self.base)
+            baseline["plan"]["build"]["sizes"][field] += 1000000
+            with self.subTest(field=field),self.assertRaises(ValueError):
+                view.verify(self.doc,baseline,depth,control)
+        changed = deepcopy(self.base)
+        changed["windows"][1]["events"][4][4] = "00"
+        with self.assertRaises(ValueError):
+            view.verify(self.doc,changed,depth,control)
+
     def test_unmatched_build_inputs_fail(self):
         baseline = self.base["plan"]["build"]
         for field in ("binary","lock","core","jobs","modes","features","fresh"):
