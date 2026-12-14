@@ -104,7 +104,7 @@ SENSITIVITY = (
 
 
 def sensitivity_lines(data):
-    lines = ["", "### Repeat sensitivity by process", "", SENSITIVITY, "",
+    lines = ["", "### Repeat sensitivity by process", "", data["sensitivity_policy"], "",
              "| Process | Per PUT | Primary vs repeat sign changes / 4 | Ties / 8 | Beyond repeat gap / 8 | Largest gap |",
              "|---|---|---:|---:|---:|---:|"]
     for check in data["sensitivity"]:
@@ -168,9 +168,13 @@ def verify(pilot,full,meta):
             "full trial preceded pilot")
     check_accounting(pilot["windows"])
     check_accounting(full["windows"])
+    return report(pilot,full,meta,pilot_span,span,gate.PILOT,PILOT_FILE,FILE)
+
+
+def report(pilot,full,meta,pilot_span,span,pilot_suite,pilot_file,full_file):
     rows=[window(r) for r in full["windows"]]
-    return dict(suite=SUITE,core=meta["core"],pilot_suite=gate.PILOT,pilot_evidence=PILOT_FILE,
-                evidence=FILE,pilot_span=pilot_span,span=span,policy=c.POLICY,
+    return dict(suite=meta["suite"],core=meta["core"],pilot_suite=pilot_suite,pilot_evidence=pilot_file,
+                evidence=full_file,pilot_span=pilot_span,span=span,policy=meta["policy"],
                 pilot=[window(r) for r in pilot["windows"]],rows=rows,
                 overview=[overview(rows,name) for name in ('coaptic','libcoap')],
                 cpu_rank='UNRESOLVED',floor_met=all(r[k]["at_floor"] for k in ROLES for r in rows),
@@ -182,10 +186,10 @@ def load(root):
     return verify(c.phase.read(root/PILOT_FILE,PILOT_SHA),c.phase.read(root/FILE,PACKED),metadata(root))
 
 
-def markdown(data):
-    lines=["## Longer Block1 CPU windows", "",
-           f"Validation {SUITE}. Pilot {gate.PILOT}. Coaptic {data['core']}. "
-           f"[Pilot data]({PILOT_FILE}) and [all observations]({FILE}).", ""]
+def markdown(data,title="## Longer Block1 CPU windows"):
+    lines=[title, "",
+           f"Validation {data['suite']}. Pilot {data['pilot_suite']}. Coaptic {data['core']}. "
+           f"[Pilot data]({data['pilot_evidence']}) and [all observations]({data['evidence']}).", ""]
     for field in ("question","profile","schedule","oracle","acceptance","limits"):
         lines.extend([data["policy"][field],""])
     lines.extend(["### Full observations by server","","Eight windows per server including four repeats. "
@@ -208,7 +212,7 @@ def markdown(data):
                   "and main windows have distinct indices.", "",
                   "| Run | Arm | PUTs | PUT/s | CPU ms server / driver | µs per PUT server / driver | Scheduled p50 / p99 ms | Jitter ms | Worst ms | Late / 1536 | ≥125 ms |",
                   "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"])
-    for label,items,path in (("pilot",data["pilot"],PILOT_FILE),("full",data["rows"],FILE)):
+    for label,items,path in (("pilot",data["pilot"],data["pilot_evidence"]),("full",data["rows"],data["evidence"])):
         for row in items:
             a,b=row["server"],row["driver"]
             lines.append(f"| [{label} {row['index']}]({path}#/windows/{row['index']}) | {row['arm']} | "

@@ -242,3 +242,45 @@ captures for review. A verifier exception alone gives no product verdict.
 The release reader also checks the archived source and binary identities,
 run order, metadata and compressed and uncompressed digests. The private
 bundle contains the compressed canonical JSON with a zero gzip timestamp.
+
+## Paired timing at the smaller release size
+
+At validation `94497f36144498c9281d2a7926be0061707b8568` run
+`python -B block1_repeat.py STAGE PILOT FULL` with the original upload
+stage, the 18909fa bound release image in `STAGE/q-window-1/build`
+and two unused private folders. Use the verified replay environment
+with the original Python and psutil. Retain up to 2 MiB of observations
+per phase plus the small receipts until review. Keep the measured
+programs and the suite unchanged until the end of the full run.
+The pilot runs automatically and its transcript gates all 16 full
+windows. Retain failed windows and review them before using this
+complete-run renderer. The temporary clean checkout now has a 171 MiB
+limit to include both compressed observation files. It is released on exit.
+
+In **Long CPU**, select the Coaptic source to see the matching stock C
+control, per-process CPU, jitter and deadlines. The historical results
+remain on the other selection. Compare each release only with the
+C controls acquired alongside it. Each numbered round compares the same
+two executables twice. The p99 rows show the median of eight separate
+window percentiles and their range. There is no pooled percentile.
+
+The time origin precedes the initial GET. A group misses at or past its
+next scheduled release, even if service started late. First-send time is
+sampled immediately before send. A late group can include sender delay,
+server time, counter checks and scheduler effects. The two PUTs in a group
+have distinct Request-Tags and the same bytes. The exact replies and the
+increase of two in the application counter establish aggregate work.
+The separate **Upload order** control checks which body triggered effects.
+The driver's measured CPU includes verification and polling. The receiver
+and driver costs include idle waits in the active interval. Peak working
+set and end private bytes overlap and are reported separately.
+
+Keep [Windows process time](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocesstimes)
+separate from [process cycles](https://learn.microsoft.com/en-us/windows/win32/api/realtimeapiset/nf-realtimeapiset-queryprocesscycletime).
+The 15.625 ms increment is an observed property of these runs. It differs
+from the API's storage unit. Keep the 20-increment threshold and all
+identical-image controls. [Criterion's analysis guidance](https://bheisler.github.io/criterion.rs/book/analysis.html)
+explains why warm-up and outliers matter. Here each window deliberately
+includes a fresh worker's first operation, as in the original schedule.
+Keep extreme samples. No claim about warmed steady state or significance
+follows from four rotations.

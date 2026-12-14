@@ -841,6 +841,130 @@ Server CPU time and cycles gave opposite signs in 0 of 8 pairings.
 
 Driver CPU time and cycles gave opposite signs in 1 of 8 pairings.
 
+## Current Block1 timing against stock C
+
+Full windows only. The timing target requires both uploads and the counter check before the next scheduled release in every group. A late group stays late even if it clears the secondary 125 ms threshold. A start is late here only if the first send timestamp is already at or past the next release. All other misses include work by both processes and scheduling. Group zero includes the initial counter read. This split does not establish cause.
+
+| Server | Timing target | Late groups | Already late at first send | Late afterward | Verified uploads |
+|---|---|---:|---:|---:|---:|
+| coaptic | PASS | 0 / 12288 | 0 | 0 | 24576 |
+| libcoap | PASS | 0 / 12288 | 0 | 0 | 24576 |
+
+Scheduled p99 in milliseconds. Signed columns subtract libcoap from Coaptic. Gaps are absolute differences between runs of the same binary. Window numbers identify Coaptic, libcoap and their respective repeats.
+
+| Round | Primary | Repeat | Coaptic gap | libcoap gap | Windows |
+|---|---:|---:|---:|---:|---|
+| 0 | -0.0327 | -0.0474 | 0.0758 | 0.0612 | 0, 1, 3, 2 |
+| 1 | -0.0475 | -0.3126 | 0.0761 | 0.1890 | 6, 4, 5, 7 |
+| 2 | -0.1438 | -0.0228 | 0.0408 | 0.0802 | 11, 10, 8, 9 |
+| 3 | -0.2296 | -0.1184 | 0.0575 | 0.0537 | 13, 15, 14, 12 |
+
+
+## Windows and CPU at 18909fa
+
+Validation 94497f36144498c9281d2a7926be0061707b8568. Pilot 94497f36144498c9281d2a7926be0061707b8568. Coaptic 18909fa73a92b9ee328a08359ddd6bb5708e8f4f. [Pilot data](block1-repeat-pilot.json.gz) and [all observations](block1-repeat.json.gz).
+
+Does the smaller three-slot release meet the original 97 Hz workload against the same C peer, and how large is the spread between identical binaries?
+
+Unprotected Windows UDP loopback. Coaptic 18909fa three by 4096 B from the window trial and original libcoap 4.3.5. Both passed the three-sender atomic test. Two active sockets for PUT, third for GET, one outstanding per socket. 1536 groups at 97 Hz, each two 1024 B PUTs with 64 B blocks. Fresh worker and one second idle observation per arm. No warm-up. Include initial counter in active cost.
+
+Pilot one window per binary, then four balanced rotations including identical repeats. Fixed intended releases, no skipped work. Probe effects before and after each pair of final blocks. Count a pair only after the independent post-final counter. Measure p50, p99, jitter and deadline misses from the intended releases. Late at the next intended release. Also retain misses at the earlier 125 ms threshold.
+
+Independent deterministic byte transcript, including the two observed permitted 2.04 forms. Strict M=1 Continue, counter follows 0,0,2,2,...,3072. Stop on any other wire result and preserve completed groups and failure evidence. Exact receipt form is a build control, not a general RFC mandate.
+
+Report counts above 20 observed 15.625 ms increments on each endpoint. Require every active reading at or above that floor for resolution. Freeze one pilot per image. Only start full rotations after both pilots confirm all work. Measure absolute identical-process CPU variation per round. Report any late groups. No CPU qualification or speed rank regardless of direction. Keep every loss. Timing requires all scheduled pairs to finish before the next release in every full window. Show each round's CPU and p99 change against C, plus identical-image spread. A single miss fails that server's timing target. This diagnostic cannot qualify a profile.
+
+Two selected servers, fixed load and new driver. The original short and long rates, work and observation intervals differ. The driver includes independent checking. No CPU subtraction, conversion from cycles, per-client effect attribution, retention parity or inference about other peers or protected traffic. The historical comparison is unpaired. No inference of causation from different collection times. No claims about native library clients.
+
+### Full observations by server
+
+Eight windows per server including four repeats. Values are the median [minimum, maximum] of the window statistics. CPU direction is unresolved. No timing or product qualification follows.
+
+| Server | Verified PUTs | Late groups | Worst ms | Scheduled p99 ms | Jitter ms | Server µs per PUT | Driver µs per PUT |
+|---|---:|---:|---:|---|---|---|---|
+| coaptic | 24576 | 0 / 12288 | 4.428 | 2.406 [2.332, 2.465] | 0.694 [0.603, 0.738] | 419.617 [381.470, 462.850] | 666.300 [635.783, 747.681] |
+| libcoap | 24576 | 0 / 12288 | 3.975 | 2.523 [2.437, 2.644] | 0.679 [0.631, 0.782] | 450.134 [371.297, 503.540] | 696.818 [656.128, 747.681] |
+
+### All windows
+
+Each group requires two final receipts and an independent counter increase of two. Active times are user plus kernel CPU over the entire window. Scheduled times start at the intended release and finish at the counter verification. Jitter is p99 minus p50. The last column counts late groups at 125 ms. Separate pilot and main windows have distinct indices.
+
+| Run | Arm | PUTs | PUT/s | CPU ms server / driver | µs per PUT server / driver | Scheduled p50 / p99 ms | Jitter ms | Worst ms | Late / 1536 | ≥125 ms |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [pilot 0](block1-repeat-pilot.json.gz#/windows/0) | three | 3072 | 194.0 | 1031.250 / 2093.750 | 335.693 / 681.559 | 1.803 / 2.561 | 0.757 | 3.495 | 0 | 0 |
+| [pilot 1](block1-repeat-pilot.json.gz#/windows/1) | libcoap | 3072 | 193.994 | 1484.375 / 2250.000 | 483.195 / 732.422 | 1.881 / 2.657 | 0.776 | 3.443 | 0 | 0 |
+| [full 0](block1-repeat.json.gz#/windows/0) | three | 3072 | 194.0 | 1171.875 / 2046.875 | 381.47 / 666.3 | 1.727 / 2.465 | 0.738 | 4.428 | 0 | 0 |
+| [full 1](block1-repeat.json.gz#/windows/1) | libcoap | 3072 | 193.994 | 1375.000 / 2296.875 | 447.591 / 747.681 | 1.818 / 2.498 | 0.680 | 3.026 | 0 | 0 |
+| [full 2](block1-repeat.json.gz#/windows/2) | libcoap-repeat | 3072 | 193.996 | 1328.125 / 2156.250 | 432.332 / 701.904 | 1.797 / 2.437 | 0.640 | 3.975 | 0 | 0 |
+| [full 3](block1-repeat.json.gz#/windows/3) | three-repeat | 3072 | 193.996 | 1281.250 / 2046.875 | 417.074 / 666.3 | 1.704 / 2.389 | 0.685 | 3.384 | 0 | 0 |
+| [full 4](block1-repeat.json.gz#/windows/4) | libcoap | 3072 | 193.997 | 1546.875 / 2062.500 | 503.54 / 671.387 | 1.802 / 2.455 | 0.653 | 3.335 | 0 | 0 |
+| [full 5](block1-repeat.json.gz#/windows/5) | three-repeat | 3072 | 193.999 | 1171.875 / 2125.000 | 381.47 / 691.732 | 1.728 / 2.332 | 0.603 | 2.521 | 0 | 0 |
+| [full 6](block1-repeat.json.gz#/windows/6) | three | 3072 | 193.998 | 1312.500 / 2078.125 | 427.246 / 676.473 | 1.713 / 2.408 | 0.694 | 3.627 | 0 | 0 |
+| [full 7](block1-repeat.json.gz#/windows/7) | libcoap-repeat | 3072 | 193.997 | 1203.125 / 2015.625 | 391.642 / 656.128 | 1.863 / 2.644 | 0.782 | 3.394 | 0 | 0 |
+| [full 8](block1-repeat.json.gz#/windows/8) | three-repeat | 3072 | 193.994 | 1171.875 / 2015.625 | 381.47 / 656.128 | 1.734 / 2.445 | 0.711 | 3.437 | 0 | 0 |
+| [full 9](block1-repeat.json.gz#/windows/9) | libcoap-repeat | 3072 | 193.999 | 1140.625 / 2171.875 | 371.297 / 706.991 | 1.837 / 2.468 | 0.631 | 3.131 | 0 | 0 |
+| [full 10](block1-repeat.json.gz#/windows/10) | libcoap | 3072 | 193.999 | 1390.625 / 2125.000 | 452.677 / 691.732 | 1.855 / 2.548 | 0.692 | 3.295 | 0 | 0 |
+| [full 11](block1-repeat.json.gz#/windows/11) | three | 3072 | 193.996 | 1296.875 / 2296.875 | 422.16 / 747.681 | 1.711 / 2.404 | 0.693 | 3.531 | 0 | 0 |
+| [full 12](block1-repeat.json.gz#/windows/12) | libcoap-repeat | 3072 | 193.994 | 1531.250 / 2093.750 | 498.454 / 681.559 | 1.886 / 2.563 | 0.678 | 3.402 | 0 | 0 |
+| [full 13](block1-repeat.json.gz#/windows/13) | three | 3072 | 193.999 | 1421.875 / 1968.750 | 462.85 / 640.869 | 1.719 / 2.387 | 0.668 | 2.937 | 0 | 0 |
+| [full 14](block1-repeat.json.gz#/windows/14) | three-repeat | 3072 | 193.998 | 1328.125 / 1953.125 | 432.332 / 635.783 | 1.745 / 2.445 | 0.700 | 2.960 | 0 | 0 |
+| [full 15](block1-repeat.json.gz#/windows/15) | libcoap | 3072 | 193.998 | 1406.250 / 2250.000 | 457.764 / 732.422 | 1.862 / 2.617 | 0.755 | 3.330 | 0 | 0 |
+
+### Repeat variability
+
+Full rotations only. Positive differences mean more total CPU in the Coaptic window. The server and driver process costs both refer to the same work. The resolution threshold says nothing about separation from repeat noise.
+
+| Process | Round | Primary delta ms | Primary delta % | Repeat delta ms | Coaptic repeat gap ms | C repeat gap ms |
+|---|---:|---:|---:|---:|---:|---:|
+| server | 0 | -203.125 | -14.773 | -46.875 | 109.375 | 46.875 |
+| server | 1 | -234.375 | -15.152 | -31.250 | 140.625 | 343.750 |
+| server | 2 | -93.750 | -6.742 | 31.250 | 125.000 | 250.000 |
+| server | 3 | 15.625 | 1.111 | -203.125 | 93.750 | 125.000 |
+| driver | 0 | -250.000 | -10.884 | -109.375 | 0.000 | 140.625 |
+| driver | 1 | 15.625 | 0.758 | 109.375 | 46.875 | 46.875 |
+| driver | 2 | 171.875 | 8.088 | -156.250 | 281.250 | 46.875 |
+| driver | 3 | -281.250 | -12.5 | -140.625 | 15.625 | 156.250 |
+
+Server cleared the floor in 16/16 windows. Primary median delta -148.438 ms. Largest same-image difference 343.750 ms.
+
+Driver cleared the floor in 16/16 windows. Primary median delta -117.188 ms. Largest same-image difference 281.250 ms.
+
+### Repeat sensitivity by process
+
+Same-image control on all 16 full windows. Pair Coaptic with libcoap twice per round, first the primary builds and then the same-image repeats. Show both signed differences per verified PUT. A sign change requires two nonzero differences with opposite signs. Compare each absolute difference with the largest same-image gap for that process and counter across all four rounds. Exact ties stay separate. CPU time and cycle counts use different units. No conversion, statistical significance, speed rank or new acceptance rule.
+
+| Process | Per PUT | Primary vs repeat sign changes / 4 | Ties / 8 | Beyond repeat gap / 8 | Largest gap |
+|---|---|---:|---:|---:|---:|
+| server | ns | 2 | 0 | 0 | 111897.786 |
+| server | cycles | 0 | 0 | 8 | 80000.716 |
+| driver | ns | 1 | 0 | 0 | 91552.734 |
+| driver | cycles | 0 | 0 | 3 | 62413.021 |
+
+Window order in the last column is Coaptic, libcoap, Coaptic repeat, libcoap repeat.
+
+| Process | Round | Unit / PUT | Primary | Repeat | Coaptic gap | libcoap gap | Windows |
+|---|---:|---|---:|---:|---:|---:|---|
+| server | 0 | ns | -66121.419 | -15258.789 | 35603.841 | 15258.789 | 0, 1, 3, 2 |
+| server | 1 | ns | -76293.945 | -10172.526 | 45776.367 | 111897.786 | 6, 4, 5, 7 |
+| server | 2 | ns | -30517.578 | 10172.526 | 40690.104 | 81380.208 | 11, 10, 8, 9 |
+| server | 3 | ns | 5086.263 | -66121.419 | 30517.578 | 40690.104 | 13, 15, 14, 12 |
+| server | 0 | cycles | -194522.721 | -114548.125 | 31335.228 | 48639.368 | 0, 1, 3, 2 |
+| server | 1 | cycles | -226063.587 | -86696.348 | 80000.716 | 59366.523 | 6, 4, 5, 7 |
+| server | 2 | cycles | -112003.438 | -138965.814 | 14983.021 | 11979.355 | 11, 10, 8, 9 |
+| server | 3 | cycles | -202569.609 | -189350.007 | 33466.758 | 20247.155 | 13, 15, 14, 12 |
+| driver | 0 | ns | -81380.208 | -35603.841 | 0.000 | 45776.367 | 0, 1, 3, 2 |
+| driver | 1 | ns | 5086.263 | 35603.841 | 15258.789 | 15258.789 | 6, 4, 5, 7 |
+| driver | 2 | ns | 55948.893 | -50862.630 | 91552.734 | 15258.789 | 11, 10, 8, 9 |
+| driver | 3 | ns | -91552.734 | -45776.367 | 5086.263 | 50862.630 | 13, 15, 14, 12 |
+| driver | 0 | cycles | -48930.007 | -9397.591 | 29362.298 | 10170.117 | 0, 1, 3, 2 |
+| driver | 1 | cycles | -85376.855 | -23241.302 | 62413.021 | 277.467 | 6, 4, 5, 7 |
+| driver | 2 | cycles | -23710.573 | -72637.148 | 40039.870 | 8886.706 | 11, 10, 8, 9 |
+| driver | 3 | cycles | -103830.599 | -59966.061 | 43067.884 | 796.654 | 13, 15, 14, 12 |
+
+Server CPU time and cycles gave opposite signs in 2 of 8 pairings.
+
+Driver CPU time and cycles gave opposite signs in 3 of 8 pairings.
+
 ## Compact Q-Block receipt storage with the same classic upload workload
 
 Validation 63d9c4cf18816a9eae39d9f59a02cae41bd0cfa8. Coaptic 1e43e5129076c8dc650d0ac5868d9eacc092ea2b against 9b7fe6d1a7f095d54e0193eec460dae75a122636. [Complete build and wire observations](block1-q-receipt.json.gz).

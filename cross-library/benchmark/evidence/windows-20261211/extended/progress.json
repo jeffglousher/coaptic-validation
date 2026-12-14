@@ -222451,6 +222451,1300 @@
       }
     ]
   },
+  "repeat": {
+    "suite": "94497f36144498c9281d2a7926be0061707b8568",
+    "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
+    "pilot_suite": "94497f36144498c9281d2a7926be0061707b8568",
+    "pilot_evidence": "block1-repeat-pilot.json.gz",
+    "evidence": "block1-repeat.json.gz",
+    "pilot_span": 35.530785,
+    "span": 274.005882,
+    "policy": {
+      "id": "WIN-BLOCK1-18909FA",
+      "case": "P-BLOCK1",
+      "role": "server",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.5",
+        "7959#section-2.9.1",
+        "9175#section-3.3",
+        "7252#section-5.8.3",
+        "7252#section-5.2.1"
+      ],
+      "question": "Does the smaller three-slot release meet the original 97 Hz workload against the same C peer, and how large is the spread between identical binaries?",
+      "profile": "Unprotected Windows UDP loopback. Coaptic 18909fa three by 4096 B from the window trial and original libcoap 4.3.5. Both passed the three-sender atomic test. Two active sockets for PUT, third for GET, one outstanding per socket. 1536 groups at 97 Hz, each two 1024 B PUTs with 64 B blocks. Fresh worker and one second idle observation per arm. No warm-up. Include initial counter in active cost.",
+      "schedule": "Pilot one window per binary, then four balanced rotations including identical repeats. Fixed intended releases, no skipped work. Probe effects before and after each pair of final blocks. Count a pair only after the independent post-final counter. Measure p50, p99, jitter and deadline misses from the intended releases. Late at the next intended release. Also retain misses at the earlier 125 ms threshold.",
+      "oracle": "Independent deterministic byte transcript, including the two observed permitted 2.04 forms. Strict M=1 Continue, counter follows 0,0,2,2,...,3072. Stop on any other wire result and preserve completed groups and failure evidence. Exact receipt form is a build control, not a general RFC mandate.",
+      "acceptance": "Report counts above 20 observed 15.625 ms increments on each endpoint. Require every active reading at or above that floor for resolution. Freeze one pilot per image. Only start full rotations after both pilots confirm all work. Measure absolute identical-process CPU variation per round. Report any late groups. No CPU qualification or speed rank regardless of direction. Keep every loss. Timing requires all scheduled pairs to finish before the next release in every full window. Show each round's CPU and p99 change against C, plus identical-image spread. A single miss fails that server's timing target. This diagnostic cannot qualify a profile.",
+      "limits": "Two selected servers, fixed load and new driver. The original short and long rates, work and observation intervals differ. The driver includes independent checking. No CPU subtraction, conversion from cycles, per-client effect attribution, retention parity or inference about other peers or protected traffic. The historical comparison is unpaired. No inference of causation from different collection times. No claims about native library clients.",
+      "seed": "Each 16-block operation uses one two-byte tag. PUT IDs 1 through 49152, GET IDs 49153 through 52225. Token is the two-byte MID. No reuse within a window.",
+      "pairs": 1536,
+      "rate": 97,
+      "floor": 20,
+      "quantum_ns": 15625000,
+      "timeout_ns": 500000000,
+      "idle_ns": 1000000000,
+      "max_bytes": 2097152,
+      "body_sha256": "b944b552ffc5447036cf26032de5573852f71299090e4a5fed948e6663b44d27"
+    },
+    "pilot": [
+      {
+        "index": 0,
+        "round": 0,
+        "actor": "coaptic",
+        "arm": "three",
+        "exchanges": 52225,
+        "verified": 3072,
+        "elapsed_ns": 15835090700,
+        "idle_ns": 1000082800,
+        "per_s": 194.0,
+        "misses": 0,
+        "misses_125": 0,
+        "worst_group": 287,
+        "maximum": 3494814,
+        "max_slip": 932581,
+        "p50": 1803437,
+        "p99": 2560600,
+        "jitter": 757163,
+        "server": {
+          "cpu_ns": 1031250000,
+          "cycles": 4173980420,
+          "idle_ns": 0,
+          "idle_cycles": 0,
+          "private": 847872,
+          "peak_working": 5054464,
+          "ticks": 66,
+          "at_floor": true,
+          "us_per_upload": 335.693
+        },
+        "driver": {
+          "cpu_ns": 2093750000,
+          "cycles": 7233535020,
+          "idle_ns": 0,
+          "idle_cycles": 545360,
+          "private": 38117376,
+          "peak_working": 65523712,
+          "ticks": 134,
+          "at_floor": true,
+          "us_per_upload": 681.559
+        }
+      },
+      {
+        "index": 1,
+        "round": 0,
+        "actor": "libcoap",
+        "arm": "libcoap",
+        "exchanges": 52225,
+        "verified": 3072,
+        "elapsed_ns": 15835568200,
+        "idle_ns": 1000153700,
+        "per_s": 193.994,
+        "misses": 0,
+        "misses_125": 0,
+        "worst_group": 0,
+        "maximum": 3443500,
+        "max_slip": 1728900,
+        "p50": 1881178,
+        "p99": 2657042,
+        "jitter": 775864,
+        "server": {
+          "cpu_ns": 1484375000,
+          "cycles": 4680640260,
+          "idle_ns": 0,
+          "idle_cycles": 0,
+          "private": 1060864,
+          "peak_working": 5582848,
+          "ticks": 95,
+          "at_floor": true,
+          "us_per_upload": 483.195
+        },
+        "driver": {
+          "cpu_ns": 2250000000,
+          "cycles": 7323905660,
+          "idle_ns": 0,
+          "idle_cycles": 589900,
+          "private": 37068800,
+          "peak_working": 65523712,
+          "ticks": 144,
+          "at_floor": true,
+          "us_per_upload": 732.422
+        }
+      }
+    ],
+    "rows": [
+      {
+        "index": 0,
+        "round": 0,
+        "actor": "coaptic",
+        "arm": "three",
+        "exchanges": 52225,
+        "verified": 3072,
+        "elapsed_ns": 15835091500,
+        "idle_ns": 1000051400,
+        "per_s": 194.0,
+        "misses": 0,
+        "misses_125": 0,
+        "worst_group": 18,
+        "maximum": 4427890,
+        "max_slip": 2501890,
+        "p50": 1727002,
+        "p99": 2465129,
+        "jitter": 738127,
+        "server": {
+          "cpu_ns": 1171875000,
+          "cycles": 4219316020,
+          "idle_ns": 0,
+          "idle_cycles": 0,
+          "private": 839680,
+          "peak_working": 5054464,
+          "ticks": 75,
+          "at_floor": true,
+          "us_per_upload": 381.47
+        },
+        "driver": {
+          "cpu_ns": 2046875000,
+          "cycles": 7017339220,
+          "idle_ns": 0,
+          "idle_cycles": 501160,
+          "private": 39800832,
+          "peak_working": 67719168,
+          "ticks": 131,
+          "at_floor": true,
+          "us_per_upload": 666.3
+        },
+        "late_start": 0,
+        "late_finish": 0
+      },
+      {
+        "index": 1,
+        "round": 0,
+        "actor": "libcoap",
+        "arm": "libcoap",
+        "exchanges": 52225,
+        "verified": 3072,
+        "elapsed_ns": 15835562900,
+        "idle_ns": 1000156500,
+        "per_s": 193.994,
+        "misses": 0,
+        "misses_125": 0,
+        "worst_group": 0,
+        "maximum": 3026200,
+        "max_slip": 1523300,
+        "p50": 1817990,
+        "p99": 2497857,
+        "jitter": 679867,
+        "server": {
+          "cpu_ns": 1375000000,
+          "cycles": 4816889820,
+          "idle_ns": 0,
+          "idle_cycles": 0,
+          "private": 987136,
+          "peak_working": 5521408,
+          "ticks": 88,
+          "at_floor": true,
+          "us_per_upload": 447.591
+        },
+        "driver": {
+          "cpu_ns": 2296875000,
+          "cycles": 7167652200,
+          "idle_ns": 0,
+          "idle_cycles": 453900,
+          "private": 39710720,
+          "peak_working": 67719168,
+          "ticks": 147,
+          "at_floor": true,
+          "us_per_upload": 747.681
+        },
+        "late_start": 0,
+        "late_finish": 0
+      },
+      {
+        "index": 2,
+        "round": 0,
+        "actor": "libcoap",
+        "arm": "libcoap-repeat",
+        "exchanges": 52225,
+        "verified": 3072,
+        "elapsed_ns": 15835348900,
+        "idle_ns": 1000082000,
+        "per_s": 193.996,
+        "misses": 0,
+        "misses_125": 0,
+        "worst_group": 326,
+        "maximum": 3975358,
+        "max_slip": 2354758,
+        "p50": 1796974,
+        "p99": 2436707,
+        "jitter": 639733,
+        "server": {
+          "cpu_ns": 1328125000,
+          "cycles": 4667469680,
+          "idle_ns": 0,
+          "idle_cycles": 0,
+          "private": 1048576,
+          "peak_working": 5578752,
+          "ticks": 85,
+          "at_floor": true,
+          "us_per_upload": 432.332
+        },
+        "driver": {
+          "cpu_ns": 2156250000,
+          "cycles": 7136409600,
+          "idle_ns": 0,
+          "idle_cycles": 546380,
+          "private": 38658048,
+          "peak_working": 67719168,
+          "ticks": 138,
+          "at_floor": true,
+          "us_per_upload": 701.904
+        },
+        "late_start": 0,
+        "late_finish": 0
+      },
+      {
+        "index": 3,
+        "round": 0,
+        "actor": "coaptic",
+        "arm": "three-repeat",
+        "exchanges": 52225,
+        "verified": 3072,
+        "elapsed_ns": 15835387700,
+        "idle_ns": 1000429000,
+        "per_s": 193.996,
+        "misses": 0,
+        "misses_125": 0,
+        "worst_group": 1109,
+        "maximum": 3384410,
+        "max_slip": 944752,
+        "p50": 1704408,
+        "p99": 2389355,
+        "jitter": 684947,
+        "server": {
+          "cpu_ns": 1281250000,
+          "cycles": 4315577840,
+          "idle_ns": 0,
+          "idle_cycles": 0,
+          "private": 835584,
+          "peak_working": 5046272,
+          "ticks": 82,
+          "at_floor": true,
+          "us_per_upload": 417.074
+        },
+        "driver": {
+          "cpu_ns": 2046875000,
+          "cycles": 7107540200,
+          "idle_ns": 0,
+          "idle_cycles": 456280,
+          "private": 36110336,
+          "peak_working": 67719168,
+          "ticks": 131,
+          "at_floor": true,
+          "us_per_upload": 666.3
+        },
+        "late_start": 0,
+        "late_finish": 0
+      },
+      {
+        "index": 4,
+        "round": 1,
+        "actor": "libcoap",
+        "arm": "libcoap",
+        "exchanges": 52225,
+        "verified": 3072,
+        "elapsed_ns": 15835286900,
+        "idle_ns": 1000154600,
+        "per_s": 193.997,
+        "misses": 0,
+        "misses_125": 0,
+        "worst_group": 0,
+        "maximum": 3334600,
+        "max_slip": 1405800,
+        "p50": 1801933,
+        "p99": 2455244,
+        "jitter": 653311,
+        "server": {
+          "cpu_ns": 1546875000,
+          "cycles": 4769314640,
+          "idle_ns": 0,
+          "idle_cycles": 0,
+          "private": 1032192,
+          "peak_working": 5574656,
+          "ticks": 99,
+          "at_floor": true,
+          "us_per_upload": 503.54
+        },
+        "driver": {
+          "cpu_ns": 2062500000,
+          "cycles": 7192244740,
+          "idle_ns": 0,
+          "idle_cycles": 513400,
+          "private": 36405248,
+          "peak_working": 67719168,
+          "ticks": 132,
+          "at_floor": true,
+          "us_per_upload": 671.387
+        },
+        "late_start": 0,
+        "late_finish": 0
+      },
+      {
+        "index": 5,
+        "round": 1,
+        "actor": "coaptic",
+        "arm": "three-repeat",
+        "exchanges": 52225,
+        "verified": 3072,
+        "elapsed_ns": 15835170000,
+        "idle_ns": 1000259000,
+        "per_s": 193.999,
+        "misses": 0,
+        "misses_125": 0,
+        "worst_group": 85,
+        "maximum": 2521041,
+        "max_slip": 751009,
+        "p50": 1728255,
+        "p99": 2331660,
+        "jitter": 603405,
+        "server": {
+          "cpu_ns": 1171875000,
+          "cycles": 4320609500,
+          "idle_ns": 0,
+          "idle_cycles": 0,
+          "private": 839680,
+          "peak_working": 5050368,
+          "ticks": 75,
+          "at_floor": true,
+          "us_per_upload": 381.47
+        },
+        "driver": {
+          "cpu_ns": 2125000000,
+          "cycles": 7121699840,
+          "idle_ns": 15625000,
+          "idle_cycles": 488240,
+          "private": 37351424,
+          "peak_working": 67719168,
+          "ticks": 136,
+          "at_floor": true,
+          "us_per_upload": 691.732
+        },
+        "late_start": 0,
+        "late_finish": 0
+      },
+      {
+        "index": 6,
+        "round": 1,
+        "actor": "coaptic",
+        "arm": "three",
+        "exchanges": 52225,
+        "verified": 3072,
+        "elapsed_ns": 15835225800,
+        "idle_ns": 1000273300,
+        "per_s": 193.998,
+        "misses": 0,
+        "misses_125": 0,
+        "worst_group": 1513,
+        "maximum": 3626856,
+        "max_slip": 817491,
+        "p50": 1713441,
+        "p99": 2407744,
+        "jitter": 694303,
+        "server": {
+          "cpu_ns": 1312500000,
+          "cycles": 4074847300,
+          "idle_ns": 0,
+          "idle_cycles": 0,
+          "private": 839680,
+          "peak_working": 5046272,
+          "ticks": 84,
+          "at_floor": true,
+          "us_per_upload": 427.246
+        },
+        "driver": {
+          "cpu_ns": 2078125000,
+          "cycles": 6929967040,
+          "idle_ns": 0,
+          "idle_cycles": 531080,
+          "private": 37355520,
+          "peak_working": 67719168,
+          "ticks": 133,
+          "at_floor": true,
+          "us_per_upload": 676.473
+        },
+        "late_start": 0,
+        "late_finish": 0
+      },
+      {
+        "index": 7,
+        "round": 1,
+        "actor": "libcoap",
+        "arm": "libcoap-repeat",
+        "exchanges": 52225,
+        "verified": 3072,
+        "elapsed_ns": 15835336200,
+        "idle_ns": 1000368300,
+        "per_s": 193.997,
+        "misses": 0,
+        "misses_125": 0,
+        "worst_group": 0,
+        "maximum": 3393600,
+        "max_slip": 1527000,
+        "p50": 1862721,
+        "p99": 2644263,
+        "jitter": 781542,
+        "server": {
+          "cpu_ns": 1203125000,
+          "cycles": 4586940680,
+          "idle_ns": 0,
+          "idle_cycles": 0,
+          "private": 1052672,
+          "peak_working": 5578752,
+          "ticks": 77,
+          "at_floor": true,
+          "us_per_upload": 391.642
+        },
+        "driver": {
+          "cpu_ns": 2015625000,
+          "cycles": 7193097120,
+          "idle_ns": 0,
+          "idle_cycles": 542300,
+          "private": 37416960,
+          "peak_working": 67719168,
+          "ticks": 129,
+          "at_floor": true,
+          "us_per_upload": 656.128
+        },
+        "late_start": 0,
+        "late_finish": 0
+      },
+      {
+        "index": 8,
+        "round": 2,
+        "actor": "coaptic",
+        "arm": "three-repeat",
+        "exchanges": 52225,
+        "verified": 3072,
+        "elapsed_ns": 15835549700,
+        "idle_ns": 1000542900,
+        "per_s": 193.994,
+        "misses": 0,
+        "misses_125": 0,
+        "worst_group": 895,
+        "maximum": 3437377,
+        "max_slip": 890477,
+        "p50": 1734043,
+        "p99": 2444691,
+        "jitter": 710648,
+        "server": {
+          "cpu_ns": 1171875000,
+          "cycles": 4154769740,
+          "idle_ns": 0,
+          "idle_cycles": 0,
+          "private": 839680,
+          "peak_working": 5050368,
+          "ticks": 75,
+          "at_floor": true,
+          "us_per_upload": 381.47
+        },
+        "driver": {
+          "cpu_ns": 2015625000,
+          "cycles": 6963162260,
+          "idle_ns": 0,
+          "idle_cycles": 478040,
+          "private": 37416960,
+          "peak_working": 67719168,
+          "ticks": 129,
+          "at_floor": true,
+          "us_per_upload": 656.128
+        },
+        "late_start": 0,
+        "late_finish": 0
+      },
+      {
+        "index": 9,
+        "round": 2,
+        "actor": "libcoap",
+        "arm": "libcoap-repeat",
+        "exchanges": 52225,
+        "verified": 3072,
+        "elapsed_ns": 15835149500,
+        "idle_ns": 1000416200,
+        "per_s": 193.999,
+        "misses": 0,
+        "misses_125": 0,
+        "worst_group": 0,
+        "maximum": 3131200,
+        "max_slip": 1644700,
+        "p50": 1836966,
+        "p99": 2467511,
+        "jitter": 630545,
+        "server": {
+          "cpu_ns": 1140625000,
+          "cycles": 4581672720,
+          "idle_ns": 0,
+          "idle_cycles": 0,
+          "private": 1052672,
+          "peak_working": 5582848,
+          "ticks": 73,
+          "at_floor": true,
+          "us_per_upload": 371.297
+        },
+        "driver": {
+          "cpu_ns": 2171875000,
+          "cycles": 7186303580,
+          "idle_ns": 0,
+          "idle_cycles": 524620,
+          "private": 37416960,
+          "peak_working": 67719168,
+          "ticks": 139,
+          "at_floor": true,
+          "us_per_upload": 706.991
+        },
+        "late_start": 0,
+        "late_finish": 0
+      },
+      {
+        "index": 10,
+        "round": 2,
+        "actor": "libcoap",
+        "arm": "libcoap",
+        "exchanges": 52225,
+        "verified": 3072,
+        "elapsed_ns": 15835107900,
+        "idle_ns": 1000185300,
+        "per_s": 193.999,
+        "misses": 0,
+        "misses_125": 0,
+        "worst_group": 1335,
+        "maximum": 3295203,
+        "max_slip": 1535500,
+        "p50": 1855404,
+        "p99": 2547759,
+        "jitter": 692355,
+        "server": {
+          "cpu_ns": 1390625000,
+          "cycles": 4544872140,
+          "idle_ns": 0,
+          "idle_cycles": 0,
+          "private": 1048576,
+          "peak_working": 5578752,
+          "ticks": 89,
+          "at_floor": true,
+          "us_per_upload": 452.677
+        },
+        "driver": {
+          "cpu_ns": 2125000000,
+          "cycles": 7159003620,
+          "idle_ns": 0,
+          "idle_cycles": 503200,
+          "private": 37416960,
+          "peak_working": 67719168,
+          "ticks": 136,
+          "at_floor": true,
+          "us_per_upload": 691.732
+        },
+        "late_start": 0,
+        "late_finish": 0
+      },
+      {
+        "index": 11,
+        "round": 2,
+        "actor": "coaptic",
+        "arm": "three",
+        "exchanges": 52225,
+        "verified": 3072,
+        "elapsed_ns": 15835409900,
+        "idle_ns": 1000345900,
+        "per_s": 193.996,
+        "misses": 0,
+        "misses_125": 0,
+        "worst_group": 1447,
+        "maximum": 3530627,
+        "max_slip": 1882727,
+        "p50": 1710865,
+        "p99": 2403912,
+        "jitter": 693047,
+        "server": {
+          "cpu_ns": 1296875000,
+          "cycles": 4200797580,
+          "idle_ns": 0,
+          "idle_cycles": 0,
+          "private": 835584,
+          "peak_working": 5042176,
+          "ticks": 83,
+          "at_floor": true,
+          "us_per_upload": 422.16
+        },
+        "driver": {
+          "cpu_ns": 2296875000,
+          "cycles": 7086164740,
+          "idle_ns": 0,
+          "idle_cycles": 561680,
+          "private": 37416960,
+          "peak_working": 67719168,
+          "ticks": 147,
+          "at_floor": true,
+          "us_per_upload": 747.681
+        },
+        "late_start": 0,
+        "late_finish": 0
+      },
+      {
+        "index": 12,
+        "round": 3,
+        "actor": "libcoap",
+        "arm": "libcoap-repeat",
+        "exchanges": 52225,
+        "verified": 3072,
+        "elapsed_ns": 15835551000,
+        "idle_ns": 1000028000,
+        "per_s": 193.994,
+        "misses": 0,
+        "misses_125": 0,
+        "worst_group": 1012,
+        "maximum": 3402410,
+        "max_slip": 1542900,
+        "p50": 1885543,
+        "p99": 2563293,
+        "jitter": 677750,
+        "server": {
+          "cpu_ns": 1531250000,
+          "cycles": 4743890460,
+          "idle_ns": 0,
+          "idle_cycles": 0,
+          "private": 946176,
+          "peak_working": 5476352,
+          "ticks": 98,
+          "at_floor": true,
+          "us_per_upload": 498.454
+        },
+        "driver": {
+          "cpu_ns": 2093750000,
+          "cycles": 7257498560,
+          "idle_ns": 0,
+          "idle_cycles": 521900,
+          "private": 37416960,
+          "peak_working": 67719168,
+          "ticks": 134,
+          "at_floor": true,
+          "us_per_upload": 681.559
+        },
+        "late_start": 0,
+        "late_finish": 0
+      },
+      {
+        "index": 13,
+        "round": 3,
+        "actor": "coaptic",
+        "arm": "three",
+        "exchanges": 52225,
+        "verified": 3072,
+        "elapsed_ns": 15835107400,
+        "idle_ns": 1000372300,
+        "per_s": 193.999,
+        "misses": 0,
+        "misses_125": 0,
+        "worst_group": 353,
+        "maximum": 2937443,
+        "max_slip": 765875,
+        "p50": 1719182,
+        "p99": 2387350,
+        "jitter": 668168,
+        "server": {
+          "cpu_ns": 1421875000,
+          "cycles": 4059397360,
+          "idle_ns": 0,
+          "idle_cycles": 0,
+          "private": 839680,
+          "peak_working": 5046272,
+          "ticks": 91,
+          "at_floor": true,
+          "us_per_upload": 462.85
+        },
+        "driver": {
+          "cpu_ns": 1968750000,
+          "cycles": 6940978280,
+          "idle_ns": 15625000,
+          "idle_cycles": 487220,
+          "private": 37416960,
+          "peak_working": 67719168,
+          "ticks": 126,
+          "at_floor": true,
+          "us_per_upload": 640.869
+        },
+        "late_start": 0,
+        "late_finish": 0
+      },
+      {
+        "index": 14,
+        "round": 3,
+        "actor": "coaptic",
+        "arm": "three-repeat",
+        "exchanges": 52225,
+        "verified": 3072,
+        "elapsed_ns": 15835194100,
+        "idle_ns": 1000407700,
+        "per_s": 193.998,
+        "misses": 0,
+        "misses_125": 0,
+        "worst_group": 112,
+        "maximum": 2959525,
+        "max_slip": 830600,
+        "p50": 1744891,
+        "p99": 2444854,
+        "jitter": 699963,
+        "server": {
+          "cpu_ns": 1328125000,
+          "cycles": 4162207240,
+          "idle_ns": 0,
+          "idle_cycles": 0,
+          "private": 831488,
+          "peak_working": 5046272,
+          "ticks": 85,
+          "at_floor": true,
+          "us_per_upload": 432.332
+        },
+        "driver": {
+          "cpu_ns": 1953125000,
+          "cycles": 7073282820,
+          "idle_ns": 0,
+          "idle_cycles": 559640,
+          "private": 37421056,
+          "peak_working": 67719168,
+          "ticks": 125,
+          "at_floor": true,
+          "us_per_upload": 635.783
+        },
+        "late_start": 0,
+        "late_finish": 0
+      },
+      {
+        "index": 15,
+        "round": 3,
+        "actor": "libcoap",
+        "arm": "libcoap",
+        "exchanges": 52225,
+        "verified": 3072,
+        "elapsed_ns": 15835210200,
+        "idle_ns": 1000293600,
+        "per_s": 193.998,
+        "misses": 0,
+        "misses_125": 0,
+        "worst_group": 816,
+        "maximum": 3330166,
+        "max_slip": 1403300,
+        "p50": 1862214,
+        "p99": 2616955,
+        "jitter": 754741,
+        "server": {
+          "cpu_ns": 1406250000,
+          "cycles": 4681691200,
+          "idle_ns": 0,
+          "idle_cycles": 0,
+          "private": 1056768,
+          "peak_working": 5578752,
+          "ticks": 90,
+          "at_floor": true,
+          "us_per_upload": 457.764
+        },
+        "driver": {
+          "cpu_ns": 2250000000,
+          "cycles": 7259945880,
+          "idle_ns": 0,
+          "idle_cycles": 458320,
+          "private": 37490688,
+          "peak_working": 67719168,
+          "ticks": 144,
+          "at_floor": true,
+          "us_per_upload": 732.422
+        },
+        "late_start": 0,
+        "late_finish": 0
+      }
+    ],
+    "overview": [
+      {
+        "actor": "coaptic",
+        "uploads": 24576,
+        "groups": 12288,
+        "misses": 0,
+        "max_ns": 4427890,
+        "p99_ns": [
+          2405828.0,
+          2331660,
+          2465129
+        ],
+        "jitter_ns": [
+          693675.0,
+          603405,
+          738127
+        ],
+        "rate": [
+          193.99805936915146,
+          193.99389716165015,
+          193.99951051751106
+        ],
+        "cpu_us": {
+          "server": [
+            419.61669921875,
+            381.4697265625,
+            462.8499348958333
+          ],
+          "driver": [
+            666.3004557291666,
+            635.7828776041666,
+            747.6806640625
+          ]
+        },
+        "late_start": 0,
+        "late_finish": 0,
+        "deadline": "PASS"
+      },
+      {
+        "actor": "libcoap",
+        "uploads": 24576,
+        "groups": 12288,
+        "misses": 0,
+        "max_ns": 3975358,
+        "p99_ns": [
+          2522808.0,
+          2436707,
+          2644263
+        ],
+        "jitter_ns": [
+          678808.5,
+          630545,
+          781542
+        ],
+        "rate": [
+          193.9968146700242,
+          193.99373545477187,
+          193.99930959737887
+        ],
+        "cpu_us": {
+          "server": [
+            450.13427734375,
+            371.2972005208333,
+            503.5400390625
+          ],
+          "driver": [
+            696.8180338541667,
+            656.1279296875,
+            747.6806640625
+          ]
+        },
+        "late_start": 0,
+        "late_finish": 0,
+        "deadline": "PASS"
+      }
+    ],
+    "cpu_rank": "UNRESOLVED",
+    "floor_met": true,
+    "sensitivity_policy": "Same-image control on all 16 full windows. Pair Coaptic with libcoap twice per round, first the primary builds and then the same-image repeats. Show both signed differences per verified PUT. A sign change requires two nonzero differences with opposite signs. Compare each absolute difference with the largest same-image gap for that process and counter across all four rounds. Exact ties stay separate. CPU time and cycle counts use different units. No conversion, statistical significance, speed rank or new acceptance rule.",
+    "sensitivity": [
+      {
+        "role": "server",
+        "work": 3072,
+        "measures": [
+          {
+            "metric": "cpu_ns",
+            "pairs": [
+              {
+                "round": 0,
+                "indices": [
+                  0,
+                  1,
+                  3,
+                  2
+                ],
+                "primary": -203125000,
+                "repeat": -46875000,
+                "coaptic_gap": 109375000,
+                "libcoap_gap": 46875000
+              },
+              {
+                "round": 1,
+                "indices": [
+                  6,
+                  4,
+                  5,
+                  7
+                ],
+                "primary": -234375000,
+                "repeat": -31250000,
+                "coaptic_gap": 140625000,
+                "libcoap_gap": 343750000
+              },
+              {
+                "round": 2,
+                "indices": [
+                  11,
+                  10,
+                  8,
+                  9
+                ],
+                "primary": -93750000,
+                "repeat": 31250000,
+                "coaptic_gap": 125000000,
+                "libcoap_gap": 250000000
+              },
+              {
+                "round": 3,
+                "indices": [
+                  13,
+                  15,
+                  14,
+                  12
+                ],
+                "primary": 15625000,
+                "repeat": -203125000,
+                "coaptic_gap": 93750000,
+                "libcoap_gap": 125000000
+              }
+            ],
+            "max_gap": 343750000,
+            "reversals": 2,
+            "ties": 0,
+            "beyond": 0
+          },
+          {
+            "metric": "cycles",
+            "pairs": [
+              {
+                "round": 0,
+                "indices": [
+                  0,
+                  1,
+                  3,
+                  2
+                ],
+                "primary": -597573800,
+                "repeat": -351891840,
+                "coaptic_gap": 96261820,
+                "libcoap_gap": 149420140
+              },
+              {
+                "round": 1,
+                "indices": [
+                  6,
+                  4,
+                  5,
+                  7
+                ],
+                "primary": -694467340,
+                "repeat": -266331180,
+                "coaptic_gap": 245762200,
+                "libcoap_gap": 182373960
+              },
+              {
+                "round": 2,
+                "indices": [
+                  11,
+                  10,
+                  8,
+                  9
+                ],
+                "primary": -344074560,
+                "repeat": -426902980,
+                "coaptic_gap": 46027840,
+                "libcoap_gap": 36800580
+              },
+              {
+                "round": 3,
+                "indices": [
+                  13,
+                  15,
+                  14,
+                  12
+                ],
+                "primary": -622293840,
+                "repeat": -581683220,
+                "coaptic_gap": 102809880,
+                "libcoap_gap": 62199260
+              }
+            ],
+            "max_gap": 245762200,
+            "reversals": 0,
+            "ties": 0,
+            "beyond": 8
+          }
+        ],
+        "opposite_signs": 2
+      },
+      {
+        "role": "driver",
+        "work": 3072,
+        "measures": [
+          {
+            "metric": "cpu_ns",
+            "pairs": [
+              {
+                "round": 0,
+                "indices": [
+                  0,
+                  1,
+                  3,
+                  2
+                ],
+                "primary": -250000000,
+                "repeat": -109375000,
+                "coaptic_gap": 0,
+                "libcoap_gap": 140625000
+              },
+              {
+                "round": 1,
+                "indices": [
+                  6,
+                  4,
+                  5,
+                  7
+                ],
+                "primary": 15625000,
+                "repeat": 109375000,
+                "coaptic_gap": 46875000,
+                "libcoap_gap": 46875000
+              },
+              {
+                "round": 2,
+                "indices": [
+                  11,
+                  10,
+                  8,
+                  9
+                ],
+                "primary": 171875000,
+                "repeat": -156250000,
+                "coaptic_gap": 281250000,
+                "libcoap_gap": 46875000
+              },
+              {
+                "round": 3,
+                "indices": [
+                  13,
+                  15,
+                  14,
+                  12
+                ],
+                "primary": -281250000,
+                "repeat": -140625000,
+                "coaptic_gap": 15625000,
+                "libcoap_gap": 156250000
+              }
+            ],
+            "max_gap": 281250000,
+            "reversals": 1,
+            "ties": 0,
+            "beyond": 0
+          },
+          {
+            "metric": "cycles",
+            "pairs": [
+              {
+                "round": 0,
+                "indices": [
+                  0,
+                  1,
+                  3,
+                  2
+                ],
+                "primary": -150312980,
+                "repeat": -28869400,
+                "coaptic_gap": 90200980,
+                "libcoap_gap": 31242600
+              },
+              {
+                "round": 1,
+                "indices": [
+                  6,
+                  4,
+                  5,
+                  7
+                ],
+                "primary": -262277700,
+                "repeat": -71397280,
+                "coaptic_gap": 191732800,
+                "libcoap_gap": 852380
+              },
+              {
+                "round": 2,
+                "indices": [
+                  11,
+                  10,
+                  8,
+                  9
+                ],
+                "primary": -72838880,
+                "repeat": -223141320,
+                "coaptic_gap": 123002480,
+                "libcoap_gap": 27299960
+              },
+              {
+                "round": 3,
+                "indices": [
+                  13,
+                  15,
+                  14,
+                  12
+                ],
+                "primary": -318967600,
+                "repeat": -184215740,
+                "coaptic_gap": 132304540,
+                "libcoap_gap": 2447320
+              }
+            ],
+            "max_gap": 191732800,
+            "reversals": 0,
+            "ties": 0,
+            "beyond": 3
+          }
+        ],
+        "opposite_signs": 3
+      }
+    ],
+    "totals": [
+      {
+        "role": "server",
+        "at_floor": 16,
+        "pairs": [
+          {
+            "round": 0,
+            "difference_ns": -203125000,
+            "repeat_difference_ns": -46875000,
+            "coaptic_repeat_ns": 109375000,
+            "libcoap_repeat_ns": 46875000,
+            "pct": -14.773
+          },
+          {
+            "round": 1,
+            "difference_ns": -234375000,
+            "repeat_difference_ns": -31250000,
+            "coaptic_repeat_ns": 140625000,
+            "libcoap_repeat_ns": 343750000,
+            "pct": -15.152
+          },
+          {
+            "round": 2,
+            "difference_ns": -93750000,
+            "repeat_difference_ns": 31250000,
+            "coaptic_repeat_ns": 125000000,
+            "libcoap_repeat_ns": 250000000,
+            "pct": -6.742
+          },
+          {
+            "round": 3,
+            "difference_ns": 15625000,
+            "repeat_difference_ns": -203125000,
+            "coaptic_repeat_ns": 93750000,
+            "libcoap_repeat_ns": 125000000,
+            "pct": 1.111
+          }
+        ],
+        "max_repeat_ns": 343750000,
+        "median_difference_ns": -148437500.0,
+        "range_ns": [
+          -234375000,
+          15625000
+        ]
+      },
+      {
+        "role": "driver",
+        "at_floor": 16,
+        "pairs": [
+          {
+            "round": 0,
+            "difference_ns": -250000000,
+            "repeat_difference_ns": -109375000,
+            "coaptic_repeat_ns": 0,
+            "libcoap_repeat_ns": 140625000,
+            "pct": -10.884
+          },
+          {
+            "round": 1,
+            "difference_ns": 15625000,
+            "repeat_difference_ns": 109375000,
+            "coaptic_repeat_ns": 46875000,
+            "libcoap_repeat_ns": 46875000,
+            "pct": 0.758
+          },
+          {
+            "round": 2,
+            "difference_ns": 171875000,
+            "repeat_difference_ns": -156250000,
+            "coaptic_repeat_ns": 281250000,
+            "libcoap_repeat_ns": 46875000,
+            "pct": 8.088
+          },
+          {
+            "round": 3,
+            "difference_ns": -281250000,
+            "repeat_difference_ns": -140625000,
+            "coaptic_repeat_ns": 15625000,
+            "libcoap_repeat_ns": 156250000,
+            "pct": -12.5
+          }
+        ],
+        "max_repeat_ns": 281250000,
+        "median_difference_ns": -117187500.0,
+        "range_ns": [
+          -281250000,
+          171875000
+        ]
+      }
+    ],
+    "timing": [
+      {
+        "round": 0,
+        "windows": [
+          0,
+          1,
+          3,
+          2
+        ],
+        "primary": -32728,
+        "repeat": -47352,
+        "coaptic": 75774,
+        "libcoap": 61150
+      },
+      {
+        "round": 1,
+        "windows": [
+          6,
+          4,
+          5,
+          7
+        ],
+        "primary": -47500,
+        "repeat": -312603,
+        "coaptic": 76084,
+        "libcoap": 189019
+      },
+      {
+        "round": 2,
+        "windows": [
+          11,
+          10,
+          8,
+          9
+        ],
+        "primary": -143847,
+        "repeat": -22820,
+        "coaptic": 40779,
+        "libcoap": 80248
+      },
+      {
+        "round": 3,
+        "windows": [
+          13,
+          15,
+          14,
+          12
+        ],
+        "primary": -229605,
+        "repeat": -118439,
+        "coaptic": 57504,
+        "libcoap": 53662
+      }
+    ]
+  },
   "direct": {
     "policy": {
       "case": "S-EDHOC-OPTIONAL-RS",

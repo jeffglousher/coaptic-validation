@@ -73,7 +73,7 @@ dialog::backdrop{background:#0006}dialog button{float:right}code{font-size:13px}
 <nav aria-label="Comparison views"><label>All views <select id="sections"></select></label><div id="nav"></div></nav>
 <h2 id="title"></h2><p id="intro"></p>
 <div class="tools"><label>Find <input type="search" id="query" placeholder="Case, role or stack"></label>
-<label id="statusLabel">Result <select id="status"></select></label><label id="costLabel">Five-server timing <select id="cost"></select></label><span id="archived" hidden><label>Driver <select id="driver"></select></label> <label>Measure <select id="metric"></select></label></span><label id="measureLabel">Benchmark <select id="measure"></select></label><span id="count" aria-live="polite"></span></div>
+<label id="paceLabel" hidden>Coaptic revision <select id="paceRun"></select></label><label id="statusLabel">Result <select id="status"></select></label><label id="costLabel">Five-server timing <select id="cost"></select></label><span id="archived" hidden><label>Driver <select id="driver"></select></label> <label>Measure <select id="metric"></select></label></span><label id="measureLabel">Benchmark <select id="measure"></select></label><span id="count" aria-live="polite"></span></div>
 <p id="note"></p><section id="blockBars" aria-label="Blockwise comparisons" hidden></section><div class="wrap"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
 <p><a href="progress.json">Full record</a> · <a href="PROGRESS.md">Trial details</a> ·
 <a href="SAME-BUILDS.md">Same builds</a> · <a href="CURRENT-BLOCK2.md">Current Block2</a> · <a href="SUSTAINED.md">Sustained Block2</a> · <a href="SERVERS.md">Server workload tables</a> · <a href="TIMING.md">Block2 rotations</a> · <a href="../comparison.html">Earlier benchmarks and capability sources</a> ·
@@ -193,6 +193,8 @@ for(const s of ["All drivers",...Object.values(data.benchmark_archive.strata)])e
 by("metric").onchange=draw;by("driver").onchange=draw;
 for(const v of ["All cases","With timing","No timing link"])el(by("cost"),"option",v);
 by("cost").onchange=draw;
+for(const r of [data.repeat,data.pace])el(by("paceRun"),"option",r.core.slice(0,7));
+by("paceRun").onchange=draw;
 let page=42;
 for(const [i,name] of pages.entries()){
  const option=el(by("sections"),"option",name);option.value=i;
@@ -396,6 +398,7 @@ function draw(){
  const match=s=>s.toLowerCase().includes(q);
  [...by("nav").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===page));
  by("costLabel").hidden=page!==0;
+ by("paceLabel").hidden=page!==39;
  const cost=by("cost").value;
  by("archived").hidden=page!==28 && page!==31;
  by("measureLabel").hidden=page!==42||f!=="All";
@@ -557,9 +560,11 @@ function draw(){
   }
   by("count").textContent=n+" rows";return
  }else if(page===39){
-  const a=data.pace,p=a.policy,ms=value=>(value/1e6).toFixed(3);
+  const a=by("paceRun").value===data.pace.core.slice(0,7)?data.pace:data.repeat;
+  const p=a.policy,ms=value=>(value/1e6).toFixed(3);
   by("intro").textContent="Two concurrent 1 KiB uploads per group · 64 B blocks · 97 groups/s · 1,536 groups per window. Unprotected UDP on Windows loopback. Each group includes counter reads before and after both final blocks.";
   by("note").textContent=(a.floor_met?"All active readings cleared":"Some active readings missed")+" the 20-tick floor. CPU rank unresolved. The pilot is excluded from all differences. Each process row refers to the same set of uploads as its partner. ";
+  by("intro").textContent+=" Coaptic "+a.core.slice(0,7)+" and stock libcoap 4.3.5. Each revision has its own C controls. Runs at different dates are unpaired.";
   const more=el(by("note"),"details","");
   el(more,"summary","Measurement rules and variation in four rotations");
   const summary=el(by("note"),"details","");summary.open=true;
@@ -569,6 +574,26 @@ function draw(){
    el(summary,"p",(z.actor==="coaptic"?"Coaptic":"libcoap")+" · "+z.uploads+" uploads · "+z.misses+" late groups of "+z.groups+" · scheduled p99 "+fmt(z.p99_ns,1e6)+" ms · server "+fmt(z.cpu_us.server,1)+" µs CPU per upload.");
   }
 
+  if(a.timing){
+   for(const z of a.overview){
+    const line=el(summary,"p","");
+    el(line,"strong",z.actor+" · timing "+z.deadline+" · ",style(z.deadline));
+    el(line,"span",z.late_start+" already late at first send · "+z.late_finish+" late afterward");
+   }
+   const clock=el(by("note"),"details","");
+   el(clock,"summary","Timing margin and same-image variation");
+   el(clock,"p","Finish before the next scheduled release in every group. Already late means the first send timestamp reached that deadline. The first group includes the initial counter read. No cause is assigned.");
+   el(clock,"p","Window p99 in ms. Primary and repeat subtract libcoap from Coaptic. Gaps compare the same image within each round.");
+   const grid=el(clock,"table",""),h=el(grid,"tr","");
+   for(const k of ["Round","Primary","Repeat","Coaptic gap","libcoap gap","Windows"])el(h,"th",k).setAttribute("scope","col");
+   for(const v of a.timing){
+    const tr=el(grid,"tr","");
+    el(tr,"th",v.round).setAttribute("scope","row");
+    for(const k of ["primary","repeat","coaptic","libcoap"])el(tr,"td",(v[k]/1e6).toFixed(4));
+    el(tr,"td",v.windows.join(", "));
+   }
+   link(clock,"BLOCK1.md");
+  }
   const controls=el(by("note"),"details","");
   el(controls,"summary","Do the primary and repeat measurements agree?");
   el(controls,"p",a.sensitivity_policy);
@@ -600,6 +625,7 @@ function draw(){
     el(d,"summary",name+" · "+role);
     el(d,"p",label+" window "+w.index+" · "+w.exchanges+" exchanges · "+w.verified+" uploads in "+ms(w.elapsed_ns)+" ms. Idle observation "+ms(w.idle_ns)+" ms.");
     el(d,"p",r.cycles+" active cycles · "+r.idle_cycles+" idle cycles · "+r.private/1024+" KiB private · "+r.peak_working/1024+" KiB peak working set.");
+    if(w.late_start!==undefined)el(d,"p",w.late_start+" already late at first send · "+w.late_finish+" late afterward.");
     el(d,"p","Worst group "+w.worst_group+" · largest second-send slip "+ms(w.max_slip)+" ms.");
     el(d,"p","Validation "+rev+" · Coaptic "+a.core);
     link(d,path+"#/windows/"+w.index);

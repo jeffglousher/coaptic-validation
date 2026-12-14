@@ -381,6 +381,17 @@ for (const tab of ids.nav.children) {
     assert.equal(all(ids.rows).filter(n=>n.href==="rs-direct-2.json").length,2);
   }
   if(tab.textContent==="Long CPU"){
+    assert.equal(ids.paceLabel.hidden,false);
+    assert.equal(ids.paceRun.value,"18909fa");
+    assert.equal(rows(),36);
+    assert.equal(all(ids.rows).filter(n=>n.href==="block1-repeat.json.gz").length,32);
+    assert.equal(all(ids.rows).filter(n=>n.href==="block1-repeat-pilot.json.gz").length,4);
+    assert.equal(all(ids.note).filter(n=>n.tag==="strong"&&n.textContent.includes("timing ")).length,2);
+    assert.equal(all(ids.note).filter(n=>n.tag==="tr").length,5);
+    assert.equal(all(ids.rows).filter(n=>n.tag==="p"&&n.textContent.includes("already late at first send")).length,32);
+    ids.paceRun.value="9b7fe6d";ids.paceRun.onchange();
+    assert.ok(ids.intro.textContent.includes("9b7fe6d"));
+    assert.equal(all(ids.rows).filter(n=>n.href==="block1-repeat.json.gz").length,0);
     assert.equal(all(ids.note).filter(e=>e.tag==="summary"&&e.textContent.includes("0/8 exceeded repeat variation")).length,4);
     assert.ok(all(ids.note).some(e=>e.textContent.includes("driver · CPU and cycles gave opposite signs in 1 of 8")));
     assert.ok(all(ids.note).some(e=>e.textContent.includes("server · CPU and cycles gave opposite signs in 0 of 8")));
