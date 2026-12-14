@@ -32,7 +32,7 @@ const filter = q => {ids.query.value = q; ids.query.oninput();};
 const all = n => [n, ...n.children.flatMap(all)];
 assert.equal(ids.title.textContent,"Compare libraries");
 assert.equal(rows(),523);
-assert.equal(ids.sections.children.length,44);
+assert.equal(ids.sections.children.length,45);
 ids.sections.value="0";ids.sections.onchange();
 assert.equal(rows(), 370);
 for (const item of ids.status.children) {
@@ -70,7 +70,7 @@ assert.equal(all(ids.rows).filter(n=>n.tag==="summary").length,0);
 filter("P-BLOCK1");assert.equal(rows(),5);
 assert.equal(ids.rows.children[0].children[0].textContent,"P-BLOCK1 · client");
 filter("");selectCost("All cases");assert.equal(rows(),370);
-assert.equal(ids.nav.children.length, 44);
+assert.equal(ids.nav.children.length, 45);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -392,6 +392,27 @@ for (const tab of ids.nav.children) {
     filter("libcoap");assert.equal(rows(),18);
     filter("full");assert.equal(rows(),32);
     assert.equal(all(ids.rows).filter(n=>Number(n.textContent)===3072).length,32);
+  }
+  if(tab.textContent==="Upload order"){
+    assert.equal(rows(),15);
+    for(const file of ["block1-shared-port","block1-middle-first","block1-first-first"])
+      assert.equal(all(ids.rows).filter(n=>n.href===file+".json.gz").length,30);
+    const cells=()=>all(ids.rows).filter(n=>n.tag==="summary").map(n=>n.textContent);
+    assert.equal(cells().filter(s=>s==="2 / 2").length,37);
+    assert.equal(cells().filter(s=>s==="0 / 2 · wrong lane").length,2);
+    assert.equal(cells().filter(s=>s==="0 / 2 · no effect").length,6);
+    ids.status.value="FAIL";filter("");assert.equal(rows(),3);
+    assert.ok(ids.rows.children.every(r=>r.children[0].textContent.includes("coap-rs")&&r.children[5].textContent==="6 / 6"&&r.children[6].textContent==="0 / 6"));
+    filter("wrong lane");assert.equal(rows(),1);
+    assert.equal(ids.rows.children[0].children[1].textContent,"3rd");
+    assert.equal(ids.rows.children[0].children[2].textContent,"—");
+    assert.equal(all(ids.rows).filter(n=>n.tag==="a").length,4);
+    filter("no effect");assert.equal(rows(),2);
+    ids.status.value="PASS";filter("coap-rs");assert.equal(rows(),0);
+    filter("1e43e51");assert.equal(rows(),3);
+    ids.status.value="All";filter("middle-first");assert.equal(rows(),15);
+    assert.equal(cells().length,15);
+    assert.equal(all(ids.rows).filter(n=>n.tag==="a").length,30);
   }
   if(tab.textContent==="Upload identity"){
     assert.equal(rows(),90);

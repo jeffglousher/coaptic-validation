@@ -42,7 +42,7 @@ def verify(treatment, doc, previous):
     active = dict(server=old["images"],python_image=ref["python_worker"])
     results,span = common.trials(layout,active,("three",),partial(inspect_window,treatment=treatment))
     elapsed = [r["duration_ns"] for r in results]
-    return dict(suite=SUITE,core=plan["core"],policy=plan["policy"],versions=ref["versions"],
+    return dict(suite=SUITE,core=plan["core"],policy=axis.reference.display_policy(plan["policy"]),versions=ref["versions"],
                 evidence="block1-"+treatment+".json.gz",rows=results,span_s=span,
                 duration_ns=[median(elapsed),min(elapsed),max(elapsed)],boundary=NOTE,axis=treatment)
 

@@ -111,3 +111,37 @@ The coap-rs replies still cleared M on all 720 Continue responses. In
 the one-port trials the designated upload succeeded only when opened
 last and finished first. The schedule couples those two conditions.
 These results alone do not explain which implementation detail mattered.
+
+## Separating the opening and finishing positions
+
+Use validation 67648e7130063b929563fe62d379698bc81b3795 with the same
+private stage and new output directories. Run
+`python -B block1_order.py STAGE middle-first THIRD_OUTPUT` followed by
+`python -B block1_order.py STAGE first-first FOURTH_OUTPUT`. Each campaign
+adds 30 windows. In zero-based opening positions, the three completion
+orders are 210 (shared-port above), 102 and 021. Within each window only
+the three initial final PUTs move. The sender, tag, token, MID and payload
+of each request stay fixed. Both opening directions occur at each pair
+of positions. Each observation starts a fresh process on the same host.
+The two new campaigns took 8.933 and 9.039 seconds including startup
+and quiet intervals.
+
+Read **Upload order** across the row to vary when the designated upload
+finished. All four of Coaptic 1e43e51, libcoap 4.3.5, go-coap 3.6.0 and
+aiocoap 0.4.16 correctly credited 18 of 18. For coap-rs 0.29.0 the
+observed result depended on both positions.
+
+* Opened first or second, no original PUT took effect in 12 trials.
+* Opened third and finished first, both designated uploads received
+  2.04 stored and the counter rose on the expected final.
+* Opened third and finished later, the first final received 2.04 stored
+  and the counter rose on that operation in all four trials. The
+  designated operation received 4.00. The same totals would have passed
+  a check based only on the number of successes and the final counter.
+
+All 90 fresh reuse attempts succeeded. Atomic service passed 72 times.
+All 18 coap-rs trials cleared M on Continue. The probe reveals the
+effect count, without exposing the server's internal representation.
+Neither causation nor universal protocol support follows from these
+particular adapters and configurations. The 30 shared-port trials
+are reused here and are counted once in the evidence.

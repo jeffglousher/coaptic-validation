@@ -224538,7 +224538,7 @@
       ],
       "question": "Can an aggregate count hide which concurrent request the application accepted?",
       "setup": "Same five server images as the compact upload control. Unprotected Windows IPv4 UDP loopback. Coaptic has three 4096 B RX body slots. Four driver ports. One CON at a time.",
-      "procedure": "Start a fresh server. Hold three 1 KiB PUTs at 960 B each using 64 B blocks and independent ports, Request-Tags, tokens and MIDs. Rotate the recognized prefix among ports. The two other representations differ by XOR 1 and 2 throughout their prefixes. All final blocks are identical. Finish in reverse. Probe after each prefix and final. Reuse the last opened sender with a new tag and recognized body. Reverse server and port order. Finish with a 120 ms quiet interval.",
+      "procedure": "Start a fresh server. Hold three 1 KiB PUTs at 960 B each using 64 B blocks and independent ports, Request-Tags, tokens and MIDs. Rotate the recognized prefix among ports. The two other representations differ by XOR 1 and 2 throughout their prefixes. All final 64-byte payloads are identical. Finish in reverse. Probe after each prefix and final. Reuse the last opened sender with a new tag and recognized body. Reverse server and port order. Finish with a 120 ms quiet interval.",
       "obligation": "Atomic service profile. The exact 4.00 fixture response is an application contract.",
       "expected": "All 45 prefix blocks must return 2.31 with M set. No early effect. Only the recognized body receives 2.04 stored and advances the counter by one. Other bodies require 4.00 and no effect. Reuse must produce one more 2.04 stored and one effect.",
       "seed": "Initial lane i uses prefix mask (i - accepted) modulo 3. Reuse mask zero. Block1 pair groups 0 and 2. Ascending counter probe sequence.",
@@ -225570,7 +225570,7 @@
         "max_bytes": 2097152,
         "obligation": "Profile offers three overlapping transfers. 4.00 is a fixture choice. Record capacity refusal and incomplete assembly as service losses. They do not alone establish a protocol violation or incorrect effect.",
         "oracle": "block1_axis_view.inspect_window and block1_hold_view.trials",
-        "procedure": "Start a fresh server. Hold three 1 KiB PUTs at 960 B each using 64 B blocks and fresh tokens and MIDs per request. Rotate the recognized prefix among ports. The two other representations differ by XOR 1 and 2 throughout their prefixes. All final blocks are identical. Finish in reverse. Probe after each prefix and final. Reuse the last opened sender with a new tag and recognized body. Reverse server and port order. Finish with a 120 ms quiet interval. Send every PUT from socket 0 with distinct tags. The probe socket is unchanged.",
+        "procedure": "Start a fresh server. Hold three 1 KiB PUTs at 960 B each using 64 B blocks and fresh tokens and MIDs per request. Rotate the recognized prefix among logical uploads. The two other representations differ by XOR 1 and 2 throughout their prefixes. All final 64-byte payloads are identical. Finish in reverse. Probe after each prefix and final. Reuse the last opened lane with a new tag and recognized body. Reverse server and lane opening order. Finish with a 120 ms quiet interval. Send every PUT from socket 0 with distinct tags. The probe socket is unchanged. A separate socket carries all counter probes.",
         "question": "Does the same selected service hold if one distinguishing input is shared?",
         "rfc": [
           "7959#section-2.3",
@@ -226612,7 +226612,7 @@
         "max_bytes": 2097152,
         "obligation": "Profile offers three overlapping transfers. 4.00 is a fixture choice. Record capacity refusal and incomplete assembly as service losses. They do not alone establish a protocol violation or incorrect effect.",
         "oracle": "block1_axis_view.inspect_window and block1_hold_view.trials",
-        "procedure": "Start a fresh server. Hold three 1 KiB PUTs at 960 B each using 64 B blocks and fresh tokens and MIDs per request. Rotate the recognized prefix among ports. The two other representations differ by XOR 1 and 2 throughout their prefixes. All final blocks are identical. Finish in reverse. Probe after each prefix and final. Reuse the last opened sender with a new tag and recognized body. Reverse server and port order. Finish with a 120 ms quiet interval. Use tag 01 for the first three PUTs from distinct sockets. Reuse has a new tag.",
+        "procedure": "Start a fresh server. Hold three 1 KiB PUTs at 960 B each using 64 B blocks and fresh tokens and MIDs per request. Rotate the recognized prefix among ports. The two other representations differ by XOR 1 and 2 throughout their prefixes. All final 64-byte payloads are identical. Finish in reverse. Probe after each prefix and final. Reuse the last opened sender with a new tag and recognized body. Reverse server and port order. Finish with a 120 ms quiet interval. Use tag 01 for the first three PUTs from distinct sockets. Reuse has a new tag.",
         "question": "Does the same selected service hold if one distinguishing input is shared?",
         "rfc": [
           "7959#section-2.3",
@@ -227641,5 +227641,2878 @@
       "boundary": "Each row is an application observation with three logical uploads. The lane is the operation index. The same port carries all three in shared-port. In shared-tag three separate ports use tag 01. The fourth PUT always uses a fresh tag. A reuse pass requires a fresh 2.04 stored and one more effect relative to the preceding count. It cannot repair an earlier loss. Current observations do not identify an internal cause.",
       "axis": "shared-tag"
     }
-  ]
+  ],
+  "ordering": {
+    "extra": [
+      {
+        "suite": "67648e7130063b929563fe62d379698bc81b3795",
+        "core": "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
+        "policy": {
+          "block_bytes": 64,
+          "body_sha256": "b944b552ffc5447036cf26032de5573852f71299090e4a5fed948e6663b44d27",
+          "comparison": "Combine these two rotations with the original 2,1,0 order. Each opening and finishing combination occurs twice per stack. Use all 18 trials per stack. Report initial effects, final codes, counter probes, reuse and atomic service separately. Do not infer a lookup algorithm or performance.",
+          "deadline_ns": 500000000,
+          "expected": "All 45 prefix blocks must return 2.31 with M set. No early effect. Only the recognized body receives 2.04 stored and advances the counter by one. Other bodies require 4.00 and no effect. Reuse must produce one more 2.04 stored and one effect.",
+          "id": "WIN-BLOCK1-ORDER-MIDDLE-FIRST",
+          "limits": "Six trials per stack. A matching response and a separate count change can locate the recognized body among three lanes. Rejection cannot distinguish the other two bodies from one another or prove their internal bytes. No process, capacity ceiling, CPU ranking, client stack, retransmission, protected or device claim. A single identity change does not reveal internal lookup keys. A refusal stops that prefix. Keep each observed failure. No schedule upgrade.",
+          "max_bytes": 2097152,
+          "obligation": "Profile offers three overlapping transfers. 4.00 is a fixture choice. Record capacity refusal and incomplete assembly as service losses. They do not alone establish a protocol violation or incorrect effect.",
+          "oracle": "block1_order_view.verify and block1_marked_view.inspect_window",
+          "procedure": "Start a fresh server. Hold three 1 KiB PUTs at 960 B each using 64 B blocks and fresh tokens and MIDs per request. Rotate the recognized prefix among logical uploads. The two other representations differ by XOR 1 and 2 throughout their prefixes. All final 64-byte payloads are identical. Finish in zero-based opening positions [1, 0, 2]. Probe after each prefix and final. Reuse the last opened lane with a new tag and recognized body. Reverse server and lane opening order. Finish with a 120 ms quiet interval. Send every PUT from socket 0 with distinct tags. The probe socket is unchanged. A separate socket carries all counter probes.",
+          "question": "Is successful recognition associated with opening order, finishing order, or both?",
+          "rfc": [
+            "7959#section-2.3",
+            "7959#section-2.5",
+            "7959#section-2.9.1",
+            "9175#section-3.3",
+            "7252#section-5.8.3",
+            "7252#section-5.2.1",
+            "7252#section-5.9.2.9",
+            "7252#section-5.9.3.4",
+            "7252#section-5.10.5",
+            "7252#section-5.9.2.1",
+            "9175#section-3.5.2",
+            "7959#section-2.4"
+          ],
+          "role": "server",
+          "seed": "Initial lane i uses prefix mask (i - accepted) modulo 3. Reuse mask zero. Block1 pair groups 0 and 2. Ascending counter probe sequence. Send every PUT from socket 0 with distinct tags. The probe socket is unchanged.",
+          "setup": "Fresh window and same pinned unprotected server per trial. Windows UDP IPv4 loopback. Three logical transfers and one probe. One CON at a time. All four driver ports remain bound. Send every PUT from socket 0 with distinct tags. The probe socket is unchanged."
+        },
+        "versions": {
+          "aiocoap": "0.4.16",
+          "coap-rs": "0.29.0",
+          "coaptic": "0.0.10",
+          "go-coap": "3.6.0",
+          "libcoap": "libcoap 4.3.5"
+        },
+        "evidence": "block1-middle-first.json.gz",
+        "rows": [
+          {
+            "actor": "coaptic",
+            "index": 0,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 0,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "stored",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 179383400,
+            "requests": 73
+          },
+          {
+            "actor": "libcoap",
+            "index": 1,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 0,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "stored",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 175619900,
+            "requests": 73
+          },
+          {
+            "actor": "go-coap",
+            "index": 2,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 0,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "stored",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 193684600,
+            "requests": 73
+          },
+          {
+            "actor": "coap-rs",
+            "index": 3,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 0,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 60,
+            "attributed": false,
+            "reused": true,
+            "status": "FAIL",
+            "duration_ns": 193588200,
+            "requests": 73
+          },
+          {
+            "actor": "aiocoap",
+            "index": 4,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 0,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "stored",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 446895500,
+            "requests": 73
+          },
+          {
+            "actor": "coaptic",
+            "index": 5,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 1,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "stored",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 178621000,
+            "requests": 73
+          },
+          {
+            "actor": "libcoap",
+            "index": 6,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 1,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "stored",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 181498100,
+            "requests": 73
+          },
+          {
+            "actor": "go-coap",
+            "index": 7,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 1,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "stored",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 199764200,
+            "requests": 73
+          },
+          {
+            "actor": "coap-rs",
+            "index": 8,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 1,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 60,
+            "attributed": false,
+            "reused": true,
+            "status": "FAIL",
+            "duration_ns": 188221200,
+            "requests": 73
+          },
+          {
+            "actor": "aiocoap",
+            "index": 9,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 1,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "stored",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 450386600,
+            "requests": 73
+          },
+          {
+            "actor": "coaptic",
+            "index": 10,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 2,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "stored",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 189213400,
+            "requests": 73
+          },
+          {
+            "actor": "libcoap",
+            "index": 11,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 2,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "stored",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 184081700,
+            "requests": 73
+          },
+          {
+            "actor": "go-coap",
+            "index": 12,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 2,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "stored",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 196829900,
+            "requests": 73
+          },
+          {
+            "actor": "coap-rs",
+            "index": 13,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 2,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "stored",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 60,
+            "attributed": false,
+            "reused": true,
+            "status": "FAIL",
+            "duration_ns": 174761200,
+            "requests": 73
+          },
+          {
+            "actor": "aiocoap",
+            "index": 14,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 2,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "stored",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 398156400,
+            "requests": 73
+          },
+          {
+            "actor": "aiocoap",
+            "index": 15,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 0,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "stored",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 397871500,
+            "requests": 73
+          },
+          {
+            "actor": "coap-rs",
+            "index": 16,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 0,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "stored",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 60,
+            "attributed": false,
+            "reused": true,
+            "status": "FAIL",
+            "duration_ns": 179338100,
+            "requests": 73
+          },
+          {
+            "actor": "go-coap",
+            "index": 17,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 0,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "stored",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 196547500,
+            "requests": 73
+          },
+          {
+            "actor": "libcoap",
+            "index": 18,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 0,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "stored",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 179914400,
+            "requests": 73
+          },
+          {
+            "actor": "coaptic",
+            "index": 19,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 0,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "stored",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 181197800,
+            "requests": 73
+          },
+          {
+            "actor": "aiocoap",
+            "index": 20,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 1,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "stored",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 417241600,
+            "requests": 73
+          },
+          {
+            "actor": "coap-rs",
+            "index": 21,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 1,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 60,
+            "attributed": false,
+            "reused": true,
+            "status": "FAIL",
+            "duration_ns": 181015100,
+            "requests": 73
+          },
+          {
+            "actor": "go-coap",
+            "index": 22,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 1,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "stored",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 200154100,
+            "requests": 73
+          },
+          {
+            "actor": "libcoap",
+            "index": 23,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 1,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "stored",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 186984400,
+            "requests": 73
+          },
+          {
+            "actor": "coaptic",
+            "index": 24,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 1,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "stored",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 178546800,
+            "requests": 73
+          },
+          {
+            "actor": "aiocoap",
+            "index": 25,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 2,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "stored",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 404918700,
+            "requests": 73
+          },
+          {
+            "actor": "coap-rs",
+            "index": 26,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 2,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 60,
+            "attributed": false,
+            "reused": true,
+            "status": "FAIL",
+            "duration_ns": 176710000,
+            "requests": 73
+          },
+          {
+            "actor": "go-coap",
+            "index": 27,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 2,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "stored",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 186581800,
+            "requests": 73
+          },
+          {
+            "actor": "libcoap",
+            "index": 28,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 2,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "stored",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 179143000,
+            "requests": 73
+          },
+          {
+            "actor": "coaptic",
+            "index": 29,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 2,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "stored",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 180468700,
+            "requests": 73
+          }
+        ],
+        "span_s": 8.932368,
+        "duration_ns": [
+          186783100.0,
+          174761200,
+          450386600
+        ],
+        "rotation": "middle-first"
+      },
+      {
+        "suite": "67648e7130063b929563fe62d379698bc81b3795",
+        "core": "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
+        "policy": {
+          "block_bytes": 64,
+          "body_sha256": "b944b552ffc5447036cf26032de5573852f71299090e4a5fed948e6663b44d27",
+          "comparison": "Combine these two rotations with the original 2,1,0 order. Each opening and finishing combination occurs twice per stack. Use all 18 trials per stack. Report initial effects, final codes, counter probes, reuse and atomic service separately. Do not infer a lookup algorithm or performance.",
+          "deadline_ns": 500000000,
+          "expected": "All 45 prefix blocks must return 2.31 with M set. No early effect. Only the recognized body receives 2.04 stored and advances the counter by one. Other bodies require 4.00 and no effect. Reuse must produce one more 2.04 stored and one effect.",
+          "id": "WIN-BLOCK1-ORDER-FIRST-FIRST",
+          "limits": "Six trials per stack. A matching response and a separate count change can locate the recognized body among three lanes. Rejection cannot distinguish the other two bodies from one another or prove their internal bytes. No process, capacity ceiling, CPU ranking, client stack, retransmission, protected or device claim. A single identity change does not reveal internal lookup keys. A refusal stops that prefix. Keep each observed failure. No schedule upgrade.",
+          "max_bytes": 2097152,
+          "obligation": "Profile offers three overlapping transfers. 4.00 is a fixture choice. Record capacity refusal and incomplete assembly as service losses. They do not alone establish a protocol violation or incorrect effect.",
+          "oracle": "block1_order_view.verify and block1_marked_view.inspect_window",
+          "procedure": "Start a fresh server. Hold three 1 KiB PUTs at 960 B each using 64 B blocks and fresh tokens and MIDs per request. Rotate the recognized prefix among logical uploads. The two other representations differ by XOR 1 and 2 throughout their prefixes. All final 64-byte payloads are identical. Finish in zero-based opening positions [0, 2, 1]. Probe after each prefix and final. Reuse the last opened lane with a new tag and recognized body. Reverse server and lane opening order. Finish with a 120 ms quiet interval. Send every PUT from socket 0 with distinct tags. The probe socket is unchanged. A separate socket carries all counter probes.",
+          "question": "Is successful recognition associated with opening order, finishing order, or both?",
+          "rfc": [
+            "7959#section-2.3",
+            "7959#section-2.5",
+            "7959#section-2.9.1",
+            "9175#section-3.3",
+            "7252#section-5.8.3",
+            "7252#section-5.2.1",
+            "7252#section-5.9.2.9",
+            "7252#section-5.9.3.4",
+            "7252#section-5.10.5",
+            "7252#section-5.9.2.1",
+            "9175#section-3.5.2",
+            "7959#section-2.4"
+          ],
+          "role": "server",
+          "seed": "Initial lane i uses prefix mask (i - accepted) modulo 3. Reuse mask zero. Block1 pair groups 0 and 2. Ascending counter probe sequence. Send every PUT from socket 0 with distinct tags. The probe socket is unchanged.",
+          "setup": "Fresh window and same pinned unprotected server per trial. Windows UDP IPv4 loopback. Three logical transfers and one probe. One CON at a time. All four driver ports remain bound. Send every PUT from socket 0 with distinct tags. The probe socket is unchanged."
+        },
+        "versions": {
+          "aiocoap": "0.4.16",
+          "coap-rs": "0.29.0",
+          "coaptic": "0.0.10",
+          "go-coap": "3.6.0",
+          "libcoap": "libcoap 4.3.5"
+        },
+        "evidence": "block1-first-first.json.gz",
+        "rows": [
+          {
+            "actor": "coaptic",
+            "index": 0,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 0,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "stored",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 191749700,
+            "requests": 73
+          },
+          {
+            "actor": "libcoap",
+            "index": 1,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 0,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "stored",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 179044000,
+            "requests": 73
+          },
+          {
+            "actor": "go-coap",
+            "index": 2,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 0,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "stored",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 197044700,
+            "requests": 73
+          },
+          {
+            "actor": "coap-rs",
+            "index": 3,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 0,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 60,
+            "attributed": false,
+            "reused": true,
+            "status": "FAIL",
+            "duration_ns": 180159200,
+            "requests": 73
+          },
+          {
+            "actor": "aiocoap",
+            "index": 4,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 0,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "stored",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 423403400,
+            "requests": 73
+          },
+          {
+            "actor": "coaptic",
+            "index": 5,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 1,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "stored",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 175589500,
+            "requests": 73
+          },
+          {
+            "actor": "libcoap",
+            "index": 6,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 1,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "stored",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 180062800,
+            "requests": 73
+          },
+          {
+            "actor": "go-coap",
+            "index": 7,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 1,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "stored",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 313522300,
+            "requests": 73
+          },
+          {
+            "actor": "coap-rs",
+            "index": 8,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 1,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 60,
+            "attributed": false,
+            "reused": true,
+            "status": "FAIL",
+            "duration_ns": 183903100,
+            "requests": 73
+          },
+          {
+            "actor": "aiocoap",
+            "index": 9,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 1,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "stored",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 382999000,
+            "requests": 73
+          },
+          {
+            "actor": "coaptic",
+            "index": 10,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 2,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "stored",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 180529700,
+            "requests": 73
+          },
+          {
+            "actor": "libcoap",
+            "index": 11,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 2,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "stored",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 177035700,
+            "requests": 73
+          },
+          {
+            "actor": "go-coap",
+            "index": 12,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 2,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "stored",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 196587300,
+            "requests": 73
+          },
+          {
+            "actor": "coap-rs",
+            "index": 13,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 2,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "stored",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 60,
+            "attributed": false,
+            "reused": true,
+            "status": "FAIL",
+            "duration_ns": 195680100,
+            "requests": 73
+          },
+          {
+            "actor": "aiocoap",
+            "index": 14,
+            "lanes": [
+              0,
+              1,
+              2
+            ],
+            "selected": 2,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "stored",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 433583300,
+            "requests": 73
+          },
+          {
+            "actor": "aiocoap",
+            "index": 15,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 0,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "stored",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 428526100,
+            "requests": 73
+          },
+          {
+            "actor": "coap-rs",
+            "index": 16,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 0,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "stored",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 60,
+            "attributed": false,
+            "reused": true,
+            "status": "FAIL",
+            "duration_ns": 181174500,
+            "requests": 73
+          },
+          {
+            "actor": "go-coap",
+            "index": 17,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 0,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "stored",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 201875700,
+            "requests": 73
+          },
+          {
+            "actor": "libcoap",
+            "index": 18,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 0,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "stored",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 186070700,
+            "requests": 73
+          },
+          {
+            "actor": "coaptic",
+            "index": 19,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 0,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "stored",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 179859200,
+            "requests": 73
+          },
+          {
+            "actor": "aiocoap",
+            "index": 20,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 1,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "stored",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 404824800,
+            "requests": 73
+          },
+          {
+            "actor": "coap-rs",
+            "index": 21,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 1,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 60,
+            "attributed": false,
+            "reused": true,
+            "status": "FAIL",
+            "duration_ns": 184480100,
+            "requests": 73
+          },
+          {
+            "actor": "go-coap",
+            "index": 22,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 1,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "stored",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 196676800,
+            "requests": 73
+          },
+          {
+            "actor": "libcoap",
+            "index": 23,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 1,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "stored",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 177886900,
+            "requests": 73
+          },
+          {
+            "actor": "coaptic",
+            "index": 24,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 1,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "stored",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 180720500,
+            "requests": 73
+          },
+          {
+            "actor": "aiocoap",
+            "index": 25,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 2,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "stored",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 427001600,
+            "requests": 73
+          },
+          {
+            "actor": "coap-rs",
+            "index": 26,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 2,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            "replies": [
+              "4.00",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 60,
+            "attributed": false,
+            "reused": true,
+            "status": "FAIL",
+            "duration_ns": 176353600,
+            "requests": 73
+          },
+          {
+            "actor": "go-coap",
+            "index": 27,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 2,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "stored",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 195986000,
+            "requests": 73
+          },
+          {
+            "actor": "libcoap",
+            "index": 28,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 2,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "stored",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 187265800,
+            "requests": 73
+          },
+          {
+            "actor": "coaptic",
+            "index": 29,
+            "lanes": [
+              2,
+              1,
+              0
+            ],
+            "selected": 2,
+            "counts": [
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "replies": [
+              "stored",
+              "4.00",
+              "4.00",
+              "stored"
+            ],
+            "m_clear": 0,
+            "attributed": true,
+            "reused": true,
+            "status": "PASS",
+            "duration_ns": 192757400,
+            "requests": 73
+          }
+        ],
+        "span_s": 9.03935,
+        "duration_ns": [
+          189507750.0,
+          175589500,
+          433583300
+        ],
+        "rotation": "first-first"
+      }
+    ],
+    "cells": [
+      {
+        "actor": "aiocoap",
+        "opened": 0,
+        "finished": 0,
+        "trials": [
+          {
+            "run": 2,
+            "index": 4,
+            "outcome": "correct"
+          },
+          {
+            "run": 2,
+            "index": 25,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "aiocoap",
+        "opened": 0,
+        "finished": 1,
+        "trials": [
+          {
+            "run": 1,
+            "index": 4,
+            "outcome": "correct"
+          },
+          {
+            "run": 1,
+            "index": 25,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "aiocoap",
+        "opened": 0,
+        "finished": 2,
+        "trials": [
+          {
+            "run": 0,
+            "index": 4,
+            "outcome": "correct"
+          },
+          {
+            "run": 0,
+            "index": 25,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "aiocoap",
+        "opened": 1,
+        "finished": 0,
+        "trials": [
+          {
+            "run": 1,
+            "index": 9,
+            "outcome": "correct"
+          },
+          {
+            "run": 1,
+            "index": 20,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "aiocoap",
+        "opened": 1,
+        "finished": 1,
+        "trials": [
+          {
+            "run": 0,
+            "index": 9,
+            "outcome": "correct"
+          },
+          {
+            "run": 0,
+            "index": 20,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "aiocoap",
+        "opened": 1,
+        "finished": 2,
+        "trials": [
+          {
+            "run": 2,
+            "index": 9,
+            "outcome": "correct"
+          },
+          {
+            "run": 2,
+            "index": 20,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "aiocoap",
+        "opened": 2,
+        "finished": 0,
+        "trials": [
+          {
+            "run": 0,
+            "index": 14,
+            "outcome": "correct"
+          },
+          {
+            "run": 0,
+            "index": 15,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "aiocoap",
+        "opened": 2,
+        "finished": 1,
+        "trials": [
+          {
+            "run": 2,
+            "index": 14,
+            "outcome": "correct"
+          },
+          {
+            "run": 2,
+            "index": 15,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "aiocoap",
+        "opened": 2,
+        "finished": 2,
+        "trials": [
+          {
+            "run": 1,
+            "index": 14,
+            "outcome": "correct"
+          },
+          {
+            "run": 1,
+            "index": 15,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "coap-rs",
+        "opened": 0,
+        "finished": 0,
+        "trials": [
+          {
+            "run": 2,
+            "index": 3,
+            "outcome": "no effect"
+          },
+          {
+            "run": 2,
+            "index": 26,
+            "outcome": "no effect"
+          }
+        ]
+      },
+      {
+        "actor": "coap-rs",
+        "opened": 0,
+        "finished": 1,
+        "trials": [
+          {
+            "run": 1,
+            "index": 3,
+            "outcome": "no effect"
+          },
+          {
+            "run": 1,
+            "index": 26,
+            "outcome": "no effect"
+          }
+        ]
+      },
+      {
+        "actor": "coap-rs",
+        "opened": 0,
+        "finished": 2,
+        "trials": [
+          {
+            "run": 0,
+            "index": 3,
+            "outcome": "no effect"
+          },
+          {
+            "run": 0,
+            "index": 26,
+            "outcome": "no effect"
+          }
+        ]
+      },
+      {
+        "actor": "coap-rs",
+        "opened": 1,
+        "finished": 0,
+        "trials": [
+          {
+            "run": 1,
+            "index": 8,
+            "outcome": "no effect"
+          },
+          {
+            "run": 1,
+            "index": 21,
+            "outcome": "no effect"
+          }
+        ]
+      },
+      {
+        "actor": "coap-rs",
+        "opened": 1,
+        "finished": 1,
+        "trials": [
+          {
+            "run": 0,
+            "index": 8,
+            "outcome": "no effect"
+          },
+          {
+            "run": 0,
+            "index": 21,
+            "outcome": "no effect"
+          }
+        ]
+      },
+      {
+        "actor": "coap-rs",
+        "opened": 1,
+        "finished": 2,
+        "trials": [
+          {
+            "run": 2,
+            "index": 8,
+            "outcome": "no effect"
+          },
+          {
+            "run": 2,
+            "index": 21,
+            "outcome": "no effect"
+          }
+        ]
+      },
+      {
+        "actor": "coap-rs",
+        "opened": 2,
+        "finished": 0,
+        "trials": [
+          {
+            "run": 0,
+            "index": 13,
+            "outcome": "correct"
+          },
+          {
+            "run": 0,
+            "index": 16,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "coap-rs",
+        "opened": 2,
+        "finished": 1,
+        "trials": [
+          {
+            "run": 2,
+            "index": 13,
+            "outcome": "wrong lane"
+          },
+          {
+            "run": 2,
+            "index": 16,
+            "outcome": "wrong lane"
+          }
+        ]
+      },
+      {
+        "actor": "coap-rs",
+        "opened": 2,
+        "finished": 2,
+        "trials": [
+          {
+            "run": 1,
+            "index": 13,
+            "outcome": "wrong lane"
+          },
+          {
+            "run": 1,
+            "index": 16,
+            "outcome": "wrong lane"
+          }
+        ]
+      },
+      {
+        "actor": "coaptic",
+        "opened": 0,
+        "finished": 0,
+        "trials": [
+          {
+            "run": 2,
+            "index": 0,
+            "outcome": "correct"
+          },
+          {
+            "run": 2,
+            "index": 29,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "coaptic",
+        "opened": 0,
+        "finished": 1,
+        "trials": [
+          {
+            "run": 1,
+            "index": 0,
+            "outcome": "correct"
+          },
+          {
+            "run": 1,
+            "index": 29,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "coaptic",
+        "opened": 0,
+        "finished": 2,
+        "trials": [
+          {
+            "run": 0,
+            "index": 0,
+            "outcome": "correct"
+          },
+          {
+            "run": 0,
+            "index": 29,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "coaptic",
+        "opened": 1,
+        "finished": 0,
+        "trials": [
+          {
+            "run": 1,
+            "index": 5,
+            "outcome": "correct"
+          },
+          {
+            "run": 1,
+            "index": 24,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "coaptic",
+        "opened": 1,
+        "finished": 1,
+        "trials": [
+          {
+            "run": 0,
+            "index": 5,
+            "outcome": "correct"
+          },
+          {
+            "run": 0,
+            "index": 24,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "coaptic",
+        "opened": 1,
+        "finished": 2,
+        "trials": [
+          {
+            "run": 2,
+            "index": 5,
+            "outcome": "correct"
+          },
+          {
+            "run": 2,
+            "index": 24,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "coaptic",
+        "opened": 2,
+        "finished": 0,
+        "trials": [
+          {
+            "run": 0,
+            "index": 10,
+            "outcome": "correct"
+          },
+          {
+            "run": 0,
+            "index": 19,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "coaptic",
+        "opened": 2,
+        "finished": 1,
+        "trials": [
+          {
+            "run": 2,
+            "index": 10,
+            "outcome": "correct"
+          },
+          {
+            "run": 2,
+            "index": 19,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "coaptic",
+        "opened": 2,
+        "finished": 2,
+        "trials": [
+          {
+            "run": 1,
+            "index": 10,
+            "outcome": "correct"
+          },
+          {
+            "run": 1,
+            "index": 19,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "go-coap",
+        "opened": 0,
+        "finished": 0,
+        "trials": [
+          {
+            "run": 2,
+            "index": 2,
+            "outcome": "correct"
+          },
+          {
+            "run": 2,
+            "index": 27,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "go-coap",
+        "opened": 0,
+        "finished": 1,
+        "trials": [
+          {
+            "run": 1,
+            "index": 2,
+            "outcome": "correct"
+          },
+          {
+            "run": 1,
+            "index": 27,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "go-coap",
+        "opened": 0,
+        "finished": 2,
+        "trials": [
+          {
+            "run": 0,
+            "index": 2,
+            "outcome": "correct"
+          },
+          {
+            "run": 0,
+            "index": 27,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "go-coap",
+        "opened": 1,
+        "finished": 0,
+        "trials": [
+          {
+            "run": 1,
+            "index": 7,
+            "outcome": "correct"
+          },
+          {
+            "run": 1,
+            "index": 22,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "go-coap",
+        "opened": 1,
+        "finished": 1,
+        "trials": [
+          {
+            "run": 0,
+            "index": 7,
+            "outcome": "correct"
+          },
+          {
+            "run": 0,
+            "index": 22,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "go-coap",
+        "opened": 1,
+        "finished": 2,
+        "trials": [
+          {
+            "run": 2,
+            "index": 7,
+            "outcome": "correct"
+          },
+          {
+            "run": 2,
+            "index": 22,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "go-coap",
+        "opened": 2,
+        "finished": 0,
+        "trials": [
+          {
+            "run": 0,
+            "index": 12,
+            "outcome": "correct"
+          },
+          {
+            "run": 0,
+            "index": 17,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "go-coap",
+        "opened": 2,
+        "finished": 1,
+        "trials": [
+          {
+            "run": 2,
+            "index": 12,
+            "outcome": "correct"
+          },
+          {
+            "run": 2,
+            "index": 17,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "go-coap",
+        "opened": 2,
+        "finished": 2,
+        "trials": [
+          {
+            "run": 1,
+            "index": 12,
+            "outcome": "correct"
+          },
+          {
+            "run": 1,
+            "index": 17,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "libcoap",
+        "opened": 0,
+        "finished": 0,
+        "trials": [
+          {
+            "run": 2,
+            "index": 1,
+            "outcome": "correct"
+          },
+          {
+            "run": 2,
+            "index": 28,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "libcoap",
+        "opened": 0,
+        "finished": 1,
+        "trials": [
+          {
+            "run": 1,
+            "index": 1,
+            "outcome": "correct"
+          },
+          {
+            "run": 1,
+            "index": 28,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "libcoap",
+        "opened": 0,
+        "finished": 2,
+        "trials": [
+          {
+            "run": 0,
+            "index": 1,
+            "outcome": "correct"
+          },
+          {
+            "run": 0,
+            "index": 28,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "libcoap",
+        "opened": 1,
+        "finished": 0,
+        "trials": [
+          {
+            "run": 1,
+            "index": 6,
+            "outcome": "correct"
+          },
+          {
+            "run": 1,
+            "index": 23,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "libcoap",
+        "opened": 1,
+        "finished": 1,
+        "trials": [
+          {
+            "run": 0,
+            "index": 6,
+            "outcome": "correct"
+          },
+          {
+            "run": 0,
+            "index": 23,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "libcoap",
+        "opened": 1,
+        "finished": 2,
+        "trials": [
+          {
+            "run": 2,
+            "index": 6,
+            "outcome": "correct"
+          },
+          {
+            "run": 2,
+            "index": 23,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "libcoap",
+        "opened": 2,
+        "finished": 0,
+        "trials": [
+          {
+            "run": 0,
+            "index": 11,
+            "outcome": "correct"
+          },
+          {
+            "run": 0,
+            "index": 18,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "libcoap",
+        "opened": 2,
+        "finished": 1,
+        "trials": [
+          {
+            "run": 2,
+            "index": 11,
+            "outcome": "correct"
+          },
+          {
+            "run": 2,
+            "index": 18,
+            "outcome": "correct"
+          }
+        ]
+      },
+      {
+        "actor": "libcoap",
+        "opened": 2,
+        "finished": 2,
+        "trials": [
+          {
+            "run": 1,
+            "index": 11,
+            "outcome": "correct"
+          },
+          {
+            "run": 1,
+            "index": 18,
+            "outcome": "correct"
+          }
+        ]
+      }
+    ],
+    "positions": [
+      [
+        2,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        2
+      ],
+      [
+        0,
+        2,
+        1
+      ]
+    ],
+    "boundary": "One UDP sender, three Request-Tags and three unfinished PUTs. Only one prefix belongs to the accepted body. Each cell shows how often that PUT alone received 2.04 stored and advanced the counter. Each opening and finishing pair occurs twice. Wrong lane means another final received the sole success and effect. The counter does not reveal the bytes inside the server. Reuse and atomic service are separate. Atomic service also requires M set on Continue and successful reuse. The first 30 windows also appear under Upload identity. No release credit or CPU rank."
+  }
 }

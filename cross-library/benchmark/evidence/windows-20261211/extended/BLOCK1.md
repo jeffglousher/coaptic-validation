@@ -878,7 +878,7 @@ Coaptic 1e43e5129076c8dc650d0ac5868d9eacc092ea2b · validation 0d9b2f41994a2c7da
 
 Same five server images as the compact upload control. Unprotected Windows IPv4 UDP loopback. Coaptic has three 4096 B RX body slots. Four driver ports. One CON at a time.
 
-Start a fresh server. Hold three 1 KiB PUTs at 960 B each using 64 B blocks and independent ports, Request-Tags, tokens and MIDs. Rotate the recognized prefix among ports. The two other representations differ by XOR 1 and 2 throughout their prefixes. All final blocks are identical. Finish in reverse. Probe after each prefix and final. Reuse the last opened sender with a new tag and recognized body. Reverse server and port order. Finish with a 120 ms quiet interval.
+Start a fresh server. Hold three 1 KiB PUTs at 960 B each using 64 B blocks and independent ports, Request-Tags, tokens and MIDs. Rotate the recognized prefix among ports. The two other representations differ by XOR 1 and 2 throughout their prefixes. All final 64-byte payloads are identical. Finish in reverse. Probe after each prefix and final. Reuse the last opened sender with a new tag and recognized body. Reverse server and port order. Finish with a 120 ms quiet interval.
 
 Atomic service profile. The exact 4.00 fixture response is an application contract.
 
@@ -925,11 +925,11 @@ Observed cost 8.857 s total including startup and quiet intervals. Median window
 
 ## Which concurrent PUT advanced the application counter? · shared-port
 
-Coaptic 1e43e5129076c8dc650d0ac5868d9eacc092ea2b · validation 87e49eb86d219fef09565e6a9c9bddbc32c9f617 · [receipts](block1-marked.json.gz).
+Coaptic 1e43e5129076c8dc650d0ac5868d9eacc092ea2b · validation 87e49eb86d219fef09565e6a9c9bddbc32c9f617 · [receipts](block1-shared-port.json.gz).
 
 Fresh window and same pinned unprotected server per trial. Windows UDP IPv4 loopback. Three logical transfers and one probe. One CON at a time. All four driver ports remain bound. Send every PUT from socket 0 with distinct tags. The probe socket is unchanged.
 
-Start a fresh server. Hold three 1 KiB PUTs at 960 B each using 64 B blocks and fresh tokens and MIDs per request. Rotate the recognized prefix among ports. The two other representations differ by XOR 1 and 2 throughout their prefixes. All final blocks are identical. Finish in reverse. Probe after each prefix and final. Reuse the last opened sender with a new tag and recognized body. Reverse server and port order. Finish with a 120 ms quiet interval. Send every PUT from socket 0 with distinct tags. The probe socket is unchanged.
+Start a fresh server. Hold three 1 KiB PUTs at 960 B each using 64 B blocks and fresh tokens and MIDs per request. Rotate the recognized prefix among logical uploads. The two other representations differ by XOR 1 and 2 throughout their prefixes. All final 64-byte payloads are identical. Finish in reverse. Probe after each prefix and final. Reuse the last opened lane with a new tag and recognized body. Reverse server and lane opening order. Finish with a 120 ms quiet interval. Send every PUT from socket 0 with distinct tags. The probe socket is unchanged. A separate socket carries all counter probes.
 
 Profile offers three overlapping transfers. 4.00 is a fixture choice. Record capacity refusal and incomplete assembly as service losses. They do not alone establish a protocol violation or incorrect effect.
 
@@ -976,11 +976,11 @@ Observed cost 8.996 s total including startup and quiet intervals. Median window
 
 ## Which concurrent PUT advanced the application counter? · shared-tag
 
-Coaptic 1e43e5129076c8dc650d0ac5868d9eacc092ea2b · validation 87e49eb86d219fef09565e6a9c9bddbc32c9f617 · [receipts](block1-marked.json.gz).
+Coaptic 1e43e5129076c8dc650d0ac5868d9eacc092ea2b · validation 87e49eb86d219fef09565e6a9c9bddbc32c9f617 · [receipts](block1-shared-tag.json.gz).
 
 Fresh window and same pinned unprotected server per trial. Windows UDP IPv4 loopback. Three logical transfers and one probe. One CON at a time. All four driver ports remain bound. Use tag 01 for the first three PUTs from distinct sockets. Reuse has a new tag.
 
-Start a fresh server. Hold three 1 KiB PUTs at 960 B each using 64 B blocks and fresh tokens and MIDs per request. Rotate the recognized prefix among ports. The two other representations differ by XOR 1 and 2 throughout their prefixes. All final blocks are identical. Finish in reverse. Probe after each prefix and final. Reuse the last opened sender with a new tag and recognized body. Reverse server and port order. Finish with a 120 ms quiet interval. Use tag 01 for the first three PUTs from distinct sockets. Reuse has a new tag.
+Start a fresh server. Hold three 1 KiB PUTs at 960 B each using 64 B blocks and fresh tokens and MIDs per request. Rotate the recognized prefix among ports. The two other representations differ by XOR 1 and 2 throughout their prefixes. All final 64-byte payloads are identical. Finish in reverse. Probe after each prefix and final. Reuse the last opened sender with a new tag and recognized body. Reverse server and port order. Finish with a 120 ms quiet interval. Use tag 01 for the first three PUTs from distinct sockets. Reuse has a new tag.
 
 Profile offers three overlapping transfers. 4.00 is a fixture choice. Record capacity refusal and incomplete assembly as service losses. They do not alone establish a protocol violation or incorrect effect.
 
@@ -1024,3 +1024,114 @@ Observed cost 9.018 s total including startup and quiet intervals. Median window
 | 27 | go-coap | [2, 1, 0] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
 | 28 | libcoap | [2, 1, 0] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
 | 29 | coaptic | [2, 1, 0] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+
+## Does the order of completion change which PUT succeeds?
+
+One UDP sender, three Request-Tags and three unfinished PUTs. Only one prefix belongs to the accepted body. Each cell shows how often that PUT alone received 2.04 stored and advanced the counter. Each opening and finishing pair occurs twice. Wrong lane means another final received the sole success and effect. The counter does not reveal the bytes inside the server. Reuse and atomic service are separate. Atomic service also requires M set on Continue and successful reuse. The first 30 windows also appear under Upload identity. No release credit or CPU rank.
+
+Positions in the table start at 1. Receipt indices and lane IDs start at 0. Replies are in completion order, then reuse. Counts include all nine probes.
+
+**WIN-BLOCK1-SHARED-PORT** · validation 87e49eb86d219fef09565e6a9c9bddbc32c9f617 · Coaptic 1e43e5129076c8dc650d0ac5868d9eacc092ea2b · [receipts](block1-shared-port.json.gz) · 8.996 s including startup and quiet intervals.
+
+Start a fresh server. Hold three 1 KiB PUTs at 960 B each using 64 B blocks and fresh tokens and MIDs per request. Rotate the recognized prefix among logical uploads. The two other representations differ by XOR 1 and 2 throughout their prefixes. All final 64-byte payloads are identical. Finish in reverse. Probe after each prefix and final. Reuse the last opened lane with a new tag and recognized body. Reverse server and lane opening order. Finish with a 120 ms quiet interval. Send every PUT from socket 0 with distinct tags. The probe socket is unchanged. A separate socket carries all counter probes.
+
+**WIN-BLOCK1-ORDER-MIDDLE-FIRST** · validation 67648e7130063b929563fe62d379698bc81b3795 · Coaptic 1e43e5129076c8dc650d0ac5868d9eacc092ea2b · [receipts](block1-middle-first.json.gz) · 8.932 s including startup and quiet intervals.
+
+Start a fresh server. Hold three 1 KiB PUTs at 960 B each using 64 B blocks and fresh tokens and MIDs per request. Rotate the recognized prefix among logical uploads. The two other representations differ by XOR 1 and 2 throughout their prefixes. All final 64-byte payloads are identical. Finish in zero-based opening positions [1, 0, 2]. Probe after each prefix and final. Reuse the last opened lane with a new tag and recognized body. Reverse server and lane opening order. Finish with a 120 ms quiet interval. Send every PUT from socket 0 with distinct tags. The probe socket is unchanged. A separate socket carries all counter probes.
+
+**WIN-BLOCK1-ORDER-FIRST-FIRST** · validation 67648e7130063b929563fe62d379698bc81b3795 · Coaptic 1e43e5129076c8dc650d0ac5868d9eacc092ea2b · [receipts](block1-first-first.json.gz) · 9.039 s including startup and quiet intervals.
+
+Start a fresh server. Hold three 1 KiB PUTs at 960 B each using 64 B blocks and fresh tokens and MIDs per request. Rotate the recognized prefix among logical uploads. The two other representations differ by XOR 1 and 2 throughout their prefixes. All final 64-byte payloads are identical. Finish in zero-based opening positions [0, 2, 1]. Probe after each prefix and final. Reuse the last opened lane with a new tag and recognized body. Reverse server and lane opening order. Finish with a 120 ms quiet interval. Send every PUT from socket 0 with distinct tags. The probe socket is unchanged. A separate socket carries all counter probes.
+
+| Server | Opened | Finished | Outcome | File | Window | Open lanes | Final lanes | Expected lane | Replies | Counts | Reuse | M clear | Atomic |
+|---|---:|---:|---|---|---:|---|---|---:|---|---|---|---:|---|
+| aiocoap | 1 | 1 | correct | block1-first-first.json.gz | 4 | [0, 1, 2] | [0, 2, 1] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| aiocoap | 1 | 1 | correct | block1-first-first.json.gz | 25 | [2, 1, 0] | [2, 0, 1] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| aiocoap | 1 | 2 | correct | block1-middle-first.json.gz | 4 | [0, 1, 2] | [1, 0, 2] | 0 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| aiocoap | 1 | 2 | correct | block1-middle-first.json.gz | 25 | [2, 1, 0] | [1, 2, 0] | 2 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| aiocoap | 1 | 3 | correct | block1-shared-port.json.gz | 4 | [0, 1, 2] | [2, 1, 0] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| aiocoap | 1 | 3 | correct | block1-shared-port.json.gz | 25 | [2, 1, 0] | [0, 1, 2] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| aiocoap | 2 | 1 | correct | block1-middle-first.json.gz | 9 | [0, 1, 2] | [1, 0, 2] | 1 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| aiocoap | 2 | 1 | correct | block1-middle-first.json.gz | 20 | [2, 1, 0] | [1, 2, 0] | 1 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| aiocoap | 2 | 2 | correct | block1-shared-port.json.gz | 9 | [0, 1, 2] | [2, 1, 0] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| aiocoap | 2 | 2 | correct | block1-shared-port.json.gz | 20 | [2, 1, 0] | [0, 1, 2] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| aiocoap | 2 | 3 | correct | block1-first-first.json.gz | 9 | [0, 1, 2] | [0, 2, 1] | 1 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| aiocoap | 2 | 3 | correct | block1-first-first.json.gz | 20 | [2, 1, 0] | [2, 0, 1] | 1 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| aiocoap | 3 | 1 | correct | block1-shared-port.json.gz | 14 | [0, 1, 2] | [2, 1, 0] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| aiocoap | 3 | 1 | correct | block1-shared-port.json.gz | 15 | [2, 1, 0] | [0, 1, 2] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| aiocoap | 3 | 2 | correct | block1-first-first.json.gz | 14 | [0, 1, 2] | [0, 2, 1] | 2 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| aiocoap | 3 | 2 | correct | block1-first-first.json.gz | 15 | [2, 1, 0] | [2, 0, 1] | 0 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| aiocoap | 3 | 3 | correct | block1-middle-first.json.gz | 14 | [0, 1, 2] | [1, 0, 2] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| aiocoap | 3 | 3 | correct | block1-middle-first.json.gz | 15 | [2, 1, 0] | [1, 2, 0] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| coap-rs | 1 | 1 | no effect | block1-first-first.json.gz | 3 | [0, 1, 2] | [0, 2, 1] | 0 | ['4.00', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 0, 0, 0, 0, 1] | True | 60 | FAIL |
+| coap-rs | 1 | 1 | no effect | block1-first-first.json.gz | 26 | [2, 1, 0] | [2, 0, 1] | 2 | ['4.00', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 0, 0, 0, 0, 1] | True | 60 | FAIL |
+| coap-rs | 1 | 2 | no effect | block1-middle-first.json.gz | 3 | [0, 1, 2] | [1, 0, 2] | 0 | ['4.00', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 0, 0, 0, 0, 1] | True | 60 | FAIL |
+| coap-rs | 1 | 2 | no effect | block1-middle-first.json.gz | 26 | [2, 1, 0] | [1, 2, 0] | 2 | ['4.00', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 0, 0, 0, 0, 1] | True | 60 | FAIL |
+| coap-rs | 1 | 3 | no effect | block1-shared-port.json.gz | 3 | [0, 1, 2] | [2, 1, 0] | 0 | ['4.00', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 0, 0, 0, 0, 1] | True | 60 | FAIL |
+| coap-rs | 1 | 3 | no effect | block1-shared-port.json.gz | 26 | [2, 1, 0] | [0, 1, 2] | 2 | ['4.00', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 0, 0, 0, 0, 1] | True | 60 | FAIL |
+| coap-rs | 2 | 1 | no effect | block1-middle-first.json.gz | 8 | [0, 1, 2] | [1, 0, 2] | 1 | ['4.00', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 0, 0, 0, 0, 1] | True | 60 | FAIL |
+| coap-rs | 2 | 1 | no effect | block1-middle-first.json.gz | 21 | [2, 1, 0] | [1, 2, 0] | 1 | ['4.00', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 0, 0, 0, 0, 1] | True | 60 | FAIL |
+| coap-rs | 2 | 2 | no effect | block1-shared-port.json.gz | 8 | [0, 1, 2] | [2, 1, 0] | 1 | ['4.00', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 0, 0, 0, 0, 1] | True | 60 | FAIL |
+| coap-rs | 2 | 2 | no effect | block1-shared-port.json.gz | 21 | [2, 1, 0] | [0, 1, 2] | 1 | ['4.00', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 0, 0, 0, 0, 1] | True | 60 | FAIL |
+| coap-rs | 2 | 3 | no effect | block1-first-first.json.gz | 8 | [0, 1, 2] | [0, 2, 1] | 1 | ['4.00', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 0, 0, 0, 0, 1] | True | 60 | FAIL |
+| coap-rs | 2 | 3 | no effect | block1-first-first.json.gz | 21 | [2, 1, 0] | [2, 0, 1] | 1 | ['4.00', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 0, 0, 0, 0, 1] | True | 60 | FAIL |
+| coap-rs | 3 | 1 | correct | block1-shared-port.json.gz | 13 | [0, 1, 2] | [2, 1, 0] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 60 | FAIL |
+| coap-rs | 3 | 1 | correct | block1-shared-port.json.gz | 16 | [2, 1, 0] | [0, 1, 2] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 60 | FAIL |
+| coap-rs | 3 | 2 | wrong lane | block1-first-first.json.gz | 13 | [0, 1, 2] | [0, 2, 1] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 60 | FAIL |
+| coap-rs | 3 | 2 | wrong lane | block1-first-first.json.gz | 16 | [2, 1, 0] | [2, 0, 1] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 60 | FAIL |
+| coap-rs | 3 | 3 | wrong lane | block1-middle-first.json.gz | 13 | [0, 1, 2] | [1, 0, 2] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 60 | FAIL |
+| coap-rs | 3 | 3 | wrong lane | block1-middle-first.json.gz | 16 | [2, 1, 0] | [1, 2, 0] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 60 | FAIL |
+| coaptic | 1 | 1 | correct | block1-first-first.json.gz | 0 | [0, 1, 2] | [0, 2, 1] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| coaptic | 1 | 1 | correct | block1-first-first.json.gz | 29 | [2, 1, 0] | [2, 0, 1] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| coaptic | 1 | 2 | correct | block1-middle-first.json.gz | 0 | [0, 1, 2] | [1, 0, 2] | 0 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| coaptic | 1 | 2 | correct | block1-middle-first.json.gz | 29 | [2, 1, 0] | [1, 2, 0] | 2 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| coaptic | 1 | 3 | correct | block1-shared-port.json.gz | 0 | [0, 1, 2] | [2, 1, 0] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| coaptic | 1 | 3 | correct | block1-shared-port.json.gz | 29 | [2, 1, 0] | [0, 1, 2] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| coaptic | 2 | 1 | correct | block1-middle-first.json.gz | 5 | [0, 1, 2] | [1, 0, 2] | 1 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| coaptic | 2 | 1 | correct | block1-middle-first.json.gz | 24 | [2, 1, 0] | [1, 2, 0] | 1 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| coaptic | 2 | 2 | correct | block1-shared-port.json.gz | 5 | [0, 1, 2] | [2, 1, 0] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| coaptic | 2 | 2 | correct | block1-shared-port.json.gz | 24 | [2, 1, 0] | [0, 1, 2] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| coaptic | 2 | 3 | correct | block1-first-first.json.gz | 5 | [0, 1, 2] | [0, 2, 1] | 1 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| coaptic | 2 | 3 | correct | block1-first-first.json.gz | 24 | [2, 1, 0] | [2, 0, 1] | 1 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| coaptic | 3 | 1 | correct | block1-shared-port.json.gz | 10 | [0, 1, 2] | [2, 1, 0] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| coaptic | 3 | 1 | correct | block1-shared-port.json.gz | 19 | [2, 1, 0] | [0, 1, 2] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| coaptic | 3 | 2 | correct | block1-first-first.json.gz | 10 | [0, 1, 2] | [0, 2, 1] | 2 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| coaptic | 3 | 2 | correct | block1-first-first.json.gz | 19 | [2, 1, 0] | [2, 0, 1] | 0 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| coaptic | 3 | 3 | correct | block1-middle-first.json.gz | 10 | [0, 1, 2] | [1, 0, 2] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| coaptic | 3 | 3 | correct | block1-middle-first.json.gz | 19 | [2, 1, 0] | [1, 2, 0] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| go-coap | 1 | 1 | correct | block1-first-first.json.gz | 2 | [0, 1, 2] | [0, 2, 1] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| go-coap | 1 | 1 | correct | block1-first-first.json.gz | 27 | [2, 1, 0] | [2, 0, 1] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| go-coap | 1 | 2 | correct | block1-middle-first.json.gz | 2 | [0, 1, 2] | [1, 0, 2] | 0 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| go-coap | 1 | 2 | correct | block1-middle-first.json.gz | 27 | [2, 1, 0] | [1, 2, 0] | 2 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| go-coap | 1 | 3 | correct | block1-shared-port.json.gz | 2 | [0, 1, 2] | [2, 1, 0] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| go-coap | 1 | 3 | correct | block1-shared-port.json.gz | 27 | [2, 1, 0] | [0, 1, 2] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| go-coap | 2 | 1 | correct | block1-middle-first.json.gz | 7 | [0, 1, 2] | [1, 0, 2] | 1 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| go-coap | 2 | 1 | correct | block1-middle-first.json.gz | 22 | [2, 1, 0] | [1, 2, 0] | 1 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| go-coap | 2 | 2 | correct | block1-shared-port.json.gz | 7 | [0, 1, 2] | [2, 1, 0] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| go-coap | 2 | 2 | correct | block1-shared-port.json.gz | 22 | [2, 1, 0] | [0, 1, 2] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| go-coap | 2 | 3 | correct | block1-first-first.json.gz | 7 | [0, 1, 2] | [0, 2, 1] | 1 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| go-coap | 2 | 3 | correct | block1-first-first.json.gz | 22 | [2, 1, 0] | [2, 0, 1] | 1 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| go-coap | 3 | 1 | correct | block1-shared-port.json.gz | 12 | [0, 1, 2] | [2, 1, 0] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| go-coap | 3 | 1 | correct | block1-shared-port.json.gz | 17 | [2, 1, 0] | [0, 1, 2] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| go-coap | 3 | 2 | correct | block1-first-first.json.gz | 12 | [0, 1, 2] | [0, 2, 1] | 2 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| go-coap | 3 | 2 | correct | block1-first-first.json.gz | 17 | [2, 1, 0] | [2, 0, 1] | 0 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| go-coap | 3 | 3 | correct | block1-middle-first.json.gz | 12 | [0, 1, 2] | [1, 0, 2] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| go-coap | 3 | 3 | correct | block1-middle-first.json.gz | 17 | [2, 1, 0] | [1, 2, 0] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| libcoap | 1 | 1 | correct | block1-first-first.json.gz | 1 | [0, 1, 2] | [0, 2, 1] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| libcoap | 1 | 1 | correct | block1-first-first.json.gz | 28 | [2, 1, 0] | [2, 0, 1] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| libcoap | 1 | 2 | correct | block1-middle-first.json.gz | 1 | [0, 1, 2] | [1, 0, 2] | 0 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| libcoap | 1 | 2 | correct | block1-middle-first.json.gz | 28 | [2, 1, 0] | [1, 2, 0] | 2 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| libcoap | 1 | 3 | correct | block1-shared-port.json.gz | 1 | [0, 1, 2] | [2, 1, 0] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| libcoap | 1 | 3 | correct | block1-shared-port.json.gz | 28 | [2, 1, 0] | [0, 1, 2] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| libcoap | 2 | 1 | correct | block1-middle-first.json.gz | 6 | [0, 1, 2] | [1, 0, 2] | 1 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| libcoap | 2 | 1 | correct | block1-middle-first.json.gz | 23 | [2, 1, 0] | [1, 2, 0] | 1 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| libcoap | 2 | 2 | correct | block1-shared-port.json.gz | 6 | [0, 1, 2] | [2, 1, 0] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| libcoap | 2 | 2 | correct | block1-shared-port.json.gz | 23 | [2, 1, 0] | [0, 1, 2] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| libcoap | 2 | 3 | correct | block1-first-first.json.gz | 6 | [0, 1, 2] | [0, 2, 1] | 1 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| libcoap | 2 | 3 | correct | block1-first-first.json.gz | 23 | [2, 1, 0] | [2, 0, 1] | 1 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| libcoap | 3 | 1 | correct | block1-shared-port.json.gz | 11 | [0, 1, 2] | [2, 1, 0] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| libcoap | 3 | 1 | correct | block1-shared-port.json.gz | 18 | [2, 1, 0] | [0, 1, 2] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | 0 | PASS |
+| libcoap | 3 | 2 | correct | block1-first-first.json.gz | 11 | [0, 1, 2] | [0, 2, 1] | 2 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| libcoap | 3 | 2 | correct | block1-first-first.json.gz | 18 | [2, 1, 0] | [2, 0, 1] | 0 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
+| libcoap | 3 | 3 | correct | block1-middle-first.json.gz | 11 | [0, 1, 2] | [1, 0, 2] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+| libcoap | 3 | 3 | correct | block1-middle-first.json.gz | 18 | [2, 1, 0] | [1, 2, 0] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |

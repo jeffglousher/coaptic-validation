@@ -29,7 +29,7 @@ def request(lane, selected, n, reuse, *, shared_tag=False):
             +bytes([value,209,252,tag,255])+data)
 
 
-def inspect_window(row, axis=None):
+def inspect_window(row, axis=None, positions=(2,1,0)):
     require(axis in (None,"shared-port","shared-tag"),"wrong sender treatment")
     events = row["events"]
     require(type(row["index"]) is int and 0<=row["index"]<30, "window index")
@@ -94,7 +94,10 @@ def inspect_window(row, axis=None):
         prefix(lane)
         probe()
         measure()
-    for lane in reversed(lanes):
+    require(len(positions)==3 and all(type(i) is int for i in positions)
+            and sorted(positions)==[0,1,2], "invalid final order")
+    closing = [lanes[i] for i in positions]
+    for lane in closing:
         finish(lane)
     measure()
     prefix(lanes[-1],True)
@@ -104,7 +107,7 @@ def inspect_window(row, axis=None):
     require(pos==len(events) and sample==len(row["memory"]) and row["end"]-last>=120_000_000,
             "unexpected traffic or missing quiet interval")
 
-    wanted = ["stored" if lane==selected else "4.00" for lane in reversed(lanes)]
+    wanted = ["stored" if lane==selected else "4.00" for lane in closing]
     expected = [0,0,0,0]+[int(i>=wanted.index("stored")) for i in range(3)]+[1,2]
     attributed = replies[:3] == wanted and counts[:7] == expected[:7]
     # Reuse is a fresh effect even if an earlier final never advanced the count.
@@ -132,7 +135,7 @@ def verify(doc, baseline):
     active = dict(server=images, python_image=ref["python_worker"])
     results,span = common.trials(layout,active,("three",),inspect_window)
     elapsed = [row["duration_ns"] for row in results]
-    return dict(suite=SUITE,core=plan["core"],evidence=FILE,policy=study.POLICY,rows=results,
+    return dict(suite=SUITE,core=plan["core"],evidence=FILE,policy=display_policy(study.POLICY),rows=results,
                 boundary="The port and Request-Tag both differ. This cannot isolate either one. "
                          "The all-lane checks are additional server controls outside the 370 scheduled cells.",
                 span_s=span,duration_ns=[median(elapsed),min(elapsed),max(elapsed)],
@@ -144,11 +147,23 @@ def load(root):
     return verify(h.phase.read(root/FILE,PACKED),baseline)
 
 
+def display_policy(policy):
+    # Preserve the original acquisition contract in the sealed archive.
+    procedure = policy["procedure"].replace(
+        "All final blocks are identical.", "All final 64-byte payloads are identical.")
+    if "socket 0" in policy["setup"]:
+        procedure = procedure.replace("among ports", "among logical uploads")
+        procedure = procedure.replace("last opened sender", "last opened lane")
+        procedure = procedure.replace("server and port order", "server and lane opening order")
+        procedure += " A separate socket carries all counter probes."
+    return dict(policy,procedure=procedure)
+
+
 def markdown(data):
     p = data["policy"]
     label = data.get("axis", "distinct ports and tags")
     lines = [f"## Which concurrent PUT advanced the application counter? · {label}", "",
-             f"Coaptic {data['core']} · validation {data['suite']} · [receipts]({FILE}).", ""]
+             f"Coaptic {data['core']} · validation {data['suite']} · [receipts]({data['evidence']}).", ""]
     for key in ("setup","procedure","obligation","expected","limits"):
         lines += [p[key],""]
     lines += [data["boundary"],""]

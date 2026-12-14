@@ -21,7 +21,7 @@ PAGE = """<!doctype html>
 :root{color-scheme:light dark;--pass:#10735a;--fail:#b3382b;--part:#946114;--dim:#5a6671;--line:#c9d1d7}
 @media(prefers-color-scheme:dark){:root{--pass:#6fdbbb;--fail:#ffa595;--part:#edc274;--dim:#a7b4be;--line:#465762}}
 body{font:15px/1.5 system-ui;margin:2rem auto;max-width:94rem;padding:0 1rem}
-h1,h2{line-height:1.2;margin:1.3em 0 .5em}p{max-width:92ch}nav button:nth-last-child(2){order:-1}nav,#nav,.tools{display:flex;gap:.7em;flex-wrap:wrap;align-items:center}
+h1,h2{line-height:1.2;margin:1.3em 0 .5em}p{max-width:92ch}nav button:nth-last-child(3){order:-1}nav,#nav,.tools{display:flex;gap:.7em;flex-wrap:wrap;align-items:center}
 button,input,select{background:Canvas;color:CanvasText;border:1px solid var(--line);font:inherit;padding:6px 12px;border-radius:6px}
 button{cursor:pointer}button[aria-pressed=true]{background:CanvasText;color:Canvas}
 table{border-collapse:collapse;width:100%;font-size:.94em;font-variant-numeric:tabular-nums}
@@ -186,7 +186,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions","CPU calibration","Upload depth","Long CPU","Direct EDHOC","First protected PUT","Compare libraries","Upload identity"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions","CPU calibration","Upload depth","Long CPU","Direct EDHOC","First protected PUT","Compare libraries","Upload identity","Upload order"];
 const metrics={"Completions/s":["rate",1,1],"Completed / planned":["done",1,0],"p50 ms":["p50",1e6,3],"p99 ms":["p99",1e6,3],"Raw server tree CPU ms":["cpu_ms",1,2],"Final private KiB":["private",1024,0]};
 for(const s of Object.keys(metrics))el(by("metric"),"option",s);
 for(const s of ["All drivers",...Object.values(data.benchmark_archive.strata)])el(by("driver"),"option",s);
@@ -197,7 +197,7 @@ let page=42;
 for(const [i,name] of pages.entries()){
  const option=el(by("sections"),"option",name);option.value=i;
  const b=el(by("nav"),"button",name);
- b.hidden=![0,4,6,10,17,24,33,34,38,39,42,43].includes(i);
+ b.hidden=![0,4,6,10,17,24,33,34,38,39,42,43,44].includes(i);
  b.onclick=()=>{page=i;by("sections").value=i;by("cost").value="All cases";by("query").value="";by("status").value="All";draw()}
 }
 by("sections").value=page;
@@ -399,8 +399,55 @@ function draw(){
  const cost=by("cost").value;
  by("archived").hidden=page!==28 && page!==31;
  by("measureLabel").hidden=page!==42||f!=="All";
- by("statusLabel").hidden=page>1 && page!==4 && page!==42 && page!==43 && page!==32 && page!==36 && page!==40;by("title").textContent=pages[page];let n=0;
+ by("statusLabel").hidden=page>1 && page!==4 && page!==42 && page!==43 && page!==44 && page!==32 && page!==36 && page!==40;by("title").textContent=pages[page];let n=0;
  if(page===42){compareLibraries(match,f);return}
+ if(page===44){
+  const g=data.ordering,runs=[data.axes[0],...g.extra];
+  by("intro").textContent="Which upload got credit? Read across each row to change when the designated upload finished. Read down to change when it opened. Expand a cell to inspect its replies and counter reads.";
+  by("note").textContent=g.boundary+" Filters select individual trials by atomic verdict or text. A dash means no matching trial.";
+  const scope=el(by("note"),"details","");
+  el(scope,"summary","Setup, expected results and evidence");
+  for(const a of runs){
+   const p=a.policy;
+   el(scope,"p",p.id+" · validation "+a.suite+" · Coaptic "+a.core+" · "+a.span_s.toFixed(3)+" s including startup and quiet intervals.");
+   for(const k of ["setup","procedure","obligation","expected","limits"])el(scope,"p",p[k]);
+   el(scope,"p","RFC "+p.rfc.join(", RFC ")+" · "+p.oracle);
+   link(scope,a.evidence);
+  }
+  link(scope,"BLOCK1.md");
+  header(["Server","Opened","Finished 1st","Finished 2nd","Finished 3rd","Reuse","Atomic"]);
+  const ratio=(xs,test)=>xs.filter(test).length+" / "+xs.length;
+  for(const actor of peers)for(let i=0;i<3;i++){
+   const version=actor==="coaptic"?runs[0].core.slice(0,7):runs[0].versions[actor];
+   const name=version.startsWith(actor)?version:actor+" "+version;
+   const groups=g.cells.filter(c=>c.actor===actor&&c.opened===i).map(c=>c.trials.flatMap(t=>{
+    const a=runs[t.run],r=a.rows[t.index];
+    const key=[name,t.outcome,a.rotation||a.axis,r.status,a.suite,actor==="coaptic"?a.core:""].join(" ");
+    return match(key)&&(f==="All"||r.status===f)?[{t,a,r}]:[];
+   }));
+   const selected=groups.flat();
+   if(!selected.length)continue;
+   n++;const tr=el(by("rows"),"tr","");
+   el(tr,"th",name).setAttribute("scope","row");
+   el(tr,"td",["1st","2nd","3rd"][i]);
+   for(const xs of groups){
+    if(!xs.length){el(tr,"td","—");continue}
+    const good=x=>x.r.attributed;
+    const cell=el(el(tr,"td",""),"details","");
+    const bad=[...new Set(xs.filter(x=>!good(x)).map(x=>x.t.outcome))];
+    el(cell,"summary",ratio(xs,good)+(bad.length?" · "+bad.join(", "):""),bad.length?"fail":"pass");
+    for(const {t,a,r} of xs){
+     const closing=g.positions[t.run].map(j=>r.lanes[j]);
+     el(cell,"p",t.outcome+" · "+(a.rotation||a.axis)+" #"+r.index+" · atomic "+r.status+" · M clear "+r.m_clear+" · reuse "+(r.reused?"yes":"no"));
+     el(cell,"p","Expected lane "+r.selected+" · opened "+r.lanes.join(" → ")+" · finished "+closing.join(" → "));
+     el(cell,"p","Replies then reuse "+r.replies.join(" / ")+" · counts "+r.counts.join(" ")+" · "+r.requests+" exchanges");
+     link(cell,a.evidence+"#/windows/"+r.index);
+    }
+   }
+   for(const test of [x=>x.r.reused,x=>x.r.status==="PASS"])el(tr,"td",ratio(selected,test),selected.every(test)?"pass":"fail");
+  }
+  by("count").textContent=n+" rows";return
+ }
  if(page===43){
   const runs=[data.marked,...data.axes],nameOf=a=>a.axis||"distinct";
   by("intro").textContent="Which PUT advanced the counter? Three uploads start with different 960 B prefixes and end with the same 64 B block. The fixture should accept one designated body, reject the other two, then accept a fresh upload.";
