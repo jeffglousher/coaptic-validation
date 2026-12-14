@@ -68,6 +68,25 @@ One row per server and size. Each scheduled p99 and jitter entry uses the worse 
 | 4096 | coap-rs | FAIL | 7/8 | 51,200 | 84 | 52 | 8/8 | 400.104 [400.088, 400.108] | 0.890 [0.838, 6.591] | 0.360 [0.261, 5.854] |
 | 4096 | aiocoap | FAIL · incomplete | 0/7 observed | 44,800 | 1,585 | 1,187 | 7/7 observed | — | — | — |
 
+## Startup outside the timed interval
+
+These observations use the existing controller timestamps. Server launch starts before fixture setup and ends after UDP ownership and any startup ledger are checked. Only Coaptic and libcoap emit that ledger. The next interval includes both client launches, bootstrap and warmup. The idle second starts later. These are harness intervals. They do not isolate stack initialization or handshake costs.
+
+The [UDP ownership check](../../../../../tools/benchmark/udp_readiness.py) allows one second after process launch. A timeout has no observed readiness timestamp. Only completed launches contribute to these descriptive median [min, max] values. The total is computed per window before summarizing.
+
+| Body B | Server | Completed setups | Server launch ms | Clients through warmup ms | Total setup ms |
+|---:|---|---:|---:|---:|---:|
+| 64 | coaptic-async | 8/8 | 17.845 [12.939, 33.101] | 17.965 [15.538, 29.214] | 36.239 [28.656, 62.316] |
+| 64 | libcoap | 8/8 | 17.355 [12.502, 47.035] | 17.333 [16.062, 29.812] | 35.794 [28.564, 76.847] |
+| 64 | go-coap | 8/8 | 24.902 [14.876, 28.610] | 19.438 [18.012, 22.531] | 43.790 [32.888, 51.141] |
+| 64 | coap-rs | 8/8 | 16.006 [12.405, 32.436] | 19.321 [16.359, 30.175] | 35.327 [28.764, 61.639] |
+| 64 | aiocoap | 8/8 | 636.394 [457.695, 982.014] | 27.647 [25.339, 55.202] | 662.799 [484.595, 1,027.716] |
+| 4096 | coaptic-async | 8/8 | 16.829 [13.339, 26.483] | 20.165 [14.231, 26.119] | 37.393 [27.570, 46.417] |
+| 4096 | libcoap | 8/8 | 14.264 [13.279, 30.415] | 21.157 [17.084, 29.116] | 35.647 [30.669, 59.531] |
+| 4096 | go-coap | 8/8 | 24.121 [14.352, 42.919] | 26.553 [22.148, 83.408] | 48.261 [39.311, 126.327] |
+| 4096 | coap-rs | 8/8 | 15.793 [11.869, 30.214] | 24.224 [20.070, 42.675] | 40.659 [31.939, 72.889] |
+| 4096 | aiocoap | 7/8 | 622.946 [501.408, 753.950] | 91.471 [82.248, 108.579] | 705.937 [592.617, 845.421] |
+
 ## Process costs
 
 Left and right always run Coaptic. Each client uses its own verified GETs. The server uses both clients’ completions. Idle CPU is measured separately in the idle interval. A below-floor value in any window leaves that estimate unresolved. Private and peak working set overlap and include the runtime. Do not add these or infer retained body size. Incomplete rows summarize the stated number of observed windows only and are ineligible for comparisons.

@@ -82,6 +82,25 @@ def validate_inputs(info):
                 "changed five-server source "+key)
 
 
+def startup(row):
+    """Non-overlapping controller intervals. The UDP owner check never sends a request."""
+    if "incomplete" in row:
+        # A timeout before readiness must never supply a completed launch
+        # duration, an application grade or measured client/server costs.
+        require(row["incomplete"]["error"]=="TimeoutError" and
+                row["incomplete"]["reason"]=="server bind deadline" and
+                not row["events"] and not row["report"] and
+                not (row.keys() & {"port","bound","ready","run","before","after","bindings"}),
+                "conflicting readiness timeout")
+        elapsed = row["incomplete"]["at"]-row["start"]
+        require(type(elapsed) is int and 10**9 <= elapsed <= 90*10**9, "readiness timeout extent")
+        return dict(interrupted_ns=elapsed)
+    start,bound,ready=(row[k] for k in ("start","bound","ready"))
+    require(all(type(x) is int for x in (start,bound,ready)) and 0<start<bound<ready,
+            "nonpositive setup interval")
+    return dict(setup_ns=ready-start,launch_ns=bound-start,bootstrap_ns=ready-bound)
+
+
 def load(root):
     folder = Path(root)/FOLDER
     campaign=pinned(folder/"campaign.json",SEAL)
@@ -112,8 +131,7 @@ def load(root):
             previous=row["incomplete"]["at"]
             require(row["incomplete"].keys()=={"error","reason","at"} and
                     type(row["incomplete"]["reason"]) is str, "missing failure evidence")
-            windows.append(dict(ref,interrupted=row["incomplete"],
-                                interrupted_ns=row["incomplete"]["at"]-row["start"]))
+            windows.append(dict(ref,interrupted=row["incomplete"],**startup(row)))
             continue
         result=pair.check(row,spec,i<10,owners,history,images=info["images"])
         require(same(item["summary"],result),"changed five-server counts")
@@ -131,7 +149,7 @@ def load(root):
                 client.update(start_max_ns=max(starts),service_max_ns=max(service),
                               beyond_second=sum(t>=10**9 for t in scheduled))
             windows.append(dict(ref,**result,idle_ns=row["idle"]["elapsed_ns"],
-                                setup_ns=row["ready"]-row["start"],ledger=row["ledger"]))
+                                ledger=row["ledger"],**startup(row)))
     require(previous<=campaign["end"] and sum(w["packets"] for w in controls)==700,
             "campaign extent")
     return dict(policy=policy, suite=SUITE, core=study.base.METADATA.core,
@@ -210,6 +228,24 @@ def markdown(data):
                          f"{t['resolved']}/8 | {band(t['useful_hz'])} | {band(t['scheduled_p99_ns'],1e6)} | "
                          f"{band(t['jitter_ns'],1e6)} |")
 
+    lines += ["","## Startup outside the timed interval","",
+              "These observations use the existing controller timestamps. Server launch starts before "
+              "fixture setup and ends after UDP ownership and any startup ledger are checked. Only "
+              "Coaptic and libcoap emit that ledger. The next interval includes both client launches, "
+              "bootstrap and warmup. The idle second starts later. These are harness intervals. "
+              "They do not isolate stack initialization or handshake costs.","",
+              "The [UDP ownership check](../../../../../tools/benchmark/udp_readiness.py) allows "
+              "one second after process launch. A timeout has no observed readiness timestamp. "
+              "Only completed launches contribute to these descriptive median [min, max] values. "
+              "The total is computed per window before summarizing.","",
+              "| Body B | Server | Completed setups | Server launch ms | Clients through warmup ms | Total setup ms |",
+              "|---:|---|---:|---:|---:|---:|"]
+    for c in data["comparisons"]:
+        for server in study.SERVERS:
+            samples=[w for w in complete if w["size"]==c["size"] and w["server"]==server]
+            stats=[band(spread(w[key] for w in samples),1e6) if samples else "—"
+                   for key in ("launch_ns","bootstrap_ns","setup_ns")]
+            lines.append(f"| {c['size']} | {server} | {len(samples)}/8 | "+" | ".join(stats)+" |")
     lines += ["","## Process costs","",
               "Left and right always run Coaptic. Each client uses its own verified GETs. The server "
               "uses both clients’ completions. Idle CPU is measured separately in the idle interval. "

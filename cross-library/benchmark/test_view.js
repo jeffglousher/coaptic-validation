@@ -113,6 +113,10 @@ for (const tab of ids.nav.children) {
   if(["Two clients","Shared GETs"].includes(tab.textContent)){
     const five=tab.textContent==="Shared GETs",m=five?data.five_native:data.two_clients;
     const full=m.windows.filter(w=>!w.interrupted),count=full.length;
+    if(five){
+      assert.ok(all(ids.note).some(n=>n.textContent.includes("4096 B · aiocoap · Inconclusive · interrupted attempt")));
+      assert.equal(all(ids.rows).filter(n=>n.tag==="p"&&n.textContent.startsWith("Before timing · ")).length,full.length*2);
+    }
     const missing=m.windows.length-count;
     assert.equal(rows(),count*2+missing);
     assert.equal(all(ids.note).filter(n=>n.textContent.includes("paired Δ µs/GET")).length,five?m.comparisons.flatMap(c=>Object.values(c.pairs)).filter(p=>p.rounds.length).length:2);

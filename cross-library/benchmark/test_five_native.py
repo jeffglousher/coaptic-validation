@@ -190,3 +190,32 @@ class FiveReplay(unittest.TestCase):
         self.assertIn("7/7 observed",md)
         self.assertEqual(md.count("aiocoap · incomplete (7/8 observed)"),3)
         self.assertIn("20.230 s",md)
+
+
+    def test_preflight_failure_cannot_claim_readiness_or_delay(self):
+        import gzip
+        import json
+        row = json.loads(gzip.decompress((self.folder/"37.json.gz").read_bytes()))
+        self.assertEqual(set(self.view.startup(row)),{"interrupted_ns"})
+        for change in (dict(ready=123),dict(bound=123),dict(events=[{}]),
+                       dict(bindings={}),dict(report={"left":{}}),dict(before={})):
+            with self.assertRaisesRegex(ValueError,"conflicting readiness"):
+                self.view.startup(dict(row,**change))
+        row["incomplete"]["at"]=row["start"]+999_999_999
+        with self.assertRaisesRegex(ValueError,"timeout extent"):
+            self.view.startup(row)
+
+    def test_direct_setup_partitions_exclude_idle_and_service(self):
+        import gzip
+        import json
+        for w in self.data["windows"]:
+            if "interrupted" in w:
+                self.assertNotIn("setup_ns",w)
+                continue
+            row=json.loads(gzip.decompress((self.root/w["evidence"]).read_bytes()))
+            self.assertEqual(w["launch_ns"],row["bound"]-row["start"])
+            self.assertEqual(w["launch_ns"]+w["bootstrap_ns"],w["setup_ns"])
+            self.assertEqual(w["setup_ns"],row["ready"]-row["start"])
+            self.assertLess(w["setup_ns"],row["run"]-row["start"]-10**9)
+        with self.assertRaisesRegex(ValueError,"setup interval"):
+            self.view.startup(dict(start=2,bound=1,ready=3))

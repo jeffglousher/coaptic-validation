@@ -77812,7 +77812,6 @@
           }
         },
         "idle_ns": 1000727700,
-        "setup_ns": 28656200,
         "ledger": {
           "adapter_inline_bytes": 2096,
           "app_including_adapter_bytes": 13416,
@@ -77825,7 +77824,10 @@
           "schema": "coaptic-native-server-resources/2",
           "server_kind": "coaptic-async",
           "udp_scratch_bytes": 2049
-        }
+        },
+        "setup_ns": 28656200,
+        "launch_ns": 12938700,
+        "bootstrap_ns": 15717500
       },
       {
         "slot": 1,
@@ -77908,7 +77910,6 @@
           }
         },
         "idle_ns": 1000659900,
-        "setup_ns": 28564400,
         "ledger": {
           "handler": "stock",
           "representation_bytes": 64,
@@ -77916,7 +77917,10 @@
           "schema": "libcoap-bench/1",
           "security": "unprotected",
           "validator": "fixture"
-        }
+        },
+        "setup_ns": 28564400,
+        "launch_ns": 12502400,
+        "bootstrap_ns": 16062000
       },
       {
         "slot": 2,
@@ -77999,8 +78003,10 @@
           }
         },
         "idle_ns": 1000782400,
+        "ledger": null,
         "setup_ns": 46760000,
-        "ledger": null
+        "launch_ns": 26828400,
+        "bootstrap_ns": 19931600
       },
       {
         "slot": 3,
@@ -78083,8 +78089,10 @@
           }
         },
         "idle_ns": 1000606300,
+        "ledger": null,
         "setup_ns": 36031000,
-        "ledger": null
+        "launch_ns": 15365100,
+        "bootstrap_ns": 20665900
       },
       {
         "slot": 4,
@@ -78167,8 +78175,10 @@
           }
         },
         "idle_ns": 1001449400,
+        "ledger": null,
         "setup_ns": 856488200,
-        "ledger": null
+        "launch_ns": 819003200,
+        "bootstrap_ns": 37485000
       },
       {
         "slot": 5,
@@ -78251,8 +78261,10 @@
           }
         },
         "idle_ns": 1000880600,
+        "ledger": null,
         "setup_ns": 1027715500,
-        "ledger": null
+        "launch_ns": 982014300,
+        "bootstrap_ns": 45701200
       },
       {
         "slot": 6,
@@ -78335,8 +78347,10 @@
           }
         },
         "idle_ns": 1000520900,
+        "ledger": null,
         "setup_ns": 59400200,
-        "ledger": null
+        "launch_ns": 32435700,
+        "bootstrap_ns": 26964500
       },
       {
         "slot": 7,
@@ -78419,8 +78433,10 @@
           }
         },
         "idle_ns": 1000548500,
+        "ledger": null,
         "setup_ns": 51140600,
-        "ledger": null
+        "launch_ns": 28609800,
+        "bootstrap_ns": 22530800
       },
       {
         "slot": 8,
@@ -78503,7 +78519,6 @@
           }
         },
         "idle_ns": 1000357700,
-        "setup_ns": 76847100,
         "ledger": {
           "handler": "stock",
           "representation_bytes": 64,
@@ -78511,7 +78526,10 @@
           "schema": "libcoap-bench/1",
           "security": "unprotected",
           "validator": "fixture"
-        }
+        },
+        "setup_ns": 76847100,
+        "launch_ns": 47035300,
+        "bootstrap_ns": 29811800
       },
       {
         "slot": 9,
@@ -78594,7 +78612,6 @@
           }
         },
         "idle_ns": 1000683900,
-        "setup_ns": 62315500,
         "ledger": {
           "adapter_inline_bytes": 2096,
           "app_including_adapter_bytes": 13416,
@@ -78607,7 +78624,10 @@
           "schema": "coaptic-native-server-resources/2",
           "server_kind": "coaptic-async",
           "udp_scratch_bytes": 2049
-        }
+        },
+        "setup_ns": 62315500,
+        "launch_ns": 33101100,
+        "bootstrap_ns": 29214400
       },
       {
         "slot": 10,
@@ -78690,7 +78710,6 @@
           }
         },
         "idle_ns": 1000441300,
-        "setup_ns": 37417600,
         "ledger": {
           "adapter_inline_bytes": 2096,
           "app_including_adapter_bytes": 13416,
@@ -78703,7 +78722,10 @@
           "schema": "coaptic-native-server-resources/2",
           "server_kind": "coaptic-async",
           "udp_scratch_bytes": 2049
-        }
+        },
+        "setup_ns": 37417600,
+        "launch_ns": 16817700,
+        "bootstrap_ns": 20599900
       },
       {
         "slot": 11,
@@ -78786,7 +78808,6 @@
           }
         },
         "idle_ns": 1000677900,
-        "setup_ns": 32180600,
         "ledger": {
           "handler": "stock",
           "representation_bytes": 4096,
@@ -78794,7 +78815,10 @@
           "schema": "libcoap-bench/1",
           "security": "unprotected",
           "validator": "fixture"
-        }
+        },
+        "setup_ns": 32180600,
+        "launch_ns": 14405000,
+        "bootstrap_ns": 17775600
       },
       {
         "slot": 12,
@@ -78877,8 +78901,10 @@
           }
         },
         "idle_ns": 1001061000,
+        "ledger": null,
         "setup_ns": 39310900,
-        "ledger": null
+        "launch_ns": 14768800,
+        "bootstrap_ns": 24542100
       },
       {
         "slot": 13,
@@ -78961,8 +78987,10 @@
           }
         },
         "idle_ns": 1000355000,
+        "ledger": null,
         "setup_ns": 36022900,
-        "ledger": null
+        "launch_ns": 14619300,
+        "bootstrap_ns": 21403600
       },
       {
         "slot": 14,
@@ -79045,8 +79073,10 @@
           }
         },
         "idle_ns": 1000562700,
+        "ledger": null,
         "setup_ns": 845420700,
-        "ledger": null
+        "launch_ns": 753949900,
+        "bootstrap_ns": 91470800
       },
       {
         "slot": 15,
@@ -79129,8 +79159,10 @@
           }
         },
         "idle_ns": 1000531500,
+        "ledger": null,
         "setup_ns": 592617400,
-        "ledger": null
+        "launch_ns": 501407900,
+        "bootstrap_ns": 91209500
       },
       {
         "slot": 16,
@@ -79213,8 +79245,10 @@
           }
         },
         "idle_ns": 1000320500,
+        "ledger": null,
         "setup_ns": 31939100,
-        "ledger": null
+        "launch_ns": 11869000,
+        "bootstrap_ns": 20070100
       },
       {
         "slot": 17,
@@ -79297,8 +79331,10 @@
           }
         },
         "idle_ns": 1000623500,
+        "ledger": null,
         "setup_ns": 46166900,
-        "ledger": null
+        "launch_ns": 24018400,
+        "bootstrap_ns": 22148500
       },
       {
         "slot": 18,
@@ -79381,7 +79417,6 @@
           }
         },
         "idle_ns": 1001061600,
-        "setup_ns": 30842000,
         "ledger": {
           "handler": "stock",
           "representation_bytes": 4096,
@@ -79389,7 +79424,10 @@
           "schema": "libcoap-bench/1",
           "security": "unprotected",
           "validator": "fixture"
-        }
+        },
+        "setup_ns": 30842000,
+        "launch_ns": 13757700,
+        "bootstrap_ns": 17084300
       },
       {
         "slot": 19,
@@ -79472,7 +79510,6 @@
           }
         },
         "idle_ns": 1000899500,
-        "setup_ns": 27569900,
         "ledger": {
           "adapter_inline_bytes": 2096,
           "app_including_adapter_bytes": 13416,
@@ -79485,7 +79522,10 @@
           "schema": "coaptic-native-server-resources/2",
           "server_kind": "coaptic-async",
           "udp_scratch_bytes": 2049
-        }
+        },
+        "setup_ns": 27569900,
+        "launch_ns": 13339000,
+        "bootstrap_ns": 14230900
       },
       {
         "slot": 20,
@@ -79568,7 +79608,6 @@
           }
         },
         "idle_ns": 1000812600,
-        "setup_ns": 30669400,
         "ledger": {
           "handler": "stock",
           "representation_bytes": 4096,
@@ -79576,7 +79615,10 @@
           "schema": "libcoap-bench/1",
           "security": "unprotected",
           "validator": "fixture"
-        }
+        },
+        "setup_ns": 30669400,
+        "launch_ns": 13278800,
+        "bootstrap_ns": 17390600
       },
       {
         "slot": 21,
@@ -79659,8 +79701,10 @@
           }
         },
         "idle_ns": 1000633100,
+        "ledger": null,
         "setup_ns": 43567200,
-        "ledger": null
+        "launch_ns": 21764500,
+        "bootstrap_ns": 21802700
       },
       {
         "slot": 22,
@@ -79743,8 +79787,10 @@
           }
         },
         "idle_ns": 1000300600,
+        "ledger": null,
         "setup_ns": 762071000,
-        "ledger": null
+        "launch_ns": 653491600,
+        "bootstrap_ns": 108579400
       },
       {
         "slot": 23,
@@ -79827,7 +79873,6 @@
           }
         },
         "idle_ns": 1000233400,
-        "setup_ns": 34027200,
         "ledger": {
           "adapter_inline_bytes": 2096,
           "app_including_adapter_bytes": 13416,
@@ -79840,7 +79885,10 @@
           "schema": "coaptic-native-server-resources/2",
           "server_kind": "coaptic-async",
           "udp_scratch_bytes": 2049
-        }
+        },
+        "setup_ns": 34027200,
+        "launch_ns": 15411900,
+        "bootstrap_ns": 18615300
       },
       {
         "slot": 24,
@@ -79923,8 +79971,10 @@
           }
         },
         "idle_ns": 1000826300,
+        "ledger": null,
         "setup_ns": 68232800,
-        "ledger": null
+        "launch_ns": 27741300,
+        "bootstrap_ns": 40491500
       },
       {
         "slot": 25,
@@ -80007,8 +80057,10 @@
           }
         },
         "idle_ns": 1001345500,
+        "ledger": null,
         "setup_ns": 126327100,
-        "ledger": null
+        "launch_ns": 42919100,
+        "bootstrap_ns": 83408000
       },
       {
         "slot": 26,
@@ -80091,7 +80143,6 @@
           }
         },
         "idle_ns": 1000913500,
-        "setup_ns": 46285300,
         "ledger": {
           "adapter_inline_bytes": 2096,
           "app_including_adapter_bytes": 13416,
@@ -80104,7 +80155,10 @@
           "schema": "coaptic-native-server-resources/2",
           "server_kind": "coaptic-async",
           "udp_scratch_bytes": 2049
-        }
+        },
+        "setup_ns": 46285300,
+        "launch_ns": 26482700,
+        "bootstrap_ns": 19802600
       },
       {
         "slot": 27,
@@ -80203,8 +80257,10 @@
           }
         },
         "idle_ns": 1001458500,
+        "ledger": null,
         "setup_ns": 72889300,
-        "ledger": null
+        "launch_ns": 30214200,
+        "bootstrap_ns": 42675100
       },
       {
         "slot": 29,
@@ -80287,7 +80343,6 @@
           }
         },
         "idle_ns": 1000609400,
-        "setup_ns": 59530800,
         "ledger": {
           "handler": "stock",
           "representation_bytes": 4096,
@@ -80295,7 +80350,10 @@
           "schema": "libcoap-bench/1",
           "security": "unprotected",
           "validator": "fixture"
-        }
+        },
+        "setup_ns": 59530800,
+        "launch_ns": 30415300,
+        "bootstrap_ns": 29115500
       },
       {
         "slot": 30,
@@ -80378,7 +80436,6 @@
           }
         },
         "idle_ns": 1000459400,
-        "setup_ns": 36145400,
         "ledger": {
           "handler": "stock",
           "representation_bytes": 64,
@@ -80386,7 +80443,10 @@
           "schema": "libcoap-bench/1",
           "security": "unprotected",
           "validator": "fixture"
-        }
+        },
+        "setup_ns": 36145400,
+        "launch_ns": 16859700,
+        "bootstrap_ns": 19285700
       },
       {
         "slot": 31,
@@ -80469,8 +80529,10 @@
           }
         },
         "idle_ns": 1000722300,
+        "ledger": null,
         "setup_ns": 61639200,
-        "ledger": null
+        "launch_ns": 31464400,
+        "bootstrap_ns": 30174800
       },
       {
         "slot": 32,
@@ -80553,8 +80615,10 @@
           }
         },
         "idle_ns": 1001755400,
+        "ledger": null,
         "setup_ns": 1018301900,
-        "ledger": null
+        "launch_ns": 963099700,
+        "bootstrap_ns": 55202200
       },
       {
         "slot": 33,
@@ -80637,7 +80701,6 @@
           }
         },
         "idle_ns": 1000551400,
-        "setup_ns": 36230000,
         "ledger": {
           "adapter_inline_bytes": 2096,
           "app_including_adapter_bytes": 13416,
@@ -80650,7 +80713,10 @@
           "schema": "coaptic-native-server-resources/2",
           "server_kind": "coaptic-async",
           "udp_scratch_bytes": 2049
-        }
+        },
+        "setup_ns": 36230000,
+        "launch_ns": 17472300,
+        "bootstrap_ns": 18757700
       },
       {
         "slot": 34,
@@ -80733,8 +80799,10 @@
           }
         },
         "idle_ns": 1000404700,
+        "ledger": null,
         "setup_ns": 43221000,
-        "ledger": null
+        "launch_ns": 24707400,
+        "bootstrap_ns": 18513600
       },
       {
         "slot": 35,
@@ -80817,8 +80885,10 @@
           }
         },
         "idle_ns": 1000724300,
+        "ledger": null,
         "setup_ns": 40187100,
-        "ledger": null
+        "launch_ns": 18831000,
+        "bootstrap_ns": 21356100
       },
       {
         "slot": 36,
@@ -80901,7 +80971,6 @@
           }
         },
         "idle_ns": 1000598200,
-        "setup_ns": 42299200,
         "ledger": {
           "adapter_inline_bytes": 2096,
           "app_including_adapter_bytes": 13416,
@@ -80914,7 +80983,10 @@
           "schema": "coaptic-native-server-resources/2",
           "server_kind": "coaptic-async",
           "udp_scratch_bytes": 2049
-        }
+        },
+        "setup_ns": 42299200,
+        "launch_ns": 24400200,
+        "bootstrap_ns": 17899000
       },
       {
         "slot": 37,
@@ -80997,8 +81069,10 @@
           }
         },
         "idle_ns": 1000369900,
+        "ledger": null,
         "setup_ns": 644039500,
-        "ledger": null
+        "launch_ns": 616216400,
+        "bootstrap_ns": 27823100
       },
       {
         "slot": 38,
@@ -81081,8 +81155,10 @@
           }
         },
         "idle_ns": 1000329300,
+        "ledger": null,
         "setup_ns": 35496100,
-        "ledger": null
+        "launch_ns": 16177400,
+        "bootstrap_ns": 19318700
       },
       {
         "slot": 39,
@@ -81165,7 +81241,6 @@
           }
         },
         "idle_ns": 1000928800,
-        "setup_ns": 44054700,
         "ledger": {
           "handler": "stock",
           "representation_bytes": 64,
@@ -81173,7 +81248,10 @@
           "schema": "libcoap-bench/1",
           "security": "unprotected",
           "validator": "fixture"
-        }
+        },
+        "setup_ns": 44054700,
+        "launch_ns": 26990500,
+        "bootstrap_ns": 17064200
       },
       {
         "slot": 40,
@@ -81256,8 +81334,10 @@
           }
         },
         "idle_ns": 1000501900,
+        "ledger": null,
         "setup_ns": 44359800,
-        "ledger": null
+        "launch_ns": 25096100,
+        "bootstrap_ns": 19263700
       },
       {
         "slot": 41,
@@ -81340,8 +81420,10 @@
           }
         },
         "idle_ns": 1000772400,
+        "ledger": null,
         "setup_ns": 484595400,
-        "ledger": null
+        "launch_ns": 457695200,
+        "bootstrap_ns": 26900200
       },
       {
         "slot": 42,
@@ -81424,7 +81506,6 @@
           }
         },
         "idle_ns": 1000466400,
-        "setup_ns": 36248300,
         "ledger": {
           "adapter_inline_bytes": 2096,
           "app_including_adapter_bytes": 13416,
@@ -81437,7 +81518,10 @@
           "schema": "coaptic-native-server-resources/2",
           "server_kind": "coaptic-async",
           "udp_scratch_bytes": 2049
-        }
+        },
+        "setup_ns": 36248300,
+        "launch_ns": 18217500,
+        "bootstrap_ns": 18030800
       },
       {
         "slot": 43,
@@ -81520,7 +81604,6 @@
           }
         },
         "idle_ns": 1000366300,
-        "setup_ns": 30039600,
         "ledger": {
           "handler": "stock",
           "representation_bytes": 64,
@@ -81528,7 +81611,10 @@
           "schema": "libcoap-bench/1",
           "security": "unprotected",
           "validator": "fixture"
-        }
+        },
+        "setup_ns": 30039600,
+        "launch_ns": 13283900,
+        "bootstrap_ns": 16755700
       },
       {
         "slot": 44,
@@ -81611,8 +81697,10 @@
           }
         },
         "idle_ns": 1000612800,
+        "ledger": null,
         "setup_ns": 35158700,
-        "ledger": null
+        "launch_ns": 15835300,
+        "bootstrap_ns": 19323400
       },
       {
         "slot": 45,
@@ -81695,8 +81783,10 @@
           }
         },
         "idle_ns": 1000295700,
+        "ledger": null,
         "setup_ns": 31691200,
-        "ledger": null
+        "launch_ns": 14143500,
+        "bootstrap_ns": 17547700
       },
       {
         "slot": 46,
@@ -81779,7 +81869,6 @@
           }
         },
         "idle_ns": 1000317600,
-        "setup_ns": 37443500,
         "ledger": {
           "handler": "stock",
           "representation_bytes": 64,
@@ -81787,7 +81876,10 @@
           "schema": "libcoap-bench/1",
           "security": "unprotected",
           "validator": "fixture"
-        }
+        },
+        "setup_ns": 37443500,
+        "launch_ns": 18958400,
+        "bootstrap_ns": 18485100
       },
       {
         "slot": 47,
@@ -81870,7 +81962,6 @@
           }
         },
         "idle_ns": 1000773600,
-        "setup_ns": 32023500,
         "ledger": {
           "adapter_inline_bytes": 2096,
           "app_including_adapter_bytes": 13416,
@@ -81883,7 +81974,10 @@
           "schema": "coaptic-native-server-resources/2",
           "server_kind": "coaptic-async",
           "udp_scratch_bytes": 2049
-        }
+        },
+        "setup_ns": 32023500,
+        "launch_ns": 14359900,
+        "bootstrap_ns": 17663600
       },
       {
         "slot": 48,
@@ -81966,8 +82060,10 @@
           }
         },
         "idle_ns": 1000771900,
+        "ledger": null,
         "setup_ns": 660042000,
-        "ledger": null
+        "launch_ns": 634703000,
+        "bootstrap_ns": 25339000
       },
       {
         "slot": 49,
@@ -82050,8 +82146,10 @@
           }
         },
         "idle_ns": 1000745800,
+        "ledger": null,
         "setup_ns": 45145200,
-        "ledger": null
+        "launch_ns": 26370200,
+        "bootstrap_ns": 18775000
       },
       {
         "slot": 50,
@@ -82134,8 +82232,10 @@
           }
         },
         "idle_ns": 1000648300,
+        "ledger": null,
         "setup_ns": 50355500,
-        "ledger": null
+        "launch_ns": 24224400,
+        "bootstrap_ns": 26131100
       },
       {
         "slot": 51,
@@ -82218,8 +82318,10 @@
           }
         },
         "idle_ns": 1000473200,
+        "ledger": null,
         "setup_ns": 612103300,
-        "ledger": null
+        "launch_ns": 529855700,
+        "bootstrap_ns": 82247600
       },
       {
         "slot": 52,
@@ -82302,7 +82404,6 @@
           }
         },
         "idle_ns": 1000619400,
-        "setup_ns": 37368300,
         "ledger": {
           "adapter_inline_bytes": 2096,
           "app_including_adapter_bytes": 13416,
@@ -82315,7 +82416,10 @@
           "schema": "coaptic-native-server-resources/2",
           "server_kind": "coaptic-async",
           "udp_scratch_bytes": 2049
-        }
+        },
+        "setup_ns": 37368300,
+        "launch_ns": 16840200,
+        "bootstrap_ns": 20528100
       },
       {
         "slot": 53,
@@ -82398,7 +82502,6 @@
           }
         },
         "idle_ns": 1000559200,
-        "setup_ns": 39443900,
         "ledger": {
           "handler": "stock",
           "representation_bytes": 4096,
@@ -82406,7 +82509,10 @@
           "schema": "libcoap-bench/1",
           "security": "unprotected",
           "validator": "fixture"
-        }
+        },
+        "setup_ns": 39443900,
+        "launch_ns": 17738600,
+        "bootstrap_ns": 21705300
       },
       {
         "slot": 54,
@@ -82489,8 +82595,10 @@
           }
         },
         "idle_ns": 1000770000,
+        "ledger": null,
         "setup_ns": 44749000,
-        "ledger": null
+        "launch_ns": 18728200,
+        "bootstrap_ns": 26020800
       },
       {
         "slot": 55,
@@ -82573,8 +82681,10 @@
           }
         },
         "idle_ns": 1000948700,
+        "ledger": null,
         "setup_ns": 37160900,
-        "ledger": null
+        "launch_ns": 13512900,
+        "bootstrap_ns": 23648000
       },
       {
         "slot": 56,
@@ -82657,7 +82767,6 @@
           }
         },
         "idle_ns": 1000755800,
-        "setup_ns": 34731000,
         "ledger": {
           "handler": "stock",
           "representation_bytes": 4096,
@@ -82665,7 +82774,10 @@
           "schema": "libcoap-bench/1",
           "security": "unprotected",
           "validator": "fixture"
-        }
+        },
+        "setup_ns": 34731000,
+        "launch_ns": 14122400,
+        "bootstrap_ns": 20608600
       },
       {
         "slot": 57,
@@ -82748,7 +82860,6 @@
           }
         },
         "idle_ns": 1000494100,
-        "setup_ns": 40656600,
         "ledger": {
           "adapter_inline_bytes": 2096,
           "app_including_adapter_bytes": 13416,
@@ -82761,7 +82872,10 @@
           "schema": "coaptic-native-server-resources/2",
           "server_kind": "coaptic-async",
           "udp_scratch_bytes": 2049
-        }
+        },
+        "setup_ns": 40656600,
+        "launch_ns": 18539200,
+        "bootstrap_ns": 22117400
       },
       {
         "slot": 58,
@@ -82844,8 +82958,10 @@
           }
         },
         "idle_ns": 1000457900,
+        "ledger": null,
         "setup_ns": 705936700,
-        "ledger": null
+        "launch_ns": 623554300,
+        "bootstrap_ns": 82382400
       },
       {
         "slot": 59,
@@ -82928,8 +83044,10 @@
           }
         },
         "idle_ns": 1000321700,
+        "ledger": null,
         "setup_ns": 53702000,
-        "ledger": null
+        "launch_ns": 26576500,
+        "bootstrap_ns": 27125500
       },
       {
         "slot": 60,
@@ -83012,8 +83130,10 @@
           }
         },
         "idle_ns": 1000287900,
+        "ledger": null,
         "setup_ns": 39953900,
-        "ledger": null
+        "launch_ns": 15021700,
+        "bootstrap_ns": 24932200
       },
       {
         "slot": 61,
@@ -83096,8 +83216,10 @@
           }
         },
         "idle_ns": 1000705000,
+        "ledger": null,
         "setup_ns": 40845400,
-        "ledger": null
+        "launch_ns": 14351700,
+        "bootstrap_ns": 26493700
       },
       {
         "slot": 62,
@@ -83180,7 +83302,6 @@
           }
         },
         "idle_ns": 1000309000,
-        "setup_ns": 36563200,
         "ledger": {
           "handler": "stock",
           "representation_bytes": 4096,
@@ -83188,7 +83309,10 @@
           "schema": "libcoap-bench/1",
           "security": "unprotected",
           "validator": "fixture"
-        }
+        },
+        "setup_ns": 36563200,
+        "launch_ns": 13856900,
+        "bootstrap_ns": 22706300
       },
       {
         "slot": 63,
@@ -83271,8 +83395,10 @@
           }
         },
         "idle_ns": 1000718400,
+        "ledger": null,
         "setup_ns": 697711600,
-        "ledger": null
+        "launch_ns": 606081800,
+        "bootstrap_ns": 91629800
       },
       {
         "slot": 64,
@@ -83355,7 +83481,6 @@
           }
         },
         "idle_ns": 1000408500,
-        "setup_ns": 46417400,
         "ledger": {
           "adapter_inline_bytes": 2096,
           "app_including_adapter_bytes": 13416,
@@ -83368,7 +83493,10 @@
           "schema": "coaptic-native-server-resources/2",
           "server_kind": "coaptic-async",
           "udp_scratch_bytes": 2049
-        }
+        },
+        "setup_ns": 46417400,
+        "launch_ns": 20298900,
+        "bootstrap_ns": 26118500
       },
       {
         "slot": 65,
@@ -83451,7 +83579,6 @@
           }
         },
         "idle_ns": 1000448900,
-        "setup_ns": 32244900,
         "ledger": {
           "adapter_inline_bytes": 2096,
           "app_including_adapter_bytes": 13416,
@@ -83464,7 +83591,10 @@
           "schema": "coaptic-native-server-resources/2",
           "server_kind": "coaptic-async",
           "udp_scratch_bytes": 2049
-        }
+        },
+        "setup_ns": 32244900,
+        "launch_ns": 13873800,
+        "bootstrap_ns": 18371100
       },
       {
         "slot": 66,
@@ -83547,8 +83677,10 @@
           }
         },
         "idle_ns": 1000333300,
+        "ledger": null,
         "setup_ns": 720340400,
-        "ledger": null
+        "launch_ns": 622945800,
+        "bootstrap_ns": 97394600
       },
       {
         "slot": 67,
@@ -83631,7 +83763,6 @@
           }
         },
         "idle_ns": 1000506100,
-        "setup_ns": 39384700,
         "ledger": {
           "handler": "stock",
           "representation_bytes": 4096,
@@ -83639,7 +83770,10 @@
           "schema": "libcoap-bench/1",
           "security": "unprotected",
           "validator": "fixture"
-        }
+        },
+        "setup_ns": 39384700,
+        "launch_ns": 17057500,
+        "bootstrap_ns": 22327200
       },
       {
         "slot": 68,
@@ -83722,8 +83856,10 @@
           }
         },
         "idle_ns": 1000621800,
+        "ledger": null,
         "setup_ns": 41850900,
-        "ledger": null
+        "launch_ns": 15239500,
+        "bootstrap_ns": 26611400
       },
       {
         "slot": 69,
@@ -83806,8 +83942,10 @@
           }
         },
         "idle_ns": 1000696700,
+        "ledger": null,
         "setup_ns": 41364600,
-        "ledger": null
+        "launch_ns": 16564800,
+        "bootstrap_ns": 24799800
       },
       {
         "slot": 70,
@@ -83890,8 +84028,10 @@
           }
         },
         "idle_ns": 1000345000,
+        "ledger": null,
         "setup_ns": 35011400,
-        "ledger": null
+        "launch_ns": 16395000,
+        "bootstrap_ns": 18616400
       },
       {
         "slot": 71,
@@ -83974,8 +84114,10 @@
           }
         },
         "idle_ns": 1000654900,
+        "ledger": null,
         "setup_ns": 37104900,
-        "ledger": null
+        "launch_ns": 17492300,
+        "bootstrap_ns": 19612600
       },
       {
         "slot": 72,
@@ -84058,7 +84200,6 @@
           }
         },
         "idle_ns": 1000503600,
-        "setup_ns": 35441900,
         "ledger": {
           "handler": "stock",
           "representation_bytes": 64,
@@ -84066,7 +84207,10 @@
           "schema": "libcoap-bench/1",
           "security": "unprotected",
           "validator": "fixture"
-        }
+        },
+        "setup_ns": 35441900,
+        "launch_ns": 17850800,
+        "bootstrap_ns": 17591100
       },
       {
         "slot": 73,
@@ -84149,8 +84293,10 @@
           }
         },
         "idle_ns": 1000330800,
+        "ledger": null,
         "setup_ns": 665555500,
-        "ledger": null
+        "launch_ns": 638085000,
+        "bootstrap_ns": 27470500
       },
       {
         "slot": 74,
@@ -84233,7 +84379,6 @@
           }
         },
         "idle_ns": 1000351900,
-        "setup_ns": 36566500,
         "ledger": {
           "adapter_inline_bytes": 2096,
           "app_including_adapter_bytes": 13416,
@@ -84246,7 +84391,10 @@
           "schema": "coaptic-native-server-resources/2",
           "server_kind": "coaptic-async",
           "udp_scratch_bytes": 2049
-        }
+        },
+        "setup_ns": 36566500,
+        "launch_ns": 21028400,
+        "bootstrap_ns": 15538100
       },
       {
         "slot": 75,
@@ -84329,7 +84477,6 @@
           }
         },
         "idle_ns": 1000569800,
-        "setup_ns": 35347600,
         "ledger": {
           "adapter_inline_bytes": 2096,
           "app_including_adapter_bytes": 13416,
@@ -84342,7 +84489,10 @@
           "schema": "coaptic-native-server-resources/2",
           "server_kind": "coaptic-async",
           "udp_scratch_bytes": 2049
-        }
+        },
+        "setup_ns": 35347600,
+        "launch_ns": 16742300,
+        "bootstrap_ns": 18605300
       },
       {
         "slot": 76,
@@ -84425,8 +84575,10 @@
           }
         },
         "idle_ns": 1000307200,
+        "ledger": null,
         "setup_ns": 492350400,
-        "ledger": null
+        "launch_ns": 466727400,
+        "bootstrap_ns": 25623000
       },
       {
         "slot": 77,
@@ -84509,7 +84661,6 @@
           }
         },
         "idle_ns": 1000483700,
-        "setup_ns": 31251000,
         "ledger": {
           "handler": "stock",
           "representation_bytes": 64,
@@ -84517,7 +84668,10 @@
           "schema": "libcoap-bench/1",
           "security": "unprotected",
           "validator": "fixture"
-        }
+        },
+        "setup_ns": 31251000,
+        "launch_ns": 14176400,
+        "bootstrap_ns": 17074600
       },
       {
         "slot": 78,
@@ -84600,8 +84754,10 @@
           }
         },
         "idle_ns": 1000723500,
+        "ledger": null,
         "setup_ns": 32888000,
-        "ledger": null
+        "launch_ns": 14876300,
+        "bootstrap_ns": 18011700
       },
       {
         "slot": 79,
@@ -84684,8 +84840,10 @@
           }
         },
         "idle_ns": 1000832400,
+        "ledger": null,
         "setup_ns": 28764300,
-        "ledger": null
+        "launch_ns": 12405500,
+        "bootstrap_ns": 16358800
       }
     ],
     "comparisons": [

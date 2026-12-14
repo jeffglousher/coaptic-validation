@@ -604,7 +604,7 @@ function draw(){
   const profiles=m.comparisons.flatMap(c=>five?Object.entries(c.pairs).map(([peer,p])=>({...p,size:c.size,peer})):[{...c,peer:"libcoap"}]);
   for(const c of profiles){
    if(!c.rounds.length){
-    el(details,"p",c.size+" B · "+c.peer+" · BLOCKED · "+c.reasons.join(", "));continue;
+    el(details,"p",c.size+" B · "+c.peer+" · "+c.direction+" · "+c.reasons.join(", "));continue;
    }
    const fmt=v=>(v/1000).toFixed(2);
    el(details,"p",c.size+" B · "+c.peer+" · "+c.direction+" · paired Δ µs/GET "+c.rounds.map(r=>fmt(r.delta)).join(", ")+
@@ -634,6 +634,8 @@ function draw(){
     el(d,"summary",w.cpu_floor?"All CPU floors met":"Below CPU floor");
     el(d,"p","Shared server · "+w.completed+" GETs · at least "+ms(w.overlap_floor_ns)+" ms overlap. Raw CPU µs/GET · "+
      us(s.cpu_ns_per_completion)+" server ("+s.ticks+" ticks), "+us(cost.cpu_ns_per_completion)+" "+side+" client.");
+    if(five)el(d,"p","Before timing · "+ms(w.launch_ns)+" ms server launch through socket and any ledger checks · "+
+     ms(w.bootstrap_ns)+" ms for both client launches, bootstrap and warmup · "+ms(w.setup_ns)+" ms total.");
     if(five)el(d,"p","Direct wall "+ms(w.wall_ns)+" ms · maximum start delay "+ms(r.start_max_ns)+
      " ms · maximum service "+ms(r.service_max_ns)+" ms · "+r.beyond_second+" scheduled completions at or beyond 1 s.");
     link(d,w.evidence);
