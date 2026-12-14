@@ -394,15 +394,20 @@ for (const tab of ids.nav.children) {
     assert.equal(all(ids.rows).filter(n=>Number(n.textContent)===3072).length,32);
   }
   if(tab.textContent==="Upload identity"){
-    assert.equal(rows(),30);
-    assert.equal(all(ids.rows).filter(n=>n.href==="block1-marked.json.gz").length,30);
-    assert.ok(all(ids.note).some(n=>n.textContent.includes("0/6 atomic · M clear 360")));
-    ids.status.value="FAIL";filter("");assert.equal(rows(),6);
+    assert.equal(rows(),90);
+    for(const file of ["block1-marked","block1-shared-port","block1-shared-tag"])
+      assert.equal(all(ids.rows).filter(n=>n.href===file+".json.gz").length,30);
+    assert.equal(all(ids.note).filter(n=>n.textContent==="2 / 6 / 0").length,1);
+    ids.status.value="FAIL";filter("");assert.equal(rows(),18);
     assert.ok(ids.rows.children.every(r=>r.children[0].children[0].children[0].textContent.includes("coap-rs")));
-    assert.ok(ids.rows.children.every(r=>r.children[1].textContent==="FAIL"&&Number(r.children[2].textContent)===60));
+    assert.ok(ids.rows.children.every(r=>r.children[2].textContent==="FAIL"&&Number(r.children[3].textContent)===60));
+    filter("missed");assert.equal(rows(),4);
+    assert.ok(ids.rows.children.every(r=>r.children[1].textContent==="shared-port"&&r.children[4].textContent==="no"&&r.children[5].textContent==="yes"));
     ids.status.value="PASS";filter("coap-rs");assert.equal(rows(),0);
-    filter("coaptic");assert.equal(rows(),6);
-    ids.status.value="All";filter("1e43e51");assert.equal(rows(),6);
+    filter("coaptic");assert.equal(rows(),18);
+    ids.status.value="All";filter("1e43e51");assert.equal(rows(),18);
+    filter("shared-tag");assert.equal(rows(),30);
+    filter("shared-port");assert.equal(rows(),30);
   }
   if(tab.textContent==="Upload depth"){
     assert.equal(rows(),38);

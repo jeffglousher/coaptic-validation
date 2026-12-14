@@ -84,3 +84,30 @@ and rejected replies between two senders and moves the corresponding
 counter increase. The final count and reply totals remain correct.
 The per-sender check fails. The experiment took 8.857 s on this host,
 including process startup and quiet intervals. It provides no CPU rank.
+
+## Separating the sender port from the Request-Tag
+
+Run `python -B block1_axis.py STAGE shared-port FIRST_OUTPUT` then
+`python -B block1_axis.py STAGE shared-tag SECOND_OUTPUT` on the same
+private stage at 87e49eb86d219fef09565e6a9c9bddbc32c9f617. Both output
+directories must be new. These are independent service controls for
+[RFC 9175 section 3.5.2](https://www.rfc-editor.org/rfc/rfc9175.html#section-3.5.2).
+The profile requires the three overlapping transfers to complete. It does
+not require every CoAP implementation to offer three slots.
+
+* Shared-port keeps every request byte and sends all PUTs from one socket.
+  Server replies differ from the marked control in four final responses and
+  14 counter probes. All differences occur in the coap-rs 0.29.0 fixture.
+  Four windows returned 4.00 on all three initial operations and counted
+  zero effects. In each of those windows, the fresh PUT returned 2.04 and
+  advanced the counter from zero to one.
+* Shared-tag keeps the original sender ports. Each sender now uses the
+  same tag on its first transfer. Across 960 changed request datagrams,
+  only the one-byte tag differs. All 2,190 replies match the original.
+
+In both profiles the other four servers confirmed all six designated
+uploads and all six reuse operations. All 60 fresh uploads succeeded.
+The coap-rs replies still cleared M on all 720 Continue responses. In
+the one-port trials the designated upload succeeded only when opened
+last and finished first. The schedule couples those two conditions.
+These results alone do not explain which implementation detail mattered.

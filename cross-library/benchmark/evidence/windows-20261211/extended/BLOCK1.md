@@ -872,7 +872,7 @@ Storage regression target **PASS**. 14 of 14 service results matched. 990 of 990
 | [libcoap 4.3.5](block1-q-receipt.json.gz#/windows/12) | [2, 1, 0] | 3 | 3 | yes | 0 | PASS | PASS | — | 928 | 5344 |
 | [Coaptic 2 x 4096 B](block1-q-receipt.json.gz#/windows/13) | [2, 1, 0] | 2 | 2 | yes | 0 | PASS | FAIL | 35528 | 816 | 4936 |
 
-## Which concurrent PUT advanced the application counter?
+## Which concurrent PUT advanced the application counter? · distinct ports and tags
 
 Coaptic 1e43e5129076c8dc650d0ac5868d9eacc092ea2b · validation 0d9b2f41994a2c7da231d734d1930b7ff0037476 · [receipts](block1-marked.json.gz).
 
@@ -890,7 +890,109 @@ The port and Request-Tag both differ. This cannot isolate either one. The all-la
 
 Observed cost 8.857 s total including startup and quiet intervals. Median window 182.137 ms [173.209, 443.746]. Replies follow reverse opening order, then reuse.
 
-| Window | Server | Open order | Recognized port index | Replies | Counts | Correct lane | Reuse | M clear | Atomic |
+| Window | Server | Open order | Recognized lane | Replies | Counts | Correct lane | Reuse | M clear | Atomic |
+|---:|---|---|---:|---|---|---|---|---:|---|
+| 0 | coaptic | [0, 1, 2] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+| 1 | libcoap | [0, 1, 2] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+| 2 | go-coap | [0, 1, 2] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+| 3 | coap-rs | [0, 1, 2] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 60 | FAIL |
+| 4 | aiocoap | [0, 1, 2] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+| 5 | coaptic | [0, 1, 2] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 6 | libcoap | [0, 1, 2] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 7 | go-coap | [0, 1, 2] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 8 | coap-rs | [0, 1, 2] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 60 | FAIL |
+| 9 | aiocoap | [0, 1, 2] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 10 | coaptic | [0, 1, 2] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 11 | libcoap | [0, 1, 2] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 12 | go-coap | [0, 1, 2] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 13 | coap-rs | [0, 1, 2] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 60 | FAIL |
+| 14 | aiocoap | [0, 1, 2] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 15 | aiocoap | [2, 1, 0] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 16 | coap-rs | [2, 1, 0] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 60 | FAIL |
+| 17 | go-coap | [2, 1, 0] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 18 | libcoap | [2, 1, 0] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 19 | coaptic | [2, 1, 0] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 20 | aiocoap | [2, 1, 0] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 21 | coap-rs | [2, 1, 0] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 60 | FAIL |
+| 22 | go-coap | [2, 1, 0] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 23 | libcoap | [2, 1, 0] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 24 | coaptic | [2, 1, 0] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 25 | aiocoap | [2, 1, 0] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+| 26 | coap-rs | [2, 1, 0] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 60 | FAIL |
+| 27 | go-coap | [2, 1, 0] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+| 28 | libcoap | [2, 1, 0] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+| 29 | coaptic | [2, 1, 0] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+
+## Which concurrent PUT advanced the application counter? · shared-port
+
+Coaptic 1e43e5129076c8dc650d0ac5868d9eacc092ea2b · validation 87e49eb86d219fef09565e6a9c9bddbc32c9f617 · [receipts](block1-marked.json.gz).
+
+Fresh window and same pinned unprotected server per trial. Windows UDP IPv4 loopback. Three logical transfers and one probe. One CON at a time. All four driver ports remain bound. Send every PUT from socket 0 with distinct tags. The probe socket is unchanged.
+
+Start a fresh server. Hold three 1 KiB PUTs at 960 B each using 64 B blocks and fresh tokens and MIDs per request. Rotate the recognized prefix among ports. The two other representations differ by XOR 1 and 2 throughout their prefixes. All final blocks are identical. Finish in reverse. Probe after each prefix and final. Reuse the last opened sender with a new tag and recognized body. Reverse server and port order. Finish with a 120 ms quiet interval. Send every PUT from socket 0 with distinct tags. The probe socket is unchanged.
+
+Profile offers three overlapping transfers. 4.00 is a fixture choice. Record capacity refusal and incomplete assembly as service losses. They do not alone establish a protocol violation or incorrect effect.
+
+All 45 prefix blocks must return 2.31 with M set. No early effect. Only the recognized body receives 2.04 stored and advances the counter by one. Other bodies require 4.00 and no effect. Reuse must produce one more 2.04 stored and one effect.
+
+Six trials per stack. A matching response and a separate count change can locate the recognized body among three lanes. Rejection cannot distinguish the other two bodies from one another or prove their internal bytes. No process, capacity ceiling, CPU ranking, client stack, retransmission, protected or device claim. A single identity change does not reveal internal lookup keys. A refusal stops that prefix. Keep each observed failure. No schedule upgrade.
+
+Each row is an application observation with three logical uploads. The lane is the operation index. The same port carries all three in shared-port. In shared-tag three separate ports use tag 01. The fourth PUT always uses a fresh tag. A reuse pass requires a fresh 2.04 stored and one more effect relative to the preceding count. It cannot repair an earlier loss. Current observations do not identify an internal cause.
+
+Observed cost 8.996 s total including startup and quiet intervals. Median window 181.894 ms [175.646, 445.618]. Replies follow reverse opening order, then reuse.
+
+| Window | Server | Open order | Recognized lane | Replies | Counts | Correct lane | Reuse | M clear | Atomic |
+|---:|---|---|---:|---|---|---|---|---:|---|
+| 0 | coaptic | [0, 1, 2] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+| 1 | libcoap | [0, 1, 2] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+| 2 | go-coap | [0, 1, 2] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+| 3 | coap-rs | [0, 1, 2] | 0 | ['4.00', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 0, 0, 0, 0, 1] | False | True | 60 | FAIL |
+| 4 | aiocoap | [0, 1, 2] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+| 5 | coaptic | [0, 1, 2] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 6 | libcoap | [0, 1, 2] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 7 | go-coap | [0, 1, 2] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 8 | coap-rs | [0, 1, 2] | 1 | ['4.00', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 0, 0, 0, 0, 1] | False | True | 60 | FAIL |
+| 9 | aiocoap | [0, 1, 2] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 10 | coaptic | [0, 1, 2] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 11 | libcoap | [0, 1, 2] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 12 | go-coap | [0, 1, 2] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 13 | coap-rs | [0, 1, 2] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 60 | FAIL |
+| 14 | aiocoap | [0, 1, 2] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 15 | aiocoap | [2, 1, 0] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 16 | coap-rs | [2, 1, 0] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 60 | FAIL |
+| 17 | go-coap | [2, 1, 0] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 18 | libcoap | [2, 1, 0] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 19 | coaptic | [2, 1, 0] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 20 | aiocoap | [2, 1, 0] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 21 | coap-rs | [2, 1, 0] | 1 | ['4.00', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 0, 0, 0, 0, 1] | False | True | 60 | FAIL |
+| 22 | go-coap | [2, 1, 0] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 23 | libcoap | [2, 1, 0] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 24 | coaptic | [2, 1, 0] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 25 | aiocoap | [2, 1, 0] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+| 26 | coap-rs | [2, 1, 0] | 2 | ['4.00', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 0, 0, 0, 0, 1] | False | True | 60 | FAIL |
+| 27 | go-coap | [2, 1, 0] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+| 28 | libcoap | [2, 1, 0] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+| 29 | coaptic | [2, 1, 0] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+
+## Which concurrent PUT advanced the application counter? · shared-tag
+
+Coaptic 1e43e5129076c8dc650d0ac5868d9eacc092ea2b · validation 87e49eb86d219fef09565e6a9c9bddbc32c9f617 · [receipts](block1-marked.json.gz).
+
+Fresh window and same pinned unprotected server per trial. Windows UDP IPv4 loopback. Three logical transfers and one probe. One CON at a time. All four driver ports remain bound. Use tag 01 for the first three PUTs from distinct sockets. Reuse has a new tag.
+
+Start a fresh server. Hold three 1 KiB PUTs at 960 B each using 64 B blocks and fresh tokens and MIDs per request. Rotate the recognized prefix among ports. The two other representations differ by XOR 1 and 2 throughout their prefixes. All final blocks are identical. Finish in reverse. Probe after each prefix and final. Reuse the last opened sender with a new tag and recognized body. Reverse server and port order. Finish with a 120 ms quiet interval. Use tag 01 for the first three PUTs from distinct sockets. Reuse has a new tag.
+
+Profile offers three overlapping transfers. 4.00 is a fixture choice. Record capacity refusal and incomplete assembly as service losses. They do not alone establish a protocol violation or incorrect effect.
+
+All 45 prefix blocks must return 2.31 with M set. No early effect. Only the recognized body receives 2.04 stored and advances the counter by one. Other bodies require 4.00 and no effect. Reuse must produce one more 2.04 stored and one effect.
+
+Six trials per stack. A matching response and a separate count change can locate the recognized body among three lanes. Rejection cannot distinguish the other two bodies from one another or prove their internal bytes. No process, capacity ceiling, CPU ranking, client stack, retransmission, protected or device claim. A single identity change does not reveal internal lookup keys. A refusal stops that prefix. Keep each observed failure. No schedule upgrade.
+
+Each row is an application observation with three logical uploads. The lane is the operation index. The same port carries all three in shared-port. In shared-tag three separate ports use tag 01. The fourth PUT always uses a fresh tag. A reuse pass requires a fresh 2.04 stored and one more effect relative to the preceding count. It cannot repair an earlier loss. Current observations do not identify an internal cause.
+
+Observed cost 9.018 s total including startup and quiet intervals. Median window 187.762 ms [175.000, 456.396]. Replies follow reverse opening order, then reuse.
+
+| Window | Server | Open order | Recognized lane | Replies | Counts | Correct lane | Reuse | M clear | Atomic |
 |---:|---|---|---:|---|---|---|---|---:|---|
 | 0 | coaptic | [0, 1, 2] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
 | 1 | libcoap | [0, 1, 2] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |

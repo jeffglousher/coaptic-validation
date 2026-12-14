@@ -13,11 +13,13 @@ END = "3414e63c193c5a4e23ad7ad344d5a48d22fa5c2125faa9f5914cbb7123e3509a"
 BODY = bytes((i+53*(i//256))%256 for i in range(1024))
 
 
-def request(lane, selected, n, reuse):
+def request(lane, selected, n, reuse, *, shared_tag=False):
     # Reconstruct the fixture directly. A shared last block makes a positive
     # receipt depend on the stored prefix, not on the final payload alone.
     tag = lane + (5 if reuse else 1)
     low = (tag-1)*16+n
+    if shared_tag and not reuse:
+        tag = 1
     value = n*16+(10 if n<15 else 2)
     data = BODY[n*64:n*64+64]
     if not reuse and n<15:
@@ -27,7 +29,8 @@ def request(lane, selected, n, reuse):
             +bytes([value,209,252,tag,255])+data)
 
 
-def inspect_window(row):
+def inspect_window(row, axis=None):
+    require(axis in (None,"shared-port","shared-tag"),"wrong sender treatment")
     events = row["events"]
     require(type(row["index"]) is int and 0<=row["index"]<30, "window index")
     arm, lanes, selected = study.order()[row["index"]]
@@ -40,6 +43,8 @@ def inspect_window(row):
 
     def read(lane, expected):
         nonlocal pos,last
+        if axis=="shared-port" and lane!=3:
+            lane=0
         who,start,tx,end,rx = events[pos]
         pos += 1
         require(type(who) is int and who==lane and type(start) is type(end) is int
@@ -67,14 +72,14 @@ def inspect_window(row):
     def prefix(lane, reuse=False):
         nonlocal clear
         for n in range(15):
-            req = request(lane,selected,n,reuse)
+            req = request(lane,selected,n,reuse,shared_tag=axis=="shared-tag")
             raw,elapsed = read(lane,req)
             answer = h.pair.receipt(req,raw,n,elapsed)
             require(answer in ("continue","clear"),"unobserved complete prefix")
             clear += answer=="clear"
 
     def finish(lane, reuse=False):
-        req = request(lane,selected,15,reuse)
+        req = request(lane,selected,15,reuse,shared_tag=axis=="shared-tag")
         raw,elapsed = read(lane,req)
         answer = h.pair.receipt(req,raw,15,elapsed)
         if answer == "4.00":
@@ -102,7 +107,8 @@ def inspect_window(row):
     wanted = ["stored" if lane==selected else "4.00" for lane in reversed(lanes)]
     expected = [0,0,0,0]+[int(i>=wanted.index("stored")) for i in range(3)]+[1,2]
     attributed = replies[:3] == wanted and counts[:7] == expected[:7]
-    reused = replies[3]=="stored" and counts[6:]==[1,1,2]
+    # Reuse is a fresh effect even if an earlier final never advanced the count.
+    reused = replies[3]=="stored" and counts[6]==counts[7] and counts[8]==counts[7]+1
     return dict(actor=row["actor"],index=row["index"],lanes=lanes,selected=selected,
                 counts=counts,replies=replies,m_clear=clear,attributed=attributed,reused=reused,
                 status="PASS" if attributed and reused and not clear else "FAIL",
@@ -140,7 +146,8 @@ def load(root):
 
 def markdown(data):
     p = data["policy"]
-    lines = ["## Which concurrent PUT advanced the application counter?", "",
+    label = data.get("axis", "distinct ports and tags")
+    lines = [f"## Which concurrent PUT advanced the application counter? · {label}", "",
              f"Coaptic {data['core']} · validation {data['suite']} · [receipts]({FILE}).", ""]
     for key in ("setup","procedure","obligation","expected","limits"):
         lines += [p[key],""]
@@ -149,7 +156,7 @@ def markdown(data):
     lines += [f"Observed cost {data['span_s']:.3f} s total including startup and quiet intervals. "
               f"Median window {med/1e6:.3f} ms [{low/1e6:.3f}, {high/1e6:.3f}]. "
               "Replies follow reverse opening order, then reuse.", "",
-              "| Window | Server | Open order | Recognized port index | Replies | Counts | Correct lane | Reuse | M clear | Atomic |",
+              "| Window | Server | Open order | Recognized lane | Replies | Counts | Correct lane | Reuse | M clear | Atomic |",
               "|---:|---|---|---:|---|---|---|---|---:|---|"]
     for r in data["rows"]:
         lines.append(f"| {r['index']} | {r['actor']} | {r['lanes']} | {r['selected']} | "

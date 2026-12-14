@@ -402,30 +402,38 @@ function draw(){
  by("statusLabel").hidden=page>1 && page!==4 && page!==42 && page!==43 && page!==32 && page!==36 && page!==40;by("title").textContent=pages[page];let n=0;
  if(page===42){compareLibraries(match,f);return}
  if(page===43){
-  const a=data.marked,p=a.policy;
-  by("intro").textContent="Which PUT advanced the application counter? Three senders offer different 960 B prefixes and an identical last block. Each trial accepts one designated body, then tests reuse. Server images from Upload depth · Compact.";
-  by("note").textContent="Correct lane requires the expected reply and count after each of the three final blocks. Reuse requires one new confirmed effect. Clearing M on Continue fails this atomic service even when both checks pass. ";
-  const scope=el(by("note"),"details","");
-  el(scope,"summary","Procedure, expected results and limits");
-  for(const k of ["setup","procedure","obligation","expected","seed","limits"])el(scope,"p",p[k]);
-  el(scope,"p","Validation "+a.suite+" · Coaptic "+a.core+" · RFC "+p.rfc.join(", RFC ")+" · "+p.oracle);
-  el(scope,"p",a.boundary);
-  el(scope,"p",a.span_s.toFixed(3)+" s total including setup and quiet intervals. Port indices are local to each trial. Counts show initial, three prefixes, three finals and both sides of reuse.");
-  link(scope,"BLOCK1.md");
+  const runs=[data.marked,...data.axes],nameOf=a=>a.axis||"distinct";
+  by("intro").textContent="Which PUT advanced the counter? Three uploads start with different 960 B prefixes and end with the same 64 B block. The fixture should accept one designated body, reject the other two, then accept a fresh upload.";
+  by("note").textContent="A lane identifies an upload. With shared-port all three use one socket. With shared-tag separate ports use the same tag. Distinct varies both. Atomic service also requires M set on Continue. ";
   const summary=el(by("note"),"details","");summary.open=true;
-  el(summary,"summary","Full campaign · all 30 windows");
+  el(summary,"summary","All 90 trials · correct initial lane / fresh reuse / atomic service · each out of six");
+  const table=el(summary,"table",""),first=el(table,"tr","");
+  for(const title of ["Server",...runs.map(nameOf)])el(first,"th",title).setAttribute("scope","col");
   for(const actor of peers){
-   const rows=a.rows.filter(r=>r.actor===actor);
-   el(summary,"p",actor+" · "+rows.filter(r=>r.attributed).length+"/6 correct lane · "+rows.filter(r=>r.reused).length+"/6 reused · "+rows.filter(r=>r.status==="PASS").length+"/6 atomic · M clear "+rows.reduce((n,r)=>n+r.m_clear,0));
+   const tr=el(table,"tr","");el(tr,"th",actor).setAttribute("scope","row");
+   for(const a of runs){
+    const list=a.rows.filter(r=>r.actor===actor);
+    const counts=[list.filter(r=>r.attributed).length,list.filter(r=>r.reused).length,list.filter(r=>r.status==="PASS").length];
+    el(tr,"td",counts.join(" / "),counts.some(n=>n<6)?"fail":"pass");
+   }
   }
-  header(["Server","Atomic","M clear","Correct lane","Reuse","Window","Final order","Expected lane","Responses in order, then reuse","Effect counts"]);
-  for(const r of a.rows){
+  for(const a of runs){
+   const p=a.policy,scope=el(by("note"),"details","");
+   el(scope,"summary",nameOf(a)+" · procedure, expected results and limits");
+   for(const k of ["setup","procedure","obligation","expected","seed","limits"])el(scope,"p",p[k]);
+   el(scope,"p","Validation "+a.suite+" · Coaptic "+a.core+" · RFC "+p.rfc.join(", RFC ")+" · "+p.oracle);
+   el(scope,"p",a.boundary);
+   el(scope,"p",a.span_s.toFixed(3)+" s including startup and quiet intervals. Counts show initial, three prefixes, three finals and both sides of reuse.");
+   link(scope,"BLOCK1.md");
+  }
+  header(["Server","Identity","Atomic","M clear","Correct lane","Reuse","Window","Final order","Expected lane","Responses in order, then reuse","Effect counts"]);
+  for(const a of runs)for(const r of a.rows){
    const version=a.versions[r.actor],name=version.startsWith(r.actor)?version:r.actor+" "+version;
-   if(!match([name,r.status,a.suite,r.actor==="coaptic"?a.core:""].join(" "))||(f!=="All"&&r.status!==f))continue;
+   if(!match([name,nameOf(a),r.status,r.attributed?"recognized":"missed",a.suite,r.actor==="coaptic"?a.core:""].join(" "))||(f!=="All"&&r.status!==f))continue;
    n++;const tr=el(by("rows"),"tr",""),d=el(el(tr,"th",""),"details","");
    el(d,"summary",name);el(d,"p",r.requests+" exchanges · "+(r.duration_ns/1e6).toFixed(3)+" ms including startup and quiet interval.");
    link(d,a.evidence+"#/windows/"+r.index);
-   el(tr,"td",r.status,style(r.status));
+   el(tr,"td",nameOf(a));el(tr,"td",r.status,style(r.status));
    [r.m_clear,r.attributed?"yes":"no",r.reused?"yes":"no",r.index,[...r.lanes].reverse().join(" → "),r.selected,r.replies.join(" / "),r.counts.join(" ")].forEach(x=>el(tr,"td",x));
   }
   by("count").textContent=n+" rows";return

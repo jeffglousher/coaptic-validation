@@ -29,6 +29,7 @@ import block1_hold_view
 import block1_depth_view
 import block1_q_view
 import block1_marked_view
+import block1_axis_view
 import inline_body
 import q_wall
 import q2_server
@@ -973,11 +974,13 @@ def main():
     doc["plgd_receipt"] = plgd_ack_view.load(ROOT)
     doc["plug_q"] = plug_q_view.load(ROOT, doc["plug_current"], doc["plug_recovery"])
     doc["marked"] = block1_marked_view.load(ROOT)
+    doc["axes"] = block1_axis_view.load(ROOT)
     publish(ROOT/"BLOCK1.md","\n".join([
         block1_slot_view.markdown(doc["uploads"]), block1_phase_view.markdown(doc["phase"]),
         block1_hold_view.markdown(doc["hold"]), block1_depth_view.markdown(doc["depth"]),
         block1_pace_view.markdown(doc["pace"]), block1_q_view.markdown(doc["compact"]),
-        block1_marked_view.markdown(doc["marked"])]), args.write)
+        block1_marked_view.markdown(doc["marked"]),
+        block1_axis_view.markdown(doc["axes"])]), args.write)
     publish(ROOT/"SECURE.md",secure_view.markdown(doc["protected_cpu"]),args.write)
     publish(ROOT/"TABLE-PINS.md",pin_comparison.markdown(doc["pins"]),args.write)
     publish(ROOT/"FIXED-PROFILES.md",development_replay.markdown(doc["development"]),args.write)
