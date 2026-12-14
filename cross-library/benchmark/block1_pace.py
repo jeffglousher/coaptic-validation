@@ -163,9 +163,14 @@ def inputs(stage):
         source=sources(),policy=POLICY)
 
 
-def capture(stage,out,pilot):
+def capture(stage,out,pilot,pilot_folder=None):
+    import pace_guard as gate
     require(not out.exists() and not out.resolve().is_relative_to(b.SUITE.parent),"fresh private folder")
     commands,active,meta = inputs(stage)
+    meta["source"]["pace_guard.py"]=x.c.observe.digest(Path(gate.__file__))
+    if not pilot:
+        require(pilot_folder is not None,"specify the completed pilot with --pilot-folder")
+        meta["pilot_finish"]=gate.allow(gate.slots.assemble(pilot_folder),meta)
     schedule = order(pilot)
     out.mkdir()
     clock.save(out/"plan.json",dict(**meta,pilot=pilot,order=schedule,started=datetime.now(timezone.utc).isoformat()))
@@ -190,10 +195,15 @@ def capture(stage,out,pilot):
         total+=file.stat().st_size
         require(total<=POLICY["max_bytes"],"calibration budget")
         print(index,arm,row["exchanges"],row.get("error","complete"),flush=True)
-    x.equal(inputs(stage)[2],meta,"different controls")
+    current = inputs(stage)[2]
+    current["source"]["pace_guard.py"]=x.c.observe.digest(Path(gate.__file__))
+    if not pilot:
+        current["pilot_finish"]=gate.allow(gate.slots.assemble(pilot_folder),current)
+    x.equal(current,meta,"different controls")
     clock.save(out/"finish.json",dict(plan=b.digest(out/"plan.json"),hashes=hashes,
                                       finished=datetime.now(timezone.utc).isoformat()))
     print(b.digest(out/"finish.json"),total)
+    gate.verify_windows(gate.slots.assemble(out),meta,pilot)
 
 
 if __name__=="__main__":
@@ -202,4 +212,5 @@ if __name__=="__main__":
     parser.add_argument("stage",type=Path)
     parser.add_argument("out",type=Path)
     parser.add_argument("--pilot",action="store_true")
+    parser.add_argument("--pilot-folder",type=Path)
     capture(**vars(parser.parse_args()))
