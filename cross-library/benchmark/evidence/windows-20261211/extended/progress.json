@@ -57409,6 +57409,342 @@
       "sha256": "b403a42156de818efc56dd8575a63a30857bab3821343ef5bd00bb0c17e4aeec",
       "core": "25207ace119e793bd552b4d88f49561c1dea8190"
     },
+    "metadata_wire": {
+      "rows": [
+        {
+          "verified_reads": 32,
+          "verified_bytes": 2048,
+          "bootstrap_echo_challenges": 0,
+          "measured_wire": {
+            "data_requests": 32,
+            "received_datagrams": 64,
+            "matching_empty_acks": 32,
+            "sent_response_acks": 32,
+            "separate_con_responses": 32,
+            "separate_non_responses": 0,
+            "piggybacked_responses": 0
+          },
+          "server": "coaptic-async",
+          "size": 64,
+          "events": 148
+        },
+        {
+          "verified_reads": 32,
+          "verified_bytes": 2048,
+          "bootstrap_echo_challenges": 1,
+          "measured_wire": {
+            "data_requests": 32,
+            "received_datagrams": 64,
+            "matching_empty_acks": 32,
+            "sent_response_acks": 32,
+            "separate_con_responses": 32,
+            "separate_non_responses": 0,
+            "piggybacked_responses": 0
+          },
+          "server": "libcoap",
+          "size": 64,
+          "events": 150
+        },
+        {
+          "verified_reads": 32,
+          "verified_bytes": 131072,
+          "bootstrap_echo_challenges": 0,
+          "measured_wire": {
+            "data_requests": 128,
+            "received_datagrams": 256,
+            "matching_empty_acks": 128,
+            "sent_response_acks": 128,
+            "separate_con_responses": 128,
+            "separate_non_responses": 0,
+            "piggybacked_responses": 0
+          },
+          "server": "coaptic-async",
+          "size": 4096,
+          "events": 592
+        },
+        {
+          "verified_reads": 32,
+          "verified_bytes": 131072,
+          "bootstrap_echo_challenges": 1,
+          "measured_wire": {
+            "data_requests": 128,
+            "received_datagrams": 256,
+            "matching_empty_acks": 128,
+            "sent_response_acks": 128,
+            "separate_con_responses": 128,
+            "separate_non_responses": 0,
+            "piggybacked_responses": 0
+          },
+          "server": "libcoap",
+          "size": 4096,
+          "events": 594
+        }
+      ],
+      "policy": {
+        "case": "OSCORE-CON-WIRE",
+        "limits": "No credentials or plaintext Echo retained. Offline replay cannot independently repeat authentication. Pin the complete proof externally. This control cannot establish the packet sequence of a separate performance run.",
+        "oracle": "Passive aiocoap decrypts requests and responses using fresh ephemeral context material. Native client independently checks completed bodies. Replay checks exact relay bytes, per-sender MIDs, tokens, OSCORE options, inner receipts, body digests and native counts.",
+        "procedure": "Fresh context per arm and size. Request PIVs start at zero and increment. Only the Echo challenge uses a response PIV (zero). One complete bootstrap read, one additional authenticated piggybacked Echo challenge and retry for stock libcoap only. Four unpaced warmups then 32 reads at 400/s. Native deadline 1000 ms. Each ordinary block requires CON request, matching empty ACK, matching protected CON response, matching empty ACK. 100 ms quiet before run and after client exit.",
+        "profile": "One native CON client, spin, NSTART=1. OSCORE AES-CCM-16-64-128, HKDF SHA-256. GET /bench, bytes i modulo 251, Content-Format 42, ETag fixture. One 64-byte body or four 1024-byte blocks per read.",
+        "rfc": [
+          "7252#section-4.2",
+          "7252#section-5.2.2",
+          "7959#section-2.4",
+          "8613#section-8.2",
+          "8613#section-8.4",
+          "8613#appendix-B.1.2"
+        ],
+        "scope": "Structural control only. Windows IPv4 loopback relay. No timing, CPU or memory eligibility."
+      },
+      "evidence": "secure-windows/metadata-1cb9dfc-wire.json.gz",
+      "suite": "00988387c160ee9e318a6b97a678c838aec1d4ae",
+      "sha256": "31e063f1bfb23afae196db0f86e0396cc533721eaf69d4981010c52857941218",
+      "core": "1cb9dfc9f31354cb34c130694131c815645267b3"
+    },
+    "timing_context": [
+      {
+        "turn": 1,
+        "size": 64,
+        "misses": {
+          "coaptic-async": 115,
+          "libcoap": 0
+        },
+        "slots": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "before": 0,
+        "after": 0
+      },
+      {
+        "turn": 1,
+        "size": 4096,
+        "misses": {
+          "coaptic-async": 258,
+          "libcoap": 1309
+        },
+        "slots": [
+          4,
+          5,
+          6,
+          7
+        ],
+        "before": 0,
+        "after": 0
+      },
+      {
+        "turn": 2,
+        "size": 64,
+        "misses": {
+          "coaptic-async": 148,
+          "libcoap": 9
+        },
+        "slots": [
+          12,
+          13,
+          14,
+          15
+        ],
+        "before": 0,
+        "after": 1
+      },
+      {
+        "turn": 2,
+        "size": 4096,
+        "misses": {
+          "coaptic-async": 10,
+          "libcoap": 0
+        },
+        "slots": [
+          8,
+          9,
+          10,
+          11
+        ],
+        "before": 0,
+        "after": 1
+      },
+      {
+        "turn": 3,
+        "size": 64,
+        "misses": {
+          "coaptic-async": 3,
+          "libcoap": 2
+        },
+        "slots": [
+          16,
+          17,
+          18,
+          19
+        ],
+        "before": 1,
+        "after": 1530
+      },
+      {
+        "turn": 3,
+        "size": 4096,
+        "misses": {
+          "coaptic-async": 10,
+          "libcoap": 2
+        },
+        "slots": [
+          20,
+          21,
+          22,
+          23
+        ],
+        "before": 1,
+        "after": 1530
+      },
+      {
+        "turn": 4,
+        "size": 64,
+        "misses": {
+          "coaptic-async": 0,
+          "libcoap": 0
+        },
+        "slots": [
+          28,
+          29,
+          30,
+          31
+        ],
+        "before": 1530,
+        "after": 0
+      },
+      {
+        "turn": 4,
+        "size": 4096,
+        "misses": {
+          "coaptic-async": 2237,
+          "libcoap": 405
+        },
+        "slots": [
+          24,
+          25,
+          26,
+          27
+        ],
+        "before": 1530,
+        "after": 0
+      }
+    ],
+    "components": [
+      {
+        "size": 64,
+        "component": "core_heap_limit_bytes",
+        "label": "Client core heap request",
+        "before": 21636,
+        "after": 21588,
+        "change": -48
+      },
+      {
+        "size": 64,
+        "component": "app_inline_bytes",
+        "label": "Client App including UDP scratch",
+        "before": 12824,
+        "after": 12824,
+        "change": 0
+      },
+      {
+        "size": 64,
+        "component": "pending_call_metadata_bytes",
+        "label": "Client pending Call array",
+        "before": 352,
+        "after": 352,
+        "change": 0
+      },
+      {
+        "size": 64,
+        "component": "verification_heap_bytes",
+        "label": "Driver body verification",
+        "before": 128,
+        "after": 128,
+        "change": 0
+      },
+      {
+        "size": 64,
+        "component": "timing_heap_bytes",
+        "label": "Driver timing vector",
+        "before": 153600,
+        "after": 153600,
+        "change": 0
+      },
+      {
+        "size": 64,
+        "component": "app_including_adapter_bytes",
+        "label": "Server App including adapter",
+        "before": 13416,
+        "after": 13416,
+        "change": 0
+      },
+      {
+        "size": 64,
+        "component": "loop_future_borrowing_app_bytes",
+        "label": "Server loop future borrowing App",
+        "before": 11448,
+        "after": 11328,
+        "change": -120
+      },
+      {
+        "size": 4096,
+        "component": "core_heap_limit_bytes",
+        "label": "Client core heap request",
+        "before": 24708,
+        "after": 24660,
+        "change": -48
+      },
+      {
+        "size": 4096,
+        "component": "app_inline_bytes",
+        "label": "Client App including UDP scratch",
+        "before": 12824,
+        "after": 12824,
+        "change": 0
+      },
+      {
+        "size": 4096,
+        "component": "pending_call_metadata_bytes",
+        "label": "Client pending Call array",
+        "before": 352,
+        "after": 352,
+        "change": 0
+      },
+      {
+        "size": 4096,
+        "component": "verification_heap_bytes",
+        "label": "Driver body verification",
+        "before": 8192,
+        "after": 8192,
+        "change": 0
+      },
+      {
+        "size": 4096,
+        "component": "timing_heap_bytes",
+        "label": "Driver timing vector",
+        "before": 153600,
+        "after": 153600,
+        "change": 0
+      },
+      {
+        "size": 4096,
+        "component": "app_including_adapter_bytes",
+        "label": "Server App including adapter",
+        "before": 13416,
+        "after": 13416,
+        "change": 0
+      },
+      {
+        "size": 4096,
+        "component": "loop_future_borrowing_app_bytes",
+        "label": "Server loop future borrowing App",
+        "before": 11448,
+        "after": 11328,
+        "change": -120
+      }
+    ],
     "pilot": {
       "name": "pilot-1",
       "pilot": true,
@@ -57831,6 +58167,3372 @@
       ]
     },
     "campaigns": [
+      {
+        "name": "metadata-1cb9dfc",
+        "pilot": false,
+        "suite": "00988387c160ee9e318a6b97a678c838aec1d4ae",
+        "manifest": "secure-windows/metadata-1cb9dfc/campaign.json",
+        "failures": [],
+        "sha256": "af10261d57d7b95673881ca81edba04b99a20edd59e3b233803f17d17589693d",
+        "observed_core": "1cb9dfc9f31354cb34c130694131c815645267b3",
+        "build": {
+          "binaries": {
+            "client": "55ff92001eb521b2157c0a87789cd6ba415ebad7f925e69ae6d47f7b3901d5b5",
+            "coaptic-async": "b55bb3f819aefacd4b99d5263a50cfa63ed0088ca75ac6516067aaa6b4ae7c5c",
+            "libcoap": "25352bab688d52954de5cf54d1aa6af80ba6f012a3cab79f7f086331fb3a9ec1"
+          },
+          "c_build": "VS 2022 x64, MSVC 19.44.35228.0 /O2 /Ob2 /DNDEBUG, static stock 4.3.5b",
+          "cargo": "cargo 1.99.0 (5f94df478 2026-08-27)\n",
+          "compiler": "rustc 1.99.0 (b940084d7 2026-09-28)\nbinary: rustc\ncommit-hash: b940084d7eb6a299eb4bfeb8e34901bc051e7ac4\ncommit-date: 2026-09-28\nhost: x86_64-pc-windows-msvc\nrelease: 1.99.0\nLLVM version: 23.1.1\n",
+          "crypto": {
+            "mbedcrypto.lib": "41e3e50c2a57002ffdb93ab4a568694b97ae2f9ecfa15104ecc4da1e7492fe4a",
+            "mbedtls.lib": "40fb7109a7664ea27072fd853b9bd716242439f653aa74bf6a541dcc3c56facf",
+            "mbedx509.lib": "11e7f8fe17c92ae480a1939e06aa6fd15440482cf8b6da9af7d6411623ee92bd"
+          },
+          "crypto_version": "Mbed TLS 3.6.7",
+          "driver": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+          "features": {
+            "bench-native-client": [],
+            "bench-rust-server": [],
+            "coaptic": [
+              "alloc",
+              "oscore",
+              "std"
+            ],
+            "coaptic_tokio": []
+          },
+          "host": {
+            "logical_cpus": 16,
+            "machine": "AMD64",
+            "platform": "Windows-11-10.0.26300-SP0",
+            "processor": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+            "psutil": "7.2.2",
+            "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]"
+          },
+          "inputs": {
+            "compile-mode.log": "a6dcbef84b79fb7749c535095900b585f91ade21e1d6567857a34f5dbbbcaff8",
+            "configure-mode-2.log": "5c1bac17e0fe6795704a0d7d4fa453190d698a3080603c5c2c239be060304f32",
+            "mode-build/CMakeCache.txt": "17820365e37598c390f735b833a8e6cd1fb693e8af91fd0461a5cc546b65f8e2",
+            "mode-build/libcoap/Release/coap-3.lib": "7d6f6fda86e4503758c707c4dbb6d1d1c4d06c32ea7a64f560ae37cab0c4da6e",
+            "mode-build/libcoap/coap_config.h": "39623cf31b48d6050bd28d4e7ea1ac7c69c78d03ee21f59c31f616abdfba7939",
+            "secure-1cb9dfc-built/build.log": "42bcddb2128bfba61cf88e36f03c21c67a4512164af6788526f61f715aecc386",
+            "secure-1cb9dfc-built/prepared.json": "a2d33583ffb12b1a82a75039b283a4c8e6d8deef618109e02ad01670db4b24d6"
+          },
+          "libcoap": "851533c3cf63d16984d370ce39d586ecb3694971",
+          "lock": "08564710d38382143e8d54f9f436fc703fca3c49207968fc3e00996772f2760e",
+          "profile": "release; thin LTO; one codegen unit; incremental=0; jobs=2",
+          "sources": {
+            "core": {
+              "commit": "1cb9dfc9f31354cb34c130694131c815645267b3",
+              "tree": "1dceaddf8b66084774ea8758402b8b47be5a621c"
+            },
+            "suite": {
+              "commit": "7b203e037aba3c84875ef62bf68747f9b9014893",
+              "tree": "3e13e1e13690250595d6cb9be63a1d1e16698037"
+            }
+          },
+          "tools": {
+            "cargo": "c9b44417dc8228b81923a1068a3c09e32d2793f2cced2a816789cf433c1f0d46",
+            "rustc": "fc40f1c8b65095a22a48c111aadc279c26a049b7e4161e8b99ffe3eb23873e86"
+          }
+        },
+        "policy": {
+          "arms": {
+            "A": "coaptic-async",
+            "B": "libcoap",
+            "C": "coaptic-async",
+            "D": "libcoap"
+          },
+          "block": 1024,
+          "budgets": "32 windows, one attempt each, no replacement. 1 MiB compressed per window, 24 MiB per completed campaign. Max outbound datagrams 60000 including setup.",
+          "case": "HOST-OSCORE-400",
+          "concurrency": 1,
+          "decision": "Assess payloads separately. Require all verified windows, both endpoints >=20 CPU ticks, durations within 1%, starts and completions missing one 2.5 ms period each below 1%, maximum scheduled time under 1 s. Compare paired four-label round means. Require all four signed server CPU differences to clear both the largest absolute same-binary repeat difference and two clock ticks per window, with cycle sign agreement. Keep every round and every failed window. Diagnostic direction only.",
+          "eligible": "Coaptic async and stock libcoap only for this separate CON profile. Piggybacked OSCORE and the 64-slot Go composite do not match. All C trials include stock cache.",
+          "expected": "Check every response code, complete byte pattern, format and ETag outside the server. One bootstrap, optional authenticated C Echo retry, 32 warmups and 1 s idle precede each fresh timed window. No setup cost mixed into measured work.",
+          "limits": "Same Coaptic client and security lineage. An independent relay checks separate samples. No per-packet independent witness during timing. Different cache retention and runtime reservations preclude capacity, memory and product ranking. Idle is OS-accounted, not sub-tick precision. The phase timer combines setup and warmup.",
+          "min_ticks": 20,
+          "ops": 6400,
+          "orders": [
+            "ABDC",
+            "BCAD",
+            "CDBA",
+            "DACB"
+          ],
+          "phase_timeout_seconds": 45,
+          "profile": "Volatile established OSCORE AES-CCM-16-64-128, HKDF SHA256, replay 32. One outstanding CON GET /bench, empty ACK, separate CON, final ACK. 64 B control or 4096 B via four 1024 B blocks. Same native spin client.",
+          "rate": 400,
+          "references": [
+            "7252#section-5.2.2",
+            "7959#section-2.4",
+            "8613#section-7.4",
+            "8613#section-8"
+          ],
+          "schema": "established-screen/1",
+          "tick_ns": 15625000,
+          "timeout_ms": 1000,
+          "timer": "6,400 absolute releases at 2.5 ms without sockets. Run before each round and after the last. Host context only. No subtraction, eligibility adjustment or attribution.",
+          "timer_compiler": "rustc 1.99.0 --edition=2024 -C opt-level=3 -C lto=thin -C codegen-units=1 -C debuginfo=0 -C strip=symbols",
+          "timer_exe": "5e42b61a6d12c029bb62b5b539f6ca0b6f3840bf0364c71ff27143e4c6bf0c4c",
+          "timer_source": "1c1a066ea7db4f84778ed889e42b4b94c16ceda4a311ec4fb05738a1276582f2",
+          "transport": "IPv4 UDP loopback",
+          "warmup": 32
+        },
+        "timers": [
+          {
+            "missed": 0,
+            "p50_ns": 52600,
+            "p99_ns": 514800,
+            "max_ns": 916200,
+            "evidence": "secure-windows/metadata-1cb9dfc/clock-0.json.gz"
+          },
+          {
+            "missed": 0,
+            "p50_ns": 269800,
+            "p99_ns": 514400,
+            "max_ns": 771100,
+            "evidence": "secure-windows/metadata-1cb9dfc/clock-1.json.gz"
+          },
+          {
+            "missed": 1,
+            "p50_ns": 271800,
+            "p99_ns": 519800,
+            "max_ns": 3623100,
+            "evidence": "secure-windows/metadata-1cb9dfc/clock-2.json.gz"
+          },
+          {
+            "missed": 1530,
+            "p50_ns": 479700,
+            "p99_ns": 452130100,
+            "max_ns": 473410800,
+            "evidence": "secure-windows/metadata-1cb9dfc/clock-3.json.gz"
+          },
+          {
+            "missed": 0,
+            "p50_ns": 130700,
+            "p99_ns": 515100,
+            "max_ns": 1104600,
+            "evidence": "secure-windows/metadata-1cb9dfc/clock-4.json.gz"
+          }
+        ],
+        "windows": [
+          {
+            "arm": "A",
+            "server": {
+              "cpu_ns": 421875000,
+              "cpu_ns_per_completion": 65917.96875,
+              "ticks": 27,
+              "cycles_per_completion": 245243.540625,
+              "idle_cpu_ns": 0,
+              "private_before": 1208320,
+              "private_after": 1220608,
+              "peak_wset": 6541312
+            },
+            "size": 64,
+            "slot": 0,
+            "turn": 0,
+            "completed": 6400,
+            "verified_bytes": 409600,
+            "datagrams_each_way": 12800,
+            "elapsed_ns": 15997672200,
+            "useful_per_second": 400.05820346787704,
+            "service_p50_ns": 80100,
+            "service_p99_ns": 119900,
+            "service_max_ns": 882500,
+            "jitter_ns": 39800,
+            "scheduled_p50_ns": 233300,
+            "scheduled_p99_ns": 611600,
+            "scheduled_max_ns": 992800,
+            "scheduled_jitter_ns": 378300,
+            "scheduled_misses": 0,
+            "missed_starts": 0,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 531250000,
+              "cpu_ns_per_completion": 83007.8125,
+              "ticks": 34,
+              "cycles_per_completion": 304935.640625,
+              "idle_cpu_ns": 0,
+              "private_before": 1003520,
+              "private_after": 1003520,
+              "peak_wset": 5439488
+            },
+            "forced": 0,
+            "other_late": 0,
+            "service_late": 0,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "coaptic-async",
+            "evidence": "secure-windows/metadata-1cb9dfc/00.json.gz",
+            "idle_ns": 1000392500,
+            "phases": {
+              "cleanup": 0.0008071,
+              "client_startup_and_warmup": 0.0129412,
+              "measurement_and_report": 16.0058219,
+              "resource_window": 15.9980062,
+              "server_startup_bind": 0.0230701,
+              "total": 17.2533054
+            },
+            "ledger": {
+              "adapter_inline_bytes": 2096,
+              "app_including_adapter_bytes": 13416,
+              "limits": "inline component sizes only; complete outer setup future, core heap, response body, runtime heap, thread and polling stacks, allocator and kernel costs excluded and unknown",
+              "loop_future_borrowing_app_bytes": 11328,
+              "nesting": "scratch inside adapter inside App; loop future borrows separate App; both inside outer setup future; do not sum nested owners",
+              "response_exchange": "separate-con",
+              "runtime_heap_bytes": null,
+              "runtime_stack_bytes": null,
+              "schema": "coaptic-native-server-resources/2",
+              "server_kind": "coaptic-async",
+              "udp_scratch_bytes": 2049
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 21588,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 128
+            }
+          },
+          {
+            "arm": "B",
+            "server": {
+              "cpu_ns": 78125000,
+              "cpu_ns_per_completion": 12207.03125,
+              "ticks": 5,
+              "cycles_per_completion": 351605.58125,
+              "idle_cpu_ns": 0,
+              "private_before": 978944,
+              "private_after": 1011712,
+              "peak_wset": 5890048
+            },
+            "size": 64,
+            "slot": 1,
+            "turn": 0,
+            "completed": 6400,
+            "verified_bytes": 409600,
+            "datagrams_each_way": 12800,
+            "elapsed_ns": 15998090000,
+            "useful_per_second": 400.0477557008368,
+            "service_p50_ns": 132700,
+            "service_p99_ns": 172600,
+            "service_max_ns": 377100,
+            "jitter_ns": 39900,
+            "scheduled_p50_ns": 307300,
+            "scheduled_p99_ns": 670600,
+            "scheduled_max_ns": 1483600,
+            "scheduled_jitter_ns": 363300,
+            "scheduled_misses": 0,
+            "missed_starts": 0,
+            "over_service_deadline": 0,
+            "cpu_floor_met": false,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 437500000,
+              "cpu_ns_per_completion": 68359.375,
+              "ticks": 28,
+              "cycles_per_completion": 472923.74375,
+              "idle_cpu_ns": 0,
+              "private_before": 999424,
+              "private_after": 999424,
+              "peak_wset": 5435392
+            },
+            "forced": 0,
+            "other_late": 0,
+            "service_late": 0,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "libcoap",
+            "evidence": "secure-windows/metadata-1cb9dfc/01.json.gz",
+            "idle_ns": 1000549500,
+            "phases": {
+              "cleanup": 0.0008462,
+              "client_startup_and_warmup": 0.0127184,
+              "measurement_and_report": 16.0091749,
+              "resource_window": 15.9984027,
+              "server_startup_bind": 0.0213919,
+              "total": 17.2749375
+            },
+            "ledger": {
+              "handler": "stock",
+              "representation_bytes": 64,
+              "representation_heap_bytes": 64,
+              "schema": "libcoap-bench/1",
+              "security": "oscore",
+              "validator": "fixture"
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 21588,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 128
+            }
+          },
+          {
+            "arm": "D",
+            "server": {
+              "cpu_ns": 1281250000,
+              "cpu_ns_per_completion": 200195.3125,
+              "ticks": 82,
+              "cycles_per_completion": 359340.528125,
+              "idle_cpu_ns": 0,
+              "private_before": 983040,
+              "private_after": 1015808,
+              "peak_wset": 5890048
+            },
+            "size": 64,
+            "slot": 2,
+            "turn": 0,
+            "completed": 6400,
+            "verified_bytes": 409600,
+            "datagrams_each_way": 12800,
+            "elapsed_ns": 15997811000,
+            "useful_per_second": 400.0547324880885,
+            "service_p50_ns": 140100,
+            "service_p99_ns": 174000,
+            "service_max_ns": 908000,
+            "jitter_ns": 33900,
+            "scheduled_p50_ns": 319200,
+            "scheduled_p99_ns": 662400,
+            "scheduled_max_ns": 2359400,
+            "scheduled_jitter_ns": 343200,
+            "scheduled_misses": 0,
+            "missed_starts": 0,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 1609375000,
+              "cpu_ns_per_completion": 251464.84375,
+              "ticks": 103,
+              "cycles_per_completion": 498020.046875,
+              "idle_cpu_ns": 0,
+              "private_before": 995328,
+              "private_after": 995328,
+              "peak_wset": 5435392
+            },
+            "forced": 0,
+            "other_late": 0,
+            "service_late": 0,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "libcoap",
+            "evidence": "secure-windows/metadata-1cb9dfc/02.json.gz",
+            "idle_ns": 1000489200,
+            "phases": {
+              "cleanup": 0.0008333,
+              "client_startup_and_warmup": 0.0153137,
+              "measurement_and_report": 16.0055411,
+              "resource_window": 15.9981038,
+              "server_startup_bind": 0.0156902,
+              "total": 17.3107211
+            },
+            "ledger": {
+              "handler": "stock",
+              "representation_bytes": 64,
+              "representation_heap_bytes": 64,
+              "schema": "libcoap-bench/1",
+              "security": "oscore",
+              "validator": "fixture"
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 21588,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 128
+            }
+          },
+          {
+            "arm": "C",
+            "server": {
+              "cpu_ns": 562500000,
+              "cpu_ns_per_completion": 87890.625,
+              "ticks": 36,
+              "cycles_per_completion": 291204.846875,
+              "idle_cpu_ns": 0,
+              "private_before": 1204224,
+              "private_after": 1216512,
+              "peak_wset": 6533120
+            },
+            "size": 64,
+            "slot": 3,
+            "turn": 0,
+            "completed": 6400,
+            "verified_bytes": 409600,
+            "datagrams_each_way": 12800,
+            "elapsed_ns": 15998729000,
+            "useful_per_second": 400.0317775243271,
+            "service_p50_ns": 99800,
+            "service_p99_ns": 183400,
+            "service_max_ns": 5067300,
+            "jitter_ns": 83600,
+            "scheduled_p50_ns": 415300,
+            "scheduled_p99_ns": 3085100,
+            "scheduled_max_ns": 6645200,
+            "scheduled_jitter_ns": 2669800,
+            "scheduled_misses": 115,
+            "missed_starts": 85,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": false,
+            "client": {
+              "cpu_ns": 656250000,
+              "cpu_ns_per_completion": 102539.0625,
+              "ticks": 42,
+              "cycles_per_completion": 348305.828125,
+              "idle_cpu_ns": 0,
+              "private_before": 991232,
+              "private_after": 991232,
+              "peak_wset": 5431296
+            },
+            "forced": 7,
+            "other_late": 78,
+            "service_late": 2,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "coaptic-async",
+            "evidence": "secure-windows/metadata-1cb9dfc/03.json.gz",
+            "idle_ns": 1000268700,
+            "phases": {
+              "cleanup": 0.0015821,
+              "client_startup_and_warmup": 0.0128319,
+              "measurement_and_report": 16.0166492,
+              "resource_window": 15.999043,
+              "server_startup_bind": 0.0245629,
+              "total": 17.4674495
+            },
+            "ledger": {
+              "adapter_inline_bytes": 2096,
+              "app_including_adapter_bytes": 13416,
+              "limits": "inline component sizes only; complete outer setup future, core heap, response body, runtime heap, thread and polling stacks, allocator and kernel costs excluded and unknown",
+              "loop_future_borrowing_app_bytes": 11328,
+              "nesting": "scratch inside adapter inside App; loop future borrows separate App; both inside outer setup future; do not sum nested owners",
+              "response_exchange": "separate-con",
+              "runtime_heap_bytes": null,
+              "runtime_stack_bytes": null,
+              "schema": "coaptic-native-server-resources/2",
+              "server_kind": "coaptic-async",
+              "udp_scratch_bytes": 2049
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 21588,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 128
+            }
+          },
+          {
+            "arm": "A",
+            "server": {
+              "cpu_ns": 828125000,
+              "cpu_ns_per_completion": 129394.53125,
+              "ticks": 53,
+              "cycles_per_completion": 891590.765625,
+              "idle_cpu_ns": 0,
+              "private_before": 1216512,
+              "private_after": 1228800,
+              "peak_wset": 6590464
+            },
+            "size": 4096,
+            "slot": 4,
+            "turn": 0,
+            "completed": 6400,
+            "verified_bytes": 26214400,
+            "datagrams_each_way": 51200,
+            "elapsed_ns": 15998585700,
+            "useful_per_second": 400.0353606256583,
+            "service_p50_ns": 283400,
+            "service_p99_ns": 847900,
+            "service_max_ns": 5491100,
+            "jitter_ns": 564500,
+            "scheduled_p50_ns": 600500,
+            "scheduled_p99_ns": 3470600,
+            "scheduled_max_ns": 7633200,
+            "scheduled_jitter_ns": 2870100,
+            "scheduled_misses": 199,
+            "missed_starts": 105,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": false,
+            "client": {
+              "cpu_ns": 937500000,
+              "cpu_ns_per_completion": 146484.375,
+              "ticks": 60,
+              "cycles_per_completion": 966122.165625,
+              "idle_cpu_ns": 0,
+              "private_before": 974848,
+              "private_after": 974848,
+              "peak_wset": 5455872
+            },
+            "forced": 10,
+            "other_late": 95,
+            "service_late": 5,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "coaptic-async",
+            "evidence": "secure-windows/metadata-1cb9dfc/04.json.gz",
+            "idle_ns": 1000757600,
+            "phases": {
+              "cleanup": 0.0023763,
+              "client_startup_and_warmup": 0.0336713,
+              "measurement_and_report": 16.0175965,
+              "resource_window": 15.9989069,
+              "server_startup_bind": 0.0419209,
+              "total": 17.5313898
+            },
+            "ledger": {
+              "adapter_inline_bytes": 2096,
+              "app_including_adapter_bytes": 13416,
+              "limits": "inline component sizes only; complete outer setup future, core heap, response body, runtime heap, thread and polling stacks, allocator and kernel costs excluded and unknown",
+              "loop_future_borrowing_app_bytes": 11328,
+              "nesting": "scratch inside adapter inside App; loop future borrows separate App; both inside outer setup future; do not sum nested owners",
+              "response_exchange": "separate-con",
+              "runtime_heap_bytes": null,
+              "runtime_stack_bytes": null,
+              "schema": "coaptic-native-server-resources/2",
+              "server_kind": "coaptic-async",
+              "udp_scratch_bytes": 2049
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 24660,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 8192
+            }
+          },
+          {
+            "arm": "B",
+            "server": {
+              "cpu_ns": 3015625000,
+              "cpu_ns_per_completion": 471191.40625,
+              "ticks": 193,
+              "cycles_per_completion": 1506408.0375,
+              "idle_cpu_ns": 0,
+              "private_before": 933888,
+              "private_after": 978944,
+              "peak_wset": 5877760
+            },
+            "size": 4096,
+            "slot": 5,
+            "turn": 0,
+            "completed": 6400,
+            "verified_bytes": 26214400,
+            "datagrams_each_way": 51200,
+            "elapsed_ns": 15998643100,
+            "useful_per_second": 400.033925377084,
+            "service_p50_ns": 562800,
+            "service_p99_ns": 2148500,
+            "service_max_ns": 6308600,
+            "jitter_ns": 1585700,
+            "scheduled_p50_ns": 1254600,
+            "scheduled_p99_ns": 3857300,
+            "scheduled_max_ns": 7451000,
+            "scheduled_jitter_ns": 2602700,
+            "scheduled_misses": 529,
+            "missed_starts": 133,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": false,
+            "client": {
+              "cpu_ns": 3078125000,
+              "cpu_ns_per_completion": 480957.03125,
+              "ticks": 197,
+              "cycles_per_completion": 1597411.05625,
+              "idle_cpu_ns": 0,
+              "private_before": 978944,
+              "private_after": 978944,
+              "peak_wset": 5464064
+            },
+            "forced": 19,
+            "other_late": 114,
+            "service_late": 37,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "libcoap",
+            "evidence": "secure-windows/metadata-1cb9dfc/05.json.gz",
+            "idle_ns": 1000705900,
+            "phases": {
+              "cleanup": 0.0053323,
+              "client_startup_and_warmup": 0.0478395,
+              "measurement_and_report": 16.023987,
+              "resource_window": 15.9989567,
+              "server_startup_bind": 0.0312697,
+              "total": 17.6398893
+            },
+            "ledger": {
+              "handler": "stock",
+              "representation_bytes": 4096,
+              "representation_heap_bytes": 4096,
+              "schema": "libcoap-bench/1",
+              "security": "oscore",
+              "validator": "fixture"
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 24660,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 8192
+            }
+          },
+          {
+            "arm": "D",
+            "server": {
+              "cpu_ns": 2781250000,
+              "cpu_ns_per_completion": 434570.3125,
+              "ticks": 178,
+              "cycles_per_completion": 1514065.36875,
+              "idle_cpu_ns": 0,
+              "private_before": 974848,
+              "private_after": 1007616,
+              "peak_wset": 5894144
+            },
+            "size": 4096,
+            "slot": 6,
+            "turn": 0,
+            "completed": 6400,
+            "verified_bytes": 26214400,
+            "datagrams_each_way": 51200,
+            "elapsed_ns": 15998242800,
+            "useful_per_second": 400.0439348251422,
+            "service_p50_ns": 580000,
+            "service_p99_ns": 3164000,
+            "service_max_ns": 11310700,
+            "jitter_ns": 2584000,
+            "scheduled_p50_ns": 1101600,
+            "scheduled_p99_ns": 8532000,
+            "scheduled_max_ns": 24583800,
+            "scheduled_jitter_ns": 7430400,
+            "scheduled_misses": 780,
+            "missed_starts": 342,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": false,
+            "client": {
+              "cpu_ns": 2937500000,
+              "cpu_ns_per_completion": 458984.375,
+              "ticks": 188,
+              "cycles_per_completion": 1584068.18125,
+              "idle_cpu_ns": 0,
+              "private_before": 987136,
+              "private_after": 987136,
+              "peak_wset": 5468160
+            },
+            "forced": 164,
+            "other_late": 178,
+            "service_late": 110,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "libcoap",
+            "evidence": "secure-windows/metadata-1cb9dfc/06.json.gz",
+            "idle_ns": 1000652100,
+            "phases": {
+              "cleanup": 0.0011612,
+              "client_startup_and_warmup": 0.0538502,
+              "measurement_and_report": 16.0061844,
+              "resource_window": 15.9985294,
+              "server_startup_bind": 0.0357693,
+              "total": 17.3888667
+            },
+            "ledger": {
+              "handler": "stock",
+              "representation_bytes": 4096,
+              "representation_heap_bytes": 4096,
+              "schema": "libcoap-bench/1",
+              "security": "oscore",
+              "validator": "fixture"
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 24660,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 8192
+            }
+          },
+          {
+            "arm": "C",
+            "server": {
+              "cpu_ns": 1234375000,
+              "cpu_ns_per_completion": 192871.09375,
+              "ticks": 79,
+              "cycles_per_completion": 862385.775,
+              "idle_cpu_ns": 0,
+              "private_before": 1249280,
+              "private_after": 1249280,
+              "peak_wset": 6602752
+            },
+            "size": 4096,
+            "slot": 7,
+            "turn": 0,
+            "completed": 6400,
+            "verified_bytes": 26214400,
+            "datagrams_each_way": 51200,
+            "elapsed_ns": 15998142400,
+            "useful_per_second": 400.04644539231003,
+            "service_p50_ns": 278500,
+            "service_p99_ns": 548600,
+            "service_max_ns": 11516800,
+            "jitter_ns": 270100,
+            "scheduled_p50_ns": 543800,
+            "scheduled_p99_ns": 2363400,
+            "scheduled_max_ns": 11560300,
+            "scheduled_jitter_ns": 1819600,
+            "scheduled_misses": 59,
+            "missed_starts": 42,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 1406250000,
+              "cpu_ns_per_completion": 219726.5625,
+              "ticks": 90,
+              "cycles_per_completion": 958401.296875,
+              "idle_cpu_ns": 0,
+              "private_before": 999424,
+              "private_after": 1011712,
+              "peak_wset": 5480448
+            },
+            "forced": 12,
+            "other_late": 30,
+            "service_late": 6,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "coaptic-async",
+            "evidence": "secure-windows/metadata-1cb9dfc/07.json.gz",
+            "idle_ns": 1000444400,
+            "phases": {
+              "cleanup": 0.0010159,
+              "client_startup_and_warmup": 0.0202565,
+              "measurement_and_report": 16.0067996,
+              "resource_window": 15.9984887,
+              "server_startup_bind": 0.0262282,
+              "total": 17.3300135
+            },
+            "ledger": {
+              "adapter_inline_bytes": 2096,
+              "app_including_adapter_bytes": 13416,
+              "limits": "inline component sizes only; complete outer setup future, core heap, response body, runtime heap, thread and polling stacks, allocator and kernel costs excluded and unknown",
+              "loop_future_borrowing_app_bytes": 11328,
+              "nesting": "scratch inside adapter inside App; loop future borrows separate App; both inside outer setup future; do not sum nested owners",
+              "response_exchange": "separate-con",
+              "runtime_heap_bytes": null,
+              "runtime_stack_bytes": null,
+              "schema": "coaptic-native-server-resources/2",
+              "server_kind": "coaptic-async",
+              "udp_scratch_bytes": 2049
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 24660,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 8192
+            }
+          },
+          {
+            "arm": "B",
+            "server": {
+              "cpu_ns": 2390625000,
+              "cpu_ns_per_completion": 373535.15625,
+              "ticks": 153,
+              "cycles_per_completion": 1326060.1375,
+              "idle_cpu_ns": 0,
+              "private_before": 983040,
+              "private_after": 1028096,
+              "peak_wset": 5910528
+            },
+            "size": 4096,
+            "slot": 8,
+            "turn": 1,
+            "completed": 6400,
+            "verified_bytes": 26214400,
+            "datagrams_each_way": 51200,
+            "elapsed_ns": 15998499700,
+            "useful_per_second": 400.0375110173612,
+            "service_p50_ns": 479100,
+            "service_p99_ns": 616800,
+            "service_max_ns": 1032200,
+            "jitter_ns": 137700,
+            "scheduled_p50_ns": 723900,
+            "scheduled_p99_ns": 1071800,
+            "scheduled_max_ns": 2373400,
+            "scheduled_jitter_ns": 347900,
+            "scheduled_misses": 0,
+            "missed_starts": 0,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 3093750000,
+              "cpu_ns_per_completion": 483398.4375,
+              "ticks": 198,
+              "cycles_per_completion": 1636280.440625,
+              "idle_cpu_ns": 0,
+              "private_before": 1024000,
+              "private_after": 1024000,
+              "peak_wset": 5488640
+            },
+            "forced": 0,
+            "other_late": 0,
+            "service_late": 0,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "libcoap",
+            "evidence": "secure-windows/metadata-1cb9dfc/08.json.gz",
+            "idle_ns": 1000657100,
+            "phases": {
+              "cleanup": 0.0009016,
+              "client_startup_and_warmup": 0.0271919,
+              "measurement_and_report": 16.0084539,
+              "resource_window": 15.9987847,
+              "server_startup_bind": 0.025247,
+              "total": 17.3270128
+            },
+            "ledger": {
+              "handler": "stock",
+              "representation_bytes": 4096,
+              "representation_heap_bytes": 4096,
+              "schema": "libcoap-bench/1",
+              "security": "oscore",
+              "validator": "fixture"
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 24660,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 8192
+            }
+          },
+          {
+            "arm": "C",
+            "server": {
+              "cpu_ns": 1421875000,
+              "cpu_ns_per_completion": 222167.96875,
+              "ticks": 91,
+              "cycles_per_completion": 879398.7375,
+              "idle_cpu_ns": 0,
+              "private_before": 1224704,
+              "private_after": 1236992,
+              "peak_wset": 6590464
+            },
+            "size": 4096,
+            "slot": 9,
+            "turn": 1,
+            "completed": 6400,
+            "verified_bytes": 26214400,
+            "datagrams_each_way": 51200,
+            "elapsed_ns": 15997773700,
+            "useful_per_second": 400.055665245471,
+            "service_p50_ns": 280400,
+            "service_p99_ns": 379500,
+            "service_max_ns": 1147900,
+            "jitter_ns": 99100,
+            "scheduled_p50_ns": 480600,
+            "scheduled_p99_ns": 854600,
+            "scheduled_max_ns": 1531500,
+            "scheduled_jitter_ns": 374000,
+            "scheduled_misses": 0,
+            "missed_starts": 0,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 1437500000,
+              "cpu_ns_per_completion": 224609.375,
+              "ticks": 92,
+              "cycles_per_completion": 958556.9,
+              "idle_cpu_ns": 0,
+              "private_before": 1007616,
+              "private_after": 1007616,
+              "peak_wset": 5476352
+            },
+            "forced": 0,
+            "other_late": 0,
+            "service_late": 0,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "coaptic-async",
+            "evidence": "secure-windows/metadata-1cb9dfc/09.json.gz",
+            "idle_ns": 1000376900,
+            "phases": {
+              "cleanup": 0.0009416,
+              "client_startup_and_warmup": 0.0199095,
+              "measurement_and_report": 16.0083346,
+              "resource_window": 15.9983925,
+              "server_startup_bind": 0.0187385,
+              "total": 17.312504
+            },
+            "ledger": {
+              "adapter_inline_bytes": 2096,
+              "app_including_adapter_bytes": 13416,
+              "limits": "inline component sizes only; complete outer setup future, core heap, response body, runtime heap, thread and polling stacks, allocator and kernel costs excluded and unknown",
+              "loop_future_borrowing_app_bytes": 11328,
+              "nesting": "scratch inside adapter inside App; loop future borrows separate App; both inside outer setup future; do not sum nested owners",
+              "response_exchange": "separate-con",
+              "runtime_heap_bytes": null,
+              "runtime_stack_bytes": null,
+              "schema": "coaptic-native-server-resources/2",
+              "server_kind": "coaptic-async",
+              "udp_scratch_bytes": 2049
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 24660,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 8192
+            }
+          },
+          {
+            "arm": "A",
+            "server": {
+              "cpu_ns": 1750000000,
+              "cpu_ns_per_completion": 273437.5,
+              "ticks": 112,
+              "cycles_per_completion": 874518.940625,
+              "idle_cpu_ns": 0,
+              "private_before": 1220608,
+              "private_after": 1232896,
+              "peak_wset": 6594560
+            },
+            "size": 4096,
+            "slot": 10,
+            "turn": 1,
+            "completed": 6400,
+            "verified_bytes": 26214400,
+            "datagrams_each_way": 51200,
+            "elapsed_ns": 15998077000,
+            "useful_per_second": 400.0480807787086,
+            "service_p50_ns": 285900,
+            "service_p99_ns": 391700,
+            "service_max_ns": 1322300,
+            "jitter_ns": 105800,
+            "scheduled_p50_ns": 458400,
+            "scheduled_p99_ns": 923100,
+            "scheduled_max_ns": 5528800,
+            "scheduled_jitter_ns": 464700,
+            "scheduled_misses": 10,
+            "missed_starts": 6,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 1875000000,
+              "cpu_ns_per_completion": 292968.75,
+              "ticks": 120,
+              "cycles_per_completion": 945844.0875,
+              "idle_cpu_ns": 0,
+              "private_before": 1007616,
+              "private_after": 1007616,
+              "peak_wset": 5480448
+            },
+            "forced": 1,
+            "other_late": 5,
+            "service_late": 0,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "coaptic-async",
+            "evidence": "secure-windows/metadata-1cb9dfc/10.json.gz",
+            "idle_ns": 1000546000,
+            "phases": {
+              "cleanup": 0.0009837,
+              "client_startup_and_warmup": 0.0201993,
+              "measurement_and_report": 16.0058373,
+              "resource_window": 15.9983973,
+              "server_startup_bind": 0.027326,
+              "total": 17.3115738
+            },
+            "ledger": {
+              "adapter_inline_bytes": 2096,
+              "app_including_adapter_bytes": 13416,
+              "limits": "inline component sizes only; complete outer setup future, core heap, response body, runtime heap, thread and polling stacks, allocator and kernel costs excluded and unknown",
+              "loop_future_borrowing_app_bytes": 11328,
+              "nesting": "scratch inside adapter inside App; loop future borrows separate App; both inside outer setup future; do not sum nested owners",
+              "response_exchange": "separate-con",
+              "runtime_heap_bytes": null,
+              "runtime_stack_bytes": null,
+              "schema": "coaptic-native-server-resources/2",
+              "server_kind": "coaptic-async",
+              "udp_scratch_bytes": 2049
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 24660,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 8192
+            }
+          },
+          {
+            "arm": "D",
+            "server": {
+              "cpu_ns": 2812500000,
+              "cpu_ns_per_completion": 439453.125,
+              "ticks": 180,
+              "cycles_per_completion": 1381959.325,
+              "idle_cpu_ns": 0,
+              "private_before": 978944,
+              "private_after": 1024000,
+              "peak_wset": 5906432
+            },
+            "size": 4096,
+            "slot": 11,
+            "turn": 1,
+            "completed": 6400,
+            "verified_bytes": 26214400,
+            "datagrams_each_way": 51200,
+            "elapsed_ns": 15998330700,
+            "useful_per_second": 400.0417368544582,
+            "service_p50_ns": 513200,
+            "service_p99_ns": 602300,
+            "service_max_ns": 989500,
+            "jitter_ns": 89100,
+            "scheduled_p50_ns": 680300,
+            "scheduled_p99_ns": 1083000,
+            "scheduled_max_ns": 1608700,
+            "scheduled_jitter_ns": 402700,
+            "scheduled_misses": 0,
+            "missed_starts": 0,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 3468750000,
+              "cpu_ns_per_completion": 541992.1875,
+              "ticks": 222,
+              "cycles_per_completion": 1672893.128125,
+              "idle_cpu_ns": 0,
+              "private_before": 1019904,
+              "private_after": 1019904,
+              "peak_wset": 5488640
+            },
+            "forced": 0,
+            "other_late": 0,
+            "service_late": 0,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "libcoap",
+            "evidence": "secure-windows/metadata-1cb9dfc/11.json.gz",
+            "idle_ns": 1000607200,
+            "phases": {
+              "cleanup": 0.0007957,
+              "client_startup_and_warmup": 0.02437,
+              "measurement_and_report": 16.0056743,
+              "resource_window": 15.9986096,
+              "server_startup_bind": 0.023438,
+              "total": 17.2642063
+            },
+            "ledger": {
+              "handler": "stock",
+              "representation_bytes": 4096,
+              "representation_heap_bytes": 4096,
+              "schema": "libcoap-bench/1",
+              "security": "oscore",
+              "validator": "fixture"
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 24660,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 8192
+            }
+          },
+          {
+            "arm": "B",
+            "server": {
+              "cpu_ns": 828125000,
+              "cpu_ns_per_completion": 129394.53125,
+              "ticks": 53,
+              "cycles_per_completion": 376857.0625,
+              "idle_cpu_ns": 0,
+              "private_before": 991232,
+              "private_after": 1019904,
+              "peak_wset": 5898240
+            },
+            "size": 64,
+            "slot": 12,
+            "turn": 1,
+            "completed": 6400,
+            "verified_bytes": 409600,
+            "datagrams_each_way": 12800,
+            "elapsed_ns": 15997850900,
+            "useful_per_second": 400.0537347175801,
+            "service_p50_ns": 137500,
+            "service_p99_ns": 183200,
+            "service_max_ns": 1880800,
+            "jitter_ns": 45700,
+            "scheduled_p50_ns": 307200,
+            "scheduled_p99_ns": 696800,
+            "scheduled_max_ns": 5120400,
+            "scheduled_jitter_ns": 389600,
+            "scheduled_misses": 4,
+            "missed_starts": 3,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 1406250000,
+              "cpu_ns_per_completion": 219726.5625,
+              "ticks": 90,
+              "cycles_per_completion": 499854.50625,
+              "idle_cpu_ns": 0,
+              "private_before": 1003520,
+              "private_after": 1003520,
+              "peak_wset": 5443584
+            },
+            "forced": 1,
+            "other_late": 2,
+            "service_late": 0,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "libcoap",
+            "evidence": "secure-windows/metadata-1cb9dfc/12.json.gz",
+            "idle_ns": 1000459800,
+            "phases": {
+              "cleanup": 0.0008467,
+              "client_startup_and_warmup": 0.0140338,
+              "measurement_and_report": 16.0069528,
+              "resource_window": 15.9981429,
+              "server_startup_bind": 0.0133086,
+              "total": 17.2779046
+            },
+            "ledger": {
+              "handler": "stock",
+              "representation_bytes": 64,
+              "representation_heap_bytes": 64,
+              "schema": "libcoap-bench/1",
+              "security": "oscore",
+              "validator": "fixture"
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 21588,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 128
+            }
+          },
+          {
+            "arm": "C",
+            "server": {
+              "cpu_ns": 968750000,
+              "cpu_ns_per_completion": 151367.1875,
+              "ticks": 62,
+              "cycles_per_completion": 277965.884375,
+              "idle_cpu_ns": 0,
+              "private_before": 1216512,
+              "private_after": 1228800,
+              "peak_wset": 6541312
+            },
+            "size": 64,
+            "slot": 13,
+            "turn": 1,
+            "completed": 6400,
+            "verified_bytes": 409600,
+            "datagrams_each_way": 12800,
+            "elapsed_ns": 15997958200,
+            "useful_per_second": 400.05105151481143,
+            "service_p50_ns": 92900,
+            "service_p99_ns": 179800,
+            "service_max_ns": 2251600,
+            "jitter_ns": 86900,
+            "scheduled_p50_ns": 282900,
+            "scheduled_p99_ns": 1349400,
+            "scheduled_max_ns": 7042400,
+            "scheduled_jitter_ns": 1066500,
+            "scheduled_misses": 31,
+            "missed_starts": 24,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 1125000000,
+              "cpu_ns_per_completion": 175781.25,
+              "ticks": 72,
+              "cycles_per_completion": 342144.125,
+              "idle_cpu_ns": 0,
+              "private_before": 978944,
+              "private_after": 978944,
+              "peak_wset": 5431296
+            },
+            "forced": 3,
+            "other_late": 21,
+            "service_late": 0,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "coaptic-async",
+            "evidence": "secure-windows/metadata-1cb9dfc/13.json.gz",
+            "idle_ns": 1000718700,
+            "phases": {
+              "cleanup": 0.0009602,
+              "client_startup_and_warmup": 0.0127325,
+              "measurement_and_report": 16.0086805,
+              "resource_window": 15.9982915,
+              "server_startup_bind": 0.025722,
+              "total": 17.3508855
+            },
+            "ledger": {
+              "adapter_inline_bytes": 2096,
+              "app_including_adapter_bytes": 13416,
+              "limits": "inline component sizes only; complete outer setup future, core heap, response body, runtime heap, thread and polling stacks, allocator and kernel costs excluded and unknown",
+              "loop_future_borrowing_app_bytes": 11328,
+              "nesting": "scratch inside adapter inside App; loop future borrows separate App; both inside outer setup future; do not sum nested owners",
+              "response_exchange": "separate-con",
+              "runtime_heap_bytes": null,
+              "runtime_stack_bytes": null,
+              "schema": "coaptic-native-server-resources/2",
+              "server_kind": "coaptic-async",
+              "udp_scratch_bytes": 2049
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 21588,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 128
+            }
+          },
+          {
+            "arm": "A",
+            "server": {
+              "cpu_ns": 828125000,
+              "cpu_ns_per_completion": 129394.53125,
+              "ticks": 53,
+              "cycles_per_completion": 285856.859375,
+              "idle_cpu_ns": 0,
+              "private_before": 1208320,
+              "private_after": 1220608,
+              "peak_wset": 6529024
+            },
+            "size": 64,
+            "slot": 14,
+            "turn": 1,
+            "completed": 6400,
+            "verified_bytes": 409600,
+            "datagrams_each_way": 12800,
+            "elapsed_ns": 15997767100,
+            "useful_per_second": 400.0558302914661,
+            "service_p50_ns": 98600,
+            "service_p99_ns": 196800,
+            "service_max_ns": 3929300,
+            "jitter_ns": 98200,
+            "scheduled_p50_ns": 363100,
+            "scheduled_p99_ns": 2952800,
+            "scheduled_max_ns": 7680300,
+            "scheduled_jitter_ns": 2589700,
+            "scheduled_misses": 117,
+            "missed_starts": 100,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": false,
+            "client": {
+              "cpu_ns": 968750000,
+              "cpu_ns_per_completion": 151367.1875,
+              "ticks": 62,
+              "cycles_per_completion": 352843.871875,
+              "idle_cpu_ns": 0,
+              "private_before": 1003520,
+              "private_after": 1003520,
+              "peak_wset": 5439488
+            },
+            "forced": 12,
+            "other_late": 88,
+            "service_late": 4,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "coaptic-async",
+            "evidence": "secure-windows/metadata-1cb9dfc/14.json.gz",
+            "idle_ns": 1000232500,
+            "phases": {
+              "cleanup": 0.000878,
+              "client_startup_and_warmup": 0.0149201,
+              "measurement_and_report": 16.0094684,
+              "resource_window": 15.9980884,
+              "server_startup_bind": 0.0278043,
+              "total": 17.3372999
+            },
+            "ledger": {
+              "adapter_inline_bytes": 2096,
+              "app_including_adapter_bytes": 13416,
+              "limits": "inline component sizes only; complete outer setup future, core heap, response body, runtime heap, thread and polling stacks, allocator and kernel costs excluded and unknown",
+              "loop_future_borrowing_app_bytes": 11328,
+              "nesting": "scratch inside adapter inside App; loop future borrows separate App; both inside outer setup future; do not sum nested owners",
+              "response_exchange": "separate-con",
+              "runtime_heap_bytes": null,
+              "runtime_stack_bytes": null,
+              "schema": "coaptic-native-server-resources/2",
+              "server_kind": "coaptic-async",
+              "udp_scratch_bytes": 2049
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 21588,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 128
+            }
+          },
+          {
+            "arm": "D",
+            "server": {
+              "cpu_ns": 203125000,
+              "cpu_ns_per_completion": 31738.28125,
+              "ticks": 13,
+              "cycles_per_completion": 367152.559375,
+              "idle_cpu_ns": 0,
+              "private_before": 987136,
+              "private_after": 1011712,
+              "peak_wset": 5885952
+            },
+            "size": 64,
+            "slot": 15,
+            "turn": 1,
+            "completed": 6400,
+            "verified_bytes": 409600,
+            "datagrams_each_way": 12800,
+            "elapsed_ns": 15998162800,
+            "useful_per_second": 400.0459352745179,
+            "service_p50_ns": 141600,
+            "service_p99_ns": 213200,
+            "service_max_ns": 2093400,
+            "jitter_ns": 71600,
+            "scheduled_p50_ns": 359700,
+            "scheduled_p99_ns": 677200,
+            "scheduled_max_ns": 7169100,
+            "scheduled_jitter_ns": 317500,
+            "scheduled_misses": 5,
+            "missed_starts": 4,
+            "over_service_deadline": 0,
+            "cpu_floor_met": false,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 375000000,
+              "cpu_ns_per_completion": 58593.75,
+              "ticks": 24,
+              "cycles_per_completion": 506424.846875,
+              "idle_cpu_ns": 0,
+              "private_before": 1003520,
+              "private_after": 1003520,
+              "peak_wset": 5443584
+            },
+            "forced": 1,
+            "other_late": 3,
+            "service_late": 0,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "libcoap",
+            "evidence": "secure-windows/metadata-1cb9dfc/15.json.gz",
+            "idle_ns": 1000217100,
+            "phases": {
+              "cleanup": 0.0011351,
+              "client_startup_and_warmup": 0.0169776,
+              "measurement_and_report": 16.0136964,
+              "resource_window": 15.9985097,
+              "server_startup_bind": 0.0251929,
+              "total": 17.3476562
+            },
+            "ledger": {
+              "handler": "stock",
+              "representation_bytes": 64,
+              "representation_heap_bytes": 64,
+              "schema": "libcoap-bench/1",
+              "security": "oscore",
+              "validator": "fixture"
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 21588,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 128
+            }
+          },
+          {
+            "arm": "C",
+            "server": {
+              "cpu_ns": 78125000,
+              "cpu_ns_per_completion": 12207.03125,
+              "ticks": 5,
+              "cycles_per_completion": 290687.0375,
+              "idle_cpu_ns": 0,
+              "private_before": 1204224,
+              "private_after": 1216512,
+              "peak_wset": 6533120
+            },
+            "size": 64,
+            "slot": 16,
+            "turn": 2,
+            "completed": 6400,
+            "verified_bytes": 409600,
+            "datagrams_each_way": 12800,
+            "elapsed_ns": 15997677100,
+            "useful_per_second": 400.0580809322623,
+            "service_p50_ns": 96500,
+            "service_p99_ns": 171000,
+            "service_max_ns": 1594800,
+            "jitter_ns": 74500,
+            "scheduled_p50_ns": 311900,
+            "scheduled_p99_ns": 697600,
+            "scheduled_max_ns": 4006500,
+            "scheduled_jitter_ns": 385700,
+            "scheduled_misses": 3,
+            "missed_starts": 3,
+            "over_service_deadline": 0,
+            "cpu_floor_met": false,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 359375000,
+              "cpu_ns_per_completion": 56152.34375,
+              "ticks": 23,
+              "cycles_per_completion": 356345.39375,
+              "idle_cpu_ns": 0,
+              "private_before": 999424,
+              "private_after": 1011712,
+              "peak_wset": 5455872
+            },
+            "forced": 0,
+            "other_late": 3,
+            "service_late": 0,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "coaptic-async",
+            "evidence": "secure-windows/metadata-1cb9dfc/16.json.gz",
+            "idle_ns": 1000599600,
+            "phases": {
+              "cleanup": 0.0012998,
+              "client_startup_and_warmup": 0.0146316,
+              "measurement_and_report": 16.0085856,
+              "resource_window": 15.9979618,
+              "server_startup_bind": 0.0196922,
+              "total": 17.3576546
+            },
+            "ledger": {
+              "adapter_inline_bytes": 2096,
+              "app_including_adapter_bytes": 13416,
+              "limits": "inline component sizes only; complete outer setup future, core heap, response body, runtime heap, thread and polling stacks, allocator and kernel costs excluded and unknown",
+              "loop_future_borrowing_app_bytes": 11328,
+              "nesting": "scratch inside adapter inside App; loop future borrows separate App; both inside outer setup future; do not sum nested owners",
+              "response_exchange": "separate-con",
+              "runtime_heap_bytes": null,
+              "runtime_stack_bytes": null,
+              "schema": "coaptic-native-server-resources/2",
+              "server_kind": "coaptic-async",
+              "udp_scratch_bytes": 2049
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 21588,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 128
+            }
+          },
+          {
+            "arm": "D",
+            "server": {
+              "cpu_ns": 578125000,
+              "cpu_ns_per_completion": 90332.03125,
+              "ticks": 37,
+              "cycles_per_completion": 377065.525,
+              "idle_cpu_ns": 0,
+              "private_before": 958464,
+              "private_after": 995328,
+              "peak_wset": 5877760
+            },
+            "size": 64,
+            "slot": 17,
+            "turn": 2,
+            "completed": 6400,
+            "verified_bytes": 409600,
+            "datagrams_each_way": 12800,
+            "elapsed_ns": 15997789100,
+            "useful_per_second": 400.05528013867865,
+            "service_p50_ns": 140100,
+            "service_p99_ns": 193800,
+            "service_max_ns": 1243900,
+            "jitter_ns": 53700,
+            "scheduled_p50_ns": 347000,
+            "scheduled_p99_ns": 696100,
+            "scheduled_max_ns": 3674300,
+            "scheduled_jitter_ns": 349100,
+            "scheduled_misses": 2,
+            "missed_starts": 2,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 859375000,
+              "cpu_ns_per_completion": 134277.34375,
+              "ticks": 55,
+              "cycles_per_completion": 509489.840625,
+              "idle_cpu_ns": 0,
+              "private_before": 987136,
+              "private_after": 987136,
+              "peak_wset": 5431296
+            },
+            "forced": 0,
+            "other_late": 2,
+            "service_late": 0,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "libcoap",
+            "evidence": "secure-windows/metadata-1cb9dfc/17.json.gz",
+            "idle_ns": 1000360800,
+            "phases": {
+              "cleanup": 0.0010415,
+              "client_startup_and_warmup": 0.0171018,
+              "measurement_and_report": 16.0076381,
+              "resource_window": 15.9980822,
+              "server_startup_bind": 0.0195496,
+              "total": 17.301781
+            },
+            "ledger": {
+              "handler": "stock",
+              "representation_bytes": 64,
+              "representation_heap_bytes": 64,
+              "schema": "libcoap-bench/1",
+              "security": "oscore",
+              "validator": "fixture"
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 21588,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 128
+            }
+          },
+          {
+            "arm": "B",
+            "server": {
+              "cpu_ns": 703125000,
+              "cpu_ns_per_completion": 109863.28125,
+              "ticks": 45,
+              "cycles_per_completion": 360025.46875,
+              "idle_cpu_ns": 0,
+              "private_before": 978944,
+              "private_after": 1003520,
+              "peak_wset": 5885952
+            },
+            "size": 64,
+            "slot": 18,
+            "turn": 2,
+            "completed": 6400,
+            "verified_bytes": 409600,
+            "datagrams_each_way": 12800,
+            "elapsed_ns": 15997823100,
+            "useful_per_second": 400.0544299055288,
+            "service_p50_ns": 133900,
+            "service_p99_ns": 183400,
+            "service_max_ns": 418300,
+            "jitter_ns": 49500,
+            "scheduled_p50_ns": 332600,
+            "scheduled_p99_ns": 676500,
+            "scheduled_max_ns": 1808100,
+            "scheduled_jitter_ns": 343900,
+            "scheduled_misses": 0,
+            "missed_starts": 0,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 953125000,
+              "cpu_ns_per_completion": 148925.78125,
+              "ticks": 61,
+              "cycles_per_completion": 486219.01875,
+              "idle_cpu_ns": 0,
+              "private_before": 987136,
+              "private_after": 987136,
+              "peak_wset": 5435392
+            },
+            "forced": 0,
+            "other_late": 0,
+            "service_late": 0,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "libcoap",
+            "evidence": "secure-windows/metadata-1cb9dfc/18.json.gz",
+            "idle_ns": 1000219300,
+            "phases": {
+              "cleanup": 0.0011614,
+              "client_startup_and_warmup": 0.0154985,
+              "measurement_and_report": 16.0102449,
+              "resource_window": 15.9981091,
+              "server_startup_bind": 0.0239074,
+              "total": 17.3272724
+            },
+            "ledger": {
+              "handler": "stock",
+              "representation_bytes": 64,
+              "representation_heap_bytes": 64,
+              "schema": "libcoap-bench/1",
+              "security": "oscore",
+              "validator": "fixture"
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 21588,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 128
+            }
+          },
+          {
+            "arm": "A",
+            "server": {
+              "cpu_ns": 468750000,
+              "cpu_ns_per_completion": 73242.1875,
+              "ticks": 30,
+              "cycles_per_completion": 277087.99375,
+              "idle_cpu_ns": 0,
+              "private_before": 1212416,
+              "private_after": 1224704,
+              "peak_wset": 6541312
+            },
+            "size": 64,
+            "slot": 19,
+            "turn": 2,
+            "completed": 6400,
+            "verified_bytes": 409600,
+            "datagrams_each_way": 12800,
+            "elapsed_ns": 15997951400,
+            "useful_per_second": 400.05122155828025,
+            "service_p50_ns": 89000,
+            "service_p99_ns": 133100,
+            "service_max_ns": 854300,
+            "jitter_ns": 44100,
+            "scheduled_p50_ns": 253400,
+            "scheduled_p99_ns": 629800,
+            "scheduled_max_ns": 1755600,
+            "scheduled_jitter_ns": 376400,
+            "scheduled_misses": 0,
+            "missed_starts": 0,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 640625000,
+              "cpu_ns_per_completion": 100097.65625,
+              "ticks": 41,
+              "cycles_per_completion": 338208.30625,
+              "idle_cpu_ns": 0,
+              "private_before": 991232,
+              "private_after": 991232,
+              "peak_wset": 5435392
+            },
+            "forced": 0,
+            "other_late": 0,
+            "service_late": 0,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "coaptic-async",
+            "evidence": "secure-windows/metadata-1cb9dfc/19.json.gz",
+            "idle_ns": 1000664200,
+            "phases": {
+              "cleanup": 0.0008105,
+              "client_startup_and_warmup": 0.0153765,
+              "measurement_and_report": 16.0069269,
+              "resource_window": 15.9982853,
+              "server_startup_bind": 0.0185887,
+              "total": 17.2806264
+            },
+            "ledger": {
+              "adapter_inline_bytes": 2096,
+              "app_including_adapter_bytes": 13416,
+              "limits": "inline component sizes only; complete outer setup future, core heap, response body, runtime heap, thread and polling stacks, allocator and kernel costs excluded and unknown",
+              "loop_future_borrowing_app_bytes": 11328,
+              "nesting": "scratch inside adapter inside App; loop future borrows separate App; both inside outer setup future; do not sum nested owners",
+              "response_exchange": "separate-con",
+              "runtime_heap_bytes": null,
+              "runtime_stack_bytes": null,
+              "schema": "coaptic-native-server-resources/2",
+              "server_kind": "coaptic-async",
+              "udp_scratch_bytes": 2049
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 21588,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 128
+            }
+          },
+          {
+            "arm": "C",
+            "server": {
+              "cpu_ns": 1125000000,
+              "cpu_ns_per_completion": 175781.25,
+              "ticks": 72,
+              "cycles_per_completion": 910830.35625,
+              "idle_cpu_ns": 0,
+              "private_before": 1228800,
+              "private_after": 1241088,
+              "peak_wset": 6598656
+            },
+            "size": 4096,
+            "slot": 20,
+            "turn": 2,
+            "completed": 6400,
+            "verified_bytes": 26214400,
+            "datagrams_each_way": 51200,
+            "elapsed_ns": 15997847900,
+            "useful_per_second": 400.05380973774606,
+            "service_p50_ns": 289700,
+            "service_p99_ns": 412100,
+            "service_max_ns": 2080300,
+            "jitter_ns": 122400,
+            "scheduled_p50_ns": 492300,
+            "scheduled_p99_ns": 864800,
+            "scheduled_max_ns": 11395600,
+            "scheduled_jitter_ns": 372500,
+            "scheduled_misses": 5,
+            "missed_starts": 5,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 1078125000,
+              "cpu_ns_per_completion": 168457.03125,
+              "ticks": 69,
+              "cycles_per_completion": 993746.421875,
+              "idle_cpu_ns": 0,
+              "private_before": 1007616,
+              "private_after": 1007616,
+              "peak_wset": 5480448
+            },
+            "forced": 4,
+            "other_late": 1,
+            "service_late": 0,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "coaptic-async",
+            "evidence": "secure-windows/metadata-1cb9dfc/20.json.gz",
+            "idle_ns": 1000208300,
+            "phases": {
+              "cleanup": 0.0009307,
+              "client_startup_and_warmup": 0.0149052,
+              "measurement_and_report": 16.0097152,
+              "resource_window": 15.9981425,
+              "server_startup_bind": 0.0243914,
+              "total": 17.3506209
+            },
+            "ledger": {
+              "adapter_inline_bytes": 2096,
+              "app_including_adapter_bytes": 13416,
+              "limits": "inline component sizes only; complete outer setup future, core heap, response body, runtime heap, thread and polling stacks, allocator and kernel costs excluded and unknown",
+              "loop_future_borrowing_app_bytes": 11328,
+              "nesting": "scratch inside adapter inside App; loop future borrows separate App; both inside outer setup future; do not sum nested owners",
+              "response_exchange": "separate-con",
+              "runtime_heap_bytes": null,
+              "runtime_stack_bytes": null,
+              "schema": "coaptic-native-server-resources/2",
+              "server_kind": "coaptic-async",
+              "udp_scratch_bytes": 2049
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 24660,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 8192
+            }
+          },
+          {
+            "arm": "D",
+            "server": {
+              "cpu_ns": 2734375000,
+              "cpu_ns_per_completion": 427246.09375,
+              "ticks": 175,
+              "cycles_per_completion": 1436885.475,
+              "idle_cpu_ns": 0,
+              "private_before": 974848,
+              "private_after": 1028096,
+              "peak_wset": 5902336
+            },
+            "size": 4096,
+            "slot": 21,
+            "turn": 2,
+            "completed": 6400,
+            "verified_bytes": 26214400,
+            "datagrams_each_way": 51200,
+            "elapsed_ns": 15998408500,
+            "useful_per_second": 400.03979145800656,
+            "service_p50_ns": 521700,
+            "service_p99_ns": 658000,
+            "service_max_ns": 1434100,
+            "jitter_ns": 136300,
+            "scheduled_p50_ns": 659300,
+            "scheduled_p99_ns": 1100700,
+            "scheduled_max_ns": 1618900,
+            "scheduled_jitter_ns": 441400,
+            "scheduled_misses": 0,
+            "missed_starts": 0,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 3375000000,
+              "cpu_ns_per_completion": 527343.75,
+              "ticks": 216,
+              "cycles_per_completion": 1731742.93125,
+              "idle_cpu_ns": 0,
+              "private_before": 1007616,
+              "private_after": 1007616,
+              "peak_wset": 5476352
+            },
+            "forced": 0,
+            "other_late": 0,
+            "service_late": 0,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "libcoap",
+            "evidence": "secure-windows/metadata-1cb9dfc/21.json.gz",
+            "idle_ns": 1000415100,
+            "phases": {
+              "cleanup": 0.0008634,
+              "client_startup_and_warmup": 0.0296694,
+              "measurement_and_report": 16.0083292,
+              "resource_window": 15.9987194,
+              "server_startup_bind": 0.0163499,
+              "total": 17.2844948
+            },
+            "ledger": {
+              "handler": "stock",
+              "representation_bytes": 4096,
+              "representation_heap_bytes": 4096,
+              "schema": "libcoap-bench/1",
+              "security": "oscore",
+              "validator": "fixture"
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 24660,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 8192
+            }
+          },
+          {
+            "arm": "B",
+            "server": {
+              "cpu_ns": 2734375000,
+              "cpu_ns_per_completion": 427246.09375,
+              "ticks": 175,
+              "cycles_per_completion": 1374114.99375,
+              "idle_cpu_ns": 0,
+              "private_before": 978944,
+              "private_after": 1024000,
+              "peak_wset": 5906432
+            },
+            "size": 4096,
+            "slot": 22,
+            "turn": 2,
+            "completed": 6400,
+            "verified_bytes": 26214400,
+            "datagrams_each_way": 51200,
+            "elapsed_ns": 15998398600,
+            "useful_per_second": 400.0400390074042,
+            "service_p50_ns": 495900,
+            "service_p99_ns": 646600,
+            "service_max_ns": 2063800,
+            "jitter_ns": 150700,
+            "scheduled_p50_ns": 737300,
+            "scheduled_p99_ns": 1097700,
+            "scheduled_max_ns": 2558400,
+            "scheduled_jitter_ns": 360400,
+            "scheduled_misses": 2,
+            "missed_starts": 0,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 3234375000,
+              "cpu_ns_per_completion": 505371.09375,
+              "ticks": 207,
+              "cycles_per_completion": 1684256.0875,
+              "idle_cpu_ns": 0,
+              "private_before": 999424,
+              "private_after": 999424,
+              "peak_wset": 5476352
+            },
+            "forced": 0,
+            "other_late": 0,
+            "service_late": 0,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "libcoap",
+            "evidence": "secure-windows/metadata-1cb9dfc/22.json.gz",
+            "idle_ns": 1000772200,
+            "phases": {
+              "cleanup": 0.0010333,
+              "client_startup_and_warmup": 0.0259964,
+              "measurement_and_report": 16.0064659,
+              "resource_window": 15.9986823,
+              "server_startup_bind": 0.0149953,
+              "total": 17.3174402
+            },
+            "ledger": {
+              "handler": "stock",
+              "representation_bytes": 4096,
+              "representation_heap_bytes": 4096,
+              "schema": "libcoap-bench/1",
+              "security": "oscore",
+              "validator": "fixture"
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 24660,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 8192
+            }
+          },
+          {
+            "arm": "A",
+            "server": {
+              "cpu_ns": 2484375000,
+              "cpu_ns_per_completion": 388183.59375,
+              "ticks": 159,
+              "cycles_per_completion": 925662.325,
+              "idle_cpu_ns": 0,
+              "private_before": 1232896,
+              "private_after": 1232896,
+              "peak_wset": 6590464
+            },
+            "size": 4096,
+            "slot": 23,
+            "turn": 2,
+            "completed": 6400,
+            "verified_bytes": 26214400,
+            "datagrams_each_way": 51200,
+            "elapsed_ns": 15997832100,
+            "useful_per_second": 400.05420484441765,
+            "service_p50_ns": 292500,
+            "service_p99_ns": 427600,
+            "service_max_ns": 7896200,
+            "jitter_ns": 135100,
+            "scheduled_p50_ns": 545600,
+            "scheduled_p99_ns": 868300,
+            "scheduled_max_ns": 8838400,
+            "scheduled_jitter_ns": 322700,
+            "scheduled_misses": 5,
+            "missed_starts": 3,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 2562500000,
+              "cpu_ns_per_completion": 400390.625,
+              "ticks": 164,
+              "cycles_per_completion": 1023511.934375,
+              "idle_cpu_ns": 0,
+              "private_before": 1003520,
+              "private_after": 1003520,
+              "peak_wset": 5480448
+            },
+            "forced": 3,
+            "other_late": 0,
+            "service_late": 2,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "coaptic-async",
+            "evidence": "secure-windows/metadata-1cb9dfc/23.json.gz",
+            "idle_ns": 1000664500,
+            "phases": {
+              "cleanup": 0.0009226,
+              "client_startup_and_warmup": 0.0201627,
+              "measurement_and_report": 16.0086932,
+              "resource_window": 15.9981968,
+              "server_startup_bind": 0.0267428,
+              "total": 17.344604
+            },
+            "ledger": {
+              "adapter_inline_bytes": 2096,
+              "app_including_adapter_bytes": 13416,
+              "limits": "inline component sizes only; complete outer setup future, core heap, response body, runtime heap, thread and polling stacks, allocator and kernel costs excluded and unknown",
+              "loop_future_borrowing_app_bytes": 11328,
+              "nesting": "scratch inside adapter inside App; loop future borrows separate App; both inside outer setup future; do not sum nested owners",
+              "response_exchange": "separate-con",
+              "runtime_heap_bytes": null,
+              "runtime_stack_bytes": null,
+              "schema": "coaptic-native-server-resources/2",
+              "server_kind": "coaptic-async",
+              "udp_scratch_bytes": 2049
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 24660,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 8192
+            }
+          },
+          {
+            "arm": "D",
+            "server": {
+              "cpu_ns": 2843750000,
+              "cpu_ns_per_completion": 444335.9375,
+              "ticks": 182,
+              "cycles_per_completion": 1432085.20625,
+              "idle_cpu_ns": 0,
+              "private_before": 974848,
+              "private_after": 1015808,
+              "peak_wset": 5902336
+            },
+            "size": 4096,
+            "slot": 24,
+            "turn": 3,
+            "completed": 6400,
+            "verified_bytes": 26214400,
+            "datagrams_each_way": 51200,
+            "elapsed_ns": 15999686500,
+            "useful_per_second": 400.007837653569,
+            "service_p50_ns": 527500,
+            "service_p99_ns": 2458400,
+            "service_max_ns": 8665300,
+            "jitter_ns": 1930900,
+            "scheduled_p50_ns": 885700,
+            "scheduled_p99_ns": 5398200,
+            "scheduled_max_ns": 16547900,
+            "scheduled_jitter_ns": 4512500,
+            "scheduled_misses": 401,
+            "missed_starts": 170,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": false,
+            "client": {
+              "cpu_ns": 3421875000,
+              "cpu_ns_per_completion": 534667.96875,
+              "ticks": 219,
+              "cycles_per_completion": 1675096.646875,
+              "idle_cpu_ns": 0,
+              "private_before": 978944,
+              "private_after": 978944,
+              "peak_wset": 5464064
+            },
+            "forced": 75,
+            "other_late": 95,
+            "service_late": 63,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "libcoap",
+            "evidence": "secure-windows/metadata-1cb9dfc/24.json.gz",
+            "idle_ns": 1000507400,
+            "phases": {
+              "cleanup": 0.0032774,
+              "client_startup_and_warmup": 0.0638413,
+              "measurement_and_report": 16.0220066,
+              "resource_window": 16.0000039,
+              "server_startup_bind": 0.0755495,
+              "total": 17.6474461
+            },
+            "ledger": {
+              "handler": "stock",
+              "representation_bytes": 4096,
+              "representation_heap_bytes": 4096,
+              "schema": "libcoap-bench/1",
+              "security": "oscore",
+              "validator": "fixture"
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 24660,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 8192
+            }
+          },
+          {
+            "arm": "A",
+            "server": {
+              "cpu_ns": 2328125000,
+              "cpu_ns_per_completion": 363769.53125,
+              "ticks": 149,
+              "cycles_per_completion": 1043717.496875,
+              "idle_cpu_ns": 0,
+              "private_before": 1208320,
+              "private_after": 1220608,
+              "peak_wset": 6582272
+            },
+            "size": 4096,
+            "slot": 25,
+            "turn": 3,
+            "completed": 6400,
+            "verified_bytes": 26214400,
+            "datagrams_each_way": 51200,
+            "elapsed_ns": 15998386500,
+            "useful_per_second": 400.040341568195,
+            "service_p50_ns": 350000,
+            "service_p99_ns": 4066000,
+            "service_max_ns": 12261100,
+            "jitter_ns": 3716000,
+            "scheduled_p50_ns": 1636300,
+            "scheduled_p99_ns": 9684000,
+            "scheduled_max_ns": 24845400,
+            "scheduled_jitter_ns": 8047700,
+            "scheduled_misses": 1795,
+            "missed_starts": 1138,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": false,
+            "client": {
+              "cpu_ns": 2125000000,
+              "cpu_ns_per_completion": 332031.25,
+              "ticks": 136,
+              "cycles_per_completion": 1006844.3375,
+              "idle_cpu_ns": 0,
+              "private_before": 970752,
+              "private_after": 970752,
+              "peak_wset": 5468160
+            },
+            "forced": 374,
+            "other_late": 764,
+            "service_late": 173,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "coaptic-async",
+            "evidence": "secure-windows/metadata-1cb9dfc/25.json.gz",
+            "idle_ns": 1000628900,
+            "phases": {
+              "cleanup": 0.001962,
+              "client_startup_and_warmup": 0.0529286,
+              "measurement_and_report": 16.0142028,
+              "resource_window": 15.9987263,
+              "server_startup_bind": 0.0636103,
+              "total": 17.5966487
+            },
+            "ledger": {
+              "adapter_inline_bytes": 2096,
+              "app_including_adapter_bytes": 13416,
+              "limits": "inline component sizes only; complete outer setup future, core heap, response body, runtime heap, thread and polling stacks, allocator and kernel costs excluded and unknown",
+              "loop_future_borrowing_app_bytes": 11328,
+              "nesting": "scratch inside adapter inside App; loop future borrows separate App; both inside outer setup future; do not sum nested owners",
+              "response_exchange": "separate-con",
+              "runtime_heap_bytes": null,
+              "runtime_stack_bytes": null,
+              "schema": "coaptic-native-server-resources/2",
+              "server_kind": "coaptic-async",
+              "udp_scratch_bytes": 2049
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 24660,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 8192
+            }
+          },
+          {
+            "arm": "C",
+            "server": {
+              "cpu_ns": 1843750000,
+              "cpu_ns_per_completion": 288085.9375,
+              "ticks": 118,
+              "cycles_per_completion": 1049391.5125,
+              "idle_cpu_ns": 0,
+              "private_before": 1216512,
+              "private_after": 1228800,
+              "peak_wset": 6586368
+            },
+            "size": 4096,
+            "slot": 26,
+            "turn": 3,
+            "completed": 6400,
+            "verified_bytes": 26214400,
+            "datagrams_each_way": 51200,
+            "elapsed_ns": 15997904100,
+            "useful_per_second": 400.05240436464425,
+            "service_p50_ns": 359600,
+            "service_p99_ns": 2336400,
+            "service_max_ns": 9138900,
+            "jitter_ns": 1976800,
+            "scheduled_p50_ns": 843700,
+            "scheduled_p99_ns": 5485300,
+            "scheduled_max_ns": 12313400,
+            "scheduled_jitter_ns": 4641600,
+            "scheduled_misses": 442,
+            "missed_starts": 221,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": false,
+            "client": {
+              "cpu_ns": 1875000000,
+              "cpu_ns_per_completion": 292968.75,
+              "ticks": 120,
+              "cycles_per_completion": 1053951.23125,
+              "idle_cpu_ns": 0,
+              "private_before": 974848,
+              "private_after": 987136,
+              "peak_wset": 5472256
+            },
+            "forced": 82,
+            "other_late": 139,
+            "service_late": 57,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "coaptic-async",
+            "evidence": "secure-windows/metadata-1cb9dfc/26.json.gz",
+            "idle_ns": 1000819100,
+            "phases": {
+              "cleanup": 0.0013116,
+              "client_startup_and_warmup": 0.0335488,
+              "measurement_and_report": 16.0105268,
+              "resource_window": 15.9982124,
+              "server_startup_bind": 0.0436383,
+              "total": 17.4312795
+            },
+            "ledger": {
+              "adapter_inline_bytes": 2096,
+              "app_including_adapter_bytes": 13416,
+              "limits": "inline component sizes only; complete outer setup future, core heap, response body, runtime heap, thread and polling stacks, allocator and kernel costs excluded and unknown",
+              "loop_future_borrowing_app_bytes": 11328,
+              "nesting": "scratch inside adapter inside App; loop future borrows separate App; both inside outer setup future; do not sum nested owners",
+              "response_exchange": "separate-con",
+              "runtime_heap_bytes": null,
+              "runtime_stack_bytes": null,
+              "schema": "coaptic-native-server-resources/2",
+              "server_kind": "coaptic-async",
+              "udp_scratch_bytes": 2049
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 24660,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 8192
+            }
+          },
+          {
+            "arm": "B",
+            "server": {
+              "cpu_ns": 2343750000,
+              "cpu_ns_per_completion": 366210.9375,
+              "ticks": 150,
+              "cycles_per_completion": 1423011.45625,
+              "idle_cpu_ns": 0,
+              "private_before": 983040,
+              "private_after": 1028096,
+              "peak_wset": 5906432
+            },
+            "size": 4096,
+            "slot": 27,
+            "turn": 3,
+            "completed": 6400,
+            "verified_bytes": 26214400,
+            "datagrams_each_way": 51200,
+            "elapsed_ns": 15998190700,
+            "useful_per_second": 400.0452376155261,
+            "service_p50_ns": 511500,
+            "service_p99_ns": 713400,
+            "service_max_ns": 2392100,
+            "jitter_ns": 201900,
+            "scheduled_p50_ns": 755900,
+            "scheduled_p99_ns": 1142000,
+            "scheduled_max_ns": 3327200,
+            "scheduled_jitter_ns": 386100,
+            "scheduled_misses": 4,
+            "missed_starts": 1,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 2953125000,
+              "cpu_ns_per_completion": 461425.78125,
+              "ticks": 189,
+              "cycles_per_completion": 1743748.171875,
+              "idle_cpu_ns": 0,
+              "private_before": 1007616,
+              "private_after": 1007616,
+              "peak_wset": 5476352
+            },
+            "forced": 0,
+            "other_late": 1,
+            "service_late": 0,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "libcoap",
+            "evidence": "secure-windows/metadata-1cb9dfc/27.json.gz",
+            "idle_ns": 1000206600,
+            "phases": {
+              "cleanup": 0.000817,
+              "client_startup_and_warmup": 0.0298497,
+              "measurement_and_report": 16.0061358,
+              "resource_window": 15.9984867,
+              "server_startup_bind": 0.0276146,
+              "total": 17.3505557
+            },
+            "ledger": {
+              "handler": "stock",
+              "representation_bytes": 4096,
+              "representation_heap_bytes": 4096,
+              "schema": "libcoap-bench/1",
+              "security": "oscore",
+              "validator": "fixture"
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 24660,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 8192
+            }
+          },
+          {
+            "arm": "D",
+            "server": {
+              "cpu_ns": 578125000,
+              "cpu_ns_per_completion": 90332.03125,
+              "ticks": 37,
+              "cycles_per_completion": 364802.096875,
+              "idle_cpu_ns": 0,
+              "private_before": 991232,
+              "private_after": 1024000,
+              "peak_wset": 5898240
+            },
+            "size": 64,
+            "slot": 28,
+            "turn": 3,
+            "completed": 6400,
+            "verified_bytes": 409600,
+            "datagrams_each_way": 12800,
+            "elapsed_ns": 15997772200,
+            "useful_per_second": 400.0557027559125,
+            "service_p50_ns": 137500,
+            "service_p99_ns": 192700,
+            "service_max_ns": 454200,
+            "jitter_ns": 55200,
+            "scheduled_p50_ns": 329400,
+            "scheduled_p99_ns": 670300,
+            "scheduled_max_ns": 943700,
+            "scheduled_jitter_ns": 340900,
+            "scheduled_misses": 0,
+            "missed_starts": 0,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 718750000,
+              "cpu_ns_per_completion": 112304.6875,
+              "ticks": 46,
+              "cycles_per_completion": 498615.259375,
+              "idle_cpu_ns": 0,
+              "private_before": 995328,
+              "private_after": 995328,
+              "peak_wset": 5439488
+            },
+            "forced": 0,
+            "other_late": 0,
+            "service_late": 0,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "libcoap",
+            "evidence": "secure-windows/metadata-1cb9dfc/28.json.gz",
+            "idle_ns": 1000544800,
+            "phases": {
+              "cleanup": 0.000977,
+              "client_startup_and_warmup": 0.0165655,
+              "measurement_and_report": 16.0069496,
+              "resource_window": 15.998101,
+              "server_startup_bind": 0.0250597,
+              "total": 17.3210621
+            },
+            "ledger": {
+              "handler": "stock",
+              "representation_bytes": 64,
+              "representation_heap_bytes": 64,
+              "schema": "libcoap-bench/1",
+              "security": "oscore",
+              "validator": "fixture"
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 21588,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 128
+            }
+          },
+          {
+            "arm": "A",
+            "server": {
+              "cpu_ns": 843750000,
+              "cpu_ns_per_completion": 131835.9375,
+              "ticks": 54,
+              "cycles_per_completion": 267956.7625,
+              "idle_cpu_ns": 0,
+              "private_before": 1196032,
+              "private_after": 1208320,
+              "peak_wset": 6533120
+            },
+            "size": 64,
+            "slot": 29,
+            "turn": 3,
+            "completed": 6400,
+            "verified_bytes": 409600,
+            "datagrams_each_way": 12800,
+            "elapsed_ns": 15997618200,
+            "useful_per_second": 400.0595538653373,
+            "service_p50_ns": 88900,
+            "service_p99_ns": 152400,
+            "service_max_ns": 511300,
+            "jitter_ns": 63500,
+            "scheduled_p50_ns": 260900,
+            "scheduled_p99_ns": 633500,
+            "scheduled_max_ns": 1311400,
+            "scheduled_jitter_ns": 372600,
+            "scheduled_misses": 0,
+            "missed_starts": 0,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 1312500000,
+              "cpu_ns_per_completion": 205078.125,
+              "ticks": 84,
+              "cycles_per_completion": 331776.25,
+              "idle_cpu_ns": 0,
+              "private_before": 991232,
+              "private_after": 991232,
+              "peak_wset": 5439488
+            },
+            "forced": 0,
+            "other_late": 0,
+            "service_late": 0,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "coaptic-async",
+            "evidence": "secure-windows/metadata-1cb9dfc/29.json.gz",
+            "idle_ns": 1000436900,
+            "phases": {
+              "cleanup": 0.0008585,
+              "client_startup_and_warmup": 0.01299,
+              "measurement_and_report": 16.0057873,
+              "resource_window": 15.9979448,
+              "server_startup_bind": 0.0177145,
+              "total": 17.271044
+            },
+            "ledger": {
+              "adapter_inline_bytes": 2096,
+              "app_including_adapter_bytes": 13416,
+              "limits": "inline component sizes only; complete outer setup future, core heap, response body, runtime heap, thread and polling stacks, allocator and kernel costs excluded and unknown",
+              "loop_future_borrowing_app_bytes": 11328,
+              "nesting": "scratch inside adapter inside App; loop future borrows separate App; both inside outer setup future; do not sum nested owners",
+              "response_exchange": "separate-con",
+              "runtime_heap_bytes": null,
+              "runtime_stack_bytes": null,
+              "schema": "coaptic-native-server-resources/2",
+              "server_kind": "coaptic-async",
+              "udp_scratch_bytes": 2049
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 21588,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 128
+            }
+          },
+          {
+            "arm": "C",
+            "server": {
+              "cpu_ns": 437500000,
+              "cpu_ns_per_completion": 68359.375,
+              "ticks": 28,
+              "cycles_per_completion": 268452.896875,
+              "idle_cpu_ns": 0,
+              "private_before": 1208320,
+              "private_after": 1220608,
+              "peak_wset": 6533120
+            },
+            "size": 64,
+            "slot": 30,
+            "turn": 3,
+            "completed": 6400,
+            "verified_bytes": 409600,
+            "datagrams_each_way": 12800,
+            "elapsed_ns": 15998072100,
+            "useful_per_second": 400.04820330819734,
+            "service_p50_ns": 83000,
+            "service_p99_ns": 118700,
+            "service_max_ns": 716400,
+            "jitter_ns": 35700,
+            "scheduled_p50_ns": 215800,
+            "scheduled_p99_ns": 648400,
+            "scheduled_max_ns": 1199800,
+            "scheduled_jitter_ns": 432600,
+            "scheduled_misses": 0,
+            "missed_starts": 0,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 468750000,
+              "cpu_ns_per_completion": 73242.1875,
+              "ticks": 30,
+              "cycles_per_completion": 318002.6375,
+              "idle_cpu_ns": 0,
+              "private_before": 991232,
+              "private_after": 991232,
+              "peak_wset": 5435392
+            },
+            "forced": 0,
+            "other_late": 0,
+            "service_late": 0,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "coaptic-async",
+            "evidence": "secure-windows/metadata-1cb9dfc/30.json.gz",
+            "idle_ns": 1000391600,
+            "phases": {
+              "cleanup": 0.0010069,
+              "client_startup_and_warmup": 0.0115665,
+              "measurement_and_report": 16.0091672,
+              "resource_window": 15.9983881,
+              "server_startup_bind": 0.0239709,
+              "total": 17.3184651
+            },
+            "ledger": {
+              "adapter_inline_bytes": 2096,
+              "app_including_adapter_bytes": 13416,
+              "limits": "inline component sizes only; complete outer setup future, core heap, response body, runtime heap, thread and polling stacks, allocator and kernel costs excluded and unknown",
+              "loop_future_borrowing_app_bytes": 11328,
+              "nesting": "scratch inside adapter inside App; loop future borrows separate App; both inside outer setup future; do not sum nested owners",
+              "response_exchange": "separate-con",
+              "runtime_heap_bytes": null,
+              "runtime_stack_bytes": null,
+              "schema": "coaptic-native-server-resources/2",
+              "server_kind": "coaptic-async",
+              "udp_scratch_bytes": 2049
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 21588,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 128
+            }
+          },
+          {
+            "arm": "B",
+            "server": {
+              "cpu_ns": 828125000,
+              "cpu_ns_per_completion": 129394.53125,
+              "ticks": 53,
+              "cycles_per_completion": 376943.55,
+              "idle_cpu_ns": 0,
+              "private_before": 962560,
+              "private_after": 991232,
+              "peak_wset": 5873664
+            },
+            "size": 64,
+            "slot": 31,
+            "turn": 3,
+            "completed": 6400,
+            "verified_bytes": 409600,
+            "datagrams_each_way": 12800,
+            "elapsed_ns": 15997867700,
+            "useful_per_second": 400.0533146051708,
+            "service_p50_ns": 138700,
+            "service_p99_ns": 223400,
+            "service_max_ns": 788900,
+            "jitter_ns": 84700,
+            "scheduled_p50_ns": 325600,
+            "scheduled_p99_ns": 728400,
+            "scheduled_max_ns": 2304100,
+            "scheduled_jitter_ns": 402800,
+            "scheduled_misses": 0,
+            "missed_starts": 0,
+            "over_service_deadline": 0,
+            "cpu_floor_met": true,
+            "timing_eligible": true,
+            "client": {
+              "cpu_ns": 1140625000,
+              "cpu_ns_per_completion": 178222.65625,
+              "ticks": 73,
+              "cycles_per_completion": 498018.240625,
+              "idle_cpu_ns": 0,
+              "private_before": 991232,
+              "private_after": 991232,
+              "peak_wset": 5431296
+            },
+            "forced": 0,
+            "other_late": 0,
+            "service_late": 0,
+            "campaign": "metadata-1cb9dfc",
+            "kind": "libcoap",
+            "evidence": "secure-windows/metadata-1cb9dfc/31.json.gz",
+            "idle_ns": 1000632800,
+            "phases": {
+              "cleanup": 0.0008016,
+              "client_startup_and_warmup": 0.0160793,
+              "measurement_and_report": 16.0082426,
+              "resource_window": 15.9981657,
+              "server_startup_bind": 0.0150804,
+              "total": 17.3027513
+            },
+            "ledger": {
+              "handler": "stock",
+              "representation_bytes": 64,
+              "representation_heap_bytes": 64,
+              "schema": "libcoap-bench/1",
+              "security": "oscore",
+              "validator": "fixture"
+            },
+            "client_layout": {
+              "app_inline_bytes": 12824,
+              "core_heap_limit_bytes": 21588,
+              "pending_call_metadata_bytes": 352,
+              "timing_heap_bytes": 153600,
+              "udp_scratch_bytes": 1473,
+              "verification_heap_bytes": 128
+            }
+          }
+        ],
+        "startup": "Shared transfer metadata, 16 s",
+        "comparisons": [
+          {
+            "size": 64,
+            "interrupted": 0,
+            "direction": "Inconclusive",
+            "reasons": [
+              "timing",
+              "CPU resolution",
+              "repeat guard or inconsistent direction",
+              "cycle agreement"
+            ],
+            "rounds": [
+              {
+                "turn": 0,
+                "server": {
+                  "coaptic": 76904.296875,
+                  "libcoap": 106201.171875,
+                  "delta_ns": -29296.875,
+                  "percent": -27.586206896551722,
+                  "coaptic_repeat_ns": 21972.65625,
+                  "libcoap_repeat_ns": 187988.28125,
+                  "delta_cycles": -87248.8609375
+                },
+                "client": {
+                  "coaptic": 92773.4375,
+                  "libcoap": 159912.109375,
+                  "delta_ns": -67138.671875,
+                  "percent": -41.98473282442748,
+                  "coaptic_repeat_ns": 19531.25,
+                  "libcoap_repeat_ns": 183105.46875,
+                  "delta_cycles": -158851.1609375
+                }
+              },
+              {
+                "turn": 1,
+                "server": {
+                  "coaptic": 140380.859375,
+                  "libcoap": 80566.40625,
+                  "delta_ns": 59814.453125,
+                  "percent": 74.24242424242425,
+                  "coaptic_repeat_ns": 21972.65625,
+                  "libcoap_repeat_ns": -97656.25,
+                  "delta_cycles": -90093.4390625
+                },
+                "client": {
+                  "coaptic": 163574.21875,
+                  "libcoap": 139160.15625,
+                  "delta_ns": 24414.0625,
+                  "percent": 17.54385964912281,
+                  "coaptic_repeat_ns": 24414.0625,
+                  "libcoap_repeat_ns": -161132.8125,
+                  "delta_cycles": -155645.678125
+                }
+              },
+              {
+                "turn": 2,
+                "server": {
+                  "coaptic": 42724.609375,
+                  "libcoap": 100097.65625,
+                  "delta_ns": -57373.046875,
+                  "percent": -57.31707317073171,
+                  "coaptic_repeat_ns": -61035.15625,
+                  "libcoap_repeat_ns": -19531.25,
+                  "delta_cycles": -84657.98125
+                },
+                "client": {
+                  "coaptic": 78125.0,
+                  "libcoap": 141601.5625,
+                  "delta_ns": -63476.5625,
+                  "percent": -44.827586206896555,
+                  "coaptic_repeat_ns": -43945.3125,
+                  "libcoap_repeat_ns": -14648.4375,
+                  "delta_cycles": -150577.5796875
+                }
+              },
+              {
+                "turn": 3,
+                "server": {
+                  "coaptic": 100097.65625,
+                  "libcoap": 109863.28125,
+                  "delta_ns": -9765.625,
+                  "percent": -8.88888888888889,
+                  "coaptic_repeat_ns": -63476.5625,
+                  "libcoap_repeat_ns": -39062.5,
+                  "delta_cycles": -102667.99375
+                },
+                "client": {
+                  "coaptic": 139160.15625,
+                  "libcoap": 145263.671875,
+                  "delta_ns": -6103.515625,
+                  "percent": -4.201680672268908,
+                  "coaptic_repeat_ns": -131835.9375,
+                  "libcoap_repeat_ns": -65917.96875,
+                  "delta_cycles": -173427.30625
+                }
+              }
+            ],
+            "median_delta_ns": [
+              -19531.25,
+              -57373.046875,
+              59814.453125
+            ],
+            "median_delta_percent": [
+              -18.237547892720308,
+              -57.31707317073171,
+              74.24242424242425
+            ],
+            "noise_ns": 187988.28125,
+            "guard_ns": 187988.28125,
+            "totals": {
+              "coaptic-async": {
+                "completed": 51200,
+                "verified_bytes": 3276800,
+                "scheduled_misses": 266,
+                "missed_starts": 212,
+                "forced": 22,
+                "other_late": 190,
+                "service_late": 6,
+                "over_service_deadline": 0,
+                "windows": 8,
+                "timing": 6,
+                "resolved": 7,
+                "service_p50_ns": [
+                  90950.0,
+                  80100,
+                  99800
+                ],
+                "service_p99_ns": [
+                  161700.0,
+                  118700,
+                  196800
+                ],
+                "service_max_ns": [
+                  1238650.0,
+                  511300,
+                  5067300
+                ],
+                "scheduled_p50_ns": [
+                  271900.0,
+                  215800,
+                  415300
+                ],
+                "scheduled_p99_ns": [
+                  673000.0,
+                  611600,
+                  3085100
+                ],
+                "scheduled_jitter_ns": [
+                  409150.0,
+                  372600,
+                  2669800
+                ],
+                "scheduled_max_ns": [
+                  2881050.0,
+                  992800,
+                  7680300
+                ],
+                "jitter_ns": [
+                  69000.0,
+                  35700,
+                  98200
+                ],
+                "useful_per_second": [
+                  400.05352592487316,
+                  400.0317775243271,
+                  400.0595538653373
+                ],
+                "server_ticks": [
+                  33.0,
+                  5,
+                  62
+                ],
+                "server_cpu_ns_per_completion": [
+                  80566.40625,
+                  12207.03125,
+                  151367.1875
+                ],
+                "server_cycles_per_completion": [
+                  277526.9390625,
+                  245243.540625,
+                  291204.846875
+                ],
+                "server_idle_cpu_ns": [
+                  0.0,
+                  0,
+                  0
+                ],
+                "server_private_before": [
+                  1208320.0,
+                  1196032,
+                  1216512
+                ],
+                "server_private_after": [
+                  1220608.0,
+                  1208320,
+                  1228800
+                ],
+                "server_peak_wset": [
+                  6533120.0,
+                  6529024,
+                  6541312
+                ],
+                "client_ticks": [
+                  41.5,
+                  23,
+                  84
+                ],
+                "client_cpu_ns_per_completion": [
+                  101318.359375,
+                  56152.34375,
+                  205078.125
+                ],
+                "client_cycles_per_completion": [
+                  340176.215625,
+                  304935.640625,
+                  356345.39375
+                ],
+                "client_idle_cpu_ns": [
+                  0.0,
+                  0,
+                  0
+                ],
+                "client_private_before": [
+                  991232.0,
+                  978944,
+                  1003520
+                ],
+                "client_private_after": [
+                  991232.0,
+                  978944,
+                  1011712
+                ],
+                "client_peak_wset": [
+                  5437440.0,
+                  5431296,
+                  5455872
+                ]
+              },
+              "libcoap": {
+                "completed": 51200,
+                "verified_bytes": 3276800,
+                "scheduled_misses": 11,
+                "missed_starts": 9,
+                "forced": 2,
+                "other_late": 7,
+                "service_late": 0,
+                "over_service_deadline": 0,
+                "windows": 8,
+                "timing": 8,
+                "resolved": 6,
+                "service_p50_ns": [
+                  138100.0,
+                  132700,
+                  141600
+                ],
+                "service_p99_ns": [
+                  188050.0,
+                  172600,
+                  223400
+                ],
+                "service_max_ns": [
+                  848450.0,
+                  377100,
+                  2093400
+                ],
+                "scheduled_p50_ns": [
+                  327500.0,
+                  307200,
+                  359700
+                ],
+                "scheduled_p99_ns": [
+                  676850.0,
+                  662400,
+                  728400
+                ],
+                "scheduled_jitter_ns": [
+                  346500.0,
+                  317500,
+                  402800
+                ],
+                "scheduled_max_ns": [
+                  2331750.0,
+                  943700,
+                  7169100
+                ],
+                "jitter_ns": [
+                  51600.0,
+                  33900,
+                  84700
+                ],
+                "useful_per_second": [
+                  400.05408231155445,
+                  400.0459352745179,
+                  400.0557027559125
+                ],
+                "server_ticks": [
+                  41.0,
+                  5,
+                  82
+                ],
+                "server_cpu_ns_per_completion": [
+                  100097.65625,
+                  12207.03125,
+                  200195.3125
+                ],
+                "server_cycles_per_completion": [
+                  365977.328125,
+                  351605.58125,
+                  377065.525
+                ],
+                "server_idle_cpu_ns": [
+                  0.0,
+                  0,
+                  0
+                ],
+                "server_private_before": [
+                  980992.0,
+                  958464,
+                  991232
+                ],
+                "server_private_after": [
+                  1011712.0,
+                  991232,
+                  1024000
+                ],
+                "server_peak_wset": [
+                  5888000.0,
+                  5873664,
+                  5898240
+                ],
+                "client_ticks": [
+                  58.0,
+                  24,
+                  103
+                ],
+                "client_cpu_ns_per_completion": [
+                  141601.5625,
+                  58593.75,
+                  251464.84375
+                ],
+                "client_cycles_per_completion": [
+                  498317.653125,
+                  472923.74375,
+                  509489.840625
+                ],
+                "client_idle_cpu_ns": [
+                  0.0,
+                  0,
+                  0
+                ],
+                "client_private_before": [
+                  995328.0,
+                  987136,
+                  1003520
+                ],
+                "client_private_after": [
+                  995328.0,
+                  987136,
+                  1003520
+                ],
+                "client_peak_wset": [
+                  5435392.0,
+                  5431296,
+                  5443584
+                ]
+              }
+            }
+          },
+          {
+            "size": 4096,
+            "interrupted": 0,
+            "direction": "Inconclusive",
+            "reasons": [
+              "timing",
+              "repeat guard or inconsistent direction"
+            ],
+            "rounds": [
+              {
+                "turn": 0,
+                "server": {
+                  "coaptic": 161132.8125,
+                  "libcoap": 452880.859375,
+                  "delta_ns": -291748.046875,
+                  "percent": -64.42048517520216,
+                  "coaptic_repeat_ns": 63476.5625,
+                  "libcoap_repeat_ns": -36621.09375,
+                  "delta_cycles": -633248.4328125
+                },
+                "client": {
+                  "coaptic": 183105.46875,
+                  "libcoap": 469970.703125,
+                  "delta_ns": -286865.234375,
+                  "percent": -61.03896103896104,
+                  "coaptic_repeat_ns": 73242.1875,
+                  "libcoap_repeat_ns": -21972.65625,
+                  "delta_cycles": -628477.8875
+                }
+              },
+              {
+                "turn": 1,
+                "server": {
+                  "coaptic": 247802.734375,
+                  "libcoap": 406494.140625,
+                  "delta_ns": -158691.40625,
+                  "percent": -39.03903903903904,
+                  "coaptic_repeat_ns": -51269.53125,
+                  "libcoap_repeat_ns": 65917.96875,
+                  "delta_cycles": -477050.8921875
+                },
+                "client": {
+                  "coaptic": 258789.0625,
+                  "libcoap": 512695.3125,
+                  "delta_ns": -253906.25,
+                  "percent": -49.523809523809526,
+                  "coaptic_repeat_ns": -68359.375,
+                  "libcoap_repeat_ns": 58593.75,
+                  "delta_cycles": -702386.290625
+                }
+              },
+              {
+                "turn": 2,
+                "server": {
+                  "coaptic": 281982.421875,
+                  "libcoap": 427246.09375,
+                  "delta_ns": -145263.671875,
+                  "percent": -34.0,
+                  "coaptic_repeat_ns": -212402.34375,
+                  "libcoap_repeat_ns": 0.0,
+                  "delta_cycles": -487253.89375
+                },
+                "client": {
+                  "coaptic": 284423.828125,
+                  "libcoap": 516357.421875,
+                  "delta_ns": -231933.59375,
+                  "percent": -44.917257683215134,
+                  "coaptic_repeat_ns": -231933.59375,
+                  "libcoap_repeat_ns": 21972.65625,
+                  "delta_cycles": -699370.33125
+                }
+              },
+              {
+                "turn": 3,
+                "server": {
+                  "coaptic": 325927.734375,
+                  "libcoap": 405273.4375,
+                  "delta_ns": -79345.703125,
+                  "percent": -19.57831325301205,
+                  "coaptic_repeat_ns": -75683.59375,
+                  "libcoap_repeat_ns": 78125.0,
+                  "delta_cycles": -380993.8265625
+                },
+                "client": {
+                  "coaptic": 312500.0,
+                  "libcoap": 498046.875,
+                  "delta_ns": -185546.875,
+                  "percent": -37.254901960784316,
+                  "coaptic_repeat_ns": -39062.5,
+                  "libcoap_repeat_ns": 73242.1875,
+                  "delta_cycles": -679024.625
+                }
+              }
+            ],
+            "median_delta_ns": [
+              -151977.5390625,
+              -291748.046875,
+              -79345.703125
+            ],
+            "median_delta_percent": [
+              -36.51951951951952,
+              -64.42048517520216,
+              -19.57831325301205
+            ],
+            "noise_ns": 212402.34375,
+            "guard_ns": 212402.34375,
+            "totals": {
+              "coaptic-async": {
+                "completed": 51200,
+                "verified_bytes": 209715200,
+                "scheduled_misses": 2515,
+                "missed_starts": 1520,
+                "forced": 486,
+                "other_late": 1034,
+                "service_late": 243,
+                "over_service_deadline": 0,
+                "windows": 8,
+                "timing": 5,
+                "resolved": 8,
+                "service_p50_ns": [
+                  287800.0,
+                  278500,
+                  359600
+                ],
+                "service_p99_ns": [
+                  488100.0,
+                  379500,
+                  4066000
+                ],
+                "service_max_ns": [
+                  6693650.0,
+                  1147900,
+                  12261100
+                ],
+                "scheduled_p50_ns": [
+                  544700.0,
+                  458400,
+                  1636300
+                ],
+                "scheduled_p99_ns": [
+                  1643250.0,
+                  854600,
+                  9684000
+                ],
+                "scheduled_jitter_ns": [
+                  1142150.0,
+                  322700,
+                  8047700
+                ],
+                "scheduled_max_ns": [
+                  10117000.0,
+                  1531500,
+                  24845400
+                ],
+                "jitter_ns": [
+                  202600.0,
+                  99100,
+                  3716000
+                ],
+                "useful_per_second": [
+                  400.05024257167645,
+                  400.0353606256583,
+                  400.055665245471
+                ],
+                "server_ticks": [
+                  101.5,
+                  53,
+                  159
+                ],
+                "server_cpu_ns_per_completion": [
+                  247802.734375,
+                  129394.53125,
+                  388183.59375
+                ],
+                "server_cycles_per_completion": [
+                  901210.5609375,
+                  862385.775,
+                  1049391.5125
+                ],
+                "server_idle_cpu_ns": [
+                  0.0,
+                  0,
+                  0
+                ],
+                "server_private_before": [
+                  1222656.0,
+                  1208320,
+                  1249280
+                ],
+                "server_private_after": [
+                  1232896.0,
+                  1220608,
+                  1249280
+                ],
+                "server_peak_wset": [
+                  6590464.0,
+                  6582272,
+                  6602752
+                ],
+                "client_ticks": [
+                  106.0,
+                  60,
+                  164
+                ],
+                "client_cpu_ns_per_completion": [
+                  258789.0625,
+                  146484.375,
+                  400390.625
+                ],
+                "client_cycles_per_completion": [
+                  979934.29375,
+                  945844.0875,
+                  1053951.23125
+                ],
+                "client_idle_cpu_ns": [
+                  0.0,
+                  0,
+                  0
+                ],
+                "client_private_before": [
+                  1001472.0,
+                  970752,
+                  1007616
+                ],
+                "client_private_after": [
+                  1005568.0,
+                  970752,
+                  1011712
+                ],
+                "client_peak_wset": [
+                  5478400.0,
+                  5455872,
+                  5480448
+                ]
+              },
+              "libcoap": {
+                "completed": 51200,
+                "verified_bytes": 209715200,
+                "scheduled_misses": 1716,
+                "missed_starts": 646,
+                "forced": 258,
+                "other_late": 388,
+                "service_late": 210,
+                "over_service_deadline": 0,
+                "windows": 8,
+                "timing": 5,
+                "resolved": 8,
+                "service_p50_ns": [
+                  517450.0,
+                  479100,
+                  580000
+                ],
+                "service_p99_ns": [
+                  685700.0,
+                  602300,
+                  3164000
+                ],
+                "service_max_ns": [
+                  2227950.0,
+                  989500,
+                  11310700
+                ],
+                "scheduled_p50_ns": [
+                  746600.0,
+                  659300,
+                  1254600
+                ],
+                "scheduled_p99_ns": [
+                  1121350.0,
+                  1071800,
+                  8532000
+                ],
+                "scheduled_jitter_ns": [
+                  422050.0,
+                  347900,
+                  7430400
+                ],
+                "scheduled_max_ns": [
+                  2942800.0,
+                  1608700,
+                  24583800
+                ],
+                "jitter_ns": [
+                  176300.0,
+                  89100,
+                  2584000
+                ],
+                "useful_per_second": [
+                  400.03991523270537,
+                  400.007837653569,
+                  400.0452376155261
+                ],
+                "server_ticks": [
+                  176.5,
+                  150,
+                  193
+                ],
+                "server_cpu_ns_per_completion": [
+                  430908.203125,
+                  366210.9375,
+                  471191.40625
+                ],
+                "server_cycles_per_completion": [
+                  1427548.33125,
+                  1326060.1375,
+                  1514065.36875
+                ],
+                "server_idle_cpu_ns": [
+                  0.0,
+                  0,
+                  0
+                ],
+                "server_private_before": [
+                  976896.0,
+                  933888,
+                  983040
+                ],
+                "server_private_after": [
+                  1024000.0,
+                  978944,
+                  1028096
+                ],
+                "server_peak_wset": [
+                  5904384.0,
+                  5877760,
+                  5910528
+                ],
+                "client_ticks": [
+                  202.5,
+                  188,
+                  222
+                ],
+                "client_cpu_ns_per_completion": [
+                  494384.765625,
+                  458984.375,
+                  541992.1875
+                ],
+                "client_cycles_per_completion": [
+                  1673994.8875000002,
+                  1584068.18125,
+                  1743748.171875
+                ],
+                "client_idle_cpu_ns": [
+                  0.0,
+                  0,
+                  0
+                ],
+                "client_private_before": [
+                  1003520.0,
+                  978944,
+                  1024000
+                ],
+                "client_private_after": [
+                  1003520.0,
+                  978944,
+                  1024000
+                ],
+                "client_peak_wset": [
+                  5476352.0,
+                  5464064,
+                  5488640
+                ]
+              }
+            }
+          }
+        ]
+      },
       {
         "name": "resolution-25207ac",
         "pilot": false,

@@ -15,7 +15,12 @@ CURRENT="candidate-25207ac"
 CURRENT_WIRE="b403a42156de818efc56dd8575a63a30857bab3821343ef5bd00bb0c17e4aeec"
 RESOLUTION="resolution-25207ac"
 RESOLUTION_WIRE="f2a4d986e8a7d8ad684a550af3e1cb8af2568545b9d1107ad6e0400f97d7bf7b"
+META="metadata-1cb9dfc"
+META_WIRE="31e063f1bfb23afae196db0f86e0396cc533721eaf69d4981010c52857941218"
 PROFILES = {
+    META: ("00988387c160ee9e318a6b97a678c838aec1d4ae",
+           "af10261d57d7b95673881ca81edba04b99a20edd59e3b233803f17d17589693d",
+           "30e034848d2639c1b6c3b934ca6edd0fa071b15a2aa2b882f7f1bcfaf78eec44"),
     RESOLUTION: ("c57fbfdc00efa0f533a6a4ef5748cf5017f36b7c",
                  "12f0d3c49129ba025913f0d665c1bfe62e6228cf42e9724a5645e888dfc598ba",
                  "588291401c66027a44150e93c8d1d217338a588fe0627adf515984d5aaa0bcd6"),
@@ -81,14 +86,20 @@ def attribution(report):
 def metadata(info,suite,pin,pilot):
     require(sha256(run.encoded(info)).hexdigest()==pin, "wrong policy, host or build")
     resolution = suite==PROFILES[RESOLUTION][0]
+    shared = suite==PROFILES[META][0]
     candidate = resolution or suite==PROFILES[CURRENT][0]
-    pins = run.CANDIDATE if candidate else run.ORIGINAL
+    pins = run.METADATA if shared else run.CANDIDATE if candidate else run.ORIGINAL
     require(sha256(run.encoded(info["build"])).hexdigest()==pins.public_digest,
             "wrong compiler, source, platform, flags or binaries")
     require(info["checkouts"]["suite"]["revision"]==suite and
             info["checkouts"]["core"]["revision"]==(run.RESOLUTION_HEAD if resolution else pins.core) and
             all(item["status"]=="" for item in info["checkouts"].values()),"wrong checkout")
     expected=run.source()
+    if shared:
+        require(not pilot and info["wire_sha256"]==META_WIRE and
+                same(info["policy"],run.POLICY) and same(info["sources"],expected),
+                "different metadata campaign controls or source")
+        return
     if resolution:
         expected["cross-library/benchmark/secure_campaign.py"]="f429b9899e1aa763d67fffc320e1f2113c1fa9d6377298ae349b6fe8c7aba62c"
         require(not pilot and info["wire_sha256"]==RESOLUTION_WIRE and
@@ -140,20 +151,20 @@ def verify_interruption(event,spec,fault,last):
     return window["start"]
 
 
-def witness(root, candidate=False, before=None, *, resolution=False):
+def witness(root, name=None, before=None):
     path=FOLDER+"/wire.json.gz"
     pin="6e5d1fee4430c4a375c7f7d605348ee22749e953a2244ed533d2f399605a9741"
     suite="7b06e036689d1bb1ae6c030b2f0a3c81dc67e982"
     pins=run.ORIGINAL
-    if candidate or resolution:
-        name=RESOLUTION if resolution else CURRENT
+    if name is not None:
+        require(name in (CURRENT,RESOLUTION,META),"unknown control")
         path=FOLDER+"/"+name+"-wire.json.gz"
-        pin=RESOLUTION_WIRE if resolution else CURRENT_WIRE
+        pin={RESOLUTION:RESOLUTION_WIRE,CURRENT:CURRENT_WIRE,META:META_WIRE}[name]
         suite=PROFILES[name][0]
-        pins=run.CANDIDATE
+        pins=run.METADATA if name==META else run.CANDIDATE
     doc=pinned(root/path,pin)
     grades=run.verify_wire(doc,pins,suite)
-    if candidate or resolution:
+    if name is not None:
         require(type(before) is int and doc["rows"][-1]["end"] < before,
                 "wire control must finish before timing")
     summary=[]
@@ -165,8 +176,8 @@ def witness(root, candidate=False, before=None, *, resolution=False):
 def read(root,name,owners,samples):
     pilot=name=="pilot-1"
     resolution=name==RESOLUTION
-    candidate=resolution or name==CURRENT
-    pins=run.CANDIDATE if candidate else run.ORIGINAL
+    pins=run.METADATA if name==META else run.CANDIDATE if name in (RESOLUTION,CURRENT) else run.ORIGINAL
+    candidate=run.needs_control(pins,pilot,resolution)
     ops=run.grade.LONG_OPS if resolution else run.grade.OPS
     suite,seal,profile=PROFILES[name]
     relative=FOLDER+"/"+name+"/"
@@ -193,7 +204,7 @@ def read(root,name,owners,samples):
     last=doc["start"]
     require(type(last) is int and last>0,"campaign start")
     if candidate:
-        control=witness(root,True,before=last,resolution=resolution)
+        control=witness(root,name,before=last)
     if not pilot:
         require(len(doc["timers"])==5,"missing clock control")
 
@@ -230,7 +241,7 @@ def read(root,name,owners,samples):
         roster.add(label)
         row=pinned(folder/label,trial["sha256"])
         last=clock(row["start"],row["end"],last)
-        run.check_layout(row,ops=ops)
+        run.check_layout(row,ops=ops,pins=pins)
         result=run.check_window(row,spec,doc["info"],owners,samples,pins,ops=ops)
         require(same(result,trial["metrics"]),"changed window counters")
         raw=row["raw"]
@@ -331,15 +342,104 @@ def _compare(rows,size,interruptions=()):
                         for kind in (run.RUST,run.C)})
 
 
+COMPONENTS = {
+    "core_heap_limit_bytes":"Client core heap request",
+    "app_inline_bytes":"Client App including UDP scratch",
+    "pending_call_metadata_bytes":"Client pending Call array",
+    "verification_heap_bytes":"Driver body verification",
+    "timing_heap_bytes":"Driver timing vector",
+    "app_including_adapter_bytes":"Server App including adapter",
+    "loop_future_borrowing_app_bytes":"Server loop future borrowing App"}
+
+
+def timing_context(campaign):
+    """Adjacent timers bracket a rotation. No time subtraction or attribution."""
+    timers=campaign["timers"]
+    require(len(timers)==5,"missing bracketing timer")
+    result=[]
+    for turn in range(4):
+        for size in (64,4096):
+            rows=[r for r in campaign["windows"] if r["turn"]==turn and r["size"]==size]
+            require(len(rows)==4 and {r["arm"] for r in rows}==set(run.KINDS),"incomplete rotation")
+            misses={k:sum(r["scheduled_misses"] for r in rows if r["kind"]==k)
+                    for k in (run.RUST,run.C)}
+            result.append(dict(turn=turn+1,size=size,misses=misses,slots=[r["slot"] for r in rows],
+                               before=timers[turn]["missed"],after=timers[turn+1]["missed"]))
+    return result
+
+
+def timing_table(rows):
+    lines=["","## 1cb9dfc deadline misses by rotation","",
+           "Each rotation contains both sizes. Its two adjacent socket-free controls are shared "
+           "across both rows. The trailing timer also precedes the next rotation. Each timer has "
+           "6,400 scheduled starts. Each server has 12,800 scheduled completions per row. "
+           "Timers run outside measurement windows and cannot assign a cause or offset a miss.","",
+           "| Rotation | Bytes | Window IDs | Timer before | Coaptic late | libcoap late | Timer after |",
+           "|---:|---:|---|---:|---:|---:|---:|"]
+    for row in rows:
+        slots=", ".join(str(w) for w in row["slots"])
+        lines.append(f"| {row['turn']} | {row['size']} | {slots} | {row['before']} | "
+                     f"{row['misses'][run.RUST]} | {row['misses'][run.C]} | {row['after']} |")
+    return lines+[""]
+
+
+def compare_storage(before,after):
+    """Keep components separate. Only compare the two matching 16 s Rust profiles."""
+    require((before["name"],after["name"])==(CURRENT,META) and
+            same(before["policy"],run.POLICY) and same(after["policy"],run.POLICY),
+            "unmatched layout campaign")
+    def one(rows,key):
+        first=rows[0][key]
+        require(all(same(first,row[key]) for row in rows),"storage changed within profile")
+        return first
+
+    def values(doc,size):
+        rows=[r for r in doc["windows"] if r["size"]==size]
+        require(len(rows)==16 and
+                all(r["completed"]==run.grade.OPS and r["kind"]==run.KINDS[r["arm"]] for r in rows)
+                and {(r["turn"],r["arm"]) for r in rows}==
+                      {(turn,arm) for turn in range(4) for arm in run.KINDS},"incomplete layout profile")
+        client=one(rows,"client_layout")
+        server=one([r for r in rows if r["kind"]==run.RUST],"ledger")
+        out={k:client[k] if k in client else server[k] for k in COMPONENTS}
+        require(all(type(v) is int and v>0 for v in out.values()),"missing component")
+        return out
+
+    results=[]
+    for size in (64,4096):
+        old,new=values(before,size),values(after,size)
+        for k,label in COMPONENTS.items():
+            results.append(dict(size=size,component=k,label=label,before=old[k],after=new[k],
+                                change=new[k]-old[k]))
+    return results
+
+
+def component_table(rows):
+    lines=["","## Matched Rust component sizes","",
+           "Each payload has 16 client readings and eight Rust server readings per build. "
+           "Both 16-second campaigns used the same native fixture and 1,024-byte blocks, "
+           "one Call, one receive body rounded up to a whole block and one 1,024-byte transmit body. "
+           "The server App includes its adapter. The client App includes UDP scratch. "
+           "The timing and verification vectors belong to the driver. The heap request "
+           "excludes allocator overhead. The borrowing future does not measure stack high water. "
+           "No total, peer memory rank or attribution to an individual change follows.","",
+           "| Payload B | Component | 25207ac B | 1cb9dfc B | Change B |",
+           "|---:|---|---:|---:|---:|"]
+    for r in rows:
+        lines.append(f"| {r['size']} | {r['label']} | {r['before']:,} | {r['after']:,} | {r['change']:+,} |")
+    return lines+[""]
+
+
 def load(root):
     owners,samples=set(),set()
     pilot=read(root,"pilot-1",owners,samples)
     campaigns=[]
-    for name,startup in ((RESOLUTION,"Resolution check, 40 s"),
+    for name,startup in ((META,"Shared transfer metadata, 16 s"),
+                         (RESOLUTION,"Resolution check, 40 s"),
                          (CURRENT,"Rebuilt candidate, 16 s"), ("run-2","Passive owner check"),
                          ("run-1","Original bind probe")):
         doc=read(root,name,owners,samples)
-        if name in (CURRENT,RESOLUTION):
+        if name in (META,CURRENT,RESOLUTION):
             expected=run.RESOLUTION_POLICY if name==RESOLUTION else run.POLICY
             prior=pilot["build"]
             fresh=doc["build"]
@@ -353,9 +453,13 @@ def load(root):
         sizes=(64,) if name==RESOLUTION else (64,4096)
         doc["comparisons"]=[_compare(doc["windows"],n,doc["failures"]) for n in sizes]
         campaigns.append(doc)
-    require(same(campaigns[0]["build"],campaigns[1]["build"]),"different candidate builds")
-    return dict(wire=witness(root),resolution_wire=campaigns[0].pop("candidate_wire"),
-                candidate_wire=campaigns[1].pop("candidate_wire"),
+    by_name={c["name"]:c for c in campaigns}
+    require(same(by_name[RESOLUTION]["build"],by_name[CURRENT]["build"]),"different candidate builds")
+    return dict(wire=witness(root),resolution_wire=by_name[RESOLUTION].pop("candidate_wire"),
+                candidate_wire=by_name[CURRENT].pop("candidate_wire"),
+                metadata_wire=by_name[META].pop("candidate_wire"),
+                timing_context=timing_context(by_name[META]),
+                components=compare_storage(by_name[CURRENT],by_name[META]),
                 pilot=pilot,campaigns=campaigns)
 
 
@@ -377,14 +481,14 @@ def markdown(data):
            "Positive deltas mean Coaptic used more server CPU than libcoap. "
            "Per-stack values give the median [minimum, maximum] across completed windows only. "
            "Paired changes use complete four-arm rounds only. An interrupted attempt vetoes direction. No pooling between payloads, builds or window lengths.","",
-           "Both candidate runs and run 2 used passive UDP ownership checks. Run 1 retained the original bind probe. "
-           "Both Rust binaries changed in the candidate. Changes across runs cannot be attributed to the server alone. "
-           "The 40 s follow-up uses the same candidate binaries with larger client timing arrays. "
+           "All runs after run 1 used passive UDP ownership checks. Run 1 retained the original bind probe. "
+           "The 1cb9dfc and 25207ac builds differ in both Rust binaries. Changes across runs cannot be attributed to the server alone. "
+           "The 40 s follow-up uses the same 25207ac binaries with a larger timing vector. "
            "For the 40 s run only PLAN.md differs between Coaptic 25207ac and checkout a3a1c4a. "
            "Each campaign has separate arms, controls and decisions. See the trial ledger for the interrupted attempt.",""]
     for doc in campaigns:
         lines+=campaign_table(doc)
-    return "\n".join(lines+controls(data))
+    return "\n".join(lines+timing_table(data["timing_context"])+component_table(data["components"])+controls(data))
 
 
 def campaign_table(primary):
@@ -436,7 +540,8 @@ def wire_table(wire):
 
 def controls(data):
     policy=data["campaigns"][0]["policy"]
-    lines=wire_table(data["resolution_wire"])+wire_table(data["candidate_wire"])+wire_table(data["wire"])
+    lines=wire_table(data["metadata_wire"])+wire_table(data["resolution_wire"])
+    lines+=wire_table(data["candidate_wire"])+wire_table(data["wire"])
     lines+=["","## Timer without sockets","",policy["timer"],"",
             "| Run | Sample | Late starts | Median ms | p99 ms | Maximum ms |","|---|---|---:|---:|---:|---:|"]
     for doc in data["campaigns"]:

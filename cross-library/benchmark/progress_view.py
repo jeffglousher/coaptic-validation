@@ -355,23 +355,58 @@ function putCells(key){
    limits:c.note+" "+c.raw,measured:samples,timed:w.timing,atomic:w.atomic};
  });
 }
+// Only the two verified separate-CON servers are measured. An unassigned
+// cell is not a zero, a failed operation, or a statement about support.
+function protectedRows(key){
+ const m=data.protected_cpu.campaigns.find(c=>c.name==="metadata-1cb9dfc");
+ const labels={scheduled:"Scheduled GET p99 · µs",p99:"Service GET p99 · µs",
+  jitter:"Scheduled GET p99 minus median · µs",misses:"Late GETs / 51,200",
+  hz:"Verified GETs / s",n:"Verified GETs",server_cpu:"Server CPU µs / GET",
+  driver_cpu:"Native client CPU µs / GET",private:"Server private after · MiB",
+  rss:"Server peak working set · MiB",idle:"Idle server CPU · ms/s"};
+ const scale=(values,k)=>values.map(v=>v/k);
+ return m.comparisons.map(c=>peers.map(actor=>{
+  const kind=actor==="coaptic"?"coaptic-async":actor,t=c.totals[kind];
+  if(!t)return null;
+  const samples=m.windows.filter(w=>w.kind===kind&&w.size===c.size);
+  const idle=samples.map(w=>w.server.idle_cpu_ns*1000/w.idle_ns).sort((a,b)=>a-b);
+  if(idle.length!==8)throw Error("Incomplete matched OSCORE samples");
+  const values={scheduled:scale(t.scheduled_p99_ns,1000),p99:scale(t.service_p99_ns,1000),
+   jitter:scale(t.scheduled_jitter_ns,1000),misses:[t.scheduled_misses],n:[t.completed],
+   hz:t.useful_per_second,server_cpu:scale(t.server_cpu_ns_per_completion,1000),
+   driver_cpu:scale(t.client_cpu_ns_per_completion,1000),
+   private:scale(t.server_private_after,2**20),rss:scale(t.server_peak_wset,2**20),
+   idle:[(idle[3]+idle[4])/2,idle[0],idle[7]],
+   ticks:{server_cpu:samples.map(w=>w.server.ticks),driver_cpu:samples.map(w=>w.client.ticks),
+    idle:samples.map(w=>Math.floor(w.server.idle_cpu_ns/m.policy.tick_ns))}};
+  return {actor,role:"server",name:"OSCORE · "+c.size+" B",profile:m.policy.case,
+   case:"Established CON GET",core:m.observed_core,suite:m.suite,values,label:labels[key],
+   secure:true,floor:m.policy.min_ticks,measured:samples,timed:t.timing===8?"PASS":"FAIL",
+   assessment:"Timing "+t.timing+"/8 · Coaptic CPU "+c.direction.toLowerCase(),
+   limits:t.completed+" verified GETs · "+t.scheduled_misses+" late · "+t.resolved+
+    "/8 at both CPU floors. Coaptic minus C server CPU comparison · "+c.direction+
+    ". "+c.reasons.join(", ")+". "+m.policy.limits};
+ }));
+}
 function compareLibraries(match,f){
  const bench=data.servers,key=by("measure").value,label=bench.metrics[key];
  const decimal=v=>v.toLocaleString("en-US",{maximumFractionDigits:3});
  const query=by("query").value.trim().toLowerCase();
- const uploads=putCells(key);
- const includeBenchmark=r=>matchAssignment({...r,role:"server"},query,match,
+ const uploads=putCells(key),secure=protectedRows(key);
+ const includeBenchmark=r=>Boolean(r)&&matchAssignment({...r,role:"server"},query,match,
   [r.actor,r.name,r.profile,r.case,r.limits,r.core||bench.core,"benchmark",
-   r.measured?"Atomic "+r.atomic+" · timed "+r.timed:""].join(" "));
- const showBench=f==="All"&&(bench.rows.some(includeBenchmark)||uploads.some(includeBenchmark));
+   r.secure?"timed "+r.timed:r.measured?"Atomic "+r.atomic+" · timed "+r.timed:""].join(" "));
+ const showBench=f==="All"&&(bench.rows.some(includeBenchmark)||uploads.some(includeBenchmark)||secure.some(rows=>rows.some(includeBenchmark)));
  const main="Open a verdict for its requirement, sources and evidence. For pairs, the column is the client and the row names the server. Protocol grades span revisions. A dash means no assigned cell. A dot means filtered out.";
- by("intro").textContent=showBench?"Windows loopback · unprotected servers · Block1 "+data.meta_field.core.slice(0,7)+" and earlier workloads "+bench.core.slice(0,7)+". Compare across each row. Each row names its timing unit. Timing includes Python verification and group waits. Process memory includes runtime. Different service guarantees prevent ranking.":main;
- by("note").textContent=(showBench?"Block1 shows the latest matched five-server run. See Five-server PUTs for the earlier run. Ten measured windows per server, two PUTs per pair, no warm-up. Other rows have five windows of one second each after warm-up. Counts are totals. Other values show median [min, max]. Any window below "+bench.minimum_ticks+" CPU ticks leaves CPU unresolved. "+main+" ":"")+"Only filtered discovery replies demonstrate filter support. ";
+ by("intro").textContent=showBench?"Windows loopback · established OSCORE 1cb9dfc, unprotected Block1 "+data.meta_field.core.slice(0,7)+" and earlier workloads "+bench.core.slice(0,7)+". Compare across each row. Each row names its timing unit. OSCORE uses a native client. Unprotected trials include Python verification and group waits. Process memory includes runtime. Different service guarantees prevent ranking.":main;
+ by("note").textContent=(showBench?"Block1 shows the latest matched five-server run. See Five-server PUTs for the earlier run. Ten measured windows per server, two PUTs per pair, no warm-up. OSCORE compares two separate CON servers in eight 16 s windows each. Other servers are untested for that profile. Earlier unprotected rows have five windows of one second each after warm-up. Counts are totals. Other values show median [min, max]. Any window below "+bench.minimum_ticks+" CPU ticks leaves CPU unresolved. "+main+" ":"")+"Only filtered discovery replies demonstrate filter support. ";
  const help=el(by("note"),"details","");
  el(help,"summary","How to compare these results");
  if(f==="All"&&!query){
   const latest=el(by("note"),"button","Paired Block1 · five servers at "+data.meta_field.core.slice(0,7));
   latest.onclick=()=>by("nav").children[45].click();
+  const protectedTab=el(by("note"),"button","OSCORE · native client and two servers");
+  protectedTab.onclick=()=>by("nav").children[17].click();
  }
  el(help,"p","Each small bar uses the largest median in that workload as its scale, including hidden values. CPU is unranked. Driver CPU includes verification. Private memory overlaps peak working set. See Server workloads and Five-server PUTs for samples. Zero idle CPU may reflect timer granularity.");
  el(help,"p","The Block1 pair is timed through its counter check. First send to counter excludes earlier backlog. Scheduled jitter includes backlog. Late pairs and Continue replies with M clear disqualify a server for this workload.");
@@ -380,11 +415,16 @@ function compareLibraries(match,f){
  for(const field of ["applicability","procedure","acceptance","limits"])el(help,"p",data.meta_field.policy[field]);
  el(help,"small","Validation "+data.meta_field.suite+" · Coaptic "+data.meta_field.core);
  link(help,data.meta_field.evidence);
+ el(help,"h3","Established OSCORE · 1cb9dfc");
+ const oscore=data.protected_cpu.campaigns.find(c=>c.name==="metadata-1cb9dfc");
+ for(const field of ["profile","expected","eligible","decision","limits"])el(help,"p",oscore.policy[field]);
+ el(help,"small","Native build "+oscore.build.sources.suite.commit+" · capture "+oscore.suite);
+ link(help,oscore.manifest);
  el(help,"h3","Earlier workloads · "+bench.core.slice(0,7));
  for(const field of ["transport","procedure","expected","limits"])el(help,"p",bench.policy[field]);
  el(help,"small","Validation "+bench.suite+" · Coaptic "+bench.core);
  link(help,bench.source);
- header(["Workload or case",...peers.map(k=>k+" "+data.versions[k])]);
+ header(["Workload or case",...peers.map(k=>k+" · protocol "+data.versions[k])]);
  const groups=new Map();
  for(const cell of data.rows){
   const name=[cell.scheduled?"Release":"Extra",cell.case,cell.role,cell.server].join("/");
@@ -396,20 +436,22 @@ function compareLibraries(match,f){
  let measurements=0,grades=0;
  const earlier=[...new Set(bench.rows.map(r=>r.profile))].map(profile=>
   peers.map(k=>bench.rows.find(r=>r.profile===profile&&r.actor===k)));
- if(f==="All")for(const rows of [uploads,...earlier]){
-  const max=Math.max(...rows.map(r=>r.values[key][0]));
+ if(f==="All")for(const rows of [uploads,...secure,...earlier]){
+  const max=Math.max(...rows.filter(Boolean).map(r=>r.values[key][0]));
   const show=rows.map(includeBenchmark);
   if(!show.some(Boolean))continue;
-  const tr=el(by("rows"),"tr",""),first=rows[0],th=el(tr,"th",first.name);
+  const tr=el(by("rows"),"tr",""),first=rows.find(Boolean),th=el(tr,"th",first.name);
   const unit=first.label||label;
   th.setAttribute("scope","row");el(th,"small",unit);
-  el(th,"small",first.measured?"2 × 1 KiB · "+first.core.slice(0,7):
+  el(th,"small",first.secure?"400 GETs/s · "+first.core.slice(0,7):first.measured?"2 × 1 KiB · "+first.core.slice(0,7):
    first.groups_hz+" groups/s · "+first.sockets+" socket(s) · "+bench.core.slice(0,7));
+  if(first.secure)el(th,"small","libcoap "+oscore.build.c_build.split("stock ").at(-1)+" · "+oscore.build.libcoap.slice(0,8));
   rows.forEach((r,i)=>{
    const td=el(tr,"td","");
+   if(!r){td.textContent="Not tested";return}
    if(!show[i]){td.textContent="·";return}
    measurements++;
-   const floor=r.measured?data.meta_field.policy.floor:bench.minimum_ticks;
+   const floor=r.secure?r.floor:r.measured?data.meta_field.policy.floor:bench.minimum_ticks;
    const v=r.values[key],ticks=r.values.ticks[key],under=ticks?.filter(t=>t<floor).length;
    const d=el(td,"details","");
    el(d,"summary",under?"Unresolved":decimal(v[0]),under?"partial":"");
@@ -419,12 +461,13 @@ function compareLibraries(match,f){
     meter.setAttribute("aria-label",r.actor+" · "+r.name+" · "+decimal(v[0])+" "+unit);
     el(td,"small","["+decimal(v[1])+", "+decimal(v[2])+"]");
    }
-   if(r.measured)el(td,"small","Atomic "+r.atomic+" · timed "+r.timed,style(r.timed));
+   if(r.secure)el(td,"small",r.assessment,style(r.timed));
+   else if(r.measured)el(td,"small","Atomic "+r.atomic+" · timed "+r.timed,style(r.timed));
    if(under)el(d,"p",under+"/"+ticks.length+" windows below CPU floor. Raw median "+decimal(v[0])+" ["+decimal(v[1])+", "+decimal(v[2])+"].");
    el(d,"p",unit+" · "+r.limits);
    if(ticks)el(d,"small","CPU ticks "+ticks.join(", "));
    if(r.measured){
-    el(d,"small",(r.timed==="PASS"?"CPU unresolved":"CPU ineligible")+" · Validation "+r.suite+" · Coaptic "+r.core);
+    el(d,"small",(r.secure?r.assessment:r.timed==="PASS"?"CPU unresolved":"CPU ineligible")+" · Validation "+r.suite+" · Coaptic "+r.core);
     for(const w of r.measured)link(d,w.evidence);
     return;
    }
@@ -1604,6 +1647,26 @@ function draw(){
   }
   const more=el(by("note"),"details","");
   el(more,"summary","Timer controls, pilot and eligibility");
+  const timeline=el(by("note"),"details","");
+  el(timeline,"summary","Deadline misses · 1cb9dfc by rotation");
+  el(timeline,"p","Both sizes share the same timers before and after each rotation. Each timer measures 6,400 starts without sockets. Each server has 12,800 GETs per row. These controls do not assign a cause or offset misses.");
+  const timeTable=el(timeline,"table",""),timeHead=el(timeTable,"tr","");
+  for(const label of ["Rotation","Bytes","Window IDs","Timer before","Coaptic late","libcoap late","Timer after"])el(timeHead,"th",label).setAttribute("scope","col");
+  for(const r of s.timing_context){
+   const tr=el(timeTable,"tr","");
+   for(const x of [r.turn,r.size,r.slots.join(", "),r.before,r.misses["coaptic-async"],r.misses.libcoap,r.after])el(tr,"td",String(x));
+  }
+  const components=el(by("note"),"details","");
+  el(components,"summary","Matched Rust storage · 25207ac and 1cb9dfc");
+  el(components,"p","All 16 client windows and eight Rust server windows per size and build agree within each profile. The App includes adapter or UDP scratch. Driver allocations, the core heap request and the future borrowing the server App are separate measurements. Runtime, allocator overhead and stack peaks remain open. No peer memory ranking.");
+  const storage=el(components,"table",""),headerRow=el(storage,"tr","");
+  for(const label of ["Payload B","Component","25207ac B","1cb9dfc B","Change B"])el(headerRow,"th",label).setAttribute("scope","col");
+  for(const c of s.components){
+   const tr=el(storage,"tr","");
+   el(tr,"td",c.size);
+   el(tr,"th",c.label).setAttribute("scope","row");
+   for(const v of [c.before,c.after,c.change])el(tr,"td",String(v));
+  }
   el(more,"p",s.campaigns[0].policy.eligible+" "+s.campaigns[0].policy.timer+" "+s.campaigns[0].policy.decision);
   for(const run of s.campaigns){
    el(more,"p",run.name+" · "+run.startup+" · "+run.suite+" · Coaptic "+run.build.sources.core.commit);
@@ -1615,7 +1678,7 @@ function draw(){
   }
   el(more,"p","Excluded pilot · "+s.pilot.suite);link(more,s.pilot.manifest);
   for(const r of s.pilot.windows)windowDetail(more,r);
-  for(const wire of [s.resolution_wire,s.candidate_wire,s.wire]){
+  for(const wire of [s.metadata_wire,s.resolution_wire,s.candidate_wire,s.wire]){
    el(more,"p","Separate authenticated wire control · "+wire.suite+" / Coaptic "+wire.core);
    for(const r of wire.rows)el(more,"p",r.server+" · "+r.size+" B · "+r.verified_reads+" measured GETs · "+r.events+" total datagrams · "+r.bootstrap_echo_challenges+" Echo");
    el(more,"p",wire.policy.limits);link(more,wire.evidence);

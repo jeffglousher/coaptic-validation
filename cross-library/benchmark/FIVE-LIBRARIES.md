@@ -3,14 +3,14 @@
 Open [the offline matrix](evidence/windows-20261211/extended/index.html).
 The first view uses the same verified record as the individual tables.
 
-* Nine benchmark rows compare five servers on Windows loopback. The
+* Nine unprotected benchmark rows compare five servers on Windows loopback. The
   Block1 row opens ten windows for each server. The other eight rows
   open five each. Switch the measure to inspect timing, completions,
   CPU or process memory. Each bar uses its own workload as its scale.
   Read the unit beside each row. The uploads count late pairs, verified
   writes and CPU per write. Their jitter includes scheduled backlog.
-  Search for `timed FAIL` to see the three servers that failed this
-  upload profile. The Protocol result menu selects protocol rows.
+  Search for `timed FAIL` to include the three upload failures and
+  the protected timing failures. The Protocol result menu selects protocol rows.
   Search for `client`, `server` or `pair` to select an exact role.
 * CPU below the 20-tick floor in any window is shown as unresolved.
   Raw CPU values remain available. A client driver includes checks and
@@ -21,7 +21,13 @@ The first view uses the same verified record as the individual tables.
   Select a verdict for the tests, evidence, limitations and catalog.
   Missing measurements remain visible. A dash is outside the assignment
   and a dot is hidden by a filter.
-* Block1 uses 18909fa. The other rows use 72ef786. Protocol checks span multiple
+* The two established OSCORE rows use a native Coaptic client at
+  1cb9dfc. They show eight windows for each payload on Coaptic and
+  stock libcoap 4.3.5b (851533c3). Go, coap-rs and aiocoap have no
+  matching measurements here. These six empty cells carry no grade.
+  The column headers identify the protocol fixtures.
+* Block1 uses 1efed8b. The other eight unprotected rows use 72ef786.
+  Protocol checks span multiple
   revisions. Use Same builds to inspect the smaller Block2 comparison on
   matching binaries. Use Upload depth for fixed storage and confirmed
   effects, and Long CPU for the larger upload comparison. A row from
@@ -336,7 +342,7 @@ stage and replay environment. The pinned windows use the verified
 18909fa three-slot release, stock C, Go 3.6.0, coap-rs 0.29.0 and
 aiocoap 0.4.16. Slot and retention limits vary. Do not combine these
 samples with the longer 1,536-group windows. Keep up to 4 MiB for this
-private series until review. The release export limit is 174 MiB
+private series until review. The release export limit is 176 MiB
 including the new compressed evidence, released at rehearsal exit.
 
 The body and offer are fixed across libraries. The sender constructs
@@ -500,7 +506,8 @@ observed shift between campaigns can be credited to the code
 change alone.
 
 The strict export includes all required timing records and reports.
-The local temporary extraction limit is 174 MiB. The collector
+The local temporary extraction limit is 176 MiB, including the retained
+OSCORE controls. The collector
 budget for each 97 Hz series stays unchanged.
 
 ## Native Go follow-up on shared metadata

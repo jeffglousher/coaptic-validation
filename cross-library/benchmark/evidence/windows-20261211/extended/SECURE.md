@@ -16,7 +16,38 @@ Assess payloads separately. Require all verified windows, both endpoints >=20 CP
 
 Positive deltas mean Coaptic used more server CPU than libcoap. Per-stack values give the median [minimum, maximum] across completed windows only. Paired changes use complete four-arm rounds only. An interrupted attempt vetoes direction. No pooling between payloads, builds or window lengths.
 
-Both candidate runs and run 2 used passive UDP ownership checks. Run 1 retained the original bind probe. Both Rust binaries changed in the candidate. Changes across runs cannot be attributed to the server alone. The 40 s follow-up uses the same candidate binaries with larger client timing arrays. For the 40 s run only PLAN.md differs between Coaptic 25207ac and checkout a3a1c4a. Each campaign has separate arms, controls and decisions. See the trial ledger for the interrupted attempt.
+All runs after run 1 used passive UDP ownership checks. Run 1 retained the original bind probe. The 1cb9dfc and 25207ac builds differ in both Rust binaries. Changes across runs cannot be attributed to the server alone. The 40 s follow-up uses the same 25207ac binaries with a larger timing vector. For the 40 s run only PLAN.md differs between Coaptic 25207ac and checkout a3a1c4a. Each campaign has separate arms, controls and decisions. See the trial ledger for the interrupted attempt.
+
+## Shared transfer metadata, 16 s · [00988387c160ee9e318a6b97a678c838aec1d4ae](secure-windows/metadata-1cb9dfc/campaign.json)
+
+Coaptic 1cb9dfc9f31354cb34c130694131c815645267b3. Native build 7b203e037aba3c84875ef62bf68747f9b9014893.
+Observed Coaptic checkout 1cb9dfc9f31354cb34c130694131c815645267b3.
+Each full window scheduled 6,400 GETs at 400/s.
+
+| Bytes | Server | Verified | Deadline misses | Timing eligible | Both CPU floors | Useful/s | Service p99 ms | Scheduled p99 ms | Scheduled jitter ms | Server µs/GET | Client µs/GET |
+|---:|---|---:|---:|---:|---:|---|---|---|---|---|---|
+| 64 | coaptic-async | 51200 | 266 | 6/8 | 7/8 | 400.05 [400.03, 400.06] | 0.16 [0.12, 0.20] | 0.67 [0.61, 3.09] | 0.41 [0.37, 2.67] | 80.57 [12.21, 151.37] | 101.32 [56.15, 205.08] |
+| 64 | libcoap | 51200 | 11 | 8/8 | 6/8 | 400.05 [400.05, 400.06] | 0.19 [0.17, 0.22] | 0.68 [0.66, 0.73] | 0.35 [0.32, 0.40] | 100.10 [12.21, 200.20] | 141.60 [58.59, 251.46] |
+| 4096 | coaptic-async | 51200 | 2515 | 5/8 | 8/8 | 400.05 [400.04, 400.06] | 0.49 [0.38, 4.07] | 1.64 [0.85, 9.68] | 1.14 [0.32, 8.05] | 247.80 [129.39, 388.18] | 258.79 [146.48, 400.39] |
+| 4096 | libcoap | 51200 | 1716 | 5/8 | 8/8 | 400.04 [400.01, 400.05] | 0.69 [0.60, 3.16] | 1.12 [1.07, 8.53] | 0.42 [0.35, 7.43] | 430.91 [366.21, 471.19] | 494.38 [458.98, 541.99] |
+
+| Bytes | Paired Δ µs | Paired Δ % | Largest repeat gap µs | Guard µs | Server CPU direction | Unmet conditions |
+|---:|---|---|---:|---:|---|---|
+| 64 | -19.53 [-57.37, 59.81] | -18.24 [-57.32, 74.24] | 187.99 | 187.99 | Inconclusive | timing, CPU resolution, repeat guard or inconsistent direction, cycle agreement |
+| 4096 | -151.98 [-291.75, -79.35] | -36.52 [-64.42, -19.58] | 212.40 | 212.40 | Inconclusive | timing, repeat guard or inconsistent direction |
+
+## Variability within each rotation
+
+| Bytes | Round | Coaptic repeat Δ µs | libcoap repeat Δ µs | Server Δ µs | Server Δ cycles | Client Δ µs |
+|---:|---:|---:|---:|---:|---:|---:|
+| 64 | 1 | 21.97 | 187.99 | -29.30 | -87248.9 | -67.14 |
+| 64 | 2 | 21.97 | -97.66 | 59.81 | -90093.4 | 24.41 |
+| 64 | 3 | -61.04 | -19.53 | -57.37 | -84658.0 | -63.48 |
+| 64 | 4 | -63.48 | -39.06 | -9.77 | -102668.0 | -6.10 |
+| 4096 | 1 | 63.48 | -36.62 | -291.75 | -633248.4 | -286.87 |
+| 4096 | 2 | -51.27 | 65.92 | -158.69 | -477050.9 | -253.91 |
+| 4096 | 3 | -212.40 | 0.00 | -145.26 | -487253.9 | -231.93 |
+| 4096 | 4 | -75.68 | 78.12 | -79.35 | -380993.8 | -185.55 |
 
 ## Resolution check, 40 s · [c57fbfdc00efa0f533a6a4ef5748cf5017f36b7c](secure-windows/resolution-25207ac/campaign.json)
 
@@ -135,6 +166,59 @@ Each full window scheduled 6,400 GETs at 400/s.
 | 4096 | 4 | -56.15 | 107.42 | -91.55 | -491191.2 | -124.51 |
 
 
+## 1cb9dfc deadline misses by rotation
+
+Each rotation contains both sizes. Its two adjacent socket-free controls are shared across both rows. The trailing timer also precedes the next rotation. Each timer has 6,400 scheduled starts. Each server has 12,800 scheduled completions per row. Timers run outside measurement windows and cannot assign a cause or offset a miss.
+
+| Rotation | Bytes | Window IDs | Timer before | Coaptic late | libcoap late | Timer after |
+|---:|---:|---|---:|---:|---:|---:|
+| 1 | 64 | 0, 1, 2, 3 | 0 | 115 | 0 | 0 |
+| 1 | 4096 | 4, 5, 6, 7 | 0 | 258 | 1309 | 0 |
+| 2 | 64 | 12, 13, 14, 15 | 0 | 148 | 9 | 1 |
+| 2 | 4096 | 8, 9, 10, 11 | 0 | 10 | 0 | 1 |
+| 3 | 64 | 16, 17, 18, 19 | 1 | 3 | 2 | 1530 |
+| 3 | 4096 | 20, 21, 22, 23 | 1 | 10 | 2 | 1530 |
+| 4 | 64 | 28, 29, 30, 31 | 1530 | 0 | 0 | 0 |
+| 4 | 4096 | 24, 25, 26, 27 | 1530 | 2237 | 405 | 0 |
+
+
+## Matched Rust component sizes
+
+Each payload has 16 client readings and eight Rust server readings per build. Both 16-second campaigns used the same native fixture and 1,024-byte blocks, one Call, one receive body rounded up to a whole block and one 1,024-byte transmit body. The server App includes its adapter. The client App includes UDP scratch. The timing and verification vectors belong to the driver. The heap request excludes allocator overhead. The borrowing future does not measure stack high water. No total, peer memory rank or attribution to an individual change follows.
+
+| Payload B | Component | 25207ac B | 1cb9dfc B | Change B |
+|---:|---|---:|---:|---:|
+| 64 | Client core heap request | 21,636 | 21,588 | -48 |
+| 64 | Client App including UDP scratch | 12,824 | 12,824 | +0 |
+| 64 | Client pending Call array | 352 | 352 | +0 |
+| 64 | Driver body verification | 128 | 128 | +0 |
+| 64 | Driver timing vector | 153,600 | 153,600 | +0 |
+| 64 | Server App including adapter | 13,416 | 13,416 | +0 |
+| 64 | Server loop future borrowing App | 11,448 | 11,328 | -120 |
+| 4096 | Client core heap request | 24,708 | 24,660 | -48 |
+| 4096 | Client App including UDP scratch | 12,824 | 12,824 | +0 |
+| 4096 | Client pending Call array | 352 | 352 | +0 |
+| 4096 | Driver body verification | 8,192 | 8,192 | +0 |
+| 4096 | Driver timing vector | 153,600 | 153,600 | +0 |
+| 4096 | Server App including adapter | 13,416 | 13,416 | +0 |
+| 4096 | Server loop future borrowing App | 11,448 | 11,328 | -120 |
+
+
+## Separate authenticated wire control
+
+Coaptic 1cb9dfc9f31354cb34c130694131c815645267b3. SHA-256 31e063f1bfb23afae196db0f86e0396cc533721eaf69d4981010c52857941218.
+
+[Wire proof](secure-windows/metadata-1cb9dfc-wire.json.gz) at 00988387c160ee9e318a6b97a678c838aec1d4ae. Passive aiocoap decrypts requests and responses using fresh ephemeral context material. Native client independently checks completed bodies. Replay checks exact relay bytes, per-sender MIDs, tokens, OSCORE options, inner receipts, body digests and native counts.
+
+No credentials or plaintext Echo retained. Offline replay cannot independently repeat authentication. Pin the complete proof externally. This control cannot establish the packet sequence of a separate performance run.
+
+| Server | Bytes | Measured reads | Data requests | Separate responses | Bootstrap Echo | All datagrams |
+|---|---:|---:|---:|---:|---:|---:|
+| coaptic-async | 64 | 32 | 32 | 32 | 0 | 148 |
+| libcoap | 64 | 32 | 32 | 32 | 1 | 150 |
+| coaptic-async | 4096 | 32 | 128 | 128 | 0 | 592 |
+| libcoap | 4096 | 32 | 128 | 128 | 1 | 594 |
+
 ## Separate authenticated wire control
 
 Coaptic 25207ace119e793bd552b4d88f49561c1dea8190. SHA-256 f2a4d986e8a7d8ad684a550af3e1cb8af2568545b9d1107ad6e0400f97d7bf7b.
@@ -186,6 +270,11 @@ No credentials or plaintext Echo retained. Offline replay cannot independently r
 
 | Run | Sample | Late starts | Median ms | p99 ms | Maximum ms |
 |---|---|---:|---:|---:|---:|
+| metadata-1cb9dfc | [1](secure-windows/metadata-1cb9dfc/clock-0.json.gz) | 0/6400 | 0.053 | 0.515 | 0.916 |
+| metadata-1cb9dfc | [2](secure-windows/metadata-1cb9dfc/clock-1.json.gz) | 0/6400 | 0.270 | 0.514 | 0.771 |
+| metadata-1cb9dfc | [3](secure-windows/metadata-1cb9dfc/clock-2.json.gz) | 1/6400 | 0.272 | 0.520 | 3.623 |
+| metadata-1cb9dfc | [4](secure-windows/metadata-1cb9dfc/clock-3.json.gz) | 1530/6400 | 0.480 | 452.130 | 473.411 |
+| metadata-1cb9dfc | [5](secure-windows/metadata-1cb9dfc/clock-4.json.gz) | 0/6400 | 0.131 | 0.515 | 1.105 |
 | resolution-25207ac | [1](secure-windows/resolution-25207ac/clock-0.json.gz) | 0/6400 | 0.304 | 0.758 | 1.862 |
 | resolution-25207ac | [2](secure-windows/resolution-25207ac/clock-1.json.gz) | 0/6400 | 0.307 | 0.760 | 1.495 |
 | resolution-25207ac | [3](secure-windows/resolution-25207ac/clock-2.json.gz) | 0/6400 | 0.309 | 0.677 | 1.078 |
@@ -210,6 +299,43 @@ No credentials or plaintext Echo retained. Offline replay cannot independently r
 ## Trial ledger
 
 A and C repeat the same Coaptic binary. B and D repeat the same libcoap binary. Complete windows contain 16,000 verified responses in the 40 s study and 6,400 elsewhere. A late start is forced when the prior completion has already consumed the entire release period. Other late starts may include scheduling, driver or runtime delays. The 2.5 ms scheduled deadline and the 1 s operation timeout are distinct. See each compressed receipt for the original per-operation arrays and both endpoint snapshots.
+
+### [Shared transfer metadata, 16 s](secure-windows/metadata-1cb9dfc/campaign.json)
+
+| Window | Arm | Bytes | Late starts | Forced | Service ≥2.5 ms | Scheduled misses | Timing | Server/client ticks | Idle ticks | Server/client private KiB after |
+|---|---|---:|---:|---:|---:|---:|---|---:|---:|---:|
+| [0](secure-windows/metadata-1cb9dfc/00.json.gz) | A | 64 | 0 | 0 | 0 | 0 | PASS | 27 / 34 | 0 / 0 | 1192 / 980 |
+| [1](secure-windows/metadata-1cb9dfc/01.json.gz) | B | 64 | 0 | 0 | 0 | 0 | PASS | 5 / 28 | 0 / 0 | 988 / 976 |
+| [2](secure-windows/metadata-1cb9dfc/02.json.gz) | D | 64 | 0 | 0 | 0 | 0 | PASS | 82 / 103 | 0 / 0 | 992 / 972 |
+| [3](secure-windows/metadata-1cb9dfc/03.json.gz) | C | 64 | 85 | 7 | 2 | 115 | FAIL | 36 / 42 | 0 / 0 | 1188 / 968 |
+| [4](secure-windows/metadata-1cb9dfc/04.json.gz) | A | 4096 | 105 | 10 | 5 | 199 | FAIL | 53 / 60 | 0 / 0 | 1200 / 952 |
+| [5](secure-windows/metadata-1cb9dfc/05.json.gz) | B | 4096 | 133 | 19 | 37 | 529 | FAIL | 193 / 197 | 0 / 0 | 956 / 956 |
+| [6](secure-windows/metadata-1cb9dfc/06.json.gz) | D | 4096 | 342 | 164 | 110 | 780 | FAIL | 178 / 188 | 0 / 0 | 984 / 964 |
+| [7](secure-windows/metadata-1cb9dfc/07.json.gz) | C | 4096 | 42 | 12 | 6 | 59 | PASS | 79 / 90 | 0 / 0 | 1220 / 988 |
+| [8](secure-windows/metadata-1cb9dfc/08.json.gz) | B | 4096 | 0 | 0 | 0 | 0 | PASS | 153 / 198 | 0 / 0 | 1004 / 1000 |
+| [9](secure-windows/metadata-1cb9dfc/09.json.gz) | C | 4096 | 0 | 0 | 0 | 0 | PASS | 91 / 92 | 0 / 0 | 1208 / 984 |
+| [10](secure-windows/metadata-1cb9dfc/10.json.gz) | A | 4096 | 6 | 1 | 0 | 10 | PASS | 112 / 120 | 0 / 0 | 1204 / 984 |
+| [11](secure-windows/metadata-1cb9dfc/11.json.gz) | D | 4096 | 0 | 0 | 0 | 0 | PASS | 180 / 222 | 0 / 0 | 1000 / 996 |
+| [12](secure-windows/metadata-1cb9dfc/12.json.gz) | B | 64 | 3 | 1 | 0 | 4 | PASS | 53 / 90 | 0 / 0 | 996 / 980 |
+| [13](secure-windows/metadata-1cb9dfc/13.json.gz) | C | 64 | 24 | 3 | 0 | 31 | PASS | 62 / 72 | 0 / 0 | 1200 / 956 |
+| [14](secure-windows/metadata-1cb9dfc/14.json.gz) | A | 64 | 100 | 12 | 4 | 117 | FAIL | 53 / 62 | 0 / 0 | 1192 / 980 |
+| [15](secure-windows/metadata-1cb9dfc/15.json.gz) | D | 64 | 4 | 1 | 0 | 5 | PASS | 13 / 24 | 0 / 0 | 988 / 980 |
+| [16](secure-windows/metadata-1cb9dfc/16.json.gz) | C | 64 | 3 | 0 | 0 | 3 | PASS | 5 / 23 | 0 / 0 | 1188 / 988 |
+| [17](secure-windows/metadata-1cb9dfc/17.json.gz) | D | 64 | 2 | 0 | 0 | 2 | PASS | 37 / 55 | 0 / 0 | 972 / 964 |
+| [18](secure-windows/metadata-1cb9dfc/18.json.gz) | B | 64 | 0 | 0 | 0 | 0 | PASS | 45 / 61 | 0 / 0 | 980 / 964 |
+| [19](secure-windows/metadata-1cb9dfc/19.json.gz) | A | 64 | 0 | 0 | 0 | 0 | PASS | 30 / 41 | 0 / 0 | 1196 / 968 |
+| [20](secure-windows/metadata-1cb9dfc/20.json.gz) | C | 4096 | 5 | 4 | 0 | 5 | PASS | 72 / 69 | 0 / 0 | 1212 / 984 |
+| [21](secure-windows/metadata-1cb9dfc/21.json.gz) | D | 4096 | 0 | 0 | 0 | 0 | PASS | 175 / 216 | 0 / 0 | 1004 / 984 |
+| [22](secure-windows/metadata-1cb9dfc/22.json.gz) | B | 4096 | 0 | 0 | 0 | 2 | PASS | 175 / 207 | 0 / 0 | 1000 / 976 |
+| [23](secure-windows/metadata-1cb9dfc/23.json.gz) | A | 4096 | 3 | 3 | 2 | 5 | PASS | 159 / 164 | 0 / 0 | 1204 / 980 |
+| [24](secure-windows/metadata-1cb9dfc/24.json.gz) | D | 4096 | 170 | 75 | 63 | 401 | FAIL | 182 / 219 | 0 / 0 | 992 / 956 |
+| [25](secure-windows/metadata-1cb9dfc/25.json.gz) | A | 4096 | 1138 | 374 | 173 | 1795 | FAIL | 149 / 136 | 0 / 0 | 1192 / 948 |
+| [26](secure-windows/metadata-1cb9dfc/26.json.gz) | C | 4096 | 221 | 82 | 57 | 442 | FAIL | 118 / 120 | 0 / 0 | 1200 / 964 |
+| [27](secure-windows/metadata-1cb9dfc/27.json.gz) | B | 4096 | 1 | 0 | 0 | 4 | PASS | 150 / 189 | 0 / 0 | 1004 / 984 |
+| [28](secure-windows/metadata-1cb9dfc/28.json.gz) | D | 64 | 0 | 0 | 0 | 0 | PASS | 37 / 46 | 0 / 0 | 1000 / 972 |
+| [29](secure-windows/metadata-1cb9dfc/29.json.gz) | A | 64 | 0 | 0 | 0 | 0 | PASS | 54 / 84 | 0 / 0 | 1180 / 968 |
+| [30](secure-windows/metadata-1cb9dfc/30.json.gz) | C | 64 | 0 | 0 | 0 | 0 | PASS | 28 / 30 | 0 / 0 | 1192 / 968 |
+| [31](secure-windows/metadata-1cb9dfc/31.json.gz) | B | 64 | 0 | 0 | 0 | 0 | PASS | 53 / 73 | 0 / 0 | 968 / 968 |
 
 ### [Resolution check, 40 s](secure-windows/resolution-25207ac/campaign.json)
 

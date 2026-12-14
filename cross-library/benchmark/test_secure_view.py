@@ -15,9 +15,74 @@ class SecureReplay(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.data=view.load(ROOT)
-        cls.long,cls.candidate,cls.repeat,cls.doc=cls.data["campaigns"]
+        cls.shared,cls.long,cls.candidate,cls.repeat,cls.doc=cls.data["campaigns"]
         cls.manifest=json.loads((ROOT/cls.doc["manifest"]).read_bytes())
         cls.row=json.loads(gzip.decompress((ROOT/cls.doc["windows"][0]["evidence"]).read_bytes()))
+
+    def test_current_wire_cannot_authorize_a_different_profile(self):
+        trial=self.shared
+        self.assertEqual(trial["build"]["binaries"],screen.METADATA.binaries)
+        self.assertEqual(trial["observed_core"],screen.METADATA.core)
+        self.assertEqual(trial["policy"],self.candidate["policy"])
+        self.assertEqual(len(trial["timers"]),5)
+        self.assertEqual(len(trial["windows"]),32)
+        self.assertEqual(sum(w["completed"] for w in trial["windows"]),204800)
+        self.assertEqual(sum(w["verified_bytes"] for w in trial["windows"]),425984000)
+        wire=self.data["metadata_wire"]
+        self.assertEqual(wire["suite"],trial["suite"])
+        self.assertEqual(sum(r["verified_reads"] for r in wire["rows"]),128)
+        self.assertEqual(sum(r["events"] for r in wire["rows"]),1484)
+        manifest=view.pinned(ROOT/trial["manifest"],trial["sha256"])
+        info=manifest["info"]
+        with self.assertRaisesRegex(ValueError,"before timing"):
+            view.witness(ROOT,view.META,before=0)
+        for change in (dict(wire_sha256=self.data["candidate_wire"]["sha256"]),
+                       dict(build=self.candidate["build"]),dict(policy=self.long["policy"]),
+                       dict(sources={}),dict(checkouts=dict(info["checkouts"],core=dict(
+                           info["checkouts"]["core"],revision=screen.CANDIDATE.core)))):
+            altered=dict(info,**change)
+            with self.assertRaises(ValueError):
+                view.metadata(altered,trial["suite"],screen.sha256(screen.encoded(altered)).hexdigest(),False)
+
+    def test_timers_bracket_both_sizes_without_adjusting_misses(self):
+        rows=self.data["timing_context"]
+        self.assertEqual(len(rows),8)
+        self.assertEqual(sorted(i for r in rows for i in r["slots"]),list(range(32)))
+        for r in rows:
+            self.assertEqual(r["before"],self.shared["timers"][r["turn"]-1]["missed"])
+            self.assertEqual(r["after"],self.shared["timers"][r["turn"]]["missed"])
+        for comp in self.shared["comparisons"]:
+            for kind,total in comp["totals"].items():
+                self.assertEqual(sum(r["misses"][kind] for r in rows if r["size"]==comp["size"]),
+                                 total["scheduled_misses"])
+        self.assertEqual([r["before"] for r in rows if r["turn"]==4],[1530,1530])
+        with self.assertRaisesRegex(ValueError,"timer"):
+            view.timing_context(dict(self.shared,timers=self.shared["timers"][:-1]))
+
+    def test_layout_uses_every_window_and_matched_profile(self):
+        before,after=self.candidate,self.shared
+        for doc,wrong in ((after,screen.CANDIDATE),(before,screen.METADATA)):
+            for window in doc["windows"]:
+                row=json.loads(gzip.decompress((ROOT/window["evidence"]).read_bytes()))
+                with self.assertRaisesRegex(ValueError,"layout"):
+                    screen.check_layout(row,pins=wrong)
+        for index,field,component in ((-1,"client_layout","timing_heap_bytes"),
+                                      (1,"client_layout","app_inline_bytes"),
+                                      (0,"ledger","loop_future_borrowing_app_bytes")):
+            altered=deepcopy(after)
+            altered["windows"][index][field][component]+=1
+            with self.assertRaisesRegex(ValueError,"storage changed"):
+                view.compare_storage(before,altered)
+        with self.assertRaisesRegex(ValueError,"incomplete"):
+            view.compare_storage(before,dict(after,windows=after["windows"][1:]))
+        with self.assertRaisesRegex(ValueError,"unmatched"):
+            view.compare_storage(self.long,after)
+        changes={(r["size"],r["component"]):r["change"] for r in self.data["components"]}
+        self.assertEqual(len(changes),14)
+        for size in (64,4096):
+            self.assertEqual(changes[size,"core_heap_limit_bytes"],-48)
+            self.assertEqual(changes[size,"loop_future_borrowing_app_bytes"],-120)
+            self.assertEqual(changes[size,"app_including_adapter_bytes"],0)
 
     def test_all_windows_and_clock_controls(self):
         self.assertEqual(len(self.data["pilot"]["windows"]),4)
@@ -35,7 +100,7 @@ class SecureReplay(unittest.TestCase):
                 self.assertEqual(group["direction"],"Inconclusive")
 
     def test_repeat_is_independent_and_cannot_repair_the_interruption(self):
-        self.assertEqual([c["name"] for c in self.data["campaigns"]],[view.RESOLUTION,view.CURRENT,"run-2","run-1"])
+        self.assertEqual([c["name"] for c in self.data["campaigns"]],[view.META,view.RESOLUTION,view.CURRENT,"run-2","run-1"])
         self.assertEqual(self.repeat["failures"],[])
         self.assertEqual(len(self.repeat["windows"]),32)
         self.assertEqual(len(self.repeat["timers"]),5)
@@ -139,7 +204,7 @@ class SecureReplay(unittest.TestCase):
         self.assertEqual(sum(r["verified_reads"] for r in wire["rows"]),128)
         proof=view.pinned(ROOT/wire["evidence"],wire["sha256"])
         with self.assertRaisesRegex(ValueError,"before timing"):
-            view.witness(ROOT,True,before=proof["rows"][-1]["end"])
+            view.witness(ROOT,view.CURRENT,before=proof["rows"][-1]["end"])
         with self.assertRaisesRegex(ValueError,"binary mismatch"):
             screen.verify_wire(proof,screen.ORIGINAL,current["suite"])
         for key in ("client","coaptic-async","libcoap"):

@@ -47,12 +47,20 @@ relay samples must finish before the first timed window starts. A pilot
 or 40-second substitution is invalid for this build.
 
 Before acquisition, four separate 32-read probes identified the storage
-ledger for each server and payload. The 6,400-read layout uses three
-eight-byte measurements per operation instead of the probe's 32 entries
-per array. Only the timing reservation changes. Layout probes contribute
-no numbers to the benchmark. The same new Rust client exercises both
+ledger for each server and payload. Each entry of the single timing
+vector stores three eight-byte fields. The vector grows from 32 entries
+in a probe to 6,400 in a full window. Only this reservation changes.
+Layout probes contribute no numbers to the benchmark. The same new Rust client exercises both
 servers. Neither the client nor the server is held constant between Rust
 revisions. Keep the two payloads and all prior campaigns separate.
+
+The [audited ledger](evidence/windows-20261211/extended/SECURE.md)
+keeps all 32 windows. Per server, 51,200 reads completed at each
+size. At 64 B, Coaptic missed 266 deadlines and C missed 11. At
+4,096 B, the counts were 2,515 and 1,716. Both CPU comparisons are
+inconclusive. The fourth standalone timer missed 1,530 releases.
+Its maximum lag was 473.411 ms. The longest gap between consecutive
+releases was 37.130 ms. A backlog can span many releases.
 
 ## Frozen repeat on 25207ac
 
@@ -174,13 +182,35 @@ receive queue after readiness, process exit and permission failures.
 The four-window pilot at acc9c36 exposed large release delays despite
 adequate process CPU resolution. It remains in the ledger outside the
 32-window denominator. The added [timer control](paced_clock.rs)
-uses the native client's absolute sleep schedule without UDP, crypto
-or service work. It allocates the sample array before the first release
+uses the native client's absolute release offsets without UDP, crypto
+or service work. The timer calls sleep even with a zero remaining wait
+after the first tick. The native client can dispatch an already due
+request immediately when capacity is available. On Windows a
+[zero wait can yield](https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-sleep).
+The timer allocates the sample array before the first release
 and serializes after the last. Five controls cost another 80 nominal
 seconds. [Rust permits sleep to return late](https://doc.rust-lang.org/std/thread/fn.sleep.html).
 The control tests whether delay is observable without a library. It is
 unpaired in time with individual GETs. No subtraction or causal allocation
 of delay is justified.
+
+## Controlled backlog experiment
+
+Run `python -B catchup_clock.py NEW_PRIVATE_DIRECTORY` on Windows
+from a clean checkout. The [predeclared plan](catchup_clock.py)
+builds [one program](catchup_clock.rs) with Rust 1.99.0 and records
+its digest before launch. Use 16 windows of 256 releases at 400 Hz.
+Each of four pauses per window forces 16 due slots. A and C always
+call sleep after the first slot. B and D skip it when already due.
+The four orders balance position and immediate predecessors.
+
+Within each rotation subtract the mean wall time of B and D from
+that of A and C over the fixed 64 slots per window. Measure from
+the decision to release, including both clock reads and scheduling.
+Require all four differences to clear the largest within-policy
+repeat gap in the same direction. Preserve every window and all
+timestamps. No socket, CPU ranking, endpoint correction or change
+to acceptance follows from this isolated control.
 
 ## Separate wire evidence
 

@@ -31,7 +31,7 @@ const rows = () => Number(ids.count.textContent.split(" ")[0]);
 const filter = q => {ids.query.value = q; ids.query.oninput();};
 const all = n => [n, ...n.children.flatMap(all)];
 assert.equal(ids.title.textContent,"Compare libraries");
-assert.equal(rows(),528);
+assert.equal(rows(),532);
 assert.equal(ids.sections.children.length,47);
 ids.sections.value="0";ids.sections.onchange();
 assert.equal(rows(), 370);
@@ -111,26 +111,33 @@ for (const tab of ids.nav.children) {
     filter("");
   }
   if(tab.textContent==="Compare libraries"){
+    const latest=data.protected_cpu.campaigns.find(c=>c.name==="metadata-1cb9dfc");
+    const timed=latest.comparisons.flatMap(c=>Object.values(c.totals).map(t=>t.timing===8?"PASS":"FAIL"));
+    assert.equal(timed.length,4);
+    filter("1cb9dfc");assert.equal(rows(),4);
+    assert.equal(all(ids.rows).filter(n=>n.textContent==="Not tested").length,6);
+    assert.equal(all(ids.rows).filter(n=>n.href?.includes("/metadata-1cb9dfc/")).length,32);
+    filter("");
     const buttons=()=>all(ids.rows).filter(e=>e.tag==="button");
-    assert.equal(rows(),528);
+    assert.equal(rows(),532);
     assert.ok(ids.intro.textContent.includes("prevent ranking"));
     assert.equal(buttons().length,483);
     assert.equal(buttons().filter(e=>e.textContent==="PASS (ignored)").length,15);
     assert.equal(buttons().filter(e=>e.textContent==="PASS (filtered)").length,10);
     const actors=Object.keys(data.versions);
     assert.ok(ids.rows.children.every(row=>row.children.length===6));
-    assert.equal(all(ids.rows).filter(e=>e.className==="relativeBar").length,45);
+    assert.equal(all(ids.rows).filter(e=>e.className==="relativeBar").length,49);
     assert.equal(ids.statusTitle.textContent,"Protocol result");
     for(const role of ["client","server","pair"]){
       filter(role);
       assert.equal(buttons().length,data.rows.filter(r=>r.role===role).length);
-      assert.equal(rows()-buttons().length,role==="server"?45:0);
+      assert.equal(rows()-buttons().length,role==="server"?49:0);
     }
-    filter("timed FAIL");assert.equal(rows(),3);
+    filter("timed FAIL");assert.equal(rows(),3+timed.filter(x=>x==="FAIL").length);
     for(const outcome of ["PASS","FAIL","NOT TESTED","NOT IMPLEMENTED","PARTIAL"]){
       filter(outcome);
       assert.equal(buttons().length,data.rows.filter(r=>r.status===outcome).length);
-      assert.equal(rows()-buttons().length,data.meta_field.results.filter(r=>r.timing===outcome).length);
+      assert.equal(rows()-buttons().length,data.meta_field.results.filter(r=>r.timing===outcome).length+timed.filter(x=>x===outcome).length);
     }
     filter("1efed8b");assert.equal(rows(),5);
     assert.equal(all(ids.rows).filter(n=>n.href==="block1-meta-field.json.gz").length,50);
@@ -156,7 +163,7 @@ for (const tab of ids.nav.children) {
     for(const actor of actors){
       filter(" "+actor.toUpperCase()+" ");
       const eligible=data.rows.filter(r=>r.actor===actor||r.server===actor);
-      assert.equal(rows(),eligible.length+9);
+      assert.equal(rows(),eligible.length+(["coaptic","libcoap"].includes(actor)?11:9));
       assert.equal(buttons().length,eligible.length);
       for(const b of buttons()){
         b.onclick();
@@ -167,15 +174,42 @@ for (const tab of ids.nav.children) {
     filter("benchmark");
     for(const option of ids.measure.children){
       ids.measure.value=option.value;ids.measure.onchange();
-      assert.equal(rows(),45);
-      assert.equal(all(ids.rows).filter(e=>e.tag==="details").length,45);
+      assert.equal(rows(),49);
+      assert.equal(all(ids.rows).filter(e=>e.tag==="details").length,49);
       if(option.value==="idle"){
-        assert.equal(all(ids.rows).filter(e=>e.tag==="summary"&&e.textContent==="Unresolved").length,45);
+        assert.equal(all(ids.rows).filter(e=>e.tag==="summary"&&e.textContent==="Unresolved").length,49);
         assert.equal(all(ids.rows).filter(e=>e.textContent==="CPU ticks 0, 0, 0, 0, 0, 0, 0, 0, 0, 0").length,5);
       }
       for(const row of ids.rows.children){
         const name=row.children[0].textContent;
         for(const [i,cell] of row.children.slice(1).entries()){
+          if(name.startsWith("OSCORE · ")){
+            assert.ok(row.children[0].children.some(n=>n.textContent==="libcoap 4.3.5b · 851533c3"));
+            const kind=actors[i]==="coaptic"?"coaptic-async":actors[i];
+            if(!["coaptic-async","libcoap"].includes(kind)){
+              assert.equal(cell.textContent,"Not tested");
+              assert.equal(cell.children.length,0);
+              continue;
+            }
+            const wins=latest.windows.filter(w=>w.kind===kind&&name==="OSCORE · "+w.size+" B");
+            assert.equal(wins.length,8);
+            const k=option.value;
+            const samples=wins.map(w=>({
+              scheduled:w.scheduled_p99_ns,p99:w.service_p99_ns,jitter:w.scheduled_jitter_ns,
+              misses:w.scheduled_misses,n:w.completed,hz:w.completed*1e9/w.elapsed_ns,
+              server_cpu:w.server.cpu_ns/w.completed,driver_cpu:w.client.cpu_ns/w.completed,
+              private:w.server.private_after/2**20,rss:w.server.peak_wset/2**20,
+              idle:w.server.idle_cpu_ns*1000/w.idle_ns
+            }[k])).sort((a,b)=>a-b);
+            const scale=["scheduled","p99","jitter","server_cpu","driver_cpu"].includes(k)?1000:1;
+            const value=["n","misses"].includes(k)?samples.reduce((a,b)=>a+b):(samples[3]+samples[4])/(2*scale);
+            const low=k==="idle"?wins.some(w=>w.server.idle_cpu_ns<20*15625000):
+              k.endsWith("_cpu")&&wins.some(w=>w[k==="server_cpu"?"server":"client"].ticks<20);
+            assert.equal(cell.children[0].children[0].textContent,low?"Unresolved":
+              value.toLocaleString("en-US",{maximumFractionDigits:3}));
+            assert.deepEqual(all(cell).filter(n=>n.tag==="a").map(n=>n.href),wins.map(w=>w.evidence));
+            continue;
+          }
           if(name==="Block1 · 97 pairs/s"){
             const wins=data.meta_field.windows.filter(w=>w.actor===actors[i]&&w.arm!=="pilot");
             const k=option.value;
@@ -211,7 +245,7 @@ for (const tab of ids.nav.children) {
     assert.ok(!ids.intro.textContent.includes("offered load"));
     ids.status.value="NOT TESTED";filter("");assert.equal(rows(),90);
     ids.status.value="All";filter("I-GET");assert.equal(rows(),20);
-    filter("benchmark");assert.equal(rows(),45);
+    filter("benchmark");assert.equal(rows(),49);
     ids.measure.value="scheduled";
   }
   if(tab.textContent==="Gaps"){
@@ -330,15 +364,24 @@ for (const tab of ids.nav.children) {
     filter("repeat");assert.equal(rows(),1);
   }
   if (tab.textContent === "OSCORE CPU") {
-    assert.equal(rows(),14);
+    assert.equal(rows(),18);
     const trials=()=>all(ids.rows).filter(n=>n.tag==="a" && n.href.endsWith(".json.gz"));
-    assert.equal(trials().length,112);
-    assert.equal(new Set(trials().map(n=>n.href)).size,112);
-    assert.equal(all(ids.note).filter(n=>n.tag==="a" && n.href.endsWith(".json.gz")).length,27);
-    filter("4096");assert.equal(rows(),6);
-    assert.equal(trials().length,48);
-    filter("libcoap");assert.equal(rows(),7);
-    filter("coaptic-async");assert.equal(rows(),7);
+    assert.equal(trials().length,144);
+    assert.equal(new Set(trials().map(n=>n.href)).size,144);
+    assert.equal(all(ids.note).filter(n=>n.tag==="a" && n.href.endsWith(".json.gz")).length,33);
+    filter("4096");assert.equal(rows(),8);
+    assert.equal(trials().length,64);
+    filter("libcoap");assert.equal(rows(),9);
+    filter("coaptic-async");assert.equal(rows(),9);
+    const memory=all(ids.note).filter(n=>n.tag==="tr"&&n.children.length===5);
+    assert.equal(memory.length,15);
+    const brackets=all(ids.note).filter(n=>n.tag==="tr"&&n.children.length===7);
+    assert.equal(brackets.length,9);
+    assert.equal(brackets.filter(n=>n.children[3].textContent==="1530").length,2);
+    assert.equal(memory.filter(n=>n.children[4].textContent==="-120").length,2);
+    filter("metadata-1cb9dfc");assert.equal(rows(),4);
+    assert.equal(trials().length,32);
+    assert.ok(trials().every(n=>n.href.includes("/metadata-1cb9dfc/")));
     filter("25207ac");assert.equal(rows(),6);
     assert.equal(trials().length,48);
     filter("resolution-25207ac");assert.equal(rows(),2);
