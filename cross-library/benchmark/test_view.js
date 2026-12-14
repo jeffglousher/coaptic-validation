@@ -65,7 +65,7 @@ assert.equal(all(ids.rows).filter(n=>n.tag==="summary").length,0);
 filter("P-BLOCK1");assert.equal(rows(),5);
 assert.equal(ids.rows.children[0].children[0].textContent,"P-BLOCK1 · client");
 filter("");selectCost("All cases");assert.equal(rows(),370);
-assert.equal(ids.nav.children.length, 39);
+assert.equal(ids.nav.children.length, 40);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -264,6 +264,16 @@ for (const tab of ids.nav.children) {
     filter("Coaptic");assert.equal(rows(),17);
     filter("coap-rs");assert.equal(rows(),5);
     assert.equal(all(ids.rows).filter(n=>n.textContent==="FAIL").length,5);
+  }
+  if(tab.textContent==="Long CPU"){
+    assert.equal(rows(),36);
+    assert.equal(all(ids.rows).filter(n=>n.href==="block1-pace.json.gz").length,32);
+    filter("pilot");assert.equal(rows(),4);
+    filter("repeat");assert.equal(rows(),16);
+    filter("driver");assert.equal(rows(),18);
+    filter("libcoap");assert.equal(rows(),18);
+    filter("full");assert.equal(rows(),32);
+    assert.equal(all(ids.rows).filter(n=>Number(n.textContent)===3072).length,32);
   }
   if(tab.textContent==="Upload depth"){
     assert.equal(rows(),24);

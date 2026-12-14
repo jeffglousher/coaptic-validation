@@ -172,7 +172,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions","CPU calibration","Upload depth"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions","CPU calibration","Upload depth","Long CPU"];
 const metrics={"Completions/s":["rate",1,1],"Completed / planned":["done",1,0],"p50 ms":["p50",1e6,3],"p99 ms":["p99",1e6,3],"Raw server tree CPU ms":["cpu_ms",1,2],"Final private KiB":["private",1024,0]};
 for(const s of Object.keys(metrics))el(by("metric"),"option",s);
 for(const s of ["All drivers",...Object.values(data.benchmark_archive.strata)])el(by("driver"),"option",s);
@@ -278,7 +278,45 @@ function draw(){
  const cost=by("cost").value;
  by("archived").hidden=page!==28 && page!==31;
  by("statusLabel").hidden=page>1 && page!==32 && page!==36;by("title").textContent=pages[page];let n=0;
- if(page===38){
+ if(page===39){
+  const a=data.pace,p=a.policy,ms=value=>(value/1e6).toFixed(3);
+  by("intro").textContent="Two concurrent 1 KiB uploads per group · 64 B blocks · 97 groups/s · 1,536 groups per window. Unprotected UDP on Windows loopback. Each group includes counter reads before and after both final blocks.";
+  by("note").textContent=(a.floor_met?"All active readings cleared":"Some active readings missed")+" the 20-tick floor. CPU rank unresolved. The pilot is excluded from all differences. Each process row refers to the same set of uploads as its partner. ";
+  const more=el(by("note"),"details","");
+  el(more,"summary","Measurement rules and variation in four rotations");
+  const summary=el(by("note"),"details","");summary.open=true;
+  el(summary,"summary","Eight windows per server · median [minimum, maximum] including repeats");
+  const fmt=([v,l,h],div)=>(v/div).toFixed(3)+" ["+(l/div).toFixed(3)+", "+(h/div).toFixed(3)+"]";
+  for(const z of a.overview){
+   el(summary,"p",(z.actor==="coaptic"?"Coaptic":"libcoap")+" · "+z.uploads+" uploads · "+z.misses+" late groups of "+z.groups+" · scheduled p99 "+fmt(z.p99_ns,1e6)+" ms · server "+fmt(z.cpu_us.server,1)+" µs CPU per upload.");
+  }
+
+  for(const k of ["profile","schedule","oracle","acceptance","limits"])el(more,"p",p[k]);
+  for(const r of a.totals){
+   el(more,"p",r.role+" · "+r.at_floor+"/16 windows at the floor or above. Coaptic minus libcoap primary median CPU difference "+ms(r.median_difference_ns)+" ms, range "+r.range_ns.map(ms).join(" to ")+" ms. Maximum identical-program gap "+ms(r.max_repeat_ns)+" ms.");
+   for(const pair of r.pairs)el(more,"p","Round "+pair.round+" · difference "+ms(pair.difference_ns)+" ms ("+(pair.pct??"unknown")+"%) · repeat difference "+ms(pair.repeat_difference_ns)+" ms · within-image gaps "+ms(pair.coaptic_repeat_ns)+" and "+ms(pair.libcoap_repeat_ns)+" ms.");
+  }
+  link(more,"BLOCK1.md");
+  header(["Server and process","Window","µs CPU / PUT","Active CPU ms","Ticks","Idle CPU ms","Verified PUTs","PUT/s","p50 / p99 ms","Jitter ms","Worst ms","Late pairs","≥125 ms"]);
+  for(const [label,rows,path,rev] of [["Full",a.rows,a.evidence,a.suite],["Pilot",a.pilot,a.pilot_evidence,a.pilot_suite]]){
+   for(const w of rows)for(const role of ["server","driver"]){
+    const r=w[role],name=w.actor==="coaptic"?"Coaptic 3 × 4096 B":"libcoap 4.3.5";
+    const kind=w.arm.endsWith("-repeat")?"repeat":"primary";
+    if(!match([name,role,label,kind,rev,a.core].join(" ")))continue;
+    n++;
+    const tr=el(by("rows"),"tr",""),d=el(el(tr,"th",""),"details","");
+    el(d,"summary",name+" · "+role);
+    el(d,"p",label+" window "+w.index+" · "+w.exchanges+" exchanges · "+w.verified+" uploads in "+ms(w.elapsed_ns)+" ms. Idle observation "+ms(w.idle_ns)+" ms.");
+    el(d,"p",r.cycles+" active cycles · "+r.idle_cycles+" idle cycles · "+r.private/1024+" KiB private · "+r.peak_working/1024+" KiB peak working set.");
+    el(d,"p","Worst group "+w.worst_group+" · largest second-send slip "+ms(w.max_slip)+" ms.");
+    el(d,"p","Validation "+rev+" · Coaptic "+a.core);
+    link(d,path+"#/windows/"+w.index);
+    [label+" "+w.round+" · "+kind,r.us_per_upload,ms(r.cpu_ns),r.ticks,ms(r.idle_ns),w.verified,w.per_s,
+     ms(w.p50)+" / "+ms(w.p99),ms(w.jitter),ms(w.maximum),w.misses,w.misses_125].forEach(v=>el(tr,"td",v));
+   }
+  }
+  by("count").textContent=n+" rows";return
+ }else if(page===38){
   const a=data.depth,p=a.policy;
   by("intro").textContent="Three senders each offer a 960 B prefix of a 1 KiB upload. Finish in reverse order, then reuse the third socket. Unprotected Windows UDP loopback. One request at a time. Each order has a new server.";
   by("note").textContent="Two and Three are service targets. An explicit third refusal can pass Two. The original run did not grade Three. The handler accepts only the exact 1 KiB test body. Slot sizes are configured limits. Acknowledgements alone do not prove retention. No memory rank. ";

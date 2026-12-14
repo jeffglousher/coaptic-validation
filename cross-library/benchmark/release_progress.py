@@ -22,6 +22,7 @@ import candidate_host
 import supplement_host
 import block1_slot_view
 import block1_phase_view
+import block1_pace_view
 import block1_hold_view
 import block1_depth_view
 import inline_body
@@ -955,9 +956,11 @@ def main():
     doc["phase"] = block1_phase_view.load(ROOT)
     doc["hold"] = block1_hold_view.load(ROOT)
     doc["depth"] = block1_depth_view.load(ROOT)
+    doc["pace"] = block1_pace_view.load(ROOT)
     publish(ROOT/"BLOCK1.md","\n".join([
         block1_slot_view.markdown(doc["uploads"]), block1_phase_view.markdown(doc["phase"]),
-        block1_hold_view.markdown(doc["hold"]), block1_depth_view.markdown(doc["depth"])]), args.write)
+        block1_hold_view.markdown(doc["hold"]), block1_depth_view.markdown(doc["depth"]),
+        block1_pace_view.markdown(doc["pace"])]), args.write)
     publish(ROOT/"SECURE.md",secure_view.markdown(doc["protected_cpu"]),args.write)
     publish(ROOT/"TABLE-PINS.md",pin_comparison.markdown(doc["pins"]),args.write)
     publish(ROOT/"FIXED-PROFILES.md",development_replay.markdown(doc["development"]),args.write)

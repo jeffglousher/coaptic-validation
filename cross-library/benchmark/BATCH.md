@@ -314,6 +314,57 @@ development. The final test requires no hint in that case. The OSCORE
 control reads the size only after authenticating the reply. These
 core tests do not qualify an independent protected peer.
 
+## Longer process CPU windows for paired Block1
+
+The [CPU window table](evidence/windows-20261211/extended/BLOCK1.md#longer-block1-cpu-windows)
+includes the pilot, full observations, misses and identical-image variation.
+The **Long CPU** view separates the server from the independent Python driver.
+Each process row refers to the same useful work. Inspect the raw window for
+each individual pair's first dispatch, second dispatch and verified completion
+in ns from active start. The samples include the two counter checks in every
+pair. No release is skipped. A miss at the next release is evaluated against
+the exact next integer timestamp. A separate count keeps the earlier 125 ms
+threshold. Neither count determines CPU resolution.
+
+Reuse the depth stage, release binaries and Python environment. The two
+programs are the three-slot, 4096 B Coaptic profile and libcoap 4.3.5. This
+tests measurement resolution for these two programs only. Both had confirmed
+all three unfinished uploads in both orders. Other servers also passed the
+service requirement. This experiment cannot select a strongest peer.
+
+For a fresh collection at 9227c15 run the following with a clean checkout
+from cross-library/benchmark. Use the same stage and two fresh directories
+on the local evidence disk. Allow 2 MiB of raw windows per invocation.
+
+```text
+python -B block1_pace.py STAGE PILOT --pilot
+python -B block1_pace.py STAGE FULL --pilot-folder PILOT
+```
+
+The first measured pilot at 62e1c99 preceded the guard. The guard
+at 9227c15 accepts that exact sealed receipt or a new pilot from the
+identical collection checkout. It verifies both workers and all uploads
+before creating the full capture. Keep partial attempts. Repack both
+directories with the same assemble and gzip procedure as the depth study.
+A new release needs its own reviewed seals. Do not overwrite earlier data.
+
+The independent reconstruction in test_block1_pace.py rebuilds each
+expected request and reply directly. The digest covers each sender index,
+request and response length (one byte each), then the actual two messages,
+in lane order. Receipt order is not inferred. Only expected byte streams
+get full timing grades. Each window sends 4,211,723 CoAP bytes. Coaptic
+echoes Block1 on the final ACK. Its responses total 496,565 bytes against
+487,349 for libcoap. Either reply form can satisfy the atomic fixture.
+This difference matters for endpoint costs.
+
+Windows reports user and kernel time in [process times](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocesstimes).
+The 15.625 ms accounting increment was observed on this host. It is not
+a portability assumption. Keep [process cycles](https://learn.microsoft.com/en-us/windows/win32/api/realtimeapiset/nf-realtimeapiset-queryprocesscycletime)
+as a separate raw counter. Never convert cycles to elapsed time.
+The independent driver includes packet construction, waiting, exact byte
+checks and hashing. The server cost includes its local runtime. There is
+no idle subtraction. Rates and work differ from the phase experiment.
+
 ## Three unfinished uploads and the cost of a third slot
 
 The [Block1 register](evidence/windows-20261211/extended/BLOCK1.md)
