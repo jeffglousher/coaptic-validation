@@ -535,13 +535,13 @@ function draw(){
   return;
  }
  if(page===45){
-  const a=data.field,p=a.policy,ms=v=>(v/1e6).toFixed(3);
-  by("intro").textContent="Coaptic "+a.core.slice(0,7)+" · Unprotected Windows loopback · 97 pairs/s · 64 B blocks. Each pair needs two complete 1 KiB PUT receipts and a counter increase of two. Timed service requires atomic Continue replies and zero late pairs.";
-  by("note").textContent="Ten windows per server. Values are window medians [minimum, maximum]. Pilots stay separate. Timings include queueing from scheduled release through the independent counter read. CPU is shown even when a server fails. No qualification or memory rank.";
+  const a=data.meta_field,p=a.policy,ms=v=>(v/1e6).toFixed(3);
+  by("intro").textContent="Coaptic "+a.core.slice(0,7)+" and "+data.field.core.slice(0,7)+" · Unprotected Windows loopback · 97 pairs/s · 64 B blocks. Each pair needs two complete 1 KiB PUT receipts and a counter increase of two. Timed service requires atomic Continue replies and zero late pairs.";
+  by("note").textContent="Ten windows per server per run. Match rows by revision. Different host loads prevent attributing a shift across runs to one change. Values are window medians [minimum, maximum]. Pilots stay separate. Timings include queueing from scheduled release through the independent counter read. CPU is shown even when a server fails. No qualification or memory rank.";
   const info=el(by("note"),"details","");
   el(info,"summary","Workload, eligibility and evidence");
   for(const key of ["requirement","applicability","procedure","seed","oracle","acceptance","limits"])el(info,"p",p[key]);
-  el(info,"p","Validation "+a.suite+" · "+p.rfc.join(", "));
+  for(const run of [a,data.field])el(info,"p","Coaptic "+run.core+" · validation "+run.suite+" · "+run.policy.rfc.join(", "));
   link(info,"BLOCK1.md");
   const idle=data.rest;
   const curve=el(by("note"),"details","");
@@ -565,9 +565,9 @@ function draw(){
   el(contrast,"summary","Coaptic minus each peer · CPU and repeat spread");
   el(contrast,"p","Compare each pair in the same round and half. Negative means lower cost for Coaptic. Gaps compare repeats of the same image. Only server CPU time receives a separation check.");
   const format=(v,unit=1)=>v.map((n,i)=>(i===1?" [":i===2?", ":"")+(n/unit).toFixed(3)+(i===2?"]":"")).join("");
-  for(const c of a.comparisons){
+  for(const run of [a,data.field])for(const c of run.comparisons){
    const box=el(contrast,"details","");
-   el(box,"summary",c.peer+" · "+c.server_time);
+   el(box,"summary",run.core.slice(0,7)+" vs "+c.peer+" · "+c.server_time);
    for(const t of c.controls){
     const unit=t.metric==="cycles"?"cycles":"ns";
     el(box,"p",t.process+" · "+format(t.margin)+" "+unit+" per PUT. Lower in "+t.lower+"/10, higher in "+t.higher+"/10. "+t.beyond+" beyond largest gap "+(t.gap/(2*p.groups)).toFixed(3)+".");
@@ -575,17 +575,18 @@ function draw(){
    }
   }
   header(["Server","Atomic","Timed service","Late / 5,120","Scheduled p99 ms","Worst ms","Jitter ms","PUT/s","Server CPU µs/PUT","Driver CPU µs/PUT"]);
-  for(const r of a.results){
-   if(!match([r.actor,a.versions[r.actor],r.atomic,r.timing,a.core,p.case].join(" ")))continue;
+  for(const pair of a.results)for(const run of [a,data.field]){
+   const r=run.results.find(z=>z.actor===pair.actor);
+   if(!match([r.actor,run.versions[r.actor],r.atomic,r.timing,run.core,p.case].join(" ")))continue;
    const tr=el(by("rows"),"tr",""),th=el(tr,"th",""),detail=el(th,"details","");
    th.setAttribute("scope","row");n++;
-   el(detail,"summary",r.actor+" "+data.versions[r.actor]);
-   const bytes=a.bytes[r.actor];
+   el(detail,"summary",r.actor+" "+run.versions[r.actor]+" · "+run.core.slice(0,7));
+   const bytes=run.bytes[r.actor];
    el(detail,"p",r.confirmed+" confirmed effects. "+r.m_clear+" Continue replies with M clear. Each window had "+bytes.sent+" request bytes and "+bytes.received+" reply bytes.");
    el(detail,"p",r.late_start+" late at first send and "+r.late_finish+" late afterward. First pair includes an initial GET.");
    el(detail,"p","Send-to-counter p99 ms "+format(r.sent_p99,1e6)+" excludes delay before the first send. Server private change KiB "+format(r.private_change,1024)+" compares process samples before and after active work. This cannot establish a leak.");
    for(const role of ["server","driver"])el(detail,"p",role+" · cycles/PUT "+format(r[role].cycles)+" · private KiB "+format(r[role].private,1024)+" · peak working KiB "+format(r[role].peak,1024));
-   for(const w of a.windows.filter(w=>w.actor===r.actor)){
+   for(const w of run.windows.filter(w=>w.actor===r.actor)){
     const d=el(detail,"details","");
     el(d,"summary",w.index+" · "+w.arm+" · "+w.misses+" late");
     el(d,"p",w.verified+" PUTs · scheduled p50 / p99 "+ms(w.p50)+" / "+ms(w.p99)+" ms · "+w.per_s+" PUT/s");
@@ -600,7 +601,7 @@ function draw(){
     el(cell,"small",r[role].at_floor+"/10 at CPU floor or higher");
    }
   }
-  by("count").textContent=n+" servers";return
+  by("count").textContent=n+" server runs";return
  }
  if(page===44){
   const g=data.ordering,runs=[data.axes[0],...g.extra];

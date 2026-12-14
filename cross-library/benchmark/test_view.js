@@ -463,7 +463,8 @@ for (const tab of ids.nav.children) {
     }
   }
   if(tab.textContent==="Five-server PUTs"){
-    assert.equal(rows(),5);
+    assert.equal(rows(),10);
+    assert.equal(all(ids.rows).filter(n=>n.href==="block1-meta-field.json.gz").length,55);
     assert.equal(all(ids.rows).filter(n=>n.href==="block1-field.json.gz").length,55);
     assert.equal(all(ids.note).filter(n=>n.href==="block1-rest.json.gz").length,10);
     assert.equal(all(ids.note).filter(n=>n.className==="relativeBar").length,10);
@@ -471,13 +472,16 @@ for (const tab of ids.nav.children) {
     assert.ok(all(ids.note).some(n=>n.tag==="summary"&&n.textContent.includes("fresh pair PASS")));
     assert.equal(all(ids.note).filter(n=>n.href==="BLOCK1.md").length,1);
     assert.ok(ids.rows.children.every(r=>r.children.length===10));
-    filter("coap-rs");assert.equal(rows(),1);
-    assert.equal(ids.rows.children[0].children[1].textContent,"FAIL");
-    assert.equal(ids.rows.children[0].children[2].textContent,"FAIL");
+    filter("coap-rs");assert.equal(rows(),2);
+    for(const r of ids.rows.children)assert.deepEqual(r.children.slice(1,3).map(n=>n.textContent),["FAIL","FAIL"]);
     assert.equal(all(ids.rows).filter(n=>n.href==="block1-field.json.gz").length,11);
-    filter("aiocoap");assert.equal(rows(),1);
-    assert.equal(all(ids.rows).filter(n=>n.tag==="p"&&n.textContent.includes("launcher ·")).length,11);
+    filter("aiocoap");assert.equal(rows(),2);
+    assert.equal(all(ids.rows).filter(n=>n.tag==="p"&&n.textContent.includes("launcher ·")).length,22);
+    filter("1efed8b");assert.equal(rows(),5);
+    assert.equal(all(ids.rows).filter(n=>n.href==="block1-field.json.gz").length,0);
+    assert.equal(all(ids.rows).filter(n=>n.href==="block1-meta-field.json.gz").length,55);
     filter("18909fa");assert.equal(rows(),5);
+    assert.equal(all(ids.rows).filter(n=>n.href==="block1-meta-field.json.gz").length,0);
   }
   if(tab.textContent==="Long CPU"){
     assert.equal(ids.paceLabel.hidden,false);

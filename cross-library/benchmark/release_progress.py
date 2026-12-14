@@ -25,6 +25,7 @@ import block1_phase_view
 import block1_pace_view
 import block1_repeat_view
 import block1_field_view
+import block1_meta_field_view
 import block1_rest_view
 import block1_reclaim_view
 import block1_four_view
@@ -992,6 +993,7 @@ def main():
     doc["pace"] = block1_pace_view.load(ROOT)
     doc["repeat"] = block1_repeat_view.load(ROOT)
     doc["field"] = block1_field_view.load(ROOT)
+    doc["meta_field"] = block1_meta_field_view.load(ROOT)
     doc["rest"] = block1_rest_view.load(ROOT)
     doc["reclaim"] = block1_reclaim_view.load(ROOT)
     doc["four"] = block1_four_view.load(ROOT)
@@ -1017,7 +1019,7 @@ def main():
         block1_slot_view.markdown(doc["uploads"]), block1_phase_view.markdown(doc["phase"]),
         block1_hold_view.markdown(doc["hold"]), block1_depth_view.markdown(doc["depth"]),
         block1_pace_view.markdown(doc["pace"]), block1_repeat_view.markdown(doc["repeat"]),
-        block1_field_view.markdown(doc["field"]), block1_rest_view.markdown(doc["rest"]),
+        block1_field_view.markdown(doc["field"]), block1_meta_field_view.markdown(doc["meta_field"]), block1_rest_view.markdown(doc["rest"]),
         block1_reclaim_view.markdown(doc["reclaim"]), block1_four_view.markdown(doc["four"]),
         block1_meta_view.markdown(doc["metadata"]), block1_size_view.markdown(doc["size1"]),
         metadata_checks.markdown(doc["metadata_checks"]),

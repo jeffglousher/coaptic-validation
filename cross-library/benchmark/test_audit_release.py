@@ -41,10 +41,11 @@ class ReleaseSelection(unittest.TestCase):
         for name,(count,tests) in export.MINIMUM.items():
             good.extend([f"Portable {name} {count} modules "+"3"*64,
                          f"Ran {tests} tests in 0.033s"])
-        good.extend(["Ran 459 tests in 3.123s", "Replay succeeded. Suite PARTIAL. Coaptic qualification NOT TESTED."])
+        good.extend([f"Ran {export.BENCHMARK_MINIMUM} tests in 3.123s", "Replay succeeded. Suite PARTIAL. Coaptic qualification NOT TESTED."])
         self.assertTrue(export.strict_result(good,3,doc))
         self.assertFalse(export.strict_result(good,0,doc))
         for bad in ([],good[-2:],good[:-3]+good[-2:],good[:2]+good,good[2:4]+good[2:],
+                    good[:-2]+[f"Ran {export.BENCHMARK_MINIMUM-1} tests in 3.123s",good[-1]],
                     [good[0],"Ran 1 test in 0.004s"]+good[2:],good+good[-1:],
                     ["Portable python-interop 23 modules abc"]+good[1:],
                     good[:-1]+[good[-1].replace("PARTIAL","PASS")]):

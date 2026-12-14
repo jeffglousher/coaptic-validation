@@ -336,7 +336,7 @@ stage and replay environment. The pinned windows use the verified
 18909fa three-slot release, stock C, Go 3.6.0, coap-rs 0.29.0 and
 aiocoap 0.4.16. Slot and retention limits vary. Do not combine these
 samples with the longer 1,536-group windows. Keep up to 4 MiB for this
-private series until review. The release export limit is 172 MiB
+private series until review. The release export limit is 174 MiB
 including the new compressed evidence, released at rehearsal exit.
 
 The body and offer are fixed across libraries. The sender constructs
@@ -476,3 +476,29 @@ the uint, the payload and total message count. Only then does it
 compare the remainder with the unmodified trial. Look for
 **Size1** under **Capacity reuse**. A match can include an
 unchanged service failure.
+
+## Release timing after the metadata change
+
+Use validation `3997e2365094458d8da94473460f5f0f711f13ed` with
+the same `STAGE/meta-1/build` and original five-server inputs.
+Use the same host controls, peer images and interpreter as the
+original 97 Hz run. Keep timing separate from the archive replay.
+Run `python -B block1_meta_field.py STAGE STAGE/FIELD_META` on a
+clean checkout. Allow 3 MiB for raw windows plus manifests.
+Preserve pilot and measured windows 00 through 54 in index order,
+including unsuccessful windows. Each raw group contains the initial
+send offset for both lanes and the independent final counter time.
+
+Open **Five-server PUTs**. Each server has a separate row for each
+Coaptic revision. Filter `1efed8b` or `18909fa` to see a single
+campaign. Each comparison uses only its own five primary and
+five reversed windows per server. Read the same-image gaps in
+the CPU section before using any paired margin. A late completion
+is a timing failure even when the write succeeds. Idle time, host
+load and scheduler variability can differ across campaigns. No
+observed shift between campaigns can be credited to the code
+change alone.
+
+The strict export includes all required timing records and reports.
+The local temporary extraction limit is 174 MiB. The collector
+budget for each 97 Hz series stays unchanged.

@@ -76,7 +76,7 @@ def timings(r):
         previous = t
 
 
-def replay(data,meta):
+def replay(data,meta,*,finish=FINISH):
     plan,end,rows = (data[k] for k in ("plan","finish","windows"))
     x.equal(plan,dict(meta,started=plan["started"],order=list(f.order())),"changed schedule or release")
     require(set(data)=={"plan","finish","windows"} and len(rows)==55 and
@@ -99,7 +99,7 @@ def replay(data,meta):
     start,stop = datetime.fromisoformat(plan["started"]),datetime.fromisoformat(end["finished"])
     require(start.tzinfo==stop.tzinfo==timezone.utc and
             0<=(stop-start).total_seconds()-(previous-rows[0]["start"])/NS<30,"wall clock")
-    require(slots.digest(end)==FINISH,"unsealed campaign")
+    require(slots.digest(end)==finish,"unsealed campaign")
     return [observation(r) for r in rows]
 
 
@@ -199,7 +199,7 @@ def load(root):
 
 def markdown(doc):
     lines = ["## Simultaneous uploads across the five servers","",
-             f"Validation {SUITE}. Coaptic {current.CORE}. [Raw observations]({FILE}).",""]
+             f"Validation {doc['suite']}. Coaptic {doc['core']}. [Raw observations]({doc['evidence']}).",""]
     for field in ("requirement","applicability","procedure","seed","oracle","acceptance","limits"):
         lines += [doc["policy"][field],""]
     lines += ["One fresh server per window. All totals exclude pilots. A group counts as late "
