@@ -23,6 +23,7 @@ import supplement_host
 import block1_slot_view
 import block1_phase_view
 import block1_pace_view
+import rs_direct_view
 import block1_hold_view
 import block1_depth_view
 import inline_body
@@ -878,6 +879,7 @@ def render(doc):
                      f"{item['errata_status_code']} | {item['effect']} |")
     lines.append("")
     lines += layout_lines(doc["layout"])
+    lines += rs_direct_view.markdown(doc["direct"])
     lines += plug_recovery_view.markdown(doc["plug_recovery"])
     lines += plug_report.markdown(doc["plug_current"])
     lines += candidate_host.lines(doc["candidate"],doc["recheck"])
@@ -957,6 +959,7 @@ def main():
     doc["hold"] = block1_hold_view.load(ROOT)
     doc["depth"] = block1_depth_view.load(ROOT)
     doc["pace"] = block1_pace_view.load(ROOT)
+    doc["direct"] = rs_direct_view.load(ROOT)
     publish(ROOT/"BLOCK1.md","\n".join([
         block1_slot_view.markdown(doc["uploads"]), block1_phase_view.markdown(doc["phase"]),
         block1_hold_view.markdown(doc["hold"]), block1_depth_view.markdown(doc["depth"]),

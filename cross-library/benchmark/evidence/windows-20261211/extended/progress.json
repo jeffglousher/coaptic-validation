@@ -222189,5 +222189,260 @@
         ]
       }
     ]
+  },
+  "direct": {
+    "policy": {
+      "case": "S-EDHOC-OPTIONAL-RS",
+      "parent": "S-EDHOC",
+      "order": [
+        [
+          "rs-edhoc",
+          "coaptic"
+        ],
+        [
+          "coaptic",
+          "rs-edhoc"
+        ],
+        [
+          "aiocoap",
+          "rs-edhoc"
+        ]
+      ],
+      "repeat": "Check both Rust roles again. Wait up to one second for the Coaptic completion record before stop. Revisit the unobserved Python client only. A unique wildcard sender port owned by Python can match only a packet from IPv4 loopback. Keep all original rows. No repeat of the Python server setup.",
+      "rfc": [
+        "9528#appendix-A.2",
+        "9528#appendix-A.2.1",
+        "9528#section-3.3.3",
+        "9528#section-10.9",
+        "9668#section-2",
+        "7252#section-5.3.2"
+      ],
+      "obligation": "Optional EDHOC and router features on coap 0.29.0. Direct native CoAP mapping only.",
+      "profile": "Method 3, suite 2, message 4, preconfigured public synthetic P-256 CCS by KID. Fresh native children and Python contexts, ephemeral keys and compact IDs. No combined operation.",
+      "procedure": "One fresh pair per direction. Forward unmodified loopback UDP between the two named sockets through one observer. Stop at the fourth handshake datagram or first non-handshake traffic. No protected application forwarding. Retain only header metadata, correlation digests, profile flags and public completion checks.",
+      "expected": "CON POST /.well-known/edhoc, Content-Format 65, then piggybacked Changed with Content-Format 64. Require matched MIDs and tokens twice. Verify message shapes and compact noncolliding IDs. Record any missing mapping option even if accepted. Require both endpoint session receipts and clean stop for a paired completion.",
+      "grades": "Grade FAIL only for a verified format mismatch on a named message with valid framing and matched origin. Keep that failure even with completed sessions. Grade PARTIAL for bounded incomplete receipts or clean mapping with shared implementation ancestry. Report setup faults as BLOCKED. Preserve incomplete attempts.",
+      "oracle": "rs_direct_view.grade",
+      "budget_ns": 6000000000,
+      "setup_ns": 4000000000,
+      "packet_limit": 10,
+      "limits": "Selected explicit formats. No general RFC violation inferred. The endpoints share Lakers ancestry. coap-rs reports master material digests, Coaptic reports derived context fields and aiocoap exposes no session receipt here. No direct comparison of exported bytes, independent crypto, application, persistence or CPU claim. Never promote the original non-EDHOC coap-rs executable. Best grade PARTIAL."
+    },
+    "core": "f90a27c73662af90f433e4fc392d88cdd753e452",
+    "rows": [
+      {
+        "attempt": "Original",
+        "evidence": "rs-direct-1.json#/rows/0",
+        "suite": "443cccbbbd270ff5ae78a00c8051e4f47f4ec683",
+        "pair": [
+          "coap-rs 0.29.0 + edhoc",
+          "Coaptic"
+        ],
+        "release_pair": [
+          "coap-rs",
+          "coaptic"
+        ],
+        "status": "PARTIAL",
+        "reason": "Both receipts and four matching messages. Shared Lakers code. Exports untested.",
+        "issue": null,
+        "binding": null,
+        "receipts": [
+          "Coaptic",
+          "coap-rs 0.29.0 + edhoc"
+        ],
+        "formats": [
+          "65",
+          "64",
+          "65",
+          "64"
+        ],
+        "sizes": [
+          63,
+          52,
+          45,
+          16
+        ]
+      },
+      {
+        "attempt": "Original",
+        "evidence": "rs-direct-1.json#/rows/1",
+        "suite": "443cccbbbd270ff5ae78a00c8051e4f47f4ec683",
+        "pair": [
+          "Coaptic",
+          "coap-rs 0.29.0 + edhoc"
+        ],
+        "release_pair": [
+          "coaptic",
+          "coap-rs"
+        ],
+        "status": "PARTIAL",
+        "reason": "Four messages. Incomplete endpoint receipts. Stop could race completion.",
+        "issue": null,
+        "binding": null,
+        "receipts": [
+          "coap-rs 0.29.0 + edhoc"
+        ],
+        "formats": [
+          "65",
+          "64",
+          "65",
+          "64"
+        ],
+        "sizes": [
+          71,
+          60,
+          53,
+          24
+        ]
+      },
+      {
+        "attempt": "Original",
+        "evidence": "rs-direct-1.json#/rows/2",
+        "suite": "443cccbbbd270ff5ae78a00c8051e4f47f4ec683",
+        "pair": [
+          "coap-rs 0.29.0 + edhoc",
+          "aiocoap 0.4.16"
+        ],
+        "release_pair": [
+          "coap-rs",
+          "aiocoap"
+        ],
+        "status": "FAIL",
+        "reason": "Missing Content-Format on M2. Empty ACK after M3. Receipt deadline expired.",
+        "issue": "receipt/TimeoutError",
+        "binding": null,
+        "receipts": [],
+        "formats": [
+          "65",
+          "missing",
+          "65",
+          "ACK"
+        ],
+        "sizes": [
+          63,
+          50,
+          45,
+          4
+        ]
+      },
+      {
+        "attempt": "Original",
+        "evidence": "rs-direct-1.json#/rows/3",
+        "suite": "443cccbbbd270ff5ae78a00c8051e4f47f4ec683",
+        "pair": [
+          "aiocoap 0.4.16",
+          "coap-rs 0.29.0 + edhoc"
+        ],
+        "release_pair": [
+          "aiocoap",
+          "coap-rs"
+        ],
+        "status": "BLOCKED",
+        "reason": "Observer stopped before confirming the Python client socket. No graded packet.",
+        "issue": "relay/ValueError",
+        "binding": null,
+        "receipts": [],
+        "formats": [],
+        "sizes": []
+      },
+      {
+        "attempt": "Repeat",
+        "evidence": "rs-direct-2.json#/rows/0",
+        "suite": "3715bab312be85563b2d2617ca9627731778ff3c",
+        "pair": [
+          "coap-rs 0.29.0 + edhoc",
+          "Coaptic"
+        ],
+        "release_pair": [
+          "coap-rs",
+          "coaptic"
+        ],
+        "status": "PARTIAL",
+        "reason": "Both receipts and four matching messages. Shared Lakers code. Exports untested.",
+        "issue": null,
+        "binding": null,
+        "receipts": [
+          "Coaptic",
+          "coap-rs 0.29.0 + edhoc"
+        ],
+        "formats": [
+          "65",
+          "64",
+          "65",
+          "64"
+        ],
+        "sizes": [
+          63,
+          52,
+          45,
+          16
+        ]
+      },
+      {
+        "attempt": "Repeat",
+        "evidence": "rs-direct-2.json#/rows/1",
+        "suite": "3715bab312be85563b2d2617ca9627731778ff3c",
+        "pair": [
+          "Coaptic",
+          "coap-rs 0.29.0 + edhoc"
+        ],
+        "release_pair": [
+          "coaptic",
+          "coap-rs"
+        ],
+        "status": "PARTIAL",
+        "reason": "Both receipts and four matching messages. Shared Lakers code. Exports untested.",
+        "issue": null,
+        "binding": null,
+        "receipts": [
+          "coap-rs 0.29.0 + edhoc",
+          "Coaptic"
+        ],
+        "formats": [
+          "65",
+          "64",
+          "65",
+          "64"
+        ],
+        "sizes": [
+          71,
+          60,
+          53,
+          24
+        ]
+      },
+      {
+        "attempt": "Repeat",
+        "evidence": "rs-direct-2.json#/rows/2",
+        "suite": "3715bab312be85563b2d2617ca9627731778ff3c",
+        "pair": [
+          "aiocoap 0.4.16",
+          "coap-rs 0.29.0 + edhoc"
+        ],
+        "release_pair": [
+          "aiocoap",
+          "coap-rs"
+        ],
+        "status": "FAIL",
+        "reason": "Missing Content-Format on M1 and M3. Four messages. Only the Rust responder reported completion.",
+        "issue": null,
+        "binding": "wildcard",
+        "receipts": [
+          "coap-rs 0.29.0 + edhoc"
+        ],
+        "formats": [
+          "missing",
+          "64",
+          "missing",
+          "64"
+        ],
+        "sizes": [
+          63,
+          54,
+          45,
+          18
+        ]
+      }
+    ]
   }
 }

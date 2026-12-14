@@ -152,6 +152,17 @@ function detail(r){
   el(a,"p","Validation "+rev+(core?" · Coaptic "+core:""),"dim");link(a,t.evidence);
   if(t.observations){el(a,"p","Samples");link(a,t.observations)}
  }
+ if(r.case==="S-EDHOC"&&r.role==="pair"){
+  const direct=data.direct.rows.filter(x=>x.release_pair[0]===r.actor&&x.release_pair[1]===r.server);
+  if(direct.length){
+   el(box,"h3","Direct EDHOC · different coap-rs build");
+   el(box,"small","Optional features enabled. Original grade unchanged.");
+   for(const s of direct){
+    el(box,"p",s.attempt+" · "+s.status+" · "+s.reason);
+    link(box,s.evidence)
+   }
+  }
+ }
  const matches=data.servers.rows.filter(x=>r.role==="server"&&x.actor===r.actor&&x.case===r.case);
  if(matches.length){
   el(box,"h3","Earlier server benchmarks");
@@ -172,7 +183,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions","CPU calibration","Upload depth","Long CPU"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions","CPU calibration","Upload depth","Long CPU","Direct EDHOC"];
 const metrics={"Completions/s":["rate",1,1],"Completed / planned":["done",1,0],"p50 ms":["p50",1e6,3],"p99 ms":["p99",1e6,3],"Raw server tree CPU ms":["cpu_ms",1,2],"Final private KiB":["private",1024,0]};
 for(const s of Object.keys(metrics))el(by("metric"),"option",s);
 for(const s of ["All drivers",...Object.values(data.benchmark_archive.strata)])el(by("driver"),"option",s);
@@ -277,8 +288,30 @@ function draw(){
  by("costLabel").hidden=page!==0;
  const cost=by("cost").value;
  by("archived").hidden=page!==28 && page!==31;
- by("statusLabel").hidden=page>1 && page!==32 && page!==36;by("title").textContent=pages[page];let n=0;
- if(page===39){
+ by("statusLabel").hidden=page>1 && page!==32 && page!==36 && page!==40;by("title").textContent=pages[page];let n=0;
+ if(page===40){
+  const a=data.direct,p=a.policy;
+  by("intro").textContent="Optional coap-rs 0.29.0 with router and EDHOC · sequential method 3, suite 2 · Windows loopback. Expected Content-Formats 65 / 64 / 65 / 64. Each attempt remains separate.";
+  by("note").textContent="The format failures apply to this explicit profile. Shared Lakers code and unverified exports limit completed exchanges to PARTIAL. Original release grades are unchanged.";
+  const scope=el(by("note"),"details","");
+  el(scope,"summary","Evidence limits and repeat policy");
+  for(const k of ["profile","procedure","expected","grades","repeat","limits"])el(scope,"p",p[k]);
+  el(scope,"p","RFC "+p.rfc.join(", RFC ")+" · "+p.case+" · "+p.oracle);
+  header(["Initiator → responder","Run","Profile","Formats M1–M4","CoAP bytes M1–M4","Session receipts","Observation"]);
+  for(const r of a.rows){
+   if((f!=="All" && f!==r.status)||!match([r.attempt,...r.pair,r.reason,r.status,r.suite,a.core,r.issue,r.binding].join(" ")))continue;
+   n++;
+   const tr=el(by("rows"),"tr",""),d=el(el(tr,"th",""),"details","");
+   el(d,"summary",r.pair.join(" → "));
+   el(d,"p","Validation "+r.suite+(r.release_pair.includes("coaptic")?" · Coaptic "+a.core:""));
+   if(r.issue)el(d,"p",r.issue);
+   if(r.binding)el(d,"p","Windows reported one wildcard bind for this port in the Python process. Packet origin was IPv4 loopback.");
+   link(d,r.evidence);
+   el(tr,"td",r.attempt);el(tr,"td",r.status,style(r.status));
+   for(const s of [r.formats.join(" / "),r.sizes.join(" / "),r.receipts.join(", "),r.reason])el(tr,"td",s||"—");
+  }
+  by("count").textContent=n+" rows";return
+ }else if(page===39){
   const a=data.pace,p=a.policy,ms=value=>(value/1e6).toFixed(3);
   by("intro").textContent="Two concurrent 1 KiB uploads per group · 64 B blocks · 97 groups/s · 1,536 groups per window. Unprotected UDP on Windows loopback. Each group includes counter reads before and after both final blocks.";
   by("note").textContent=(a.floor_met?"All active readings cleared":"Some active readings missed")+" the 20-tick floor. CPU rank unresolved. The pilot is excluded from all differences. Each process row refers to the same set of uploads as its partner. ";

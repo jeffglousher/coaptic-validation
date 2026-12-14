@@ -10,6 +10,28 @@ revision for each participating Coaptic build. The original archive stays
 intact. A SHA-256 check detects substitution relative to a trusted checkout.
 It cannot authenticate the person who collected a file.
 
+The **Direct EDHOC** tab compares the optional coap 0.29.0 router and
+EDHOC build with Coaptic f90a27c and aiocoap 0.4.16. The four applicable
+release directions link to these trials separately. Both Rust directions
+finished with paired session receipts on the repeat. Shared Lakers ancestry
+and unverified exporter equality limit the result to PARTIAL. The Python
+responder omitted format 64 on message 2. The client omitted 65 on messages
+1 and 3. These fail the selected explicit-format profile. The original
+Python client observer stop is BLOCKED and has no packet credit.
+No application request was forwarded. These are setup observations only.
+
+For a fresh run, use the locked optional Rust fixture and Python environment
+described by the two input records. Build the Coaptic example with
+`rs_pair_build.py` at 2928fd2 on the registered Windows lane. Run
+`python rs_direct.py STAGE NEW_PRIVATE_FILE` at 443cccb for the original
+policy or 3715bab for the amended order. Keep the two policies separate.
+Build and observation receipts bind the compiler, options, code, images,
+dependencies and host. Use a fresh private destination and review the new
+pins before replay. PID and timing metadata stay local. Neither keys nor
+datagram bodies are in the redacted records. The replay checks message
+shapes and correlations against those records. It cannot rederive the
+cryptographic results from the retained metadata.
+
 The **Go versions** tab keeps 40 original OSCORE and Q-Block decisions
 beside later native and provider tests. Filter for `go-coap` to see the 12
 roles involving 3.6.0, all originally untested. The 16 original passes

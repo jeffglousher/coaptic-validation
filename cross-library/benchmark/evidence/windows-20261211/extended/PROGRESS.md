@@ -485,6 +485,24 @@ Client and server App sizes include the adapter and its scratch. The scoped sum 
 
 Self-pair, one retained response at a time. No injected duplicate. OSCORE counters and recovered bytes do not independently prove protected wire encoding. Totals exclude the observer, its copies, other locals, stack high-water, heap, code, runtime and kernel. No peak RAM, independent peer comparison, device, timing, persistent security or sustained load claim.
 
+## Direct EDHOC with optional coap-rs features
+
+Method 3, suite 2, message 4, preconfigured public synthetic P-256 CCS by KID. Fresh native children and Python contexts, ephemeral keys and compact IDs. No combined operation.
+
+CON POST /.well-known/edhoc, Content-Format 65, then piggybacked Changed with Content-Format 64. Require matched MIDs and tokens twice. Verify message shapes and compact noncolliding IDs. Record any missing mapping option even if accepted. Require both endpoint session receipts and clean stop for a paired completion.
+
+Selected explicit formats. No general RFC violation inferred. The endpoints share Lakers ancestry. coap-rs reports master material digests, Coaptic reports derived context fields and aiocoap exposes no session receipt here. No direct comparison of exported bytes, independent crypto, application, persistence or CPU claim. Never promote the original non-EDHOC coap-rs executable. Best grade PARTIAL.
+
+| Run | Initiator → responder | Verdict | Formats M1–M4 | Observation |
+|---|---|---|---|---|
+| [Original](rs-direct-1.json#/rows/0) | coap-rs 0.29.0 + edhoc → Coaptic | PARTIAL | 65 / 64 / 65 / 64 | Both receipts and four matching messages. Shared Lakers code. Exports untested. |
+| [Original](rs-direct-1.json#/rows/1) | Coaptic → coap-rs 0.29.0 + edhoc | PARTIAL | 65 / 64 / 65 / 64 | Four messages. Incomplete endpoint receipts. Stop could race completion. |
+| [Original](rs-direct-1.json#/rows/2) | coap-rs 0.29.0 + edhoc → aiocoap 0.4.16 | FAIL | 65 / missing / 65 / ACK | Missing Content-Format on M2. Empty ACK after M3. Receipt deadline expired. |
+| [Original](rs-direct-1.json#/rows/3) | aiocoap 0.4.16 → coap-rs 0.29.0 + edhoc | BLOCKED | — | Observer stopped before confirming the Python client socket. No graded packet. |
+| [Repeat](rs-direct-2.json#/rows/0) | coap-rs 0.29.0 + edhoc → Coaptic | PARTIAL | 65 / 64 / 65 / 64 | Both receipts and four matching messages. Shared Lakers code. Exports untested. |
+| [Repeat](rs-direct-2.json#/rows/1) | Coaptic → coap-rs 0.29.0 + edhoc | PARTIAL | 65 / 64 / 65 / 64 | Both receipts and four matching messages. Shared Lakers code. Exports untested. |
+| [Repeat](rs-direct-2.json#/rows/2) | aiocoap 0.4.16 → coap-rs 0.29.0 + edhoc | FAIL | missing / 64 / missing / 64 | Missing Content-Format on M1 and M3. Four messages. Only the Rust responder reported completion. |
+
 ## CoAP#4 on the upload recovery candidate
 
 In-memory Engine groups and Windows loopback App directions. The App comparison uses coap-rs 0.28.1 and a shared DTLS bridge. A policy check cannot upgrade a skipped direction. No device, certification or performance grade.

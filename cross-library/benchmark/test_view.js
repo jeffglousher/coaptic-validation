@@ -65,7 +65,7 @@ assert.equal(all(ids.rows).filter(n=>n.tag==="summary").length,0);
 filter("P-BLOCK1");assert.equal(rows(),5);
 assert.equal(ids.rows.children[0].children[0].textContent,"P-BLOCK1 · client");
 filter("");selectCost("All cases");assert.equal(rows(),370);
-assert.equal(ids.nav.children.length, 40);
+assert.equal(ids.nav.children.length, 41);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -77,14 +77,17 @@ for (const tab of ids.nav.children) {
       assert.equal(buttons.filter(b=>b.textContent==="PASS (filtered)").length,2);
       assert.equal(buttons.filter(b=>b.textContent==="PASS (ignored)").length,3);
     }
+    let directLinks=0;
     for (const button of buttons) {
       button.onclick();
       assert.ok(ids.detail.open);
       const links = all(ids.info).filter(n => n.tag === "a");
+      directLinks+=links.filter(n=>n.href.startsWith("rs-direct-")).length;
       assert.ok(links.length > 0 && links.every(n => n.href.endsWith(".json")));
       ids.close.onclick();
       assert.ok(!ids.detail.open);
     }
+    assert.equal(directLinks,tab.textContent==="Release"?7:0);
   }
   if(tab.textContent==="CPU calibration"){
     assert.equal(rows(),8);
@@ -264,6 +267,18 @@ for (const tab of ids.nav.children) {
     filter("Coaptic");assert.equal(rows(),17);
     filter("coap-rs");assert.equal(rows(),5);
     assert.equal(all(ids.rows).filter(n=>n.textContent==="FAIL").length,5);
+  }
+  if(tab.textContent==="Direct EDHOC"){
+    assert.equal(rows(),7);
+    for(const [name,count] of [["FAIL",2],["BLOCKED",1],["PARTIAL",4],["PASS",0]]){
+      ids.status.value=name;ids.status.onchange();assert.equal(rows(),count);
+    }
+    ids.status.value="All";ids.status.onchange();
+    filter("wildcard");assert.equal(rows(),1);
+    filter("repeat");assert.equal(rows(),3);
+    filter("aiocoap");assert.equal(rows(),3);
+    filter("Coaptic");assert.equal(rows(),4);
+    assert.equal(all(ids.rows).filter(n=>n.href==="rs-direct-2.json").length,2);
   }
   if(tab.textContent==="Long CPU"){
     assert.equal(rows(),36);

@@ -65,6 +65,7 @@ test_readiness
 test_replay_effects
 test_reverse_handshake
 test_rs_handshake
+test_rs_direct
 test_rs_limit
 test_rs_live
 test_secure_campaign
