@@ -199,7 +199,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions","CPU calibration","Upload depth","Long CPU","Direct EDHOC","First protected PUT","Compare libraries","Upload identity","Upload order","Five-server PUTs","Capacity reuse","Two clients"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions","CPU calibration","Upload depth","Long CPU","Direct EDHOC","First protected PUT","Compare libraries","Upload identity","Upload order","Five-server PUTs","Capacity reuse","Two clients","Shared GETs"];
 const metrics={"Completions/s":["rate",1,1],"Completed / planned":["done",1,0],"p50 ms":["p50",1e6,3],"p99 ms":["p99",1e6,3],"Raw server tree CPU ms":["cpu_ms",1,2],"Final private KiB":["private",1024,0]};
 for(const s of Object.keys(metrics))el(by("metric"),"option",s);
 for(const s of ["All drivers",...Object.values(data.benchmark_archive.strata)])el(by("driver"),"option",s);
@@ -388,17 +388,23 @@ function protectedRows(key){
     ". "+c.reasons.join(", ")+". "+m.policy.limits};
  }));
 }
-function dualRows(key){
- const m=data.two_clients;
+function dualRows(key,m){
+ const five=m===data.five_native;
  const labels={scheduled:"Worse client scheduled GET p99 · µs",p99:"Worse client service GET p99 · µs",
-  jitter:"Worse client scheduled p99 minus median · µs",misses:"Late GETs / 51,200",
+  jitter:"Worse client scheduled p99 minus median · µs",misses:"Late GETs / verified",
   hz:"Verified GETs / s",n:"Verified GETs",server_cpu:"Server CPU µs / GET",
   driver_cpu:"Combined Coaptic client CPU µs / GET",private:"Server private after · MiB",
   rss:"Server peak working set · MiB",idle:"Idle server CPU · ms/s"};
  return m.comparisons.map(c=>peers.map(actor=>{
   const kind=actor==="coaptic"?"coaptic-async":actor,t=c.totals[kind];
-  if(!t)return null;
   const samples=m.windows.filter(w=>w.server===kind&&w.size===c.size);
+  if(five&&c.blocked[kind]){
+   const b=c.blocked[kind];
+   return {actor,name:"Shared GET · "+c.size+" B",profile:m.policy.case,case:"Unprotected CON GET",
+    core:m.core,suite:m.suite,build:m.build,measured:samples,version:m.policy.versions[kind],
+    timed:b.status,label:labels[key],partial:b,limits:b.reasons.join(", ")};
+  }
+  if(!t)return null;
   if(samples.length!==8)throw Error("Incomplete two-client samples");
   const band=fn=>{
    const v=samples.map(fn).sort((a,b)=>a-b);
@@ -413,26 +419,33 @@ function dualRows(key){
    ticks:{server_cpu:samples.map(w=>w.costs.server.ticks),
     driver_cpu:samples.map(w=>Math.min(w.costs.left.ticks,w.costs.right.ticks)),
     idle:samples.map(w=>Math.floor(w.costs.server.idle_cpu_ns/m.policy.tick_ns))}};
-  return {actor,name:"Two clients · "+c.size+" B",profile:m.policy.case,case:"Unprotected CON GET",
+  const contrast=five?c.pairs[kind]:c;
+  const cpu=contrast?"Coaptic CPU "+contrast.direction.toLowerCase():"See paired CPU checks";
+  const reason=contrast?contrast.reasons.join(", "):"Four independent comparisons";
+  return {actor,name:(five?"Shared GET · ":"Two clients · ")+c.size+" B",profile:m.policy.case,
+   case:"Unprotected CON GET",version:five?m.policy.versions[kind]:"",
    core:m.core,suite:m.suite,values,label:labels[key],build:m.build,floor:m.policy.min_cpu_ticks,
    measured:samples,timed:t.timing===8?"PASS":"FAIL",
-   assessment:"Timing "+t.timing+"/8",cpu:"Coaptic CPU "+c.direction.toLowerCase(),
+   assessment:"Timing "+t.timing+"/8",cpu,
    limits:t.completed+" verified GETs · "+t.late+" late · "+t.resolved+"/8 at all three CPU floors. "+
-    "Client ticks are the lower count for each window. "+c.reasons.join(", ")+". "+m.policy.limits};
+    "Client ticks are the lower count for each window. "+reason+". "+m.policy.limits};
  }));
 }
 function compareLibraries(match,f){
  const bench=data.servers,key=by("measure").value,label=bench.metrics[key];
  const decimal=v=>v.toLocaleString("en-US",{maximumFractionDigits:3});
  const query=by("query").value.trim().toLowerCase();
- const uploads=putCells(key),native=[...dualRows(key),...protectedRows(key)];
+ const uploads=putCells(key),native=[...dualRows(key,data.five_native),...protectedRows(key),...dualRows(key,data.two_clients)];
  const includeBenchmark=r=>Boolean(r)&&matchAssignment({...r,role:"server"},query,match,
   [r.actor,r.name,r.profile,r.case,r.limits,r.core||bench.core,"benchmark",
    r.build?"timed "+r.timed:r.measured?"Atomic "+r.atomic+" · timed "+r.timed:""].join(" "));
  const showBench=f==="All"&&(bench.rows.some(includeBenchmark)||uploads.some(includeBenchmark)||native.some(rows=>rows.some(includeBenchmark)));
  const main="Open a verdict for its requirement, sources and evidence. For pairs, the column is the client and the row names the server. Protocol grades span revisions. A dash means no assigned cell. A dot means filtered out.";
  by("intro").textContent=showBench?"Windows loopback · two clients and established OSCORE 1cb9dfc, unprotected Block1 "+data.meta_field.core.slice(0,7)+" and earlier workloads "+bench.core.slice(0,7)+". Compare across each row. Each row names its timing unit. Benchmark columns identify servers. The two-client and OSCORE runs use native Coaptic clients. Other trials include Python verification and group waits. Process memory includes runtime. Different service guarantees prevent ranking.":main;
- by("note").textContent=(showBench?"Block1 shows the latest matched five-server run. See Five-server PUTs for the earlier run. Ten measured windows per server, two PUTs per pair, no warm-up. Two unprotected clients share one server. OSCORE uses one client. Both profiles cover Coaptic and libcoap in eight 16 s windows per server. The other three stacks are untested for these profiles. Earlier unprotected rows have five windows of one second each after warm-up. Counts are totals. Other values show median [min, max]. Any window below "+bench.minimum_ticks+" CPU ticks leaves CPU unresolved. "+main+" ":"")+"Only filtered discovery replies demonstrate filter support. ";
+ by("note").textContent=(showBench?"Block1 shows the latest matched five-server run. See Five-server PUTs for the earlier run. Ten measured windows per server, two PUTs per pair, no warm-up. Shared GET measures two clients on each of five servers. Two clients is the earlier Coaptic and C run. OSCORE uses a single client. These runs plan eight 16 s windows per server. Keep the runs separate. Earlier unprotected rows have five windows of one second each after warm-up. Counts are totals. Other values show median [min, max]. Any window below "+bench.minimum_ticks+" CPU ticks leaves CPU unresolved. "+main+" ":"")+"Only filtered discovery replies demonstrate filter support. ";
+ for(const c of data.five_native.comparisons)for(const server of Object.keys(c.blocked))
+  el(by("note"),"p","Shared GET · "+c.size+" B · "+server+" · timing "+c.blocked[server].status+
+   " on "+c.blocked[server].complete+" completed windows. A separate attempt was blocked. CPU inconclusive. See Shared GETs.");
  for(const c of data.two_clients.comparisons)if(!c.rounds.length)
   el(by("note"),"p","Two clients · "+c.size+" B · BLOCKED · interrupted. See Two clients for the receipt.");
  const help=el(by("note"),"details","");
@@ -441,7 +454,9 @@ function compareLibraries(match,f){
   const latest=el(by("note"),"button","Paired Block1 · five servers at "+data.meta_field.core.slice(0,7));
   latest.onclick=()=>by("nav").children[45].click();
   const protectedTab=el(by("note"),"button","OSCORE · native client and two servers");
-  const dualTab=el(by("note"),"button","Two clients · timing and CPU by process");
+  const shared=el(by("note"),"button","Shared GETs · five servers");
+  shared.onclick=()=>by("nav").children[48].click();
+  const dualTab=el(by("note"),"button","Two clients · earlier run");
   dualTab.onclick=()=>by("nav").children[47].click();
   protectedTab.onclick=()=>by("nav").children[17].click();
  }
@@ -452,6 +467,9 @@ function compareLibraries(match,f){
  for(const field of ["applicability","procedure","acceptance","limits"])el(help,"p",data.meta_field.policy[field]);
  el(help,"small","Validation "+data.meta_field.suite+" · Coaptic "+data.meta_field.core);
  link(help,data.meta_field.evidence);
+ el(help,"h3","Shared GETs · five servers");
+ for(const field of ["scope","procedure","timing","cpu","limits"])el(help,"p",data.five_native.policy[field]);
+ link(help,"FIVE-NATIVE.md");
  const dual=data.two_clients;
  el(help,"h3","Two clients · "+dual.core.slice(0,7));
  for(const field of ["scope","procedure","timing","cpu","limits"])el(help,"p",dual.policy[field]);
@@ -478,7 +496,7 @@ function compareLibraries(match,f){
  const earlier=[...new Set(bench.rows.map(r=>r.profile))].map(profile=>
   peers.map(k=>bench.rows.find(r=>r.profile===profile&&r.actor===k)));
  if(f==="All")for(const rows of [uploads,...native,...earlier]){
-  const max=Math.max(...rows.filter(Boolean).map(r=>r.values[key][0]));
+  const max=Math.max(0,...rows.filter(r=>r&&!r.partial).map(r=>r.values[key][0]));
   const show=rows.map(includeBenchmark);
   if(!show.some(Boolean))continue;
   const tr=el(by("rows"),"tr",""),first=rows.find(Boolean),th=el(tr,"th",first.name);
@@ -489,9 +507,25 @@ function compareLibraries(match,f){
   if(first.build)el(th,"small","libcoap "+first.build.c_build.split("stock ").at(-1)+" · "+first.build.libcoap.slice(0,8));
   rows.forEach((r,i)=>{
    const td=el(tr,"td","");
-   if(!r){td.textContent="Not tested";return}
+   if(!r){
+    const actor=peers[i]==="coaptic"?"coaptic-async":peers[i];
+    td.textContent=first.version?"BLOCKED · "+actor:"Not tested";return
+   }
    if(!show[i]){td.textContent="·";return}
    measurements++;
+   if(r.partial){
+    const b=r.partial,d=el(td,"details","");
+    el(d,"summary","Incomplete","partial");
+    el(td,"small","Timing "+b.status,style(b.status));
+    el(td,"small","CPU inconclusive","dim");
+    el(d,"p",b.resolved+"/"+b.complete+" observed windows at all CPU floors.");
+    el(d,"p",b.complete+"/8 complete · "+b.passed+" passed · "+b.late+" late of "+b.completed+
+     " verified GETs. No eight-window estimate. "+r.limits+".");
+    el(d,"small",r.version);
+    el(d,"small","Validation "+r.suite+" · Coaptic "+r.core);
+    for(const w of r.measured)link(d,w.evidence);
+    return;
+   }
    const floor=r.build?r.floor:r.measured?data.meta_field.policy.floor:bench.minimum_ticks;
    const v=r.values[key],ticks=r.values.ticks[key],under=ticks?.filter(t=>t<floor).length;
    const d=el(td,"details","");
@@ -503,6 +537,7 @@ function compareLibraries(match,f){
     el(td,"small","["+decimal(v[1])+", "+decimal(v[2])+"]");
    }
    if(r.build){
+    if(r.version)el(d,"small",r.version);
     el(td,"small",r.assessment,style(r.timed));
     el(td,"small",r.cpu,"dim");
    }
@@ -559,25 +594,28 @@ function draw(){
  by("statusTitle").textContent=page===42?"Protocol result":"Result";
  by("statusLabel").hidden=page>1 && page!==4 && page!==42 && page!==43 && page!==44 && page!==32 && page!==36 && page!==40;by("title").textContent=pages[page];let n=0;
  if(page===42){compareLibraries(match,f);return}
- if(page===47){
-  const m=data.two_clients;
-  by("intro").textContent="Unprotected Windows loopback · two native Coaptic clients at 200 GETs/s each · one server · 16 s per window. Each client needs fewer than 32 missed starts and fewer than 32 late completions per 3,200 GETs at 5 ms. Shared timing also requires at least 15.84 s overlap and bounded wall and CPU intervals. Simultaneous body retention is unverified.";
-  by("note").textContent="Coaptic "+m.core.slice(0,7)+" · stock libcoap "+m.build.libcoap.slice(0,8)+". CPU differences use Coaptic minus libcoap. "+m.policy.cpu+" "+m.policy.limits+" ";
-  link(by("note"),"TWO-PEER.md");link(by("note"),m.plan);link(by("note"),m.manifest);
-  for(const c of m.comparisons){
+ if(page===47||page===48){
+  const five=page===48,m=five?data.five_native:data.two_clients;
+  by("intro").textContent="Unprotected Windows loopback · two native Coaptic clients at 200 GETs/s each · one server · 16 s planned per window. Each client needs fewer than 32 missed starts and fewer than 32 late completions per 3,200 GETs at 5 ms. Shared timing also requires at least 15.84 s overlap and bounded wall and CPU intervals. Simultaneous body retention is unverified.";
+  by("note").textContent="Coaptic "+m.core.slice(0,7)+" · stock libcoap "+m.build.libcoap.slice(0,8)+". CPU differences use Coaptic minus the named server. "+m.policy.cpu+" "+m.policy.limits+" ";
+  link(by("note"),five?"FIVE-NATIVE.md":"TWO-PEER.md");link(by("note"),m.plan);link(by("note"),m.manifest);
+  const details=el(by("note"),"details","");
+  el(details,"summary","Paired server CPU differences and noise thresholds");
+  const profiles=m.comparisons.flatMap(c=>five?Object.entries(c.pairs).map(([peer,p])=>({...p,size:c.size,peer})):[{...c,peer:"libcoap"}]);
+  for(const c of profiles){
    if(!c.rounds.length){
-    el(by("note"),"p",c.size+" B · BLOCKED · "+c.reasons.join(", "));continue;
+    el(details,"p",c.size+" B · "+c.peer+" · BLOCKED · "+c.reasons.join(", "));continue;
    }
    const fmt=v=>(v/1000).toFixed(2);
-   el(by("note"),"p",c.size+" B · "+c.direction+" · paired Δ µs/GET "+c.rounds.map(r=>fmt(r.delta)).join(", ")+
+   el(details,"p",c.size+" B · "+c.peer+" · "+c.direction+" · paired Δ µs/GET "+c.rounds.map(r=>fmt(r.delta)).join(", ")+
     " · noise threshold "+fmt(c.guard_ns)+" µs · "+c.reasons.join(", "));
   }
-  header(["Server","Body B","Round / arm","Client","Client timing","Shared timing","GETs","Late","Missed starts","Scheduled p99 ms","Service p99 ms","Jitter ms","Client CPU µs/GET","Client ticks","Window evidence"]);
+  header(["Server","Body B",five?"Round / visit":"Round / arm","Client","Client timing","Shared timing","GETs","Late","Missed starts","Scheduled p99 ms","Service p99 ms","Jitter ms","Client CPU µs/GET","Client ticks","Window evidence"]);
   for(const w of m.windows){
    if(w.interrupted){
     if(match([w.server,w.size,w.arm,"BLOCKED",w.evidence].join(" "))){
      const tr=el(by("rows"),"tr","");n++;
-     const td=el(tr,"td",w.server+" · "+w.size+" B · "+w.arm+" · BLOCKED · interrupted ");
+     const td=el(tr,"td",w.server+" · "+w.size+" B · "+w.arm+" · BLOCKED · "+(w.interrupted.reason||"interrupted")+" ");
      td.setAttribute("colspan",15);link(td,w.evidence);
     }
     continue;
@@ -588,7 +626,7 @@ function draw(){
     if(!match([w.server,w.size,w.arm,side,result,shared,w.evidence].join(" ")))continue;
     const tr=el(by("rows"),"tr","");n++;
     const ms=v=>(v/1e6).toFixed(4),us=v=>(v/1000).toFixed(2);
-    [w.server,w.size,(w.turn+1)+" / "+w.arm,side,result,shared,r.completed,r.late,r.missed_starts,
+    [w.server,w.size,(w.turn+1)+" / "+(five?w.repeat+1:w.arm),side,result,shared,r.completed,r.late,r.missed_starts,
      ms(r.scheduled_p99_ns),ms(r.service_p99_ns),ms(r.jitter_ns),
      cost.ticks<m.policy.min_cpu_ticks?"Unresolved":us(cost.cpu_ns_per_completion),cost.ticks]
      .forEach((v,i)=>el(tr,"td",v,i===4?style(result):i===5?style(shared):""));
@@ -596,6 +634,8 @@ function draw(){
     el(d,"summary",w.cpu_floor?"All CPU floors met":"Below CPU floor");
     el(d,"p","Shared server · "+w.completed+" GETs · at least "+ms(w.overlap_floor_ns)+" ms overlap. Raw CPU µs/GET · "+
      us(s.cpu_ns_per_completion)+" server ("+s.ticks+" ticks), "+us(cost.cpu_ns_per_completion)+" "+side+" client.");
+    if(five)el(d,"p","Direct wall "+ms(w.wall_ns)+" ms · maximum start delay "+ms(r.start_max_ns)+
+     " ms · maximum service "+ms(r.service_max_ns)+" ms · "+r.beyond_second+" scheduled completions at or beyond 1 s.");
     link(d,w.evidence);
    }
   }

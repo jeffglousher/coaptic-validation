@@ -31,8 +31,8 @@ const rows = () => Number(ids.count.textContent.split(" ")[0]);
 const filter = q => {ids.query.value = q; ids.query.oninput();};
 const all = n => [n, ...n.children.flatMap(all)];
 assert.equal(ids.title.textContent,"Compare libraries");
-assert.equal(rows(),536);
-assert.equal(ids.sections.children.length,48);
+assert.equal(rows(),546);
+assert.equal(ids.sections.children.length,49);
 ids.sections.value="0";ids.sections.onchange();
 assert.equal(rows(), 370);
 for (const item of ids.status.children) {
@@ -74,7 +74,7 @@ assert.equal(all(ids.rows).filter(n=>n.tag==="summary").length,0);
 filter("P-BLOCK1");assert.equal(rows(),5);
 assert.equal(ids.rows.children[0].children[0].textContent,"P-BLOCK1 · client");
 filter("");selectCost("All cases");assert.equal(rows(),370);
-assert.equal(ids.nav.children.length, 48);
+assert.equal(ids.nav.children.length, 49);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -110,19 +110,23 @@ for (const tab of ids.nav.children) {
     }
     filter("");
   }
-  if(tab.textContent==="Two clients"){
-    assert.equal(rows(),64);
+  if(["Two clients","Shared GETs"].includes(tab.textContent)){
+    const five=tab.textContent==="Shared GETs",m=five?data.five_native:data.two_clients;
+    const full=m.windows.filter(w=>!w.interrupted),count=full.length;
+    const missing=m.windows.length-count;
+    assert.equal(rows(),count*2+missing);
+    assert.equal(all(ids.note).filter(n=>n.textContent.includes("paired Δ µs/GET")).length,five?m.comparisons.flatMap(c=>Object.values(c.pairs)).filter(p=>p.rounds.length).length:2);
     const links=()=>all(ids.rows).filter(n=>n.href).map(n=>n.href);
-    assert.equal(new Set(links()).size,32);
+    assert.equal(new Set(links()).size,m.windows.length);
     assert.ok(ids.intro.textContent.includes("fewer than 32 missed starts"));
     for(const side of ["left","right"]){
-      filter(side);assert.equal(rows(),32);
-      assert.deepEqual(links(),data.two_clients.windows.map(w=>w.evidence));
-      data.two_clients.windows.forEach((w,i)=>{
+      filter(side);assert.equal(rows(),count);
+      assert.deepEqual(links(),full.map(w=>w.evidence));
+      full.forEach((w,i)=>{
         const r=w.clients[side],cost=w.costs[side],cells=ids.rows.children[i].children;
         const ms=v=>(v/1e6).toFixed(4);
         assert.deepEqual(cells.slice(0,14).map(c=>String(c.textContent)),[
-          w.server,w.size,(w.turn+1)+" / "+w.arm,side,r.timing?"PASS":"FAIL",w.timing?"PASS":"FAIL",
+          w.server,w.size,(w.turn+1)+" / "+(five?w.repeat+1:w.arm),side,r.timing?"PASS":"FAIL",w.timing?"PASS":"FAIL",
           r.completed,r.late,r.missed_starts,ms(r.scheduled_p99_ns),ms(r.service_p99_ns),ms(r.jitter_ns),
           cost.ticks<20?"Unresolved":(cost.cpu_ns/r.completed/1000).toFixed(2),cost.ticks
         ].map(String));
@@ -131,19 +135,26 @@ for (const tab of ids.nav.children) {
       });
     }
     filter("libcoap");assert.equal(rows(),32);
-    filter("4096");assert.equal(rows(),32);
-    filter("FAIL");assert.equal(rows(),0);
+    filter("4096");assert.equal(rows(),m.windows.filter(w=>w.size===4096).reduce((n,w)=>n+(w.interrupted?1:2),0));
+    filter("FAIL");assert.equal(rows(),full.filter(w=>!w.timing).length*2);
     filter("");
   }
   if(tab.textContent==="Compare libraries"){
     const latest=data.protected_cpu.campaigns.find(c=>c.name==="metadata-1cb9dfc");
-    const timed=[...latest.comparisons,...data.two_clients.comparisons].flatMap(c=>Object.values(c.totals).map(t=>t.timing===8?"PASS":"FAIL"));
-    assert.equal(timed.length,8);
+    const timed=[...latest.comparisons,...data.two_clients.comparisons,...data.five_native.comparisons].flatMap(c=>Object.values(c.totals).map(t=>t.timing===8?"PASS":"FAIL"));
+    const missing=data.five_native.comparisons.flatMap(c=>Object.values(c.blocked));
+    for(const b of missing)timed.push(b.status);
+    assert.equal(timed.length,18);
+    assert.ok(all(ids.note).some(e=>e.textContent.includes("aiocoap · timing FAIL on 7 completed windows")));
+    assert.ok(!all(ids.note).some(e=>e.textContent.includes("aiocoap · BLOCKED")));
     assert.ok(ids.intro.textContent.includes("native Coaptic clients"));
     const cpuNotes=all(ids.rows).filter(n=>n.textContent==="Coaptic CPU inconclusive");
     assert.ok(cpuNotes.length>=4&&cpuNotes.every(n=>n.className==="dim"));
-    filter("1cb9dfc");assert.equal(rows(),8);
+    filter("1cb9dfc");assert.equal(rows(),18);
     assert.equal(all(ids.rows).filter(n=>n.textContent==="Not tested").length,12);
+    filter("HOST-FIVE-C1-200");assert.equal(rows(),10);
+    assert.equal(all(ids.rows).filter(n=>n.href?.startsWith("five-native/")).length,80);
+    assert.equal(all(ids.rows).filter(n=>n.textContent==="Not tested").length,0);
     filter("HOST-TWO-C1-200");assert.equal(rows(),4);
     assert.equal(all(ids.rows).filter(n=>n.href?.startsWith("two-native/")).length,32);
     filter("Established CON GET");assert.equal(rows(),4);
@@ -151,19 +162,19 @@ for (const tab of ids.nav.children) {
     assert.equal(all(ids.rows).filter(n=>n.href?.includes("/metadata-1cb9dfc/")).length,32);
     filter("");
     const buttons=()=>all(ids.rows).filter(e=>e.tag==="button");
-    assert.equal(rows(),536);
+    assert.equal(rows(),546);
     assert.ok(ids.intro.textContent.includes("prevent ranking"));
     assert.equal(buttons().length,483);
     assert.equal(buttons().filter(e=>e.textContent==="PASS (ignored)").length,15);
     assert.equal(buttons().filter(e=>e.textContent==="PASS (filtered)").length,10);
     const actors=Object.keys(data.versions);
     assert.ok(ids.rows.children.every(row=>row.children.length===6));
-    assert.equal(all(ids.rows).filter(e=>e.className==="relativeBar").length,53);
+    assert.equal(all(ids.rows).filter(e=>e.className==="relativeBar").length,63-missing.length);
     assert.equal(ids.statusTitle.textContent,"Protocol result");
     for(const role of ["client","server","pair"]){
       filter(role);
       assert.equal(buttons().length,data.rows.filter(r=>r.role===role).length);
-      assert.equal(rows()-buttons().length,role==="server"?53:0);
+      assert.equal(rows()-buttons().length,role==="server"?63:0);
     }
     filter("timed FAIL");assert.equal(rows(),3+timed.filter(x=>x==="FAIL").length);
     for(const outcome of ["PASS","FAIL","NOT TESTED","NOT IMPLEMENTED","PARTIAL"]){
@@ -195,7 +206,7 @@ for (const tab of ids.nav.children) {
     for(const actor of actors){
       filter(" "+actor.toUpperCase()+" ");
       const eligible=data.rows.filter(r=>r.actor===actor||r.server===actor);
-      assert.equal(rows(),eligible.length+(["coaptic","libcoap"].includes(actor)?13:9));
+      assert.equal(rows(),eligible.length+(["coaptic","libcoap"].includes(actor)?15:11));
       assert.equal(buttons().length,eligible.length);
       for(const b of buttons()){
         b.onclick();
@@ -206,24 +217,36 @@ for (const tab of ids.nav.children) {
     filter("benchmark");
     for(const option of ids.measure.children){
       ids.measure.value=option.value;ids.measure.onchange();
-      assert.equal(rows(),53);
-      assert.equal(all(ids.rows).filter(e=>e.tag==="details").length,53);
+      assert.equal(rows(),63);
+      assert.equal(all(ids.rows).filter(e=>e.tag==="details").length,63);
       if(option.value==="idle"){
-        assert.equal(all(ids.rows).filter(e=>e.tag==="summary"&&e.textContent==="Unresolved").length,53);
+        assert.equal(all(ids.rows).filter(e=>e.tag==="summary"&&e.textContent==="Unresolved").length,63-missing.length);
         assert.equal(all(ids.rows).filter(e=>e.textContent==="CPU ticks 0, 0, 0, 0, 0, 0, 0, 0, 0, 0").length,5);
       }
       for(const row of ids.rows.children){
         const name=row.children[0].textContent;
         for(const [i,cell] of row.children.slice(1).entries()){
-          if(name.startsWith("Two clients · ")){
+          if(name.startsWith("Two clients · ")||name.startsWith("Shared GET · ")){
+            const five=name.startsWith("Shared GET · "),m=five?data.five_native:data.two_clients;
+            const label=five?"Shared GET · ":"Two clients · ";
             const kind=actors[i]==="coaptic"?"coaptic-async":actors[i];
-            if(!["coaptic-async","libcoap"].includes(kind)){
+            if(!five&&!["coaptic-async","libcoap"].includes(kind)){
               assert.equal(cell.textContent,"Not tested");
               assert.equal(cell.children.length,0);
               continue;
             }
+
+            const wins=m.windows.filter(w=>w.server===kind&&name===label+w.size+" B");
+            if(five)assert.ok(all(cell).some(e=>e.textContent===m.policy.versions[kind]));
+            if(wins.some(w=>w.interrupted)){
+              assert.ok(all(cell).some(e=>e.textContent==="CPU inconclusive"));
+              assert.ok(all(cell).some(e=>e.textContent==="7/7 observed windows at all CPU floors."));
+              assert.equal(cell.children[0].children[0].textContent,"Incomplete");
+              assert.ok(all(cell).some(e=>e.textContent===(wins.some(w=>!w.interrupted&&!w.timing)?"Timing FAIL":"Timing BLOCKED")));
+              assert.deepEqual(all(cell).filter(e=>e.tag==="a").map(e=>e.href),wins.map(w=>w.evidence));
+              continue;
+            }
             if(option.value==="driver_cpu")assert.ok(all(row.children[0]).some(n=>n.textContent.includes("Combined Coaptic client CPU")));
-            const wins=data.two_clients.windows.filter(w=>w.server===kind&&name==="Two clients · "+w.size+" B");
             assert.equal(wins.length,8);
             const k=option.value;
             const sorted=wins.map(w=>{
@@ -307,7 +330,7 @@ for (const tab of ids.nav.children) {
     assert.ok(!ids.intro.textContent.includes("offered load"));
     ids.status.value="NOT TESTED";filter("");assert.equal(rows(),90);
     ids.status.value="All";filter("I-GET");assert.equal(rows(),20);
-    filter("benchmark");assert.equal(rows(),53);
+    filter("benchmark");assert.equal(rows(),63);
     ids.measure.value="scheduled";
   }
   if(tab.textContent==="Gaps"){

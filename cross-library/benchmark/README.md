@@ -4,7 +4,11 @@
 
 [Compare protocol and cost on the same five builds](evidence/windows-20261211/extended/SAME-BUILDS.md) · [Open the combined interactive matrix](evidence/windows-20261211/extended/index.html) · [protocol trials](evidence/windows-20261211/extended/PROGRESS.md) · [server workloads](evidence/windows-20261211/extended/SERVERS.md) and [Block2 timing](evidence/windows-20261211/extended/TIMING.md) · [procedure and audit](BATCH.md).
 
-The [two-client measurements](evidence/windows-20261211/extended/TWO-PEER.md)
+[Compare the five servers with the same two native clients](evidence/windows-20261211/extended/FIVE-NATIVE.md)
+or read the [five-server procedure](FIVE-NATIVE.md). Open **Shared GETs**
+in the offline matrix for each timing and CPU sample.
+
+The earlier [two-client measurements](evidence/windows-20261211/extended/TWO-PEER.md)
 show each process on Windows loopback and link to the
 [frozen procedure](TWO-PEER.md). Open **Two clients** in the combined matrix
 for per-window timing, CPU resolution and direct evidence.
