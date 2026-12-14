@@ -161,3 +161,45 @@ class Receipt(unittest.TestCase):
         for group in doc["overview"]:
             durations=[r["elapsed_ns"] for r in doc["rows"] if r["actor"]==group["actor"]]
             self.assertEqual(group["rate"][0],median(3072*10**9/t for t in durations))
+
+    def test_repeat_and_primary_remain_paired_per_counter(self):
+        doc=self.reader.load(pace.x.BASE)
+        server, driver = doc["sensitivity"]
+        self.assertEqual(doc["cpu_rank"], "UNRESOLVED")
+        self.assertEqual((server["opposite_signs"],driver["opposite_signs"]), (0,1))
+        self.assertEqual([m["reversals"] for s in (server,driver) for m in s["measures"]], [2,2,3,2])
+        for s in (server, driver):
+            self.assertEqual(s["work"],3072)
+            for m in s["measures"]:
+                self.assertEqual((m["ties"],m["beyond"]),(0,0))
+                self.assertEqual(sorted(k for p in m["pairs"] for k in p["indices"]),list(range(16)))
+                for pair in m["pairs"]:
+                    a,b,ar,br=[doc["rows"][i][s["role"]][m["metric"]] for i in pair["indices"]]
+                    self.assertEqual((pair["primary"],pair["repeat"]), (a-b,ar-br))
+        self.assertEqual(server["measures"][0]["max_gap"],718750000)
+        self.assertEqual(server["measures"][1]["pairs"][0]["primary"],-1433310800)
+
+    def test_counter_ties_and_bad_pairings(self):
+        from copy import deepcopy
+        rows=self.reader.load(pace.x.BASE)["rows"]
+        for name in ("wrong role","missing","copied","different work","invalid reading"):
+            bad=deepcopy(rows)
+            if name=="missing":
+                bad.pop()
+            elif name=="copied":
+                bad[1]=bad[0]
+            elif name=="different work":
+                bad[0]["verified"]-=1
+            elif name=="invalid reading":
+                bad[0]["server"]["cycles"]=True
+            with self.subTest(name=name),self.assertRaises(ValueError):
+                self.reader.sensitivity(bad,"wrong" if name=="wrong role" else "server")
+        for r in rows:
+            r["server"]["cycles"]=100
+        ties=self.reader.sensitivity(rows,"server")
+        m=ties["measures"][1]
+        self.assertEqual((m["ties"],m["reversals"],m["beyond"],ties["opposite_signs"]), (8,0,0,0))
+        for r in rows:
+            if r["actor"]=="coaptic":
+                r["server"]["cycles"]+=1
+        self.assertEqual(self.reader.sensitivity(rows,"server")["measures"][1]["beyond"],8)

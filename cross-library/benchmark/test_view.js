@@ -95,6 +95,14 @@ for (const tab of ids.nav.children) {
     }
     assert.equal(directLinks,tab.textContent==="Release"?14:0);
   }
+  if(["Compare libraries","Release","Additional checks"].includes(tab.textContent)){
+    for(const [mode,total] of [["ignored",15],["filtered",10]]){
+      filter(" "+mode.toUpperCase()+" ");
+      assert.equal(rows(),tab.textContent==="Release"?0:total);
+      assert.ok(all(ids.rows).filter(v=>v.tag==="button").every(v=>v.textContent.endsWith("("+mode+")")));
+    }
+    filter("");
+  }
   if(tab.textContent==="Compare libraries"){
     const buttons=()=>all(ids.rows).filter(e=>e.tag==="button");
     assert.equal(rows(),523);
@@ -373,6 +381,9 @@ for (const tab of ids.nav.children) {
     assert.equal(all(ids.rows).filter(n=>n.href==="rs-direct-2.json").length,2);
   }
   if(tab.textContent==="Long CPU"){
+    assert.equal(all(ids.note).filter(e=>e.tag==="summary"&&e.textContent.includes("0/8 exceeded repeat variation")).length,4);
+    assert.ok(all(ids.note).some(e=>e.textContent.includes("driver · CPU and cycles gave opposite signs in 1 of 8")));
+    assert.ok(all(ids.note).some(e=>e.textContent.includes("server · CPU and cycles gave opposite signs in 0 of 8")));
     assert.equal(rows(),36);
     assert.equal(all(ids.rows).filter(n=>n.href==="block1-pace.json.gz").length,32);
     filter("pilot");assert.equal(rows(),4);

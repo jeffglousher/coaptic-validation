@@ -305,12 +305,16 @@ function queryMode(r){
  const modes=new Set(r.trials.map(t=>t.mode||"unresolved"));
  return " ("+[...modes].join(", ")+")";
 }
+function matchAssignment(r,query,match,text){
+ if(peers.includes(query))return r.actor===query||r.server===query;
+ if(query==="filtered"||query==="ignored")return queryMode(r)===" ("+query+")";
+ return match(text);
+}
 function compareLibraries(match,f){
  const bench=data.servers,key=by("measure").value,label=bench.metrics[key];
  const decimal=v=>Number(v.toFixed(3)).toLocaleString("en-US",{maximumFractionDigits:3});
  const query=by("query").value.trim().toLowerCase();
- const peer=peers.find(name=>name.toLowerCase()===query);
- const includeBenchmark=r=>peer?r.actor===peer:match([r.actor,r.name,r.profile,r.case,r.limits,bench.core,"benchmark"].join(" "));
+ const includeBenchmark=r=>matchAssignment(r,query,match,[r.actor,r.name,r.profile,r.case,r.limits,bench.core,"benchmark"].join(" "));
  const showBench=f==="All"&&bench.rows.some(includeBenchmark);
  const main="Open a verdict for its requirement, sources and evidence. For pairs, the column is the client and the row names the server. Protocol grades span revisions. A dash means no assigned cell. A dot means filtered out.";
  by("intro").textContent=showBench?"Windows loopback · unprotected · Coaptic "+bench.core.slice(0,7)+" · adapter and stack together. One second at the offered load. Timing includes Python verification and group waits. Process memory includes runtime. Different service guarantees prevent ranking.":main;
@@ -365,8 +369,8 @@ function compareLibraries(match,f){
   const scope=r.scheduled?"Release":"Extra",role=r.role==="pair"?"client → "+r.server:r.role;
   const selected=peers.map(actor=>{
    const c=group.get(actor);
-   return c&&(f==="All"||f===c.status)&&(peer?c.actor===peer||c.server===peer:
-     match([scope,c.case,c.actor,role,c.status,c.requirement,queryMode(c)].join(" ")));
+   return c&&(f==="All"||f===c.status)&&matchAssignment(c,query,match,
+     [scope,c.case,c.actor,role,c.status,c.requirement,queryMode(c)].join(" "));
   });
   if(!selected.some(Boolean))continue;
   const tr=el(by("rows"),"tr",""),th=el(tr,"th",r.case);th.setAttribute("scope","row");
@@ -466,6 +470,20 @@ function draw(){
    el(summary,"p",(z.actor==="coaptic"?"Coaptic":"libcoap")+" · "+z.uploads+" uploads · "+z.misses+" late groups of "+z.groups+" · scheduled p99 "+fmt(z.p99_ns,1e6)+" ms · server "+fmt(z.cpu_us.server,1)+" µs CPU per upload.");
   }
 
+  const controls=el(by("note"),"details","");
+  el(controls,"summary","Do the primary and repeat measurements agree?");
+  el(controls,"p",a.sensitivity_policy);
+  for(const s of a.sensitivity){
+   el(controls,"p",s.role+" · CPU and cycles gave opposite signs in "+s.opposite_signs+" of 8 pairings. Each window confirmed "+s.work+" uploads.");
+   for(const v of s.measures){
+    const unit=v.metric==="cpu_ns"?"ns":"cycles",per=n=>(n/s.work).toFixed(3);
+    const box=el(controls,"details","");
+    el(box,"summary",s.role+" · "+unit+" per PUT · "+v.reversals+"/4 rounds changed sign · "+v.beyond+"/8 exceeded repeat variation · "+v.ties+" ties");
+    el(box,"p","Coaptic minus libcoap. Largest same-image gap "+per(v.max_gap)+" "+unit+" per PUT. Windows are Coaptic, libcoap and their respective repeats.");
+    for(const p of v.pairs)el(box,"p","Round "+p.round+" · primary "+per(p.primary)+" · repeat "+per(p.repeat)+" · Coaptic and libcoap gaps "+per(p.coaptic_gap)+" and "+per(p.libcoap_gap)+" · windows "+p.indices.join(", "));
+   }
+  }
+  link(controls,a.evidence);
   for(const k of ["profile","schedule","oracle","acceptance","limits"])el(more,"p",p[k]);
   for(const r of a.totals){
    el(more,"p",r.role+" · "+r.at_floor+"/16 windows at the floor or above. Coaptic minus libcoap primary median CPU difference "+ms(r.median_difference_ns)+" ms, range "+r.range_ns.map(ms).join(" to ")+" ms. Maximum identical-program gap "+ms(r.max_repeat_ns)+" ms.");
@@ -725,7 +743,7 @@ function draw(){
   const groups=new Map(),tally={};
   for(const r of data.rows){
    if(page===0&&cost!=="All cases"&&Boolean(related(r).length)!==(cost==="With timing"))continue;
-   const chosen=peers.includes(q)?r.actor===q||r.server===q:match([r.case,r.role,r.actor,r.server,r.requirement,queryMode(r)].join(" "));
+   const chosen=matchAssignment(r,q,match,[r.case,r.role,r.actor,r.server,r.requirement,queryMode(r)].join(" "));
    if(r.scheduled!==(page===0)||!chosen||(f!=="All"&&r.status!==f))continue;
    const key=r.case+" · "+r.role;if(!groups.has(key))groups.set(key,[]);
    groups.get(key).push(r);tally[r.status]=(tally[r.status]||0)+1;n++;

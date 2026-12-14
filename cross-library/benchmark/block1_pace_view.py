@@ -60,6 +60,75 @@ def compare(rows,role):
                 median_difference_ns=median(diffs),range_ns=[min(diffs),max(diffs)])
 
 
+def sensitivity(rows, role):
+    """Reconstruct both pairings of each round without timing conversions."""
+    require(role in ROLES and len(rows) == 16, "expected one full campaign")
+    indexed = {}
+    for index, (row, (turn, arm)) in enumerate(zip(rows, c.order(False), strict=True)):
+        actor = "libcoap" if arm.startswith("libcoap") else "coaptic"
+        require((row["index"], row["round"], row["arm"], row["actor"]) == (index,turn,arm,actor)
+                and type(row["verified"]) is int and row["verified"] == c.N*2,
+                "unbalanced inputs or different work")
+        counters = row[role]
+        require(all(type(counters[k]) is int and counters[k]>=0 for k in ("cpu_ns","cycles")),
+                "invalid process reading")
+        indexed[turn,arm] = row
+
+    result = []
+    for metric in ("cpu_ns","cycles"):
+        pairs = []
+        for turn in range(4):
+            ordered = [indexed[turn,arm] for arm in c.ARMS]
+            a,b,ar,br = (r[role][metric] for r in ordered)
+            pairs.append(dict(round=turn, indices=[r["index"] for r in ordered],
+                              primary=a-b, repeat=ar-br, coaptic_gap=abs(a-ar), libcoap_gap=abs(b-br)))
+        maximum = max(max(p["coaptic_gap"], p["libcoap_gap"]) for p in pairs)
+        deltas = [p[k] for p in pairs for k in ("primary","repeat")]
+        result.append(dict(metric=metric, pairs=pairs, max_gap=maximum,
+                           reversals=sum(p["primary"]*p["repeat"]<0 for p in pairs),
+                           ties=deltas.count(0), beyond=sum(abs(d)>maximum for d in deltas)))
+    time,cycles = result
+    different = sum(a[k]*b[k]<0 for a,b in zip(time["pairs"],cycles["pairs"],strict=True)
+                    for k in ("primary","repeat"))
+    return dict(role=role, work=2*c.N, measures=result, opposite_signs=different)
+
+
+SENSITIVITY = (
+    "Retrospective control on all 16 full windows. Pair Coaptic with libcoap twice per round, "
+    "first the primary builds and then the same-image repeats. Show both signed differences "
+    "per verified PUT. A sign change requires two nonzero differences with opposite signs. "
+    "Compare each absolute difference with the largest same-image gap for that process and "
+    "counter across all four rounds. Exact ties stay separate. CPU time and cycle counts use "
+    "different units. No conversion, statistical significance, speed rank or new acceptance rule."
+)
+
+
+def sensitivity_lines(data):
+    lines = ["", "### Repeat sensitivity by process", "", SENSITIVITY, "",
+             "| Process | Per PUT | Primary vs repeat sign changes / 4 | Ties / 8 | Beyond repeat gap / 8 | Largest gap |",
+             "|---|---|---:|---:|---:|---:|"]
+    for check in data["sensitivity"]:
+        for m in check["measures"]:
+            unit = "ns" if m["metric"]=="cpu_ns" else "cycles"
+            lines.append(f"| {check['role']} | {unit} | {m['reversals']} | {m['ties']} | "
+                         f"{m['beyond']} | {m['max_gap']/check['work']:.3f} |")
+    lines += ["", "Window order in the last column is Coaptic, libcoap, Coaptic repeat, libcoap repeat.", "",
+              "| Process | Round | Unit / PUT | Primary | Repeat | Coaptic gap | libcoap gap | Windows |",
+              "|---|---:|---|---:|---:|---:|---:|---|"]
+    for check in data["sensitivity"]:
+        for m in check["measures"]:
+            unit = "ns" if m["metric"]=="cpu_ns" else "cycles"
+            for p in m["pairs"]:
+                nums = " | ".join(f"{p[k]/check['work']:.3f}" for k in
+                                  ("primary","repeat","coaptic_gap","libcoap_gap"))
+                ids = ", ".join(map(str,p["indices"]))
+                lines.append(f"| {check['role']} | {p['round']} | {unit} | {nums} | {ids} |")
+    for check in data["sensitivity"]:
+        lines += ["", f"{check['role'].capitalize()} CPU time and cycles gave opposite signs "
+                  f"in {check['opposite_signs']} of 8 pairings."]
+    return lines
+
+
 def overview(rows, actor):
     items=[r for r in rows if r["actor"]==actor]
     require(len(items)==8, "expected eight full windows per server")
@@ -105,6 +174,7 @@ def verify(pilot,full,meta):
                 pilot=[window(r) for r in pilot["windows"]],rows=rows,
                 overview=[overview(rows,name) for name in ('coaptic','libcoap')],
                 cpu_rank='UNRESOLVED',floor_met=all(r[k]["at_floor"] for k in ROLES for r in rows),
+                sensitivity_policy=SENSITIVITY, sensitivity=[sensitivity(rows,k) for k in ROLES],
                 totals=[compare(rows,k) for k in ROLES])
 
 
@@ -160,4 +230,4 @@ def markdown(data):
         lines.extend(["",f"{item['role'].capitalize()} cleared the floor in {item['at_floor']}/16 windows. "
                       f"Primary median delta {item['median_difference_ns']/1e6:.3f} ms. "
                       f"Largest same-image difference {item['max_repeat_ns']/1e6:.3f} ms."])
-    return "\n".join(lines)+"\n"
+    return "\n".join(lines+sensitivity_lines(data))+"\n"

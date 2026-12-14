@@ -222099,6 +222099,267 @@
     ],
     "cpu_rank": "UNRESOLVED",
     "floor_met": true,
+    "sensitivity_policy": "Retrospective control on all 16 full windows. Pair Coaptic with libcoap twice per round, first the primary builds and then the same-image repeats. Show both signed differences per verified PUT. A sign change requires two nonzero differences with opposite signs. Compare each absolute difference with the largest same-image gap for that process and counter across all four rounds. Exact ties stay separate. CPU time and cycle counts use different units. No conversion, statistical significance, speed rank or new acceptance rule.",
+    "sensitivity": [
+      {
+        "role": "server",
+        "work": 3072,
+        "measures": [
+          {
+            "metric": "cpu_ns",
+            "pairs": [
+              {
+                "round": 0,
+                "indices": [
+                  0,
+                  1,
+                  3,
+                  2
+                ],
+                "primary": -562500000,
+                "repeat": 250000000,
+                "coaptic_gap": 625000000,
+                "libcoap_gap": 187500000
+              },
+              {
+                "round": 1,
+                "indices": [
+                  6,
+                  4,
+                  5,
+                  7
+                ],
+                "primary": 546875000,
+                "repeat": -234375000,
+                "coaptic_gap": 109375000,
+                "libcoap_gap": 671875000
+              },
+              {
+                "round": 2,
+                "indices": [
+                  11,
+                  10,
+                  8,
+                  9
+                ],
+                "primary": -140625000,
+                "repeat": -640625000,
+                "coaptic_gap": 218750000,
+                "libcoap_gap": 718750000
+              },
+              {
+                "round": 3,
+                "indices": [
+                  13,
+                  15,
+                  14,
+                  12
+                ],
+                "primary": -500000000,
+                "repeat": -15625000,
+                "coaptic_gap": 62500000,
+                "libcoap_gap": 421875000
+              }
+            ],
+            "max_gap": 718750000,
+            "reversals": 2,
+            "ties": 0,
+            "beyond": 0
+          },
+          {
+            "metric": "cycles",
+            "pairs": [
+              {
+                "round": 0,
+                "indices": [
+                  0,
+                  1,
+                  3,
+                  2
+                ],
+                "primary": -1433310800,
+                "repeat": 834091740,
+                "coaptic_gap": 1330486300,
+                "libcoap_gap": 936916240
+              },
+              {
+                "round": 1,
+                "indices": [
+                  6,
+                  4,
+                  5,
+                  7
+                ],
+                "primary": 978414600,
+                "repeat": -865082740,
+                "coaptic_gap": 518214740,
+                "libcoap_gap": 1325282600
+              },
+              {
+                "round": 2,
+                "indices": [
+                  11,
+                  10,
+                  8,
+                  9
+                ],
+                "primary": -849397520,
+                "repeat": -360707360,
+                "coaptic_gap": 1754835880,
+                "libcoap_gap": 1266145720
+              },
+              {
+                "round": 3,
+                "indices": [
+                  13,
+                  15,
+                  14,
+                  12
+                ],
+                "primary": -1699545760,
+                "repeat": -432367800,
+                "coaptic_gap": 40443000,
+                "libcoap_gap": 1307620960
+              }
+            ],
+            "max_gap": 1754835880,
+            "reversals": 2,
+            "ties": 0,
+            "beyond": 0
+          }
+        ],
+        "opposite_signs": 0
+      },
+      {
+        "role": "driver",
+        "work": 3072,
+        "measures": [
+          {
+            "metric": "cpu_ns",
+            "pairs": [
+              {
+                "round": 0,
+                "indices": [
+                  0,
+                  1,
+                  3,
+                  2
+                ],
+                "primary": -578125000,
+                "repeat": 343750000,
+                "coaptic_gap": 468750000,
+                "libcoap_gap": 453125000
+              },
+              {
+                "round": 1,
+                "indices": [
+                  6,
+                  4,
+                  5,
+                  7
+                ],
+                "primary": 375000000,
+                "repeat": -437500000,
+                "coaptic_gap": 203125000,
+                "libcoap_gap": 609375000
+              },
+              {
+                "round": 2,
+                "indices": [
+                  11,
+                  10,
+                  8,
+                  9
+                ],
+                "primary": -687500000,
+                "repeat": -234375000,
+                "coaptic_gap": 1187500000,
+                "libcoap_gap": 734375000
+              },
+              {
+                "round": 3,
+                "indices": [
+                  13,
+                  15,
+                  14,
+                  12
+                ],
+                "primary": -843750000,
+                "repeat": 62500000,
+                "coaptic_gap": 140625000,
+                "libcoap_gap": 765625000
+              }
+            ],
+            "max_gap": 1187500000,
+            "reversals": 3,
+            "ties": 0,
+            "beyond": 0
+          },
+          {
+            "metric": "cycles",
+            "pairs": [
+              {
+                "round": 0,
+                "indices": [
+                  0,
+                  1,
+                  3,
+                  2
+                ],
+                "primary": -1950220620,
+                "repeat": 1514689460,
+                "coaptic_gap": 1824962240,
+                "libcoap_gap": 1639947840
+              },
+              {
+                "round": 1,
+                "indices": [
+                  6,
+                  4,
+                  5,
+                  7
+                ],
+                "primary": 2119489620,
+                "repeat": -809110240,
+                "coaptic_gap": 837793320,
+                "libcoap_gap": 2090806540
+              },
+              {
+                "round": 2,
+                "indices": [
+                  11,
+                  10,
+                  8,
+                  9
+                ],
+                "primary": -1127926880,
+                "repeat": -222945140,
+                "coaptic_gap": 2916856260,
+                "libcoap_gap": 2011874520
+              },
+              {
+                "round": 3,
+                "indices": [
+                  13,
+                  15,
+                  14,
+                  12
+                ],
+                "primary": -2645403320,
+                "repeat": -412143240,
+                "coaptic_gap": 11031980,
+                "libcoap_gap": 2244292060
+              }
+            ],
+            "max_gap": 2916856260,
+            "reversals": 2,
+            "ties": 0,
+            "beyond": 0
+          }
+        ],
+        "opposite_signs": 1
+      }
+    ],
     "totals": [
       {
         "role": "server",

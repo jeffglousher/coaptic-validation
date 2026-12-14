@@ -805,6 +805,42 @@ Server cleared the floor in 16/16 windows. Primary median delta -320.312 ms. Lar
 
 Driver cleared the floor in 16/16 windows. Primary median delta -632.812 ms. Largest same-image difference 1187.500 ms.
 
+### Repeat sensitivity by process
+
+Retrospective control on all 16 full windows. Pair Coaptic with libcoap twice per round, first the primary builds and then the same-image repeats. Show both signed differences per verified PUT. A sign change requires two nonzero differences with opposite signs. Compare each absolute difference with the largest same-image gap for that process and counter across all four rounds. Exact ties stay separate. CPU time and cycle counts use different units. No conversion, statistical significance, speed rank or new acceptance rule.
+
+| Process | Per PUT | Primary vs repeat sign changes / 4 | Ties / 8 | Beyond repeat gap / 8 | Largest gap |
+|---|---|---:|---:|---:|---:|
+| server | ns | 2 | 0 | 0 | 233968.099 |
+| server | cycles | 2 | 0 | 0 | 571235.638 |
+| driver | ns | 3 | 0 | 0 | 386555.990 |
+| driver | cycles | 2 | 0 | 0 | 949497.480 |
+
+Window order in the last column is Coaptic, libcoap, Coaptic repeat, libcoap repeat.
+
+| Process | Round | Unit / PUT | Primary | Repeat | Coaptic gap | libcoap gap | Windows |
+|---|---:|---|---:|---:|---:|---:|---|
+| server | 0 | ns | -183105.469 | 81380.208 | 203450.521 | 61035.156 | 0, 1, 3, 2 |
+| server | 1 | ns | 178019.206 | -76293.945 | 35603.841 | 218709.310 | 6, 4, 5, 7 |
+| server | 2 | ns | -45776.367 | -208536.784 | 71207.682 | 233968.099 | 11, 10, 8, 9 |
+| server | 3 | ns | -162760.417 | -5086.263 | 20345.052 | 137329.102 | 13, 15, 14, 12 |
+| server | 0 | cycles | -466572.526 | 271514.238 | 433101.009 | 304985.755 | 0, 1, 3, 2 |
+| server | 1 | cycles | 318494.336 | -281602.454 | 168689.694 | 431407.096 | 6, 4, 5, 7 |
+| server | 2 | cycles | -276496.589 | -117417.760 | 571235.638 | 412156.810 | 11, 10, 8, 9 |
+| server | 3 | cycles | -553237.552 | -140744.727 | 13165.039 | 425657.865 | 13, 15, 14, 12 |
+| driver | 0 | ns | -188191.732 | 111897.786 | 152587.891 | 147501.628 | 0, 1, 3, 2 |
+| driver | 1 | ns | 122070.312 | -142415.365 | 66121.419 | 198364.258 | 6, 4, 5, 7 |
+| driver | 2 | ns | -223795.573 | -76293.945 | 386555.990 | 239054.362 | 11, 10, 8, 9 |
+| driver | 3 | ns | -274658.203 | 20345.052 | 45776.367 | 249226.888 | 13, 15, 14, 12 |
+| driver | 0 | cycles | -634837.441 | 493062.975 | 594063.229 | 533837.188 | 0, 1, 3, 2 |
+| driver | 1 | cycles | 689938.027 | -263382.240 | 272719.180 | 680601.087 | 6, 4, 5, 7 |
+| driver | 2 | cycles | -367163.698 | -72573.288 | 949497.480 | 654907.070 | 11, 10, 8, 9 |
+| driver | 3 | cycles | -861133.893 | -134161.211 | 3591.139 | 730563.822 | 13, 15, 14, 12 |
+
+Server CPU time and cycles gave opposite signs in 0 of 8 pairings.
+
+Driver CPU time and cycles gave opposite signs in 1 of 8 pairings.
+
 ## Compact Q-Block receipt storage with the same classic upload workload
 
 Validation 63d9c4cf18816a9eae39d9f59a02cae41bd0cfa8. Coaptic 1e43e5129076c8dc650d0ac5868d9eacc092ea2b against 9b7fe6d1a7f095d54e0193eec460dae75a122636. [Complete build and wire observations](block1-q-receipt.json.gz).
