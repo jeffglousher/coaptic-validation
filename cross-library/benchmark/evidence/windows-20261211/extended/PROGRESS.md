@@ -192,6 +192,33 @@ Q1 two blocks 1024+976, one tag, Size1, 2.01 and counters 0:0 to 1:1. Q2 two blo
 | RFC 8613 C.7 | Go package test | [PASS](plgd-before.json#/vectors/events) | [PASS](plgd-after.json#/vectors/events) | Server response envelope, empty OSCORE option and ciphertext. Client checks code, payload and replay refusal. |
 | RFC 8613 C.8 | Go package test | [PASS](plgd-before.json#/vectors/events) | [PASS](plgd-after.json#/vectors/events) | Server OSCORE option with Partial IV, ciphertext and next Partial IV. Client checks response code and payload. |
 
+## Native wire recheck after the Q-Block memory change
+
+Coaptic 1e43e5129076c8dc650d0ac5868d9eacc092ea2b at validation 2796a90d4d1d6c899d7002680a3f9c8c35ad9d8b. Twelve wire operations only. No new upstream package or Python peer run. Use the same protocol criteria as the dc685f9 recheck. Only Coaptic changes. Keep failed and incomplete observations separate. No timing rank.
+
+| Client → server / operation | Verdict | Datagrams | Observed |
+|---|---|---:|---|
+| [plgd-3.9.2->coaptic/upload](plgd-q-receipt.json#/runs/plgd-3.9.2->coaptic~1upload) | PASS | 8 | 2,000 bytes. Counter advanced once. |
+| [plgd-3.9.2->coaptic/large](plgd-q-receipt.json#/runs/plgd-3.9.2->coaptic~1large) | PASS | 4 | Exact 2,000 bytes and stable ETag. |
+| [plgd-3.9.2->coaptic/oscore](plgd-q-receipt.json#/runs/plgd-3.9.2->coaptic~1oscore) | PASS | 6 | Initial GET, PUT and authenticated alpha readback. |
+| [coaptic->plgd-3.9.2/upload](plgd-q-receipt.json#/runs/coaptic->plgd-3.9.2~1upload) | PASS | 8 | 2,000 bytes. Counter advanced once. |
+| [coaptic->plgd-3.9.2/large](plgd-q-receipt.json#/runs/coaptic->plgd-3.9.2~1large) | PASS | 4 | Exact 2,000 bytes and stable ETag. |
+| [coaptic->plgd-3.9.2/oscore](plgd-q-receipt.json#/runs/coaptic->plgd-3.9.2~1oscore) | PASS | 6 | Initial GET, PUT and authenticated alpha readback. |
+| [plgd-3.9.2->libcoap/upload](plgd-q-receipt.json#/runs/plgd-3.9.2->libcoap~1upload) | PASS | 8 | 2,000 bytes. Counter advanced once. |
+| [plgd-3.9.2->libcoap/large](plgd-q-receipt.json#/runs/plgd-3.9.2->libcoap~1large) | PASS | 4 | Exact 2,000 bytes and stable ETag. |
+| [plgd-3.9.2->libcoap/oscore](plgd-q-receipt.json#/runs/plgd-3.9.2->libcoap~1oscore) | FAIL | 13 | Initial GET lacks the final client ACK for the separate CON in the relay trace. The first application response, PUT and readback all verified. Cause unresolved. |
+| [libcoap->plgd-3.9.2/upload](plgd-q-receipt.json#/runs/libcoap->plgd-3.9.2~1upload) | PASS | 10 | 2,000 bytes. Counter advanced once. |
+| [libcoap->plgd-3.9.2/large](plgd-q-receipt.json#/runs/libcoap->plgd-3.9.2~1large) | PASS | 6 | Exact 2,000 bytes and stable ETag. |
+| [libcoap->plgd-3.9.2/oscore](plgd-q-receipt.json#/runs/libcoap->plgd-3.9.2~1oscore) | PASS | 6 | Initial GET, PUT and authenticated alpha readback. |
+
+[Observer control](plgd-ack.json) at b9627e831258453bc189431e8263f870402b64ba. One fresh server and client per initial GET. Observe the same exchange at client process return and after 100 ms with relay still active. No other operations, packet interventions or repetitions on any individual server.
+
+0 of 24 acknowledgements appeared after process return. The two boundaries share one observation. Timestamps refer to relay receipt. Only a matching ACK after client process return shows a later observation here. A missing packet does not locate a cause. The control cannot repair or attribute the original loss. No retransmission window, speed or deployment claim.
+
+* ACK before process return, median 10.081 ms [range 3.521–105.742].
+* Held open, median 102.403 ms [range 100.261–139.727].
+* Return to close, median 120.561 ms [range 103.977–153.679].
+
 ### Go 3.9.2 role fixture
 
 Validation `186c4fd8c56aae63e7989c4dcc97a3cb7f4c4455`.

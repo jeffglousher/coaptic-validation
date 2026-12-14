@@ -140,7 +140,7 @@ for (const tab of ids.nav.children) {
       const pair=r.children[0].textContent.split(" · ")[1];
       const id=pair.replace("go-coap","plgd-3.9.2").replace(" → ","->");
       const py=id.includes("aiocoap");
-      assert.deepEqual(links(r,2),py?["plgd-python.json"]:["plgd-before.json","plgd-after.json"]);
+      assert.deepEqual(links(r,2),py?["plgd-python.json"]:["plgd-before.json","plgd-after.json","plgd-q-receipt.json"]);
       assert.ok(show(r,2).includes("#/runs/"+id+(py?"":"~1oscore")));
       assert.ok(show(r,3).includes("#/rows/"+id.replace("plgd-3.9.2","aq-oscore")));
       assert.equal(show(r,2).includes("Coaptic dc685f9"),id.includes("coaptic"));
@@ -161,16 +161,16 @@ for (const tab of ids.nav.children) {
     filter("P-QBLOCK");assert.equal(rows(),10);
     for(const role of ["client","server"]){
       const r=selected().find(row=>row.children[0].textContent.endsWith("go-coap "+role));
-      assert.equal(links(r,2).length,8);
+      assert.equal(links(r,2).length,12);
       assert.equal(links(r,3).length,0);
       for(const peer of ["coaptic","libcoap"])for(const flow of ["upload","large"]){
         const key=(role==="client"?"plgd-3.9.2->"+peer:peer+"->plgd-3.9.2")+"~1"+flow;
-        assert.equal(show(r,2).split(key).length-1,2);
+        assert.equal(show(r,2).split(key).length-1,3);
       }
       assert.equal(show(r,2).includes("FAIL · coaptic · Q-Block1 POST · 25207ac"),role==="client");
       assert.ok(show(r,2).includes("PASS · coaptic · Q-Block1 POST · dc685f9"));
     }
-    filter("FAIL");assert.equal(rows(),1);
+    filter("FAIL");assert.equal(rows(),2);
     ids.status.value="PASS";filter("FAIL");assert.equal(rows(),0);
     ids.status.value="NOT TESTED";filter("");assert.equal(rows(),24);
     ids.status.value="All";filter("coap-rs");assert.equal(rows(),12);
@@ -527,14 +527,18 @@ for (const tab of ids.nav.children) {
   if(tab.textContent==="Go 3.9.2"){
     assert.equal(rows(),28);
     const evidence=()=>all(ids.rows).filter(v=>v.tag==="a");
-    assert.equal(evidence().length,48);
-    assert.ok(ids.rows.children.every(r=>r.children.length===6));
+    assert.equal(evidence().length,60);
+    assert.ok(ids.rows.children.every(r=>r.children.length===7));
+    assert.equal(all(ids.note).filter(n=>n.href==="plgd-ack.json").length,24);
+    filter("1e43e51");assert.equal(rows(),12);
+    assert.equal(evidence().filter(n=>n.href==="plgd-q-receipt.json").length,12);
     filter("role fixture");assert.equal(rows(),6);
     assert.ok(evidence().every(a=>a.href==="plgd-roles.json"));
     filter("server");assert.equal(rows(),3);
     filter("186c4fd");assert.equal(rows(),6);
-    filter("FAIL");assert.equal(rows(),1);
-    assert.deepEqual(evidence().map(v=>v.href),["plgd-before.json","plgd-after.json"]);
+    filter("FAIL");assert.equal(rows(),2);
+    assert.deepEqual(evidence().map(v=>v.href),Array(2).fill(["plgd-before.json","plgd-after.json","plgd-q-receipt.json"]).flat());
+    assert.equal(all(ids.rows).filter(n=>n.textContent==="FAIL / 13 datagrams").length,1);
     filter("Q-Block1");assert.equal(rows(),4);
     filter("Q-Block2");assert.equal(rows(),4);
     filter("package test");assert.equal(rows(),8);

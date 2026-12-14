@@ -1,5 +1,31 @@
 # Native plgd 3.9.2 supplement
 
+### Native Q-Block recheck after the storage change
+
+The third Go 3.9.2 column uses 1e43e51 and repeats only the 12 wire
+profiles. Compare it with dc685f9. All six Coaptic directions passed.
+The Go to stock C protected initial GET lacks the client ACK for the
+separate CON response in its trace. This strict profile failed even
+though all three authenticated application results verified. The
+24 fresh GETs in the observer control each include an ACK before
+the client process returned. Keeping the relay active for at least
+100 ms captured no further ACK. The original loss is unresolved.
+No Go 3.6.0 case, CPU result or deployment grade changes.
+
+Use the same prepared Plugtest workspace, Rust toolchain and registered
+lane as the second run. With Coaptic at 1e43e51, run
+`python -B plgd_rust.py REPO PREPARED STAGE/q-1e43e51 CORE_SHA`
+with the full core commit. Preserve the prior prepared tree and builds.
+At validation 2796a90 run `python -B plgd_receipt.py STAGE STAGE/q-1e43e51/wire-1.json`.
+At b9627e8 run `python -B plgd_ack.py STAGE STAGE/q-1e43e51/ack-1.json`.
+These acquisitions pin the actual peer images and receipts. A different
+image requires a new reviewed pin. Use new private destinations.
+The release replay verifies both historical campaigns before checking
+the third campaign and the paired observer boundaries. The relay records
+retain local ports, timing and synthetic packet contents. No publication.
+
+## Original campaigns
+
 The original release selected go-coap 3.6.0. Preserve its cells and the
 separate Aquilliam composite. Stock [3.7.0](https://github.com/plgd-dev/go-coap/releases/tag/v3.7.0)
 added experimental Q-Block and [3.9.0](https://github.com/plgd-dev/go-coap/releases/tag/v3.9.0)

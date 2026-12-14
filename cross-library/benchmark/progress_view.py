@@ -217,8 +217,15 @@ function timingBars(run){
 }
 // Join by directed role, never by a substring of a display label. Each
 // column is a separate source and never contributes to a scheduled grade.
+function goCampaigns(){
+ const g=data.plgd,last=data.plgd_receipt;
+ return {...g,runs:[...g.runs,last],rows:g.rows.map(r=>{
+  const z=last.rows.find(x=>x.id===r.id);
+  return z?{...r,results:[...r.results,z]}:r;
+ })};
+}
 function versionRows(){
- const g=data.plgd,go="plgd-"+g.policy.version;
+ const g=goCampaigns(),go="plgd-"+g.policy.version;
  const cases={"S-OSCORE-INTEROP":"OSCORE","S-OSCORE-KAT":"C.1","P-QBLOCK":"Q-Block"};
  const rows=[];
  for(const r of data.rows){
@@ -852,12 +859,31 @@ function draw(){
    link(el(tr,"td",""),r.evidence);
   }
  }else if(page===24){
-  const g=data.plgd;
-  by("intro").textContent="Stock plgd/go-coap 3.9.2. The first two campaigns are labeled by Coaptic commit. The Python comparison ran separately. Go 3.9.2 performance with separate CON responses under OSCORE is NOT TESTED. Go and libcoap controls ran again in both campaigns. Open any outcome to inspect the recorded operations.";
-  by("note").textContent=g.limits;
+  const g=goCampaigns();
+  by("intro").textContent="Stock plgd/go-coap 3.9.2. The three native wire campaigns are labeled by the Coaptic commit used in that campaign. Only the Coaptic rows involve Coaptic. The Python comparison ran separately. Go 3.9.2 performance with separate CON responses under OSCORE is NOT TESTED. Go and libcoap controls ran in all three campaigns. Open any outcome to inspect the recorded operations.";
+  by("note").textContent=g.limits.replace("ran both times","ran in all three wire campaigns");
+  const diag=data.plgd_receipt.observer;
+  const control=el(by("note"),"details","");
+  const format=v=>(v/1e6).toFixed(3);
+  el(control,"summary","Go → libcoap · missing ACK in the latest run · "+diag.late+" late ACKs in "+diag.rows.length+" follow-ups");
+  el(control,"p","The original initial GET lacks a final client ACK in the trace. All three protected application results verified. Only the initial GET was repeated. Each follow-up measures two boundaries in one session.");
+  for(const k of ["scope","procedure","expected","limits"])el(control,"p",diag.policy[k]);
+  for(const [key,label] of [["margin","ACK before process return"],["drain","Extra observation"],["overhead","Return to relay close"]]){
+   const [m,lo,hi]=diag[key].map(format);
+   el(control,"p",label+" · median "+m+" ms ["+lo+", "+hi+"].");
+  }
+  el(control,"p","Validation "+diag.suite+" · "+diag.sha256);
+  const dt=el(control,"table",""),dh=el(dt,"tr","");
+  for(const s of ["Trial","ACK before return ms","Extra observation ms","Return to close ms","Receipt"])el(dh,"th",s);
+  diag.rows.forEach((r,i)=>{
+   const tr=el(dt,"tr","");
+   el(tr,"th",i+1+" · "+r.status);
+   for(const n of [r.ack_before_return_ns,r.drain_ns,r.overhead_ns])el(tr,"td",format(n));
+   link(el(tr,"td",""),r.evidence);
+  });
   header(["Profile","Client to server",...g.runs.map(r=>r.core.slice(0,7)),"aiocoap 0.4.16","Role fixture"]);
   for(const r of g.rows){
-   if(!match([r.id,r.label,r.direction,...r.rfc,...r.results.map(v=>v.status)].join(" ")))continue;
+   if(!match([r.id,r.label,r.direction,...r.rfc,...r.results.map(v=>v.status),...g.runs.slice(0,r.results.length).map(s=>s.core)].join(" ")))continue;
    n++;const tr=el(by("rows"),"tr","");
    const kind=el(el(tr,"td",""),"details","");
    el(kind,"summary",r.label);el(kind,"p",r.id);el(kind,"p",r.rfc.join(", "));
@@ -869,13 +895,14 @@ function draw(){
     for(const step of v.steps)el(d,"p",step.operation+" / "+step.packets+" packets / client exit "+step.client_exit);
     link(d,v.evidence);
    });
+   if(r.results.length<g.runs.length)el(tr,"td","No rerun");
    el(tr,"td","");el(tr,"td","");
   }
   for(const r of data.plgd_python.rows){
    if(!match([r.id,r.direction,"OSCORE GET, PUT, GET Python 3.14.4 aiocoap 0.4.16",...data.plgd_python.policy.requirement,r.status].join(" ")))continue;
    n++;const tr=el(by("rows"),"tr","");
    el(tr,"td","OSCORE GET, PUT, GET");el(tr,"td",r.direction);
-   el(tr,"td","No Coaptic");el(tr,"td","No Coaptic");
+   for(const ignored of g.runs)el(tr,"td","—");
    const d=el(el(tr,"td",""),"details","");
    el(d,"summary",r.status+" / "+r.packets+" datagrams","pass");
    el(d,"p",r.actual);el(d,"p",data.plgd_python.policy.limits);
@@ -886,7 +913,7 @@ function draw(){
    if(!match([r.id,r.rfc,r.label,r.role,r.suite,r.status].join(" ")))continue;
    n++;const tr=el(by("rows"),"tr","");
    el(tr,"td",r.label);el(tr,"td",r.role);
-   for(let i=0;i<3;i++)el(tr,"td","—");
+   for(let i=0;i<g.runs.length+1;i++)el(tr,"td","—");
    revisionCell(tr,[r]);
   }
   const more=el(by("note"),"details","");

@@ -36,6 +36,7 @@ import block1_retry
 import long_view
 import secure_view
 import plgd_report
+import plgd_ack_view
 import plgd_python_report
 import plgd_role_report
 import plgd_loss_report
@@ -861,6 +862,7 @@ def render(doc):
     lines.append("")
     lines += provider_results.markdown(doc["security_peers"])
     lines += plgd_report.markdown(doc["plgd"])
+    lines += plgd_ack_view.markdown(doc["plgd_receipt"])
     lines += plgd_role_report.markdown(doc["plgd_roles"])
     lines += plgd_python_report.markdown(doc["plgd_python"])
     lines += plgd_loss_report.markdown(doc["plgd_loss"])
@@ -965,6 +967,7 @@ def main():
     doc["direct"] = rs_direct_view.load(ROOT)
     doc["first_put"] = first_put_view.load(ROOT)
     doc["compact"] = block1_q_view.load(ROOT)
+    doc["plgd_receipt"] = plgd_ack_view.load(ROOT)
     publish(ROOT/"BLOCK1.md","\n".join([
         block1_slot_view.markdown(doc["uploads"]), block1_phase_view.markdown(doc["phase"]),
         block1_hold_view.markdown(doc["hold"]), block1_depth_view.markdown(doc["depth"]),

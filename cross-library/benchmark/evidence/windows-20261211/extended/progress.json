@@ -223672,5 +223672,495 @@
     },
     "unchanged": true,
     "status": "PASS"
+  },
+  "plgd_receipt": {
+    "core": "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
+    "suite": "2796a90d4d1d6c899d7002680a3f9c8c35ad9d8b",
+    "evidence": "plgd-q-receipt.json",
+    "sha256": "2e0541ce65a825e214c0cf1722c55405a0cd1ee4c80f3679f59836c021bc1e18",
+    "finished": "2026-12-14T01:01:35.604325+00:00",
+    "rows": [
+      {
+        "id": "plgd-3.9.2->coaptic/upload",
+        "status": "PASS",
+        "actual": "2,000 bytes. Counter advanced once.",
+        "steps": [
+          {
+            "operation": "before",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "upload",
+            "packets": 4,
+            "client_exit": 0
+          },
+          {
+            "operation": "after",
+            "packets": 2,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 8,
+        "evidence": "plgd-q-receipt.json#/runs/plgd-3.9.2->coaptic~1upload"
+      },
+      {
+        "id": "plgd-3.9.2->coaptic/large",
+        "status": "PASS",
+        "actual": "Exact 2,000 bytes and stable ETag.",
+        "steps": [
+          {
+            "operation": "large",
+            "packets": 4,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 4,
+        "evidence": "plgd-q-receipt.json#/runs/plgd-3.9.2->coaptic~1large"
+      },
+      {
+        "id": "plgd-3.9.2->coaptic/oscore",
+        "status": "PASS",
+        "actual": "Initial GET, PUT and authenticated alpha readback.",
+        "steps": [
+          {
+            "operation": "initial",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "put",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "readback",
+            "packets": 2,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 6,
+        "evidence": "plgd-q-receipt.json#/runs/plgd-3.9.2->coaptic~1oscore"
+      },
+      {
+        "id": "coaptic->plgd-3.9.2/upload",
+        "status": "PASS",
+        "actual": "2,000 bytes. Counter advanced once.",
+        "steps": [
+          {
+            "operation": "before",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "upload",
+            "packets": 4,
+            "client_exit": 0
+          },
+          {
+            "operation": "after",
+            "packets": 2,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 8,
+        "evidence": "plgd-q-receipt.json#/runs/coaptic->plgd-3.9.2~1upload"
+      },
+      {
+        "id": "coaptic->plgd-3.9.2/large",
+        "status": "PASS",
+        "actual": "Exact 2,000 bytes and stable ETag.",
+        "steps": [
+          {
+            "operation": "large",
+            "packets": 4,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 4,
+        "evidence": "plgd-q-receipt.json#/runs/coaptic->plgd-3.9.2~1large"
+      },
+      {
+        "id": "coaptic->plgd-3.9.2/oscore",
+        "status": "PASS",
+        "actual": "Initial GET, PUT and authenticated alpha readback.",
+        "steps": [
+          {
+            "operation": "initial",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "put",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "readback",
+            "packets": 2,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 6,
+        "evidence": "plgd-q-receipt.json#/runs/coaptic->plgd-3.9.2~1oscore"
+      },
+      {
+        "id": "plgd-3.9.2->libcoap/upload",
+        "status": "PASS",
+        "actual": "2,000 bytes. Counter advanced once.",
+        "steps": [
+          {
+            "operation": "before",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "upload",
+            "packets": 4,
+            "client_exit": 0
+          },
+          {
+            "operation": "after",
+            "packets": 2,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 8,
+        "evidence": "plgd-q-receipt.json#/runs/plgd-3.9.2->libcoap~1upload"
+      },
+      {
+        "id": "plgd-3.9.2->libcoap/large",
+        "status": "PASS",
+        "actual": "Exact 2,000 bytes and stable ETag.",
+        "steps": [
+          {
+            "operation": "large",
+            "packets": 4,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 4,
+        "evidence": "plgd-q-receipt.json#/runs/plgd-3.9.2->libcoap~1large"
+      },
+      {
+        "id": "plgd-3.9.2->libcoap/oscore",
+        "status": "FAIL",
+        "actual": "Initial GET lacks the final client ACK for the separate CON in the relay trace. The first application response, PUT and readback all verified. Cause unresolved.",
+        "steps": [
+          {
+            "operation": "initial",
+            "packets": 5,
+            "client_exit": 0
+          },
+          {
+            "operation": "put",
+            "packets": 4,
+            "client_exit": 0
+          },
+          {
+            "operation": "readback",
+            "packets": 4,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 13,
+        "evidence": "plgd-q-receipt.json#/runs/plgd-3.9.2->libcoap~1oscore"
+      },
+      {
+        "id": "libcoap->plgd-3.9.2/upload",
+        "status": "PASS",
+        "actual": "2,000 bytes. Counter advanced once.",
+        "steps": [
+          {
+            "operation": "before",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "upload",
+            "packets": 6,
+            "client_exit": 0
+          },
+          {
+            "operation": "after",
+            "packets": 2,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 10,
+        "evidence": "plgd-q-receipt.json#/runs/libcoap->plgd-3.9.2~1upload"
+      },
+      {
+        "id": "libcoap->plgd-3.9.2/large",
+        "status": "PASS",
+        "actual": "Exact 2,000 bytes and stable ETag.",
+        "steps": [
+          {
+            "operation": "large",
+            "packets": 6,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 6,
+        "evidence": "plgd-q-receipt.json#/runs/libcoap->plgd-3.9.2~1large"
+      },
+      {
+        "id": "libcoap->plgd-3.9.2/oscore",
+        "status": "PASS",
+        "actual": "Initial GET, PUT and authenticated alpha readback.",
+        "steps": [
+          {
+            "operation": "initial",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "put",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "readback",
+            "packets": 2,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 6,
+        "evidence": "plgd-q-receipt.json#/runs/libcoap->plgd-3.9.2~1oscore"
+      }
+    ],
+    "observer": {
+      "policy": {
+        "id": "PLGD-C-INITIAL-ACK",
+        "original": "2e0541ce65a825e214c0cf1722c55405a0cd1ee4c80f3679f59836c021bc1e18",
+        "order": 24,
+        "interval_ns": 100000000,
+        "budget_ns": 16000000000,
+        "rfc": [
+          "7252#section-4.2",
+          "7252#section-5.2.2",
+          "8613#section-8"
+        ],
+        "scope": "Go 3.9.2 OSCORE client, stock libcoap 4.3.5 server. Same images, loopback and C.1 fixtures as the wire comparison. No Coaptic peer in these controls.",
+        "procedure": "One fresh server and client per initial GET. Observe the same exchange at client process return and after 100 ms with relay still active. No other operations, packet interventions or repetitions on any individual server.",
+        "expected": "Echo followed by the retry, an Empty ACK, the separate CON and its matching client ACK. Require the independent protected payload and client result. Keep any missing ACK as a failed transcript. Keep each measured drain interval.",
+        "oracle": "plgd_ack_view.check and provider_oscore.exchange",
+        "limits": "The two boundaries share one observation. Timestamps refer to relay receipt. Only a matching ACK after client process return shows a later observation here. A missing packet does not locate a cause. The control cannot repair or attribute the original loss. No retransmission window, speed or deployment claim."
+      },
+      "rows": [
+        {
+          "ack_before_return_ns": 5506000,
+          "drain_ns": 106379900,
+          "overhead_ns": 112748700,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/0"
+        },
+        {
+          "ack_before_return_ns": 5590900,
+          "drain_ns": 100407800,
+          "overhead_ns": 110164700,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/1"
+        },
+        {
+          "ack_before_return_ns": 12076300,
+          "drain_ns": 101351300,
+          "overhead_ns": 107310600,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/2"
+        },
+        {
+          "ack_before_return_ns": 45841500,
+          "drain_ns": 115980700,
+          "overhead_ns": 135686000,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/3"
+        },
+        {
+          "ack_before_return_ns": 105741600,
+          "drain_ns": 119423300,
+          "overhead_ns": 143766700,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/4"
+        },
+        {
+          "ack_before_return_ns": 30628600,
+          "drain_ns": 101275200,
+          "overhead_ns": 128370800,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/5"
+        },
+        {
+          "ack_before_return_ns": 7381500,
+          "drain_ns": 137593100,
+          "overhead_ns": 149193600,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/6"
+        },
+        {
+          "ack_before_return_ns": 9195000,
+          "drain_ns": 101403200,
+          "overhead_ns": 106306000,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/7"
+        },
+        {
+          "ack_before_return_ns": 33446700,
+          "drain_ns": 107251000,
+          "overhead_ns": 112766800,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/8"
+        },
+        {
+          "ack_before_return_ns": 15909200,
+          "drain_ns": 112591600,
+          "overhead_ns": 132354100,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/9"
+        },
+        {
+          "ack_before_return_ns": 3879500,
+          "drain_ns": 101159000,
+          "overhead_ns": 111516700,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/10"
+        },
+        {
+          "ack_before_return_ns": 3520900,
+          "drain_ns": 105290800,
+          "overhead_ns": 127839600,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/11"
+        },
+        {
+          "ack_before_return_ns": 3714000,
+          "drain_ns": 102220900,
+          "overhead_ns": 115997900,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/12"
+        },
+        {
+          "ack_before_return_ns": 23590500,
+          "drain_ns": 100300900,
+          "overhead_ns": 129141700,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/13"
+        },
+        {
+          "ack_before_return_ns": 6102700,
+          "drain_ns": 121782400,
+          "overhead_ns": 147194500,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/14"
+        },
+        {
+          "ack_before_return_ns": 43691800,
+          "drain_ns": 139727200,
+          "overhead_ns": 153679000,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/15"
+        },
+        {
+          "ack_before_return_ns": 16071000,
+          "drain_ns": 112599400,
+          "overhead_ns": 131146400,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/16"
+        },
+        {
+          "ack_before_return_ns": 3527000,
+          "drain_ns": 100260900,
+          "overhead_ns": 103976700,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/17"
+        },
+        {
+          "ack_before_return_ns": 45357300,
+          "drain_ns": 102585500,
+          "overhead_ns": 105183600,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/18"
+        },
+        {
+          "ack_before_return_ns": 14246500,
+          "drain_ns": 105465000,
+          "overhead_ns": 121319100,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/19"
+        },
+        {
+          "ack_before_return_ns": 7296400,
+          "drain_ns": 100382700,
+          "overhead_ns": 110080200,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/20"
+        },
+        {
+          "ack_before_return_ns": 10966400,
+          "drain_ns": 100266800,
+          "overhead_ns": 119803300,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/21"
+        },
+        {
+          "ack_before_return_ns": 7479800,
+          "drain_ns": 101106700,
+          "overhead_ns": 107966900,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/22"
+        },
+        {
+          "ack_before_return_ns": 3747800,
+          "drain_ns": 100512000,
+          "overhead_ns": 123310400,
+          "status": "PASS",
+          "late": false,
+          "evidence": "plgd-ack.json#/steps/23"
+        }
+      ],
+      "late": 0,
+      "margin": [
+        10080700.0,
+        3520900,
+        105741600
+      ],
+      "drain": [
+        102403200.0,
+        100260900,
+        139727200
+      ],
+      "overhead": [
+        120561200.0,
+        103976700,
+        153679000
+      ],
+      "suite": "b9627e831258453bc189431e8263f870402b64ba",
+      "evidence": "plgd-ack.json",
+      "sha256": "24875597bad8baec06c46f2c0d6b885a1d5f55fd97e268b189a5205630b5d437"
+    },
+    "limits": "Twelve wire operations only. No new upstream package or Python peer run. Use the same protocol criteria as the dc685f9 recheck. Only Coaptic changes. Keep failed and incomplete observations separate. No timing rank."
   }
 }
