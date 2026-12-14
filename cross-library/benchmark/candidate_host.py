@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 
 import existing
+from rust_results import rust_units
 from replay import require
 
 CORE = "25207ace119e793bd552b4d88f49561c1dea8190"
@@ -34,25 +35,6 @@ OUTCOMES = "746b75e99e5d2d5246ebf9c89e7ec3db50b520cf843844bf484c082f1df79016"
 
 def digest(value):
     return sha256(json.dumps(value,sort_keys=True,allow_nan=False,separators=(",",":")).encode()).hexdigest()
-
-
-def rust_units(text):
-    """Check libtest totals per executable, preserving equal names in different binaries."""
-    units = []
-    parts = re.split(r"^running (\d+) tests?$",text,flags=re.M)
-    require(len(parts)>1 and not re.search("^test (?:result:|.* \\.\\.\\. )",parts[0],re.M), "first test marker")
-    for size,part in zip(parts[1::2],parts[2::2],strict=True):
-        rows = re.findall(r"^test (.+?) \.\.\. (ok|FAILED|ignored)\b",part,re.M)
-        counts = re.findall(r"^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;",
-                            part,re.M)
-        require(len(counts)==1 and len(rows)==int(size) and len(set(k for k,_ in rows))==len(rows),
-                "ambiguous binary result")
-        status, passed, failed, skipped = counts[0]
-        sums = Counter(v for k,v in rows)
-        require((sums["ok"],sums["FAILED"],sums["ignored"])==tuple(map(int,(passed,failed,skipped)))
-                and (status=="FAILED")==bool(sums["FAILED"]), "per-binary Rust verdict")
-        units.append(dict(passed=int(passed),failed=int(failed),skipped=int(skipped)))
-    return units
 
 
 def skip_reasons(text, expected):

@@ -7,6 +7,7 @@ import re
 import sys
 
 import run_existing
+import rust_results
 
 HERE = Path(__file__).resolve().parent
 SUITE = HERE.parents[1]
@@ -56,17 +57,27 @@ def skip_allowed(case, pair):
     return False
 
 
-def read_td(text):
-    rows = []
-    for line in text.splitlines():
-        # Inventory lines lack the direction and carry no verdict.
-        m = re.fullmatch(r"(PASS|SKIP|FAIL)\s+(\w+) (TD_\w+) (\S+→\S+)(?:  (.+))?", line)
-        if m:
-            status, group, case, pair, reason = m.groups()
-            rows.append([group, case, pair, status, reason or ""])
-        elif line.startswith(("PASS ", "FAIL ", "SKIP ")) and "→" in line:
-            raise ValueError("unrecognized App pair row")
-    return rows
+def app_function(group):
+    return "td_core_01_pcap_green" if group == "CORE_01" else "td_coap_"+group.lower()
+
+
+def read_app(text):
+    pairs = []
+
+    def collect(owner, line):
+        # Inventory output lists TDs without an executed pair.
+        if not re.match(r"^\s*(PASS|SKIP|FAIL)\s", line):
+            return
+        if "→" not in line and not (owner or "").startswith("td_"):
+            return
+        match = re.fullmatch(r"(PASS|SKIP|FAIL)\s+(\w+) (TD_\w+) (\S+→\S+)(?:  (.+))?", line)
+        need(match, "unrecognized App pair row")
+        status, group, case, pair, reason = match.groups()
+        need(owner == app_function(group), "App stdout disagrees with TD group")
+        pairs.append([group, case, pair, status, reason or ""])
+
+    tests, _ = rust_results.parse(text, on_output=collect)
+    return dict(tests, pairs=pairs)
 
 
 def test_lists(text, python):
@@ -90,16 +101,7 @@ def test_lists(text, python):
         need(len(skipped) == int((re.findall(r"skipped=(\d+)", text.splitlines()[-1]) or [0])[0]),
              "Python skipped count")
         return dict(passed=[k for k, s in rows if k not in failed+skipped], failed=failed, skipped=skipped)
-    # Bind names to libtest's end-of-binary totals, including doctests and ignores.
-    rows = re.findall(r"^test (.+?) \.\.\. (ok|FAILED|ignored)\b", text, re.M)
-    counts = re.findall(r"^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;", text, re.M)
-    starts = re.findall(r"^running (\d+) tests?$", text, re.M)
-    need(counts and len(counts) == len(starts) and sum(map(int, starts)) == len(rows), "Rust binary count")
-    fields = ("ok", "FAILED", "ignored")
-    need([sum(map(int, v)) for v in zip(*counts)] == [sum(s == x for k, s in rows) for x in fields],
-         "Rust result census")
-    return {key: [k for k, s in rows if s == flag]
-            for key, flag in zip(("passed", "failed", "skipped"), fields)}
+    return rust_results.parse(text)[0]
 
 
 CARGO_BLOCKED = "Cargo failed before any test ran"
@@ -148,20 +150,23 @@ def app_observations(app, defs):
         key = (group, case, pair)
         need(key not in observed, "duplicate pair")
         need((status == "SKIP") == skip_allowed(case, pair), "unexpected skip or unsupported pass")
-        need((status == PASS and not reason) or (status == FAIL and reason)
-             or (status == "SKIP" and reason.startswith("(SKIP: ") and reason.endswith(")")), "TD reason")
+        need(isinstance(reason, str) and ((status == PASS and not reason)
+             or (status == FAIL and reason.strip())
+             or (status == "SKIP" and reason.startswith("(SKIP: ") and reason.endswith(")")
+                 and reason[7:-1].strip())), "TD reason")
         observed[key] = (status, reason)
-    for group in GROUPS:
-        if group == "6LoWPAN":
-            continue
-        fn = "td_coap_"+group.lower()
+    expected = {(item["group"], case, pair) for case, item in defs.items()
+                if item["group"] != "6LoWPAN" for pair in PAIRS}
+    expected.update(("CORE_01", "TD_COAP_CORE_01", pair) for pair in PAIRS)
+    need(set(observed) == expected, "177 App cells plus three smoke controls required")
+    # The smoke function performs another real exchange. Check each invocation
+    # against its own outcomes. A disagreement is useful evidence of instability.
+    for group in {key[0] for key in expected}:
+        fn = app_function(group)
         failed = any(k[0] == group and v[0] == FAIL for k, v in observed.items())
-        need(fn in app["failed" if failed else "passed"], "App "+fn+" disagrees with TDs")
-    need(len(observed) == 180, "177 App cells plus three smoke controls required")
-    need("td_core_01_pcap_green" in app["passed"]+app["failed"], "missing smoke test")
-    for pair in PAIRS:
-        need(observed["CORE_01", "TD_COAP_CORE_01", pair][0] == observed["CORE", "TD_COAP_CORE_01", pair][0],
-             "smoke control disagreement")
+        need(fn in app["failed" if failed else "passed"] and
+             sum(app[k].count(fn) for k in ("passed", "failed", "skipped")) == 1,
+             "App "+fn+" disagrees with TDs")
     return observed
 
 
@@ -193,6 +198,11 @@ def td_matrix(section):
                 row["cells"].append(["BLOCKED", app["blocked"]])
                 continue
             status, reason = observed[group, case, pair]
+            if case == "TD_COAP_CORE_01":
+                smoke, detail = observed["CORE_01", case, pair]
+                if FAIL in (status, smoke):
+                    reason = f"CORE {status} {reason}".rstrip() + f". Smoke {smoke} {detail}".rstrip()
+                    status = FAIL
             row["cells"].append([SKIP if status == "SKIP" else status,
                                  reason or "App loopback exchange accepted by the fixture grader."])
     return sorted(rows.values(), key=lambda x: (list(GROUPS).index(x["group"]), x["id"]))
@@ -291,13 +301,13 @@ def parse_log(name, raw, exit_code):
         need(compared == (exit_code == 0), "counter floor/exit disagreement")
         key = name+" baseline"
         return dict(passed=[key] if compared else [], failed=[] if compared else [key], skipped=[])
+    if name == "app":
+        return read_app(text)
     tests = test_lists(text, name.startswith("python-"))
     if name == "engine":
         tests["inventory"] = re.findall(r"^RUN\s+\w+ (TD_\w+)$", text, re.M)
         need("SKIP  6LOWPAN 29 TDs" in text and len(re.findall("^SKIP  DTLS ", text, re.M)) == 7,
              "Engine skipped inventory")
-    if name == "app":
-        tests["pairs"] = read_td(text)
     if name == "idle":
         tests["ns"] = re.findall(r"^(idle Engine::progress|pending CON progress|idle App::poll)\s+([\d.]+) ns/op",
                                  text, re.M)

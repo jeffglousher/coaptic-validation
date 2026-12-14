@@ -2,6 +2,23 @@
 
 [Interactive matrix](evidence/windows-20261211/comparison.html) · [All results](evidence/windows-20261211/matrix.md) · [Record](evidence/windows-20261211/results.json)
 
+## Reading fresh Rust results
+
+The existing-suite importer and the candidate host use the same
+[libtest reader](rust_results.py). For the pinned commands, each binary
+must close with an outcome and counts matching its own named tests.
+Filtered runs and empty binaries are allowed. Tests can share names
+across binaries. A repeated name within one binary is ambiguous.
+
+An App pair belongs to its group's Rust test output under the matching
+success or failure heading. The verifier
+requires all 177 assigned pairs and all three additional CORE_01
+checks. The fixture performs those three exchanges twice. A failure in
+either invocation fails that direction. A disagreement shows both
+outcomes without adding a fourth direction. Each family must agree
+with its own Rust test. Raw logs are needed to verify output ownership.
+Earlier summary-only records keep their original scope.
+
 ## What counts
 
 The Plugtests view covers all 88 IDs in the repository's CoAP#4 YAML. Open a
@@ -14,7 +31,7 @@ certification or whole-RFC conformance.
 |---|---|---|
 | Engine | Coaptic's `tests/plugtest.rs`, normal features. Verify YAML identity, run inventory and each grouped assertion. | Two in-memory Engines exercised the group. LINK includes fixture-side filtering. No packets crossed a socket. |
 | Block sweep | `tests/block_sweep.rs` exercises seven sizes from 16 to 1024 bytes and one to 25 blocks, in both directions, with classic and Q-Block transfers. | The named storage and assembly assertions passed, including overflow, BERT and Request-Tag checks. The sweep profile allows larger bodies than the default. |
-| App | `coaptic-plugtest` with dtls,oscore, on loopback. The runner grades captured exchanges in both mixed directions with coap-rs 0.28.1 and on the Coaptic self-pair. | One explicit outcome is required per eligible TD and role. CORE_01 has three additional smoke observations excluded from totals. The separate common benchmark uses coap-rs 0.29.0. |
+| App | `coaptic-plugtest` with dtls,oscore, on loopback. The runner grades captured exchanges in both mixed directions with coap-rs 0.28.1 and on the Coaptic self-pair. | One explicit outcome is required per eligible TD and role. CORE_01 repeats three exchanges. Either failure counts against the same direction. The separate common benchmark uses coap-rs 0.29.0. |
 | Protocol and state | Library tests with no defaults, alloc, oscore, alloc+oscore, std, and all features. Fixed storage and examples are separate invocations. | Per-feature assertions cover seeded wire and state tests, capacity, replay, recovery, blockwise transfers, exchanges and memory limits. The same case can run more than once. |
 | Security and adapters | Vendored DTLS final-flight and record policy checks, peer binaries' Rust tests, EDHOC admission, async-host, Tokio, Embassy, receipt and portable durable-host fixtures. | Each result covers its own harness. DTLS uses the webrtc-dtls 0.12.0 adapter. Admission uses synthetic time and transport. Host storage tests give no physical reboot evidence. |
 | Harness regression | Python tests from interop, benchmark, ESPHome, qualification and security-profile, including the seven `*_tests.py` interop modules. | Tests the tooling, including altered evidence, Observe, Q-Block and relay oracles. Each skipped platform requirement stays visible. Current live runs include the preparation tests too. |

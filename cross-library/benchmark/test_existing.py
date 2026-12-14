@@ -48,6 +48,86 @@ class ExistingTests(unittest.TestCase):
         self.engine["passed"].remove("td_coap_core_all")
         self.reject()
 
+    def test_rust_binary_results_cannot_cancel_one_another(self):
+        ok = "running 1 test\ntest a ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+        fail = "running 1 test\ntest b ... FAILED\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+        self.assertEqual(g.test_lists(ok+fail, False)["failed"], ["b"])
+        for log in (ok.replace("a ... ok", "a ... FAILED")+fail.replace("b ... FAILED", "b ... ok"),
+                    ok.replace("ok.", "FAILED."), ok.replace("... ok", "... ok extra"),
+                    ok.replace("1 test", "2 tests").replace("1 passed", "2 passed")
+                      .replace("test a ... ok", "test a ... ok\ntest a ... ok"),
+                    ok.replace("test a ... ok\n", "")+"test a ... ok\n",
+                    ok.replace("0 measured", "1 measured"),
+                    ok.split(" 0 measured")[0],
+                    ok.replace("... ok", "... FAILED ... ok"),
+                    ok+"test result: invalid\n", ok+"running 1 test\n"):
+            with self.subTest(log=log), self.assertRaises(ValueError):
+                g.test_lists(log, False)
+
+    def test_repeated_names_in_separate_binaries_and_filtered_doctests(self):
+        unit = ("running 1 test\r\ntest docs - path (line 5) ... ignored, manual\r\n"
+                "test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 5 filtered out; finished in 0.01s\r\n")
+        empty = "running 0 tests\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+        result = g.test_lists(unit+empty+unit, False)
+        self.assertEqual(result["skipped"], ["docs - path (line 5)"]*2)
+
+    def test_app_pairs_require_their_own_stdout_section(self):
+        body = ("running 2 tests\ntest td_coap_core ... ok\ntest td_core_01_pcap_green ... ok\n"
+                "successes:\n---- td_coap_core stdout ----\nPASS  CORE TD_COAP_CORE_01 coap-rs→coaptic\n"
+                "---- td_core_01_pcap_green stdout ----\nPASS  CORE_01 TD_COAP_CORE_01 coap-rs→coaptic\n"
+                "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n")
+        self.assertEqual(len(g.parse_log("app", body.encode(), 0)["pairs"]), 2)
+        for fake in (body.replace("---- td_coap_core stdout ----\n", ""),
+                     body.replace("successes:", "failures:"),
+                     body.replace("successes:\n", ""),
+                     body.replace("test td_coap_core ... ok", "successes:\ntest td_coap_core ... ok"),
+                     body.replace("CORE TD_", "CORE_01 TD_"),
+                     body.replace("---- td_coap_core", "---- td_missing"),
+                     body.replace("---- td_core_01_pcap_green", "---- td_coap_core"),
+                     body+"PASS  CORE TD_COAP_CORE_01 coap-rs→coaptic\n"):
+            with self.subTest(fake=fake), self.assertRaises(ValueError):
+                g.parse_log("app", fake.encode(), 0)
+
+    def test_app_output_can_report_both_success_and_failure(self):
+        body = ("running 2 tests\ntest td_coap_core ... FAILED\ntest td_core_01_pcap_green ... ok\n"
+                "successes:\n---- td_core_01_pcap_green stdout ----\nPASS  CORE_01 TD_COAP_CORE_01 coap-rs→coaptic\n"
+                "successes:\nfailures:\n---- td_coap_core stdout ----\nFAIL  CORE TD_COAP_CORE_01 coap-rs→coaptic  timeout\n"
+                "failures:\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n")
+        receipt = g.parse_log("app", body.encode(), 101)
+        self.assertEqual(receipt["failed"], ["td_coap_core"])
+        self.assertEqual([row[3] for row in receipt["pairs"]], ["PASS", "FAIL"])
+
+    def test_each_core_01_invocation_owns_its_result(self):
+        for family, fn in (("CORE", "td_coap_core"), ("CORE_01", "td_core_01_pcap_green")):
+            app = copy.deepcopy(self.app)
+            app["passed"].remove(fn)
+            app["failed"].append(fn)
+            with self.assertRaisesRegex(ValueError, "disagrees"):
+                g.app_observations(app, g.fixtures())
+            cell = next(x for x in app["pairs"] if x[:3] == [family, "TD_COAP_CORE_01", g.PAIRS[0]])
+            cell[3:] = ["FAIL", "timeout"]
+            rows = g.td_matrix(dict(jobs=dict(engine=self.engine, app=app)))
+            row = next(r for r in rows if r["id"] == "TD_COAP_CORE_01")
+            self.assertEqual([s for s,_ in row["cells"]], ["PASS", "FAIL", "PASS", "PASS"])
+            self.assertIn("timeout", row["cells"][1][1])
+            self.assertIn("PASS", row["cells"][1][1])
+
+    def test_unassigned_td_cannot_replace_a_required_direction(self):
+        defs = g.fixtures()
+        other = next(case for case, d in defs.items() if d["group"] == "6LoWPAN")
+        target = next(row for row in self.app["pairs"] if row[1] == "TD_COAP_CORE_02")
+        target[:2] = ["6LoWPAN", other]
+        with self.assertRaisesRegex(ValueError, "177 App cells"):
+            g.app_observations(self.app, defs)
+
+    def test_no_empty_skip_or_failure_diagnostic(self):
+        for status, detail in (("FAIL", "   "), ("SKIP", "(SKIP:   )")):
+            app = copy.deepcopy(self.app)
+            target = next(row for row in app["pairs"] if row[3] == ("PASS" if status=="FAIL" else "SKIP"))
+            target[3:] = [status, detail]
+            with self.assertRaisesRegex(ValueError, "TD reason"):
+                g.app_observations(app, g.fixtures())
+
     def test_missing_smoke(self):
         self.app["passed"].remove("td_core_01_pcap_green")
         self.reject()

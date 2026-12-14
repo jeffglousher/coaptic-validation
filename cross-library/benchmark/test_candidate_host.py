@@ -78,7 +78,7 @@ class Host(unittest.TestCase):
                 host.verify_retry(changed,self.doc)
 
     def test_per_binary_checks(self):
-        one = "running 1 test\ntest repeated ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored;\n"
+        one = "running 1 test\ntest repeated ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
         self.assertEqual(len(host.rust_units(one+one)),2)
         for text in (one.replace("1 test","0 tests")+one.replace("1 test","2 tests"),
                      one.replace("1 passed","0 passed")+one.replace("1 passed","2 passed"),
