@@ -32,7 +32,7 @@ const filter = q => {ids.query.value = q; ids.query.oninput();};
 const all = n => [n, ...n.children.flatMap(all)];
 assert.equal(ids.title.textContent,"Compare libraries");
 assert.equal(rows(),528);
-assert.equal(ids.sections.children.length,46);
+assert.equal(ids.sections.children.length,47);
 ids.sections.value="0";ids.sections.onchange();
 assert.equal(rows(), 370);
 for (const item of ids.status.children) {
@@ -74,7 +74,7 @@ assert.equal(all(ids.rows).filter(n=>n.tag==="summary").length,0);
 filter("P-BLOCK1");assert.equal(rows(),5);
 assert.equal(ids.rows.children[0].children[0].textContent,"P-BLOCK1 · client");
 filter("");selectCost("All cases");assert.equal(rows(),370);
-assert.equal(ids.nav.children.length, 46);
+assert.equal(ids.nav.children.length, 47);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -430,6 +430,28 @@ for (const tab of ids.nav.children) {
     filter("aiocoap");assert.equal(rows(),3);
     filter("Coaptic");assert.equal(rows(),4);
     assert.equal(all(ids.rows).filter(n=>n.href==="rs-direct-2.json").length,2);
+  }
+  if(tab.textContent==="Capacity reuse"){
+    assert.equal(rows(),28);
+    assert.equal(all(ids.rows).filter(n=>n.href==="block1-reclaim.json.gz").length,14);
+    assert.equal(all(ids.rows).filter(n=>n.href==="block1-four.json.gz").length,14);
+    assert.equal(all(ids.rows).filter(n=>n.textContent==="Drain").length,28);
+    assert.equal(all(ids.rows).filter(n=>n.textContent==="FAIL").length,22);
+    assert.ok(ids.note.textContent.includes("878 of 878"));
+    filter("short4");assert.equal(rows(),2);
+    assert.equal(all(ids.rows).filter(n=>Number(n.textContent)===32768).length,2);
+    filter("Repeat");assert.equal(rows(),14);
+    assert.equal(all(ids.rows).filter(n=>n.textContent==="FAIL").length,8);
+    filter("4.13");assert.equal(rows(),8);
+    filter("coap-rs");assert.equal(rows(),4);
+    for(const tr of ids.rows.children){
+      assert.deepEqual(tr.children.slice(1,4).map(n=>n.textContent),["FAIL","FAIL","FAIL"]);
+      assert.equal(Number(tr.children[8].textContent),75);
+    }
+    filter("three");assert.equal(rows(),4);
+    for(const tr of ids.rows.children){
+      assert.deepEqual(tr.children.slice(1,4).map(n=>n.textContent),["PASS","PASS","FAIL"]);
+    }
   }
   if(tab.textContent==="Five-server PUTs"){
     assert.equal(rows(),5);

@@ -228333,6 +228333,1937 @@
     "final_effects": 1026,
     "remaining_pct": 99.17778382793357
   },
+  "reclaim": {
+    "rows": [
+      {
+        "arm": "two",
+        "index": 0,
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "actor": "coaptic",
+        "requests": 59,
+        "held": 2,
+        "refused": [
+          {
+            "lane": 2,
+            "n": 0,
+            "fresh": false,
+            "block": false,
+            "size1": false,
+            "code": "4.13"
+          },
+          {
+            "lane": 3,
+            "n": 0,
+            "fresh": false,
+            "block": false,
+            "size1": false,
+            "code": "4.13"
+          }
+        ],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 1,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3
+        ],
+        "targets": [
+          "PASS",
+          "FAIL",
+          "FAIL"
+        ],
+        "private": [
+          839680,
+          839680,
+          839680,
+          839680,
+          839680,
+          839680,
+          839680,
+          839680,
+          839680
+        ],
+        "peak": [
+          5009408,
+          5046272,
+          5046272,
+          5050368,
+          5050368,
+          5050368,
+          5050368,
+          5050368,
+          5050368
+        ],
+        "evidence": "block1-reclaim.json.gz#/windows/0"
+      },
+      {
+        "arm": "libcoap",
+        "index": 1,
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "actor": "libcoap",
+        "requests": 91,
+        "held": 4,
+        "refused": [],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 3,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "targets": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "private": [
+          925696,
+          933888,
+          933888,
+          933888,
+          937984,
+          937984,
+          937984,
+          937984,
+          937984
+        ],
+        "peak": [
+          5447680,
+          5464064,
+          5464064,
+          5464064,
+          5468160,
+          5468160,
+          5468160,
+          5468160,
+          5468160
+        ],
+        "evidence": "block1-reclaim.json.gz#/windows/1"
+      },
+      {
+        "arm": "three",
+        "index": 2,
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "actor": "coaptic",
+        "requests": 75,
+        "held": 3,
+        "refused": [
+          {
+            "lane": 3,
+            "n": 0,
+            "fresh": false,
+            "block": false,
+            "size1": false,
+            "code": "4.13"
+          }
+        ],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 2,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4
+        ],
+        "targets": [
+          "PASS",
+          "PASS",
+          "FAIL"
+        ],
+        "private": [
+          835584,
+          835584,
+          835584,
+          835584,
+          835584,
+          835584,
+          835584,
+          835584,
+          835584
+        ],
+        "peak": [
+          5021696,
+          5050368,
+          5050368,
+          5050368,
+          5054464,
+          5054464,
+          5054464,
+          5054464,
+          5054464
+        ],
+        "evidence": "block1-reclaim.json.gz#/windows/2"
+      },
+      {
+        "arm": "go-coap",
+        "index": 3,
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "actor": "go-coap",
+        "requests": 91,
+        "held": 4,
+        "refused": [],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 3,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "targets": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "private": [
+          47288320,
+          47493120,
+          47566848,
+          47616000,
+          47640576,
+          47648768,
+          47656960,
+          47665152,
+          47689728
+        ],
+        "peak": [
+          8802304,
+          9043968,
+          9097216,
+          9125888,
+          9154560,
+          9166848,
+          9179136,
+          9187328,
+          9224192
+        ],
+        "evidence": "block1-reclaim.json.gz#/windows/3"
+      },
+      {
+        "arm": "short",
+        "index": 4,
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "actor": "coaptic",
+        "requests": 75,
+        "held": 3,
+        "refused": [
+          {
+            "lane": 3,
+            "n": 0,
+            "fresh": false,
+            "block": false,
+            "size1": false,
+            "code": "4.13"
+          }
+        ],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 2,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4
+        ],
+        "targets": [
+          "PASS",
+          "PASS",
+          "FAIL"
+        ],
+        "private": [
+          827392,
+          831488,
+          831488,
+          831488,
+          831488,
+          831488,
+          831488,
+          831488,
+          831488
+        ],
+        "peak": [
+          4997120,
+          5042176,
+          5042176,
+          5042176,
+          5046272,
+          5046272,
+          5046272,
+          5046272,
+          5046272
+        ],
+        "evidence": "block1-reclaim.json.gz#/windows/4"
+      },
+      {
+        "arm": "coap-rs",
+        "index": 5,
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "actor": "coap-rs",
+        "requests": 91,
+        "held": 4,
+        "refused": [],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 3,
+        "m_clear": 75,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "targets": [
+          "FAIL",
+          "FAIL",
+          "FAIL"
+        ],
+        "private": [
+          962560,
+          962560,
+          962560,
+          970752,
+          970752,
+          970752,
+          978944,
+          987136,
+          987136
+        ],
+        "peak": [
+          5304320,
+          5320704,
+          5320704,
+          5324800,
+          5324800,
+          5337088,
+          5345280,
+          5353472,
+          5353472
+        ],
+        "evidence": "block1-reclaim.json.gz#/windows/5"
+      },
+      {
+        "arm": "aiocoap",
+        "index": 6,
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "actor": "aiocoap",
+        "requests": 91,
+        "held": 4,
+        "refused": [],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 3,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "targets": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "private": [
+          19537920,
+          20590592,
+          20590592,
+          20590592,
+          20590592,
+          20590592,
+          20590592,
+          20590592,
+          20590592
+        ],
+        "peak": [
+          28798976,
+          28925952,
+          29016064,
+          29118464,
+          29208576,
+          29216768,
+          29310976,
+          29315072,
+          29343744
+        ],
+        "evidence": "block1-reclaim.json.gz#/windows/6"
+      },
+      {
+        "arm": "aiocoap",
+        "index": 7,
+        "lanes": [
+          3,
+          2,
+          1,
+          0
+        ],
+        "actor": "aiocoap",
+        "requests": 91,
+        "held": 4,
+        "refused": [],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 3,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "targets": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "private": [
+          19456000,
+          20504576,
+          20504576,
+          20504576,
+          20504576,
+          20504576,
+          20504576,
+          20504576,
+          20504576
+        ],
+        "peak": [
+          28766208,
+          28893184,
+          28983296,
+          29085696,
+          29171712,
+          29179904,
+          29278208,
+          29282304,
+          29310976
+        ],
+        "evidence": "block1-reclaim.json.gz#/windows/7"
+      },
+      {
+        "arm": "coap-rs",
+        "index": 8,
+        "lanes": [
+          3,
+          2,
+          1,
+          0
+        ],
+        "actor": "coap-rs",
+        "requests": 91,
+        "held": 4,
+        "refused": [],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 3,
+        "m_clear": 75,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "targets": [
+          "FAIL",
+          "FAIL",
+          "FAIL"
+        ],
+        "private": [
+          974848,
+          974848,
+          974848,
+          983040,
+          983040,
+          983040,
+          983040,
+          983040,
+          983040
+        ],
+        "peak": [
+          5312512,
+          5328896,
+          5328896,
+          5332992,
+          5332992,
+          5345280,
+          5345280,
+          5345280,
+          5345280
+        ],
+        "evidence": "block1-reclaim.json.gz#/windows/8"
+      },
+      {
+        "arm": "short",
+        "index": 9,
+        "lanes": [
+          3,
+          2,
+          1,
+          0
+        ],
+        "actor": "coaptic",
+        "requests": 75,
+        "held": 3,
+        "refused": [
+          {
+            "lane": 0,
+            "n": 0,
+            "fresh": false,
+            "block": false,
+            "size1": false,
+            "code": "4.13"
+          }
+        ],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 2,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4
+        ],
+        "targets": [
+          "PASS",
+          "PASS",
+          "FAIL"
+        ],
+        "private": [
+          835584,
+          839680,
+          839680,
+          839680,
+          839680,
+          839680,
+          839680,
+          839680,
+          839680
+        ],
+        "peak": [
+          4997120,
+          5042176,
+          5042176,
+          5042176,
+          5046272,
+          5046272,
+          5046272,
+          5046272,
+          5046272
+        ],
+        "evidence": "block1-reclaim.json.gz#/windows/9"
+      },
+      {
+        "arm": "go-coap",
+        "index": 10,
+        "lanes": [
+          3,
+          2,
+          1,
+          0
+        ],
+        "actor": "go-coap",
+        "requests": 91,
+        "held": 4,
+        "refused": [],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 3,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "targets": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "private": [
+          47194112,
+          47497216,
+          47554560,
+          47595520,
+          47652864,
+          47661056,
+          47669248,
+          47685632,
+          47702016
+        ],
+        "peak": [
+          8880128,
+          8945664,
+          9007104,
+          9027584,
+          9072640,
+          9089024,
+          9097216,
+          9113600,
+          9146368
+        ],
+        "evidence": "block1-reclaim.json.gz#/windows/10"
+      },
+      {
+        "arm": "three",
+        "index": 11,
+        "lanes": [
+          3,
+          2,
+          1,
+          0
+        ],
+        "actor": "coaptic",
+        "requests": 75,
+        "held": 3,
+        "refused": [
+          {
+            "lane": 0,
+            "n": 0,
+            "fresh": false,
+            "block": false,
+            "size1": false,
+            "code": "4.13"
+          }
+        ],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 2,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4
+        ],
+        "targets": [
+          "PASS",
+          "PASS",
+          "FAIL"
+        ],
+        "private": [
+          839680,
+          839680,
+          839680,
+          839680,
+          839680,
+          839680,
+          839680,
+          839680,
+          839680
+        ],
+        "peak": [
+          5025792,
+          5054464,
+          5054464,
+          5054464,
+          5058560,
+          5058560,
+          5058560,
+          5058560,
+          5058560
+        ],
+        "evidence": "block1-reclaim.json.gz#/windows/11"
+      },
+      {
+        "arm": "libcoap",
+        "index": 12,
+        "lanes": [
+          3,
+          2,
+          1,
+          0
+        ],
+        "actor": "libcoap",
+        "requests": 91,
+        "held": 4,
+        "refused": [],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 3,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "targets": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "private": [
+          913408,
+          921600,
+          929792,
+          929792,
+          933888,
+          933888,
+          933888,
+          933888,
+          933888
+        ],
+        "peak": [
+          5439488,
+          5455872,
+          5464064,
+          5464064,
+          5468160,
+          5468160,
+          5468160,
+          5468160,
+          5468160
+        ],
+        "evidence": "block1-reclaim.json.gz#/windows/12"
+      },
+      {
+        "arm": "two",
+        "index": 13,
+        "lanes": [
+          3,
+          2,
+          1,
+          0
+        ],
+        "actor": "coaptic",
+        "requests": 59,
+        "held": 2,
+        "refused": [
+          {
+            "lane": 1,
+            "n": 0,
+            "fresh": false,
+            "block": false,
+            "size1": false,
+            "code": "4.13"
+          },
+          {
+            "lane": 0,
+            "n": 0,
+            "fresh": false,
+            "block": false,
+            "size1": false,
+            "code": "4.13"
+          }
+        ],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 1,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3
+        ],
+        "targets": [
+          "PASS",
+          "FAIL",
+          "FAIL"
+        ],
+        "private": [
+          835584,
+          835584,
+          835584,
+          835584,
+          835584,
+          835584,
+          835584,
+          835584,
+          835584
+        ],
+        "peak": [
+          5009408,
+          5046272,
+          5046272,
+          5050368,
+          5050368,
+          5050368,
+          5050368,
+          5050368,
+          5050368
+        ],
+        "evidence": "block1-reclaim.json.gz#/windows/13"
+      }
+    ],
+    "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
+    "suite": "3dbb676c14425e7da63cceedbee2deba6e70c04f",
+    "policy": {
+      "id": "WIN-BLOCK1-RECLAIM",
+      "role": "server",
+      "case": "R-CAPACITY",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.5",
+        "7959#section-2.9.1",
+        "9175#section-3.3",
+        "7252#section-5.8.3",
+        "7252#section-5.2.1",
+        "7252#section-5.9.2.9",
+        "7252#section-5.9.3.4",
+        "7252#section-5.10.5"
+      ],
+      "question": "Can the same worker use one released slot while the other admitted bodies remain?",
+      "obligation": "Measure separate two, three and four operation targets. A smaller capacity can meet its own target. A refusal is a service observation, not an RFC violation.",
+      "setup": "Unprotected Windows IPv4 UDP loopback. The same five images as the 97 Hz comparison. Three Coaptic modes at 18909fa. Each directed order starts a new worker. Four distinct PUT ports. Counter GETs always use port index 3, including when that port holds a PUT. One outstanding CON in total. Reverse opening order and server order together.",
+      "procedure": "Hold up to four 960-byte prefixes. Finish only the most recent admission. On the last offered port start and finish a new 1024-byte body with a new tag, even after refusal. Then finish every remaining original in reverse admission order. Probe initially, after every prefix and after each final. Observe 120 ms of final silence.",
+      "expected": "First d admissions uninterrupted for depth d. Any remaining refusals must be contiguous at block zero with 4.13 or 5.03 and no Block1 option. No earlier effects. All Continue replies must carry M. Every admitted final needs 2.04 stored and exactly one new effect. The fresh PUT must succeed before finishing the other prefixes.",
+      "memory": "Record worker private and peak working set after initial GET, each original prefix check, single release, new prefix, fresh completion and drain. Inline App bytes already include configured storage. Keep all three memory measures separate.",
+      "seed": "Original pair.put group 0 on lanes 0..3, group 2 for new work. Distinct MIDs and tokens. Use counter indices from zero. Each body uses the controlled 1 KiB pattern in 64 B blocks.",
+      "limits": "An observed depth is a lower bound on that fixture. Identical bodies and aggregate effects do not establish per-body identity, equal configured maxima or allocation parity. No timing, CPU, leak, independent client, security or device grade.",
+      "oracle": "block1_reclaim_view.replay",
+      "deadline_ns": 500000000,
+      "block_bytes": 64,
+      "body_sha256": "b944b552ffc5447036cf26032de5573852f71299090e4a5fed948e6663b44d27",
+      "modes": {
+        "two": [
+          2,
+          4096
+        ],
+        "three": [
+          3,
+          4096
+        ],
+        "short": [
+          3,
+          1024
+        ]
+      },
+      "max_bytes": 786432
+    },
+    "sizes": {
+      "short": 31064,
+      "three": 40280,
+      "two": 35504
+    },
+    "versions": {
+      "coaptic": "0.0.10",
+      "libcoap": "libcoap 4.3.5",
+      "go-coap": "3.6.0",
+      "coap-rs": "0.29.0",
+      "aiocoap": "0.4.16"
+    },
+    "span_s": 6.232961,
+    "points": [
+      "Start",
+      "Offer 1",
+      "Offer 2",
+      "Offer 3",
+      "Offer 4",
+      "One release",
+      "New prefix",
+      "New final",
+      "Drain"
+    ],
+    "sha256": "4054ce55af40e6a4c082c15002fefbb7ab2962b379f43fe4bd4ceffebd645ba2",
+    "evidence": "block1-reclaim.json.gz"
+  },
+  "four": {
+    "rows": [
+      {
+        "arm": "four",
+        "index": 0,
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "actor": "coaptic",
+        "requests": 91,
+        "held": 4,
+        "refused": [],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 3,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "targets": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "private": [
+          839680,
+          843776,
+          843776,
+          843776,
+          843776,
+          843776,
+          843776,
+          843776,
+          843776
+        ],
+        "peak": [
+          5009408,
+          5054464,
+          5054464,
+          5054464,
+          5054464,
+          5054464,
+          5054464,
+          5054464,
+          5054464
+        ],
+        "evidence": "block1-four.json.gz#/windows/0",
+        "matched": null
+      },
+      {
+        "arm": "libcoap",
+        "index": 1,
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "actor": "libcoap",
+        "requests": 91,
+        "held": 4,
+        "refused": [],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 3,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "targets": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "private": [
+          921600,
+          929792,
+          937984,
+          937984,
+          942080,
+          942080,
+          942080,
+          942080,
+          942080
+        ],
+        "peak": [
+          5443584,
+          5459968,
+          5468160,
+          5468160,
+          5472256,
+          5472256,
+          5472256,
+          5472256,
+          5472256
+        ],
+        "evidence": "block1-four.json.gz#/windows/1",
+        "matched": true
+      },
+      {
+        "arm": "three",
+        "index": 2,
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "actor": "coaptic",
+        "requests": 75,
+        "held": 3,
+        "refused": [
+          {
+            "lane": 3,
+            "n": 0,
+            "fresh": false,
+            "block": false,
+            "size1": false,
+            "code": "4.13"
+          }
+        ],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 2,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4
+        ],
+        "targets": [
+          "PASS",
+          "PASS",
+          "FAIL"
+        ],
+        "private": [
+          847872,
+          847872,
+          847872,
+          847872,
+          847872,
+          847872,
+          847872,
+          847872,
+          847872
+        ],
+        "peak": [
+          5017600,
+          5046272,
+          5046272,
+          5046272,
+          5050368,
+          5050368,
+          5050368,
+          5050368,
+          5050368
+        ],
+        "evidence": "block1-four.json.gz#/windows/2",
+        "matched": true
+      },
+      {
+        "arm": "go-coap",
+        "index": 3,
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "actor": "go-coap",
+        "requests": 91,
+        "held": 4,
+        "refused": [],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 3,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "targets": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "private": [
+          46743552,
+          47448064,
+          47562752,
+          47620096,
+          47644672,
+          47652864,
+          47669248,
+          47677440,
+          47693824
+        ],
+        "peak": [
+          8777728,
+          8994816,
+          9084928,
+          9121792,
+          9150464,
+          9162752,
+          9170944,
+          9175040,
+          9211904
+        ],
+        "evidence": "block1-four.json.gz#/windows/3",
+        "matched": true
+      },
+      {
+        "arm": "short4",
+        "index": 4,
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "actor": "coaptic",
+        "requests": 91,
+        "held": 4,
+        "refused": [],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 3,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "targets": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "private": [
+          839680,
+          843776,
+          843776,
+          843776,
+          843776,
+          843776,
+          843776,
+          843776,
+          843776
+        ],
+        "peak": [
+          5033984,
+          5066752,
+          5066752,
+          5066752,
+          5066752,
+          5066752,
+          5066752,
+          5066752,
+          5066752
+        ],
+        "evidence": "block1-four.json.gz#/windows/4",
+        "matched": null
+      },
+      {
+        "arm": "coap-rs",
+        "index": 5,
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "actor": "coap-rs",
+        "requests": 91,
+        "held": 4,
+        "refused": [],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 3,
+        "m_clear": 75,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "targets": [
+          "FAIL",
+          "FAIL",
+          "FAIL"
+        ],
+        "private": [
+          958464,
+          958464,
+          962560,
+          909312,
+          909312,
+          909312,
+          909312,
+          909312,
+          909312
+        ],
+        "peak": [
+          5304320,
+          5316608,
+          5320704,
+          5328896,
+          5328896,
+          5341184,
+          5341184,
+          5341184,
+          5341184
+        ],
+        "evidence": "block1-four.json.gz#/windows/5",
+        "matched": true
+      },
+      {
+        "arm": "aiocoap",
+        "index": 6,
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "actor": "aiocoap",
+        "requests": 91,
+        "held": 4,
+        "refused": [],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 3,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "targets": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "private": [
+          19517440,
+          20566016,
+          20566016,
+          20566016,
+          20566016,
+          20566016,
+          20566016,
+          20566016,
+          20566016
+        ],
+        "peak": [
+          28815360,
+          28938240,
+          29032448,
+          29130752,
+          29220864,
+          29229056,
+          29323264,
+          29327360,
+          29360128
+        ],
+        "evidence": "block1-four.json.gz#/windows/6",
+        "matched": true
+      },
+      {
+        "arm": "aiocoap",
+        "index": 7,
+        "lanes": [
+          3,
+          2,
+          1,
+          0
+        ],
+        "actor": "aiocoap",
+        "requests": 91,
+        "held": 4,
+        "refused": [],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 3,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "targets": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "private": [
+          19521536,
+          20574208,
+          20574208,
+          20840448,
+          20840448,
+          20840448,
+          20840448,
+          20840448,
+          20840448
+        ],
+        "peak": [
+          28741632,
+          28864512,
+          28954624,
+          29061120,
+          29147136,
+          29155328,
+          29253632,
+          29257728,
+          29286400
+        ],
+        "evidence": "block1-four.json.gz#/windows/7",
+        "matched": true
+      },
+      {
+        "arm": "coap-rs",
+        "index": 8,
+        "lanes": [
+          3,
+          2,
+          1,
+          0
+        ],
+        "actor": "coap-rs",
+        "requests": 91,
+        "held": 4,
+        "refused": [],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 3,
+        "m_clear": 75,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "targets": [
+          "FAIL",
+          "FAIL",
+          "FAIL"
+        ],
+        "private": [
+          962560,
+          962560,
+          962560,
+          966656,
+          966656,
+          966656,
+          966656,
+          983040,
+          983040
+        ],
+        "peak": [
+          5304320,
+          5320704,
+          5320704,
+          5320704,
+          5320704,
+          5332992,
+          5332992,
+          5349376,
+          5349376
+        ],
+        "evidence": "block1-four.json.gz#/windows/8",
+        "matched": true
+      },
+      {
+        "arm": "short4",
+        "index": 9,
+        "lanes": [
+          3,
+          2,
+          1,
+          0
+        ],
+        "actor": "coaptic",
+        "requests": 91,
+        "held": 4,
+        "refused": [],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 3,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "targets": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "private": [
+          851968,
+          856064,
+          856064,
+          856064,
+          856064,
+          856064,
+          856064,
+          856064,
+          856064
+        ],
+        "peak": [
+          5042176,
+          5074944,
+          5074944,
+          5074944,
+          5074944,
+          5074944,
+          5074944,
+          5074944,
+          5074944
+        ],
+        "evidence": "block1-four.json.gz#/windows/9",
+        "matched": null
+      },
+      {
+        "arm": "go-coap",
+        "index": 10,
+        "lanes": [
+          3,
+          2,
+          1,
+          0
+        ],
+        "actor": "go-coap",
+        "requests": 91,
+        "held": 4,
+        "refused": [],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 3,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "targets": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "private": [
+          47013888,
+          47390720,
+          47505408,
+          47570944,
+          47652864,
+          47652864,
+          47685632,
+          47693824,
+          47702016
+        ],
+        "peak": [
+          8773632,
+          8916992,
+          9035776,
+          9084928,
+          9146368,
+          9162752,
+          9183232,
+          9187328,
+          9216000
+        ],
+        "evidence": "block1-four.json.gz#/windows/10",
+        "matched": true
+      },
+      {
+        "arm": "three",
+        "index": 11,
+        "lanes": [
+          3,
+          2,
+          1,
+          0
+        ],
+        "actor": "coaptic",
+        "requests": 75,
+        "held": 3,
+        "refused": [
+          {
+            "lane": 0,
+            "n": 0,
+            "fresh": false,
+            "block": false,
+            "size1": false,
+            "code": "4.13"
+          }
+        ],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 2,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4
+        ],
+        "targets": [
+          "PASS",
+          "PASS",
+          "FAIL"
+        ],
+        "private": [
+          851968,
+          851968,
+          851968,
+          851968,
+          851968,
+          851968,
+          851968,
+          851968,
+          851968
+        ],
+        "peak": [
+          5025792,
+          5054464,
+          5054464,
+          5054464,
+          5058560,
+          5058560,
+          5058560,
+          5058560,
+          5058560
+        ],
+        "evidence": "block1-four.json.gz#/windows/11",
+        "matched": true
+      },
+      {
+        "arm": "libcoap",
+        "index": 12,
+        "lanes": [
+          3,
+          2,
+          1,
+          0
+        ],
+        "actor": "libcoap",
+        "requests": 91,
+        "held": 4,
+        "refused": [],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 3,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "targets": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "private": [
+          921600,
+          921600,
+          929792,
+          937984,
+          937984,
+          937984,
+          937984,
+          937984,
+          937984
+        ],
+        "peak": [
+          5447680,
+          5455872,
+          5464064,
+          5472256,
+          5472256,
+          5472256,
+          5472256,
+          5472256,
+          5472256
+        ],
+        "evidence": "block1-four.json.gz#/windows/12",
+        "matched": true
+      },
+      {
+        "arm": "four",
+        "index": 13,
+        "lanes": [
+          3,
+          2,
+          1,
+          0
+        ],
+        "actor": "coaptic",
+        "requests": 91,
+        "held": 4,
+        "refused": [],
+        "early": false,
+        "release": true,
+        "fresh": true,
+        "survivors": 3,
+        "m_clear": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "targets": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "private": [
+          835584,
+          839680,
+          839680,
+          839680,
+          839680,
+          839680,
+          839680,
+          839680,
+          839680
+        ],
+        "peak": [
+          4997120,
+          5042176,
+          5042176,
+          5042176,
+          5042176,
+          5042176,
+          5042176,
+          5042176,
+          5042176
+        ],
+        "evidence": "block1-four.json.gz#/windows/13",
+        "matched": null
+      }
+    ],
+    "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
+    "suite": "9ca2ef96ee9320dfccc12923855ef80f34ad7d7e",
+    "policy": {
+      "id": "WIN-BLOCK1-FOUR",
+      "role": "server",
+      "case": "R-CAPACITY",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.5",
+        "7959#section-2.9.1",
+        "9175#section-3.3",
+        "7252#section-5.8.3",
+        "7252#section-5.2.1",
+        "7252#section-5.9.2.9",
+        "7252#section-5.9.3.4",
+        "7252#section-5.10.5"
+      ],
+      "question": "Can four fixed slots satisfy the four-upload target and what is the App size?",
+      "obligation": "Measure separate two, three and four operation targets. A smaller capacity can meet its own target. A refusal is a service observation, not an RFC violation.",
+      "setup": "Unprotected Windows IPv4 UDP loopback. The same four independent images as the 97 Hz comparison. Three Coaptic modes at 18909fa. Each directed order starts a new worker. Four distinct PUT ports. Counter GETs always use port index 3, including when that port holds a PUT. One outstanding CON in total. Reverse opening order and server order together. A new example links the same verified library. Keep the original three-slot 4096-byte setting and add two four-slot settings. No changes to other pools.",
+      "procedure": "Hold up to four 960-byte prefixes. Finish only the most recent admission. On the last offered port start and finish a new 1024-byte body with a new tag, even after refusal. Then finish every remaining original in reverse admission order. Probe initially, after every prefix and after each final. Observe 120 ms of final silence.",
+      "expected": "First d admissions uninterrupted for depth d. Any remaining refusals must be contiguous at block zero with 4.13 or 5.03 and no Block1 option. No earlier effects. All Continue replies must carry M. Every admitted final needs 2.04 stored and exactly one new effect. The fresh PUT must succeed before finishing the other prefixes.",
+      "memory": "Record worker private and peak working set after initial GET, each original prefix check, single release, new prefix, fresh completion and drain. Inline App bytes already include configured storage. Keep all three memory measures separate.",
+      "seed": "Original pair.put group 0 on lanes 0..3, group 2 for new work. Distinct MIDs and tokens. Use counter indices from zero. Each body uses the controlled 1 KiB pattern in 64 B blocks.",
+      "limits": "An observed depth is a lower bound on that fixture. Identical bodies and aggregate effects do not establish per-body identity, equal configured maxima or allocation parity. No timing, CPU, leak, independent client, security or device grade.",
+      "oracle": "block1_four_view.verify and block1_reclaim_view.replay",
+      "deadline_ns": 500000000,
+      "block_bytes": 64,
+      "body_sha256": "b944b552ffc5447036cf26032de5573852f71299090e4a5fed948e6663b44d27",
+      "modes": {
+        "four": [
+          4,
+          4096
+        ],
+        "three": [
+          3,
+          4096
+        ],
+        "short4": [
+          4,
+          1024
+        ]
+      },
+      "max_bytes": 786432,
+      "acceptance": "Apply each original depth grade. Compare the four-slot Apps separately to their own three-slot baselines. No pressure relief by narrowing a 4096 B slot. Keep the three by 4096 B control and independent peer request and response bytes identical across both orders. Preserve all mismatches and refusals."
+    },
+    "sizes": {
+      "four": 45056,
+      "short4": 32768,
+      "three": 40280
+    },
+    "versions": {
+      "aiocoap": "0.4.16",
+      "coap-rs": "0.29.0",
+      "coaptic": "0.0.10",
+      "go-coap": "3.6.0",
+      "libcoap": "libcoap 4.3.5"
+    },
+    "span_s": 6.317324,
+    "points": [
+      "Start",
+      "Offer 1",
+      "Offer 2",
+      "Offer 3",
+      "Offer 4",
+      "One release",
+      "New prefix",
+      "New final",
+      "Drain"
+    ],
+    "sha256": "88dcc61d8dbb6e1970037c48f89a7f346dc1d9a18a805227ea009a6b1e2b8f5d",
+    "evidence": "block1-four.json.gz",
+    "delta": {
+      "four": 4776,
+      "short4": 1704
+    },
+    "same": 10,
+    "controls": 10,
+    "observed": 878,
+    "identical": 878
+  },
   "direct": {
     "policy": {
       "case": "S-EDHOC-OPTIONAL-RS",

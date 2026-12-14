@@ -1132,6 +1132,84 @@ At 260 s the net increase was 99.18% of the active increase. The initial window 
 
 One run, no allocator instrumentation, no comparison or leak inference. RFC 7252 gives a default exchange lifetime of 247 seconds. This is a sampling landmark, not a memory release requirement or proof of a particular cache.
 
+## Reuse after a single release
+
+WIN-BLOCK1-RECLAIM at validation 3dbb676c14425e7da63cceedbee2deba6e70c04f. Coaptic 18909fa73a92b9ee328a08359ddd6bb5708e8f4f.
+
+Can the same worker use one released slot while the other admitted bodies remain?
+
+Measure separate two, three and four operation targets. A smaller capacity can meet its own target. A refusal is a service observation, not an RFC violation.
+
+Unprotected Windows IPv4 UDP loopback. The same five images as the 97 Hz comparison. Three Coaptic modes at 18909fa. Each directed order starts a new worker. Four distinct PUT ports. Counter GETs always use port index 3, including when that port holds a PUT. One outstanding CON in total. Reverse opening order and server order together.
+
+Hold up to four 960-byte prefixes. Finish only the most recent admission. On the last offered port start and finish a new 1024-byte body with a new tag, even after refusal. Then finish every remaining original in reverse admission order. Probe initially, after every prefix and after each final. Observe 120 ms of final silence.
+
+First d admissions uninterrupted for depth d. Any remaining refusals must be contiguous at block zero with 4.13 or 5.03 and no Block1 option. No earlier effects. All Continue replies must carry M. Every admitted final needs 2.04 stored and exactly one new effect. The fresh PUT must succeed before finishing the other prefixes.
+
+Record worker private and peak working set after initial GET, each original prefix check, single release, new prefix, fresh completion and drain. Inline App bytes already include configured storage. Keep all three memory measures separate.
+
+An observed depth is a lower bound on that fixture. Identical bodies and aggregate effects do not establish per-body identity, equal configured maxima or allocation parity. No timing, CPU, leak, independent client, security or device grade.
+
+Two, three and four grade the requested number of unfinished bodies. Survivors count previous admissions confirmed after fresh work. Read each pressure point in the original window under memory.
+
+| Server | Ports | Held | Refused | New effect | Survivors | M clear | Two | Three | Four | App B | Private KiB at fourth | Peak KiB at drain |
+|---|---|---:|---|---|---:|---:|---|---|---|---:|---:|---:|
+| [Coaptic two](block1-reclaim.json.gz#/windows/0) | 0123 | 2 | 4.13, 4.13 | yes | 1 | 0 | PASS | FAIL | FAIL | 35504 | 820 | 4932 |
+| [libcoap](block1-reclaim.json.gz#/windows/1) | 0123 | 4 | — | yes | 3 | 0 | PASS | PASS | PASS | — | 916 | 5340 |
+| [Coaptic three](block1-reclaim.json.gz#/windows/2) | 0123 | 3 | 4.13 | yes | 2 | 0 | PASS | PASS | FAIL | 40280 | 816 | 4936 |
+| [go-coap](block1-reclaim.json.gz#/windows/3) | 0123 | 4 | — | yes | 3 | 0 | PASS | PASS | PASS | — | 46524 | 9008 |
+| [Coaptic short](block1-reclaim.json.gz#/windows/4) | 0123 | 3 | 4.13 | yes | 2 | 0 | PASS | PASS | FAIL | 31064 | 812 | 4928 |
+| [coap-rs](block1-reclaim.json.gz#/windows/5) | 0123 | 4 | — | yes | 3 | 75 | FAIL | FAIL | FAIL | — | 948 | 5228 |
+| [aiocoap](block1-reclaim.json.gz#/windows/6) | 0123 | 4 | — | yes | 3 | 0 | PASS | PASS | PASS | — | 20108 | 28656 |
+| [aiocoap](block1-reclaim.json.gz#/windows/7) | 3210 | 4 | — | yes | 3 | 0 | PASS | PASS | PASS | — | 20024 | 28624 |
+| [coap-rs](block1-reclaim.json.gz#/windows/8) | 3210 | 4 | — | yes | 3 | 75 | FAIL | FAIL | FAIL | — | 960 | 5220 |
+| [Coaptic short](block1-reclaim.json.gz#/windows/9) | 3210 | 3 | 4.13 | yes | 2 | 0 | PASS | PASS | FAIL | 31064 | 820 | 4928 |
+| [go-coap](block1-reclaim.json.gz#/windows/10) | 3210 | 4 | — | yes | 3 | 0 | PASS | PASS | PASS | — | 46536 | 8932 |
+| [Coaptic three](block1-reclaim.json.gz#/windows/11) | 3210 | 3 | 4.13 | yes | 2 | 0 | PASS | PASS | FAIL | 40280 | 820 | 4940 |
+| [libcoap](block1-reclaim.json.gz#/windows/12) | 3210 | 4 | — | yes | 3 | 0 | PASS | PASS | PASS | — | 912 | 5340 |
+| [Coaptic two](block1-reclaim.json.gz#/windows/13) | 3210 | 2 | 4.13, 4.13 | yes | 1 | 0 | PASS | FAIL | FAIL | 35504 | 816 | 4932 |
+
+## Explicit four-slot profiles
+
+WIN-BLOCK1-FOUR at validation 9ca2ef96ee9320dfccc12923855ef80f34ad7d7e. Coaptic 18909fa73a92b9ee328a08359ddd6bb5708e8f4f.
+
+Can four fixed slots satisfy the four-upload target and what is the App size?
+
+Measure separate two, three and four operation targets. A smaller capacity can meet its own target. A refusal is a service observation, not an RFC violation.
+
+Unprotected Windows IPv4 UDP loopback. The same four independent images as the 97 Hz comparison. Three Coaptic modes at 18909fa. Each directed order starts a new worker. Four distinct PUT ports. Counter GETs always use port index 3, including when that port holds a PUT. One outstanding CON in total. Reverse opening order and server order together. A new example links the same verified library. Keep the original three-slot 4096-byte setting and add two four-slot settings. No changes to other pools.
+
+Hold up to four 960-byte prefixes. Finish only the most recent admission. On the last offered port start and finish a new 1024-byte body with a new tag, even after refusal. Then finish every remaining original in reverse admission order. Probe initially, after every prefix and after each final. Observe 120 ms of final silence.
+
+First d admissions uninterrupted for depth d. Any remaining refusals must be contiguous at block zero with 4.13 or 5.03 and no Block1 option. No earlier effects. All Continue replies must carry M. Every admitted final needs 2.04 stored and exactly one new effect. The fresh PUT must succeed before finishing the other prefixes.
+
+Record worker private and peak working set after initial GET, each original prefix check, single release, new prefix, fresh completion and drain. Inline App bytes already include configured storage. Keep all three memory measures separate.
+
+An observed depth is a lower bound on that fixture. Identical bodies and aggregate effects do not establish per-body identity, equal configured maxima or allocation parity. No timing, CPU, leak, independent client, security or device grade.
+
+Two, three and four grade the requested number of unfinished bodies. Survivors count previous admissions confirmed after fresh work. Read each pressure point in the original window under memory.
+
+| Server | Ports | Held | Refused | New effect | Survivors | M clear | Two | Three | Four | App B | Private KiB at fourth | Peak KiB at drain |
+|---|---|---:|---|---|---:|---:|---|---|---|---:|---:|---:|
+| [Coaptic four](block1-four.json.gz#/windows/0) | 0123 | 4 | — | yes | 3 | 0 | PASS | PASS | PASS | 45056 | 824 | 4936 |
+| [libcoap](block1-four.json.gz#/windows/1) | 0123 | 4 | — | yes | 3 | 0 | PASS | PASS | PASS | — | 920 | 5344 |
+| [Coaptic three](block1-four.json.gz#/windows/2) | 0123 | 3 | 4.13 | yes | 2 | 0 | PASS | PASS | FAIL | 40280 | 828 | 4932 |
+| [go-coap](block1-four.json.gz#/windows/3) | 0123 | 4 | — | yes | 3 | 0 | PASS | PASS | PASS | — | 46528 | 8996 |
+| [Coaptic short4](block1-four.json.gz#/windows/4) | 0123 | 4 | — | yes | 3 | 0 | PASS | PASS | PASS | 32768 | 824 | 4948 |
+| [coap-rs](block1-four.json.gz#/windows/5) | 0123 | 4 | — | yes | 3 | 75 | FAIL | FAIL | FAIL | — | 888 | 5216 |
+| [aiocoap](block1-four.json.gz#/windows/6) | 0123 | 4 | — | yes | 3 | 0 | PASS | PASS | PASS | — | 20084 | 28672 |
+| [aiocoap](block1-four.json.gz#/windows/7) | 3210 | 4 | — | yes | 3 | 0 | PASS | PASS | PASS | — | 20352 | 28600 |
+| [coap-rs](block1-four.json.gz#/windows/8) | 3210 | 4 | — | yes | 3 | 75 | FAIL | FAIL | FAIL | — | 944 | 5224 |
+| [Coaptic short4](block1-four.json.gz#/windows/9) | 3210 | 4 | — | yes | 3 | 0 | PASS | PASS | PASS | 32768 | 836 | 4956 |
+| [go-coap](block1-four.json.gz#/windows/10) | 3210 | 4 | — | yes | 3 | 0 | PASS | PASS | PASS | — | 46536 | 9000 |
+| [Coaptic three](block1-four.json.gz#/windows/11) | 3210 | 3 | 4.13 | yes | 2 | 0 | PASS | PASS | FAIL | 40280 | 832 | 4940 |
+| [libcoap](block1-four.json.gz#/windows/12) | 3210 | 4 | — | yes | 3 | 0 | PASS | PASS | PASS | — | 916 | 5344 |
+| [Coaptic four](block1-four.json.gz#/windows/13) | 3210 | 4 | — | yes | 3 | 0 | PASS | PASS | PASS | 45056 | 820 | 4924 |
+
+Apply each original depth grade. Compare the four-slot Apps separately to their own three-slot baselines. No pressure relief by narrowing a 4096 B slot. Keep the three by 4096 B control and independent peer request and response bytes identical across both orders. Preserve all mismatches and refusals.
+
+10 of 10 repeated controls matched all exchanges (878 in matching windows of 878 observed). A fourth 4096-byte slot changed the bound App by +4,776 bytes. A fourth 1024-byte slot changed it by +1,704 bytes. Compare these deltas separately. Process readings include shared runtime costs. A fresh success while three older requests remain does not prove saturation or the identity of an internal slot.
+
 ## Compact Q-Block receipt storage with the same classic upload workload
 
 Validation 63d9c4cf18816a9eae39d9f59a02cae41bd0cfa8. Coaptic 1e43e5129076c8dc650d0ac5868d9eacc092ea2b against 9b7fe6d1a7f095d54e0193eec460dae75a122636. [Complete build and wire observations](block1-q-receipt.json.gz).

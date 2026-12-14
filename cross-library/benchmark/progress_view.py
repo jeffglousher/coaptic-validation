@@ -21,7 +21,7 @@ PAGE = """<!doctype html>
 :root{color-scheme:light dark;--pass:#10735a;--fail:#b3382b;--part:#946114;--dim:#5a6671;--line:#c9d1d7}
 @media(prefers-color-scheme:dark){:root{--pass:#6fdbbb;--fail:#ffa595;--part:#edc274;--dim:#a7b4be;--line:#465762}}
 body{font:15px/1.5 system-ui;margin:2rem auto;max-width:94rem;padding:0 1rem}
-h1,h2{line-height:1.2;margin:1.3em 0 .5em}p{max-width:92ch}nav button:nth-last-child(3){order:-1}nav,#nav,.tools{display:flex;gap:.7em;flex-wrap:wrap;align-items:center}
+h1,h2{line-height:1.2;margin:1.3em 0 .5em}p{max-width:92ch}nav button.preferred{order:-1}nav,#nav,.tools{display:flex;gap:.7em;flex-wrap:wrap;align-items:center}
 button,input,select{background:Canvas;color:CanvasText;border:1px solid var(--line);font:inherit;padding:6px 12px;border-radius:6px}
 button{cursor:pointer}button[aria-pressed=true]{background:CanvasText;color:Canvas}
 table{border-collapse:collapse;width:100%;font-size:.94em;font-variant-numeric:tabular-nums}
@@ -199,7 +199,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions","CPU calibration","Upload depth","Long CPU","Direct EDHOC","First protected PUT","Compare libraries","Upload identity","Upload order","Five-server PUTs"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions","CPU calibration","Upload depth","Long CPU","Direct EDHOC","First protected PUT","Compare libraries","Upload identity","Upload order","Five-server PUTs","Capacity reuse"];
 const metrics={"Completions/s":["rate",1,1],"Completed / planned":["done",1,0],"p50 ms":["p50",1e6,3],"p99 ms":["p99",1e6,3],"Raw server tree CPU ms":["cpu_ms",1,2],"Final private KiB":["private",1024,0]};
 for(const s of Object.keys(metrics))el(by("metric"),"option",s);
 for(const s of ["All drivers",...Object.values(data.benchmark_archive.strata)])el(by("driver"),"option",s);
@@ -212,7 +212,8 @@ let page=42;
 for(const [i,name] of pages.entries()){
  const option=el(by("sections"),"option",name);option.value=i;
  const b=el(by("nav"),"button",name);
- b.hidden=![0,4,6,10,17,24,33,34,38,39,42,43,44,45].includes(i);
+ if(name==="Compare libraries")b.className="preferred";
+ b.hidden=![0,4,6,10,17,24,33,34,38,39,42,43,44,45,46].includes(i);
  b.onclick=()=>{page=i;by("sections").value=i;by("cost").value="All cases";by("query").value="";by("status").value="All";draw()}
 }
 by("sections").value=page;
@@ -471,6 +472,44 @@ function draw(){
  by("statusTitle").textContent=page===42?"Protocol result":"Result";
  by("statusLabel").hidden=page>1 && page!==4 && page!==42 && page!==43 && page!==44 && page!==32 && page!==36 && page!==40;by("title").textContent=pages[page];let n=0;
  if(page===42){compareLibraries(match,f);return}
+ if(page===46){
+  const a=data.reclaim,b=data.four;
+  by("intro").textContent="Windows loopback · 64 B Block1 · four sender ports. Hold 960 B of each 1 KiB upload. Finish one, complete a fresh upload, then finish the remaining originals. A depth passes only with atomic replies, correct counters and successful reuse.";
+  by("note").textContent="Three-slot control and four independent peers · "+b.same+" of "+b.controls+" repeated trials matched every request and reply. "+b.identical+" of "+b.observed+" exchanges are in matching trials. App cost for the fourth receive slot · "+b.delta.four+" B at 4,096 B capacity or "+b.delta.short4+" B at 1,024 B. Separate profiles. No memory rank.";
+  const notes=el(by("note"),"details","");
+  el(notes,"summary","Controls, readbacks and memory boundaries");
+  for(const k of ["setup","procedure","expected","memory","limits","acceptance"])el(notes,"p",b.policy[k]);
+  el(notes,"p","The fourth sender also performs counter GETs. Prefixes are complete up to 960 bytes. A four-admission peer may have more room. A fresh effect alone cannot prove the same physical slot was reused.");
+  link(notes,"BLOCK1.md");
+  header(["Server · slots × B","Two","Three","Four","Held","Refusals","New effect","Survivors","M clear","App B","Private KiB¹","Peak KiB²"]);
+  el(by("note"),"small","¹ After the fourth offer. ² At drain. Open each server for all nine readings.");
+  for(const [tag,run] of [["Base",a],["Repeat",b]])for(const r of run.rows){
+   const shape=run.policy.modes[r.arm];
+   const name=shape?"Coaptic "+shape.join(" × "):r.actor+" "+data.versions[r.actor];
+   const order=r.lanes.join(""),verdicts=r.targets;
+   const refused=r.refused.map(v=>v.code).join(", ")||"—";
+   if(!match([name,tag,order,refused,r.arm,run.suite,...verdicts].join(" ")))continue;
+   n++;
+   const tr=el(by("rows"),"tr",""),th=el(tr,"th",""),d=el(th,"details","");
+   th.setAttribute("scope","row");
+   el(d,"summary",name+" · "+tag+" "+order);
+   el(d,"p","Counters · "+r.counts.join(" → ")+". "+r.requests+" exchanges. Early effect · "+(r.early?"yes":"no")+". Single release confirmed · "+(r.release?"yes":"no")+".");
+   for(const z of r.refused)el(d,"p","Port index "+z.lane+" · block "+z.n+" · "+z.code+" · "+(z.fresh?"fresh":"original"));
+   if(r.matched!==undefined&&r.matched!==null)el(d,"p",r.matched?"Request and response bytes identical to base.":"Different exchange bytes from base.");
+   const series=el(d,"table",""),hd=el(series,"tr","");
+   for(const col of ["Observation","Private KiB","Peak KiB"])el(hd,"th",col).setAttribute("scope","col");
+   run.points.forEach((label,i)=>{
+    const line=el(series,"tr","");
+    el(line,"th",label).setAttribute("scope","row");el(line,"td",r.private[i]/1024);el(line,"td",r.peak[i]/1024);
+   });
+   el(d,"p","Validation "+run.suite+" · Coaptic comparison "+run.core);
+   link(d,r.evidence);
+   for(const v of verdicts)el(tr,"td",v,style(v));
+   for(const cell of [r.held,refused,r.fresh?"yes":"no",r.survivors,r.m_clear,run.sizes[r.arm]??"—",r.private[4]/1024,r.peak[8]/1024])el(tr,"td",cell);
+  }
+  by("count").textContent=n+" rows";
+  return;
+ }
  if(page===45){
   const a=data.field,p=a.policy,ms=v=>(v/1e6).toFixed(3);
   by("intro").textContent="Coaptic "+a.core.slice(0,7)+" · Unprotected Windows loopback · 97 pairs/s · 64 B blocks. Each pair needs two complete 1 KiB PUT receipts and a counter increase of two. Timed service requires atomic Continue replies and zero late pairs.";

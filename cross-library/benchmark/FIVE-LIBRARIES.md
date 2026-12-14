@@ -376,3 +376,49 @@ that fresh work. The active increase is the private memory sampled
 after the 512 pairs minus the value before the initial GET. The
 reported fraction uses the same pre-GET baseline. Keep this separate
 from the ten measured windows, an allocation breakdown and a soak.
+
+## One release while other transfers remain
+
+Open **Capacity reuse** for every counter, order, refusal, process reading
+and source. The base and repeat campaigns share the five original server
+adapters. Both use the same exact 1024-byte handler and 64-byte blocks.
+One control port doubles as a sender throughout. No multi-core throughput
+or attribution of effects to distinct content follows. At depth four the
+independent peers may still have spare capacity. A successful response
+does not identify a particular memory slot.
+
+1. Use validation `3dbb676c14425e7da63cceedbee2deba6e70c04f` for the
+   first campaign on the same stage and environment as **Five-server PUTs**.
+   Run `python -B block1_reclaim.py STAGE STAGE/BASE`. Each worker sees
+   four attempts to retain the first 960 bytes. Any permitted capacity
+   refusal must occur on the initial block. Complete one admitted body,
+   make a new PUT on the last offered socket and only then finish the
+   earlier bodies. Check all counter transitions and final silence.
+2. The three-slot configurations failed the four-operation target.
+   At validation `9ca2ef96ee9320dfccc12923855ef80f34ad7d7e` use Coaptic
+   `08b200c0d8bdfb9a84fd6dc327a6804196e88d3f`. Only PLAN.md differs
+   from the measured `18909fa` release. The new example has the same
+   handler and loop. It retains three full slots as a control, with
+   separate four-slot settings at 4096 and 1024 bytes per receive body.
+   Keep OSCORE compiled in and traffic unprotected. The four-slot
+   comparison changes no library code.
+3. Use the registered release lane for
+   `python -B block1_four.py STAGE STAGE/BUILD` with the original Rust
+   1.99.0 settings and two jobs. Require the same library artifacts
+   and a fresh example. Then run
+   `python -B block1_four.py STAGE STAGE/BUILD STAGE/REPEAT`.
+   Keep all directories private, with 768 KiB per series for observations
+   plus plans, and 12 MiB for the build. Archive plan.json as plan,
+   finish.json as finish and the 14 numbered observations in order as
+   windows. Retain the build and log for independent verification.
+4. Compare only like-sized slots. The bound App includes one transmit
+   body of 4096 bytes, four duplicate entries, two Observe entries and
+   two receive and two transmit datagrams of 1152 bytes each. Keep
+   platform cost, peak working set, private bytes and inline size
+   separate. The two directions reverse both port order and server
+   order. Comparing a four-slot deployment with another stack still
+   needs matched retention limits, exchange pools and security state.
+
+The [per-window tables](evidence/windows-20261211/extended/BLOCK1.md#reuse-after-a-single-release)
+show independent two-, three- and four-upload verdicts. Reproducible
+losses remain in their respective profiles. No exclusions were added.
