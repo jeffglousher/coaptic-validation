@@ -71,5 +71,18 @@ class Schedule(unittest.TestCase):
             with self.assertRaises(ValueError):
                 sec.check_timer(values,end)
 
+    def test_witness_required_before_timing_each_new_build(self):
+        for pins in (sec.CANDIDATE,sec.METADATA):
+            self.assertTrue(sec.needs_control(pins,False,False))
+            with self.assertRaises(ValueError):
+                sec.needs_control(pins,True,False)
+        for pins in (sec.ORIGINAL,sec.METADATA):
+            with self.assertRaises(ValueError):
+                sec.needs_control(pins,False,True)
+        with self.assertRaises(ValueError):
+            sec.needs_control(None,False,False)
+        self.assertEqual(set(sec.LAYOUT),set(sec.METADATA_LAYOUT))
+        self.assertTrue(all(sec.LAYOUT[k]!=v for k,v in sec.METADATA_LAYOUT.items()))
+
     def test_timer_source_matches_compiled_input(self):
         self.assertEqual(sec.source()["cross-library/benchmark/paced_clock.rs"],sec.CLOCK_SOURCE)

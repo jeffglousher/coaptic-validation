@@ -121,6 +121,34 @@ CANDIDATE = Build(
     "c1519c3c4d21eb27073040af8a2941e39ee06d243d18b79cbf9a35f605d90d69")
 
 
+METADATA = Build(
+    "secure-1cb9dfc-built",
+    "1cb9dfc9f31354cb34c130694131c815645267b3",
+    "7b203e037aba3c84875ef62bf68747f9b9014893",
+    {**{k:v for k,v in BUILD.items() if not k.startswith(ORIGINAL.directory+"/")},
+     "secure-1cb9dfc-built/prepared.json":"a2d33583ffb12b1a82a75039b283a4c8e6d8deef618109e02ad01670db4b24d6",
+     "secure-1cb9dfc-built/build.log":"42bcddb2128bfba61cf88e36f03c21c67a4512164af6788526f61f715aecc386"},
+    {C:HASHES[C],
+     RUST:"b55bb3f819aefacd4b99d5263a50cfa63ed0088ca75ac6516067aaa6b4ae7c5c",
+     "client":"55ff92001eb521b2157c0a87789cd6ba415ebad7f925e69ae6d47f7b3901d5b5"},
+    "2ab00a50b5f7eeef29f549ffd2155e5eb68c22fe7a05685a8164860d0e465446")
+
+# Ungraded setup probe on the two current executables. Each timing array
+# holds 6,400 elements in the full run. The historical layouts stay pinned.
+METADATA_LAYOUT = {
+    (RUST,64):"22c0b67f872fa108b08710ba0dae3724068cbc4ab68c216c2954f6a42afef4ec",
+    (C,64):"419af5cd0d9b9ae0561471d9d77259ec9fe85588b2a7658b8c84e37e1cd63731",
+    (RUST,4096):"009c964bdaa4fb86a7338ba9a559865045515ec95da70598c7e5eca04e34ac35",
+    (C,4096):"79d359ad20a2df6ab87e6dfbf600b8ce1a2c269287a42f7da2f7cb3c7cda2a4f"}
+
+
+def needs_control(pins, pilot, resolution):
+    require(pins in (ORIGINAL,CANDIDATE,METADATA), "unknown protected build")
+    require(not resolution or pins == CANDIDATE, "unsupported 40 s revision")
+    require(not pilot or pins == ORIGINAL, "pilot is historical only")
+    return pins != ORIGINAL
+
+
 def source():
     files = [Path(__file__),HERE/"paced_clock.rs",HERE/"secure_grade.py", HERE/"check_performance.py",HERE/"replay.py",
              *(dev.HERE/name for name in dev.SOURCES),
@@ -298,12 +326,15 @@ def check_timer(values,elapsed):
     return dict(missed=sum(d>=grade.PERIOD for d in delays),p50_ns=p50,p99_ns=p99,max_ns=maximum)
 
 
-def check_layout(row,*,ops=grade.OPS):
+def check_layout(row,*,ops=grade.OPS,pins=ORIGINAL):
     raw=row["raw"]
     layout=dict(server=raw["server_resources"],client={k:v for k,v in raw["report"].items()
                                                       if k.endswith("_bytes")})
     key=(row["spec"]["server"],row["spec"]["size"])
     layouts = RESOLUTION_LAYOUT if ops == grade.LONG_OPS else LAYOUT
+    if pins == METADATA:
+        require(ops == grade.OPS,"different metadata window length")
+        layouts = METADATA_LAYOUT
     require(ops in (grade.OPS, grade.LONG_OPS) and key in layouts and
             sha256(encoded(layout)).hexdigest()==layouts[key],"changed application layout")
 
@@ -332,9 +363,10 @@ def control_wire(stage, out, pins, resolution):
 
 
 def capture(stage,out,pilot,pins=ORIGINAL,*,resolution=False):
+    checked=needs_control(pins,pilot,resolution)
     plan=schedule(pilot,resolution)
     paths,info=identity(stage,pins,resolution)
-    if pins == CANDIDATE:
+    if checked:
         require(not out.exists() and not pilot, "expected a new full campaign")
         wire = out.with_name(out.name+"-wire.json.gz")
         fingerprint = control_wire(stage,wire,pins,resolution)
@@ -380,7 +412,7 @@ def capture(stage,out,pilot,pins=ORIGINAL,*,resolution=False):
             row["raw"]=measure(paths,spec,row["bindings"],ops)
             row["end"]=now()
             metrics=check_window(row,spec,info,used,seen,pins,ops=ops)
-            check_layout(row,ops=ops)
+            check_layout(row,ops=ops,pins=pins)
         except Exception as exc:
             # Never substitute a repeat for an interrupted window.
             error=dict(error=type(exc).__name__,window=row,
@@ -402,7 +434,7 @@ def capture(stage,out,pilot,pins=ORIGINAL,*,resolution=False):
               metrics["timing_eligible"],flush=True)
     control()
     after = identity(stage,pins,resolution)[1]
-    if pins == CANDIDATE:
+    if checked:
         after["wire_sha256"] = native.digest(wire)
     require(grade.same(after,info),"source or control changed during capture")
     doc.update(end=now(),finished=datetime.now(timezone.utc).isoformat())
@@ -419,7 +451,8 @@ if __name__=="__main__":
     group.add_argument("--pilot",action="store_true")
     group.add_argument("--candidate",action="store_true")
     group.add_argument("--resolution",action="store_true")
+    group.add_argument("--metadata",action="store_true")
     args=parser.parse_args()
     require(not args.output.resolve().is_relative_to(ROOT),"store raw trials outside the suite")
-    pins=CANDIDATE if args.candidate or args.resolution else ORIGINAL
+    pins=METADATA if args.metadata else CANDIDATE if args.candidate or args.resolution else ORIGINAL
     capture(args.stage.resolve(),args.output.resolve(),args.pilot,pins,resolution=args.resolution)

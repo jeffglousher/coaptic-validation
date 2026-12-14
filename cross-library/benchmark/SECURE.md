@@ -35,6 +35,25 @@ for every workload.
   cover replay and protected message processing. No power-loss, persistent
   sequence, discovery, rekey or handshake latency inference follows.
 
+## Shared transfer metadata on 1cb9dfc
+
+Validation 7b203e0 prepared the four release programs for Coaptic
+1cb9dfc. All four required compilation events have fresh=false. Use
+`python secure_campaign.py STAGE WINDOWS --metadata` with a new output
+directory outside the suite. The pinned C server, native sources, driver,
+flags, compiler, workload, timer controls, byte budgets and acceptance
+thresholds match the 16-second candidate run below. All four independent
+relay samples must finish before the first timed window starts. A pilot
+or 40-second substitution is invalid for this build.
+
+Before acquisition, four separate 32-read probes identified the storage
+ledger for each server and payload. The 6,400-read layout uses three
+eight-byte measurements per operation instead of the probe's 32 entries
+per array. Only the timing reservation changes. Layout probes contribute
+no numbers to the benchmark. The same new Rust client exercises both
+servers. Neither the client nor the server is held constant between Rust
+revisions. Keep the two payloads and all prior campaigns separate.
+
 ## Frozen repeat on 25207ac
 
 Keep both earlier campaigns intact. Prepare the native Rust binaries on

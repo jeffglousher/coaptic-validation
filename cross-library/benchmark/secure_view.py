@@ -90,6 +90,7 @@ def metadata(info,suite,pin,pilot):
             all(item["status"]=="" for item in info["checkouts"].values()),"wrong checkout")
     expected=run.source()
     if resolution:
+        expected["cross-library/benchmark/secure_campaign.py"]="f429b9899e1aa763d67fffc320e1f2113c1fa9d6377298ae349b6fe8c7aba62c"
         require(not pilot and info["wire_sha256"]==RESOLUTION_WIRE and
                 same(info["policy"],run.RESOLUTION_POLICY) and same(info["sources"],expected),
                 "different resolution campaign controls or source")
