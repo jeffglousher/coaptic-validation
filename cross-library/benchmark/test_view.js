@@ -31,7 +31,7 @@ const rows = () => Number(ids.count.textContent.split(" ")[0]);
 const filter = q => {ids.query.value = q; ids.query.oninput();};
 const all = n => [n, ...n.children.flatMap(all)];
 assert.equal(ids.title.textContent,"Compare libraries");
-assert.equal(rows(),523);
+assert.equal(rows(),528);
 assert.equal(ids.sections.children.length,46);
 ids.sections.value="0";ids.sections.onchange();
 assert.equal(rows(), 370);
@@ -50,16 +50,20 @@ assert.ok(ids.note.textContent.includes("Discovery allows ignored unicast querie
 assert.ok(ids.note.textContent.includes("Observe uses different cancellation modes"));
 assert.ok(ids.note.textContent.includes("Five-server timing links"));
 assert.equal(rows(),35);
-assert.equal(all(ids.rows).filter(n=>n.tag==="summary").length,45);
+assert.equal(all(ids.rows).filter(n=>n.tag==="summary").length,50);
 assert.ok(ids.rows.children.every(row=>row.children[0].textContent.endsWith(" · server")));
 assert.equal(ids.rows.children.length,7);
 filter("P-BLOCK1");assert.equal(rows(),5);
 assert.equal(all(ids.rows).filter(n=>n.tag==="summary"&&n.textContent.includes("FAIL atomic")).length,1);
 assert.ok(all(ids.rows).some(n=>n.href==="block1-wait-reuse.json.gz"));
+assert.equal(all(ids.rows).filter(n=>n.href==="block1-field.json.gz").length,5);
+assert.equal(all(ids.rows).filter(n=>n.tag==="summary"&&n.textContent.endsWith("FAIL timed")).length,3);
+assert.equal(all(ids.rows).filter(n=>n.tag==="summary"&&n.textContent.endsWith("PASS timed")).length,2);
 const c1 = ids.rows.children[0].children[1];
 assert.ok(all(c1).some(n=>n.tag==="summary"&&n.textContent.includes("472b188")));
 all(c1).find(n=>n.tag==="button").onclick();
 assert.ok(all(ids.info).some(n=>n.tag==="summary"&&n.textContent.includes("RFC 7959 catalog")));
+assert.ok(all(ids.info).some(n=>n.href==="block1-field.json.gz"));
 ids.close.onclick();
 filter("P-GET");assert.equal(rows(),5);
 assert.equal(all(ids.rows).filter(n=>n.tag==="summary").length,10);
@@ -89,7 +93,10 @@ for (const tab of ids.nav.children) {
       assert.ok(ids.detail.open);
       const links = all(ids.info).filter(n => n.tag === "a");
       directLinks+=links.filter(n=>n.href.startsWith("rs-direct-")).length;
-      assert.ok(links.length > 0 && links.every(n => n.href.endsWith(".json")));
+      assert.ok(links.some(n=>n.href.endsWith(".json")));
+      assert.deepEqual(links.map(n=>n.href).filter(h=>!h.endsWith(".json")).sort(),
+        ids.info.children[0].textContent==="P-BLOCK1 · server"?
+         ["block1-field.json.gz","block1-wait-reuse.json.gz"]:[]);
       ids.close.onclick();
       assert.ok(!ids.detail.open);
     }
@@ -105,14 +112,31 @@ for (const tab of ids.nav.children) {
   }
   if(tab.textContent==="Compare libraries"){
     const buttons=()=>all(ids.rows).filter(e=>e.tag==="button");
-    assert.equal(rows(),523);
+    assert.equal(rows(),528);
     assert.ok(ids.intro.textContent.includes("prevent ranking"));
     assert.equal(buttons().length,483);
     assert.equal(buttons().filter(e=>e.textContent==="PASS (ignored)").length,15);
     assert.equal(buttons().filter(e=>e.textContent==="PASS (filtered)").length,10);
     const actors=Object.keys(data.versions);
     assert.ok(ids.rows.children.every(row=>row.children.length===6));
-    assert.equal(all(ids.rows).filter(e=>e.className==="relativeBar").length,40);
+    assert.equal(all(ids.rows).filter(e=>e.className==="relativeBar").length,45);
+    assert.equal(ids.statusTitle.textContent,"Protocol result");
+    for(const role of ["client","server","pair"]){
+      filter(role);
+      assert.equal(buttons().length,data.rows.filter(r=>r.role===role).length);
+      assert.equal(rows()-buttons().length,role==="server"?45:0);
+    }
+    filter("timed FAIL");assert.equal(rows(),3);
+    for(const outcome of ["PASS","FAIL","NOT TESTED","NOT IMPLEMENTED","PARTIAL"]){
+      filter(outcome);
+      assert.equal(buttons().length,data.rows.filter(r=>r.status===outcome).length);
+      assert.equal(rows()-buttons().length,data.field.results.filter(r=>r.timing===outcome).length);
+    }
+    filter("18909fa");assert.equal(rows(),5);
+    assert.equal(all(ids.rows).filter(n=>n.href==="block1-field.json.gz").length,50);
+    assert.equal(all(ids.rows).filter(n=>n.textContent.endsWith("timed FAIL")).length,3);
+    filter("72ef786");assert.equal(rows(),40);
+    filter("");
     for(const b of buttons()){
       b.onclick();
       assert.ok(ids.detail.open);
@@ -130,7 +154,7 @@ for (const tab of ids.nav.children) {
     for(const actor of actors){
       filter(" "+actor.toUpperCase()+" ");
       const eligible=data.rows.filter(r=>r.actor===actor||r.server===actor);
-      assert.equal(rows(),eligible.length+8);
+      assert.equal(rows(),eligible.length+9);
       assert.equal(buttons().length,eligible.length);
       for(const b of buttons()){
         b.onclick();
@@ -141,14 +165,41 @@ for (const tab of ids.nav.children) {
     filter("benchmark");
     for(const option of ids.measure.children){
       ids.measure.value=option.value;ids.measure.onchange();
-      assert.equal(rows(),40);
-      assert.equal(all(ids.rows).filter(e=>e.tag==="details").length,40);
+      assert.equal(rows(),45);
+      assert.equal(all(ids.rows).filter(e=>e.tag==="details").length,45);
+      if(option.value==="idle"){
+        assert.equal(all(ids.rows).filter(e=>e.tag==="summary"&&e.textContent==="Unresolved").length,45);
+        assert.equal(all(ids.rows).filter(e=>e.textContent==="CPU ticks 0, 0, 0, 0, 0, 0, 0, 0, 0, 0").length,5);
+      }
       for(const row of ids.rows.children){
         const name=row.children[0].textContent;
         for(const [i,cell] of row.children.slice(1).entries()){
+          if(name==="Block1 · 97 pairs/s"){
+            const wins=data.field.windows.filter(w=>w.actor===actors[i]&&w.arm!=="pilot");
+            const k=option.value;
+            const sorted=wins.map(w=>({
+              scheduled:w.p99,p99:w.sent_p99,jitter:w.p99-w.p50,
+              misses:w.misses,n:w.verified,hz:w.verified*1e9/w.elapsed_ns,
+              server_cpu:w.server.cpu_ns/1000/w.verified,driver_cpu:w.driver.cpu_ns/1000/w.verified,
+              private:w.server.private/2**20,rss:w.server.peak_working/2**20,
+              idle:w.server.idle_ns*1000/w.idle_ns
+            }[k])).sort((a,b)=>a-b);
+            // Take the median of integer ns before converting the unit at a half-ns tie.
+            const scale=["scheduled","p99","jitter"].includes(k)?1000:1;
+            const value=["n","misses"].includes(k)?sorted.reduce((a,b)=>a+b):(sorted[4]+sorted[5])/(2*scale);
+            const low=k==="idle"?wins.some(w=>w.server.idle_ns<20*15625000):
+              k.endsWith("_cpu")&&wins.some(w=>w[k.split("_")[0]].ticks<20);
+            assert.equal(cell.children[0].children[0].textContent,low?"Unresolved":
+              value.toLocaleString("en-US",{maximumFractionDigits:3}));
+            assert.deepEqual(all(cell).filter(e=>e.tag==="code").map(e=>e.textContent),
+              wins.map(w=>" #/windows/"+w.index));
+            if(k==="jitter")assert.ok(all(row.children[0]).some(n=>n.textContent.includes("Scheduled pair")));
+            if(k==="p99")assert.ok(all(row.children[0]).some(n=>n.textContent.includes("First send to counter")));
+            continue;
+          }
           const r=data.servers.rows.find(v=>v.name===name&&v.actor===actors[i]);
           const low=r.values.ticks[option.value]?.some(t=>t<data.servers.minimum_ticks);
-          const value=Number(r.values[option.value][0].toFixed(3)).toLocaleString("en-US",{maximumFractionDigits:3});
+          const value=r.values[option.value][0].toLocaleString("en-US",{maximumFractionDigits:3});
           assert.equal(cell.children[0].children[0].textContent,low?"Unresolved":value);
         }
       }
@@ -158,7 +209,7 @@ for (const tab of ids.nav.children) {
     assert.ok(!ids.intro.textContent.includes("offered load"));
     ids.status.value="NOT TESTED";filter("");assert.equal(rows(),90);
     ids.status.value="All";filter("I-GET");assert.equal(rows(),20);
-    filter("benchmark");assert.equal(rows(),40);
+    filter("benchmark");assert.equal(rows(),45);
     ids.measure.value="scheduled";
   }
   if(tab.textContent==="Gaps"){

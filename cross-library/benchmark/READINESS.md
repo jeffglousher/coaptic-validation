@@ -21,9 +21,13 @@ evidence needs resolution. No exclusion is approved.
 | Device persistence roles | 10 |
 
 Open the **Release** view of the [interactive comparison](evidence/windows-20261211/extended/index.html).
-Its five-server filter links 35 server cells to 45 related measurements
-from the eight original server workloads and the paired upload study.
-The other 335 cells have no link in those two campaigns. This filter
+Its five-server filter links 35 server cells to 50 measurements across
+the eight original workloads and two paired upload campaigns. The other
+335 cells have no link in those three campaigns. **Compare libraries**
+shows 483 protocol results alongside 45 benchmark cells, including the
+97 Hz upload series. Use the row units. Upload deadlines count pairs,
+throughput and active CPU count confirmed PUTs. The separate 472b188
+series stays linked under **Release** and **Paired Block1**. This filter
 does not count all performance work. The **Same builds** tab uses a
 separate common run for a matched Block2 comparison. **Go versions**
 distinguishes the original 3.6.0 roles from 3.9.2 and Aquilliam.

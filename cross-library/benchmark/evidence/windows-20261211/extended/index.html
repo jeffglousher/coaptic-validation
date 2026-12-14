@@ -59,7 +59,7 @@ dialog::backdrop{background:#0006}dialog button{float:right}code{font-size:13px}
 <nav aria-label="Comparison views"><label>All views <select id="sections"></select></label><div id="nav"></div></nav>
 <h2 id="title"></h2><p id="intro"></p>
 <div class="tools"><label>Find <input type="search" id="query" placeholder="Case, role or stack"></label>
-<label id="paceLabel" hidden>Coaptic revision <select id="paceRun"></select></label><label id="statusLabel">Result <select id="status"></select></label><label id="costLabel">Five-server timing <select id="cost"></select></label><span id="archived" hidden><label>Driver <select id="driver"></select></label> <label>Measure <select id="metric"></select></label></span><label id="measureLabel">Benchmark <select id="measure"></select></label><span id="count" aria-live="polite"></span></div>
+<label id="paceLabel" hidden>Coaptic revision <select id="paceRun"></select></label><label id="statusLabel"><span id="statusTitle">Result</span> <select id="status"></select></label><label id="costLabel">Five-server timing <select id="cost"></select></label><span id="archived" hidden><label>Driver <select id="driver"></select></label> <label>Measure <select id="metric"></select></label></span><label id="measureLabel">Benchmark <select id="measure"></select></label><span id="count" aria-live="polite"></span></div>
 <p id="note"></p><section id="blockBars" aria-label="Blockwise comparisons" hidden></section><div class="wrap"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
 <p><a href="progress.json">Full record</a> · <a href="PROGRESS.md">Trial details</a> ·
 <a href="SAME-BUILDS.md">Same builds</a> · <a href="CURRENT-BLOCK2.md">Current Block2</a> · <a href="SUSTAINED.md">Sustained Block2</a> · <a href="SERVERS.md">Server workload tables</a> · <a href="TIMING.md">Block2 rotations</a> · <a href="../comparison.html">Earlier benchmarks and capability sources</a> ·
@@ -75,6 +75,14 @@ function style(s){return ["PASS","FAIL","PARTIAL"].includes(s)?s.toLowerCase():"
 function header(cells){const tr=el(by("head"),"tr","");cells.forEach(x=>el(tr,"th",x).setAttribute("scope","col"))}
 // Link workloads at the tested role. This is a navigation aid, never a
 // join of the protocol and performance verdicts or their source revisions.
+function fieldLink(actor){
+ const campaign=data.field,r=campaign.results.find(s=>s.actor===actor);
+ const ms=v=>(v/1e6).toFixed(3);
+ return {name:"Block1 · 97 pairs/s",core:campaign.core,suite:campaign.suite,file:campaign.evidence,
+  cost:ms(r.p99[0])+" ms pair p99 · "+r.timing+" timed",
+  note:r.confirmed+" confirmed writes · "+r.misses+"/"+r.groups+" late pairs · "+r.late_start+" already late at first send. Atomic "+r.atomic+" · "+r.m_clear+" Continue replies with M clear. Scheduled through counter verification. Ten windows ["+r.p99.slice(1).map(ms).join(", ")+"] ms.",
+  raw:"Server / driver CPU · "+r.server.cpu_us[0].toFixed(2)+" / "+r.driver.cpu_us[0].toFixed(2)+" µs per PUT, raw medians. "+(r.eligible?"":"Ineligible for ranking. ")+"See Five-server PUTs."};
+}
 function related(r){
  if(!r.scheduled||r.role!=="server")return [];
  const m=data.servers,links=[];
@@ -87,6 +95,7 @@ function related(r){
    raw:"Server / driver CPU · "+v.server_cpu[0].toFixed(2)+" / "+v.driver_cpu[0].toFixed(2)+" µs per completion, raw medians. Server private "+v.private[0].toFixed(2)+" MiB. See Server workloads."});
  }
  if(r.case==="P-BLOCK1"){
+  links.push(fieldLink(r.actor));
   const a=data.uploads.runs.find(x=>x.name==="recovered");
   const w=a.summary.find(x=>x.actor===r.actor);
   const ms=value=>(value/1e6).toFixed(3);
@@ -159,6 +168,10 @@ function detail(r){
    const v=row.values;el(box,"p",row.name+" / "+v.n[0]+" verified / "+v.misses[0]+" late / scheduled p99 median "+(v.scheduled[0]/1000).toFixed(3)+" ms");
   }
   el(box,"small","Unprotected, Coaptic "+data.servers.core.slice(0,9)+". See Server workloads for all rotations and CPU limits.")
+ }
+ if(r.case==="P-BLOCK1"&&r.role==="server"){
+  el(box,"h3","Separate timing campaigns");
+  for(const series of related(r))profileLink(box,r,series);
  }
  if(r.case==="P-BLOCK2" && r.role==="server"){
   for(const [title,campaign] of [["Current Block2",data.current_blocks],["Sustained Block2",data.sustained]]){
@@ -283,7 +296,9 @@ function revisionCell(tr,arr){
 }
 const compareMeasures=["scheduled","p99","jitter","misses","hz","server_cpu","driver_cpu","private","rss","n","idle"];
 for(const key of compareMeasures){
- const option=el(by("measure"),"option",data.servers.metrics[key]);option.value=key;
+ const label={jitter:"Jitter · see row for timing origin",p99:"Service or first send to counter p99 · µs",
+  misses:"Late finishes or pairs"}[key]||data.servers.metrics[key];
+ const option=el(by("measure"),"option",label);option.value=key;
 }
 by("measure").value="scheduled";
 by("measure").onchange=draw;
@@ -295,26 +310,62 @@ function queryMode(r){
 }
 function matchAssignment(r,query,match,text){
  if(peers.includes(query))return r.actor===query||r.server===query;
+ if(["client","server","pair"].includes(query))return r.role===query;
+ if(["pass","fail","partial","not tested","not implemented","blocked","not applicable"].includes(query))
+  return (r.status||r.timed||"").toLowerCase()===query;
  if(query==="filtered"||query==="ignored")return queryMode(r)===" ("+query+")";
  return match(text);
 }
+// Each estimate keeps its own workload, event boundary, revision and denominator.
+// A paired PUT deadline applies to a group, even when both writes were verified.
+function putCells(key){
+ const m=data.field;
+ const names={scheduled:"Scheduled pair p99 · µs",p99:"First send to counter p99 · µs",
+  jitter:"Scheduled pair p99 minus median · µs",misses:"Late pairs / 5,120",
+  hz:"Confirmed PUTs / s",n:"Confirmed PUTs",server_cpu:"Server CPU µs / PUT",
+  driver_cpu:"Driver CPU µs / PUT"};
+ return peers.map(actor=>{
+  const w=m.results.find(s=>s.actor===actor), c=fieldLink(actor);
+  const samples=m.windows.filter(s=>s.actor===actor&&s.arm!=="pilot");
+  const mib=1024*1024;
+  const values={scheduled:w.p99.map(t=>t/1000),p99:w.sent_p99.map(t=>t/1000),
+   jitter:w.jitter.map(t=>t/1000),misses:[w.misses],n:[w.confirmed],hz:w.per_s,
+   server_cpu:w.server.cpu_us,driver_cpu:w.driver.cpu_us,
+   private:w.server.private.map(t=>t/mib),rss:w.server.peak.map(t=>t/mib),
+   idle:w.server.idle.map(t=>t*1000),ticks:{server_cpu:samples.map(s=>s.server.ticks),
+   driver_cpu:samples.map(s=>s.driver.ticks),
+   idle:samples.map(s=>Math.floor(s.server.idle_ns/m.policy.quantum_ns))}};
+  return {name:"Block1 · 97 pairs/s",profile:m.policy.id,case:m.policy.case,actor,role:"server",
+   core:m.core,suite:m.suite,label:names[key]||data.servers.metrics[key],values,
+   limits:c.note+" "+c.raw,measured:samples,timed:w.timing,atomic:w.atomic};
+ });
+}
 function compareLibraries(match,f){
  const bench=data.servers,key=by("measure").value,label=bench.metrics[key];
- const decimal=v=>Number(v.toFixed(3)).toLocaleString("en-US",{maximumFractionDigits:3});
+ const decimal=v=>v.toLocaleString("en-US",{maximumFractionDigits:3});
  const query=by("query").value.trim().toLowerCase();
- const includeBenchmark=r=>matchAssignment(r,query,match,[r.actor,r.name,r.profile,r.case,r.limits,bench.core,"benchmark"].join(" "));
- const showBench=f==="All"&&bench.rows.some(includeBenchmark);
+ const uploads=putCells(key);
+ const includeBenchmark=r=>matchAssignment({...r,role:"server"},query,match,
+  [r.actor,r.name,r.profile,r.case,r.limits,r.core||bench.core,"benchmark",
+   r.measured?"Atomic "+r.atomic+" · timed "+r.timed:""].join(" "));
+ const showBench=f==="All"&&(bench.rows.some(includeBenchmark)||uploads.some(includeBenchmark));
  const main="Open a verdict for its requirement, sources and evidence. For pairs, the column is the client and the row names the server. Protocol grades span revisions. A dash means no assigned cell. A dot means filtered out.";
- by("intro").textContent=showBench?"Windows loopback · unprotected · Coaptic "+bench.core.slice(0,7)+" · adapter and stack together. One second at the offered load. Timing includes Python verification and group waits. Process memory includes runtime. Different service guarantees prevent ranking.":main;
- by("note").textContent=(showBench?"Five windows per cell. Counts are totals. Other values show median [min, max]. Any window below "+bench.minimum_ticks+" CPU ticks leaves CPU unresolved. "+main+" ":"")+"Only filtered discovery replies demonstrate filter support. ";
+ by("intro").textContent=showBench?"Windows loopback · unprotected servers · Block1 "+data.field.core.slice(0,7)+" and earlier workloads "+bench.core.slice(0,7)+". Compare across each row. Each row names its timing unit. Timing includes Python verification and group waits. Process memory includes runtime. Different service guarantees prevent ranking.":main;
+ by("note").textContent=(showBench?"Block1 has ten windows per server, with two PUTs per pair and no warm-up. Other rows have five windows of one second each after warm-up. Counts are totals. Other values show median [min, max]. Any window below "+bench.minimum_ticks+" CPU ticks leaves CPU unresolved. "+main+" ":"")+"Only filtered discovery replies demonstrate filter support. ";
  const help=el(by("note"),"details","");
  el(help,"summary","How to compare these results");
  if(f==="All"&&!query){
   const latest=el(by("note"),"button","Paired Block1 · five servers at "+data.field.core.slice(0,7));
   latest.onclick=()=>by("nav").children[45].click();
  }
- el(help,"p","Each small bar uses the largest median in that workload as its scale, including hidden values. CPU is unranked. Driver CPU includes verification. Private memory overlaps peak working set. See Server workloads for the individual samples.");
+ el(help,"p","Each small bar uses the largest median in that workload as its scale, including hidden values. CPU is unranked. Driver CPU includes verification. Private memory overlaps peak working set. See Server workloads and Five-server PUTs for samples. Zero idle CPU may reflect timer granularity.");
+ el(help,"p","The Block1 pair is timed through its counter check. First send to counter excludes earlier backlog. Scheduled jitter includes backlog. Late pairs and Continue replies with M clear disqualify a server for this workload.");
  el(help,"p","Result filters show protocol cells only. Search a stack for its roles as a client or a server. Additional checks stay separate from scheduled obligations. See Go versions for the 3.9.2 supplement.");
+ el(help,"h3","Block1 · "+data.field.core.slice(0,7));
+ for(const field of ["applicability","procedure","acceptance","limits"])el(help,"p",data.field.policy[field]);
+ el(help,"small","Validation "+data.field.suite+" · Coaptic "+data.field.core);
+ link(help,data.field.evidence);
+ el(help,"h3","Earlier workloads · "+bench.core.slice(0,7));
  for(const field of ["transport","procedure","expected","limits"])el(help,"p",bench.policy[field]);
  el(help,"small","Validation "+bench.suite+" · Coaptic "+bench.core);
  link(help,bench.source);
@@ -328,30 +379,41 @@ function compareLibraries(match,f){
   row.set(cell.actor,cell);
  }
  let measurements=0,grades=0;
- if(f==="All")for(const profile of new Set(bench.rows.map(r=>r.profile))){
-  const rows=peers.map(k=>bench.rows.find(r=>r.profile===profile&&r.actor===k));
+ const earlier=[...new Set(bench.rows.map(r=>r.profile))].map(profile=>
+  peers.map(k=>bench.rows.find(r=>r.profile===profile&&r.actor===k)));
+ if(f==="All")for(const rows of [uploads,...earlier]){
   const max=Math.max(...rows.map(r=>r.values[key][0]));
   const show=rows.map(includeBenchmark);
   if(!show.some(Boolean))continue;
   const tr=el(by("rows"),"tr",""),first=rows[0],th=el(tr,"th",first.name);
-  th.setAttribute("scope","row");el(th,"small",first.groups_hz+" groups/s · "+first.sockets+" socket(s)");
+  const unit=first.label||label;
+  th.setAttribute("scope","row");el(th,"small",unit);
+  el(th,"small",first.measured?"2 × 1 KiB · "+first.core.slice(0,7):
+   first.groups_hz+" groups/s · "+first.sockets+" socket(s) · "+bench.core.slice(0,7));
   rows.forEach((r,i)=>{
    const td=el(tr,"td","");
    if(!show[i]){td.textContent="·";return}
    measurements++;
-   const v=r.values[key],ticks=r.values.ticks[key],under=ticks?.filter(t=>t<bench.minimum_ticks).length;
+   const floor=r.measured?data.field.policy.floor:bench.minimum_ticks;
+   const v=r.values[key],ticks=r.values.ticks[key],under=ticks?.filter(t=>t<floor).length;
    const d=el(td,"details","");
    el(d,"summary",under?"Unresolved":decimal(v[0]),under?"partial":"");
    if(!under&&v.length===3){
     const meter=el(td,"div","","relativeBar");
     meter.setAttribute("role","img");el(meter,"i","").style.width=(100*v[0]/(max||1))+"%";
-    meter.setAttribute("aria-label",r.actor+" · "+r.name+" · "+decimal(v[0])+" "+label);
+    meter.setAttribute("aria-label",r.actor+" · "+r.name+" · "+decimal(v[0])+" "+unit);
     el(td,"small","["+decimal(v[1])+", "+decimal(v[2])+"]");
    }
-   if(under)el(d,"p",under+"/5 windows below CPU floor. Raw median "+decimal(v[0])+" ["+decimal(v[1])+", "+decimal(v[2])+"].");
-   el(d,"p",label+" · "+r.limits);
-   el(d,"p",r.values.n[0]+" verified · "+r.values.misses[0]+" late");
+   if(r.measured)el(td,"small","Atomic "+r.atomic+" · timed "+r.timed,style(r.timed));
+   if(under)el(d,"p",under+"/"+ticks.length+" windows below CPU floor. Raw median "+decimal(v[0])+" ["+decimal(v[1])+", "+decimal(v[2])+"].");
+   el(d,"p",unit+" · "+r.limits);
    if(ticks)el(d,"small","CPU ticks "+ticks.join(", "));
+   if(r.measured){
+    el(d,"small","CPU unresolved · Validation "+r.suite+" · Coaptic "+r.core);
+    for(const w of r.measured)link(d,w.evidence);
+    return;
+   }
+   el(d,"p",r.values.n[0]+" verified · "+r.values.misses[0]+" late");
    for(const w of r.windows)el(d,"small","Window "+w.index+" · "+decimal(w[key]));
    link(d,bench.source);
   });
@@ -392,6 +454,7 @@ function draw(){
  const cost=by("cost").value;
  by("archived").hidden=page!==28 && page!==31;
  by("measureLabel").hidden=page!==42||f!=="All";
+ by("statusTitle").textContent=page===42?"Protocol result":"Result";
  by("statusLabel").hidden=page>1 && page!==4 && page!==42 && page!==43 && page!==44 && page!==32 && page!==36 && page!==40;by("title").textContent=pages[page];let n=0;
  if(page===42){compareLibraries(match,f);return}
  if(page===45){
@@ -923,7 +986,7 @@ function draw(){
   by("intro").textContent="Each column is the endpoint under test or the initiating client. Each directed result names its server. A past failure remains visible. Partial includes mixed configurations. A blank cell has no matching selection.";
   by("note").textContent="Observe uses different cancellation modes. Q-Block roles share one transfer per direction. The 30-minute server soaks used an earlier core. Capabilities are listed separately in Trial details. Discovery allows ignored unicast queries. Only filtered responses demonstrate support.";
   if(page===0){
-   by("note").textContent+=" Five-server timing links match the case, stack and server role in two unprotected campaigns. Client and pair results never inherit server cost. Separate builds and different timing definitions apply. No link means no match in these two campaigns. Open a verdict for sourced claims and evidence.";
+   by("note").textContent+=" Five-server timing links match the case, stack and server role in three unprotected campaigns. Client and pair results never inherit server cost. Separate builds and different timing definitions apply. No link means no match in these three campaigns. Open a verdict for sourced claims and evidence.";
   }
   const groups=new Map(),tally={};
   for(const r of data.rows){
