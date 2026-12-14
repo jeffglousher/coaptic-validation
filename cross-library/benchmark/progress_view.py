@@ -473,29 +473,53 @@ function draw(){
  by("statusLabel").hidden=page>1 && page!==4 && page!==42 && page!==43 && page!==44 && page!==32 && page!==36 && page!==40;by("title").textContent=pages[page];let n=0;
  if(page===42){compareLibraries(match,f);return}
  if(page===46){
-  const a=data.reclaim,b=data.four;
+  const a=data.reclaim,b=data.four,c=data.metadata.depth,e=data.metadata.four;
   by("intro").textContent="Windows loopback · 64 B Block1 · four sender ports. Hold 960 B of each 1 KiB upload. Finish one, complete a fresh upload, then finish the remaining originals. A depth passes only with atomic replies, correct counters and successful reuse.";
   by("note").textContent="Three-slot control and four independent peers · "+b.same+" of "+b.controls+" repeated trials matched every request and reply. "+b.identical+" of "+b.observed+" exchanges are in matching trials. App cost for the fourth receive slot · "+b.delta.four+" B at 4,096 B capacity or "+b.delta.short4+" B at 1,024 B. Separate profiles. No memory rank.";
   const notes=el(by("note"),"details","");
+  const delta=el(by("note"),"details","");delta.open=true;
+  el(delta,"summary","App size · "+a.core.slice(0,7)+" to "+c.core.slice(0,7)+" · "+(c.same+e.same)+" of 28 trials matched");
+  el(delta,"p",c.policy.acceptance+" App size includes one transmit slot. The three-slot control appears twice.");
+  const cost=el(delta,"table",""),row=el(cost,"tr","");
+  for(const h of ["RX slots × B","Before B","After B","Saved B","Goal B"])el(row,"th",h).setAttribute("scope","col");
+  for(const [label,run] of [["Depth",c],["Four",e]]){
+   for(const [k,sz] of Object.entries(run.sizes)){
+    const line=el(cost,"tr","");el(line,"th",run.policy.modes[k].join(" × ")+" · "+label).setAttribute("scope","row");
+    for(const n of [sz+run.saved[k],sz,run.saved[k],run.required[k]])el(line,"td",n);
+   }
+   el(delta,"p",label+" · change "+run.status+" · "+run.identical+" of "+run.exchanges+" exchanges in matching trials. Service failures below still count.");
+  }
+  const tests=data.metadata_checks,proof=el(by("note"),"details","");
+  el(proof,"summary","Standalone Rust checks · "+tests.core.slice(0,7)+" · "+tests.jobs.all.passed+" all features · "+tests.jobs.bare.passed+" minimal");
+  el(proof,"p",tests.limits);
+  for(const [k,v] of Object.entries(tests.jobs)){
+   el(proof,"p",tests.commands[k]+" · "+v.passed+" passed · "+v.ignored.length+" ignored");
+   for(const test of v.guards)el(proof,"small",test);
+  }
+  link(proof,tests.evidence);
+  const hints=data.size1,szbox=el(by("note"),"details","");
+  el(szbox,"summary","Initial Size1 · "+hints.same+" of 14 matched · "+hints.estimates+" estimates");
+  el(szbox,"p","RFC 7959 §4 · "+hints.policy.procedure+" "+hints.policy.acceptance);
+  el(szbox,"p","Fresh workers and ports use the same sender roles and sampling points. Each first block costs four extra bytes. Matching trials compare every reply and every request after removing only the verified estimate. Service grades are separate.");
   el(notes,"summary","Controls, readbacks and memory boundaries");
   for(const k of ["setup","procedure","expected","memory","limits","acceptance"])el(notes,"p",b.policy[k]);
   el(notes,"p","The fourth sender also performs counter GETs. Prefixes are complete up to 960 bytes. A four-admission peer may have more room. A fresh effect alone cannot prove the same physical slot was reused.");
   link(notes,"BLOCK1.md");
   header(["Server · slots × B","Two","Three","Four","Held","Refusals","New effect","Survivors","M clear","App B","Private KiB¹","Peak KiB²"]);
   el(by("note"),"small","¹ After the fourth offer. ² At drain. Open each server for all nine readings.");
-  for(const [tag,run] of [["Base",a],["Repeat",b]])for(const r of run.rows){
+  for(const [tag,run] of [["Base",a],["Repeat",b],["Depth",c],["Four",e],["Size1",hints]])for(const r of run.rows){
    const shape=run.policy.modes[r.arm];
    const name=shape?"Coaptic "+shape.join(" × "):r.actor+" "+data.versions[r.actor];
    const order=r.lanes.join(""),verdicts=r.targets;
    const refused=r.refused.map(v=>v.code).join(", ")||"—";
-   if(!match([name,tag,order,refused,r.arm,run.suite,...verdicts].join(" ")))continue;
+   if(!match([name,tag,order,refused,r.arm,run.suite,run.core,...verdicts].join(" ")))continue;
    n++;
    const tr=el(by("rows"),"tr",""),th=el(tr,"th",""),d=el(th,"details","");
    th.setAttribute("scope","row");
-   el(d,"summary",name+" · "+tag+" "+order);
+   el(d,"summary",name+" · "+tag+" "+order+" · "+run.core.slice(0,7));
    el(d,"p","Counters · "+r.counts.join(" → ")+". "+r.requests+" exchanges. Early effect · "+(r.early?"yes":"no")+". Single release confirmed · "+(r.release?"yes":"no")+".");
    for(const z of r.refused)el(d,"p","Port index "+z.lane+" · block "+z.n+" · "+z.code+" · "+(z.fresh?"fresh":"original"));
-   if(r.matched!==undefined&&r.matched!==null)el(d,"p",r.matched?"Request and response bytes identical to base.":"Different exchange bytes from base.");
+   if(r.matched!==undefined&&r.matched!==null)el(d,"p",r.matched?"Matches the corresponding control.":"Differs from the corresponding control.");
    const series=el(d,"table",""),hd=el(series,"tr","");
    for(const col of ["Observation","Private KiB","Peak KiB"])el(hd,"th",col).setAttribute("scope","col");
    run.points.forEach((label,i)=>{
@@ -1072,7 +1096,7 @@ function draw(){
   }
   by("note").textContent+=" ¹ Windows with ≥20 server CPU ticks. Private and working set overlap.";
  }else if(page===4){
-  const previous=data.plug_current,recovery=data.plug_recovery,compact=data.plug_q,plug=data.plug_window,prior=data.candidate,old=data.plugtest;
+  const previous=data.plug_current,recovery=data.plug_recovery,compact=data.plug_q,win=data.plug_window,plug=data.plug_meta,prior=data.candidate,old=data.plugtest;
   by("intro").textContent="CoAP#4 · Coaptic "+plug.core.slice(0,9)+" · "+plug.counts.enginePassed+" grouped Engine scenarios passed · "+plug.counts.appPass+" App directions passed · "+plug.counts.appSkip+" skipped · "+plug.counts.appFail+" failed.";
   by("note").textContent=plug.limits+" The 29 6LoWPAN fixtures remain untested. ";
   const tally=el(by("note"),"details","");tally.open=true;
@@ -1097,7 +1121,7 @@ function draw(){
    const entry=el(el(tr,"td",""),"details","");
    el(entry,"summary",t.status,style(t.status));link(entry,t.evidence);el(entry,"code",t.sha256);
   }
-  for(const run of [plug,compact,recovery]){
+  for(const run of [plug,win,compact,recovery]){
    const latest=el(by("note"),"details","");
    el(latest,"summary",run.core.slice(0,7)+" · "+run.tests.engine.passed+" Engine and "+run.tests.app.passed+" App tests passed in the full run · "+Object.keys(run.differences).length+" TD rows changed from "+run.previous.slice(0,7));
    el(latest,"p","Collector "+run.collector+" · Suite "+run.suite+" · Coaptic "+run.core);
@@ -1119,13 +1143,14 @@ function draw(){
     for(const cmd of fresh.commands)el(log,"p",cmd);
     header(["ID","Objective","Engine",...previous.pairs]);
   for(const [i,r] of previous.rows.entries()){
-   const recovered=recovery.differences[r.id]||r.cells,receipt=compact.differences[r.id]||recovered,current=plug.differences[r.id]||receipt;
+   const recovered=recovery.differences[r.id]||r.cells,receipt=compact.differences[r.id]||recovered,windowCells=win.differences[r.id]||receipt,current=plug.differences[r.id]||windowCells;
    if(!match([r.id,r.objective,r.group,r.reference].join(" "))||(f!=="All"&&!current.some(a=>a[0]===f)))continue;
    n++;const tr=el(by("rows"),"tr","");el(tr,"td",r.id);
    const cell=el(tr,"td",r.objective);el(cell,"small",r.reference+" · "+r.path+" line "+r.line);
    for(const [k,[s,reason]] of current.entries()){
     const d=el(el(tr,"td",""),"details","");el(d,"summary",s,style(s));
     if(reason)el(d,"p",reason);
+    el(d,"small",win.core.slice(0,7)+" / "+windowCells[k].join(" "));
     el(d,"small",compact.core.slice(0,7)+" / "+receipt[k].join(" "));
     el(d,"small",recovery.core.slice(0,7)+" / "+recovered[k].join(" "));
     for(const prev of [previous,prior,old])el(d,"small",prev.core.slice(0,7)+" / "+prev.rows[i].cells[k].join(" "));

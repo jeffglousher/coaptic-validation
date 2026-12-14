@@ -651,6 +651,24 @@ Outgoing transfer guard **PASS**. This is one Engine regression. It contributes 
 | coaptic→coap-rs | 40 | 0 | 19 | 0 | 0 |
 | coaptic→coaptic | 54 | 0 | 5 | 0 | 0 |
 
+## CoAP#4 on the shared metadata candidate
+
+In-memory Engine groups and Windows loopback App directions. The App comparison uses coap-rs 0.28.1 and a shared DTLS bridge. A policy check cannot upgrade a skipped direction. No device, certification or performance grade. DTLS_03 uses the /secure stimulus over the inconsistent /test step. DTLS_02 stays skipped.
+
+Core 1efed8b86be1bf9380de3fc3862292826501db95. Fixture 893cde4e460d78a56877b32be5e095f3bea44602. Collector 4b144a7cf49fe677c9966a0da16df7b0ef15b166.
+[Both full jobs and their build identities](plug-meta.json.gz).
+
+Engine passed 21 functions. App passed 94 functions. 52 Engine scenarios passed. App directions include 138 passes, 39 skips and 0 failures. 0 TD rows changed relative to 18909fa. The 29 6LoWPAN scenarios remain untested.
+
+Outgoing transfer guard **PASS**. This is one Engine regression. It contributes no extra Plugtest scenario. The table covers 59 scenarios per role, excluding 6LoWPAN.
+
+| Role | PASS | FAIL | NOT TESTED | NOT APPLICABLE | PARTIAL |
+|---|---:|---:|---:|---:|---:|
+| Engine | 52 | 0 | 0 | 7 | 0 |
+| coap-rs→coaptic | 44 | 0 | 15 | 0 | 0 |
+| coaptic→coap-rs | 40 | 0 | 19 | 0 | 0 |
+| coaptic→coaptic | 54 | 0 | 5 | 0 | 0 |
+
 ## Independent Observe check on Plugtest packet captures
 
 Retrospective cross-check of Windows loopback Plugtest App captures. Coaptic server. Coaptic and coap-rs 0.28.1 clients. No reverse or device credit.

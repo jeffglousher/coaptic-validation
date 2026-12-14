@@ -422,3 +422,57 @@ does not identify a particular memory slot.
 The [per-window tables](evidence/windows-20261211/extended/BLOCK1.md#reuse-after-a-single-release)
 show independent two-, three- and four-upload verdicts. Reproducible
 losses remain in their respective profiles. No exclusions were added.
+
+## Shared Block1 metadata
+
+Use validation `1b806014d49e7de0240c8c45ad269c55c412b82d` with
+Coaptic `1efed8b86be1bf9380de3fc3862292826501db95` for collection.
+Keep the two existing private build controls at `q-window-1/build`
+and `four-build-1` under STAGE. Use the same Rust 1.99.0 release
+lane and five server prerequisites as above. Allow 24 MiB total
+for the two builds and two captures. Run the following in order
+with a new private OUT directory directly under STAGE.
+
+```text
+python -B block1_meta.py build STAGE OUT
+python -B block1_meta.py collect STAGE OUT
+```
+
+The first build must compile both units from the changed source.
+The second links the four-slot fixture against the exact same
+library artifacts. Each capture uses its own before and after
+pair, including the three-slot control. Preserve `depth` and
+`four` as separate archives with the same plan, finish and windows
+structure as the original schedules. The [report](evidence/windows-20261211/extended/BLOCK1.md#retained-metadata-across-both-builds)
+keeps changed storage and service grades separate. Filter
+**Capacity reuse** by the short core revision to see either series.
+Classic PUT traffic does not exercise large Observe notifications.
+
+Use validation `4b144a7cf49fe677c9966a0da16df7b0ef15b166` for the
+separate CoAP#4 regression with the same candidate source. Select
+the pinned Python 3.14.4 helper on PATH before running
+`python -B plug_meta.py VALIDATION_REPO COAPTIC_REPO NEW_OUTPUT`
+in the registered stable lane. The collector reads the earlier
+fixture revision from the local Git history, checks the private
+768 MiB checkout budget and uses the same build flags as the
+18909fa job. Preserve the resulting recovery.json. The **Plugtest**
+view keeps Engine test functions, directed App outcomes and
+unimplemented or untested assignments distinct.
+
+### First-block Size1
+
+At validation `0a456bf88edc3dd871cdf71f583ef3919a089e62` keep the two release builds in
+`STAGE/meta-1`. With the original five peer images run
+`python -B block1_size.py STAGE STAGE/SIZE`. The new directory
+holds at most 768 KiB of trial rows plus the two manifests.
+Use the same compact archive format. The estimate of 1,024 B is
+constant. Send it only on each first PUT block, including fresh
+work and offers that may be refused. It is an elective option.
+[RFC 7959 section 4](https://www.rfc-editor.org/rfc/rfc7959.html#section-4)
+keeps M as the completion signal. The
+[inline errata edition](https://www.rfc-editor.org/rfc/inline-errata/rfc7959.html)
+retains that rule. The replay checks both deltas around option 60,
+the uint, the payload and total message count. Only then does it
+compare the remainder with the unmodified trial. Look for
+**Size1** under **Capacity reuse**. A match can include an
+unchanged service failure.

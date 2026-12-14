@@ -28,6 +28,9 @@ import block1_field_view
 import block1_rest_view
 import block1_reclaim_view
 import block1_four_view
+import block1_meta_view
+import block1_size_view
+import metadata_checks
 import rs_direct_view
 import first_put_view
 import block1_hold_view
@@ -61,6 +64,7 @@ import plug_report
 import plug_recovery_view
 import plug_q_view
 import plug_window_view
+import plug_meta_view
 import plug_observe_view
 import plgd_window_view
 import q64_view
@@ -905,6 +909,7 @@ def render(doc):
     lines += rs_direct_view.markdown(doc["direct"])
     lines += plug_q_view.markdown(doc["plug_q"])
     lines += plug_window_view.markdown(doc["plug_window"])
+    lines += plug_meta_view.markdown(doc["plug_meta"])
     lines += plug_observe_view.markdown(doc["plug_observe"])
     lines += plug_recovery_view.markdown(doc["plug_recovery"])
     lines += plug_report.markdown(doc["plug_current"])
@@ -990,6 +995,9 @@ def main():
     doc["rest"] = block1_rest_view.load(ROOT)
     doc["reclaim"] = block1_reclaim_view.load(ROOT)
     doc["four"] = block1_four_view.load(ROOT)
+    doc["metadata"] = block1_meta_view.load(ROOT)
+    doc["size1"] = block1_size_view.load(ROOT)
+    doc["metadata_checks"] = metadata_checks.load(ROOT)
     doc["direct"] = rs_direct_view.load(ROOT)
     doc["first_put"] = first_put_view.load(ROOT)
     doc["compact"] = block1_q_view.load(ROOT)
@@ -1001,6 +1009,7 @@ def main():
     doc["q64"] = q64_view.load(ROOT)
     doc["q64_get"] = q64_get_view.load(ROOT)
     doc["plug_window"] = plug_window_view.load(ROOT)
+    doc["plug_meta"] = plug_meta_view.load(ROOT)
     doc["marked"] = block1_marked_view.load(ROOT)
     doc["axes"] = block1_axis_view.load(ROOT)
     doc["ordering"] = block1_order_view.load(ROOT,doc["axes"][0])
@@ -1010,6 +1019,8 @@ def main():
         block1_pace_view.markdown(doc["pace"]), block1_repeat_view.markdown(doc["repeat"]),
         block1_field_view.markdown(doc["field"]), block1_rest_view.markdown(doc["rest"]),
         block1_reclaim_view.markdown(doc["reclaim"]), block1_four_view.markdown(doc["four"]),
+        block1_meta_view.markdown(doc["metadata"]), block1_size_view.markdown(doc["size1"]),
+        metadata_checks.markdown(doc["metadata_checks"]),
         block1_q_view.markdown(doc["compact"]),
         block1_window_view.markdown(doc["window"]),
         block1_marked_view.markdown(doc["marked"]),

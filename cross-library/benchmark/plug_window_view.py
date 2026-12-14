@@ -15,15 +15,19 @@ INPUTS = dict(prior.INPUTS,core="4a5a8b3a202433c1b12cfb5a890055a79e5d6603a7961c4
 
 
 def verify(doc,control):
-    plan,run = doc["plan"],doc["run"]
+    plan = doc["plan"]
     require(plan==dict(source=SUITE,helper=check.base.HELPER,driver=source(check.base),
                        core=study.CORE,suite=runner.rust.BASE,flags=check.FLAGS,
                        extension=source(check),extra_engine_case=check.GUARD,
                        window=source(study),checkout_bytes=745194040),"wrong Plugtest plan")
     require(sha256(control).hexdigest()==prior.SHA,"changed reference record")
-    baseline = json.loads(control)["run"]
+    return evaluate(doc,json.loads(control)["run"],INPUTS,FILE,SHA)
+
+
+def evaluate(doc,baseline,inputs,file,sha):
+    plan,run = doc["plan"],doc["run"]
     previous = dict(core=baseline["core"],pairs=existing.PAIRS,rows=existing.td_matrix(baseline))
-    result = prior.prior.evaluate(run,previous,plan,INPUTS,FILE,check.validate)
+    result = prior.prior.evaluate(run,previous,plan,inputs,file,check.validate)
     rows = existing.td_matrix(run)
     roles = []
     for i,name in enumerate(("Engine",*existing.PAIRS)):
@@ -31,7 +35,7 @@ def verify(doc,control):
         counts = {k:states.count(k) for k in ("PASS","FAIL","NOT TESTED","NOT APPLICABLE","PARTIAL")}
         require(sum(counts.values())==len(states)==59,"wrong TD result")
         roles.append(dict(name=name,counts=counts))
-    require(sha256(json.dumps(doc,sort_keys=True,separators=(",",":")).encode()).hexdigest()==SHA,
+    require(sha256(json.dumps(doc,sort_keys=True,separators=(",",":")).encode()).hexdigest()==sha,
             "wrong candidate receipt")
     return dict(result,breakdown=roles,
                 limits=prior.prior.LIMITS+" DTLS_03 uses the /secure stimulus over the inconsistent /test step. "

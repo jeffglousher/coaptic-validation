@@ -432,23 +432,32 @@ for (const tab of ids.nav.children) {
     assert.equal(all(ids.rows).filter(n=>n.href==="rs-direct-2.json").length,2);
   }
   if(tab.textContent==="Capacity reuse"){
-    assert.equal(rows(),28);
+    assert.equal(rows(),70);
+    assert.equal(all(ids.note).filter(n=>n.href==="metadata-tests.json.gz").length,1);
+    assert.equal(all(ids.rows).filter(n=>n.href==="block1-size.json.gz").length,14);
+    for(const arm of ["depth","four"])assert.equal(all(ids.rows).filter(n=>n.href==="block1-meta-"+arm+".json.gz").length,14);
+    assert.ok(all(ids.note).some(n=>String(n.textContent).includes("28 of 28 trials matched")));
     assert.equal(all(ids.rows).filter(n=>n.href==="block1-reclaim.json.gz").length,14);
     assert.equal(all(ids.rows).filter(n=>n.href==="block1-four.json.gz").length,14);
-    assert.equal(all(ids.rows).filter(n=>n.textContent==="Drain").length,28);
-    assert.equal(all(ids.rows).filter(n=>n.textContent==="FAIL").length,22);
+    assert.equal(all(ids.rows).filter(n=>n.textContent==="Drain").length,70);
+    assert.equal(all(ids.rows).filter(n=>n.textContent==="FAIL").length,52);
+    filter("Size1");assert.equal(rows(),14);
+    assert.equal(all(ids.rows).filter(n=>n.textContent==="FAIL").length,8);
     assert.ok(ids.note.textContent.includes("878 of 878"));
-    filter("short4");assert.equal(rows(),2);
+    filter("1efed8b");assert.equal(rows(),42);
+    assert.equal(all(ids.rows).filter(n=>n.textContent==="FAIL").length,30);
+    for(const sz of [35480,40248,31032,45016,32728])assert.equal(all(ids.rows).filter(n=>Number(n.textContent)===sz).length,sz===40248?6:sz===31032||sz===35480?2:4);
+    filter("short4");assert.equal(rows(),6);
     assert.equal(all(ids.rows).filter(n=>Number(n.textContent)===32768).length,2);
     filter("Repeat");assert.equal(rows(),14);
     assert.equal(all(ids.rows).filter(n=>n.textContent==="FAIL").length,8);
-    filter("4.13");assert.equal(rows(),8);
-    filter("coap-rs");assert.equal(rows(),4);
+    filter("4.13");assert.equal(rows(),18);
+    filter("coap-rs");assert.equal(rows(),10);
     for(const tr of ids.rows.children){
       assert.deepEqual(tr.children.slice(1,4).map(n=>n.textContent),["FAIL","FAIL","FAIL"]);
       assert.equal(Number(tr.children[8].textContent),75);
     }
-    filter("three");assert.equal(rows(),4);
+    filter("three");assert.equal(rows(),10);
     for(const tr of ids.rows.children){
       assert.deepEqual(tr.children.slice(1,4).map(n=>n.textContent),["PASS","PASS","FAIL"]);
     }
@@ -707,7 +716,9 @@ for (const tab of ids.nav.children) {
     assert.ok(all(ids.rows).some(n=>n.textContent==="NOT IMPLEMENTED"));
   }
   if(tab.textContent==="Plugtest"){
-    assert.ok(ids.intro.textContent.includes("18909fa"));
+    assert.ok(ids.intro.textContent.includes("1efed8b"));
+    assert.equal(all(ids.note).filter(n=>n.href==="plug-meta.json.gz").length,3);
+    assert.equal(all(ids.rows).filter(n=>n.tag==="small"&&n.textContent.startsWith("18909fa / ")).length,352);
     assert.ok(all(ids.note).some(n=>n.tag==="summary"&&n.textContent.includes("216 records · 144 datagrams")));
     assert.equal(all(ids.note).filter(n=>n.href==="plug-observe.json.gz").length,18);
     assert.equal(all(ids.note).filter(n=>n.href==="plug-window.json.gz").length,3);
