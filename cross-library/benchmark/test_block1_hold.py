@@ -101,3 +101,55 @@ class Replay(unittest.TestCase):
                 row["events"][8][4] = row["events"][7][4]
             with self.assertRaises((ValueError,h.wire.Mismatch)):
                 self.view.replay(row)
+
+
+class Depth(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import block1_depth_view as depth
+        cls.view = depth
+        cls.result = depth.load(h.x.BASE)
+        cls.raw = h.phase.read(h.x.BASE/depth.FILE,depth.PACKED)
+        cls.control = h.phase.read(h.x.BASE/h.phase.REUSE_ARCHIVE,h.phase.REUSE_SHA)["plan"]
+
+    def test_two_and_three_offers(self):
+        rows = self.result["rows"]
+        self.assertEqual(self.result["sizes"],dict(two=35552,three=40344,short=31128))
+        self.assertEqual(sum(r["requests"] for r in rows),990)
+        self.assertEqual(sum(r["complete"] for r in rows),40)
+        for row in rows:
+            self.assertTrue(row["reused"])
+            self.assertEqual(row["status"],"FAIL" if row["actor"]=="coap-rs" else "PASS")
+            self.assertEqual(row["three"],"FAIL" if row["arm"] in ("two","coap-rs") else "PASS")
+            self.assertEqual(row["held"],2 if row["arm"]=="two" else 3)
+
+    def test_reject_different_build(self):
+        from copy import deepcopy
+        for changed in ("feature","fresh","library","capacity","app"):
+            build = deepcopy(self.raw["plan"]["build"])
+            units = build["units"]
+            if changed=="feature":
+                units["coaptic"]["features"].remove("oscore")
+            elif changed=="fresh":
+                units["coaptic-upload-depth"]["fresh"] = True
+            elif changed=="library":
+                units["coaptic"]["files"][1] = "0"*64
+            elif changed=="capacity":
+                build["modes"]["short"] = [3,4096]
+            else:
+                build["sizes"]["three"] -= 1
+            with self.assertRaises(ValueError):
+                self.view.verify_build(build,self.control["build"])
+
+    def test_reject_capacity_credit_on_a_different_worker(self):
+        from copy import deepcopy
+        raw = deepcopy(self.raw)
+        build = raw["plan"]["build"]
+        active = self.control["active"]
+        active = dict(active,server=dict(active["server"],coaptic=build["binary"]))
+        raw["windows"][2]["args"] = ["short","serve"]
+        with self.assertRaisesRegex(ValueError,"different process"):
+            self.view.base.trials(raw,active,self.view.study.build.MODES)
+        row = self.result["rows"][2]
+        for change in (dict(early=True),dict(m_clear=1),dict(complete=2),dict(reused=False)):
+            self.assertEqual(self.view.grade(dict(row,**change)),"FAIL")

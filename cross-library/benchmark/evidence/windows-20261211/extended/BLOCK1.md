@@ -667,3 +667,71 @@ Spread minus fixed zero counts, primary and repeat windows separately.
 | [29](block1-phase.json.gz#/windows/29) | Coaptic ready | fixed | 3 | 1 | 18 | 0 | 0.4745 | 3.3658 | 0 | 0 | 30467060 | 73758580 |
 | [30](block1-phase.json.gz#/windows/30) | Coaptic ready | fixed | 3 | 2 | 18 | 0 | 0.6181 | 2.9988 | 0 | 0 | 26042300 | 60505720 |
 | [31](block1-phase.json.gz#/windows/31) | Coaptic ready | spread | 3 | 1 | 18 | 0 | 0.8689 | 3.3713 | 1 | 1 | 26501980 | 72367300 |
+
+## Three overlapping Block1 uploads
+
+Validation d4c85fa1e853cf954808c24a17136451388a7e0f. Coaptic 472b188423d3aec5b510cfb6684d13092f706a49. [Full trace and memory samples](block1-hold.json.gz). Duration 3.566 seconds.
+
+Selected two-upload service with atomic Block1. Third admission is an observation. No RFC requirement for a particular number of slots.
+
+Unprotected IPv4 UDP loopback. Original five upload server images except for the verified Coaptic 472b188 two-slot readiness build. A fresh worker in each direction. One outstanding CON. Distinct sender ports and Request-Tags. A fourth port reads effects.
+
+Take the first 15 blocks of three 1 KiB PUTs in turn, suspending each at 960 bytes. Count effects after every prefix. Then finish admitted operations in reverse and read the count after every final block. Reuse the third sender for a fresh PUT. Reverse server and sender order in the second round. Finish with 120 ms quiet.
+
+Zero early effects. First two prefixes must continue. Third may continue or receive 4.13 or 5.03 without a Block1 option at block zero. Require a stored receipt and exactly one effect for each admitted operation and for the fresh third sender. Any M clear on Continue fails atomic service even if the counter advances.
+
+Sample Windows server private and peak working-set bytes immediately after the initial counter, each prefix readback, all original final readbacks and the reuse readback. Report the readings separately. Do not add or subtract the overlapping measurements.
+
+Three accepted prefixes give a lower bound. No inference about exact allocation, retention timeout, larger bodies, CPU rank or memory parity. Equal bodies and aggregate effects cannot prove attribution. Two orders only. Outside the original schedule.
+
+Prefixes acknowledged counts full 15-block prefixes. A cleared M bit fails the selected atomic policy. No inference about retained bytes follows.
+
+Server private KiB is shown at the initial counter, with two offers, with all three offers and after reuse. Peak working set is the final high-water mark.
+
+| Server | Port order | Prefixes acknowledged | Confirmed | Refusals | M clear | Fresh write | Service | Private KiB | Peak KiB |
+|---|---|---:|---:|---|---:|---|---|---|---:|
+| [coaptic 472b188](block1-hold.json.gz#/windows/0) | [0, 1, 2] | 2 | 2 | 4.13 NUM 0 | 0 | yes | PASS | 804 / 804 / 804 / 804 | 4896 |
+| [libcoap 4.3.5](block1-hold.json.gz#/windows/1) | [0, 1, 2] | 3 | 3 | none | 0 | yes | PASS | 896 / 900 / 912 / 912 | 5340 |
+| [go-coap 3.6.0](block1-hold.json.gz#/windows/2) | [0, 1, 2] | 3 | 3 | none | 0 | yes | PASS | 45996 / 46448 / 46488 / 46568 | 8936 |
+| [coap-rs 0.29.0](block1-hold.json.gz#/windows/3) | [0, 1, 2] | 3 | 3 | none | 60 | yes | FAIL | 944 / 944 / 892 / 892 | 5216 |
+| [aiocoap 0.4.16](block1-hold.json.gz#/windows/4) | [0, 1, 2] | 3 | 3 | none | 0 | yes | PASS | 19248 / 20536 / 20536 / 20536 | 28660 |
+| [aiocoap 0.4.16](block1-hold.json.gz#/windows/5) | [2, 1, 0] | 3 | 3 | none | 0 | yes | PASS | 19200 / 20228 / 20228 / 20228 | 28716 |
+| [coap-rs 0.29.0](block1-hold.json.gz#/windows/6) | [2, 1, 0] | 3 | 3 | none | 60 | yes | FAIL | 932 / 932 / 936 / 948 | 5216 |
+| [go-coap 3.6.0](block1-hold.json.gz#/windows/7) | [2, 1, 0] | 3 | 3 | none | 0 | yes | PASS | 46096 / 46244 / 46292 / 46380 | 8972 |
+| [libcoap 4.3.5](block1-hold.json.gz#/windows/8) | [2, 1, 0] | 3 | 3 | none | 0 | yes | PASS | 904 / 920 / 920 / 920 | 5340 |
+| [coaptic 472b188](block1-hold.json.gz#/windows/9) | [2, 1, 0] | 2 | 2 | 4.13 NUM 0 | 0 | yes | PASS | 804 / 804 / 804 / 804 | 4900 |
+
+## Two and three upload service
+
+Validation b71ef1156846069b613b08d213a873c46c1c6af9. Build 3e17f098254d5b2347572b302dfb1ec0a4af96ef. Coaptic 9b7fe6d1a7f095d54e0193eec460dae75a122636. [Wire trace, build and both memory counters](block1-depth.json.gz). Duration 4.532 seconds.
+
+The only core change after 472b188 was PLAN.md. Both compiled library file hashes matched the verified release build. Separate worker for each row. Units for the bound App are bytes. The handler accepts only the exact 1 KiB body. The larger configured limit does not demonstrate a 4 KiB service. Server private KiB is sampled after the third offer. Final peak working set is in KiB.
+
+Grade both two and three concurrent 1 KiB operations. Each requires strict atomic responses and successful reuse on the third socket. A permitted third refusal can pass two but fails the three-operation target.
+
+Same unprotected IPv4 loopback driver and four original peers. One Coaptic example with two 4096 B slots, three 4096 B slots or three 1024 B slots. Readiness throughout.
+
+Take the first 15 blocks of three 1 KiB PUTs in turn, suspending each at 960 bytes. Count effects after every prefix. Then finish admitted operations in reverse and read the count after every final block. Reuse the third sender for a fresh PUT. Reverse server and sender order in the second round. Finish with 120 ms quiet.
+
+Zero early effects. First two prefixes must continue. Third may continue or receive 4.13 or 5.03 without a Block1 option at block zero. Require a stored receipt and exactly one effect for each admitted operation and for the fresh third sender. Any M clear on Continue fails atomic service even if the counter advances.
+
+Sample Windows server private and peak working-set bytes immediately after the initial counter, each prefix readback, all original final readbacks and the reuse readback. Report the readings separately. Do not add or subtract the overlapping measurements.
+
+The short treatment lowers a configured capacity. It is a separate service profile. Report inline bound App size including storage, separate from both process readings. Equal count of completed 1 KiB requests cannot establish equivalent retention limits, per-client attribution, platform costs, CPU or memory superiority.
+
+| Server | Port order | Prefixes acknowledged | Confirmed | Fresh write | M clear | Two | Three | App B | Private KiB | Peak KiB |
+|---|---|---:|---:|---|---:|---|---|---:|---:|---:|
+| [Coaptic 2 x 4096 B](block1-depth.json.gz#/windows/0) | [0, 1, 2] | 2 | 2 | yes | 0 | PASS | FAIL | 35552 | 816 | 4948 |
+| [libcoap 4.3.5](block1-depth.json.gz#/windows/1) | [0, 1, 2] | 3 | 3 | yes | 0 | PASS | PASS | — | 924 | 5356 |
+| [Coaptic 3 x 4096 B](block1-depth.json.gz#/windows/2) | [0, 1, 2] | 3 | 3 | yes | 0 | PASS | PASS | 40344 | 824 | 4952 |
+| [go-coap 3.6.0](block1-depth.json.gz#/windows/3) | [0, 1, 2] | 3 | 3 | yes | 0 | PASS | PASS | — | 46552 | 9032 |
+| [Coaptic 3 x 1024 B](block1-depth.json.gz#/windows/4) | [0, 1, 2] | 3 | 3 | yes | 0 | PASS | PASS | 31128 | 824 | 4952 |
+| [coap-rs 0.29.0](block1-depth.json.gz#/windows/5) | [0, 1, 2] | 3 | 3 | yes | 60 | FAIL | FAIL | — | 952 | 5216 |
+| [aiocoap 0.4.16](block1-depth.json.gz#/windows/6) | [0, 1, 2] | 3 | 3 | yes | 0 | PASS | PASS | — | 20484 | 28704 |
+| [aiocoap 0.4.16](block1-depth.json.gz#/windows/7) | [2, 1, 0] | 3 | 3 | yes | 0 | PASS | PASS | — | 20172 | 28564 |
+| [coap-rs 0.29.0](block1-depth.json.gz#/windows/8) | [2, 1, 0] | 3 | 3 | yes | 60 | FAIL | FAIL | — | 880 | 5212 |
+| [Coaptic 3 x 1024 B](block1-depth.json.gz#/windows/9) | [2, 1, 0] | 3 | 3 | yes | 0 | PASS | PASS | 31128 | 824 | 4956 |
+| [go-coap 3.6.0](block1-depth.json.gz#/windows/10) | [2, 1, 0] | 3 | 3 | yes | 0 | PASS | PASS | — | 46480 | 8976 |
+| [Coaptic 3 x 4096 B](block1-depth.json.gz#/windows/11) | [2, 1, 0] | 3 | 3 | yes | 0 | PASS | PASS | 40344 | 820 | 4948 |
+| [libcoap 4.3.5](block1-depth.json.gz#/windows/12) | [2, 1, 0] | 3 | 3 | yes | 0 | PASS | PASS | — | 916 | 5344 |
+| [Coaptic 2 x 4096 B](block1-depth.json.gz#/windows/13) | [2, 1, 0] | 2 | 2 | yes | 0 | PASS | FAIL | 35552 | 824 | 4952 |

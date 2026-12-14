@@ -129,7 +129,7 @@ check failed during protected readiness. No idle grade follows.
 
 The clean export includes comprehensive-windows-20261022 and
 current-windows-20261023. Other historical benchmark directories
-remain separate. The export uses a temporary folder with a 168 MiB cap.
+remain separate. The export uses a temporary folder with a 170 MiB cap.
 The strict gate must still report incomplete coverage while work remains.
 
 ## Earlier independent profiles
@@ -313,6 +313,53 @@ reproduced the incorrect hint on oversized request options during
 development. The final test requires no hint in that case. The OSCORE
 control reads the size only after authenticating the reply. These
 core tests do not qualify an independent protected peer.
+
+## Three unfinished uploads and the cost of a third slot
+
+The [Block1 register](evidence/windows-20261211/extended/BLOCK1.md)
+and **Upload depth** table start with the same five servers as the
+paired upload study. Every operation has its own Request-Tag. The
+three UDP endpoints take turns issuing requests. Their unfinished
+uploads overlap. An independent GET checks each counter transition.
+The common body permits aggregate effect checks only. All evidence
+is from local unprotected Windows UDP. No device inference follows.
+
+Use the verified Python, native builds and stage from the calibration.
+At d4c85fa run `python -B block1_hold.py STAGE NEW_OUTPUT` for the
+original two-operation target. In both orders the Coaptic server
+declined the third prefix with 4.13, completed both admitted PUTs and
+accepted a fresh operation on the refused sender's socket. The other
+four servers acknowledged all three prefixes. coap-rs cleared M on
+60 Continue replies in each order. Its writes completed but it
+failed the selected atomic policy. This difference in the amount of
+service explains why these private byte readings cannot rank memory.
+
+At 3e17f09 with the Coaptic source link at 9b7fe6d run
+`python -B block1_depth_build.py STAGE STAGE/upload-depth-1` on the
+same two-job release lane. The core only differs from 472b188 in
+PLAN.md. The Rust 1.99.0 library outputs must match both hashes from
+the verified recovery build. The new example must compile. The
+2 x 4096 B control must still measure 35,552 B as a bound App.
+The larger slot size is a storage setting. The handler accepts only
+the exact 1 KiB test body. No 4 KiB service was tested here.
+All Coaptic configurations use the original handler, readiness loop,
+2 x 1152 B receive and transmit datagrams, 1 x 4096 B transmit
+body, four duplicate entries and two Observe entries. Only incoming
+body storage differs. At b71ef11 run
+`python -B block1_depth.py STAGE NEW_OUTPUT` for both targets and
+all seven configurations in both orders. Pack each directory with
+block1_slot_view.assemble, sorted compact JSON, default ASCII escapes
+and gzip with mtime zero under the pinned interpreter.
+
+Three full slots added 4,792 B, including 696 B beyond the nominal
+4,096 B body. The 3 x 1024 B treatment removed 9,216 B from the
+three-body App solely by lowering its byte limit. Both three-slot
+profiles completed three original writes plus reuse in both orders.
+The two-slot control failed the new three-operation target twice.
+Keep that failure visible even though it passed the two-operation
+target. The same peers confirmed all writes. Both coap-rs trials
+again failed the selected atomic profile. No claim about maximum
+peer capacity, equivalent buffering, CPU rank or sustained stability.
 
 ## Recovery after an oversized request
 

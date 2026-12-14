@@ -172,7 +172,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions","CPU calibration"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions","CPU calibration","Upload depth"];
 const metrics={"Completions/s":["rate",1,1],"Completed / planned":["done",1,0],"p50 ms":["p50",1e6,3],"p99 ms":["p99",1e6,3],"Raw server tree CPU ms":["cpu_ms",1,2],"Final private KiB":["private",1024,0]};
 for(const s of Object.keys(metrics))el(by("metric"),"option",s);
 for(const s of ["All drivers",...Object.values(data.benchmark_archive.strata)])el(by("driver"),"option",s);
@@ -278,7 +278,35 @@ function draw(){
  const cost=by("cost").value;
  by("archived").hidden=page!==28 && page!==31;
  by("statusLabel").hidden=page>1 && page!==32 && page!==36;by("title").textContent=pages[page];let n=0;
- if(page===37){
+ if(page===38){
+  const a=data.depth,p=a.policy;
+  by("intro").textContent="Three senders each offer a 960 B prefix of a 1 KiB upload. Finish in reverse order, then reuse the third socket. Unprotected Windows UDP loopback. One request at a time. Each order has a new server.";
+  by("note").textContent="Two and Three are service targets. An explicit third refusal can pass Two. The original run did not grade Three. The handler accepts only the exact 1 KiB test body. Slot sizes are configured limits. Acknowledgements alone do not prove retention. No memory rank. ";
+  const more=el(by("note"),"details","");
+  el(more,"summary","What the memory readings and grades mean");
+  for(const text of [p.obligation,p.procedure,p.expected,p.memory,p.limits])el(more,"p",text);
+  el(more,"p","Private bytes are sampled after the third offer. Peak working set is the final high-water mark. Both include runtime overhead. App bytes measure only the bound Rust App including its fixed storage. No comparable internal size was measured for the other stacks.");
+  el(more,"p","All six readings follow the initial counter, the first, second and third offers, completion of the originals, and fresh use.");
+  link(more,"BLOCK1.md");
+  header(["Server · receive slots","Two","Three","Prefixes ACKed","Confirmed","Fresh write","M clear","Port order","App B","Private KiB","Peak KiB"]);
+  for(const [label,run] of [["Depth",a],["Original",data.hold]])for(const r of run.rows){
+   const mode=run.modes?.[r.arm],version=run.versions[r.actor];
+   const name=r.actor==="coaptic"?"Coaptic "+run.core.slice(0,7)+" · "+(mode||[2,4096]).join(" × ")+" B":version.startsWith(r.actor)?version:r.actor+" "+version;
+   const refused=r.refusal.map(v=>v.code+" at block "+v.step).join(", ");
+   if(!match([label,name,r.arm,run.suite,run.core,refused,r.status,r.three].join(" ")))continue;
+   n++;
+   const tr=el(by("rows"),"tr",""),cell=el(tr,"th",""),d=el(cell,"details","");
+   el(d,"summary",name+" · "+label);
+   el(d,"p",r.requests+" exchanges · effects "+r.counts.join(" → ")+". "+(refused||"No refusal")+".");
+   el(d,"p","Server private KiB · "+r.private.map(k=>k/1024).join(" / ")+". Peak working set KiB · "+r.peak.map(k=>k/1024).join(" / "));
+   el(d,"p","Validation "+run.suite+" · Coaptic build in this set "+run.core);
+   link(d,run.evidence+"#/windows/"+r.index);
+   el(tr,"td",r.status,style(r.status));
+   el(tr,"td",r.three||"—",r.three?style(r.three):"dim");
+   [r.held,r.complete,r.reused?"yes":"no",r.m_clear,r.lanes.join(" → "),run.sizes?.[r.arm]??"—",r.private[3]/1024,r.peak[5]/1024].forEach(v=>el(tr,"td",v));
+  }
+  by("count").textContent=n+" rows";return
+ }else if(page===37){
   const c=data.phase,p=c.policy;
   by("intro").textContent=p.question+" Same two servers and 18 uploads in each window. Each process row describes the same work as its partner. Expand a row for all observations.";
   by("note").textContent=p.limits+" ";

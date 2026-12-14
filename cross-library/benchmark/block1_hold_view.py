@@ -102,18 +102,28 @@ def verify(record, control):
     x.equal(plan, expected, "wrong build, policy or environment")
     require(len(rows) == len(plan["order"]) == 10 and digest(end) == END and digest(plan) == end["plan"]
             and [digest(row,True) for row in rows] == end["hashes"], "incomplete retention receipt")
+    results, elapsed = trials(record, active, ())
+    return dict(core=plan["core"], suite=SUITE, evidence=FILE, policy=plan["policy"], rows=results,
+                versions=plan["versions"], span_s=elapsed)
+
+
+def trials(record, active, modes):
+    plan, end, rows = (record[k] for k in ("plan","finish","windows"))
     prior = 0
     seen = set()
     births = []
     results = []
-    for i, (row, (name, lanes)) in enumerate(zip(rows,h.order(),strict=True)):
+    for i, (row, (arm, lanes)) in enumerate(zip(rows,plan["order"],strict=True)):
+        name = "coaptic" if arm in modes else arm
+        if modes:
+            require(row["arm"] == arm, "wrong capacity treatment")
         require(row["index"] == i and row["actor"] == name and row["lanes"] == lanes
                 and row["complete"] is True and "error" not in row
                 and prior < row["start"] < row["ready"] < row["end"], "different trial")
         binding = row["binding"]
         ident = (binding["worker"],row["born_us"])
         image = active["python_image"] if name=="aiocoap" else active["server"][name]
-        args = dict(coaptic=["ready"], aiocoap=["-I","-B","upload_aiocoap.py"]).get(name,[])+["serve"]
+        args = dict(coaptic=[arm if modes else "ready"], aiocoap=["-I","-B","upload_aiocoap.py"]).get(name,[])+["serve"]
         require(binding["image"] == image and row["args"] == args and ident not in seen
                 and row["driver"] == rows[0]["driver"] and row["driver"] not in
                 (binding["launcher"],binding["worker"]) and all(type(pid) is int and 0<pid<2**32
@@ -131,8 +141,7 @@ def verify(record, control):
     check_births(births)
     span = datetime.fromisoformat(end["finished"])-datetime.fromisoformat(plan["started"])
     require(0 <= span.total_seconds()-(prior-rows[0]["start"])/h.NS < 30, "run duration")
-    return dict(core=plan["core"], suite=SUITE, evidence=FILE, policy=plan["policy"], rows=results,
-                versions=plan["versions"], span_s=span.total_seconds())
+    return results, span.total_seconds()
 
 
 def load(root):
@@ -146,9 +155,10 @@ def markdown(data):
              f"[Full trace and memory samples]({FILE}). Duration {data['span_s']:.3f} seconds.", ""]
     for key in ("obligation","setup","procedure","expected","memory","limits"):
         lines.extend([p[key], ""])
-    lines.extend(["Server private KiB is shown at the initial counter, with two offers, with all "
+    lines.extend(["Prefixes acknowledged counts full 15-block prefixes. A cleared M bit fails the selected "
+                  "atomic policy. No inference about retained bytes follows.", "", "Server private KiB is shown at the initial counter, with two offers, with all "
                   "three offers and after reuse. Peak working set is the final high-water mark.", "",
-                  "| Server | Port order | Held | Confirmed | Refusals | M clear | Fresh write | Service | Private KiB | Peak KiB |",
+                  "| Server | Port order | Prefixes acknowledged | Confirmed | Refusals | M clear | Fresh write | Service | Private KiB | Peak KiB |",
                   "|---|---|---:|---:|---|---:|---|---|---|---:|"])
     for r in data["rows"]:
         label = data["core"][:7] if r["actor"]=="coaptic" else data["versions"][r["actor"]]
