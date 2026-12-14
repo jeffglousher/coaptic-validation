@@ -50,6 +50,7 @@ import development_replay
 import pin_comparison
 import plug_report
 import plug_recovery_view
+import plug_q_view
 import go_limits
 import coaptic_limit
 import aiocoap_limit
@@ -885,6 +886,7 @@ def render(doc):
     lines += layout_lines(doc["layout"])
     lines += first_put_view.markdown(doc["first_put"])
     lines += rs_direct_view.markdown(doc["direct"])
+    lines += plug_q_view.markdown(doc["plug_q"])
     lines += plug_recovery_view.markdown(doc["plug_recovery"])
     lines += plug_report.markdown(doc["plug_current"])
     lines += candidate_host.lines(doc["candidate"],doc["recheck"])
@@ -968,6 +970,7 @@ def main():
     doc["first_put"] = first_put_view.load(ROOT)
     doc["compact"] = block1_q_view.load(ROOT)
     doc["plgd_receipt"] = plgd_ack_view.load(ROOT)
+    doc["plug_q"] = plug_q_view.load(ROOT, doc["plug_current"], doc["plug_recovery"])
     publish(ROOT/"BLOCK1.md","\n".join([
         block1_slot_view.markdown(doc["uploads"]), block1_phase_view.markdown(doc["phase"]),
         block1_hold_view.markdown(doc["hold"]), block1_depth_view.markdown(doc["depth"]),

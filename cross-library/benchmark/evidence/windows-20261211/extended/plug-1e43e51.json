@@ -1,0 +1,1932 @@
+{
+  "plan": {
+    "source": "12a673ad56f4f3e3773c285935676125b93a3900",
+    "helper": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262",
+    "driver": "91e58c49fb8da07799da6edcd2ceaf87efe800667449676f0e0fb54a8135ac72",
+    "core": "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
+    "suite": "893cde4e460d78a56877b32be5e095f3bea44602",
+    "flags": [
+      "--offline",
+      "--message-format=json-render-diagnostics",
+      "--config",
+      "profile.dev.package.coaptic.codegen-units=31",
+      "--config",
+      "profile.dev.package.coaptic-plugtest.codegen-units=31"
+    ],
+    "extension": "55cad512b07b19049c0eea6cc7b0f74fb8d4e4cde706ce829a92c2a3e2a3e290",
+    "extra_engine_case": "outgoing_q_rejects_incoming_writes_without_mutating_the_window",
+    "checkout_bytes": 745189827
+  },
+  "run": {
+    "schema": "plug-current/2",
+    "started": "2026-12-14T01:15:38.581652+00:00",
+    "core": "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
+    "suite": "893cde4e460d78a56877b32be5e095f3bea44602",
+    "inputs": {
+      "suite": "8d44db814c3940ca479a1000f42b897ee619d226d9fe9d1b873b998d9b24d269",
+      "core": "e08b40e8314093ae7092bc0e20ae92fc944511741ca1d84cb8531f92ea89b997",
+      "core_lock": "c507b3d8d6695eaab854dc903cd04075198675771953644499cfb2785e59e18b",
+      "lock": "fd1fd2e52adbb36a9423fa40a0dea4c4cecbd71c43bd1e415933a1988dcc854b",
+      "fixtures": {
+        "6lowpan.yml": "602544d0f9baef95f95bad09505d42fe0a0215663c075f9e3163038bad6488a8",
+        "base.yml": "7cd74a9cf223ac18e9394f20db88f72a481fafde6919189e0ef247a2b7acbdc4",
+        "block.yml": "84f10992b40e8f63145faaefdabe14d4eda2458c5888c47c1643d36ce429efb2",
+        "dtls.yml": "08765c4fa658d914dbede1c08638e7815933a9512a9854bdf0c53cb2b39db38d",
+        "link.yml": "dd551b5146ae36790b1e031903e5f8495c6a52c4d3d2b2bec6d23cbfad885419"
+      },
+      "report": "41fbc4356a338f3398a2bbc0ae057270f87eafc9e9427d1746873a3c21889729"
+    },
+    "settings": {
+      "CARGO_INCREMENTAL": "0",
+      "CARGO_PROFILE_TEST_DEBUG": "0",
+      "CARGO_PROFILE_DEV_DEBUG": "0",
+      "CARGO_TERM_COLOR": "never",
+      "PYTHONUTF8": "1",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONNOUSERSITE": "1"
+    },
+    "jobs": {
+      "engine": {
+        "command": [
+          "cargo",
+          "+stable",
+          "test",
+          "--offline",
+          "--message-format=json-render-diagnostics",
+          "--config",
+          "profile.dev.package.coaptic.codegen-units=31",
+          "--config",
+          "profile.dev.package.coaptic-plugtest.codegen-units=31",
+          "--locked",
+          "--no-fail-fast",
+          "--test",
+          "plugtest",
+          "--test",
+          "block_sweep",
+          "--",
+          "--test-threads=1",
+          "--show-output"
+        ],
+        "cwd": "coaptic",
+        "exit": 0,
+        "elapsed_ns": 15871605500,
+        "log_sha256": "e06fb374dbaf51f265948ff669288d6576597e55bb4729f18ef061d8ae82104b",
+        "passed": [
+          "bert_three_blocks_one_datagram",
+          "outgoing_q_rejects_incoming_writes_without_mutating_the_window",
+          "overflow_beyond_sweep_capacity_fails_loudly",
+          "request_tag_mismatch_is_a_new_body",
+          "sweep_axes_are_dynamic",
+          "sweep_classic_block1_incoming",
+          "sweep_classic_block1_outgoing",
+          "sweep_classic_block2_incoming",
+          "sweep_classic_block2_outgoing",
+          "sweep_q_block1_incoming_windowed",
+          "sweep_q_block1_outgoing_windowed",
+          "sweep_q_block2_incoming_windowed",
+          "sweep_q_block2_outgoing_windowed",
+          "backlog_6lowpan_skipped",
+          "catalog_matches_vendored_yaml",
+          "deferred_dtls_skipped",
+          "inventory",
+          "td_coap_block_all",
+          "td_coap_core_all",
+          "td_coap_link_all",
+          "td_coap_obs_all"
+        ],
+        "failed": [],
+        "skipped": [],
+        "inventory": [
+          "TD_COAP_CORE_01",
+          "TD_COAP_CORE_02",
+          "TD_COAP_CORE_03",
+          "TD_COAP_CORE_04",
+          "TD_COAP_CORE_05",
+          "TD_COAP_CORE_06",
+          "TD_COAP_CORE_07",
+          "TD_COAP_CORE_08",
+          "TD_COAP_CORE_09",
+          "TD_COAP_CORE_10",
+          "TD_COAP_CORE_11",
+          "TD_COAP_CORE_12",
+          "TD_COAP_CORE_13",
+          "TD_COAP_CORE_14",
+          "TD_COAP_CORE_15",
+          "TD_COAP_CORE_16",
+          "TD_COAP_CORE_17",
+          "TD_COAP_CORE_18",
+          "TD_COAP_CORE_19",
+          "TD_COAP_CORE_20",
+          "TD_COAP_CORE_21",
+          "TD_COAP_CORE_22",
+          "TD_COAP_CORE_23",
+          "TD_COAP_CORE_31",
+          "TD_COAP_BLOCK_01",
+          "TD_COAP_BLOCK_02",
+          "TD_COAP_BLOCK_03",
+          "TD_COAP_BLOCK_04",
+          "TD_COAP_BLOCK_05",
+          "TD_COAP_BLOCK_06",
+          "TD_COAP_OBS_01",
+          "TD_COAP_OBS_02",
+          "TD_COAP_OBS_04",
+          "TD_COAP_OBS_05",
+          "TD_COAP_OBS_06",
+          "TD_COAP_OBS_07",
+          "TD_COAP_OBS_08",
+          "TD_COAP_OBS_09",
+          "TD_COAP_OBS_10",
+          "TD_COAP_OBS_11",
+          "TD_COAP_OBS_12",
+          "TD_COAP_OBS_13",
+          "TD_COAP_OBS_14",
+          "TD_COAP_LINK_01",
+          "TD_COAP_LINK_02",
+          "TD_COAP_LINK_03",
+          "TD_COAP_LINK_04",
+          "TD_COAP_LINK_05",
+          "TD_COAP_LINK_06",
+          "TD_COAP_LINK_07",
+          "TD_COAP_LINK_08",
+          "TD_COAP_LINK_09"
+        ],
+        "units": [
+          {
+            "passed": 13,
+            "failed": 0,
+            "skipped": 0
+          },
+          {
+            "passed": 8,
+            "failed": 0,
+            "skipped": 0
+          }
+        ]
+      },
+      "app": {
+        "command": [
+          "cargo",
+          "+stable",
+          "test",
+          "--offline",
+          "--message-format=json-render-diagnostics",
+          "--config",
+          "profile.dev.package.coaptic.codegen-units=31",
+          "--config",
+          "profile.dev.package.coaptic-plugtest.codegen-units=31",
+          "--locked",
+          "--no-fail-fast",
+          "-p",
+          "coaptic-plugtest",
+          "--features",
+          "dtls,oscore",
+          "--",
+          "--test-threads=1",
+          "--show-output"
+        ],
+        "cwd": ".",
+        "exit": 0,
+        "elapsed_ns": 710675336200,
+        "log_sha256": "c703d0f07ea1e9dcc5d0032b936b04a9739122d4e2aebcbeb9875d3bb07ec8b4",
+        "passed": [
+          "coap_rs::observe_tests::complete_notification_boundary_and_refusal_after_overflow",
+          "coap_rs::observe_tests::oversized_transport_failure_empty_queue_and_drop_cancel",
+          "coap_rs::observe_tests::peer_failure_cancels_and_releases_the_observe_owner",
+          "coap_rs::observe_tests::same_owner_readback_refuses_invalid_requests_then_preserves_observation",
+          "coaptic::observe_large_tests::explicit_large_notification_pressure_preserves_owner_and_admission_recovers",
+          "coaptic::observe_large_tests::large_fixture_refusal_preserves_state_and_full_delivery_recovers",
+          "coaptic::observe_large_tests::occupied_large_update_refuses_without_replacing_snapshot",
+          "coaptic::observe_loss_hook_tests::invalid_loss_owner_refuses_before_io_and_valid_owner_recovers",
+          "coaptic::observe_off_tests::invalid_source_and_owner_commands_refuse_then_recover",
+          "coaptic::observe_off_tests::occupied_off_commands_preserve_queued_owner_and_emit_nothing",
+          "coaptic::observe_owner_tests::cancellation_identity_refuses_before_io_then_valid_cancel_recovers",
+          "coaptic::observe_owner_tests::unsupported_same_owner_request_refuses_without_io",
+          "coaptic::observe_pumping_tests::occupied_pumping_command_refuses_without_replacement",
+          "coaptic::observe_pumping_tests::pumping_refusal_preserves_state_and_valid_update_recovers",
+          "coaptic::observe_restart_tests::wrong_endpoint_and_mid_resets_preserve_live_con_observation",
+          "coaptic::observe_server_reset_tests::occupied_server_reset_refuses_without_replacement",
+          "coaptic::observe_server_reset_tests::refresh_identity_refusal_and_same_endpoint_server_reset_recover",
+          "coaptic::observe_terminal_tests::terminal_fixture_refuses_invalid_and_occupied_commands",
+          "coaptic::observe_update_tests::invalid_updates_preserve_state_and_next_server_starts_clean",
+          "coaptic::observe_update_tests::occupied_update_command_refuses_without_replacing_owner",
+          "dogfood::tests::compare_block_assemble_drop_fails",
+          "dogfood::tests::compare_error_counter_rise_fails",
+          "dogfood::tests::compare_identity_is_ok",
+          "dogfood::tests::compare_iterations_mismatch_fails",
+          "dogfood::tests::compare_missing_mixed_pair_fails",
+          "dogfood::tests::compare_mixed_block1_cold_fails_sum",
+          "dogfood::tests::compare_mixed_block_sums_identity_ok",
+          "dogfood::tests::compare_mixed_block_swap_onto_zero_floor_fails",
+          "dogfood::tests::compare_observe_notify_drop_fails",
+          "dogfood::tests::compare_oscore_server_observe_and_block",
+          "dogfood::tests::config_default_is_high_n",
+          "dogfood::tests::config_oscore_flag",
+          "dogfood::tests::config_parses_flags",
+          "dogfood::tests::mixed_stack_block1_absorbed_as_block2_fails",
+          "dogfood::tests::mixed_stack_block_sum_swap_fails",
+          "dogfood::tests::mixed_stack_cold_metrics_fail",
+          "dogfood::tests::mixed_stack_warm_metrics_ok",
+          "dogfood::tests::oscore_plain_get_is_unauthorized",
+          "dogfood::tests::percentile_ranks",
+          "dogfood::tests::timed_dogfood_oscore_smoke",
+          "dogfood::tests::timed_dogfood_smoke",
+          "dtls::coap_dtls::tests::bounded_bridge_refuses_oversize_and_releases_on_shutdown",
+          "dtls::coap_dtls::tests::responder_bound_refuses_then_recovers_after_consumption",
+          "dtls::loss::dtls03_all_intact_losses_refuse_permanent_loss_and_fresh_recovery",
+          "dtls::loss::dtls03_coap_rs_intact_losses_refuse_permanent_loss_and_fresh_recovery",
+          "dtls::loss::dtls03_final_flight_loss_recovers_same_connection",
+          "dtls::qualification_tests::dtls03_reverse_mixed_direction_remains_skipped",
+          "dtls::qualification_tests::mutual_x509_authentication_preserves_mixed_coap_get",
+          "dtls::qualification_tests::psk_authentication_preserves_mixed_coap_get",
+          "dtls::qualification_tests::unqualified_dtls_tds_and_uncaptured_pairs_cannot_pass",
+          "dtls::qualification_tests::x509_rejects_untrusted_server_and_client_with_verifier_evidence",
+          "dtls::record_policy::dtls_record_policy_gcm_wrong_key_refusal_and_fresh_recovery",
+          "dtls::record_policy::dtls_record_policy_ordinary_wrong_key_refusal_and_fresh_recovery",
+          "grade::observe_off_tests::observe_client_off_updated_retries_stop_and_recover",
+          "grade::observe_reset_tests::observe_server_reset_real_elapsed_recovery_and_mutation_refusal",
+          "grade::tests::dtls_alert_requires_visible_fatal_alert",
+          "grade::tests::dtls_coap_expectations_reject_plaintext_injection",
+          "grade::tests::dtls_success_requires_decrypted_response",
+          "grade::tests::echo_requires_an_observed_request",
+          "grade::tests::grades_core_01_shape",
+          "grade::tests::grades_core_31_empty_con_rst_mid_echo",
+          "grade::tests::grades_past_leading_non_coap",
+          "grade::tests::hello_scan_refuses_truncation_fragmentation_and_encrypted_records",
+          "grade::tests::payload_constraints_are_conjunctive_and_malformed_hex_is_refused",
+          "observe_loss::tests::ack_loss_requires_owned_notification_and_exact_empty_control",
+          "observe_loss::tests::notification_loss_is_owned_bounded_and_one_shot",
+          "pcap::tests::pcap_records_have_consistent_endian_and_valid_ipv4_udp_layout",
+          "pcap::tests::pcap_refuses_ipv6_and_oversize_instead_of_fabricating_ipv4_evidence",
+          "runner::link_grade_tests::exact_discovery_refuses_missing_extra_duplicate_and_truncated_links",
+          "runner::link_grade_tests::hierarchy_refuses_partial_duplicate_extra_and_wrong_format",
+          "catalog_matches_vendored_yaml",
+          "conditional_literal_workflows_refuse_incomplete_or_unowned_evidence",
+          "confirmable_observe_notifications_reach_each_client_backend",
+          "core_goldens_do_not_blanket_allow_extra",
+          "direct_core_capture_rejects_wrong_endpoint_malformed_and_missing_format",
+          "golden_catalog_parses_and_covers_tds",
+          "inventory",
+          "non_observe_notifications_reach_each_client_backend",
+          "observe_client_restart_resets_on_same_endpoint_and_recovers",
+          "observe_con_and_ack_loss_preserve_nstart_and_recover",
+          "observe_large_complete_block2_snapshots",
+          "observe_pumping_covers_both_initial_sizes_and_complete_notifications",
+          "observed_resource_terminal_errors_and_recovery",
+          "observed_resource_updates_are_delivered_and_read_back",
+          "out_of_scope_6lowpan_scenarios_are_explicitly_skipped",
+          "same_owner_get_preserves_observation_and_explicit_cancel_stops_it",
+          "td_coap_block",
+          "td_coap_core",
+          "td_coap_dtls",
+          "td_coap_link",
+          "td_coap_obs",
+          "td_core_01_pcap_green",
+          "unqualified_scenarios_cannot_report_pass",
+          "non_reset_requires_matching_endpoint_and_mid_then_allows_fresh_registration"
+        ],
+        "failed": [],
+        "skipped": [],
+        "pairs": [
+          [
+            "BLOCK",
+            "TD_COAP_BLOCK_01",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "BLOCK",
+            "TD_COAP_BLOCK_01",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "BLOCK",
+            "TD_COAP_BLOCK_01",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "BLOCK",
+            "TD_COAP_BLOCK_02",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "BLOCK",
+            "TD_COAP_BLOCK_02",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "BLOCK",
+            "TD_COAP_BLOCK_02",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "BLOCK",
+            "TD_COAP_BLOCK_03",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "BLOCK",
+            "TD_COAP_BLOCK_03",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "BLOCK",
+            "TD_COAP_BLOCK_03",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "BLOCK",
+            "TD_COAP_BLOCK_04",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "BLOCK",
+            "TD_COAP_BLOCK_04",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "BLOCK",
+            "TD_COAP_BLOCK_04",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "BLOCK",
+            "TD_COAP_BLOCK_05",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "BLOCK",
+            "TD_COAP_BLOCK_05",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "BLOCK",
+            "TD_COAP_BLOCK_05",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "BLOCK",
+            "TD_COAP_BLOCK_06",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "BLOCK",
+            "TD_COAP_BLOCK_06",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "BLOCK",
+            "TD_COAP_BLOCK_06",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_01",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_01",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_01",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_02",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_02",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_02",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_03",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_03",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_03",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_04",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_04",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_04",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_05",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_05",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_05",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_06",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_06",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_06",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_07",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_07",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_07",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_08",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_08",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_08",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_09",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_09",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_09",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_10",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_10",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_10",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_11",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_11",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_11",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_12",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_12",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_12",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_13",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_13",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_13",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_14",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_14",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_14",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_15",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_15",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_15",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_16",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_16",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_16",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_17",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_17",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_17",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_18",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_18",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_18",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_19",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_19",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_19",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_20",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_20",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_20",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_21",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_21",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_21",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_22",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_22",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_22",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_23",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_23",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_23",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_31",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_31",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE",
+            "TD_COAP_CORE_31",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "DTLS",
+            "TD_COAP_DTLS_01",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "DTLS",
+            "TD_COAP_DTLS_01",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "DTLS",
+            "TD_COAP_DTLS_01",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "DTLS",
+            "TD_COAP_DTLS_02",
+            "coap-rs\u2192coaptic",
+            "SKIP",
+            "(SKIP: reviewed literal conflict #199: RFC6347 4.1.2.1 record authentication failure uses fatal bad_record_mac(20), not the YAML decrypt_error(51); PR87 proves refusal/recovery separately)"
+          ],
+          [
+            "DTLS",
+            "TD_COAP_DTLS_02",
+            "coaptic\u2192coap-rs",
+            "SKIP",
+            "(SKIP: reviewed literal conflict #199: RFC6347 4.1.2.1 record authentication failure uses fatal bad_record_mac(20), not the YAML decrypt_error(51); PR87 proves refusal/recovery separately)"
+          ],
+          [
+            "DTLS",
+            "TD_COAP_DTLS_02",
+            "coaptic\u2192coaptic",
+            "SKIP",
+            "(SKIP: reviewed literal conflict #199: RFC6347 4.1.2.1 record authentication failure uses fatal bad_record_mac(20), not the YAML decrypt_error(51); PR87 proves refusal/recovery separately)"
+          ],
+          [
+            "DTLS",
+            "TD_COAP_DTLS_03",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "DTLS",
+            "TD_COAP_DTLS_03",
+            "coaptic\u2192coap-rs",
+            "SKIP",
+            "(SKIP: DTLS03 intact-loss qualification requires a Coaptic server)"
+          ],
+          [
+            "DTLS",
+            "TD_COAP_DTLS_03",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "DTLS",
+            "TD_COAP_DTLS_04",
+            "coap-rs\u2192coaptic",
+            "SKIP",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ],
+          [
+            "DTLS",
+            "TD_COAP_DTLS_04",
+            "coaptic\u2192coap-rs",
+            "SKIP",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ],
+          [
+            "DTLS",
+            "TD_COAP_DTLS_04",
+            "coaptic\u2192coaptic",
+            "SKIP",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ],
+          [
+            "DTLS",
+            "TD_COAP_DTLS_05",
+            "coap-rs\u2192coaptic",
+            "SKIP",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ],
+          [
+            "DTLS",
+            "TD_COAP_DTLS_05",
+            "coaptic\u2192coap-rs",
+            "SKIP",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ],
+          [
+            "DTLS",
+            "TD_COAP_DTLS_05",
+            "coaptic\u2192coaptic",
+            "SKIP",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ],
+          [
+            "DTLS",
+            "TD_COAP_DTLS_06",
+            "coap-rs\u2192coaptic",
+            "SKIP",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ],
+          [
+            "DTLS",
+            "TD_COAP_DTLS_06",
+            "coaptic\u2192coap-rs",
+            "SKIP",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ],
+          [
+            "DTLS",
+            "TD_COAP_DTLS_06",
+            "coaptic\u2192coaptic",
+            "SKIP",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ],
+          [
+            "DTLS",
+            "TD_COAP_DTLS_07",
+            "coap-rs\u2192coaptic",
+            "SKIP",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ],
+          [
+            "DTLS",
+            "TD_COAP_DTLS_07",
+            "coaptic\u2192coap-rs",
+            "SKIP",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ],
+          [
+            "DTLS",
+            "TD_COAP_DTLS_07",
+            "coaptic\u2192coaptic",
+            "SKIP",
+            "(SKIP: unsupported role: RFC7250 raw public key is outside accepted direct-UDP/OSCORE scope; an X.509 run is a different test)"
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_01",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_01",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_01",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_02",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_02",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_02",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_03",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_03",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_03",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_04",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_04",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_04",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_05",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_05",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_05",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_06",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_06",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_06",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_07",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_07",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_07",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_08",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_08",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_08",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_09",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_09",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "LINK",
+            "TD_COAP_LINK_09",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_01",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_01",
+            "coaptic\u2192coap-rs",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: coap-rs server wrapper has no controlled CON notification source)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_01",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_02",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_02",
+            "coaptic\u2192coap-rs",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: coap-rs server wrapper does not emit NON notifications)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_02",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_04",
+            "coap-rs\u2192coaptic",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: OBS04 requires same-endpoint reset and refresh controls)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_04",
+            "coaptic\u2192coap-rs",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: OBS04 requires same-endpoint reset and refresh controls)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_04",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_05",
+            "coap-rs\u2192coaptic",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: OBS05 requires controlled source and owner inspection)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_05",
+            "coaptic\u2192coap-rs",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: OBS05 requires controlled source and owner inspection)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_05",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_06",
+            "coap-rs\u2192coaptic",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: OBS_06 needs controlled same-endpoint client restart and CON server)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_06",
+            "coaptic\u2192coap-rs",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: OBS_06 needs controlled same-endpoint client restart and CON server)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_06",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_07",
+            "coap-rs\u2192coaptic",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: terminal resource fixture requires Coaptic peers)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_07",
+            "coaptic\u2192coap-rs",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: terminal resource fixture requires Coaptic peers)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_07",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_08",
+            "coap-rs\u2192coaptic",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: terminal resource fixture requires Coaptic peers)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_08",
+            "coaptic\u2192coap-rs",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: terminal resource fixture requires Coaptic peers)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_08",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_09",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_09",
+            "coaptic\u2192coap-rs",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: OBS_09 needs controlled server resource mutation)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_09",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_10",
+            "coap-rs\u2192coaptic",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: same-owner Observe requests need the Coaptic client and controlled CON server)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_10",
+            "coaptic\u2192coap-rs",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: same-owner Observe requests need the Coaptic client and controlled CON server)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_10",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_11",
+            "coap-rs\u2192coaptic",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: controlled Observe loss requires Coaptic peers)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_11",
+            "coaptic\u2192coap-rs",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: controlled Observe loss requires Coaptic peers)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_11",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_12",
+            "coap-rs\u2192coaptic",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: same-owner Observe requests need the Coaptic client and controlled CON server)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_12",
+            "coaptic\u2192coap-rs",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: same-owner Observe requests need the Coaptic client and controlled CON server)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_12",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_13",
+            "coap-rs\u2192coaptic",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: complete large Observe fixture requires Coaptic peers)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_13",
+            "coaptic\u2192coap-rs",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: complete large Observe fixture requires Coaptic peers)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_13",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_14",
+            "coap-rs\u2192coaptic",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: controlled pumping fixture requires Coaptic peers)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_14",
+            "coaptic\u2192coap-rs",
+            "SKIP",
+            "(SKIP: independent peer fixture gap #200: controlled pumping fixture requires Coaptic peers)"
+          ],
+          [
+            "OBS",
+            "TD_COAP_OBS_14",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE_01",
+            "TD_COAP_CORE_01",
+            "coap-rs\u2192coaptic",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE_01",
+            "TD_COAP_CORE_01",
+            "coaptic\u2192coap-rs",
+            "PASS",
+            ""
+          ],
+          [
+            "CORE_01",
+            "TD_COAP_CORE_01",
+            "coaptic\u2192coaptic",
+            "PASS",
+            ""
+          ]
+        ],
+        "units": [
+          {
+            "passed": 70,
+            "failed": 0,
+            "skipped": 0
+          },
+          {
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0
+          },
+          {
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0
+          },
+          {
+            "passed": 23,
+            "failed": 0,
+            "skipped": 0
+          },
+          {
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0
+          },
+          {
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0
+          }
+        ]
+      }
+    },
+    "rebuild": {
+      "engine": [
+        {
+          "package": "coaptic",
+          "target": "coaptic",
+          "kind": [
+            "lib"
+          ],
+          "features": [
+            "default",
+            "oscore"
+          ],
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 0,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": false
+          },
+          "fresh": false,
+          "executable": null
+        },
+        {
+          "package": "coaptic",
+          "target": "block_sweep",
+          "kind": [
+            "test"
+          ],
+          "features": [
+            "default",
+            "oscore"
+          ],
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 0,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "fresh": false,
+          "executable": "d9caf3cce3a91cf3e7b8995a9173bd767e8a5a585755cd8ddf143b7add610a8c"
+        },
+        {
+          "package": "coaptic",
+          "target": "plugtest",
+          "kind": [
+            "test"
+          ],
+          "features": [
+            "default",
+            "oscore"
+          ],
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 0,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "fresh": false,
+          "executable": "615e9b7320c88ce73ec06ed5f785b4a32b48f6e01f8605694f614f0d3d5d670a"
+        }
+      ],
+      "app": [
+        {
+          "package": "coaptic",
+          "target": "coaptic",
+          "kind": [
+            "lib"
+          ],
+          "features": [
+            "oscore",
+            "std"
+          ],
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 0,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": false
+          },
+          "fresh": false,
+          "executable": null
+        },
+        {
+          "package": "crates/coaptic-plugtest",
+          "target": "coaptic_plugtest",
+          "kind": [
+            "lib"
+          ],
+          "features": [
+            "default",
+            "dtls",
+            "oscore"
+          ],
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 0,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": false
+          },
+          "fresh": false,
+          "executable": null
+        },
+        {
+          "package": "crates/coaptic-plugtest",
+          "target": "cloud_admission_progress",
+          "kind": [
+            "test"
+          ],
+          "features": [
+            "default",
+            "dtls",
+            "oscore"
+          ],
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 0,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "fresh": false,
+          "executable": "6eeaa4ff9eaa29432454f8c3a7baa0a737161ba26d300e274e22bd6292d3a7d7"
+        },
+        {
+          "package": "crates/coaptic-plugtest",
+          "target": "interop",
+          "kind": [
+            "test"
+          ],
+          "features": [
+            "default",
+            "dtls",
+            "oscore"
+          ],
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 0,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "fresh": false,
+          "executable": "a9c7397dd79073554c8ec994279475c094d112e3d84f52e66190f052a1f0adda"
+        },
+        {
+          "package": "crates/coaptic-plugtest",
+          "target": "coaptic_plugtest",
+          "kind": [
+            "lib"
+          ],
+          "features": [
+            "default",
+            "dtls",
+            "oscore"
+          ],
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 0,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "fresh": false,
+          "executable": "15f6b2df869f53cdc2cc1a9dc4fab92fa3f209f407683f89778523926517b4f1"
+        },
+        {
+          "package": "crates/coaptic-plugtest",
+          "target": "dogfood",
+          "kind": [
+            "bin"
+          ],
+          "features": [
+            "default",
+            "dtls",
+            "oscore"
+          ],
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 0,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "fresh": false,
+          "executable": "cb4bcb78fcac01720e698f7136e21c5d7eb991dac12d322f2847f5953d529781"
+        },
+        {
+          "package": "crates/coaptic-plugtest",
+          "target": "observe_reset",
+          "kind": [
+            "test"
+          ],
+          "features": [
+            "default",
+            "dtls",
+            "oscore"
+          ],
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 0,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "fresh": false,
+          "executable": "f78ab63ea2c4a0d5ecab62810ea914aab5db5cc9e72d63c816c21e13abec1c59"
+        }
+      ]
+    },
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-pc-windows-msvc\nrelease: 1.99.1\nLLVM version: 23.1.1",
+    "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+    "system": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "collector": "634e6cb51963ac96de3e68ebf8a88a0e7e2279cf677bc55e6388be75a1f737fd",
+    "finished": "2026-12-14T01:27:55.195809+00:00",
+    "record_policy": {
+      "dtls-record-policy": {
+        "complete": true,
+        "mutations": 46,
+        "cipher": "TLS_PSK_WITH_AES_128_CCM_8",
+        "backend": "4c15adefdb41e6b6afd07b2381fd6ff3c10b8b1b",
+        "literal": "SKIP: bad_record_mac20 is not prescribed decrypt_error51",
+        "cases": [
+          {
+            "case": 0,
+            "authenticated": [
+              true,
+              true
+            ],
+            "failed_handshake": [
+              false,
+              false
+            ],
+            "application_packets": 2,
+            "wrong_key": false,
+            "cleaned": true,
+            "completed": true,
+            "elapsed_ms": 3
+          },
+          {
+            "case": 1,
+            "authenticated": [
+              false,
+              false
+            ],
+            "failed_handshake": [
+              true,
+              true
+            ],
+            "application_packets": 0,
+            "wrong_key": true,
+            "cleaned": true,
+            "completed": false,
+            "elapsed_ms": 2
+          },
+          {
+            "case": 2,
+            "authenticated": [
+              true,
+              true
+            ],
+            "failed_handshake": [
+              false,
+              false
+            ],
+            "application_packets": 2,
+            "wrong_key": false,
+            "cleaned": true,
+            "completed": true,
+            "elapsed_ms": 3
+          }
+        ],
+        "report": "42a7175daa52559c8e82565580244e1d847daed4ab3a25ac82a36fa1ba2f0496",
+        "captures": [
+          "ff19ac886d45a5a02c9a6937fb5b5892e089b49d0b37188d572c677320804dd8",
+          "5b4b0e06b98e6135958726ed180124dfc60a59afc0e17a869a0793ca2df413d2",
+          "5165e6c9e35136a133cf2a2efc8af1855ead23ec2778bdf83e10d8b416fa0dc5"
+        ]
+      },
+      "dtls-record-policy-gcm": {
+        "complete": true,
+        "mutations": 46,
+        "cipher": "TLS_PSK_WITH_AES_128_GCM_SHA256",
+        "backend": "4c15adefdb41e6b6afd07b2381fd6ff3c10b8b1b",
+        "literal": "SKIP: bad_record_mac20 is not prescribed decrypt_error51",
+        "cases": [
+          {
+            "case": 0,
+            "authenticated": [
+              true,
+              true
+            ],
+            "failed_handshake": [
+              false,
+              false
+            ],
+            "application_packets": 2,
+            "wrong_key": false,
+            "cleaned": true,
+            "completed": true,
+            "elapsed_ms": 3
+          },
+          {
+            "case": 1,
+            "authenticated": [
+              false,
+              false
+            ],
+            "failed_handshake": [
+              true,
+              true
+            ],
+            "application_packets": 0,
+            "wrong_key": true,
+            "cleaned": true,
+            "completed": false,
+            "elapsed_ms": 2
+          },
+          {
+            "case": 2,
+            "authenticated": [
+              true,
+              true
+            ],
+            "failed_handshake": [
+              false,
+              false
+            ],
+            "application_packets": 2,
+            "wrong_key": false,
+            "cleaned": true,
+            "completed": true,
+            "elapsed_ms": 2
+          }
+        ],
+        "report": "7ed5172831af63e06f4ba33968f010191978204f0e5cf18b0161122e6c42c761",
+        "captures": [
+          "95322a00a0dad3f0f0972396d66256c05580e2480bdf59380c45b1a21f3a4119",
+          "5a5cdf355f8e65521990220d8dda270974e32f77e1f04fc251db5d00bef86468",
+          "3a8e2a1b44fff9a1d8a1ad2165561631a74f5527d02a1187d4d23201086965c8"
+        ]
+      }
+    }
+  }
+}

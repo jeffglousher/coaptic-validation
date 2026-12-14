@@ -224162,5 +224162,98 @@
       "sha256": "24875597bad8baec06c46f2c0d6b885a1d5f55fd97e268b189a5205630b5d437"
     },
     "limits": "Twelve wire operations only. No new upstream package or Python peer run. Use the same protocol criteria as the dc685f9 recheck. Only Coaptic changes. Keep failed and incomplete observations separate. No timing rank."
+  },
+  "plug_q": {
+    "core": "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
+    "suite": "893cde4e460d78a56877b32be5e095f3bea44602",
+    "collector": "12a673ad56f4f3e3773c285935676125b93a3900",
+    "tests": {
+      "engine": {
+        "passed": 21,
+        "failed": [],
+        "exit": 0
+      },
+      "app": {
+        "passed": 94,
+        "failed": [],
+        "exit": 0
+      }
+    },
+    "counts": {
+      "enginePassed": 52,
+      "appPass": 138,
+      "appSkip": 39,
+      "appFail": 0
+    },
+    "evidence": "plug-1e43e51.json",
+    "limits": "In-memory Engine groups and Windows loopback App directions. The App comparison uses coap-rs 0.28.1 and a shared DTLS bridge. A policy check cannot upgrade a skipped direction. No device, certification or performance grade. DTLS_03 uses the /secure stimulus over the inconsistent /test step. DTLS_02 stays skipped.",
+    "policies": [
+      {
+        "cipher": "TLS_PSK_WITH_AES_128_CCM_8",
+        "mutations": 46,
+        "status": "PASS",
+        "elapsed": [
+          3,
+          2,
+          3
+        ]
+      },
+      {
+        "cipher": "TLS_PSK_WITH_AES_128_GCM_SHA256",
+        "mutations": 46,
+        "status": "PASS",
+        "elapsed": [
+          3,
+          2,
+          2
+        ]
+      }
+    ],
+    "differences": {},
+    "previous": "472b188423d3aec5b510cfb6684d13092f706a49",
+    "finished": "2026-12-14T01:27:55.195809+00:00",
+    "breakdown": [
+      {
+        "name": "Engine",
+        "counts": {
+          "PASS": 52,
+          "FAIL": 0,
+          "NOT TESTED": 0,
+          "NOT APPLICABLE": 7,
+          "PARTIAL": 0
+        }
+      },
+      {
+        "name": "coap-rs→coaptic",
+        "counts": {
+          "PASS": 44,
+          "FAIL": 0,
+          "NOT TESTED": 15,
+          "NOT APPLICABLE": 0,
+          "PARTIAL": 0
+        }
+      },
+      {
+        "name": "coaptic→coap-rs",
+        "counts": {
+          "PASS": 40,
+          "FAIL": 0,
+          "NOT TESTED": 19,
+          "NOT APPLICABLE": 0,
+          "PARTIAL": 0
+        }
+      },
+      {
+        "name": "coaptic→coaptic",
+        "counts": {
+          "PASS": 54,
+          "FAIL": 0,
+          "NOT TESTED": 5,
+          "NOT APPLICABLE": 0,
+          "PARTIAL": 0
+        }
+      }
+    ],
+    "guard": "PASS"
   }
 }

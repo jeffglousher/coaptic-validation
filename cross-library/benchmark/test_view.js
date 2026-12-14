@@ -16,6 +16,7 @@ function node(tag) {
     },
     replaceChildren() {this.children = [];},
     setAttribute(k, v) {this[k] = v;},
+    click() {this.onclick();},
     showModal() {this.open = true;},
     close() {this.open = false;}
   };
@@ -29,6 +30,10 @@ vm.runInNewContext(script, {
 const rows = () => Number(ids.count.textContent.split(" ")[0]);
 const filter = q => {ids.query.value = q; ids.query.oninput();};
 const all = n => [n, ...n.children.flatMap(all)];
+assert.equal(ids.title.textContent,"Compare libraries");
+assert.equal(rows(),523);
+assert.equal(ids.sections.children.length,43);
+ids.sections.value="0";ids.sections.onchange();
 assert.equal(rows(), 370);
 for (const item of ids.status.children) {
   ids.status.value = item.textContent;
@@ -65,10 +70,11 @@ assert.equal(all(ids.rows).filter(n=>n.tag==="summary").length,0);
 filter("P-BLOCK1");assert.equal(rows(),5);
 assert.equal(ids.rows.children[0].children[0].textContent,"P-BLOCK1 · client");
 filter("");selectCost("All cases");assert.equal(rows(),370);
-assert.equal(ids.nav.children.length, 42);
+assert.equal(ids.nav.children.length, 43);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
+  assert.equal(ids.sections.children[Number(ids.sections.value)].textContent,tab.textContent);
   assert.ok(rows() > 0, tab.textContent);
   if (tab.textContent === "Release" || tab.textContent === "Additional checks") {
     const buttons = all(ids.rows).filter(n => n.tag === "button");
@@ -88,6 +94,64 @@ for (const tab of ids.nav.children) {
       assert.ok(!ids.detail.open);
     }
     assert.equal(directLinks,tab.textContent==="Release"?14:0);
+  }
+  if(tab.textContent==="Compare libraries"){
+    const buttons=()=>all(ids.rows).filter(e=>e.tag==="button");
+    assert.equal(rows(),523);
+    assert.ok(ids.intro.textContent.includes("prevent ranking"));
+    assert.equal(buttons().length,483);
+    assert.equal(buttons().filter(e=>e.textContent==="PASS (ignored)").length,15);
+    assert.equal(buttons().filter(e=>e.textContent==="PASS (filtered)").length,10);
+    const actors=Object.keys(data.versions);
+    assert.ok(ids.rows.children.every(row=>row.children.length===6));
+    assert.equal(all(ids.rows).filter(e=>e.className==="relativeBar").length,40);
+    for(const b of buttons()){
+      b.onclick();
+      assert.ok(ids.detail.open);
+      const title=ids.info.children[0].textContent,dir=ids.info.children[1].textContent;
+      const [actor,server]=dir.split(" → ");
+      assert.ok(b["aria-label"].includes(title.split(" · ")[0])&&b["aria-label"].includes(actor));
+      if(server)assert.ok(b["aria-label"].includes("→ "+server));
+      assert.ok(all(ids.info).some(e=>e.tag==="a"&&e.href.endsWith(".json")));
+      ids.close.onclick();
+    }
+    filter("I-DISCOVERY-QUERY");
+    assert.equal(buttons().filter(e=>e.textContent==="PASS (ignored)").length,12);
+    assert.equal(buttons().filter(e=>e.textContent==="PASS (filtered)").length,8);
+    filter("(ignored)");assert.equal(rows(),15);
+    for(const actor of actors){
+      filter(" "+actor.toUpperCase()+" ");
+      const eligible=data.rows.filter(r=>r.actor===actor||r.server===actor);
+      assert.equal(rows(),eligible.length+8);
+      assert.equal(buttons().length,eligible.length);
+      for(const b of buttons()){
+        b.onclick();
+        assert.ok(ids.info.children[1].textContent.split(" → ").includes(actor));
+        ids.close.onclick();
+      }
+    }
+    filter("benchmark");
+    for(const option of ids.measure.children){
+      ids.measure.value=option.value;ids.measure.onchange();
+      assert.equal(rows(),40);
+      assert.equal(all(ids.rows).filter(e=>e.tag==="details").length,40);
+      for(const row of ids.rows.children){
+        const name=row.children[0].textContent;
+        for(const [i,cell] of row.children.slice(1).entries()){
+          const r=data.servers.rows.find(v=>v.name===name&&v.actor===actors[i]);
+          const low=r.values.ticks[option.value]?.some(t=>t<data.servers.minimum_ticks);
+          const value=Number(r.values[option.value][0].toFixed(3)).toLocaleString("en-US",{maximumFractionDigits:3});
+          assert.equal(cell.children[0].children[0].textContent,low?"Unresolved":value);
+        }
+      }
+    }
+    ids.status.value="FAIL";filter("");assert.equal(rows(),50);
+    assert.ok(ids.measureLabel.hidden);
+    assert.ok(!ids.intro.textContent.includes("offered load"));
+    ids.status.value="NOT TESTED";filter("");assert.equal(rows(),90);
+    ids.status.value="All";filter("I-GET");assert.equal(rows(),20);
+    filter("benchmark");assert.equal(rows(),40);
+    ids.measure.value="scheduled";
   }
   if(tab.textContent==="Gaps"){
     const buttons=()=>all(ids.rows).filter(e=>e.tag==="button");
@@ -487,7 +551,11 @@ for (const tab of ids.nav.children) {
     assert.ok(all(ids.rows).some(n=>n.textContent==="NOT IMPLEMENTED"));
   }
   if(tab.textContent==="Plugtest"){
-    assert.ok(ids.intro.textContent.includes("472b188"));
+    assert.ok(ids.intro.textContent.includes("1e43e51"));
+    assert.ok(all(ids.note).some(n=>n.tag==="summary"&&n.textContent.includes("21 Engine and 94 App")));
+    assert.equal(all(ids.note).filter(n=>n.href==="plug-1e43e51.json").length,3);
+    assert.equal(all(ids.rows).filter(n=>n.tag==="small"&&n.textContent.startsWith("472b188 / ")).length,352);
+    assert.ok(all(ids.note).some(n=>String(n.textContent).startsWith("Outgoing Q-Block guard · PASS")));
     assert.ok(all(ids.note).some(n=>n.tag==="summary"&&n.textContent.includes("20 Engine and 94 App")));
     assert.ok(all(ids.note).some(n=>n.tag==="summary"&&n.textContent.includes("dc685f9")));
     assert.equal(all(ids.note).filter(n=>n.href==="plug-472b188.json").length,3);
@@ -501,7 +569,10 @@ for (const tab of ids.nav.children) {
     assert.ok(all(ids.note).some(n=>n.tag==="summary"&&n.textContent.includes("block_sweep 12 / plugtest 8 / std_fixed_storage 2")));
     assert.equal(rows(),88);
     assert.equal(all(ids.rows).filter(n=>n.tag==="summary").length,352);
-    filter("TD_COAP_DTLS");assert.equal(rows(),7);
+    ids.status.value="NOT APPLICABLE";filter("");assert.equal(rows(),7);
+    ids.status.value="NOT TESTED";filter("");assert.equal(rows(),48);
+    filter("TD_COAP_DTLS");assert.equal(rows(),6);
+    ids.status.value="All";filter("TD_COAP_DTLS");assert.equal(rows(),7);
   }
   if(tab.textContent==="Existing jobs"){
     assert.equal(rows(),data.host_jobs.length+35);

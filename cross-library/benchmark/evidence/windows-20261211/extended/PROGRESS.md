@@ -562,6 +562,24 @@ Selected explicit formats. No general RFC violation inferred. The endpoints shar
 | [Repeat](rs-direct-2.json#/rows/1) | Coaptic → coap-rs 0.29.0 + edhoc | PARTIAL | 65 / 64 / 65 / 64 | Both receipts and four matching messages. Shared Lakers code. Exports untested. |
 | [Repeat](rs-direct-2.json#/rows/2) | aiocoap 0.4.16 → coap-rs 0.29.0 + edhoc | FAIL | missing / 64 / missing / 64 | Missing Content-Format on M1 and M3. Four messages. Only the Rust responder reported completion. |
 
+## CoAP#4 after the Q-Block storage change
+
+In-memory Engine groups and Windows loopback App directions. The App comparison uses coap-rs 0.28.1 and a shared DTLS bridge. A policy check cannot upgrade a skipped direction. No device, certification or performance grade. DTLS_03 uses the /secure stimulus over the inconsistent /test step. DTLS_02 stays skipped.
+
+Core 1e43e5129076c8dc650d0ac5868d9eacc092ea2b. Fixture 893cde4e460d78a56877b32be5e095f3bea44602. Collector 12a673ad56f4f3e3773c285935676125b93a3900.
+[Both full jobs and their build identities](plug-1e43e51.json).
+
+Engine passed 21 functions. App passed 94 functions. 52 Engine scenarios passed. App directions include 138 passes, 39 skips and 0 failures. 0 TD rows changed relative to 472b188. The 29 6LoWPAN scenarios remain untested.
+
+Outgoing transfer guard **PASS**. This is one Engine regression. It contributes no extra Plugtest scenario. The table covers 59 scenarios per role, excluding 6LoWPAN.
+
+| Role | PASS | FAIL | NOT TESTED | NOT APPLICABLE | PARTIAL |
+|---|---:|---:|---:|---:|---:|
+| Engine | 52 | 0 | 0 | 7 | 0 |
+| coap-rs→coaptic | 44 | 0 | 15 | 0 | 0 |
+| coaptic→coap-rs | 40 | 0 | 19 | 0 | 0 |
+| coaptic→coaptic | 54 | 0 | 5 | 0 | 0 |
+
 ## CoAP#4 on the upload recovery candidate
 
 In-memory Engine groups and Windows loopback App directions. The App comparison uses coap-rs 0.28.1 and a shared DTLS bridge. A policy check cannot upgrade a skipped direction. No device, certification or performance grade.

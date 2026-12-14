@@ -50,6 +50,7 @@ test_plgd_python
 test_plgd_roles
 test_plgd_vectors
 test_plug_current
+test_plug_q
 test_plug_recovery
 test_portable_host
 test_profile_history

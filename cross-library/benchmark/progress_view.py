@@ -21,7 +21,7 @@ PAGE = """<!doctype html>
 :root{color-scheme:light dark;--pass:#10735a;--fail:#b3382b;--part:#946114;--dim:#5a6671;--line:#c9d1d7}
 @media(prefers-color-scheme:dark){:root{--pass:#6fdbbb;--fail:#ffa595;--part:#edc274;--dim:#a7b4be;--line:#465762}}
 body{font:15px/1.5 system-ui;margin:2rem auto;max-width:94rem;padding:0 1rem}
-h1,h2{line-height:1.2;margin:1.3em 0 .5em}p{max-width:92ch}nav button:last-child{order:-2}nav button:nth-last-child(2){order:-1}nav,.tools{display:flex;gap:.7em;flex-wrap:wrap;align-items:center}
+h1,h2{line-height:1.2;margin:1.3em 0 .5em}p{max-width:92ch}nav button:last-child{order:-1}nav,#nav,.tools{display:flex;gap:.7em;flex-wrap:wrap;align-items:center}
 button,input,select{background:Canvas;color:CanvasText;border:1px solid var(--line);font:inherit;padding:6px 12px;border-radius:6px}
 button{cursor:pointer}button[aria-pressed=true]{background:CanvasText;color:Canvas}
 table{border-collapse:collapse;width:100%;font-size:.94em;font-variant-numeric:tabular-nums}
@@ -63,14 +63,17 @@ dialog::backdrop{background:#0006}dialog button{float:right}code{font-size:13px}
 #blockBars .barRow span:last-child{text-align:right}
 #blockBars meter{width:100%;height:1.1em}#blockBars summary{font-weight:600}
 @media(max-width:500px){#blockBars .barRow{font-size:.86em;grid-template-columns:9em 1fr 5em;gap:.35em}}
-#count{font-weight:600}article{border-top:1px solid var(--line);padding:.6em 0}article p{margin:.3em 0}
+#nav{gap:.4rem}#sections{max-width:75vw}#rows th[scope=row]{position:sticky;left:0;background:Canvas;min-width:8rem}#head th:first-child{left:0;z-index:2}
+#rows th[scope=row]~td{min-width:6.4rem}#rows th[scope=row]~td button{white-space:normal}
+.relativeBar{max-width:9em;background:color-mix(in srgb,CanvasText 10%,Canvas);margin:5px 0}.relativeBar i{display:block;height:6px;background:#5786bf}
+#rows small{display:block}#count{font-weight:600}article{border-top:1px solid var(--line);padding:.6em 0}article p{margin:.3em 0}
 </style>
 <h1>CoAP validation</h1>
 <p id="state"></p>
-<nav id="nav"></nav>
+<nav aria-label="Comparison views"><label>All views <select id="sections"></select></label><div id="nav"></div></nav>
 <h2 id="title"></h2><p id="intro"></p>
 <div class="tools"><label>Find <input type="search" id="query" placeholder="Case, role or stack"></label>
-<label id="statusLabel">Result <select id="status"></select></label><label id="costLabel">Five-server timing <select id="cost"></select></label><span id="archived" hidden><label>Driver <select id="driver"></select></label> <label>Measure <select id="metric"></select></label></span><span id="count" aria-live="polite"></span></div>
+<label id="statusLabel">Result <select id="status"></select></label><label id="costLabel">Five-server timing <select id="cost"></select></label><span id="archived" hidden><label>Driver <select id="driver"></select></label> <label>Measure <select id="metric"></select></label></span><label id="measureLabel">Benchmark <select id="measure"></select></label><span id="count" aria-live="polite"></span></div>
 <p id="note"></p><section id="blockBars" aria-label="Blockwise comparisons" hidden></section><div class="wrap"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
 <p><a href="progress.json">Full record</a> · <a href="PROGRESS.md">Trial details</a> ·
 <a href="SAME-BUILDS.md">Same builds</a> · <a href="CURRENT-BLOCK2.md">Current Block2</a> · <a href="SUSTAINED.md">Sustained Block2</a> · <a href="SERVERS.md">Server workload tables</a> · <a href="TIMING.md">Block2 rotations</a> · <a href="../comparison.html">Earlier benchmarks and capability sources</a> ·
@@ -183,18 +186,23 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions","CPU calibration","Upload depth","Long CPU","Direct EDHOC","First protected PUT"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions","CPU calibration","Upload depth","Long CPU","Direct EDHOC","First protected PUT","Compare libraries"];
 const metrics={"Completions/s":["rate",1,1],"Completed / planned":["done",1,0],"p50 ms":["p50",1e6,3],"p99 ms":["p99",1e6,3],"Raw server tree CPU ms":["cpu_ms",1,2],"Final private KiB":["private",1024,0]};
 for(const s of Object.keys(metrics))el(by("metric"),"option",s);
 for(const s of ["All drivers",...Object.values(data.benchmark_archive.strata)])el(by("driver"),"option",s);
 by("metric").onchange=draw;by("driver").onchange=draw;
 for(const v of ["All cases","With timing","No timing link"])el(by("cost"),"option",v);
 by("cost").onchange=draw;
-let page=0;
+let page=42;
 for(const [i,name] of pages.entries()){
- const b=el(by("nav"),"button",name);b.onclick=()=>{page=i;by("cost").value="All cases";by("query").value="";by("status").value="All";draw()}
+ const option=el(by("sections"),"option",name);option.value=i;
+ const b=el(by("nav"),"button",name);
+ b.hidden=![0,4,6,10,17,24,33,34,38,39,42].includes(i);
+ b.onclick=()=>{page=i;by("sections").value=i;by("cost").value="All cases";by("query").value="";by("status").value="All";draw()}
 }
-for(const s of ["All","PASS","FAIL","PARTIAL","NOT TESTED","NOT IMPLEMENTED","BLOCKED"])el(by("status"),"option",s);
+by("sections").value=page;
+by("sections").onchange=()=>by("nav").children[Number(by("sections").value)].click();
+for(const s of ["All","PASS","FAIL","PARTIAL","NOT TESTED","NOT APPLICABLE","NOT IMPLEMENTED","BLOCKED"])el(by("status"),"option",s);
 by("state").textContent="Suite "+data.readiness+" · Coaptic qualification "+data.qualification+
  ". Observations span multiple source revisions. Open a cell for its evidence and limits.";
 function timingBars(run){
@@ -285,6 +293,97 @@ function revisionCell(tr,arr){
   link(d,a.evidence);
  }
 }
+const compareMeasures=["scheduled","p99","jitter","misses","hz","server_cpu","driver_cpu","private","rss","n","idle"];
+for(const key of compareMeasures){
+ const option=el(by("measure"),"option",data.servers.metrics[key]);option.value=key;
+}
+by("measure").value="scheduled";
+by("measure").onchange=draw;
+
+function queryMode(r){
+ if(!["P-DISCOVERY-FILTER","I-DISCOVERY-QUERY"].includes(r.case))return "";
+ const modes=new Set(r.trials.map(t=>t.mode||"unresolved"));
+ return " ("+[...modes].join(", ")+")";
+}
+function compareLibraries(match,f){
+ const bench=data.servers,key=by("measure").value,label=bench.metrics[key];
+ const decimal=v=>Number(v.toFixed(3)).toLocaleString("en-US",{maximumFractionDigits:3});
+ const query=by("query").value.trim().toLowerCase();
+ const peer=peers.find(name=>name.toLowerCase()===query);
+ const includeBenchmark=r=>peer?r.actor===peer:match([r.actor,r.name,r.profile,r.case,r.limits,bench.core,"benchmark"].join(" "));
+ const showBench=f==="All"&&bench.rows.some(includeBenchmark);
+ const main="Open a verdict for its requirement, sources and evidence. For pairs, the column is the client and the row names the server. Protocol grades span revisions. A dash means no assigned cell. A dot means filtered out.";
+ by("intro").textContent=showBench?"Windows loopback · unprotected · Coaptic "+bench.core.slice(0,7)+" · adapter and stack together. One second at the offered load. Timing includes Python verification and group waits. Process memory includes runtime. Different service guarantees prevent ranking.":main;
+ by("note").textContent=(showBench?"Five windows per cell. Counts are totals. Other values show median [min, max]. Any window below "+bench.minimum_ticks+" CPU ticks leaves CPU unresolved. "+main+" ":"")+"Only filtered discovery replies demonstrate filter support. ";
+ const help=el(by("note"),"details","");
+ el(help,"summary","How to compare these results");
+ el(help,"p","Each small bar uses the largest median in that workload as its scale, including hidden values. CPU is unranked. Driver CPU includes verification. Private memory overlaps peak working set. See Server workloads for the individual samples.");
+ el(help,"p","Result filters show protocol cells only. Search a stack for its roles as a client or a server. Additional checks stay separate from scheduled obligations. See Go versions for the 3.9.2 supplement.");
+ for(const field of ["transport","procedure","expected","limits"])el(help,"p",bench.policy[field]);
+ el(help,"small","Validation "+bench.suite+" · Coaptic "+bench.core);
+ link(help,bench.source);
+ header(["Workload or case",...peers.map(k=>k+" "+data.versions[k])]);
+ const groups=new Map();
+ for(const cell of data.rows){
+  const name=[cell.scheduled?"Release":"Extra",cell.case,cell.role,cell.server].join("/");
+  if(!groups.has(name))groups.set(name,new Map());
+  const row=groups.get(name);
+  if(!peers.includes(cell.actor)||row.has(cell.actor))throw Error("Ambiguous comparison");
+  row.set(cell.actor,cell);
+ }
+ let measurements=0,grades=0;
+ if(f==="All")for(const profile of new Set(bench.rows.map(r=>r.profile))){
+  const rows=peers.map(k=>bench.rows.find(r=>r.profile===profile&&r.actor===k));
+  const max=Math.max(...rows.map(r=>r.values[key][0]));
+  const show=rows.map(includeBenchmark);
+  if(!show.some(Boolean))continue;
+  const tr=el(by("rows"),"tr",""),first=rows[0],th=el(tr,"th",first.name);
+  th.setAttribute("scope","row");el(th,"small",first.groups_hz+" groups/s · "+first.sockets+" socket(s)");
+  rows.forEach((r,i)=>{
+   const td=el(tr,"td","");
+   if(!show[i]){td.textContent="·";return}
+   measurements++;
+   const v=r.values[key],ticks=r.values.ticks[key],under=ticks?.filter(t=>t<bench.minimum_ticks).length;
+   const d=el(td,"details","");
+   el(d,"summary",under?"Unresolved":decimal(v[0]),under?"partial":"");
+   if(!under&&v.length===3){
+    const meter=el(td,"div","","relativeBar");
+    meter.setAttribute("role","img");el(meter,"i","").style.width=(100*v[0]/(max||1))+"%";
+    meter.setAttribute("aria-label",r.actor+" · "+r.name+" · "+decimal(v[0])+" "+label);
+    el(td,"small","["+decimal(v[1])+", "+decimal(v[2])+"]");
+   }
+   if(under)el(d,"p",under+"/5 windows below CPU floor. Raw median "+decimal(v[0])+" ["+decimal(v[1])+", "+decimal(v[2])+"].");
+   el(d,"p",label+" · "+r.limits);
+   el(d,"p",r.values.n[0]+" verified · "+r.values.misses[0]+" late");
+   if(ticks)el(d,"small","CPU ticks "+ticks.join(", "));
+   for(const w of r.windows)el(d,"small","Window "+w.index+" · "+decimal(w[key]));
+   link(d,bench.source);
+  });
+ }
+ for(const group of groups.values()){
+  const r=group.values().next().value;
+  const scope=r.scheduled?"Release":"Extra",role=r.role==="pair"?"client → "+r.server:r.role;
+  const selected=peers.map(actor=>{
+   const c=group.get(actor);
+   return c&&(f==="All"||f===c.status)&&(peer?c.actor===peer||c.server===peer:
+     match([scope,c.case,c.actor,role,c.status,c.requirement,queryMode(c)].join(" ")));
+  });
+  if(!selected.some(Boolean))continue;
+  const tr=el(by("rows"),"tr",""),th=el(tr,"th",r.case);th.setAttribute("scope","row");
+  el(th,"small",scope+" · "+role);
+  peers.forEach((actor,i)=>{
+   const cell=group.get(actor),td=el(tr,"td","");
+   if(!selected[i]){td.textContent=cell?"·":"—";return}
+   grades++;
+   const mode=queryMode(cell);
+   const b=el(td,"button",cell.status+mode,style(cell.status));
+   b.setAttribute("aria-label",scope+" "+r.case+" · "+actor+" "+role+" · "+cell.status+mode);
+   b.onclick=()=>detail(cell);
+  });
+ }
+ by("count").textContent=(measurements+grades)+" cells · "+measurements+" benchmarks · "+grades+" verdicts";
+}
+
 function draw(){
  by("blockBars").replaceChildren();
  by("blockBars").hidden=page!==34||Boolean(by("query").value.trim());
@@ -295,7 +394,9 @@ function draw(){
  by("costLabel").hidden=page!==0;
  const cost=by("cost").value;
  by("archived").hidden=page!==28 && page!==31;
- by("statusLabel").hidden=page>1 && page!==32 && page!==36 && page!==40;by("title").textContent=pages[page];let n=0;
+ by("measureLabel").hidden=page!==42||f!=="All";
+ by("statusLabel").hidden=page>1 && page!==4 && page!==42 && page!==32 && page!==36 && page!==40;by("title").textContent=pages[page];let n=0;
+ if(page===42){compareLibraries(match,f);return}
  if(page===41){
   const a=data.first_put,p=a.policy,ms=v=>(v/1e6).toFixed(3);
   by("intro").textContent="Independent method 3 setup and first OSCORE PUT · Windows loopback. Coaptic with libedhoc and an aiocoap application peer. Each trial required the exact 27-byte request and 28-byte reply.";
@@ -624,7 +725,8 @@ function draw(){
   const groups=new Map(),tally={};
   for(const r of data.rows){
    if(page===0&&cost!=="All cases"&&Boolean(related(r).length)!==(cost==="With timing"))continue;
-   if(r.scheduled!==(page===0)||!match([r.case,r.role,r.actor,r.server,r.requirement].join(" "))||(f!=="All"&&r.status!==f))continue;
+   const chosen=peers.includes(q)?r.actor===q||r.server===q:match([r.case,r.role,r.actor,r.server,r.requirement,queryMode(r)].join(" "));
+   if(r.scheduled!==(page===0)||!chosen||(f!=="All"&&r.status!==f))continue;
    const key=r.case+" · "+r.role;if(!groups.has(key))groups.set(key,[]);
    groups.get(key).push(r);tally[r.status]=(tally[r.status]||0)+1;n++;
   }
@@ -633,7 +735,7 @@ function draw(){
    const tr=el(by("rows"),"tr","");el(tr,"td",key);
    for(const peer of peers){
     const td=el(tr,"td","");for(const r of rows.filter(r=>r.actor===peer)){
-     const suffix=r.case==="P-DISCOVERY-FILTER"?" ("+(r.trials[0].mode||"unresolved")+")":"";
+     const suffix=queryMode(r);
      const btn=el(td,"button",(r.server?"→ "+r.server+"  ":"")+r.status+suffix,style(r.status));btn.onclick=()=>detail(r);
      if(page===0)for(const series of related(r))profileLink(td,r,series);
     }
@@ -651,15 +753,28 @@ function draw(){
   }
   by("note").textContent+=" ¹ Windows with ≥20 server CPU ticks. Private and working set overlap.";
  }else if(page===4){
-  const previous=data.plug_current,plug=data.plug_recovery,prior=data.candidate,old=data.plugtest;
+  const previous=data.plug_current,recovery=data.plug_recovery,plug=data.plug_q,prior=data.candidate,old=data.plugtest;
   by("intro").textContent="CoAP#4 · Coaptic "+plug.core.slice(0,9)+" · "+plug.counts.enginePassed+" grouped Engine scenarios passed · "+plug.counts.appPass+" App directions passed · "+plug.counts.appSkip+" skipped · "+plug.counts.appFail+" failed.";
   by("note").textContent=plug.limits+" The 29 6LoWPAN fixtures remain untested. ";
-  const latest=el(by("note"),"details","");
-  el(latest,"summary",plug.tests.engine.passed+" Engine and "+plug.tests.app.passed+" App tests passed in the full run · "+Object.keys(plug.differences).length+" TD rows changed from "+previous.core.slice(0,7));
-  el(latest,"p","Collector "+plug.collector+" · Suite "+plug.suite+" · Coaptic "+plug.core);
-  for(const r of plug.policies)el(latest,"p",r.cipher+" / "+r.status+" / "+r.mutations+" altered observations rejected");
-  link(latest,plug.evidence+"#/run/jobs/engine");link(latest,plug.evidence+"#/run/jobs/app");
-  link(latest,plug.evidence+"#/run/record_policy");
+  const tally=el(by("note"),"details","");tally.open=true;
+  el(tally,"summary","CoAP#4 · 59 scenarios by role · excludes 29 untested 6LoWPAN scenarios");
+  const totals=el(tally,"table",""),labels=el(totals,"tr","");
+  const kinds=["PASS","FAIL","NOT TESTED","NOT APPLICABLE","PARTIAL"];
+  for(const word of ["Role",...kinds])el(labels,"th",word).setAttribute("scope","col");
+  for(const item of plug.breakdown){
+   const tr=el(totals,"tr","");el(tr,"th",item.name).setAttribute("scope","row");
+   for(const word of kinds)el(tr,"td",item.counts[word]);
+  }
+  el(tally,"p","Outgoing Q-Block guard · "+plug.guard+" · one regression outside the TD counts. Result filters keep scenarios with at least one matching role. Totals show the whole run.");
+  for(const run of [plug,recovery]){
+   const latest=el(by("note"),"details","");
+   el(latest,"summary",run.core.slice(0,7)+" · "+run.tests.engine.passed+" Engine and "+run.tests.app.passed+" App tests passed in the full run · "+Object.keys(run.differences).length+" TD rows changed from "+run.previous.slice(0,7));
+   el(latest,"p","Collector "+run.collector+" · Suite "+run.suite+" · Coaptic "+run.core);
+   for(const role of Object.values(run.tests))for(const error of role.failed)el(latest,"p","FAIL · "+error,"fail");
+   for(const r of run.policies)el(latest,"p",r.cipher+" / "+r.status+" / "+r.mutations+" altered observations rejected");
+   link(latest,run.evidence+"#/run/jobs/engine");link(latest,run.evidence+"#/run/jobs/app");
+   link(latest,run.evidence+"#/run/record_policy");
+  }
   const checks=el(by("note"),"details","");
   el(checks,"summary","Earlier "+previous.core.slice(0,7)+" · "+previous.tests.engine.passed+" Engine tests passed, "+previous.tests.app.passed+" App tests passed, "+previous.tests.app.failed.length+" setup failures. One focused rerun passed both tests.");
   for(const r of previous.policies)el(checks,"p",r.cipher+" / "+r.status+" / "+r.mutations+" altered observations rejected");
@@ -673,12 +788,14 @@ function draw(){
     for(const cmd of fresh.commands)el(log,"p",cmd);
     header(["ID","Objective","Engine",...previous.pairs]);
   for(const [i,r] of previous.rows.entries()){
-   if(!match(r.id+" "+r.objective))continue;
+   const recovered=recovery.differences[r.id]||r.cells,current=plug.differences[r.id]||recovered;
+   if(!match([r.id,r.objective,r.group,r.reference].join(" "))||(f!=="All"&&!current.some(a=>a[0]===f)))continue;
    n++;const tr=el(by("rows"),"tr","");el(tr,"td",r.id);
    const cell=el(tr,"td",r.objective);el(cell,"small",r.reference+" · "+r.path+" line "+r.line);
-   for(const [k,[s,reason]] of (plug.differences[r.id]||r.cells).entries()){
+   for(const [k,[s,reason]] of current.entries()){
     const d=el(el(tr,"td",""),"details","");el(d,"summary",s,style(s));
     if(reason)el(d,"p",reason);
+    el(d,"small",recovery.core.slice(0,7)+" / "+recovered[k].join(" "));
     for(const prev of [previous,prior,old])el(d,"small",prev.core.slice(0,7)+" / "+prev.rows[i].cells[k].join(" "));
    }
   }
