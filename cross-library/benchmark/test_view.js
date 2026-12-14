@@ -397,6 +397,8 @@ for (const tab of ids.nav.children) {
     assert.equal(rows(),15);
     for(const file of ["block1-shared-port","block1-middle-first","block1-first-first"])
       assert.equal(all(ids.rows).filter(n=>n.href===file+".json.gz").length,30);
+    assert.equal(all(ids.note).filter(n=>n.tag==="tr").length,16);
+    assert.equal(all(ids.rows).filter(n=>n.textContent.startsWith("Worker KiB")).length,90);
     const cells=()=>all(ids.rows).filter(n=>n.tag==="summary").map(n=>n.textContent);
     assert.equal(cells().filter(s=>s==="2 / 2").length,37);
     assert.equal(cells().filter(s=>s==="0 / 2 · wrong lane").length,2);

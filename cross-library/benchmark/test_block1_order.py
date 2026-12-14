@@ -89,6 +89,38 @@ class UploadOrder(unittest.TestCase):
             with self.subTest(field=field),self.assertRaises(ValueError):
                 view.grid(runs)
 
+    def test_all_six_readings_remain_bound_to_the_server(self):
+        groups = self.data["observations"]["groups"]
+        self.assertEqual(len(groups),15)
+        for group in groups:
+            run = self.runs[group["run"]]
+            pins = {"shared-port":view.prior.RUNS["shared-port"],**view.RUNS}
+            name = run.get("rotation","shared-port")
+            raw = view.h.phase.read(view.x.BASE/run["evidence"],pins[name][0])
+            rows = [r for r in raw["windows"] if r["actor"]==group["actor"]]
+            self.assertEqual(group["windows"],[r["index"] for r in rows])
+            self.assertEqual(len(rows),6)
+            self.assertEqual(len(group["private"]),6)
+            for r in rows:
+                values = r["memory"]
+                self.assertEqual([sample[0] for sample in values],[1,17,33,49,55,73])
+                actual = run["rows"][r["index"]]
+                self.assertEqual(actual["private"],[sample[2] for sample in values])
+                self.assertEqual(actual["peak"],[sample[3] for sample in values])
+            for idx,field,bounds in [*( (j,2,g) for j,g in enumerate(group["private"]) ),
+                                     (5,3,group["peak"])]:
+                v = sorted(r["memory"][idx][field] for r in rows)
+                self.assertEqual(bounds,[(v[2]+v[3])/2,v[0],v[5]])
+        self.assertEqual(sum(g["atomic"] for g in groups),72)
+        self.assertEqual(sum(g["attributed"] for g in groups),74)
+
+    def test_bad_worker_samples_rejected(self):
+        for col,bad in [(0,48),(1,0),(2,False),(2,-1),(3,1)]:
+            r = deepcopy(self.middle["windows"][0])
+            r["memory"][3][col] = bad
+            with self.subTest(col=col,bad=bad),self.assertRaises(ValueError):
+                view.inspect_original(r,"shared-port",[1,0,2])
+
     def test_profile_and_file_links(self):
         for run in self.runs:
             procedure = run["policy"]["procedure"]

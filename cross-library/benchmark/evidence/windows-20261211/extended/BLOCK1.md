@@ -1135,3 +1135,27 @@ Start a fresh server. Hold three 1 KiB PUTs at 960 B each using 64 B blocks and 
 | libcoap | 3 | 2 | correct | block1-first-first.json.gz | 18 | [2, 1, 0] | [2, 0, 1] | 0 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | 0 | PASS |
 | libcoap | 3 | 3 | correct | block1-middle-first.json.gz | 11 | [0, 1, 2] | [1, 0, 2] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
 | libcoap | 3 | 3 | correct | block1-middle-first.json.gz | 18 | [2, 1, 0] | [1, 2, 0] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | 0 | PASS |
+
+### Worker samples by completion order
+
+Descriptive worker readings only, excluded from all grades. Each group includes all six trials for that order, including service failures. Samples follow the initial GET, each of three 960 B prefixes, the three final probes and the reuse probe. These are common traffic boundaries at different elapsed times. The Windows socket owner's private committed bytes include the runtime. The last peak working set includes startup through reuse, before the quiet period. Driver and separate Python launcher excluded. Never combine these overlapping readings with each other or Rust object sizes. Storage ceilings and retained bytes are unmatched.
+
+KiB, median [minimum, maximum]. Each row uses a separate group of six fresh workers. Orders use zero-based opening positions. See progress.json for all six samples per window.
+
+| Server | Order | Correct | Atomic | Initial private | Three prefixes private | Reuse private | Peak working set |
+|---|---|---:|---:|---|---|---|---|
+| aiocoap | [2, 1, 0] | 6/6 | 6/6 | 19158 [18736, 19292] | 20244 [19760, 20388] | 20266 [19760, 20388] | 28648 [28192, 28752] |
+| coap-rs | [2, 1, 0] | 2/6 | 0/6 | 938 [932, 948] | 912 [880, 948] | 916 [880, 952] | 5208 [5208, 5216] |
+| coaptic | [2, 1, 0] | 6/6 | 6/6 | 828 [812, 832] | 828 [812, 832] | 828 [812, 832] | 4954 [4948, 4956] |
+| go-coap | [2, 1, 0] | 6/6 | 6/6 | 45782 [45648, 45984] | 46402 [46336, 46472] | 46482 [46416, 46552] | 8894 [8812, 8932] |
+| libcoap | [2, 1, 0] | 6/6 | 6/6 | 896 [892, 900] | 908 [900, 916] | 908 [900, 916] | 5336 [5332, 5336] |
+| aiocoap | [1, 0, 2] | 6/6 | 6/6 | 19068 [18636, 19340] | 20198 [19660, 20628] | 20198 [19660, 20628] | 28552 [28164, 28736] |
+| coap-rs | [1, 0, 2] | 0/6 | 0/6 | 944 [936, 952] | 918 [884, 952] | 924 [884, 956] | 5214 [5212, 5216] |
+| coaptic | [1, 0, 2] | 6/6 | 6/6 | 820 [816, 832] | 820 [816, 832] | 820 [816, 832] | 4954 [4948, 4956] |
+| go-coap | [1, 0, 2] | 6/6 | 6/6 | 45654 [45644, 46116] | 46384 [46220, 46428] | 46450 [46300, 46508] | 8842 [8812, 8900] |
+| libcoap | [1, 0, 2] | 6/6 | 6/6 | 900 [896, 912] | 912 [908, 924] | 914 [908, 924] | 5342 [5332, 5344] |
+| aiocoap | [0, 2, 1] | 6/6 | 6/6 | 19122 [18944, 19308] | 20150 [19972, 20512] | 20150 [19972, 20512] | 28560 [28316, 28784] |
+| coap-rs | [0, 2, 1] | 0/6 | 0/6 | 940 [936, 944] | 888 [884, 944] | 888 [884, 948] | 5212 [5208, 5216] |
+| coaptic | [0, 2, 1] | 6/6 | 6/6 | 828 [816, 832] | 828 [816, 832] | 828 [816, 832] | 4956 [4952, 4960] |
+| go-coap | [0, 2, 1] | 6/6 | 6/6 | 45652 [45644, 45660] | 46362 [46128, 46404] | 46446 [46212, 46484] | 8842 [8804, 8900] |
+| libcoap | [0, 2, 1] | 6/6 | 6/6 | 898 [896, 904] | 910 [904, 924] | 912 [904, 924] | 5340 [5336, 5348] |

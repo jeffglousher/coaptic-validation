@@ -92,6 +92,32 @@ def grid(runs):
             for actor in runs[0]["versions"] for opened in range(3) for finished in range(3)]
 
 
+SAMPLE_NOTE = ("Descriptive worker readings only, excluded from all grades. Each group includes all six "
+               "trials for that order, including service failures. Samples follow the initial GET, "
+               "each of three 960 B prefixes, the three final probes and the reuse probe. "
+               "These are common traffic boundaries at different elapsed times. The Windows "
+               "socket owner's private committed bytes include the runtime. The last peak working "
+               "set includes startup through reuse, before the quiet period. Driver and separate "
+               "Python launcher excluded. Never combine these overlapping readings with each other "
+               "or Rust object sizes. Storage ceilings and retained bytes are unmatched.")
+
+
+def observations(runs):
+    def bounds(values):
+        return [median(values),min(values),max(values)]
+    groups = []
+    for i,run in enumerate(runs):
+        for actor in run["versions"]:
+            rows = [r for r in run["rows"] if r["actor"]==actor]
+            require(len(rows)==6, "incomplete worker readings")
+            groups.append(dict(actor=actor,run=i,windows=[r["index"] for r in rows],
+                               attributed=sum(r["attributed"] for r in rows),
+                               atomic=sum(r["status"]=="PASS" for r in rows),
+                               private=[bounds([r["private"][j] for r in rows]) for j in range(6)],
+                               peak=bounds([r["peak"][-1] for r in rows])))
+    return dict(note=SAMPLE_NOTE,groups=groups)
+
+
 def load(root, shared):
     original = prior.axis.reference
     anchor = h.phase.read(root/"block1-shared-port.json.gz",prior.RUNS["shared-port"][0])
@@ -109,7 +135,9 @@ def load(root, shared):
         last = doc["finish"]["finished"]
         seen.update(workers(doc))
         extra.append(verify(name,doc,anchor,order))
-    return dict(extra=extra,cells=grid([shared,*extra]),positions=POSITIONS,boundary=NOTE)
+    runs = [shared,*extra]
+    return dict(extra=extra,cells=grid(runs),positions=POSITIONS,boundary=NOTE,
+                observations=observations(runs))
 
 
 def markdown(data,shared):
@@ -132,4 +160,17 @@ def markdown(data,shared):
             lines.append(f"| {r['actor']} | {cell['opened']+1} | {cell['finished']+1} | {t['outcome']} | "
                          f"{run['evidence']} | {r['index']} | {r['lanes']} | {final} | {r['selected']} | "
                          f"{r['replies']} | {r['counts']} | {r['reused']} | {r['m_clear']} | {r['status']} |")
+    samples = data["observations"]
+    lines += ["", "### Worker samples by completion order", "",samples["note"], "",
+              "KiB, median [minimum, maximum]. Each row uses a separate group of six fresh workers. "
+              "Orders use zero-based opening positions. See progress.json for all six samples per window.", "",
+              "| Server | Order | Correct | Atomic | Initial private | Three prefixes private | Reuse private | Peak working set |",
+              "|---|---|---:|---:|---|---|---|---|"]
+    def kib(triple):
+        middle,low,high = [n/1024 for n in triple]
+        return f"{middle:g} [{low:g}, {high:g}]"
+    for group in samples["groups"]:
+        values = [group["private"][j] for j in (0,3,5)]+[group["peak"]]
+        lines.append(f"| {group['actor']} | {data['positions'][group['run']]} | {group['attributed']}/6 "
+                     f"| {group['atomic']}/6 | "+" | ".join(map(kib,values))+" |")
     return "\n".join(lines)+"\n"

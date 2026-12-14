@@ -145,3 +145,23 @@ effect count, without exposing the server's internal representation.
 Neither causation nor universal protocol support follows from these
 particular adapters and configurations. The 30 shared-port trials
 are reused here and are counted once in the evidence.
+
+## Reading worker memory
+
+The order study retains six observations per server worker from
+`psutil.Process.memory_info()`. The replay checks the socket owner,
+worker identity, event sequence, clock and nondecreasing peak. In
+**Upload order** expand **Worker observations** for all fifteen groups,
+including failed trials. Each order has its own median and range. The
+unfiltered groups stay fixed when the trial grid is filtered.
+
+[Windows process counters](https://learn.microsoft.com/en-us/windows/win32/api/psapi/ns-psapi-process_memory_counters_ex)
+distinguish private commit from the lifetime high water of the working set.
+Both include runtime overhead. The driver and a separate aiocoap launcher
+are outside these readings. The stages match traffic events, at different
+elapsed times. The first point follows the initial GET and the last precedes
+the quiet interval. There is no idle baseline, heap breakdown or common
+retained-body ceiling in this study. These observations have no grade.
+Do not combine either series with the separate
+[Rust layout measurement](https://doc.rust-lang.org/std/mem/fn.size_of.html)
+from the fixed release build.

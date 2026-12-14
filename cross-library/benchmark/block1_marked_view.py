@@ -115,6 +115,8 @@ def inspect_window(row, axis=None, positions=(2,1,0)):
     return dict(actor=row["actor"],index=row["index"],lanes=lanes,selected=selected,
                 counts=counts,replies=replies,m_clear=clear,attributed=attributed,reused=reused,
                 status="PASS" if attributed and reused and not clear else "FAIL",
+                private=[sample[2] for sample in row["memory"]],
+                peak=[sample[3] for sample in row["memory"]],
                 duration_ns=row["end"]-row["start"],requests=pos)
 
 

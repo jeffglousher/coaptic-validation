@@ -415,6 +415,21 @@ function draw(){
    link(scope,a.evidence);
   }
   link(scope,"BLOCK1.md");
+  const samples=el(by("note"),"details","");
+  el(samples,"summary","Worker observations · all 90 trials, independent of filters");
+  el(samples,"p",g.observations.note);
+  el(samples,"p","KiB · median [minimum, maximum] for six trials. The order shows which opening position finished next, starting at zero.");
+  const table=el(samples,"table",""),heading=el(table,"tr","");
+  for(const title of ["Server","Order","Correct","Atomic","Private after GET","Private at 3 prefixes","Private on reuse","Peak working set"])el(heading,"th",title).setAttribute("scope","col");
+  for(const v of g.observations.groups){
+   const tr=el(table,"tr","");
+   el(tr,"th",v.actor).setAttribute("scope","row");
+   for(const value of [g.positions[v.run].join(" → "),v.attributed+"/6",v.atomic+"/6"])el(tr,"td",value);
+   for(const measure of [v.private[0],v.private[3],v.private[5],v.peak]){
+    const [median,low,high]=measure.map(n=>n/1024);
+    el(tr,"td",median+" ["+low+", "+high+"]");
+   }
+  }
   header(["Server","Opened","Finished 1st","Finished 2nd","Finished 3rd","Reuse","Atomic"]);
   const ratio=(xs,test)=>xs.filter(test).length+" / "+xs.length;
   for(const actor of peers)for(let i=0;i<3;i++){
@@ -441,6 +456,7 @@ function draw(){
      el(cell,"p",t.outcome+" · "+(a.rotation||a.axis)+" #"+r.index+" · atomic "+r.status+" · M clear "+r.m_clear+" · reuse "+(r.reused?"yes":"no"));
      el(cell,"p","Expected lane "+r.selected+" · opened "+r.lanes.join(" → ")+" · finished "+closing.join(" → "));
      el(cell,"p","Replies then reuse "+r.replies.join(" / ")+" · counts "+r.counts.join(" ")+" · "+r.requests+" exchanges");
+     el(cell,"p","Worker KiB · private "+r.private.map(n=>n/1024).join(" → ")+" · peak working set "+r.peak.map(n=>n/1024).join(" → "));
      link(cell,a.evidence+"#/windows/"+r.index);
     }
    }
