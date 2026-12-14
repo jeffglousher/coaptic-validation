@@ -81,7 +81,22 @@ def attribution(report):
             forced+=1
     misses=sum(v>=PERIOD for v in delays)
     require(forced<=misses,"forced start count")
-    return dict(forced=forced,other_late=misses-forced,service_late=sum(v>=PERIOD for v in service))
+    overlap=sum(d>=PERIOD and t>=PERIOD for d,t in zip(delays,service,strict=True))
+    return dict(forced=forced,other_late=misses-forced,service_late=sum(v>=PERIOD for v in service),
+                late_both=overlap)
+
+
+def missed_parts(row):
+    """Partition misses by observed intervals, without assigning the delay to a process."""
+    both=row["late_both"]
+    start=row["missed_starts"]-both
+    service=row["service_late"]-both
+    combined=row["scheduled_misses"]-start-service-both
+    parts=(start, service, both, combined)
+    require(all(type(n) is int and n>=0 for n in parts)
+            and start+both==row["forced"]+row["other_late"]
+            and row["scheduled_misses"]<=row["completed"],"inconsistent deadline partition")
+    return parts
 
 
 def metadata(info,suite,pin,pilot):
@@ -249,6 +264,7 @@ def read(root,name,owners,samples):
         require(same(result,trial["metrics"]),"changed window counters")
         raw=row["raw"]
         metrics=attribution(raw["report"])
+        missed_parts(dict(result,**metrics))
         rows.append(dict(spec, **result, **metrics, campaign=name, kind=spec["server"], evidence=relative+label,
                          idle_ns=raw["idle"]["elapsed_ns"],
                          phases=raw["phase_durations_seconds"], ledger=raw["server_resources"],
@@ -274,7 +290,7 @@ def total(rows):
     require(rows,"empty protected sample")
     result={k:sum(r[k] for r in rows) for k in
             ("completed","verified_bytes","scheduled_misses","missed_starts",
-             "forced","other_late","service_late","over_service_deadline")}
+             "forced","other_late","service_late","late_both","over_service_deadline")}
     result.update(windows=len(rows),timing=sum(r["timing_eligible"] for r in rows),
                   resolved=sum(r["cpu_floor_met"] for r in rows))
     for key in ("service_p50_ns","service_p99_ns","service_max_ns","scheduled_p50_ns",
@@ -511,6 +527,15 @@ def campaign_table(primary):
                          f"{span(t['service_p99_ns'],1e6)} | {span(t['scheduled_p99_ns'],1e6)} | "
                          f"{span(t['scheduled_jitter_ns'],1e6)} | {span(t['server_cpu_ns_per_completion'],1e3)} | "
                          f"{span(t['client_cpu_ns_per_completion'],1e3)} |")
+    lines+=["","Each late GET belongs to exactly one column. Start only, service only and both "
+            "identify which intervals reached 2.5 ms. Sum only means neither reached 2.5 ms alone. "
+            "Service includes the client and host runtime. These intervals cannot identify a cause.","",
+            "| Bytes | Server | Start only | Service only | Both | Sum only | Late GETs |",
+            "|---:|---|---:|---:|---:|---:|---:|"]
+    for comparison in primary["comparisons"]:
+        for kind,total in comparison["totals"].items():
+            cells=" | ".join(f"{n:,}" for n in missed_parts(total))
+            lines.append(f"| {comparison['size']} | {kind} | {cells} | {total['scheduled_misses']:,} |")
     lines+=["","| Bytes | Paired Δ µs | Paired Δ % | Largest repeat gap µs | Guard µs | Server CPU direction | Unmet conditions |",
             "|---:|---|---|---:|---:|---|---|"]
     for c in primary["comparisons"]:

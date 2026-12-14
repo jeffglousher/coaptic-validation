@@ -1603,6 +1603,11 @@ function draw(){
   by("note").textContent="Medians [minimum, maximum] use complete windows. Late means ≥2.5 ms from scheduled release to verified completion. Positive Δ means Coaptic used more server CPU. Timing and CPU floors apply per window. Native plgd 3.9.2 OSCORE timing is NOT TESTED. The separate Go composite has different behavior. The 16 s timer control sends no network traffic. Repeat differences are observed variation, not confidence intervals.";
   header(["Startup","Bytes","Server and trials","Verified","Late","Timing eligible","Both CPUs ≥20 ticks","Useful/s","Service p99 ms","Scheduled p99 ms","Scheduled p99 minus median ms","Server µs/GET","Client µs/GET","Paired server Δ %","Coaptic CPU"]);
   const span=(v,k=1)=>v?(v[0]/k).toFixed(2)+" ["+(v[1]/k).toFixed(2)+", "+(v[2]/k).toFixed(2)+"]":"unresolved";
+  const misses=v=>{
+   const both=v.late_both,start=v.missed_starts-both,service=v.service_late-both;
+   return "Late GETs · start only "+start+" · service only "+service+" · both "+both+
+    " · sum only "+(v.scheduled_misses-both-start-service);
+  };
   const windowDetail=(node,r)=>{
     const j=el(node,"details","");
     el(j,"summary","Window "+r.slot+" · "+r.arm+" · "+r.size+" B · "+r.scheduled_misses+" late");
@@ -1615,6 +1620,7 @@ function draw(){
      el(j,"p",role+" · "+(e.cpu_ns_per_completion/1e3).toFixed(2)+" µs/GET · "+e.cycles_per_completion.toFixed(1)+" cycles/GET · "+e.ticks+" CPU ticks · "+(e.idle_cpu_ns/15625000)+" idle ticks · private "+(e.private_before/1024).toFixed(0)+" → "+(e.private_after/1024).toFixed(0)+" KiB · peak working set "+(e.peak_wset/1024).toFixed(0)+" KiB");
     }
     el(j,"p","Timing "+(r.timing_eligible?"PASS":"FAIL")+" · CPU "+(r.cpu_floor_met?"resolved":"below floor"));
+    el(j,"p",misses(r));
     link(j,r.evidence);
   };
   for(const run of s.campaigns)for(const p of run.comparisons){
@@ -1633,6 +1639,8 @@ function draw(){
     el(d,"p","Coaptic "+run.build.sources.core.commit+" / libcoap "+run.build.libcoap);
     el(d,"p","Native build "+run.build.sources.suite.commit+" / capture "+run.suite+" / Coaptic checkout "+run.observed_core);
     el(d,"p","Server cycles/GET "+span(v.server_cycles_per_completion)+" / client "+span(v.client_cycles_per_completion));
+    el(d,"p",misses(v));
+    el(d,"p","Each miss counted once. Which intervals reached 2.5 ms? Sum only means neither alone. Service includes the client and host runtime.");
     for(const r of rows)windowDetail(d,r);
     for(const x of [v.completed,v.scheduled_misses,v.timing+"/8",v.resolved+"/8",span(v.useful_per_second),span(v.service_p99_ns,1e6),span(v.scheduled_p99_ns,1e6),span(v.scheduled_jitter_ns,1e6),span(v.server_cpu_ns_per_completion,1e3),span(v.client_cpu_ns_per_completion,1e3)])el(tr,"td",x);
     el(tr,"td",kind==="libcoap"?"Reference":span(p.median_delta_percent));

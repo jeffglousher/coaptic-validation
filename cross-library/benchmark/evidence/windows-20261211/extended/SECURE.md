@@ -31,6 +31,15 @@ Each full window scheduled 6,400 GETs at 400/s.
 | 4096 | coaptic-async | 51200 | 2515 | 5/8 | 8/8 | 400.05 [400.04, 400.06] | 0.49 [0.38, 4.07] | 1.64 [0.85, 9.68] | 1.14 [0.32, 8.05] | 247.80 [129.39, 388.18] | 258.79 [146.48, 400.39] |
 | 4096 | libcoap | 51200 | 1716 | 5/8 | 8/8 | 400.04 [400.01, 400.05] | 0.69 [0.60, 3.16] | 1.12 [1.07, 8.53] | 0.42 [0.35, 7.43] | 430.91 [366.21, 471.19] | 494.38 [458.98, 541.99] |
 
+Each late GET belongs to exactly one column. Start only, service only and both identify which intervals reached 2.5 ms. Sum only means neither reached 2.5 ms alone. Service includes the client and host runtime. These intervals cannot identify a cause.
+
+| Bytes | Server | Start only | Service only | Both | Sum only | Late GETs |
+|---:|---|---:|---:|---:|---:|---:|
+| 64 | coaptic-async | 211 | 5 | 1 | 49 | 266 |
+| 64 | libcoap | 9 | 0 | 0 | 2 | 11 |
+| 4096 | coaptic-async | 1,437 | 160 | 83 | 835 | 2,515 |
+| 4096 | libcoap | 602 | 166 | 44 | 904 | 1,716 |
+
 | Bytes | Paired Δ µs | Paired Δ % | Largest repeat gap µs | Guard µs | Server CPU direction | Unmet conditions |
 |---:|---|---|---:|---:|---|---|
 | 64 | -19.53 [-57.37, 59.81] | -18.24 [-57.32, 74.24] | 187.99 | 187.99 | Inconclusive | timing, CPU resolution, repeat guard or inconsistent direction, cycle agreement |
@@ -60,6 +69,13 @@ Each full window scheduled 16,000 GETs at 400/s.
 | 64 | coaptic-async | 128000 | 5 | 8/8 | 8/8 | 400.02 [400.02, 400.02] | 0.13 [0.12, 0.13] | 0.85 [0.83, 0.86] | 0.40 [0.39, 0.41] | 70.31 [21.48, 115.23] | 77.64 [39.06, 149.41] |
 | 64 | libcoap | 128000 | 5 | 8/8 | 8/8 | 400.02 [400.02, 400.02] | 0.18 [0.17, 0.23] | 0.89 [0.85, 0.90] | 0.37 [0.35, 0.37] | 139.65 [60.55, 157.23] | 176.27 [102.54, 209.96] |
 
+Each late GET belongs to exactly one column. Start only, service only and both identify which intervals reached 2.5 ms. Sum only means neither reached 2.5 ms alone. Service includes the client and host runtime. These intervals cannot identify a cause.
+
+| Bytes | Server | Start only | Service only | Both | Sum only | Late GETs |
+|---:|---|---:|---:|---:|---:|---:|
+| 64 | coaptic-async | 3 | 0 | 0 | 2 | 5 |
+| 64 | libcoap | 2 | 0 | 0 | 3 | 5 |
+
 | Bytes | Paired Δ µs | Paired Δ % | Largest repeat gap µs | Guard µs | Server CPU direction | Unmet conditions |
 |---:|---|---|---:|---:|---|---|
 | 64 | -57.13 [-76.66, -21.48] | -46.65 [-58.15, -17.53] | 87.89 | 87.89 | Inconclusive | repeat guard or inconsistent direction |
@@ -85,6 +101,15 @@ Each full window scheduled 6,400 GETs at 400/s.
 | 64 | libcoap | 51200 | 1 | 8/8 | 6/8 | 400.05 [400.05, 400.06] | 0.19 [0.19, 0.22] | 0.90 [0.87, 0.91] | 0.36 [0.36, 0.38] | 86.67 [31.74, 212.40] | 102.54 [53.71, 261.23] |
 | 4096 | coaptic-async | 51200 | 7 | 8/8 | 8/8 | 400.04 [400.04, 400.05] | 0.47 [0.40, 0.50] | 1.08 [1.07, 1.10] | 0.42 [0.41, 0.44] | 271.00 [173.34, 373.54] | 295.41 [202.64, 395.51] |
 | 4096 | libcoap | 51200 | 4 | 8/8 | 8/8 | 400.05 [400.04, 400.05] | 0.69 [0.68, 0.71] | 1.26 [1.21, 1.28] | 0.45 [0.44, 0.47] | 412.60 [180.66, 541.99] | 490.72 [231.93, 644.53] |
+
+Each late GET belongs to exactly one column. Start only, service only and both identify which intervals reached 2.5 ms. Sum only means neither reached 2.5 ms alone. Service includes the client and host runtime. These intervals cannot identify a cause.
+
+| Bytes | Server | Start only | Service only | Both | Sum only | Late GETs |
+|---:|---|---:|---:|---:|---:|---:|
+| 64 | coaptic-async | 1 | 0 | 0 | 0 | 1 |
+| 64 | libcoap | 1 | 0 | 0 | 0 | 1 |
+| 4096 | coaptic-async | 3 | 0 | 0 | 4 | 7 |
+| 4096 | libcoap | 2 | 1 | 0 | 1 | 4 |
 
 | Bytes | Paired Δ µs | Paired Δ % | Largest repeat gap µs | Guard µs | Server CPU direction | Unmet conditions |
 |---:|---|---|---:|---:|---|---|
@@ -117,6 +142,15 @@ Each full window scheduled 6,400 GETs at 400/s.
 | 4096 | coaptic-async | 51200 | 119 | 7/8 | 8/8 | 400.04 [400.04, 400.05] | 0.50 [0.45, 0.54] | 1.08 [1.06, 5.17] | 0.41 [0.40, 4.50] | 233.15 [175.78, 332.03] | 267.33 [166.02, 344.24] |
 | 4096 | libcoap | 51200 | 3094 | 6/8 | 8/8 | 400.04 [399.77, 400.05] | 0.72 [0.67, 4.18] | 1.26 [1.22, 14.92] | 0.48 [0.45, 13.05] | 374.76 [324.71, 546.88] | 451.66 [368.65, 646.97] |
 
+Each late GET belongs to exactly one column. Start only, service only and both identify which intervals reached 2.5 ms. Sum only means neither reached 2.5 ms alone. Service includes the client and host runtime. These intervals cannot identify a cause.
+
+| Bytes | Server | Start only | Service only | Both | Sum only | Late GETs |
+|---:|---|---:|---:|---:|---:|---:|
+| 64 | coaptic-async | 2,644 | 33 | 29 | 133 | 2,839 |
+| 64 | libcoap | 2,877 | 49 | 34 | 212 | 3,172 |
+| 4096 | coaptic-async | 106 | 0 | 1 | 12 | 119 |
+| 4096 | libcoap | 2,376 | 85 | 61 | 572 | 3,094 |
+
 | Bytes | Paired Δ µs | Paired Δ % | Largest repeat gap µs | Guard µs | Server CPU direction | Unmet conditions |
 |---:|---|---|---:|---:|---|---|
 | 64 | -3.05 [-29.30, 10.99] | -0.95 [-23.30, 12.86] | 68.36 | 68.36 | Inconclusive | timing, CPU resolution, repeat guard or inconsistent direction, cycle agreement |
@@ -147,6 +181,15 @@ Each full window scheduled 6,400 GETs at 400/s.
 | 64 | libcoap | 51200 | 4165 | 4/8 | 8/8 | 400.05 [400.05, 400.05] | 0.34 [0.28, 0.47] | 3.03 [0.92, 15.68] | 2.55 [0.38, 14.88] | 142.82 [56.15, 163.57] | 179.44 [68.36, 219.73] |
 | 4096 | coaptic-async | 51200 | 10904 | 1/8 | 8/8 | 400.04 [399.83, 400.05] | 1.49 [0.52, 5.27] | 13.42 [1.11, 17.78] | 11.85 [0.49, 16.50] | 275.88 [207.52, 332.03] | 280.76 [205.08, 332.03] |
 | 4096 | libcoap | 51200 | 7337 | 3/8 | 8/8 | 400.04 [400.01, 400.05] | 2.01 [0.73, 4.97] | 9.58 [1.28, 23.97] | 8.64 [0.50, 22.82] | 429.69 [310.06, 529.79] | 501.71 [349.12, 612.79] |
+
+Each late GET belongs to exactly one column. Start only, service only and both identify which intervals reached 2.5 ms. Sum only means neither reached 2.5 ms alone. Service includes the client and host runtime. These intervals cannot identify a cause.
+
+| Bytes | Server | Start only | Service only | Both | Sum only | Late GETs |
+|---:|---|---:|---:|---:|---:|---:|
+| 64 | coaptic-async | 228 | 2 | 0 | 12 | 242 |
+| 64 | libcoap | 3,957 | 13 | 23 | 172 | 4,165 |
+| 4096 | coaptic-async | 8,938 | 320 | 259 | 1,387 | 10,904 |
+| 4096 | libcoap | 5,280 | 358 | 200 | 1,499 | 7,337 |
 
 | Bytes | Paired Δ µs | Paired Δ % | Largest repeat gap µs | Guard µs | Server CPU direction | Unmet conditions |
 |---:|---|---|---:|---:|---|---|

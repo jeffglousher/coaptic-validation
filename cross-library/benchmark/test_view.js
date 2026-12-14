@@ -384,6 +384,9 @@ for (const tab of ids.nav.children) {
     assert.equal(memory.filter(n=>n.children[4].textContent==="-120").length,2);
     filter("metadata-1cb9dfc");assert.equal(rows(),4);
     assert.equal(trials().length,32);
+    const split=all(ids.rows).filter(n=>n.tag==="p"&&n.textContent.startsWith("Late GETs ·"));
+    assert.equal(split.length,36);
+    assert.ok(split.some(n=>n.textContent==="Late GETs · start only 1437 · service only 160 · both 83 · sum only 835"));
     assert.ok(trials().every(n=>n.href.includes("/metadata-1cb9dfc/")));
     filter("25207ac");assert.equal(rows(),6);
     assert.equal(trials().length,48);

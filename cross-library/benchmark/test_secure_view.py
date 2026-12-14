@@ -344,10 +344,27 @@ class SecureReplay(unittest.TestCase):
     def test_pressure_counts_classify_overlap_once(self):
         p=view.PERIOD
         row=dict(start_delays_ns=[0,p,p,0],latencies_ns=[2*p,0,0,p])
-        self.assertEqual(view.attribution(row),dict(forced=1,other_late=1,service_late=2))
+        self.assertEqual(view.attribution(row),dict(forced=1,other_late=1,service_late=2,late_both=0))
         row["start_delays_ns"][1]-=1
         with self.assertRaises(ValueError):
             view.attribution(row)
+
+    def test_deadline_partition_boundaries_and_totals(self):
+        p=view.PERIOD
+        raw=dict(start_delays_ns=[p,0,p,p,p//2,0],latencies_ns=[0,p,p,0,p//2,p-1])
+        row=dict(view.attribution(raw),missed_starts=3,scheduled_misses=5,completed=6)
+        self.assertEqual(view.missed_parts(row),(2,1,1,1))
+        for change in (dict(late_both=3),dict(scheduled_misses=3),dict(forced=5)):
+            with self.assertRaisesRegex(ValueError,"partition"):
+                view.missed_parts(dict(row,**change))
+        for c in [self.shared,self.long,self.candidate,self.repeat,self.doc]:
+            for comp in c["comparisons"]:
+                for kind,t in comp["totals"].items():
+                    wins=[view.missed_parts(w) for w in c["windows"]
+                          if w["size"]==comp["size"] and w["kind"]==kind]
+                    self.assertEqual(tuple(map(sum,zip(*wins))),view.missed_parts(t))
+        self.assertEqual(view.missed_parts(self.shared["comparisons"][1]["totals"]["coaptic-async"]),
+                         (1437,160,83,835))
 
     def test_identical_noise_and_deadline_vetoes(self):
         # Only the decision math is under test. These are synthetic summaries.
