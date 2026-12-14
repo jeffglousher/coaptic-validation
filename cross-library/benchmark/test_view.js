@@ -662,6 +662,9 @@ for (const tab of ids.nav.children) {
     filter("18909fa");assert.equal(rows(),12);
     assert.equal(evidence().filter(n=>n.href==="plgd-window.json.gz").length,12);
     assert.equal(all(ids.note).filter(n=>n.href==="plgd-ack.json").length,24);
+    assert.equal(all(ids.note).filter(n=>n.href==="q64.json.gz").length,3);
+    assert.ok(all(ids.note).some(n=>n.tag==="summary"&&n.textContent.includes("32-block")&&
+      n.textContent.includes("18909fa PASS")&&n.textContent.includes("libcoap 4.3.5 PASS")));
     filter("1e43e51");assert.equal(rows(),12);
     assert.equal(evidence().filter(n=>n.href==="plgd-q-receipt.json").length,12);
     filter("role fixture");assert.equal(rows(),6);

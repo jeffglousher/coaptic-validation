@@ -209,3 +209,36 @@ The self-test capture appends both endpoint views. Each must agree
 in order and contents before collapsing a pair. A missing view or third
 copy is a mismatch. Capture collection is retrospective. These results
 add no entries to the release denominator.
+
+## Independent 32-block upload
+
+Use validation `855782920b2cf28f4e754cfc14ef1f0d82373b92` for collection.
+Run `python -B q64.py STAGE GO STAGE/NEW` in the same prepared Go 3.9.2
+environment as the receipt and window comparisons. STAGE contains the
+two Rust build directories `q-1e43e51` and `q-18909fa`. Use the pinned
+stock C process peer and Go 1.26.9. Reuse the prepared Go build and
+module caches. All module verification and compilation run offline.
+Reserve 12 MiB for the private image, source and capture through review.
+
+The only client source change selects SZX64. The server occurrence in
+the Go fixture stays untouched. Three fresh server processes receive
+the same synthetic 2,000-byte POST. The committed collector freezes
+the schedule, deadlines and receipt requirements before collection.
+The long transfer reuses the original relay and traces and compares
+the earlier and compact layouts against the same independent sender.
+The [Go client table](evidence/windows-20261211/extended/PROGRESS.md#go-392-client-across-q-block1-boundaries)
+shows the results. The same rows appear in **Go 3.9.2**.
+
+The stable Request-Tag and exact Size1 follow [RFC 9177 §4.3](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.3)
+and [§4.6](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.6).
+The unique tokens, fast acknowledgement path and exact wire encoding
+are checks on this native fixture. [§7.1](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.1)
+covers CON traffic. The ten-block boundary belongs to the Coaptic
+implementation in this run. No NON congestion conclusion follows.
+
+For a new capture, call `q64_view.outcomes(json.loads(raw))` to check
+the expected path on uncompressed bytes. Keep incomplete and divergent
+captures for review. A verifier exception alone gives no product verdict.
+The release reader also checks the archived source and binary identities,
+run order, metadata and compressed and uncompressed digests. The private
+bundle contains the compressed canonical JSON with a zero gzip timestamp.

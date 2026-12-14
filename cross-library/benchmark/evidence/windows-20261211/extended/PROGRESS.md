@@ -238,6 +238,22 @@ Coaptic 18909fa73a92b9ee328a08359ddd6bb5708e8f4f at validation da77dbe129e6f6bd7
 | [libcoap->plgd-3.9.2/large](plgd-window.json.gz#/runs/libcoap->plgd-3.9.2~1large) | PASS | 6 | Exact 2,000 bytes and stable ETag. |
 | [libcoap->plgd-3.9.2/oscore](plgd-window.json.gz#/runs/libcoap->plgd-3.9.2~1oscore) | PASS | 6 | Initial GET, PUT and authenticated alpha readback. |
 
+## Go 3.9.2 client across Q-Block1 boundaries
+
+P-QBLOCK-GO392-CON-64 at validation 855782920b2cf28f4e754cfc14ef1f0d82373b92. Supplementary IPv4 UDP loopback, unprotected. One Go 3.9.2 client image, two Coaptic images and the same stock C control as the two-block campaign.
+
+Only change the client SZX1024 to SZX64 in qmatch.go. GET, CON POST, GET on /upload. One server per arm and one fresh client per operation. Serial CON, one outstanding request. 12 s each plus 4 s process guard. No injection or reruns.
+
+ACKs verified across NUM 9 to 10, 19 to 20 and 29 to 30. The option grew from fa at NUM 15 to 010a at 16 and ended at 01f2.
+
+| Server | Verdict | Blocks | Datagrams including controls | Observed |
+|---|---|---:|---:|---|
+| [Coaptic 1e43e51](q64.json.gz#/runs/1e43e5129076c8dc650d0ac5868d9eacc092ea2b) | PASS | 32 | 68 | 2,000 bytes, 31 Empty ACKs, 2.01, 0:0 to 1:1 |
+| [Coaptic 18909fa](q64.json.gz#/runs/18909fa73a92b9ee328a08359ddd6bb5708e8f4f) | PASS | 32 | 68 | 2,000 bytes, 31 Empty ACKs, 2.01, 0:0 to 1:1 |
+| [libcoap 4.3.5](q64.json.gz#/runs/libcoap) | PASS | 32 | 68 | 2,000 bytes, 31 Empty ACKs, 2.01, 0:0 to 1:1 |
+
+One native upload per arm. Grade the fixture path only. Other legal response forms need review. NUM 10, 20 and 30 are Coaptic implementation boundaries. No claim about NON pacing, fault recovery, throughput, allocation, Q-Block2 or Go 3.6.0.
+
 ### Go 3.9.2 role fixture
 
 Validation `186c4fd8c56aae63e7989c4dcc97a3cb7f4c4455`.

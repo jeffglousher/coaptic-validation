@@ -225812,6 +225812,106 @@
     ],
     "limits": "All twelve local operations in the same order. Change only the Rust process image. Grade every trace independently, including both C directions. Retain previous failures. No timing or package retest."
   },
+  "q64": {
+    "suite": "855782920b2cf28f4e754cfc14ef1f0d82373b92",
+    "client": "a991375b90b97ff8b325c2d0966e94a2829425fce0bfd9236334641929a88525",
+    "policy": {
+      "case": "P-QBLOCK-GO392-CON-64",
+      "schema": "native-q64/1",
+      "obligation": "Conditional",
+      "rfc": [
+        "9177#section-4.2",
+        "9177#section-4.3",
+        "9177#section-4.6",
+        "9177#section-4.7",
+        "9177#section-6",
+        "9177#section-7.1",
+        "7252#section-4.2",
+        "7252#section-4.7",
+        "7252#section-5.3"
+      ],
+      "requirement": "Complete a Q-Block1 POST across receiver window and integer encoding boundaries.",
+      "applicability": "Supplementary IPv4 UDP loopback, unprotected. One Go 3.9.2 client image, two Coaptic images and the same stock C control as the two-block campaign.",
+      "order": [
+        "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
+        "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
+        "libcoap"
+      ],
+      "servers": {
+        "1e43e5129076c8dc650d0ac5868d9eacc092ea2b": "0efbc116a8a3a3fee95f35141d032ff8a3d99b12c6664d9e31a35c16862afa57",
+        "18909fa73a92b9ee328a08359ddd6bb5708e8f4f": "9e13c1bcc85a0cdf8061507c9e5dd50081c3908ebf34bfe8a4b87f2005ffda46",
+        "libcoap": "574c5f8f9e4a1efb89675245daa401139fd579c55c81487440ca580b23ac3fec"
+      },
+      "env": {
+        "GOOS": "windows",
+        "GOARCH": "amd64",
+        "GOAMD64": "v1",
+        "GOWORK": "off",
+        "GOTOOLCHAIN": "local",
+        "GOPROXY": "off",
+        "GOENV": "off",
+        "GOMAXPROCS": "2",
+        "CGO_ENABLED": "0",
+        "GOFLAGS": ""
+      },
+      "build": [
+        "build",
+        "-mod=readonly",
+        "-trimpath",
+        "-buildvcs=false",
+        "-p=2",
+        "-o",
+        "q64.exe",
+        "qmatch.go"
+      ],
+      "compiler": "5b25a4a434c7bbba11112a94c3fa9c1502c0f377bd971705ee8e07b8e3c12620",
+      "go": {
+        "go": "go version go1.26.9 windows/amd64",
+        "version": "3.9.2",
+        "commit": "4ed141d680a666713373aed252a7d95eb6c555cb",
+        "module": "github.com/plgd-dev/go-coap/v3",
+        "sum": "h1:NpUyvKnmA68Wa27D/QvP9MG5Cpv6ZfSDT4kps6kuCs4="
+      },
+      "C": "4.3.5 (4.3.5b banner) 851533c3cf63d16984d370ce39d586ecb3694971, stock, CMake 4.4.3 MSVC 19.44.35228.0 x64 Release /O2 /Ob2 /DNDEBUG, Mbed TLS 3.6.7, DTLS and OSCORE compiled, Q-Block enabled, single-body native reassembly.",
+      "rust_receipts": [
+        "e816eb911ca83fe1f2a112d57e092aa6a9c5b0f6837a388176f201b93e491746",
+        "3d7e8ce813546e24d9971527a94a0c69bc194bd34baeb0ce62bebba2b057f526"
+      ],
+      "seed": "2,000 bytes i modulo 251. Keep native MIDs, tokens and tag in each capture.",
+      "procedure": "Only change the client SZX1024 to SZX64 in qmatch.go. GET, CON POST, GET on /upload. One server per arm and one fresh client per operation. Serial CON, one outstanding request. 12 s each plus 4 s process guard. No injection or reruns.",
+      "expected": "32 ordered requests with unique eight-byte tokens, stable tag, Size1 2000, SZX 2, 31 x 64 then 16 bytes. 31 Empty ACKs then piggybacked 2.01. Successful client receipts and accepted:calls 0:0 to 1:1.",
+      "oracle": "q64_view.check_row replays each datagram and counter independently of the build seals.",
+      "limits": "One native upload per arm. Grade the fixture path only. Other legal response forms need review. NUM 10, 20 and 30 are Coaptic implementation boundaries. No claim about NON pacing, fault recovery, throughput, allocation, Q-Block2 or Go 3.6.0."
+    },
+    "rows": [
+      {
+        "server": "Coaptic 1e43e51",
+        "status": "PASS",
+        "blocks": 32,
+        "datagrams": 68,
+        "actual": "2,000 bytes, 31 Empty ACKs, 2.01, 0:0 to 1:1",
+        "evidence": "q64.json.gz#/runs/1e43e5129076c8dc650d0ac5868d9eacc092ea2b"
+      },
+      {
+        "server": "Coaptic 18909fa",
+        "status": "PASS",
+        "blocks": 32,
+        "datagrams": 68,
+        "actual": "2,000 bytes, 31 Empty ACKs, 2.01, 0:0 to 1:1",
+        "evidence": "q64.json.gz#/runs/18909fa73a92b9ee328a08359ddd6bb5708e8f4f"
+      },
+      {
+        "server": "libcoap 4.3.5",
+        "status": "PASS",
+        "blocks": 32,
+        "datagrams": 68,
+        "actual": "2,000 bytes, 31 Empty ACKs, 2.01, 0:0 to 1:1",
+        "evidence": "q64.json.gz#/runs/libcoap"
+      }
+    ],
+    "sha256": "eb80acfb18b5a69a85e7c5725bf9da8b2f39a2e64ab8fbba3a7ad367cb198867",
+    "detail": "ACKs verified across NUM 9 to 10, 19 to 20 and 29 to 30. The option grew from fa at NUM 15 to 010a at 16 and ended at 01f2."
+  },
   "plug_window": {
     "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
     "suite": "893cde4e460d78a56877b32be5e095f3bea44602",

@@ -1111,6 +1111,23 @@ function draw(){
   const g=goCampaigns();
   by("intro").textContent="Stock plgd/go-coap 3.9.2. The four native wire campaigns are labeled by the Coaptic commit used in that campaign. Only the Coaptic rows involve Coaptic. The Python comparison ran separately. Go 3.9.2 performance with separate CON responses under OSCORE is NOT TESTED. Go and libcoap controls ran in all four campaigns. Open any outcome to inspect the recorded operations.";
   by("note").textContent=g.limits.replace("ran both times","ran in all four wire campaigns");
+  const q64=data.q64;
+  const boundary=el(by("note"),"details","");
+  el(boundary,"summary","32-block Q-Block1 upload · Go 3.9.2 client · "+q64.rows.map(r=>r.server+" "+r.status).join(" · "));
+  el(boundary,"p",q64.policy.case+" · "+q64.policy.applicability);
+  el(boundary,"p",q64.policy.procedure+" "+q64.policy.expected);
+  el(boundary,"p",q64.detail+" "+q64.policy.limits);
+  const body64=el(boundary,"table",""),head64=el(body64,"tr","");
+  for(const s of ["Server","Outcome","Blocks","Datagrams incl. GETs","Observed","Trace"])el(head64,"th",s).setAttribute("scope","col");
+  for(const r of q64.rows){
+   const tr=el(body64,"tr","");
+   el(tr,"th",r.server).setAttribute("scope","row");
+   el(tr,"td",r.status,style(r.status));
+   for(const n of [r.blocks,r.datagrams,r.actual])el(tr,"td",n);
+   link(el(tr,"td",""),r.evidence);
+  }
+  el(boundary,"p","Validation "+q64.suite+" · "+q64.policy.rfc.join(", "));
+  el(boundary,"p","Go client SHA-256 "+q64.client);
   const diag=data.plgd_receipt.observer;
   const control=el(by("note"),"details","");
   const format=v=>(v/1e6).toFixed(3);
