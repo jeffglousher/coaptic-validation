@@ -48,6 +48,7 @@ import discovery_roles
 import block1_retry
 import long_view
 import secure_view
+import two_peer_view
 import plgd_report
 import plgd_ack_view
 import plgd_python_report
@@ -974,6 +975,7 @@ def main():
     doc["refresh"] = common_replay.load(ROOT,doc["current_blocks"]["inputs"])
     doc["comparison"] = matched_builds.join(doc["refresh"],doc["current_blocks"])
     doc["protected_cpu"] = secure_view.load(ROOT)
+    doc["two_clients"] = two_peer_view.load(ROOT)
     doc["plug_current"] = plug_report.verify(*plug_report.receipts(ROOT),doc["candidate"])
     doc["plug_recovery"] = plug_recovery_view.load(ROOT, doc["plug_current"])
     doc["plgd"] = plgd_report.load(ROOT)
@@ -1032,6 +1034,7 @@ def main():
         block1_axis_view.markdown(doc["axes"]),
         block1_order_view.markdown(doc["ordering"],doc["axes"][0])]), args.write)
     publish(ROOT/"SECURE.md",secure_view.markdown(doc["protected_cpu"]),args.write)
+    publish(ROOT/"TWO-PEER.md",two_peer_view.markdown(doc["two_clients"]),args.write)
     publish(ROOT/"TABLE-PINS.md",pin_comparison.markdown(doc["pins"]),args.write)
     publish(ROOT/"FIXED-PROFILES.md",development_replay.markdown(doc["development"]),args.write)
     publish(ROOT/"SAME-BUILDS.md",matched_builds.markdown(doc),args.write)

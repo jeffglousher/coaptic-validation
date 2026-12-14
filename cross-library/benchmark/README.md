@@ -4,6 +4,11 @@
 
 [Compare protocol and cost on the same five builds](evidence/windows-20261211/extended/SAME-BUILDS.md) · [Open the combined interactive matrix](evidence/windows-20261211/extended/index.html) · [protocol trials](evidence/windows-20261211/extended/PROGRESS.md) · [server workloads](evidence/windows-20261211/extended/SERVERS.md) and [Block2 timing](evidence/windows-20261211/extended/TIMING.md) · [procedure and audit](BATCH.md).
 
+The [two-client measurements](evidence/windows-20261211/extended/TWO-PEER.md)
+show each process on Windows loopback and link to the
+[frozen procedure](TWO-PEER.md). Open **Two clients** in the combined matrix
+for per-window timing, CPU resolution and direct evidence.
+
 The December common run below is the immutable starting population. The combined view retains it and adds separately pinned role and pair evidence, including the timed-out prefix and identical-binary controls.
 
 [Read the readiness audit](READINESS.md) or [inspect all open cases and benchmark coverage](evidence/windows-20261211/release-gaps.md).

@@ -31,8 +31,8 @@ const rows = () => Number(ids.count.textContent.split(" ")[0]);
 const filter = q => {ids.query.value = q; ids.query.oninput();};
 const all = n => [n, ...n.children.flatMap(all)];
 assert.equal(ids.title.textContent,"Compare libraries");
-assert.equal(rows(),532);
-assert.equal(ids.sections.children.length,47);
+assert.equal(rows(),536);
+assert.equal(ids.sections.children.length,48);
 ids.sections.value="0";ids.sections.onchange();
 assert.equal(rows(), 370);
 for (const item of ids.status.children) {
@@ -74,7 +74,7 @@ assert.equal(all(ids.rows).filter(n=>n.tag==="summary").length,0);
 filter("P-BLOCK1");assert.equal(rows(),5);
 assert.equal(ids.rows.children[0].children[0].textContent,"P-BLOCK1 · client");
 filter("");selectCost("All cases");assert.equal(rows(),370);
-assert.equal(ids.nav.children.length, 47);
+assert.equal(ids.nav.children.length, 48);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -110,28 +110,60 @@ for (const tab of ids.nav.children) {
     }
     filter("");
   }
+  if(tab.textContent==="Two clients"){
+    assert.equal(rows(),64);
+    const links=()=>all(ids.rows).filter(n=>n.href).map(n=>n.href);
+    assert.equal(new Set(links()).size,32);
+    assert.ok(ids.intro.textContent.includes("fewer than 32 missed starts"));
+    for(const side of ["left","right"]){
+      filter(side);assert.equal(rows(),32);
+      assert.deepEqual(links(),data.two_clients.windows.map(w=>w.evidence));
+      data.two_clients.windows.forEach((w,i)=>{
+        const r=w.clients[side],cost=w.costs[side],cells=ids.rows.children[i].children;
+        const ms=v=>(v/1e6).toFixed(4);
+        assert.deepEqual(cells.slice(0,14).map(c=>String(c.textContent)),[
+          w.server,w.size,(w.turn+1)+" / "+w.arm,side,r.timing?"PASS":"FAIL",w.timing?"PASS":"FAIL",
+          r.completed,r.late,r.missed_starts,ms(r.scheduled_p99_ns),ms(r.service_p99_ns),ms(r.jitter_ns),
+          cost.ticks<20?"Unresolved":(cost.cpu_ns/r.completed/1000).toFixed(2),cost.ticks
+        ].map(String));
+        const enough=Object.values(w.costs).every(s=>s.ticks>=20);
+        assert.equal(cells[14].children[0].children[0].textContent,enough?"All CPU floors met":"Below CPU floor");
+      });
+    }
+    filter("libcoap");assert.equal(rows(),32);
+    filter("4096");assert.equal(rows(),32);
+    filter("FAIL");assert.equal(rows(),0);
+    filter("");
+  }
   if(tab.textContent==="Compare libraries"){
     const latest=data.protected_cpu.campaigns.find(c=>c.name==="metadata-1cb9dfc");
-    const timed=latest.comparisons.flatMap(c=>Object.values(c.totals).map(t=>t.timing===8?"PASS":"FAIL"));
-    assert.equal(timed.length,4);
-    filter("1cb9dfc");assert.equal(rows(),4);
+    const timed=[...latest.comparisons,...data.two_clients.comparisons].flatMap(c=>Object.values(c.totals).map(t=>t.timing===8?"PASS":"FAIL"));
+    assert.equal(timed.length,8);
+    assert.ok(ids.intro.textContent.includes("native Coaptic clients"));
+    const cpuNotes=all(ids.rows).filter(n=>n.textContent==="Coaptic CPU inconclusive");
+    assert.ok(cpuNotes.length>=4&&cpuNotes.every(n=>n.className==="dim"));
+    filter("1cb9dfc");assert.equal(rows(),8);
+    assert.equal(all(ids.rows).filter(n=>n.textContent==="Not tested").length,12);
+    filter("HOST-TWO-C1-200");assert.equal(rows(),4);
+    assert.equal(all(ids.rows).filter(n=>n.href?.startsWith("two-native/")).length,32);
+    filter("Established CON GET");assert.equal(rows(),4);
     assert.equal(all(ids.rows).filter(n=>n.textContent==="Not tested").length,6);
     assert.equal(all(ids.rows).filter(n=>n.href?.includes("/metadata-1cb9dfc/")).length,32);
     filter("");
     const buttons=()=>all(ids.rows).filter(e=>e.tag==="button");
-    assert.equal(rows(),532);
+    assert.equal(rows(),536);
     assert.ok(ids.intro.textContent.includes("prevent ranking"));
     assert.equal(buttons().length,483);
     assert.equal(buttons().filter(e=>e.textContent==="PASS (ignored)").length,15);
     assert.equal(buttons().filter(e=>e.textContent==="PASS (filtered)").length,10);
     const actors=Object.keys(data.versions);
     assert.ok(ids.rows.children.every(row=>row.children.length===6));
-    assert.equal(all(ids.rows).filter(e=>e.className==="relativeBar").length,49);
+    assert.equal(all(ids.rows).filter(e=>e.className==="relativeBar").length,53);
     assert.equal(ids.statusTitle.textContent,"Protocol result");
     for(const role of ["client","server","pair"]){
       filter(role);
       assert.equal(buttons().length,data.rows.filter(r=>r.role===role).length);
-      assert.equal(rows()-buttons().length,role==="server"?49:0);
+      assert.equal(rows()-buttons().length,role==="server"?53:0);
     }
     filter("timed FAIL");assert.equal(rows(),3+timed.filter(x=>x==="FAIL").length);
     for(const outcome of ["PASS","FAIL","NOT TESTED","NOT IMPLEMENTED","PARTIAL"]){
@@ -163,7 +195,7 @@ for (const tab of ids.nav.children) {
     for(const actor of actors){
       filter(" "+actor.toUpperCase()+" ");
       const eligible=data.rows.filter(r=>r.actor===actor||r.server===actor);
-      assert.equal(rows(),eligible.length+(["coaptic","libcoap"].includes(actor)?11:9));
+      assert.equal(rows(),eligible.length+(["coaptic","libcoap"].includes(actor)?13:9));
       assert.equal(buttons().length,eligible.length);
       for(const b of buttons()){
         b.onclick();
@@ -174,15 +206,45 @@ for (const tab of ids.nav.children) {
     filter("benchmark");
     for(const option of ids.measure.children){
       ids.measure.value=option.value;ids.measure.onchange();
-      assert.equal(rows(),49);
-      assert.equal(all(ids.rows).filter(e=>e.tag==="details").length,49);
+      assert.equal(rows(),53);
+      assert.equal(all(ids.rows).filter(e=>e.tag==="details").length,53);
       if(option.value==="idle"){
-        assert.equal(all(ids.rows).filter(e=>e.tag==="summary"&&e.textContent==="Unresolved").length,49);
+        assert.equal(all(ids.rows).filter(e=>e.tag==="summary"&&e.textContent==="Unresolved").length,53);
         assert.equal(all(ids.rows).filter(e=>e.textContent==="CPU ticks 0, 0, 0, 0, 0, 0, 0, 0, 0, 0").length,5);
       }
       for(const row of ids.rows.children){
         const name=row.children[0].textContent;
         for(const [i,cell] of row.children.slice(1).entries()){
+          if(name.startsWith("Two clients · ")){
+            const kind=actors[i]==="coaptic"?"coaptic-async":actors[i];
+            if(!["coaptic-async","libcoap"].includes(kind)){
+              assert.equal(cell.textContent,"Not tested");
+              assert.equal(cell.children.length,0);
+              continue;
+            }
+            if(option.value==="driver_cpu")assert.ok(all(row.children[0]).some(n=>n.textContent.includes("Combined Coaptic client CPU")));
+            const wins=data.two_clients.windows.filter(w=>w.server===kind&&name==="Two clients · "+w.size+" B");
+            assert.equal(wins.length,8);
+            const k=option.value;
+            const sorted=wins.map(w=>{
+              const {left:l,right:r}=w.clients,s=w.costs.server;
+              return {scheduled:Math.max(l.scheduled_p99_ns,r.scheduled_p99_ns),
+                p99:Math.max(l.service_p99_ns,r.service_p99_ns),
+                jitter:Math.max(l.jitter_ns,r.jitter_ns),
+                misses:l.late+r.late,n:l.completed+r.completed,hz:w.completed*1e9/w.wall_ns,
+                server_cpu:s.cpu_ns/w.completed,driver_cpu:(w.costs.left.cpu_ns+w.costs.right.cpu_ns)/w.completed,
+                private:s.private_after/2**20,rss:s.peak_wset/2**20,idle:s.idle_cpu_ns*1000/w.idle_ns}[k];
+            }).sort((a,b)=>a-b);
+            const scale=["scheduled","p99","jitter","server_cpu","driver_cpu"].includes(k)?1000:1;
+            const value=["n","misses"].includes(k)?sorted.reduce((a,b)=>a+b):(sorted[3]+sorted[4])/(2*scale);
+            const low=wins.some(w=>k==="idle"?w.costs.server.idle_cpu_ns<20*15625000:
+              k==="driver_cpu"?w.costs.left.ticks<20||w.costs.right.ticks<20:
+              k==="server_cpu"&&w.costs.server.ticks<20);
+            assert.equal(cell.children[0].children[0].textContent,low?"Unresolved":
+              value.toLocaleString("en-US",{maximumFractionDigits:3}));
+            assert.deepEqual(all(cell).filter(n=>n.tag==="a").map(n=>n.href),wins.map(w=>w.evidence));
+            continue;
+          }
           if(name.startsWith("OSCORE · ")){
             assert.ok(row.children[0].children.some(n=>n.textContent==="libcoap 4.3.5b · 851533c3"));
             const kind=actors[i]==="coaptic"?"coaptic-async":actors[i];
@@ -245,7 +307,7 @@ for (const tab of ids.nav.children) {
     assert.ok(!ids.intro.textContent.includes("offered load"));
     ids.status.value="NOT TESTED";filter("");assert.equal(rows(),90);
     ids.status.value="All";filter("I-GET");assert.equal(rows(),20);
-    filter("benchmark");assert.equal(rows(),49);
+    filter("benchmark");assert.equal(rows(),53);
     ids.measure.value="scheduled";
   }
   if(tab.textContent==="Gaps"){
@@ -958,3 +1020,23 @@ for (const tab of ids.nav.children) {
   filter("zero-match-1234567890");
   assert.equal(rows(), 0);
 }
+
+// Exercise failed and incomplete windows independently of the sealed run.
+const dual=data.two_clients;
+const interrupted=dual.windows[0];
+dual.windows[0]={server:interrupted.server,size:interrupted.size,arm:interrupted.arm,
+  evidence:interrupted.evidence,interrupted:{error:"fixture"}};
+const unfinished=dual.comparisons.find(c=>c.size===interrupted.size);
+Object.assign(unfinished,{totals:{},rounds:[],direction:"Inconclusive",reasons:["interrupted attempt"]});
+const otherWindow=dual.windows.find(w=>w.size!==interrupted.size);
+otherWindow.timing=false;
+for(const [id,e] of Object.entries(ids))ids[id]=node(e.tag);
+ids.record.textContent=JSON.stringify(data);
+vm.runInNewContext(script,{document:{getElementById:id=>ids[id],createElement:node}},{timeout:5000});
+filter("");
+assert.ok(all(ids.note).some(n=>n.textContent.includes("BLOCKED · interrupted")));
+ids.sections.value="47";ids.sections.onchange();
+filter("BLOCKED");assert.equal(rows(),1);
+assert.equal(all(ids.rows).find(n=>n.href).href,interrupted.evidence);
+filter("FAIL");assert.equal(rows(),2);
+assert.ok(ids.rows.children.every(r=>r.children[4].textContent==="PASS"&&r.children[5].textContent==="FAIL"));

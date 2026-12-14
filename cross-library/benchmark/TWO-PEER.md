@@ -14,6 +14,19 @@ after acquisition. Both checkouts must stay clean. Preserve all output
 privately. A new directory is required. Do not rerun an interrupted
 window in isolation.
 
+## Recorded run
+
+The [recomputed results](evidence/windows-20261211/extended/TWO-PEER.md)
+use validation `98958d9`. The four separate relay checks covered 280
+datagrams. All 64 client windows in the 32 direct trials met the
+timing rule. The minimum conservative overlap was 15.994 seconds.
+Each payload and server completed 51,200 reads. At 64 B, Coaptic and
+libcoap had five and six late completions. At 4 KiB they had zero and
+three. Neither comparison resolved a CPU winner. The server CPU
+difference changed sign across rotations and was smaller than the
+largest repeat gap. At 64 B, cycles per GET were higher for Coaptic
+in every rotation. The two CPU counters answer different questions.
+
 ## Before timing
 
 For each server and payload, two UDP relays hold each pair of requests

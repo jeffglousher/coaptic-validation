@@ -1,5 +1,11 @@
 """Guard against false overlap, contradictory releases and incorrectly timed work."""
 import unittest
+import json
+import gzip
+from pathlib import Path
+from copy import deepcopy
+
+import two_peer_view as view
 
 import two_peer as pair
 
@@ -30,3 +36,133 @@ class DualWindows(unittest.TestCase):
                 for turn in range(4):
                     self.assertEqual(len([r for r in rows if r.get("turn")==turn]),2)
                 self.assertEqual(sum(r["slot"]%2 for r in rows if "turn" in r),4)
+
+
+class PairedReceipts(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.root = Path(__file__).parent/"evidence/windows-20261211/extended"
+        cls.data = view.load(cls.root)
+
+    def proof(self, index=1):
+        ref = self.data["controls"][index]
+        return json.loads(gzip.decompress((self.root/ref["evidence"]).read_bytes()))
+
+    def timed(self, index=0):
+        ref = self.data["windows"][index]
+        return json.loads(gzip.decompress((self.root/ref["evidence"]).read_bytes()))
+
+    def reject(self, row, via=False):
+        with self.assertRaises((ValueError,pair.wire.Mismatch)):
+            pair.check(row,row["spec"],via,set(),set())
+
+    def test_control_rejects_corruption_even_with_updated_local_digest(self):
+        for slot in (0,1,2,3):
+            original = self.proof(slot)
+            for index in (2,-1):
+                row = deepcopy(original)
+                e = row["events"][index]
+                raw = pair.b64decode(e["wire"])
+                raw = raw[:-1]+bytes([raw[-1]^1])
+                e.update(wire=pair.b64encode(raw).decode(),forwarded_sha256=pair.sha256(raw).hexdigest())
+                self.reject(row,True)
+
+    def test_wire_requires_both_ports_and_hold_before_forward(self):
+        row = self.proof()
+        row["events"][0]["via"] = row["destinations"]["right"]
+        self.reject(row,True)
+        row = self.proof()
+        row["events"][0]["sent"] = row["events"][1]["received"]-1
+        self.reject(row,True)
+        row = self.proof()
+        row["events"][-2:] = row["events"][-2:][::-1]
+        self.reject(row,True)
+
+    def test_edited_request_and_response_token_do_not_authorize_block_change(self):
+        row = self.proof()
+        for i in (4,6):
+            e = row["events"][i]
+            raw = bytearray(pair.b64decode(e["wire"]))
+            raw[4] ^= 1
+            e.update(wire=pair.b64encode(raw).decode(),forwarded_sha256=pair.sha256(raw).hexdigest())
+        self.reject(row,True)
+
+    def test_timed_receipts_cannot_reuse_socket_report_or_worker(self):
+        for field in ("bindings","report"):
+            row = self.timed()
+            row[field]["right"] = row[field]["left"]
+            self.reject(row)
+        row = self.timed()
+        row["bindings"]["left"]["port"]=row["port"]
+        self.reject(row)
+        row = self.timed()
+        row["destinations"]["right"]+=1
+        self.reject(row)
+
+    def test_time_and_resource_bounds_cover_each_client_and_server(self):
+        for name in pair.ROLES:
+            for kind in ("idle","peak","zero"):
+                row = self.timed()
+                if kind=="idle":
+                    for phase in ("before","after"):
+                        row[phase][name]["cpu_user_seconds"] += 3
+                elif kind=="peak":
+                    row["before"][name]["memory"]["peak_wset"] = row["after"][name]["memory"]["peak_wset"]+1
+                else:
+                    row["after"][name]["memory"]["private"]=0
+                with self.subTest(name=name,kind=kind):
+                    self.reject(row)
+
+    def test_profile_substitutions_are_rejected_before_ranking(self):
+        for edit in (dict(security="oscore"),dict(pending_call_metadata_bytes=1),dict(warmup=0),
+                     dict(operation_deadline_ms=999),dict(long_window=True),dict(readability_waits=2),
+                     dict(bootstrap_echo_retries=1),dict(extra=0),dict(completed=pair.OPS-1)):
+            row = self.timed()
+            row["report"]["right"].update(edit)
+            self.reject(row)
+
+    def test_each_submission_and_cpu_denominator_is_independent(self):
+        for i,w in enumerate(self.data["windows"]):
+            raw = self.timed(i)
+            for actor in pair.ROLES:
+                delta = pair.grade.ticks(raw["after"][actor])-pair.grade.ticks(raw["before"][actor])
+                count = 2*pair.OPS if actor=="server" else pair.OPS
+                self.assertEqual(w["costs"][actor]["cpu_ns_per_completion"],delta*pair.grade.TICK/count)
+            self.assertEqual(w["useful_hz"],2*pair.OPS*10**9/(raw["measured"]-raw["run"]))
+            self.assertEqual(w["late"],sum(v["late"] for v in w["clients"].values()))
+
+    def test_balanced_order_and_interruption_are_mandatory(self):
+        rows = deepcopy(self.data["windows"])
+        rows[0]["interrupted"] = {"error":"setup incomplete"}
+        self.assertEqual(view.compare(rows,64)["direction"],"Inconclusive")
+        rows[1] = rows[0]
+        with self.assertRaisesRegex(ValueError,"order"):
+            view.compare(rows,64)
+
+    def test_report_uses_the_idle_floor_per_role(self):
+        data = deepcopy(self.data)
+        def rows():
+            report = view.markdown(data)
+            self.assertIn("Both client processes run Coaptic", report)
+            section = report.split("### Process accounting")[1].split("### Same-binary")[0]
+            return [line.split("|")[6].strip() for line in section.splitlines()
+                    if line.startswith(("| 64 |", "| 4096 |"))]
+        self.assertEqual(rows(), ["Unresolved"]*12)
+        boundary = data["policy"]["min_cpu_ticks"] * data["policy"]["tick_ns"]
+        server = data["comparisons"][0]["totals"]["coaptic-async"]["costs"]["server"]
+        server["idle_cpu_ns"] = [boundary]*3
+        self.assertEqual(rows(), ["312.500 [312.500, 312.500]"]+["Unresolved"]*11)
+        server["idle_cpu_ns"][1] -= 1
+        self.assertEqual(rows(), ["Unresolved"]*12)
+
+    def test_repeat_guard_cycle_direction_and_each_lane_veto_ranking(self):
+        rows = [dict(timing=True,cpu_floor=True) for _ in range(16)]
+        rounds = [dict(delta=-50000,cycles=-2000,rust_repeat=2000,c_repeat=-3000) for _ in range(4)]
+        self.assertEqual(view.decide(rounds,rows)["direction"],"Lower")
+        for field in ("timing","cpu_floor"):
+            zero = dict(rows[-1])
+            zero[field] = False
+            self.assertEqual(view.decide(rounds,rows[:-1]+[zero])["direction"],"Inconclusive")
+        for bad in (dict(rust_repeat=50000),dict(c_repeat=-52000),dict(cycles=2),dict(delta=50000)):
+            test = rounds[:-1]+[dict(rounds[-1],**bad)]
+            self.assertEqual(view.decide(test,rows)["direction"],"Inconclusive")
