@@ -284,3 +284,42 @@ explains why warm-up and outliers matter. Here each window deliberately
 includes a fresh worker's first operation, as in the original schedule.
 Keep extreme samples. No claim about warmed steady state or significance
 follows from four rotations.
+
+## Comparing the five servers under simultaneous PUTs
+
+Select **Five-server PUTs** in the [offline report](evidence/windows-20261211/extended/index.html).
+[Every observation](evidence/windows-20261211/extended/BLOCK1.md#simultaneous-uploads-across-the-five-servers)
+links to the recorded window. The summary uses ten windows per server.
+A protocol failure or a single late pair prevents a timed service pass.
+The 97 Hz offered load is fixed. Each window contains 512 pairs and
+each group deadline is the next intended dispatch. Late pairs remain
+in the latency distribution and the achieved rate uses actual elapsed time.
+A late first send means the group had already reached its deadline.
+The pilot precedes the five rotations and stays outside all aggregates.
+
+At validation `9e9d615a00a10e6c4b75352cbe1bd048cbb0b2c8`, run
+`python -B block1_field.py STAGE STAGE/NEW` with the previous release
+stage and replay environment. The pinned windows use the verified
+18909fa three-slot release, stock C, Go 3.6.0, coap-rs 0.29.0 and
+aiocoap 0.4.16. Slot and retention limits vary. Do not combine these
+samples with the longer 1,536-group windows. Keep up to 4 MiB for this
+private series until review. The release export limit is 172 MiB
+including the new compressed evidence, released at rehearsal exit.
+
+The body and offer are fixed across libraries. The sender constructs
+and checks exactly 17,409 request and response pairs per window. Go
+includes an empty Content-Format on counter reads and final replies.
+C omits the final Block1 option. Coaptic and aiocoap have identical
+expected wire transcripts. Their process images and workers differ.
+The other Rust implementation clears M in its Continue replies.
+Those replies fail this [atomic profile](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.9.1).
+The diagnostic sender still completes the body to expose resource costs.
+Each pair has two separate tags and one expected total count increase.
+These readbacks cannot attribute writes individually.
+
+The active CPU cost includes probe GETs. Measure the Python interpreter
+worker and driver separately. The idle launcher has its own observations.
+No subtraction is applied to low-resolution samples. Compare CPU only
+between eligible contemporaneous arms, and keep all same-image comparisons
+and misses. This control does not qualify any device, protected operation,
+long-duration load, client library, or full release.

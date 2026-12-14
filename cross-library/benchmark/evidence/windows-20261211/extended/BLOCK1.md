@@ -965,6 +965,148 @@ Server CPU time and cycles gave opposite signs in 2 of 8 pairings.
 
 Driver CPU time and cycles gave opposite signs in 3 of 8 pairings.
 
+## Simultaneous uploads across the five servers
+
+Validation 9e9d615a00a10e6c4b75352cbe1bd048cbb0b2c8. Coaptic 18909fa73a92b9ee328a08359ddd6bb5708e8f4f. [Raw observations](block1-field.json.gz).
+
+Two concurrent atomic uploads. Require M on every Continue, one verified receipt per final and an observed increase of two after each pair.
+
+Unprotected Windows UDP loopback, Python verification driver with two senders and independent counter socket. Same three by 4096 B release and original four peers as the depth control. Separate process per window. No warm-up.
+
+One pilot per image. Retain any failed pilot and exclude that arm from full timing. Five rotations of primary and reverse-order identical-image repeats. Each stack occupies every position once per half. Work does not skip late starts. 512 groups of two 1024 B PUTs in 64 B blocks at 97 groups/s. One initial GET plus two GETs per pair. Include the initial GET in active cost.
+
+First 512 pairs of WIN-BLOCK1-PACE. Distinct tags 1..1024. Token equals MID. PUT IDs 1..16384. Counter IDs 49153..50177. Original i+53*floor(i/256) modulo 256.
+
+Exact datagram, sender and counter verification at runtime. Replay raw process readings, timing, transcript digests and socket ownership against frozen controls.
+
+Require 1024 verified PUTs and zero groups reaching the next scheduled release in each full window. Never award timing credit when strict atomic M fails. Compare server worker and verification driver separately. For descriptive CPU separation require all 20 readings from both servers to clear 20 increments, the same sign in all ten pairs and each gap larger than any same-image gap from either server. Check cycles separately. Never rank a failed workload. Report every gap, no qualification.
+
+Aggregate effects. Distinct tags and identical payloads. No causal attribution, same-source change estimate, native client or capacity parity. Process snapshots include platform costs. The Python launcher is recorded separately. Shorter than WIN-BLOCK1-18909FA and independently collected. No cross-campaign pooling.
+
+One fresh server per window. All totals exclude pilots. A group counts as late when its independent post-final count reaches the next release or later. Each window has 512 pairs. The ranges show the median, minimum and maximum of ten window statistics. Jitter is the difference between scheduled p99 and p50. Timed service requires valid atomic replies and no late groups.
+
+| Server | Atomic | Timed service | Effects | M clear | Late / 5120 | Already late on first send | Scheduled p99 ms | Worst ms | Jitter ms | PUT/s |
+|---|---|---|---:|---:|---:|---:|---|---:|---|---|
+| coaptic 0.0.10 | PASS | PASS | 10240 | 0 | 0 | 0 | 2.592 [2.458, 2.779] | 3.454 | 0.692 [0.581, 0.808] | 193.988 [193.983, 193.993] |
+| libcoap 4.3.5 | PASS | PASS | 10240 | 0 | 0 | 0 | 2.723 [2.635, 3.102] | 4.082 | 0.734 [0.647, 0.931] | 193.991 [193.982, 193.998] |
+| go-coap 3.6.0 | PASS | FAIL | 10240 | 0 | 536 | 207 | 24.604 [10.810, 72.765] | 75.354 | 18.564 [3.994, 66.471] | 193.268 [191.642, 193.997] |
+| coap-rs 0.29.0 | FAIL | FAIL | 10240 | 153600 | 0 | 0 | 3.174 [3.136, 3.263] | 4.127 | 0.808 [0.737, 0.891] | 193.990 [193.982, 193.999] |
+| aiocoap 0.4.16 | PASS | FAIL | 10240 | 0 | 4865 | 4525 | 546.222 [56.262, 784.466] | 786.222 | 230.271 [44.968, 423.974] | 176.175 [169.404, 193.985] |
+
+### Dispatch and process memory
+
+Send-to-counter includes both sockets and verification after the first send timestamp. It excludes earlier backlog. The scheduled deadline remains unchanged. Private change is the worker process at the end minus its reading before the initial GET. These observations cannot establish a leak or retained-body equivalence.
+
+| Server | Send-to-counter p99 ms | Worker private change KiB |
+|---|---|---|
+| coaptic | 2.210 [2.099, 2.484] | 0.000 [0.000, 0.000] |
+| libcoap | 2.310 [2.202, 2.659] | 180.000 [176.000, 288.000] |
+| go-coap | 11.788 [10.373, 12.514] | 9754.000 [9244.000, 10504.000] |
+| coap-rs | 2.789 [2.702, 2.889] | 178.000 [176.000, 204.000] |
+| aiocoap | 25.149 [20.727, 28.468] | 73986.000 [73452.000, 74264.000] |
+
+### Endpoint costs
+
+The timing driver includes verification. All CPU figures include the counter probes. A measured zero is unresolved. Private bytes at end and peak working set overlap. The baseline capacity, memory and full qualification gates remain open.
+
+| Server | Process | Windows at floor / 10 | CPU µs / PUT | Cycles / PUT | Private KiB | Peak working KiB |
+|---|---|---:|---|---|---|---|
+| coaptic | server | 10 | 396.729 [335.693, 442.505] | 1401327.266 [1343305.801, 1497527.012] | 824.000 [816.000, 832.000] | 4934.000 [4924.000, 4944.000] |
+| coaptic | driver | 10 | 717.163 [686.646, 793.457] | 2494853.428 [2362424.922, 2587739.004] | 34998.000 [34148.000, 35708.000] | 65048.000 [65048.000, 65048.000] |
+| libcoap | server | 10 | 480.652 [442.505, 564.575] | 1538987.090 [1495032.461, 1648763.594] | 908.000 [900.000, 1020.000] | 5336.000 [5328.000, 5440.000] |
+| libcoap | driver | 10 | 747.681 [564.575, 793.457] | 2537296.650 [2488261.777, 2706243.281] | 34780.000 [34568.000, 35708.000] | 65048.000 [65048.000, 65048.000] |
+| go-coap | server | 10 | 3250.122 [3112.793, 3356.934] | 10693463.682 [10191243.672, 11784222.363] | 55230.000 [54668.000, 56180.000] | 17050.000 [16732.000, 17324.000] |
+| go-coap | driver | 10 | 831.604 [640.869, 976.562] | 3035558.682 [2754066.738, 3188818.496] | 35194.000 [34568.000, 35708.000] | 65048.000 [65048.000, 65048.000] |
+| coap-rs | server | 10 | 694.275 [503.540, 747.681] | 2267960.371 [2170123.379, 2289048.672] | 1064.000 [1048.000, 1080.000] | 5256.000 [5248.000, 5260.000] |
+| coap-rs | driver | 10 | 747.681 [686.646, 976.562] | 2621196.133 [2547797.637, 2692290.332] | 34942.000 [34176.000, 35708.000] | 65048.000 [65048.000, 65048.000] |
+| aiocoap | server | 10 | 5310.059 [4623.413, 5538.940] | 18080044.199 [15812468.652, 18893053.926] | 93102.000 [92672.000, 93392.000] | 101304.000 [100816.000, 101760.000] |
+| aiocoap | driver | 10 | 938.416 [656.128, 1007.080] | 3135650.000 [2947412.520, 3229193.164] | 35582.000 [34504.000, 35708.000] | 65048.000 [65048.000, 65048.000] |
+
+### Paired observations
+
+Each of the ten differences subtracts the named peer from Coaptic in the same rotation and half. The largest gap is the maximum absolute difference within a rotation between identical images of either implementation. Time is in ns per confirmed PUT. Cycles remain cycles. Losing and ineligible pairs stay visible.
+
+| Peer | Server CPU comparison | Process | Counter | Median [min, max] | Lower / higher | Largest gap | Beyond gap / 10 |
+|---|---|---|---|---|---|---:|---:|
+| libcoap | UNRESOLVED | server | cpu_ns | -99182.129 [-137329.102, -15258.789] | 10 / 0 | 91552.734 | 5 |
+| libcoap | UNRESOLVED | server | cycles | -152160.127 [-250116.152, -36829.902] | 10 / 0 | 139230.996 | 6 |
+| libcoap | UNRESOLVED | driver | cpu_ns | -15258.789 [-106811.523, 137329.102] | 5 / 4 | 167846.680 | 0 |
+| libcoap | UNRESOLVED | driver | cycles | -51089.980 [-181950.801, 59755.332] | 7 / 3 | 203740.352 | 0 |
+| go-coap | INELIGIBLE | server | cpu_ns | -2861022.949 [-2975463.867, -2731323.242] | 10 / 0 | 198364.258 | 10 |
+| go-coap | INELIGIBLE | server | cycles | -9337232.070 [-10372697.422, -8843778.516] | 10 / 0 | 1249187.559 | 10 |
+| go-coap | INELIGIBLE | driver | cpu_ns | -129699.707 [-274658.203, 122070.312] | 7 / 3 | 198364.258 | 1 |
+| go-coap | INELIGIBLE | driver | cycles | -536661.279 [-685961.621, -367582.168] | 10 / 0 | 156008.203 | 10 |
+| coap-rs | INELIGIBLE | server | cpu_ns | -274658.203 [-381469.727, -106811.523] | 10 / 0 | 198364.258 | 7 |
+| coap-rs | INELIGIBLE | server | cycles | -862690.732 [-945742.871, -680390.137] | 10 / 0 | 139230.996 | 10 |
+| coap-rs | INELIGIBLE | driver | cpu_ns | -30517.578 [-213623.047, 45776.367] | 7 / 2 | 228881.836 | 0 |
+| coap-rs | INELIGIBLE | driver | cycles | -145086.201 [-241084.238, 39941.367] | 9 / 1 | 117315.938 | 6 |
+| aiocoap | INELIGIBLE | server | cpu_ns | -4936218.262 [-5126953.125, -4180908.203] | 10 / 0 | 396728.516 | 10 |
+| aiocoap | INELIGIBLE | server | cycles | -16688079.385 [-17446256.641, -14322735.410] | 10 / 0 | 1143801.504 | 10 |
+| aiocoap | INELIGIBLE | driver | cpu_ns | -175476.074 [-305175.781, 137329.102] | 9 / 1 | 167846.680 | 5 |
+| aiocoap | INELIGIBLE | driver | cycles | -658385.264 [-730642.734, -421525.625] | 10 / 0 | 114178.574 | 10 |
+
+### Every five-server window
+
+Each evidence pointer indexes the uncompressed JSON. An idle reading spans the measured idle interval before the active window. The Python launcher is outside the worker cost. Its active and idle counters are retained separately.
+
+| ID | Server | Round | Phase | Effects | Late | p50 / p99 ms | Server / driver µs per PUT | Server / driver idle ms | Launcher active ms |
+|---|---|---:|---|---:|---:|---|---|---|---:|
+| [0](block1-field.json.gz#/windows/0) | coaptic | -1 | pilot | 1024 | 0 | 1.858 / 2.636 | 320.435 / 732.422 | 0.000 / 0.000 | — |
+| [1](block1-field.json.gz#/windows/1) | libcoap | -1 | pilot | 1024 | 0 | 1.958 / 2.780 | 396.729 / 656.128 | 0.000 / 0.000 | — |
+| [2](block1-field.json.gz#/windows/2) | go-coap | -1 | pilot | 1024 | 134 | 7.083 / 38.332 | 3524.780 / 869.751 | 0.000 / 0.000 | — |
+| [3](block1-field.json.gz#/windows/3) | coap-rs | -1 | pilot | 1024 | 0 | 2.527 / 3.372 | 793.457 / 839.233 | 0.000 / 15.625 | — |
+| [4](block1-field.json.gz#/windows/4) | aiocoap | -1 | pilot | 1024 | 512 | 357.512 / 600.906 | 5554.199 / 900.269 | 0.000 / 0.000 | 0.000 |
+| [5](block1-field.json.gz#/windows/5) | coaptic | 0 | primary | 1024 | 0 | 1.962 / 2.636 | 442.505 / 793.457 | 0.000 / 0.000 | — |
+| [6](block1-field.json.gz#/windows/6) | libcoap | 0 | primary | 1024 | 0 | 1.933 / 2.635 | 503.540 / 732.422 | 0.000 / 0.000 | — |
+| [7](block1-field.json.gz#/windows/7) | go-coap | 0 | primary | 1024 | 70 | 6.799 / 34.622 | 3234.863 / 778.198 | 0.000 / 15.625 | — |
+| [8](block1-field.json.gz#/windows/8) | coap-rs | 0 | primary | 1024 | 0 | 2.399 / 3.151 | 717.163 / 762.939 | 0.000 / 0.000 | — |
+| [9](block1-field.json.gz#/windows/9) | aiocoap | 0 | primary | 1024 | 511 | 70.613 / 176.936 | 5020.142 / 656.128 | 0.000 / 15.625 | 0.000 |
+| [10](block1-field.json.gz#/windows/10) | aiocoap | 0 | repeat | 1024 | 313 | 11.294 / 56.262 | 4623.413 / 778.198 | 0.000 / 15.625 | 0.000 |
+| [11](block1-field.json.gz#/windows/11) | coap-rs | 0 | repeat | 1024 | 0 | 2.340 / 3.153 | 656.128 / 686.646 | 0.000 / 0.000 | — |
+| [12](block1-field.json.gz#/windows/12) | go-coap | 0 | repeat | 1024 | 46 | 6.425 / 35.048 | 3265.381 / 701.904 | 0.000 / 0.000 | — |
+| [13](block1-field.json.gz#/windows/13) | libcoap | 0 | repeat | 1024 | 0 | 2.046 / 2.873 | 564.575 / 793.457 | 0.000 / 0.000 | — |
+| [14](block1-field.json.gz#/windows/14) | coaptic | 0 | repeat | 1024 | 0 | 2.018 / 2.779 | 442.505 / 686.646 | 0.000 / 0.000 | — |
+| [15](block1-field.json.gz#/windows/15) | libcoap | 1 | primary | 1024 | 0 | 1.991 / 2.758 | 457.764 / 747.681 | 0.000 / 0.000 | — |
+| [16](block1-field.json.gz#/windows/16) | go-coap | 1 | primary | 1024 | 11 | 6.816 / 10.810 | 3112.793 / 823.975 | 0.000 / 0.000 | — |
+| [17](block1-field.json.gz#/windows/17) | coap-rs | 1 | primary | 1024 | 0 | 2.318 / 3.209 | 503.540 / 747.681 | 0.000 / 0.000 | — |
+| [18](block1-field.json.gz#/windows/18) | aiocoap | 1 | primary | 1024 | 508 | 154.895 / 354.883 | 5218.506 / 946.045 | 0.000 / 0.000 | 0.000 |
+| [19](block1-field.json.gz#/windows/19) | coaptic | 1 | primary | 1024 | 0 | 1.787 / 2.492 | 381.470 / 686.646 | 0.000 / 0.000 | — |
+| [20](block1-field.json.gz#/windows/20) | coaptic | 1 | repeat | 1024 | 0 | 1.779 / 2.458 | 381.470 / 762.939 | 0.000 / 0.000 | — |
+| [21](block1-field.json.gz#/windows/21) | aiocoap | 1 | repeat | 1024 | 507 | 256.772 / 432.241 | 5325.317 / 793.457 | 0.000 / 0.000 | 0.000 |
+| [22](block1-field.json.gz#/windows/22) | coap-rs | 1 | repeat | 1024 | 0 | 2.362 / 3.187 | 701.904 / 976.562 | 0.000 / 0.000 | — |
+| [23](block1-field.json.gz#/windows/23) | go-coap | 1 | repeat | 1024 | 31 | 5.810 / 22.486 | 3311.157 / 640.869 | 0.000 / 0.000 | — |
+| [24](block1-field.json.gz#/windows/24) | libcoap | 1 | repeat | 1024 | 0 | 2.013 / 2.660 | 488.281 / 762.939 | 0.000 / 0.000 | — |
+| [25](block1-field.json.gz#/windows/25) | go-coap | 2 | primary | 1024 | 23 | 6.442 / 13.260 | 3311.157 / 839.233 | 0.000 / 0.000 | — |
+| [26](block1-field.json.gz#/windows/26) | coap-rs | 2 | primary | 1024 | 0 | 2.399 / 3.136 | 747.681 / 732.422 | 0.000 / 0.000 | — |
+| [27](block1-field.json.gz#/windows/27) | aiocoap | 2 | primary | 1024 | 466 | 168.242 / 592.216 | 5294.800 / 839.233 | 0.000 / 0.000 | 0.000 |
+| [28](block1-field.json.gz#/windows/28) | coaptic | 2 | primary | 1024 | 0 | 1.879 / 2.686 | 366.211 / 686.646 | 0.000 / 0.000 | — |
+| [29](block1-field.json.gz#/windows/29) | libcoap | 2 | primary | 1024 | 0 | 2.016 / 2.754 | 457.764 / 564.575 | 0.000 / 0.000 | — |
+| [30](block1-field.json.gz#/windows/30) | libcoap | 2 | repeat | 1024 | 0 | 2.002 / 2.712 | 549.316 / 732.422 | 0.000 / 0.000 | — |
+| [31](block1-field.json.gz#/windows/31) | coaptic | 2 | repeat | 1024 | 0 | 1.932 / 2.529 | 442.505 / 701.904 | 0.000 / 0.000 | — |
+| [32](block1-field.json.gz#/windows/32) | aiocoap | 2 | repeat | 1024 | 512 | 343.753 / 620.300 | 5416.870 / 1007.080 | 0.000 / 0.000 | 0.000 |
+| [33](block1-field.json.gz#/windows/33) | coap-rs | 2 | repeat | 1024 | 0 | 2.359 / 3.176 | 549.316 / 717.163 | 0.000 / 0.000 | — |
+| [34](block1-field.json.gz#/windows/34) | go-coap | 2 | repeat | 1024 | 74 | 7.442 / 20.884 | 3356.934 / 976.562 | 0.000 / 0.000 | — |
+| [35](block1-field.json.gz#/windows/35) | coap-rs | 3 | primary | 1024 | 0 | 2.367 / 3.172 | 686.646 / 839.233 | 0.000 / 0.000 | — |
+| [36](block1-field.json.gz#/windows/36) | aiocoap | 3 | primary | 1024 | 512 | 306.094 / 500.228 | 5233.765 / 1007.080 | 0.000 / 0.000 | 0.000 |
+| [37](block1-field.json.gz#/windows/37) | coaptic | 3 | primary | 1024 | 0 | 1.903 / 2.484 | 335.693 / 762.939 | 0.000 / 0.000 | — |
+| [38](block1-field.json.gz#/windows/38) | libcoap | 3 | primary | 1024 | 0 | 1.979 / 2.708 | 473.022 / 625.610 | 0.000 / 0.000 | — |
+| [39](block1-field.json.gz#/windows/39) | go-coap | 3 | primary | 1024 | 102 | 6.202 / 57.147 | 3234.863 / 885.010 | 0.000 / 0.000 | — |
+| [40](block1-field.json.gz#/windows/40) | go-coap | 3 | repeat | 1024 | 89 | 6.294 / 72.765 | 3326.416 / 686.646 | 0.000 / 0.000 | — |
+| [41](block1-field.json.gz#/windows/41) | libcoap | 3 | repeat | 1024 | 0 | 2.171 / 3.102 | 457.764 / 778.198 | 0.000 / 0.000 | — |
+| [42](block1-field.json.gz#/windows/42) | coaptic | 3 | repeat | 1024 | 0 | 1.939 / 2.650 | 350.952 / 732.422 | 0.000 / 15.625 | — |
+| [43](block1-field.json.gz#/windows/43) | aiocoap | 3 | repeat | 1024 | 512 | 320.053 / 693.975 | 5477.905 / 930.786 | 0.000 / 0.000 | 0.000 |
+| [44](block1-field.json.gz#/windows/44) | coap-rs | 3 | repeat | 1024 | 0 | 2.409 / 3.167 | 701.904 / 747.681 | 0.000 / 0.000 | — |
+| [45](block1-field.json.gz#/windows/45) | aiocoap | 4 | primary | 1024 | 512 | 523.911 / 784.466 | 5508.423 / 976.562 | 0.000 / 0.000 | 0.000 |
+| [46](block1-field.json.gz#/windows/46) | coaptic | 4 | primary | 1024 | 0 | 2.005 / 2.754 | 411.987 / 701.904 | 0.000 / 0.000 | — |
+| [47](block1-field.json.gz#/windows/47) | libcoap | 4 | primary | 1024 | 0 | 1.994 / 2.734 | 488.281 / 762.939 | 0.000 / 0.000 | — |
+| [48](block1-field.json.gz#/windows/48) | go-coap | 4 | primary | 1024 | 22 | 6.168 / 15.140 | 3219.604 / 885.010 | 0.000 / 0.000 | — |
+| [49](block1-field.json.gz#/windows/49) | coap-rs | 4 | primary | 1024 | 0 | 2.383 / 3.263 | 579.834 / 808.716 | 0.000 / 0.000 | — |
+| [50](block1-field.json.gz#/windows/50) | coap-rs | 4 | repeat | 1024 | 0 | 2.480 / 3.221 | 701.904 / 747.681 | 0.000 / 0.000 | — |
+| [51](block1-field.json.gz#/windows/51) | go-coap | 4 | repeat | 1024 | 68 | 6.270 / 26.722 | 3189.087 / 976.562 | 0.000 / 0.000 | — |
+| [52](block1-field.json.gz#/windows/52) | libcoap | 4 | repeat | 1024 | 0 | 2.004 / 2.673 | 442.505 / 747.681 | 0.000 / 0.000 | — |
+| [53](block1-field.json.gz#/windows/53) | coaptic | 4 | repeat | 1024 | 0 | 1.901 / 2.548 | 427.246 / 793.457 | 0.000 / 0.000 | — |
+| [54](block1-field.json.gz#/windows/54) | aiocoap | 4 | repeat | 1024 | 512 | 330.018 / 722.638 | 5538.940 / 946.045 | 0.000 / 0.000 | 0.000 |
+
 ## Compact Q-Block receipt storage with the same classic upload workload
 
 Validation 63d9c4cf18816a9eae39d9f59a02cae41bd0cfa8. Coaptic 1e43e5129076c8dc650d0ac5868d9eacc092ea2b against 9b7fe6d1a7f095d54e0193eec460dae75a122636. [Complete build and wire observations](block1-q-receipt.json.gz).

@@ -14,7 +14,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 ARCHIVES = "tools/benchmark/evidence"
 INCLUDE = {"comprehensive-windows-20261022","current-windows-20261023"}
-LIMIT = 171*1024*1024
+LIMIT = 172*1024*1024
 
 
 # Lower bounds on the strict run. The inner verifier also requires the

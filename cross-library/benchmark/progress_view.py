@@ -186,7 +186,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions","CPU calibration","Upload depth","Long CPU","Direct EDHOC","First protected PUT","Compare libraries","Upload identity","Upload order"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions","CPU calibration","Upload depth","Long CPU","Direct EDHOC","First protected PUT","Compare libraries","Upload identity","Upload order","Five-server PUTs"];
 const metrics={"Completions/s":["rate",1,1],"Completed / planned":["done",1,0],"p50 ms":["p50",1e6,3],"p99 ms":["p99",1e6,3],"Raw server tree CPU ms":["cpu_ms",1,2],"Final private KiB":["private",1024,0]};
 for(const s of Object.keys(metrics))el(by("metric"),"option",s);
 for(const s of ["All drivers",...Object.values(data.benchmark_archive.strata)])el(by("driver"),"option",s);
@@ -199,7 +199,7 @@ let page=42;
 for(const [i,name] of pages.entries()){
  const option=el(by("sections"),"option",name);option.value=i;
  const b=el(by("nav"),"button",name);
- b.hidden=![0,4,6,10,17,24,33,34,38,39,42,43,44].includes(i);
+ b.hidden=![0,4,6,10,17,24,33,34,38,39,42,43,44,45].includes(i);
  b.onclick=()=>{page=i;by("sections").value=i;by("cost").value="All cases";by("query").value="";by("status").value="All";draw()}
 }
 by("sections").value=page;
@@ -323,6 +323,10 @@ function compareLibraries(match,f){
  by("note").textContent=(showBench?"Five windows per cell. Counts are totals. Other values show median [min, max]. Any window below "+bench.minimum_ticks+" CPU ticks leaves CPU unresolved. "+main+" ":"")+"Only filtered discovery replies demonstrate filter support. ";
  const help=el(by("note"),"details","");
  el(help,"summary","How to compare these results");
+ if(f==="All"&&!query){
+  const latest=el(by("note"),"button","Paired Block1 · five servers at "+data.field.core.slice(0,7));
+  latest.onclick=()=>by("nav").children[45].click();
+ }
  el(help,"p","Each small bar uses the largest median in that workload as its scale, including hidden values. CPU is unranked. Driver CPU includes verification. Private memory overlaps peak working set. See Server workloads for the individual samples.");
  el(help,"p","Result filters show protocol cells only. Search a stack for its roles as a client or a server. Additional checks stay separate from scheduled obligations. See Go versions for the 3.9.2 supplement.");
  for(const field of ["transport","procedure","expected","limits"])el(help,"p",bench.policy[field]);
@@ -404,6 +408,56 @@ function draw(){
  by("measureLabel").hidden=page!==42||f!=="All";
  by("statusLabel").hidden=page>1 && page!==4 && page!==42 && page!==43 && page!==44 && page!==32 && page!==36 && page!==40;by("title").textContent=pages[page];let n=0;
  if(page===42){compareLibraries(match,f);return}
+ if(page===45){
+  const a=data.field,p=a.policy,ms=v=>(v/1e6).toFixed(3);
+  by("intro").textContent="Coaptic "+a.core.slice(0,7)+" · Unprotected Windows loopback · 97 pairs/s · 64 B blocks. Each pair needs two complete 1 KiB PUT receipts and a counter increase of two. Timed service requires atomic Continue replies and zero late pairs.";
+  by("note").textContent="Ten windows per server. Values are window medians [minimum, maximum]. Pilots stay separate. Timings include queueing from scheduled release through the independent counter read. CPU is shown even when a server fails. No qualification or memory rank.";
+  const info=el(by("note"),"details","");
+  el(info,"summary","Workload, eligibility and evidence");
+  for(const key of ["requirement","applicability","procedure","seed","oracle","acceptance","limits"])el(info,"p",p[key]);
+  el(info,"p","Validation "+a.suite+" · "+p.rfc.join(", "));
+  link(info,"BLOCK1.md");
+  const contrast=el(by("note"),"details","");
+  el(contrast,"summary","Coaptic minus each peer · CPU and repeat spread");
+  el(contrast,"p","Compare each pair in the same round and half. Negative means lower cost for Coaptic. Gaps compare repeats of the same image. Only server CPU time receives a separation check.");
+  const format=(v,unit=1)=>v.map((n,i)=>(i===1?" [":i===2?", ":"")+(n/unit).toFixed(3)+(i===2?"]":"")).join("");
+  for(const c of a.comparisons){
+   const box=el(contrast,"details","");
+   el(box,"summary",c.peer+" · "+c.server_time);
+   for(const t of c.controls){
+    const unit=t.metric==="cycles"?"cycles":"ns";
+    el(box,"p",t.process+" · "+format(t.margin)+" "+unit+" per PUT. Lower in "+t.lower+"/10, higher in "+t.higher+"/10. "+t.beyond+" beyond largest gap "+(t.gap/(2*p.groups)).toFixed(3)+".");
+    for(const [i,r] of t.rounds.entries())el(box,"small","Round "+i+" · primary, repeat, Coaptic and peer gaps · "+[r.primary,r.repeat,r.coaptic,r.peer].map(v=>(v/(2*p.groups)).toFixed(3)).join(" / ")+" · windows "+r.indices.join(", "));
+   }
+  }
+  header(["Server","Atomic","Timed service","Late / 5,120","Scheduled p99 ms","Worst ms","Jitter ms","PUT/s","Server CPU µs/PUT","Driver CPU µs/PUT"]);
+  for(const r of a.results){
+   if(!match([r.actor,a.versions[r.actor],r.atomic,r.timing,a.core,p.case].join(" ")))continue;
+   const tr=el(by("rows"),"tr",""),th=el(tr,"th",""),detail=el(th,"details","");
+   th.setAttribute("scope","row");n++;
+   el(detail,"summary",r.actor+" "+data.versions[r.actor]);
+   const bytes=a.bytes[r.actor];
+   el(detail,"p",r.confirmed+" confirmed effects. "+r.m_clear+" Continue replies with M clear. Each window had "+bytes.sent+" request bytes and "+bytes.received+" reply bytes.");
+   el(detail,"p",r.late_start+" late at first send and "+r.late_finish+" late afterward. First pair includes an initial GET.");
+   el(detail,"p","Send-to-counter p99 ms "+format(r.sent_p99,1e6)+" excludes delay before the first send. Server private change KiB "+format(r.private_change,1024)+" compares process samples before and after active work. This cannot establish a leak.");
+   for(const role of ["server","driver"])el(detail,"p",role+" · cycles/PUT "+format(r[role].cycles)+" · private KiB "+format(r[role].private,1024)+" · peak working KiB "+format(r[role].peak,1024));
+   for(const w of a.windows.filter(w=>w.actor===r.actor)){
+    const d=el(detail,"details","");
+    el(d,"summary",w.index+" · "+w.arm+" · "+w.misses+" late");
+    el(d,"p",w.verified+" PUTs · scheduled p50 / p99 "+ms(w.p50)+" / "+ms(w.p99)+" ms · "+w.per_s+" PUT/s");
+    for(const role of ["server","driver","launcher"])if(w[role])el(d,"p",role+" · "+ms(w[role].cpu_ns)+" ms active CPU · "+ms(w[role].idle_ns)+" ms idle CPU");
+    link(d,w.evidence);
+   }
+   el(tr,"td",r.atomic,style(r.atomic));el(tr,"td",r.timing,style(r.timing));
+   el(tr,"td",r.misses);el(tr,"td",format(r.p99,1e6));el(tr,"td",ms(r.maximum));
+   el(tr,"td",format(r.jitter,1e6));el(tr,"td",format(r.per_s));
+   for(const role of ["server","driver"]){
+    const cell=el(tr,"td",format(r[role].cpu_us));
+    el(cell,"small",r[role].at_floor+"/10 at CPU floor or higher");
+   }
+  }
+  by("count").textContent=n+" servers";return
+ }
  if(page===44){
   const g=data.ordering,runs=[data.axes[0],...g.extra];
   by("intro").textContent="Which upload got credit? Read across each row to change when the designated upload finished. Read down to change when it opened. Expand a cell to inspect its replies and counter reads.";

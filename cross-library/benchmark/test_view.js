@@ -32,7 +32,7 @@ const filter = q => {ids.query.value = q; ids.query.oninput();};
 const all = n => [n, ...n.children.flatMap(all)];
 assert.equal(ids.title.textContent,"Compare libraries");
 assert.equal(rows(),523);
-assert.equal(ids.sections.children.length,45);
+assert.equal(ids.sections.children.length,46);
 ids.sections.value="0";ids.sections.onchange();
 assert.equal(rows(), 370);
 for (const item of ids.status.children) {
@@ -70,7 +70,7 @@ assert.equal(all(ids.rows).filter(n=>n.tag==="summary").length,0);
 filter("P-BLOCK1");assert.equal(rows(),5);
 assert.equal(ids.rows.children[0].children[0].textContent,"P-BLOCK1 · client");
 filter("");selectCost("All cases");assert.equal(rows(),370);
-assert.equal(ids.nav.children.length, 45);
+assert.equal(ids.nav.children.length, 46);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -379,6 +379,19 @@ for (const tab of ids.nav.children) {
     filter("aiocoap");assert.equal(rows(),3);
     filter("Coaptic");assert.equal(rows(),4);
     assert.equal(all(ids.rows).filter(n=>n.href==="rs-direct-2.json").length,2);
+  }
+  if(tab.textContent==="Five-server PUTs"){
+    assert.equal(rows(),5);
+    assert.equal(all(ids.rows).filter(n=>n.href==="block1-field.json.gz").length,55);
+    assert.equal(all(ids.note).filter(n=>n.href==="BLOCK1.md").length,1);
+    assert.ok(ids.rows.children.every(r=>r.children.length===10));
+    filter("coap-rs");assert.equal(rows(),1);
+    assert.equal(ids.rows.children[0].children[1].textContent,"FAIL");
+    assert.equal(ids.rows.children[0].children[2].textContent,"FAIL");
+    assert.equal(all(ids.rows).filter(n=>n.href==="block1-field.json.gz").length,11);
+    filter("aiocoap");assert.equal(rows(),1);
+    assert.equal(all(ids.rows).filter(n=>n.tag==="p"&&n.textContent.includes("launcher ·")).length,11);
+    filter("18909fa");assert.equal(rows(),5);
   }
   if(tab.textContent==="Long CPU"){
     assert.equal(ids.paceLabel.hidden,false);
