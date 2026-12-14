@@ -222444,5 +222444,482 @@
         ]
       }
     ]
+  },
+  "first_put": {
+    "policy": {
+      "case": "S-EDHOC-FIRST-PUT",
+      "rfc": [
+        "9528#section-3.3.3",
+        "9528#appendix-A.1",
+        "9528#appendix-A.2.1",
+        "9668#section-2",
+        "8613#section-8.1",
+        "8613#section-8.2",
+        "8613#section-8.3",
+        "8613#section-8.4"
+      ],
+      "obligation": "Optional sequential EDHOC with explicit Content-Formats and a protected application.",
+      "profile": "Method 3, suite 2, message 4. Public test CCS by KID. Fresh ephemeral material. NSTART 1, 384 B bootstrap and 1280 B datagram, constrained App, no blockwise. IPv4 loopback. libedhoc handles EDHOC, Python supplies its envelope and aiocoap 0.4.16 processes OSCORE. No native aiocoap EDHOC credit.",
+      "procedure": "Four rounds alternate first role. Two builds per role in ABBA order, then BAAB. Repeats use identical executables. No drops or retries. One protected PUT from the initiator to /provisioned, Content-Format 42. Keep every attempt. Stop on setup error. No second use of a context.",
+      "expected": "Four correlated messages. Independent credential, principal, role, derived key and IV checks. One exact authenticated binary PUT and Changed reply. Check application bytes on both sides, terminal counts and exits. No repeated export.",
+      "oracle": "first_put.run_one and first_put_view.grade",
+      "timing": "Observer spans from M1 to M4 and from the first protected request to its ACK. Stamp immediately before send or after receive. Also time from M1 until the final application receipt is checked. Durations include observer work. No subtraction.",
+      "limits": "Debug Rust builds differ in source and codegen units. No speed rank or CPU claim. M1–M4 excludes initiator preparation and final processing. The PUT interval can exclude queued time. The two observer roles see different work. No combined mode, endurance, fault, restart or physical persistence credit.",
+      "budget_s": 6,
+      "timeout_s": 2,
+      "repetitions": 4,
+      "grades": "PASS only for all positive checks in one trial. An incomplete observation is BLOCKED. A protocol check failure stops the trial and needs independent attribution before any product verdict. Timing only for a complete balanced campaign."
+    },
+    "suite": "758e75288f57c8dd7e4f63c9f96437b61f19a703",
+    "native": "0363bd3af02265e919e888b60ccffb4606b68f16",
+    "boundary": "Only the two native children restarted on each attempt. A single Python\ndriver created fresh OSCORE contexts throughout. The observer recorded six\ndatagrams per attempt. Trailing traffic after the final observation was\noutside the measurement. The initiator's PUT can queue during context\nvalidation. The responder's observed PUT begins after request protection.\nThe retained record binds checks, roles, bytes, counts and timestamps.\nRechecking the application contents and exporter freshness requires a\nfresh live run. No context or credential bytes are retained.",
+    "rows": [
+      {
+        "status": "PASS",
+        "setup": 13727100,
+        "put": 1412400,
+        "verified": 18909500,
+        "round": 1,
+        "role": "initiator",
+        "core": "f90a27c73662af90f433e4fc392d88cdd753e452",
+        "repeat": false,
+        "evidence": "first-put-1.json#/rows/0"
+      },
+      {
+        "status": "PASS",
+        "setup": 12108000,
+        "put": 259400,
+        "verified": 14809300,
+        "round": 1,
+        "role": "initiator",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "repeat": false,
+        "evidence": "first-put-1.json#/rows/1"
+      },
+      {
+        "status": "PASS",
+        "setup": 11344700,
+        "put": 263100,
+        "verified": 13184000,
+        "round": 1,
+        "role": "initiator",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "repeat": true,
+        "evidence": "first-put-1.json#/rows/2"
+      },
+      {
+        "status": "PASS",
+        "setup": 18638600,
+        "put": 324700,
+        "verified": 22805100,
+        "round": 1,
+        "role": "initiator",
+        "core": "f90a27c73662af90f433e4fc392d88cdd753e452",
+        "repeat": true,
+        "evidence": "first-put-1.json#/rows/3"
+      },
+      {
+        "status": "PASS",
+        "setup": 28121900,
+        "put": 807700,
+        "verified": 30731800,
+        "round": 1,
+        "role": "responder",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "repeat": false,
+        "evidence": "first-put-1.json#/rows/4"
+      },
+      {
+        "status": "PASS",
+        "setup": 17034700,
+        "put": 1158400,
+        "verified": 19160800,
+        "round": 1,
+        "role": "responder",
+        "core": "f90a27c73662af90f433e4fc392d88cdd753e452",
+        "repeat": false,
+        "evidence": "first-put-1.json#/rows/5"
+      },
+      {
+        "status": "PASS",
+        "setup": 21254800,
+        "put": 758800,
+        "verified": 22985400,
+        "round": 1,
+        "role": "responder",
+        "core": "f90a27c73662af90f433e4fc392d88cdd753e452",
+        "repeat": true,
+        "evidence": "first-put-1.json#/rows/6"
+      },
+      {
+        "status": "PASS",
+        "setup": 20144200,
+        "put": 1128800,
+        "verified": 22214800,
+        "round": 1,
+        "role": "responder",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "repeat": true,
+        "evidence": "first-put-1.json#/rows/7"
+      },
+      {
+        "status": "PASS",
+        "setup": 18947900,
+        "put": 753400,
+        "verified": 20643900,
+        "round": 2,
+        "role": "responder",
+        "core": "f90a27c73662af90f433e4fc392d88cdd753e452",
+        "repeat": false,
+        "evidence": "first-put-1.json#/rows/8"
+      },
+      {
+        "status": "PASS",
+        "setup": 20028100,
+        "put": 850900,
+        "verified": 21798300,
+        "round": 2,
+        "role": "responder",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "repeat": false,
+        "evidence": "first-put-1.json#/rows/9"
+      },
+      {
+        "status": "PASS",
+        "setup": 21881600,
+        "put": 819400,
+        "verified": 23468800,
+        "round": 2,
+        "role": "responder",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "repeat": true,
+        "evidence": "first-put-1.json#/rows/10"
+      },
+      {
+        "status": "PASS",
+        "setup": 20416500,
+        "put": 772600,
+        "verified": 22146100,
+        "round": 2,
+        "role": "responder",
+        "core": "f90a27c73662af90f433e4fc392d88cdd753e452",
+        "repeat": true,
+        "evidence": "first-put-1.json#/rows/11"
+      },
+      {
+        "status": "PASS",
+        "setup": 13640500,
+        "put": 210300,
+        "verified": 15788100,
+        "round": 2,
+        "role": "initiator",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "repeat": false,
+        "evidence": "first-put-1.json#/rows/12"
+      },
+      {
+        "status": "PASS",
+        "setup": 10925700,
+        "put": 296900,
+        "verified": 12804300,
+        "round": 2,
+        "role": "initiator",
+        "core": "f90a27c73662af90f433e4fc392d88cdd753e452",
+        "repeat": false,
+        "evidence": "first-put-1.json#/rows/13"
+      },
+      {
+        "status": "PASS",
+        "setup": 12384900,
+        "put": 287100,
+        "verified": 14267500,
+        "round": 2,
+        "role": "initiator",
+        "core": "f90a27c73662af90f433e4fc392d88cdd753e452",
+        "repeat": true,
+        "evidence": "first-put-1.json#/rows/14"
+      },
+      {
+        "status": "PASS",
+        "setup": 11026700,
+        "put": 268100,
+        "verified": 12987400,
+        "round": 2,
+        "role": "initiator",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "repeat": true,
+        "evidence": "first-put-1.json#/rows/15"
+      },
+      {
+        "status": "PASS",
+        "setup": 11404700,
+        "put": 250700,
+        "verified": 13333100,
+        "round": 3,
+        "role": "initiator",
+        "core": "f90a27c73662af90f433e4fc392d88cdd753e452",
+        "repeat": false,
+        "evidence": "first-put-1.json#/rows/16"
+      },
+      {
+        "status": "PASS",
+        "setup": 11475500,
+        "put": 283300,
+        "verified": 13349300,
+        "round": 3,
+        "role": "initiator",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "repeat": false,
+        "evidence": "first-put-1.json#/rows/17"
+      },
+      {
+        "status": "PASS",
+        "setup": 12234300,
+        "put": 273400,
+        "verified": 14618400,
+        "round": 3,
+        "role": "initiator",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "repeat": true,
+        "evidence": "first-put-1.json#/rows/18"
+      },
+      {
+        "status": "PASS",
+        "setup": 11619200,
+        "put": 288100,
+        "verified": 13413800,
+        "round": 3,
+        "role": "initiator",
+        "core": "f90a27c73662af90f433e4fc392d88cdd753e452",
+        "repeat": true,
+        "evidence": "first-put-1.json#/rows/19"
+      },
+      {
+        "status": "PASS",
+        "setup": 14787700,
+        "put": 645400,
+        "verified": 16446100,
+        "round": 3,
+        "role": "responder",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "repeat": false,
+        "evidence": "first-put-1.json#/rows/20"
+      },
+      {
+        "status": "PASS",
+        "setup": 14506600,
+        "put": 619200,
+        "verified": 16140900,
+        "round": 3,
+        "role": "responder",
+        "core": "f90a27c73662af90f433e4fc392d88cdd753e452",
+        "repeat": false,
+        "evidence": "first-put-1.json#/rows/21"
+      },
+      {
+        "status": "PASS",
+        "setup": 15091100,
+        "put": 609700,
+        "verified": 16698600,
+        "round": 3,
+        "role": "responder",
+        "core": "f90a27c73662af90f433e4fc392d88cdd753e452",
+        "repeat": true,
+        "evidence": "first-put-1.json#/rows/22"
+      },
+      {
+        "status": "PASS",
+        "setup": 14473300,
+        "put": 816200,
+        "verified": 16199200,
+        "round": 3,
+        "role": "responder",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "repeat": true,
+        "evidence": "first-put-1.json#/rows/23"
+      },
+      {
+        "status": "PASS",
+        "setup": 13271900,
+        "put": 692200,
+        "verified": 14858900,
+        "round": 4,
+        "role": "responder",
+        "core": "f90a27c73662af90f433e4fc392d88cdd753e452",
+        "repeat": false,
+        "evidence": "first-put-1.json#/rows/24"
+      },
+      {
+        "status": "PASS",
+        "setup": 21070200,
+        "put": 807000,
+        "verified": 22739700,
+        "round": 4,
+        "role": "responder",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "repeat": false,
+        "evidence": "first-put-1.json#/rows/25"
+      },
+      {
+        "status": "PASS",
+        "setup": 14236800,
+        "put": 721000,
+        "verified": 15892900,
+        "round": 4,
+        "role": "responder",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "repeat": true,
+        "evidence": "first-put-1.json#/rows/26"
+      },
+      {
+        "status": "PASS",
+        "setup": 14480900,
+        "put": 587700,
+        "verified": 16138600,
+        "round": 4,
+        "role": "responder",
+        "core": "f90a27c73662af90f433e4fc392d88cdd753e452",
+        "repeat": true,
+        "evidence": "first-put-1.json#/rows/27"
+      },
+      {
+        "status": "PASS",
+        "setup": 11089200,
+        "put": 278300,
+        "verified": 12967800,
+        "round": 4,
+        "role": "initiator",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "repeat": false,
+        "evidence": "first-put-1.json#/rows/28"
+      },
+      {
+        "status": "PASS",
+        "setup": 13316500,
+        "put": 281200,
+        "verified": 16104200,
+        "round": 4,
+        "role": "initiator",
+        "core": "f90a27c73662af90f433e4fc392d88cdd753e452",
+        "repeat": false,
+        "evidence": "first-put-1.json#/rows/29"
+      },
+      {
+        "status": "PASS",
+        "setup": 12692600,
+        "put": 288500,
+        "verified": 14567100,
+        "round": 4,
+        "role": "initiator",
+        "core": "f90a27c73662af90f433e4fc392d88cdd753e452",
+        "repeat": true,
+        "evidence": "first-put-1.json#/rows/30"
+      },
+      {
+        "status": "PASS",
+        "setup": 14462100,
+        "put": 216100,
+        "verified": 17741100,
+        "round": 4,
+        "role": "initiator",
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "repeat": true,
+        "evidence": "first-put-1.json#/rows/31"
+      }
+    ],
+    "overview": [
+      {
+        "core": "f90a27c73662af90f433e4fc392d88cdd753e452",
+        "role": "initiator",
+        "count": 8,
+        "setup": [
+          12538750.0,
+          10925700,
+          18638600,
+          4911500
+        ],
+        "put": [
+          288300.0,
+          250700,
+          1412400,
+          1087700
+        ],
+        "verified": [
+          14417300.0,
+          12804300,
+          22805100,
+          3895600
+        ]
+      },
+      {
+        "core": "f90a27c73662af90f433e4fc392d88cdd753e452",
+        "role": "responder",
+        "count": 8,
+        "setup": [
+          16062900.0,
+          13271900,
+          21254800,
+          4220100
+        ],
+        "put": [
+          722800.0,
+          587700,
+          1158400,
+          399600
+        ],
+        "verified": [
+          17929700.0,
+          14858900,
+          22985400,
+          3824600
+        ]
+      },
+      {
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "role": "initiator",
+        "count": 8,
+        "setup": [
+          11791750.0,
+          11026700,
+          14462100,
+          3372900
+        ],
+        "put": [
+          265600.0,
+          210300,
+          283300,
+          62200
+        ],
+        "verified": [
+          13983850.0,
+          12967800,
+          17741100,
+          4773300
+        ]
+      },
+      {
+        "core": "e07fcaddd5ba6526990d974eeef7570d9b73759a",
+        "role": "responder",
+        "count": 8,
+        "setup": [
+          20086150.0,
+          14236800,
+          28121900,
+          7977700
+        ],
+        "put": [
+          811950.0,
+          645400,
+          1128800,
+          321100
+        ],
+        "verified": [
+          22006550.0,
+          15892900,
+          30731800,
+          8517000
+        ]
+      }
+    ]
   }
 }

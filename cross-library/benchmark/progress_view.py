@@ -152,11 +152,11 @@ function detail(r){
   el(a,"p","Validation "+rev+(core?" · Coaptic "+core:""),"dim");link(a,t.evidence);
   if(t.observations){el(a,"p","Samples");link(a,t.observations)}
  }
- if(r.case==="S-EDHOC"&&r.role==="pair"){
+ if(["S-EDHOC","S-EDHOC-COAP"].includes(r.case)&&r.role==="pair"){
   const direct=data.direct.rows.filter(x=>x.release_pair[0]===r.actor&&x.release_pair[1]===r.server);
   if(direct.length){
    el(box,"h3","Direct EDHOC · different coap-rs build");
-   el(box,"small","Optional features enabled. Original grade unchanged.");
+   el(box,"small","Optional features enabled. Mapping only. No application or export credit. Original grade unchanged.");
    for(const s of direct){
     el(box,"p",s.attempt+" · "+s.status+" · "+s.reason);
     link(box,s.evidence)
@@ -183,7 +183,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions","CPU calibration","Upload depth","Long CPU","Direct EDHOC"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions","CPU calibration","Upload depth","Long CPU","Direct EDHOC","First protected PUT"];
 const metrics={"Completions/s":["rate",1,1],"Completed / planned":["done",1,0],"p50 ms":["p50",1e6,3],"p99 ms":["p99",1e6,3],"Raw server tree CPU ms":["cpu_ms",1,2],"Final private KiB":["private",1024,0]};
 for(const s of Object.keys(metrics))el(by("metric"),"option",s);
 for(const s of ["All drivers",...Object.values(data.benchmark_archive.strata)])el(by("driver"),"option",s);
@@ -289,7 +289,41 @@ function draw(){
  const cost=by("cost").value;
  by("archived").hidden=page!==28 && page!==31;
  by("statusLabel").hidden=page>1 && page!==32 && page!==36 && page!==40;by("title").textContent=pages[page];let n=0;
- if(page===40){
+ if(page===41){
+  const a=data.first_put,p=a.policy,ms=v=>(v/1e6).toFixed(3);
+  by("intro").textContent="Independent method 3 setup and first OSCORE PUT · Windows loopback. Coaptic with libedhoc and an aiocoap application peer. Each trial required the exact 27-byte request and 28-byte reply.";
+  by("note").textContent="Observed milliseconds by Coaptic role. The two directions measure different observer work. Rust debug settings differ. No speed ranking.";
+  const scope=el(by("note"),"details","");
+  el(scope,"summary","Protocol checks, observed intervals and limits");
+  for(const k of ["profile","procedure","expected","timing","limits","grades"])el(scope,"p",p[k]);
+  el(scope,"p","Validation "+a.suite+" · libedhoc "+a.native+" · RFC "+p.rfc.join(", RFC ")+" · "+p.oracle);
+  el(scope,"p",a.boundary);
+  link(scope,"PROGRESS.md");
+  const group=el(by("note"),"details","");group.open=true;
+  el(group,"summary","All four groups · median [min, max] and largest same-build repeat difference in ms");
+  const tbl=el(group,"table",""),top=el(tbl,"tr","");
+  for(const s of ["Build and role","Verified","M1–M4","PUT–ACK","M1–verified"])el(top,"th",s);
+  for(const r of a.overview){
+   const tr=el(tbl,"tr","");
+   el(tr,"th",r.core.slice(0,7)+" · "+r.role);
+   el(tr,"td",r.count);
+   for(const k of ["setup","put","verified"]){
+    const [med,lo,hi,delta]=r[k].map(ms);
+    el(tr,"td",med+" ["+lo+", "+hi+"] Δ "+delta);
+   }
+  }
+  header(["Coaptic","Role","Round","Run","Trial","M1–M4 ms","PUT–ACK ms","M1–verified ms","Evidence"]);
+  for(const r of a.rows){
+   const kind=r.repeat?"Repeat":"Primary";
+   if(!match([r.core,r.role,kind,r.status,a.native,a.suite].join(" ")))continue;
+   n++;
+   const tr=el(by("rows"),"tr","");
+   el(tr,"th",r.core.slice(0,9));
+   for(const s of [r.role,r.round,kind,r.status,ms(r.setup),ms(r.put),ms(r.verified)])el(tr,"td",s);
+   link(el(tr,"td",""),r.evidence);
+  }
+  by("count").textContent=n+" rows";return
+ }else if(page===40){
   const a=data.direct,p=a.policy;
   by("intro").textContent="Optional coap-rs 0.29.0 with router and EDHOC · sequential method 3, suite 2 · Windows loopback. Expected Content-Formats 65 / 64 / 65 / 64. Each attempt remains separate.";
   by("note").textContent="The format failures apply to this explicit profile. Shared Lakers code and unverified exports limit completed exchanges to PARTIAL. Original release grades are unchanged.";
@@ -655,7 +689,7 @@ function draw(){
    }
   }
  }else if(page===7){
-  by("intro").textContent="Independent method 3 with libedhoc. Search Candidate or Earlier to separate builds. Host restarts cover process recovery only.";
+  by("intro").textContent="Independent method 3 with libedhoc. Candidate means e07fcad in this archive. See First protected PUT for f90a27c. Host restarts cover process recovery only.";
   header(["Campaign","ID","Coaptic","libedhoc","Inputs","Grade","Evidence"]);
   for(const r of data.libedhoc){if(!match([r.campaign,r.id,r.source,r.peer,r.status,JSON.stringify(r.inputs)].join(" ")))continue;n++;
    const tr=el(by("rows"),"tr","");[r.campaign,r.id,r.source.slice(0,9),r.peer.slice(0,9),JSON.stringify(r.inputs),r.status].forEach(v=>el(tr,"td",v));
@@ -1086,11 +1120,45 @@ function draw(){
   }
  }else if(page===10){
   const s=data.gate.screening;
-  by("intro").textContent="First, untested cells. Then, release requirements that overlap or extend beyond those cells. There are no approved exclusions. "+data.gate.unreached_faults.length+" scheduled fault injections also stopped before the drop.";
+  by("intro").textContent="Expand a group to see each untested role or direction. Later builds and partial controls stay separate. The remaining requirements can overlap these cells. There are no approved exclusions. "+data.gate.unreached_faults.length+" scheduled fault injections also stopped before the drop.";
   by("note").textContent="Earlier server controls recorded "+s.verified+" verified and "+s.late+" late. Only "+s.at_floor.server+" of "+s.windows+" server windows reached "+s.ticks_required+" CPU ticks.";
   header(["Case or requirement","Untested or status","Missing evidence or applicability decision"]);
-  for(const r of data.open){if(!match(r.case+" "+r.reason))continue;n++;const tr=el(by("rows"),"tr","");
-   [r.case,r.count,r.reason].forEach(v=>el(tr,"td",v))}
+  const revised=versionRows();
+  for(const gap of data.open){
+   const pending=data.rows.filter(x=>x.scheduled&&x.status==="NOT TESTED"&&x.case===gap.case);
+   if(pending.length!==gap.count)throw Error("Unmatched release gaps for "+gap.case);
+   const items=[];
+   for(const r of pending){
+    const named=k=>k+" "+data.versions[k];
+    const label=r.server?named(r.actor)+" → "+named(r.server):named(r.actor)+" · "+r.role;
+    const later=revised.find(v=>v.r===r);
+    const direct=["S-EDHOC","S-EDHOC-COAP"].includes(r.case)?
+      data.direct.rows.filter(v=>v.release_pair[0]===r.actor&&v.release_pair[1]===r.server):[];
+    const extra=[];
+    if(later?.native.length)extra.push("Go 3.9.2 · "+later.native.length+" separate controls");
+    if(later?.other.length)extra.push("Aquilliam · "+later.other.length+" separate controls");
+    if(direct.length)extra.push("Optional coap-rs mapping · "+direct.map(t=>t.status).join(", "));
+    if(!match([label,gap.case,r.requirement,r.rfc,r.obligation,...extra].join(" "))&&!match(gap.reason))continue;
+    items.push({r,label,extra,later});
+   }
+   if(!items.length)continue;
+   n++;
+   const tr=el(by("rows"),"tr","");
+   el(tr,"th",gap.case);el(tr,"td",items.length===gap.count?gap.count:items.length+" / "+gap.count);
+   const td=el(tr,"td",gap.reason),d=el(td,"details","");
+   el(d,"summary","Inspect "+items.length+" untested roles and directions");
+   d.open=Boolean(q);
+   for(const {r,label,extra,later} of items){
+    const div=el(d,"article","");
+    el(div,"button",label).onclick=()=>detail(r);
+    if(extra.length)el(div,"p",extra.join(" · "));
+    if(later&&(later.native.length||later.other.length)){
+     const t=el(div,"table",""),head=el(t,"tr",""),body=el(t,"tr","");
+     el(head,"th","Go 3.9.2");el(head,"th","Separate provider");
+     revisionCell(body,later.native);revisionCell(body,later.other);
+    }
+   }
+  }
   for(const r of data.gate.axes){if(!match([r.name,r.status,r.remaining].join(" ")))continue;n++;
    const tr=el(by("rows"),"tr","");[r.name,r.status,r.remaining].forEach(v=>el(tr,"td",v))}
  }else if(page===21){

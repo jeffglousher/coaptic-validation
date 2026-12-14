@@ -65,7 +65,7 @@ assert.equal(all(ids.rows).filter(n=>n.tag==="summary").length,0);
 filter("P-BLOCK1");assert.equal(rows(),5);
 assert.equal(ids.rows.children[0].children[0].textContent,"P-BLOCK1 · client");
 filter("");selectCost("All cases");assert.equal(rows(),370);
-assert.equal(ids.nav.children.length, 41);
+assert.equal(ids.nav.children.length, 42);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -87,7 +87,25 @@ for (const tab of ids.nav.children) {
       ids.close.onclick();
       assert.ok(!ids.detail.open);
     }
-    assert.equal(directLinks,tab.textContent==="Release"?7:0);
+    assert.equal(directLinks,tab.textContent==="Release"?14:0);
+  }
+  if(tab.textContent==="Gaps"){
+    const buttons=()=>all(ids.rows).filter(e=>e.tag==="button");
+    assert.equal(rows(),data.open.length+data.gate.axes.length);
+    assert.equal(buttons().length,90);
+    let links=0;
+    for(const b of buttons()){
+      b.onclick();assert.ok(ids.detail.open);
+      assert.ok(all(ids.info).some(n=>n.tag==="b"&&n.textContent.startsWith(b.textContent.split(" ")[0])));
+      links+=all(ids.info).filter(n=>n.href?.startsWith("rs-direct-")).length;
+      ids.close.onclick();
+    }
+    assert.equal(links,14);
+    filter("S-EDHOC-COMBINED");assert.equal(buttons().length,20);
+    assert.ok(!all(ids.rows).some(n=>String(n.textContent).includes("Optional coap-rs mapping")));
+    filter("Optional coap-rs mapping");assert.equal(buttons().length,8);
+    filter("go-coap 3.6.0 → coaptic");assert.equal(buttons().length,4);
+    filter("S-PERSISTENCE");assert.equal(buttons().length,10);
   }
   if(tab.textContent==="CPU calibration"){
     assert.equal(rows(),8);
@@ -267,6 +285,16 @@ for (const tab of ids.nav.children) {
     filter("Coaptic");assert.equal(rows(),17);
     filter("coap-rs");assert.equal(rows(),5);
     assert.equal(all(ids.rows).filter(n=>n.textContent==="FAIL").length,5);
+  }
+  if(tab.textContent==="First protected PUT"){
+    assert.equal(rows(),32);
+    assert.equal(all(ids.rows).filter(n=>n.href==="first-put-1.json").length,32);
+    filter("initiator");assert.equal(rows(),16);
+    filter("repeat");assert.equal(rows(),16);
+    filter("f90a27c");assert.equal(rows(),16);
+    filter("e07fcad");assert.equal(rows(),16);
+    assert.equal(all(ids.rows).filter(n=>n.textContent==="PASS").length,16);
+    assert.ok(all(ids.note).some(n=>String(n.textContent).includes("12.539 [10.926, 18.639]")));
   }
   if(tab.textContent==="Direct EDHOC"){
     assert.equal(rows(),7);

@@ -1,5 +1,5 @@
 """Regrade both optional coap-rs mapping captures without running endpoints."""
-from datetime import datetime
+from datetime import datetime, timedelta
 from hashlib import sha256
 import json
 import re
@@ -20,6 +20,27 @@ NAMES = {R: "coap-rs 0.29.0 + edhoc", A: "Coaptic", P: "aiocoap 0.4.16"}
 
 def same(actual, expected, why):
     require(rs.encode(actual) == rs.encode(expected), why)
+
+
+def check_window(data):
+    start, finish = [datetime.fromisoformat(data[k]) for k in ("started", "finished")]
+    require(all(t.utcoffset() == timedelta(0) for t in (start, finish)), "non-UTC timestamp")
+    wall = (finish-start).total_seconds()
+    rows = data["rows"]
+    run = (rows[-1]["end"]-rows[0]["start"])/1e9
+    # One uninterrupted local collection. Allow Windows clock quantization
+    # and time between the capture wrapper and the first and last child.
+    require(wall > 0 and run > 0 and abs(wall-run) <= 0.050, "capture time mismatch")
+    return start, finish
+
+
+def check_owners(owners):
+    pids = set()
+    for o in owners.values():
+        require(set(o) == {"role", "pid", "birth_us", "image"} and type(o["pid"]) is int and
+                0 < o["pid"] < 2**32 and o["pid"] not in pids and
+                type(o["birth_us"]) is int and o["birth_us"] > 0, "invalid process identity")
+        pids.add(o["pid"])
 
 
 def verify_inputs(info, repeat):
@@ -91,11 +112,11 @@ def grade(row, repeat, images):
             0 < row["start"] < row["ready"] < row["end"] and
             row["ready"] - row["start"] <= d.POLICY["setup_ns"], "setup time")
     owners = row["owners"]
+    check_owners(owners)
     require(set(owners) == set(pair) - {P}, "missing owner")
     for name, owner in owners.items():
         require(owner["image"] == images[name] and
-                owner["role"] == ("initiator" if name == client else "responder") and
-                all(type(owner[k]) is int and owner[k] > 0 for k in ("pid", "birth_us")),
+                owner["role"] == ("initiator" if name == client else "responder"),
                 "wrong endpoint")
     blocked = not repeat and client == P
     empty = server == P
@@ -147,8 +168,7 @@ def load(root):
         info, rows = data["inputs"], data["rows"]
         images = verify_inputs(info, bool(index))
         same([r["pair"] for r in rows], info["policy"]["order"], "order or missing trial")
-        started, finished = (datetime.fromisoformat(data[k]) for k in ("started", "finished"))
-        require(started < finished, "wall interval")
+        started, finished = check_window(data)
         for i, row in enumerate(rows):
             status, reason = grade(row, bool(index), images)
             require(last_end < row["start"], "overlapping trials")

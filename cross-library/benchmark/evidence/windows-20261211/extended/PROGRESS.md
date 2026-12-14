@@ -485,6 +485,38 @@ Client and server App sizes include the adapter and its scratch. The scoped sum 
 
 Self-pair, one retained response at a time. No injected duplicate. OSCORE counters and recovered bytes do not independently prove protected wire encoding. Totals exclude the observer, its copies, other locals, stack high-water, heap, code, runtime and kernel. No peak RAM, independent peer comparison, device, timing, persistent security or sustained load claim.
 
+## Independent EDHOC and first protected PUT
+
+Method 3, suite 2, message 4. Public test CCS by KID. Fresh ephemeral material. NSTART 1, 384 B bootstrap and 1280 B datagram, constrained App, no blockwise. IPv4 loopback. libedhoc handles EDHOC, Python supplies its envelope and aiocoap 0.4.16 processes OSCORE. No native aiocoap EDHOC credit.
+
+Four rounds alternate first role. Two builds per role in ABBA order, then BAAB. Repeats use identical executables. No drops or retries. One protected PUT from the initiator to /provisioned, Content-Format 42. Keep every attempt. Stop on setup error. No second use of a context.
+
+Only the two native children restarted on each attempt. A single Python
+driver created fresh OSCORE contexts throughout. The observer recorded six
+datagrams per attempt. Trailing traffic after the final observation was
+outside the measurement. The initiator's PUT can queue during context
+validation. The responder's observed PUT begins after request protection.
+The retained record binds checks, roles, bytes, counts and timestamps.
+Rechecking the application contents and exporter freshness requires a
+fresh live run. No context or credential bytes are retained.
+
+Four correlated messages. Independent credential, principal, role, derived key and IV checks. One exact authenticated binary PUT and Changed reply. Check application bytes on both sides, terminal counts and exits. No repeated export.
+
+Observer spans from M1 to M4 and from the first protected request to its ACK. Stamp immediately before send or after receive. Also time from M1 until the final application receipt is checked. Durations include observer work. No subtraction.
+
+Debug Rust builds differ in source and codegen units. No speed rank or CPU claim. M1–M4 excludes initiator preparation and final processing. The PUT interval can exclude queued time. The two observer roles see different work. No combined mode, endurance, fault, restart or physical persistence credit.
+
+Observed milliseconds as median [min, max] and largest same-build repeat gap.
+
+| Coaptic | Role | Verified | M1–M4 | PUT–ACK | M1–application verified |
+|---|---|---:|---:|---:|---:|
+| f90a27c73662 | initiator | 8 | 12.539 [10.926, 18.639] Δ 4.912 | 0.288 [0.251, 1.412] Δ 1.088 | 14.417 [12.804, 22.805] Δ 3.896 |
+| f90a27c73662 | responder | 8 | 16.063 [13.272, 21.255] Δ 4.220 | 0.723 [0.588, 1.158] Δ 0.400 | 17.930 [14.859, 22.985] Δ 3.825 |
+| e07fcaddd5ba | initiator | 8 | 11.792 [11.027, 14.462] Δ 3.373 | 0.266 [0.210, 0.283] Δ 0.062 | 13.984 [12.968, 17.741] Δ 4.773 |
+| e07fcaddd5ba | responder | 8 | 20.086 [14.237, 28.122] Δ 7.978 | 0.812 [0.645, 1.129] Δ 0.321 | 22.007 [15.893, 30.732] Δ 8.517 |
+
+[All 32 observations](first-put-1.json) at validation 758e75288f57c8dd7e4f63c9f96437b61f19a703 with libedhoc 0363bd3af02265e919e888b60ccffb4606b68f16.
+
 ## Direct EDHOC with optional coap-rs features
 
 Method 3, suite 2, message 4, preconfigured public synthetic P-256 CCS by KID. Fresh native children and Python contexts, ephemeral keys and compact IDs. No combined operation.

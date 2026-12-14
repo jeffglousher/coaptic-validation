@@ -27,6 +27,7 @@ test_discovery_echo
 test_discovery_roles
 test_edhoc_aiocoap
 test_existing
+test_first_put
 test_go_block_loss
 test_inline_body
 test_lan_view

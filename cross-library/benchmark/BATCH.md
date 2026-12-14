@@ -10,9 +10,42 @@ revision for each participating Coaptic build. The original archive stays
 intact. A SHA-256 check detects substitution relative to a trusted checkout.
 It cannot authenticate the person who collected a file.
 
+In **Gaps**, expand a requirement to inspect each untested direction
+and source build. Search by a precise role such as `go-coap 3.6.0 → coaptic`.
+The Go and separate-provider evidence stays attached only to matching
+directions. Optional coap-rs mapping records are visible from the setup
+and sequential cells. They do not satisfy a combined exchange. Profile
+failures remain visible under Release, independently of missing evidence.
+
+The **First protected PUT** tab follows each independent EDHOC setup with
+an authenticated CoAP application exchange. Coaptic f90a27c and e07fcad
+each completed eight initiator and eight responder trials across four
+balanced rounds. libedhoc 0363bd3 processed the handshake. The Python
+envelope and aiocoap 0.4.16 application peer have separate responsibilities.
+The native aiocoap handshake failures retain their original grades.
+
+Only the two native children restarted on each attempt. A single Python
+driver created fresh OSCORE contexts throughout. The observer recorded six
+datagrams per attempt. Trailing traffic after the final observation was
+outside the measurement. The initiator's PUT can queue during context
+validation. The responder's observed PUT begins after request protection.
+The retained record binds checks, roles, bytes, counts and timestamps.
+Rechecking the application contents and exporter freshness requires a
+fresh live run. No context or credential bytes are retained.
+
+Run `python first_put.py CORE STAGE LIBEDHOC NEW_PRIVATE_FILE` at validation
+758e752 with `tools/interop` on PYTHONPATH and the checked build directories
+`STAGE/edhoc-candidate` (15 codegen units) and `STAGE/edhoc-rs-1` (18).
+Use the pinned independent libedhoc build with its manifest from the
+method 3 suite below. The driver checks both images and manifests before
+and after measurement. The Windows run used Python 3.14.4 with blake3
+1.0.8, psutil 7.2.2, cryptography 49.0.0 and cbor2 5.8.0. See the
+[32 observer records](evidence/windows-20261211/extended/first-put-1.json)
+for source digests and timings. The result is descriptive only.
+
 The **Direct EDHOC** tab compares the optional coap 0.29.0 router and
-EDHOC build with Coaptic f90a27c and aiocoap 0.4.16. The four applicable
-release directions link to these trials separately. Both Rust directions
+EDHOC build with Coaptic f90a27c and aiocoap 0.4.16. Both handshake and mapping
+cells for the four directions link to these trials separately. Both Rust directions
 finished with paired session receipts on the repeat. Shared Lakers ancestry
 and unverified exporter equality limit the result to PARTIAL. The Python
 responder omitted format 64 on message 2. The client omitted 65 on messages
