@@ -33,6 +33,26 @@ WARM = 32
 now = time.perf_counter_ns
 
 
+ADDITIONAL = ("go-coap", "coap-rs", "aiocoap")
+
+
+def arguments(kind, port, size, paths):
+    if kind == base.C:
+        return [LOOP, str(port), str(size), "--fixture-etag"]
+    if kind == "go-coap":
+        return ["server", "coap", LOOP, str(port), str(size), "unused"]
+    if kind == "coap-rs":
+        return [kind, LOOP, str(port), str(size)]
+    if kind == "aiocoap":
+        packages = paths["go-coap"].parents[1]/"existing-285/env/Lib/site-packages"
+        prefix = packages.parents[3]/("native-five-no-cache-"+str(port))
+        require(not prefix.exists(), "unexpected bytecode cache")
+        return ["-I", "-S", "-B", "-X", "pycache_prefix="+str(prefix),
+                str(base.HERE/"shared_aiocoap.py"),str(packages),str(port),str(size)]
+    require(kind==base.RUST,"unknown server")
+    return [kind, LOOP, str(port), str(size), "1472"]
+
+
 def start(stack, out, spec, paths, via):
     kind, size = spec["server"], spec["size"]
     log = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="native-duo-")))/"server.log"
@@ -40,10 +60,7 @@ def start(stack, out, spec, paths, via):
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as reserve:
         reserve.bind((LOOP, 0))
         port = reserve.getsockname()[1]
-    if kind == base.C:
-        args = [LOOP, str(port), str(size), "--fixture-etag"]
-    else:
-        args = [kind, LOOP, str(port), str(size), "1472"]
+    args = arguments(kind,port,size,paths)
     server = stack.enter_context(subprocess.Popen([str(paths[kind]), *args],
                                  stdin=subprocess.DEVNULL, stdout=output, stderr=output))
     stack.callback(benchmark.stop, server)
@@ -82,6 +99,12 @@ def bind(workers, paths, out):
         result[name] = base.identify_process(process, exe)
         if name in CLIENTS:
             require(process.cmdline()[1] == str(out["destinations"][name]), "wrong target")
+        elif "go-coap" in paths:
+            spec = out["spec"]
+            kind = spec["server"]
+            expected = arguments(kind,out["port"],spec["size"],paths)
+            require(process.cmdline()[1:]==expected and not process.children(),"different server command")
+            result[name]["mode"] = kind
     return result
 
 
@@ -217,7 +240,7 @@ def witness(row):
             fields = [(4,b"fixture"),(12,b"*")]
             if blocks>1:
                 fields.append((23,bytes([(block<<4)|(8 if block+1<blocks else 0)|6])))
-                if spec["server"] == base.C:
+                if spec["server"] in (base.C,"go-coap"):
                     fields.append((28,size.to_bytes(2,"big")))
             require((res.type,res.code,res.mid,res.token) == (wire.ACK,69,req.mid,req.token) and
                     res.options == fields and res.body == secure_wire.body(size,block),
@@ -246,8 +269,12 @@ def endpoint_work(r, spec, ops, warm):
                     "setup excluded; no durable recovery; heap request excludes allocator overhead; "
                     "App inline includes UDP scratch")
     grade.controls.validate_client_storage(r)
-    packets = native.matched_packets(spec["server"],"unprotected","piggyback",size,ops,warm,
-                                     concurrency=1,message_type="con",profile="host-control")
+    if spec["server"] in ADDITIONAL:
+        require(size in (64,4096), "unqualified payload")
+        packets = ops*((size+1023)//1024)
+    else:
+        packets = native.matched_packets(spec["server"],"unprotected","piggyback",size,ops,warm,
+                                         concurrency=1,message_type="con",profile="host-control")
     planned = (ops+warm+1)*((size+1023)//1024)
     grade.fields(r, sent_datagrams=packets,received_datagrams=packets,operation_deadline_ms=1000,
                  total_sent_datagrams=planned,minimum_planned_datagrams=planned,bootstrap_echo_retries=0,
@@ -283,10 +310,17 @@ def overlap(row):
     return max(0,earliest_end-latest)
 
 
-def check(row, spec, via, owners, history):
+def check(row, spec, via, owners, history, *, images=None):
     require(grade.same(row["spec"],spec), "different window")
     kind = spec["server"]
-    if kind==base.C:
+    if images is None:
+        images = base.METADATA.binaries
+        require(kind in (base.RUST,base.C),"unexpected original server")
+    else:
+        require(row["bindings"]["server"]["mode"]==kind,"mismatched executable mode")
+    if kind in ADDITIONAL:
+        require(row["ledger"] is None,"invented server storage ledger")
+    elif kind==base.C:
         native.validate_c_handler(row["ledger"],kind,spec["size"],"unprotected","piggyback")
     else:
         grade.controls.validate_server_storage(row["ledger"],kind)
@@ -294,7 +328,7 @@ def check(row, spec, via, owners, history):
     ports = set()
     for role in ROLES:
         p = row["bindings"][role]
-        require(p["image"]==base.METADATA.binaries[kind if role=="server" else "client"] and
+        require(p["image"]==images[kind if role=="server" else "client"] and
                 p["owner"] not in owners and re.fullmatch("[0-9a-f]{64}",p["owner"]) and
                 type(p["port"]) is int and 0<p["port"]<65536 and p["port"] not in ports,"process owner")
         ports.add(p["port"])
@@ -337,9 +371,12 @@ def check(row, spec, via, owners, history):
         for k in ("cpu_user_seconds","cpu_system_seconds"):
             require(row["idle"]["before"][name][k]<=row["before"][name][k]<=row["after"][name][k],
                     "process time regression")
-        cost = grade.endpoint(ledger,name,ops*(2 if name=="server" else 1))
-        require(cost["cpu_ns"]<=ledger["resource_window_ns"]+2*grade.TICK,"implausible CPU")
-        require(cost["idle_cpu_ns"]<=row["idle"]["elapsed_ns"]+2*grade.TICK,"implausible idle CPU")
+        # Go may use all 16 logical processors of this pinned host. The
+        # coap-rs runtime has two workers plus the main task on its caller.
+        processors = {"go-coap":16,"coap-rs":3}.get(kind,1) if name=="server" else 1
+        cost = grade.endpoint(ledger,name,ops*(2 if name=="server" else 1),processors=processors)
+        require(cost["cpu_ns"]<=processors*ledger["resource_window_ns"]+2*grade.TICK,"implausible CPU")
+        require(cost["idle_cpu_ns"]<=processors*row["idle"]["elapsed_ns"]+2*grade.TICK,"implausible idle CPU")
         high = 0
         for snapshot in (row["idle"]["before"],row["before"],row["after"]):
             memory = snapshot[name]["memory"]
@@ -409,29 +446,29 @@ def identity(stage):
     return paths,dict(build=build,checkouts=refs,sources=sources)
 
 
-def capture(stage, out):
+def capture(stage, out, *, policy=POLICY, identify=identity, schedule=plan, controls=4):
     require(sys.platform=="win32" and not out.is_relative_to(base.ROOT),"private Windows stage only")
-    require(grade.FLOOR==POLICY["min_cpu_ticks"] and grade.TICK==POLICY["tick_ns"], "CPU policy")
-    paths, info = identity(stage)
+    require(grade.FLOOR==policy["min_cpu_ticks"] and grade.TICK==policy["tick_ns"], "CPU policy")
+    paths, info = identify(stage)
     out.mkdir()
     used = 0
     def write(name, data):
         nonlocal used
         used += len(data)
-        require(used<=POLICY["max_bytes"],"acquisition budget")
+        require(used<=policy["max_bytes"],"acquisition budget")
         base.save(out/name, data)
         return sha256(data).hexdigest()
 
     owners, history = set(),set()
-    strategy = dict(policy=POLICY,inputs=info,schedule=plan(),started=datetime.now(timezone.utc).isoformat())
+    strategy = dict(policy=policy,inputs=info,schedule=schedule(),started=datetime.now(timezone.utc).isoformat())
     manifest = dict(plan=write("plan.json",base.encoded(strategy)),receipts=[],start=now())
     for index, spec in enumerate(strategy["schedule"]):
-        via = index < 4
-        require(now()-manifest["start"] < (POLICY["max_seconds"]-90)*10**9,"campaign deadline")
+        via = index < controls
+        require(now()-manifest["start"] < (policy["max_seconds"]-90)*10**9,"campaign deadline")
         row = {}
         try:
             sample(paths,spec,via,row)
-            summary = check(row,spec,via,owners,history)
+            summary = check(row,spec,via,owners,history,images=info.get("images"))
         except Exception as exc:
             row["incomplete"] = dict(error=type(exc).__name__,reason=str(exc)[:400],at=now())
             summary = None
@@ -446,7 +483,7 @@ def capture(stage, out):
             print(index,spec["server"],spec["size"],summary.get("packets",summary.get("completed")),
                   summary.get("late"),summary.get("timing"),flush=True)
     manifest["end"] = now()
-    require(identity(stage)[1]==info,"sources changed during acquisition")
+    require(identify(stage)[1]==info,"sources changed during acquisition")
     print("Campaign",write("campaign.json",base.encoded(manifest)),flush=True)
     if any(r["summary"] is None for r in manifest["receipts"]):
         raise SystemExit(3)

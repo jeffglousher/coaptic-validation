@@ -111,6 +111,8 @@ def metadata(info,suite,pin,pilot):
             info["checkouts"]["core"]["revision"]==(run.RESOLUTION_HEAD if resolution else pins.core) and
             all(item["status"]=="" for item in info["checkouts"].values()),"wrong checkout")
     expected=run.source()
+    # These source-matched campaigns predate the multi-worker accounting limit.
+    expected["cross-library/benchmark/secure_grade.py"]="7f03a6ffb9aca30b5b083c6c7dead731b49d5050a6e23131c1dedb50ec9fdc02"
     if shared:
         require(not pilot and info["wire_sha256"]==META_WIRE and
                 same(info["policy"],run.POLICY) and same(info["sources"],expected),

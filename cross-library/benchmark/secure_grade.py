@@ -150,7 +150,7 @@ def ticks(snapshot):
     return count
 
 
-def endpoint(raw, role, ops):
+def endpoint(raw, role, ops, *, processors=1):
     idle, before, after = (gate[role] for gate in
                            (raw["idle"]["before"], raw["before"], raw["after"]))
     for snapshot in (idle, before, after):
@@ -172,16 +172,17 @@ def endpoint(raw, role, ops):
     for k in ("peak_pagefile", "peak_paged_pool", "peak_nonpaged_pool", "num_page_faults"):
         require(idle["memory"][k] <= before["memory"][k] <= after["memory"][k],
                 "lifetime counter regressed")
-    # Each peer has one active worker. Allow two ticks for the two sampled
-    # counters. Cycles are a separate diagnostic, never converted to time.
+    # Process counters include all threads. The caller supplies the fixed
+    # concurrency ceiling, never a value inferred from observed costs.
+    require(type(processors) is int and 1<=processors<=256,"invalid processor limit")
     idle_cycles = before["process_cycles"] - idle["process_cycles"]
     active_cycles = after["process_cycles"] - before["process_cycles"]
-    require(0 <= idle_cycles <= 10*(raw["idle"]["elapsed_ns"] + 2*TICK)
-            and 0 < active_cycles <= 10*(raw["resource_window_ns"] + 2*TICK),
+    require(0 <= idle_cycles <= 10*(processors*raw["idle"]["elapsed_ns"] + 2*TICK)
+            and 0 < active_cycles <= 10*(processors*raw["resource_window_ns"] + 2*TICK),
             "implausible process cycle delta")
     # Totals start at process creation. A common artificial offset cancels
     # in all deltas, but the end snapshot still must fit its enclosing lifetime.
-    lifetime = round(raw["phase_durations_seconds"]["total"] * NS) + 2*TICK
+    lifetime = processors*round(raw["phase_durations_seconds"]["total"] * NS) + 2*TICK
     require(ticks(after)*TICK <= lifetime and after["process_cycles"] <= 10*lifetime,
             "cumulative counters exceed process lifetime")
     count = ticks(after) - ticks(before)

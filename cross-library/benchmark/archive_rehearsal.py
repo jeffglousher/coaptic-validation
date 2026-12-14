@@ -22,7 +22,7 @@ LIMIT = 179*1024*1024
 MINIMUM = {"python-interop": (23,265), "python-benchmark": (21,402),
            "python-esphome": (1,7), "python-qualification": (12,46),
            "python-security-profile": (1,1)}
-BENCHMARK_MINIMUM = 660
+BENCHMARK_MINIMUM = 664
 
 
 def strict_result(lines, status, progress):
