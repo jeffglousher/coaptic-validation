@@ -254,6 +254,24 @@ ACKs verified across NUM 9 to 10, 19 to 20 and 29 to 30. The option grew from fa
 
 One native upload per arm. Grade the fixture path only. Other legal response forms need review. NUM 10, 20 and 30 are Coaptic implementation boundaries. No claim about NON pacing, fault recovery, throughput, allocation, Q-Block2 or Go 3.6.0.
 
+## Go 3.9.2 client across Q-Block2 boundaries
+
+P-QBLOCK-GO392-GET-64 at validation 0d0fc6f86d80717a6d645253caeb810101b21599. Independent Go 3.9.2 client, one process per unprotected GET /large, Windows IPv4 UDP loopback. Two Coaptic releases and stock libcoap. Same binaries as q64.
+
+One fresh client and server per arm. CON GET with Q-Block2 NUM 0, M 1, SZX 2. No driver retry or intervention. Native 12 s timeout with 4 s process guard. Keep the relay active for at least 100 ms after exit, and require a live clean server.
+
+32 ordered fragments, stable ETag, Size2 2000 and transfer token, exact M and NUM. Either Empty ACK then NON data, or piggyback then CON replies with matching Empty ACKs. Check every subsequent request and its token if the client solicits a new set. Require the exact 2.05 application receipt and the independent wire bytes.
+
+Every block carried the token of its selecting GET. The Coaptic path kept one Request-Tag and changed token at NUM 10, 20 and 30. The C path used one token. Bytes count each CoAP datagram once, including ACKs in its direction. The two modes offer different delivery guarantees. Final ACKs observed after process return · 0.
+
+| Server | Result | Response path | Blocks | Datagrams | Client bytes | Server bytes |
+|---|---|---|---:|---:|---:|---:|
+| [Coaptic 1e43e51](q64-get.json.gz#/runs/1e43e5129076c8dc650d0ac5868d9eacc092ea2b) | PASS | Empty ACK + 32 NON, 3 follow-up GETs | 32 | 37 | 126 | 2788 |
+| [Coaptic 18909fa](q64-get.json.gz#/runs/18909fa73a92b9ee328a08359ddd6bb5708e8f4f) | PASS | Empty ACK + 32 NON, 3 follow-up GETs | 32 | 37 | 126 | 2788 |
+| [libcoap 4.3.5](q64-get.json.gz#/runs/libcoap) | PASS | Piggyback + 31 CON, 31 client ACKs | 32 | 64 | 155 | 2816 |
+
+One transfer per arm. Retain the two response modes separately. No ranking, general conformance, link loss, protection, congestion or Go 3.6.0 claim.
+
 ### Go 3.9.2 role fixture
 
 Validation `186c4fd8c56aae63e7989c4dcc97a3cb7f4c4455`.

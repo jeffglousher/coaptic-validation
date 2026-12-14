@@ -62,6 +62,7 @@ import plug_window_view
 import plug_observe_view
 import plgd_window_view
 import q64_view
+import q64_get_view
 import go_limits
 import coaptic_limit
 import aiocoap_limit
@@ -877,6 +878,7 @@ def render(doc):
     lines += plgd_ack_view.markdown(doc["plgd_receipt"])
     lines += plgd_window_view.markdown(doc["plgd_window"])
     lines += q64_view.markdown(doc["q64"])
+    lines += q64_get_view.markdown(doc["q64_get"])
     lines += plgd_role_report.markdown(doc["plgd_roles"])
     lines += plgd_python_report.markdown(doc["plgd_python"])
     lines += plgd_loss_report.markdown(doc["plgd_loss"])
@@ -993,6 +995,7 @@ def main():
     doc["plug_observe"] = plug_observe_view.load(ROOT)
     doc["plgd_window"] = plgd_window_view.load(ROOT)
     doc["q64"] = q64_view.load(ROOT)
+    doc["q64_get"] = q64_get_view.load(ROOT)
     doc["plug_window"] = plug_window_view.load(ROOT)
     doc["marked"] = block1_marked_view.load(ROOT)
     doc["axes"] = block1_axis_view.load(ROOT)

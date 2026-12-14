@@ -742,6 +742,9 @@ for (const tab of ids.nav.children) {
     assert.equal(evidence().filter(n=>n.href==="plgd-window.json.gz").length,12);
     assert.equal(all(ids.note).filter(n=>n.href==="plgd-ack.json").length,24);
     assert.equal(all(ids.note).filter(n=>n.href==="q64.json.gz").length,3);
+    assert.equal(all(ids.note).filter(n=>n.href==="q64-get.json.gz").length,3);
+    assert.equal(all(ids.note).filter(n=>n.textContent==="Empty ACK + 32 NON, 3 follow-up GETs").length,2);
+    assert.equal(all(ids.note).filter(n=>n.textContent==="Piggyback + 31 CON, 31 client ACKs").length,1);
     assert.ok(all(ids.note).some(n=>n.tag==="summary"&&n.textContent.includes("32-block")&&
       n.textContent.includes("18909fa PASS")&&n.textContent.includes("libcoap 4.3.5 PASS")));
     filter("1e43e51");assert.equal(rows(),12);

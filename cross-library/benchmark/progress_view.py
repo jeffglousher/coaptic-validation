@@ -1289,6 +1289,23 @@ function draw(){
   }
   el(boundary,"p","Validation "+q64.suite+" · "+q64.policy.rfc.join(", "));
   el(boundary,"p","Go client SHA-256 "+q64.client);
+  const downloads=data.q64_get;
+  const stream=el(by("note"),"details","");
+  el(stream,"summary","32-block Q-Block2 download · Go 3.9.2 client · "+downloads.rows.map(r=>r.server+" "+r.status).join(" · "));
+  el(stream,"p",downloads.policy.case+" · "+downloads.policy.applicability);
+  el(stream,"p",downloads.policy.procedure+" "+downloads.policy.expected);
+  el(stream,"p",downloads.detail+" "+downloads.policy.limits);
+  const table=el(stream,"table",""),titles=el(table,"tr","");
+  for(const s of ["Server","Outcome","Response path","Blocks","Datagrams","Client B","Server B","Trace"])el(titles,"th",s).setAttribute("scope","col");
+  for(const r of downloads.rows){
+   const tr=el(table,"tr","");
+   el(tr,"th",r.server).setAttribute("scope","row");
+   el(tr,"td",r.status,style(r.status));
+   for(const n of [r.mode,r.blocks,r.datagrams,r.request,r.response])el(tr,"td",n);
+   link(el(tr,"td",""),r.evidence);
+  }
+  el(stream,"p","Validation "+downloads.suite+" · "+downloads.policy.rfc.join(", "));
+  el(stream,"p","Go client SHA-256 "+downloads.client);
   const diag=data.plgd_receipt.observer;
   const control=el(by("note"),"details","");
   const format=v=>(v/1e6).toFixed(3);

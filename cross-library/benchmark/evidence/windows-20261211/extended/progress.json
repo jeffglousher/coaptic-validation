@@ -231794,6 +231794,91 @@
     "sha256": "eb80acfb18b5a69a85e7c5725bf9da8b2f39a2e64ab8fbba3a7ad367cb198867",
     "detail": "ACKs verified across NUM 9 to 10, 19 to 20 and 29 to 30. The option grew from fa at NUM 15 to 010a at 16 and ended at 01f2."
   },
+  "q64_get": {
+    "policy": {
+      "case": "P-QBLOCK-GO392-GET-64",
+      "obligation": "Conditional",
+      "schema": "q64-download/1",
+      "rfc": [
+        "9177#section-4.2",
+        "9177#section-4.4",
+        "9177#section-4.6",
+        "9177#section-6",
+        "9177#section-7.1",
+        "9177#section-7.2",
+        "7252#section-4.2",
+        "7252#section-4.7",
+        "7252#section-5.3"
+      ],
+      "inputs": "eb80acfb18b5a69a85e7c5725bf9da8b2f39a2e64ab8fbba3a7ad367cb198867",
+      "client": "a991375b90b97ff8b325c2d0966e94a2829425fce0bfd9236334641929a88525",
+      "servers": {
+        "1e43e5129076c8dc650d0ac5868d9eacc092ea2b": "0efbc116a8a3a3fee95f35141d032ff8a3d99b12c6664d9e31a35c16862afa57",
+        "18909fa73a92b9ee328a08359ddd6bb5708e8f4f": "9e13c1bcc85a0cdf8061507c9e5dd50081c3908ebf34bfe8a4b87f2005ffda46",
+        "libcoap": "574c5f8f9e4a1efb89675245daa401139fd579c55c81487440ca580b23ac3fec"
+      },
+      "order": [
+        "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
+        "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
+        "libcoap"
+      ],
+      "requirement": "Deliver the entire representation with correct identity, tracking and receipts.",
+      "applicability": "Independent Go 3.9.2 client, one process per unprotected GET /large, Windows IPv4 UDP loopback. Two Coaptic releases and stock libcoap. Same binaries as q64.",
+      "seed": "2,000 bytes, byte i equals i modulo 251. Preserve native IDs and tokens.",
+      "procedure": "One fresh client and server per arm. CON GET with Q-Block2 NUM 0, M 1, SZX 2. No driver retry or intervention. Native 12 s timeout with 4 s process guard. Keep the relay active for at least 100 ms after exit, and require a live clean server.",
+      "expected": "32 ordered fragments, stable ETag, Size2 2000 and transfer token, exact M and NUM. Either Empty ACK then NON data, or piggyback then CON replies with matching Empty ACKs. Check every subsequent request and its token if the client solicits a new set. Require the exact 2.05 application receipt and the independent wire bytes.",
+      "oracle": "Replay both relay directions and the process receipt. A missing required ACK or an incomplete native delivery with an intact observer fails this fixture. An observer interruption or an unrecognized exchange requires separate review.",
+      "limits": "One transfer per arm. Retain the two response modes separately. No ranking, general conformance, link loss, protection, congestion or Go 3.6.0 claim.",
+      "drain_ns": 100000000,
+      "guard_s": 16,
+      "limit": 524288
+    },
+    "suite": "0d0fc6f86d80717a6d645253caeb810101b21599",
+    "sha256": "5c03527cee4b672d6cd9cceb51a7b0ff4e0ac011a53277bb41028fa5e8cf4672",
+    "client": "a991375b90b97ff8b325c2d0966e94a2829425fce0bfd9236334641929a88525",
+    "rows": [
+      {
+        "server": "Coaptic 1e43e51",
+        "mode": "Empty ACK + 32 NON, 3 follow-up GETs",
+        "blocks": 32,
+        "status": "PASS",
+        "datagrams": 37,
+        "payload": 2000,
+        "request": 126,
+        "response": 2788,
+        "after_return": false,
+        "drain_ns": 100542300,
+        "evidence": "q64-get.json.gz#/runs/1e43e5129076c8dc650d0ac5868d9eacc092ea2b"
+      },
+      {
+        "server": "Coaptic 18909fa",
+        "mode": "Empty ACK + 32 NON, 3 follow-up GETs",
+        "blocks": 32,
+        "status": "PASS",
+        "datagrams": 37,
+        "payload": 2000,
+        "request": 126,
+        "response": 2788,
+        "after_return": false,
+        "drain_ns": 100079800,
+        "evidence": "q64-get.json.gz#/runs/18909fa73a92b9ee328a08359ddd6bb5708e8f4f"
+      },
+      {
+        "server": "libcoap 4.3.5",
+        "mode": "Piggyback + 31 CON, 31 client ACKs",
+        "blocks": 32,
+        "status": "PASS",
+        "datagrams": 64,
+        "payload": 2000,
+        "request": 155,
+        "response": 2816,
+        "after_return": false,
+        "drain_ns": 100159300,
+        "evidence": "q64-get.json.gz#/runs/libcoap"
+      }
+    ],
+    "detail": "Every block carried the token of its selecting GET. The Coaptic path kept one Request-Tag and changed token at NUM 10, 20 and 30. The C path used one token. Bytes count each CoAP datagram once, including ACKs in its direction. The two modes offer different delivery guarantees. Final ACKs observed after process return · 0."
+  },
   "plug_window": {
     "core": "18909fa73a92b9ee328a08359ddd6bb5708e8f4f",
     "suite": "893cde4e460d78a56877b32be5e095f3bea44602",

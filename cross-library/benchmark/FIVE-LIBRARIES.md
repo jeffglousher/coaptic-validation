@@ -248,6 +248,34 @@ The release reader also checks the archived source and binary identities,
 run order, metadata and compressed and uncompressed digests. The private
 bundle contains the compressed canonical JSON with a zero gzip timestamp.
 
+## Independent 32-block download
+
+At validation `0d0fc6f86d80717a6d645253caeb810101b21599`, run
+`python -B q64_get.py STAGE STAGE/NEW.json`. Keep the preceding
+verified Go client and its `capture.json` under `STAGE/q64-1`, the
+two pinned Rust peer directories, and the original stock C image.
+Reserve 512 KiB for the new observation. All operations are local.
+The collector checks these inputs before and after the transfers.
+Each server sees a new Go process. The relay continues observing for
+at least 100 ms after process return. Response data must precede client
+exit. The final client ACK can reach the observer during the retained
+interval. The report counts these late observations separately.
+
+The reader replays every datagram, including the follow-up selections
+at NUM 10, 20 and 30 on the NON path and the Empty ACKs on the CON path.
+See [RFC 9177 §4.4](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.4)
+for selection, representation metadata and response behavior, and
+[§7](https://www.rfc-editor.org/rfc/rfc9177.html#section-7) for message
+types and congestion control. The matching body and application receipt
+establish delivery for this run. Raw CoAP byte counts exclude IP, UDP
+and the extra copies from the relay. Keep the different delivery
+guarantees visible. A different valid exchange path needs its own review.
+
+Inspect [the individual results](evidence/windows-20261211/extended/PROGRESS.md#go-392-client-across-q-block2-boundaries)
+in **Go 3.9.2**. For fresh data run `q64_get_view.outcomes(doc)`
+on the decoded JSON for the observed paths. The dated release reader
+also checks the original seals. Retain any exception and the raw trial.
+
 ## Paired timing at the smaller release size
 
 At validation `94497f36144498c9281d2a7926be0061707b8568` run
