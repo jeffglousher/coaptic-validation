@@ -502,3 +502,22 @@ change alone.
 The strict export includes all required timing records and reports.
 The local temporary extraction limit is 174 MiB. The collector
 budget for each 97 Hz series stays unchanged.
+
+## Native Go follow-up on shared metadata
+
+At validation `3c1fc9371d8c6fc4501b0a9acb22d7a356d43a5d` use
+Coaptic `1efed8b86be1bf9380de3fc3862292826501db95`. With the
+Go 3.9.2 stage from above repeat
+`plgd_rust.py VALIDATION PREPARED STAGE/q-1efed8b CORE` in the
+same Rust 1.99.0 lane. Allow 12 MiB for the copied peer and build
+record. Run `plgd_meta.py STAGE STAGE/q-1efed8b/wire-1.json`.
+Keep the 512 KiB trace limit. Both Coaptic and stock C run as
+client and server against the pinned Go peer. The two unprotected
+Q-Block directions and OSCORE exchange use the same exact wire
+checks as before. Go to C is an unchanged control. These runs
+do not measure setup latency or qualify arbitrary security suites.
+
+**Compare libraries** uses the current 97 Hz server run. The earlier
+one remains under **Five-server PUTs**. Each pilot checks verified work
+and the transcript. Only the measured windows enter the deadline
+and CPU comparisons.

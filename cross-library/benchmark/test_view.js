@@ -56,14 +56,14 @@ assert.equal(ids.rows.children.length,7);
 filter("P-BLOCK1");assert.equal(rows(),5);
 assert.equal(all(ids.rows).filter(n=>n.tag==="summary"&&n.textContent.includes("FAIL atomic")).length,1);
 assert.ok(all(ids.rows).some(n=>n.href==="block1-wait-reuse.json.gz"));
-assert.equal(all(ids.rows).filter(n=>n.href==="block1-field.json.gz").length,5);
+assert.equal(all(ids.rows).filter(n=>n.href==="block1-meta-field.json.gz").length,5);
 assert.equal(all(ids.rows).filter(n=>n.tag==="summary"&&n.textContent.endsWith("FAIL timed")).length,3);
 assert.equal(all(ids.rows).filter(n=>n.tag==="summary"&&n.textContent.endsWith("PASS timed")).length,2);
 const c1 = ids.rows.children[0].children[1];
 assert.ok(all(c1).some(n=>n.tag==="summary"&&n.textContent.includes("472b188")));
 all(c1).find(n=>n.tag==="button").onclick();
 assert.ok(all(ids.info).some(n=>n.tag==="summary"&&n.textContent.includes("RFC 7959 catalog")));
-assert.ok(all(ids.info).some(n=>n.href==="block1-field.json.gz"));
+assert.ok(all(ids.info).some(n=>n.href==="block1-meta-field.json.gz"));
 ids.close.onclick();
 filter("P-GET");assert.equal(rows(),5);
 assert.equal(all(ids.rows).filter(n=>n.tag==="summary").length,10);
@@ -96,7 +96,7 @@ for (const tab of ids.nav.children) {
       assert.ok(links.some(n=>n.href.endsWith(".json")));
       assert.deepEqual(links.map(n=>n.href).filter(h=>!h.endsWith(".json")).sort(),
         ids.info.children[0].textContent==="P-BLOCK1 · server"?
-         ["block1-field.json.gz","block1-wait-reuse.json.gz"]:[]);
+         ["block1-meta-field.json.gz","block1-wait-reuse.json.gz"]:[]);
       ids.close.onclick();
       assert.ok(!ids.detail.open);
     }
@@ -130,10 +130,12 @@ for (const tab of ids.nav.children) {
     for(const outcome of ["PASS","FAIL","NOT TESTED","NOT IMPLEMENTED","PARTIAL"]){
       filter(outcome);
       assert.equal(buttons().length,data.rows.filter(r=>r.status===outcome).length);
-      assert.equal(rows()-buttons().length,data.field.results.filter(r=>r.timing===outcome).length);
+      assert.equal(rows()-buttons().length,data.meta_field.results.filter(r=>r.timing===outcome).length);
     }
-    filter("18909fa");assert.equal(rows(),5);
-    assert.equal(all(ids.rows).filter(n=>n.href==="block1-field.json.gz").length,50);
+    filter("1efed8b");assert.equal(rows(),5);
+    assert.equal(all(ids.rows).filter(n=>n.href==="block1-meta-field.json.gz").length,50);
+    for(const [grade,n] of [["CPU ineligible",3],["CPU unresolved",2]])assert.equal(
+      all(ids.rows).filter(e=>e.tag==="small"&&String(e.textContent).startsWith(grade)).length,n);
     assert.equal(all(ids.rows).filter(n=>n.textContent.endsWith("timed FAIL")).length,3);
     filter("72ef786");assert.equal(rows(),40);
     filter("");
@@ -175,7 +177,7 @@ for (const tab of ids.nav.children) {
         const name=row.children[0].textContent;
         for(const [i,cell] of row.children.slice(1).entries()){
           if(name==="Block1 · 97 pairs/s"){
-            const wins=data.field.windows.filter(w=>w.actor===actors[i]&&w.arm!=="pilot");
+            const wins=data.meta_field.windows.filter(w=>w.actor===actors[i]&&w.arm!=="pilot");
             const k=option.value;
             const sorted=wins.map(w=>({
               scheduled:w.p99,p99:w.sent_p99,jitter:w.p99-w.p50,
@@ -263,7 +265,7 @@ for (const tab of ids.nav.children) {
       const pair=r.children[0].textContent.split(" · ")[1];
       const id=pair.replace("go-coap","plgd-3.9.2").replace(" → ","->");
       const py=id.includes("aiocoap");
-      assert.deepEqual(links(r,2),py?["plgd-python.json"]:["plgd-before.json","plgd-after.json","plgd-q-receipt.json","plgd-window.json.gz"]);
+      assert.deepEqual(links(r,2),py?["plgd-python.json"]:["plgd-before.json","plgd-after.json","plgd-q-receipt.json","plgd-window.json.gz","plgd-meta.json.gz"]);
       assert.ok(show(r,2).includes("#/runs/"+id+(py?"":"~1oscore")));
       assert.ok(show(r,3).includes("#/rows/"+id.replace("plgd-3.9.2","aq-oscore")));
       assert.equal(show(r,2).includes("Coaptic dc685f9"),id.includes("coaptic"));
@@ -284,11 +286,12 @@ for (const tab of ids.nav.children) {
     filter("P-QBLOCK");assert.equal(rows(),10);
     for(const role of ["client","server"]){
       const r=selected().find(row=>row.children[0].textContent.endsWith("go-coap "+role));
-      assert.equal(links(r,2).length,16);
+      assert.equal(links(r,2).length,20);
+      assert.equal(links(r,2).filter(e=>e==="plgd-meta.json.gz").length,4);
       assert.equal(links(r,3).length,0);
       for(const peer of ["coaptic","libcoap"])for(const flow of ["upload","large"]){
         const key=(role==="client"?"plgd-3.9.2->"+peer:peer+"->plgd-3.9.2")+"~1"+flow;
-        assert.equal(show(r,2).split(key).length-1,4);
+        assert.equal(show(r,2).split(key).length-1,5);
       }
       assert.equal(show(r,2).includes("FAIL · coaptic · Q-Block1 POST · 25207ac"),role==="client");
       assert.ok(show(r,2).includes("PASS · coaptic · Q-Block1 POST · dc685f9"));
@@ -773,8 +776,11 @@ for (const tab of ids.nav.children) {
   if(tab.textContent==="Go 3.9.2"){
     assert.equal(rows(),28);
     const evidence=()=>all(ids.rows).filter(v=>v.tag==="a");
-    assert.equal(evidence().length,72);
-    assert.ok(ids.rows.children.every(r=>r.children.length===8));
+    assert.equal(evidence().length,84);
+    assert.ok(ids.intro.textContent.includes("5 native wire campaigns"));
+    assert.ok(ids.rows.children.every(r=>r.children.length===9));
+    filter("1efed8b");assert.equal(rows(),12);
+    assert.equal(evidence().filter(n=>n.href==="plgd-meta.json.gz").length,12);
     filter("18909fa");assert.equal(rows(),12);
     assert.equal(evidence().filter(n=>n.href==="plgd-window.json.gz").length,12);
     assert.equal(all(ids.note).filter(n=>n.href==="plgd-ack.json").length,24);
@@ -791,7 +797,7 @@ for (const tab of ids.nav.children) {
     filter("server");assert.equal(rows(),3);
     filter("186c4fd");assert.equal(rows(),6);
     filter("FAIL");assert.equal(rows(),2);
-    assert.deepEqual(evidence().map(v=>v.href),Array(2).fill(["plgd-before.json","plgd-after.json","plgd-q-receipt.json","plgd-window.json.gz"]).flat());
+    assert.deepEqual(evidence().map(v=>v.href),Array(2).fill(["plgd-before.json","plgd-after.json","plgd-q-receipt.json","plgd-window.json.gz","plgd-meta.json.gz"]).flat());
     assert.equal(all(ids.rows).filter(n=>n.textContent==="FAIL / 13 datagrams").length,1);
     filter("Q-Block1");assert.equal(rows(),4);
     filter("Q-Block2");assert.equal(rows(),4);

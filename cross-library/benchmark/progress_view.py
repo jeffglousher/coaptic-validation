@@ -90,7 +90,7 @@ function header(cells){const tr=el(by("head"),"tr","");cells.forEach(x=>el(tr,"t
 // Link workloads at the tested role. This is a navigation aid, never a
 // join of the protocol and performance verdicts or their source revisions.
 function fieldLink(actor){
- const campaign=data.field,r=campaign.results.find(s=>s.actor===actor);
+ const campaign=data.meta_field,r=campaign.results.find(s=>s.actor===actor);
  const ms=v=>(v/1e6).toFixed(3);
  return {name:"Block1 · 97 pairs/s",core:campaign.core,suite:campaign.suite,file:campaign.evidence,
   cost:ms(r.p99[0])+" ms pair p99 · "+r.timing+" timed",
@@ -242,7 +242,7 @@ function timingBars(run){
 // Join by directed role, never by a substring of a display label. Each
 // column is a separate source and never contributes to a scheduled grade.
 function goCampaigns(){
- const g=data.plgd,extra=[data.plgd_receipt,data.plgd_window];
+ const g=data.plgd,extra=[data.plgd_receipt,data.plgd_window,data.plgd_meta];
  return {...g,runs:[...g.runs,...extra],rows:g.rows.map(r=>{
   const observations=extra.flatMap(run=>run.rows.filter(x=>x.id===r.id));
   return {...r,results:[...r.results,...observations]};
@@ -334,7 +334,7 @@ function matchAssignment(r,query,match,text){
 // Each estimate keeps its own workload, event boundary, revision and denominator.
 // A paired PUT deadline applies to a group, even when both writes were verified.
 function putCells(key){
- const m=data.field;
+ const m=data.meta_field;
  const names={scheduled:"Scheduled pair p99 · µs",p99:"First send to counter p99 · µs",
   jitter:"Scheduled pair p99 minus median · µs",misses:"Late pairs / 5,120",
   hz:"Confirmed PUTs / s",n:"Confirmed PUTs",server_cpu:"Server CPU µs / PUT",
@@ -365,21 +365,21 @@ function compareLibraries(match,f){
    r.measured?"Atomic "+r.atomic+" · timed "+r.timed:""].join(" "));
  const showBench=f==="All"&&(bench.rows.some(includeBenchmark)||uploads.some(includeBenchmark));
  const main="Open a verdict for its requirement, sources and evidence. For pairs, the column is the client and the row names the server. Protocol grades span revisions. A dash means no assigned cell. A dot means filtered out.";
- by("intro").textContent=showBench?"Windows loopback · unprotected servers · Block1 "+data.field.core.slice(0,7)+" and earlier workloads "+bench.core.slice(0,7)+". Compare across each row. Each row names its timing unit. Timing includes Python verification and group waits. Process memory includes runtime. Different service guarantees prevent ranking.":main;
- by("note").textContent=(showBench?"Block1 has ten windows per server, with two PUTs per pair and no warm-up. Other rows have five windows of one second each after warm-up. Counts are totals. Other values show median [min, max]. Any window below "+bench.minimum_ticks+" CPU ticks leaves CPU unresolved. "+main+" ":"")+"Only filtered discovery replies demonstrate filter support. ";
+ by("intro").textContent=showBench?"Windows loopback · unprotected servers · Block1 "+data.meta_field.core.slice(0,7)+" and earlier workloads "+bench.core.slice(0,7)+". Compare across each row. Each row names its timing unit. Timing includes Python verification and group waits. Process memory includes runtime. Different service guarantees prevent ranking.":main;
+ by("note").textContent=(showBench?"Block1 shows the latest matched five-server run. See Five-server PUTs for the earlier run. Ten measured windows per server, two PUTs per pair, no warm-up. Other rows have five windows of one second each after warm-up. Counts are totals. Other values show median [min, max]. Any window below "+bench.minimum_ticks+" CPU ticks leaves CPU unresolved. "+main+" ":"")+"Only filtered discovery replies demonstrate filter support. ";
  const help=el(by("note"),"details","");
  el(help,"summary","How to compare these results");
  if(f==="All"&&!query){
-  const latest=el(by("note"),"button","Paired Block1 · five servers at "+data.field.core.slice(0,7));
+  const latest=el(by("note"),"button","Paired Block1 · five servers at "+data.meta_field.core.slice(0,7));
   latest.onclick=()=>by("nav").children[45].click();
  }
  el(help,"p","Each small bar uses the largest median in that workload as its scale, including hidden values. CPU is unranked. Driver CPU includes verification. Private memory overlaps peak working set. See Server workloads and Five-server PUTs for samples. Zero idle CPU may reflect timer granularity.");
  el(help,"p","The Block1 pair is timed through its counter check. First send to counter excludes earlier backlog. Scheduled jitter includes backlog. Late pairs and Continue replies with M clear disqualify a server for this workload.");
  el(help,"p","Result filters show protocol cells only. Search a stack for its roles as a client or a server. Additional checks stay separate from scheduled obligations. See Go versions for the 3.9.2 supplement.");
- el(help,"h3","Block1 · "+data.field.core.slice(0,7));
- for(const field of ["applicability","procedure","acceptance","limits"])el(help,"p",data.field.policy[field]);
- el(help,"small","Validation "+data.field.suite+" · Coaptic "+data.field.core);
- link(help,data.field.evidence);
+ el(help,"h3","Block1 · "+data.meta_field.core.slice(0,7));
+ for(const field of ["applicability","procedure","acceptance","limits"])el(help,"p",data.meta_field.policy[field]);
+ el(help,"small","Validation "+data.meta_field.suite+" · Coaptic "+data.meta_field.core);
+ link(help,data.meta_field.evidence);
  el(help,"h3","Earlier workloads · "+bench.core.slice(0,7));
  for(const field of ["transport","procedure","expected","limits"])el(help,"p",bench.policy[field]);
  el(help,"small","Validation "+bench.suite+" · Coaptic "+bench.core);
@@ -409,7 +409,7 @@ function compareLibraries(match,f){
    const td=el(tr,"td","");
    if(!show[i]){td.textContent="·";return}
    measurements++;
-   const floor=r.measured?data.field.policy.floor:bench.minimum_ticks;
+   const floor=r.measured?data.meta_field.policy.floor:bench.minimum_ticks;
    const v=r.values[key],ticks=r.values.ticks[key],under=ticks?.filter(t=>t<floor).length;
    const d=el(td,"details","");
    el(d,"summary",under?"Unresolved":decimal(v[0]),under?"partial":"");
@@ -424,7 +424,7 @@ function compareLibraries(match,f){
    el(d,"p",unit+" · "+r.limits);
    if(ticks)el(d,"small","CPU ticks "+ticks.join(", "));
    if(r.measured){
-    el(d,"small","CPU unresolved · Validation "+r.suite+" · Coaptic "+r.core);
+    el(d,"small",(r.timed==="PASS"?"CPU unresolved":"CPU ineligible")+" · Validation "+r.suite+" · Coaptic "+r.core);
     for(const w of r.measured)link(d,w.evidence);
     return;
    }
@@ -537,11 +537,14 @@ function draw(){
  if(page===45){
   const a=data.meta_field,p=a.policy,ms=v=>(v/1e6).toFixed(3);
   by("intro").textContent="Coaptic "+a.core.slice(0,7)+" and "+data.field.core.slice(0,7)+" · Unprotected Windows loopback · 97 pairs/s · 64 B blocks. Each pair needs two complete 1 KiB PUT receipts and a counter increase of two. Timed service requires atomic Continue replies and zero late pairs.";
-  by("note").textContent="Ten windows per server per run. Match rows by revision. Different host loads prevent attributing a shift across runs to one change. Values are window medians [minimum, maximum]. Pilots stay separate. Timings include queueing from scheduled release through the independent counter read. CPU is shown even when a server fails. No qualification or memory rank.";
+  by("note").textContent="Ten measured windows per server per run. Match rows by revision. Pilots check complete work and the transcript. Only measured windows count toward the timing grade. Different host loads prevent attributing a shift across runs to one change. Values are window medians [minimum, maximum]. Pilots stay separate. Timings include queueing from scheduled release through the independent counter read. CPU is shown even when a server fails. No qualification or memory rank.";
   const info=el(by("note"),"details","");
   el(info,"summary","Workload, eligibility and evidence");
-  for(const key of ["requirement","applicability","procedure","seed","oracle","acceptance","limits"])el(info,"p",p[key]);
-  for(const run of [a,data.field])el(info,"p","Coaptic "+run.core+" · validation "+run.suite+" · "+run.policy.rfc.join(", "));
+  for(const key of ["requirement","procedure","seed","oracle","acceptance"])el(info,"p",p[key]);
+  for(const run of [a,data.field]){
+   el(info,"p","Coaptic "+run.core+" · validation "+run.suite+" · "+run.policy.rfc.join(", "));
+   el(info,"p",run.policy.applicability+" "+run.policy.limits);
+  }
   link(info,"BLOCK1.md");
   const idle=data.rest;
   const curve=el(by("note"),"details","");
@@ -1335,8 +1338,8 @@ function draw(){
   }
  }else if(page===24){
   const g=goCampaigns();
-  by("intro").textContent="Stock plgd/go-coap 3.9.2. The four native wire campaigns are labeled by the Coaptic commit used in that campaign. Only the Coaptic rows involve Coaptic. The Python comparison ran separately. Go 3.9.2 performance with separate CON responses under OSCORE is NOT TESTED. Go and libcoap controls ran in all four campaigns. Open any outcome to inspect the recorded operations.";
-  by("note").textContent=g.limits.replace("ran both times","ran in all four wire campaigns");
+  by("intro").textContent="Stock plgd/go-coap 3.9.2. Each of the "+g.runs.length+" native wire campaigns is labeled by its Coaptic commit. Only the Coaptic rows involve Coaptic. The Python comparison ran separately. Go 3.9.2 performance with separate CON responses under OSCORE is NOT TESTED. Go and libcoap controls ran in every campaign. Open any outcome to inspect the recorded operations.";
+  by("note").textContent=g.limits.replace("ran both times","ran in all "+g.runs.length+" wire campaigns");
   const q64=data.q64;
   const boundary=el(by("note"),"details","");
   el(boundary,"summary","32-block Q-Block1 upload · Go 3.9.2 client · "+q64.rows.map(r=>r.server+" "+r.status).join(" · "));

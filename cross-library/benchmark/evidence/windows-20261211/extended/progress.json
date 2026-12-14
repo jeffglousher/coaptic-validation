@@ -241066,6 +241066,264 @@
     ],
     "limits": "All twelve local operations in the same order. Change only the Rust process image. Grade every trace independently, including both C directions. Retain previous failures. No timing or package retest."
   },
+  "plgd_meta": {
+    "core": "1efed8b86be1bf9380de3fc3862292826501db95",
+    "suite": "3c1fc9371d8c6fc4501b0a9acb22d7a356d43a5d",
+    "evidence": "plgd-meta.json.gz",
+    "sha256": "aa20159323833cbe6065cd7a0d8c7d49973985bf6ceb2bf675232ac469ecb50c",
+    "finished": "2026-12-14T05:03:13.461947+00:00",
+    "rows": [
+      {
+        "id": "plgd-3.9.2->coaptic/upload",
+        "status": "PASS",
+        "actual": "2,000 bytes. One new effect.",
+        "steps": [
+          {
+            "operation": "before",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "upload",
+            "packets": 4,
+            "client_exit": 0
+          },
+          {
+            "operation": "after",
+            "packets": 2,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 8,
+        "evidence": "plgd-meta.json.gz#/runs/plgd-3.9.2->coaptic~1upload"
+      },
+      {
+        "id": "plgd-3.9.2->coaptic/large",
+        "status": "PASS",
+        "actual": "Exact 2,000 bytes and stable ETag.",
+        "steps": [
+          {
+            "operation": "large",
+            "packets": 4,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 4,
+        "evidence": "plgd-meta.json.gz#/runs/plgd-3.9.2->coaptic~1large"
+      },
+      {
+        "id": "plgd-3.9.2->coaptic/oscore",
+        "status": "PASS",
+        "actual": "Authenticated GET, PUT and alpha readback.",
+        "steps": [
+          {
+            "operation": "initial",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "put",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "readback",
+            "packets": 2,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 6,
+        "evidence": "plgd-meta.json.gz#/runs/plgd-3.9.2->coaptic~1oscore"
+      },
+      {
+        "id": "coaptic->plgd-3.9.2/upload",
+        "status": "PASS",
+        "actual": "2,000 bytes. One new effect.",
+        "steps": [
+          {
+            "operation": "before",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "upload",
+            "packets": 4,
+            "client_exit": 0
+          },
+          {
+            "operation": "after",
+            "packets": 2,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 8,
+        "evidence": "plgd-meta.json.gz#/runs/coaptic->plgd-3.9.2~1upload"
+      },
+      {
+        "id": "coaptic->plgd-3.9.2/large",
+        "status": "PASS",
+        "actual": "Exact 2,000 bytes and stable ETag.",
+        "steps": [
+          {
+            "operation": "large",
+            "packets": 4,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 4,
+        "evidence": "plgd-meta.json.gz#/runs/coaptic->plgd-3.9.2~1large"
+      },
+      {
+        "id": "coaptic->plgd-3.9.2/oscore",
+        "status": "PASS",
+        "actual": "Authenticated GET, PUT and alpha readback.",
+        "steps": [
+          {
+            "operation": "initial",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "put",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "readback",
+            "packets": 2,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 6,
+        "evidence": "plgd-meta.json.gz#/runs/coaptic->plgd-3.9.2~1oscore"
+      },
+      {
+        "id": "plgd-3.9.2->libcoap/upload",
+        "status": "PASS",
+        "actual": "2,000 bytes. One new effect.",
+        "steps": [
+          {
+            "operation": "before",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "upload",
+            "packets": 4,
+            "client_exit": 0
+          },
+          {
+            "operation": "after",
+            "packets": 2,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 8,
+        "evidence": "plgd-meta.json.gz#/runs/plgd-3.9.2->libcoap~1upload"
+      },
+      {
+        "id": "plgd-3.9.2->libcoap/large",
+        "status": "PASS",
+        "actual": "Exact 2,000 bytes and stable ETag.",
+        "steps": [
+          {
+            "operation": "large",
+            "packets": 4,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 4,
+        "evidence": "plgd-meta.json.gz#/runs/plgd-3.9.2->libcoap~1large"
+      },
+      {
+        "id": "plgd-3.9.2->libcoap/oscore",
+        "status": "PASS",
+        "actual": "Authenticated GET, PUT and alpha readback. Final ACK observed. Earlier missing ACK remains unexplained.",
+        "steps": [
+          {
+            "operation": "initial",
+            "packets": 6,
+            "client_exit": 0
+          },
+          {
+            "operation": "put",
+            "packets": 4,
+            "client_exit": 0
+          },
+          {
+            "operation": "readback",
+            "packets": 4,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 14,
+        "evidence": "plgd-meta.json.gz#/runs/plgd-3.9.2->libcoap~1oscore"
+      },
+      {
+        "id": "libcoap->plgd-3.9.2/upload",
+        "status": "PASS",
+        "actual": "2,000 bytes. One new effect.",
+        "steps": [
+          {
+            "operation": "before",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "upload",
+            "packets": 6,
+            "client_exit": 0
+          },
+          {
+            "operation": "after",
+            "packets": 2,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 10,
+        "evidence": "plgd-meta.json.gz#/runs/libcoap->plgd-3.9.2~1upload"
+      },
+      {
+        "id": "libcoap->plgd-3.9.2/large",
+        "status": "PASS",
+        "actual": "Exact 2,000 bytes and stable ETag.",
+        "steps": [
+          {
+            "operation": "large",
+            "packets": 6,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 6,
+        "evidence": "plgd-meta.json.gz#/runs/libcoap->plgd-3.9.2~1large"
+      },
+      {
+        "id": "libcoap->plgd-3.9.2/oscore",
+        "status": "PASS",
+        "actual": "Authenticated GET, PUT and alpha readback.",
+        "steps": [
+          {
+            "operation": "initial",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "put",
+            "packets": 2,
+            "client_exit": 0
+          },
+          {
+            "operation": "readback",
+            "packets": 2,
+            "client_exit": 0
+          }
+        ],
+        "datagrams": 6,
+        "evidence": "plgd-meta.json.gz#/runs/libcoap->plgd-3.9.2~1oscore"
+      }
+    ],
+    "limits": "All twelve local operations in the same order. Change only the Rust process image. Grade every trace independently, including both C directions. Retain previous failures. No timing or package retest."
+  },
   "q64": {
     "suite": "855782920b2cf28f4e754cfc14ef1f0d82373b92",
     "client": "a991375b90b97ff8b325c2d0966e94a2829425fce0bfd9236334641929a88525",

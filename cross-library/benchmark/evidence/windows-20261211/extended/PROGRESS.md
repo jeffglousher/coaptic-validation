@@ -238,6 +238,25 @@ Coaptic 18909fa73a92b9ee328a08359ddd6bb5708e8f4f at validation da77dbe129e6f6bd7
 | [libcoap->plgd-3.9.2/large](plgd-window.json.gz#/runs/libcoap->plgd-3.9.2~1large) | PASS | 6 | Exact 2,000 bytes and stable ETag. |
 | [libcoap->plgd-3.9.2/oscore](plgd-window.json.gz#/runs/libcoap->plgd-3.9.2~1oscore) | PASS | 6 | Initial GET, PUT and authenticated alpha readback. |
 
+## Native wire recheck with shared metadata
+
+Coaptic 1efed8b86be1bf9380de3fc3862292826501db95 at validation 3c1fc9371d8c6fc4501b0a9acb22d7a356d43a5d. All twelve local operations in the same order. Change only the Rust process image. Grade every trace independently, including both C directions. Retain previous failures. No timing or package retest.
+
+| Client → server / operation | Verdict | Datagrams | Observed |
+|---|---|---:|---|
+| [plgd-3.9.2->coaptic/upload](plgd-meta.json.gz#/runs/plgd-3.9.2->coaptic~1upload) | PASS | 8 | 2,000 bytes. One new effect. |
+| [plgd-3.9.2->coaptic/large](plgd-meta.json.gz#/runs/plgd-3.9.2->coaptic~1large) | PASS | 4 | Exact 2,000 bytes and stable ETag. |
+| [plgd-3.9.2->coaptic/oscore](plgd-meta.json.gz#/runs/plgd-3.9.2->coaptic~1oscore) | PASS | 6 | Authenticated GET, PUT and alpha readback. |
+| [coaptic->plgd-3.9.2/upload](plgd-meta.json.gz#/runs/coaptic->plgd-3.9.2~1upload) | PASS | 8 | 2,000 bytes. One new effect. |
+| [coaptic->plgd-3.9.2/large](plgd-meta.json.gz#/runs/coaptic->plgd-3.9.2~1large) | PASS | 4 | Exact 2,000 bytes and stable ETag. |
+| [coaptic->plgd-3.9.2/oscore](plgd-meta.json.gz#/runs/coaptic->plgd-3.9.2~1oscore) | PASS | 6 | Authenticated GET, PUT and alpha readback. |
+| [plgd-3.9.2->libcoap/upload](plgd-meta.json.gz#/runs/plgd-3.9.2->libcoap~1upload) | PASS | 8 | 2,000 bytes. One new effect. |
+| [plgd-3.9.2->libcoap/large](plgd-meta.json.gz#/runs/plgd-3.9.2->libcoap~1large) | PASS | 4 | Exact 2,000 bytes and stable ETag. |
+| [plgd-3.9.2->libcoap/oscore](plgd-meta.json.gz#/runs/plgd-3.9.2->libcoap~1oscore) | PASS | 14 | Authenticated GET, PUT and alpha readback. Final ACK observed. Earlier missing ACK remains unexplained. |
+| [libcoap->plgd-3.9.2/upload](plgd-meta.json.gz#/runs/libcoap->plgd-3.9.2~1upload) | PASS | 10 | 2,000 bytes. One new effect. |
+| [libcoap->plgd-3.9.2/large](plgd-meta.json.gz#/runs/libcoap->plgd-3.9.2~1large) | PASS | 6 | Exact 2,000 bytes and stable ETag. |
+| [libcoap->plgd-3.9.2/oscore](plgd-meta.json.gz#/runs/libcoap->plgd-3.9.2~1oscore) | PASS | 6 | Authenticated GET, PUT and alpha readback. |
+
 ## Go 3.9.2 client across Q-Block1 boundaries
 
 P-QBLOCK-GO392-CON-64 at validation 855782920b2cf28f4e754cfc14ef1f0d82373b92. Supplementary IPv4 UDP loopback, unprotected. One Go 3.9.2 client image, two Coaptic images and the same stock C control as the two-block campaign.
