@@ -417,6 +417,24 @@ function draw(){
   for(const key of ["requirement","applicability","procedure","seed","oracle","acceptance","limits"])el(info,"p",p[key]);
   el(info,"p","Validation "+a.suite+" · "+p.rfc.join(", "));
   link(info,"BLOCK1.md");
+  const idle=data.rest;
+  const curve=el(by("note"),"details","");
+  el(curve,"summary","aiocoap 0.4.16 · after 260 s idle · fresh pair "+idle.reuse);
+  el(curve,"p",idle.policy.procedure);
+  el(curve,"p","At 260 s the net change was "+idle.remaining_pct.toFixed(2)+"% of the initial increase. The first window missed "+idle.misses+" of "+idle.groups+" pair deadlines. The counter went from "+idle.initial_effects+" to "+idle.final_effects+" on reuse. This is a separate observation.");
+  const graph=el(curve,"table",""),hd=el(graph,"tr","");
+  for(const s of ["Sample","Worker private KiB","Change KiB","Evidence"])el(hd,"th",s).setAttribute("scope","col");
+  const ceiling=Math.max(...idle.series.map(z=>z.private));
+  for(const z of idle.series){
+   const tr=el(graph,"tr","");
+   el(tr,"th",z.label).setAttribute("scope","row");
+   const size=el(tr,"td",String(z.private/1024));
+   el(el(size,"div","","relativeBar"),"i","").style.width=100*z.private/ceiling+"%";
+   el(tr,"td",String(z.change/1024));
+   link(el(tr,"td",""),z.path);
+  }
+  el(curve,"p",idle.policy.limits);
+  el(curve,"p","Validation "+idle.suite);
   const contrast=el(by("note"),"details","");
   el(contrast,"summary","Coaptic minus each peer · CPU and repeat spread");
   el(contrast,"p","Compare each pair in the same round and half. Negative means lower cost for Coaptic. Gaps compare repeats of the same image. Only server CPU time receives a separation check.");

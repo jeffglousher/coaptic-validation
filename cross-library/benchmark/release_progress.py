@@ -25,6 +25,7 @@ import block1_phase_view
 import block1_pace_view
 import block1_repeat_view
 import block1_field_view
+import block1_rest_view
 import rs_direct_view
 import first_put_view
 import block1_hold_view
@@ -982,6 +983,7 @@ def main():
     doc["pace"] = block1_pace_view.load(ROOT)
     doc["repeat"] = block1_repeat_view.load(ROOT)
     doc["field"] = block1_field_view.load(ROOT)
+    doc["rest"] = block1_rest_view.load(ROOT)
     doc["direct"] = rs_direct_view.load(ROOT)
     doc["first_put"] = first_put_view.load(ROOT)
     doc["compact"] = block1_q_view.load(ROOT)
@@ -999,7 +1001,7 @@ def main():
         block1_slot_view.markdown(doc["uploads"]), block1_phase_view.markdown(doc["phase"]),
         block1_hold_view.markdown(doc["hold"]), block1_depth_view.markdown(doc["depth"]),
         block1_pace_view.markdown(doc["pace"]), block1_repeat_view.markdown(doc["repeat"]),
-        block1_field_view.markdown(doc["field"]),
+        block1_field_view.markdown(doc["field"]), block1_rest_view.markdown(doc["rest"]),
         block1_q_view.markdown(doc["compact"]),
         block1_window_view.markdown(doc["window"]),
         block1_marked_view.markdown(doc["marked"]),

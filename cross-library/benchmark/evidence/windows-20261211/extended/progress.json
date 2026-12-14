@@ -228218,6 +228218,121 @@
       }
     ]
   },
+  "rest": {
+    "policy": {
+      "id": "WIN-BLOCK1-AIO-REST",
+      "rfc": [
+        "7252#section-4.8.2",
+        "7959#section-2.3",
+        "7959#section-2.5",
+        "7959#section-2.9.1",
+        "9175#section-3.3",
+        "7252#section-5.8.3",
+        "7252#section-5.2.1"
+      ],
+      "question": "How much of the active private-byte increase persists without further work?",
+      "obligation": "Supplementary process observation. Keep the original missed deadlines.",
+      "procedure": "One aiocoap 0.4.16 worker, original five-server profile, no warm-up or retries. Sample the same process after 5, 60, 120, 180, 235, 248 and 260 seconds of silence. Then complete one fresh pair on the original sockets with unused MIDs and tags.",
+      "expected": "Exact 512-pair transcript. No early or extra datagrams. Worker and sockets stay live. 1024 effects before the new finals, then 1026. Exact 34 new exchanges.",
+      "threshold": "Report process private bytes at every point. Compare the 260 s change relative to the active increase. No memory pass or failure threshold. Grade reuse separately.",
+      "limits": "One run, no allocator instrumentation, no comparison or leak inference. RFC 7252 gives a default exchange lifetime of 247 seconds. This is a sampling landmark, not a memory release requirement or proof of a particular cache.",
+      "seconds": [
+        5,
+        60,
+        120,
+        180,
+        235,
+        248,
+        260
+      ],
+      "tolerance_ns": 2000000000,
+      "phase_ns": 300000000000,
+      "max_bytes": 131072
+    },
+    "suite": "751cd811c7b03a88014d6986fae11eef9f449030",
+    "evidence": "block1-rest.json.gz",
+    "sha256": "23ee75131b8e5da74f6710bc7981aff7bf72d701f1b6e9e73a4d609bd42de4d3",
+    "started": "2026-12-14T03:34:48.295759+00:00",
+    "finished": "2026-12-14T03:39:15.421442+00:00",
+    "series": [
+      {
+        "label": "Before",
+        "private": 19681280,
+        "elapsed": null,
+        "path": "block1-rest.json.gz#/trial/before/server",
+        "change": 0
+      },
+      {
+        "label": "After uploads",
+        "private": 94904320,
+        "elapsed": null,
+        "path": "block1-rest.json.gz#/trial/after/server",
+        "change": 75223040
+      },
+      {
+        "label": "5 s",
+        "private": 94904320,
+        "elapsed": 5013300800,
+        "path": "block1-rest.json.gz#/trial/samples/0",
+        "change": 75223040
+      },
+      {
+        "label": "60 s",
+        "private": 94785536,
+        "elapsed": 60005607100,
+        "path": "block1-rest.json.gz#/trial/samples/1",
+        "change": 75104256
+      },
+      {
+        "label": "120 s",
+        "private": 94785536,
+        "elapsed": 120010388500,
+        "path": "block1-rest.json.gz#/trial/samples/2",
+        "change": 75104256
+      },
+      {
+        "label": "180 s",
+        "private": 94785536,
+        "elapsed": 180003536500,
+        "path": "block1-rest.json.gz#/trial/samples/3",
+        "change": 75104256
+      },
+      {
+        "label": "235 s",
+        "private": 94240768,
+        "elapsed": 235008461300,
+        "path": "block1-rest.json.gz#/trial/samples/4",
+        "change": 74559488
+      },
+      {
+        "label": "248 s",
+        "private": 94285824,
+        "elapsed": 248007044200,
+        "path": "block1-rest.json.gz#/trial/samples/5",
+        "change": 74604544
+      },
+      {
+        "label": "260 s",
+        "private": 94285824,
+        "elapsed": 260007670400,
+        "path": "block1-rest.json.gz#/trial/samples/6",
+        "change": 74604544
+      },
+      {
+        "label": "After reuse",
+        "private": 94285824,
+        "elapsed": 260165883600,
+        "path": "block1-rest.json.gz#/trial/samples/7",
+        "change": 74604544
+      }
+    ],
+    "reuse": "PASS",
+    "misses": 510,
+    "groups": 512,
+    "initial_effects": 1024,
+    "final_effects": 1026,
+    "remaining_pct": 99.17778382793357
+  },
   "direct": {
     "policy": {
       "case": "S-EDHOC-OPTIONAL-RS",

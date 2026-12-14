@@ -1107,6 +1107,31 @@ Each evidence pointer indexes the uncompressed JSON. An idle reading spans the m
 | [53](block1-field.json.gz#/windows/53) | coaptic | 4 | repeat | 1024 | 0 | 1.901 / 2.548 | 427.246 / 793.457 | 0.000 / 0.000 | — |
 | [54](block1-field.json.gz#/windows/54) | aiocoap | 4 | repeat | 1024 | 512 | 330.018 / 722.638 | 5538.940 / 946.045 | 0.000 / 0.000 | 0.000 |
 
+## Private memory after a quiet interval
+
+WIN-BLOCK1-AIO-REST at validation 751cd811c7b03a88014d6986fae11eef9f449030. How much of the active private-byte increase persists without further work?
+
+One aiocoap 0.4.16 worker, original five-server profile, no warm-up or retries. Sample the same process after 5, 60, 120, 180, 235, 248 and 260 seconds of silence. Then complete one fresh pair on the original sockets with unused MIDs and tags.
+
+Report process private bytes at every point. Compare the 260 s change relative to the active increase. No memory pass or failure threshold. Grade reuse separately.
+
+| Sample | From quiet start, s | Private KiB | Change from before, KiB |
+|---|---:|---:|---:|
+| [Before](block1-rest.json.gz#/trial/before/server) | — | 19,220 | +0 |
+| [After uploads](block1-rest.json.gz#/trial/after/server) | — | 92,680 | +73,460 |
+| [5 s](block1-rest.json.gz#/trial/samples/0) | 5.0133 | 92,680 | +73,460 |
+| [60 s](block1-rest.json.gz#/trial/samples/1) | 60.0056 | 92,564 | +73,344 |
+| [120 s](block1-rest.json.gz#/trial/samples/2) | 120.0104 | 92,564 | +73,344 |
+| [180 s](block1-rest.json.gz#/trial/samples/3) | 180.0035 | 92,564 | +73,344 |
+| [235 s](block1-rest.json.gz#/trial/samples/4) | 235.0085 | 92,032 | +72,812 |
+| [248 s](block1-rest.json.gz#/trial/samples/5) | 248.0070 | 92,076 | +72,856 |
+| [260 s](block1-rest.json.gz#/trial/samples/6) | 260.0077 | 92,076 | +72,856 |
+| [After reuse](block1-rest.json.gz#/trial/samples/7) | 260.1659 | 92,076 | +72,856 |
+
+At 260 s the net increase was 99.18% of the active increase. The initial window missed 510 of 512 pair deadlines. Reuse **PASS**. The counters moved from 1024 to 1026 during the fresh pair. This observation does not change the timed service result.
+
+One run, no allocator instrumentation, no comparison or leak inference. RFC 7252 gives a default exchange lifetime of 247 seconds. This is a sampling landmark, not a memory release requirement or proof of a particular cache.
+
 ## Compact Q-Block receipt storage with the same classic upload workload
 
 Validation 63d9c4cf18816a9eae39d9f59a02cae41bd0cfa8. Coaptic 1e43e5129076c8dc650d0ac5868d9eacc092ea2b against 9b7fe6d1a7f095d54e0193eec460dae75a122636. [Complete build and wire observations](block1-q-receipt.json.gz).

@@ -323,3 +323,23 @@ No subtraction is applied to low-resolution samples. Compare CPU only
 between eligible contemporaneous arms, and keep all same-image comparisons
 and misses. This control does not qualify any device, protected operation,
 long-duration load, client library, or full release.
+
+## Inspecting the aiocoap memory increase
+
+The **Five-server PUTs** view also links a one-worker observation.
+At validation `751cd811c7b03a88014d6986fae11eef9f449030`, use the same
+environment and run `python -B block1_rest.py STAGE STAGE/NEW.json`.
+Reserve 128 KiB through review. After the identical application load,
+keep the worker and sockets alive and take seven private-memory readings.
+The 247-second default in [RFC 7252 §4.8.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.8.2)
+sets a useful observation point. The RFC does not require a process
+to return private memory by that time.
+
+After 260 seconds verify a fresh pair with new MIDs, tokens and
+Request-Tags. The evidence preserves those requests and replies,
+the counter readings, observation clocks, worker identity and the
+first 512 pairs' transcript digest. The reuse grade applies only to
+that fresh work. The active increase is the private memory sampled
+after the 512 pairs minus the value before the initial GET. The
+reported fraction uses the same pre-GET baseline. Keep this separate
+from the ten measured windows, an allocation breakdown and a soak.

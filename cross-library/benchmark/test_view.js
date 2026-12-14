@@ -383,6 +383,10 @@ for (const tab of ids.nav.children) {
   if(tab.textContent==="Five-server PUTs"){
     assert.equal(rows(),5);
     assert.equal(all(ids.rows).filter(n=>n.href==="block1-field.json.gz").length,55);
+    assert.equal(all(ids.note).filter(n=>n.href==="block1-rest.json.gz").length,10);
+    assert.equal(all(ids.note).filter(n=>n.className==="relativeBar").length,10);
+    assert.ok(all(ids.note).some(n=>n.textContent.includes("missed 510 of 512 pair deadlines")));
+    assert.ok(all(ids.note).some(n=>n.tag==="summary"&&n.textContent.includes("fresh pair PASS")));
     assert.equal(all(ids.note).filter(n=>n.href==="BLOCK1.md").length,1);
     assert.ok(ids.rows.children.every(r=>r.children.length===10));
     filter("coap-rs");assert.equal(rows(),1);
