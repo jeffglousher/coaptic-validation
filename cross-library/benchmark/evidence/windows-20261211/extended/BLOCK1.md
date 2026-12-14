@@ -871,3 +871,54 @@ Storage regression target **PASS**. 14 of 14 service results matched. 990 of 990
 | [Coaptic 3 x 4096 B](block1-q-receipt.json.gz#/windows/11) | [2, 1, 0] | 3 | 3 | yes | 0 | PASS | PASS | 40312 | 824 | 4952 |
 | [libcoap 4.3.5](block1-q-receipt.json.gz#/windows/12) | [2, 1, 0] | 3 | 3 | yes | 0 | PASS | PASS | — | 928 | 5344 |
 | [Coaptic 2 x 4096 B](block1-q-receipt.json.gz#/windows/13) | [2, 1, 0] | 2 | 2 | yes | 0 | PASS | FAIL | 35528 | 816 | 4936 |
+
+## Which concurrent PUT advanced the application counter?
+
+Coaptic 1e43e5129076c8dc650d0ac5868d9eacc092ea2b · validation 0d9b2f41994a2c7da231d734d1930b7ff0037476 · [receipts](block1-marked.json.gz).
+
+Same five server images as the compact upload control. Unprotected Windows IPv4 UDP loopback. Coaptic has three 4096 B RX body slots. Four driver ports. One CON at a time.
+
+Start a fresh server. Hold three 1 KiB PUTs at 960 B each using 64 B blocks and independent ports, Request-Tags, tokens and MIDs. Rotate the recognized prefix among ports. The two other representations differ by XOR 1 and 2 throughout their prefixes. All final blocks are identical. Finish in reverse. Probe after each prefix and final. Reuse the last opened sender with a new tag and recognized body. Reverse server and port order. Finish with a 120 ms quiet interval.
+
+Atomic service profile. The exact 4.00 fixture response is an application contract.
+
+All 45 prefix blocks must return 2.31 with M set. No early effect. Only the recognized body receives 2.04 stored and advances the counter by one. Other bodies require 4.00 and no effect. Reuse must produce one more 2.04 stored and one effect.
+
+Six trials per stack. A matching response and a separate count change can locate the recognized body among three lanes. Rejection cannot distinguish the other two bodies from one another or prove their internal bytes. No process, capacity ceiling, CPU ranking, client stack, retransmission, protected or device claim.
+
+The port and Request-Tag both differ. This cannot isolate either one. The all-lane checks are additional server controls outside the 370 scheduled cells.
+
+Observed cost 8.857 s total including startup and quiet intervals. Median window 182.137 ms [173.209, 443.746]. Replies follow reverse opening order, then reuse.
+
+| Window | Server | Open order | Recognized port index | Replies | Counts | Correct lane | Reuse | M clear | Atomic |
+|---:|---|---|---:|---|---|---|---|---:|---|
+| 0 | coaptic | [0, 1, 2] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+| 1 | libcoap | [0, 1, 2] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+| 2 | go-coap | [0, 1, 2] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+| 3 | coap-rs | [0, 1, 2] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 60 | FAIL |
+| 4 | aiocoap | [0, 1, 2] | 0 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+| 5 | coaptic | [0, 1, 2] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 6 | libcoap | [0, 1, 2] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 7 | go-coap | [0, 1, 2] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 8 | coap-rs | [0, 1, 2] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 60 | FAIL |
+| 9 | aiocoap | [0, 1, 2] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 10 | coaptic | [0, 1, 2] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 11 | libcoap | [0, 1, 2] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 12 | go-coap | [0, 1, 2] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 13 | coap-rs | [0, 1, 2] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 60 | FAIL |
+| 14 | aiocoap | [0, 1, 2] | 2 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 15 | aiocoap | [2, 1, 0] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 16 | coap-rs | [2, 1, 0] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 60 | FAIL |
+| 17 | go-coap | [2, 1, 0] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 18 | libcoap | [2, 1, 0] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 19 | coaptic | [2, 1, 0] | 0 | ['stored', '4.00', '4.00', 'stored'] | [0, 0, 0, 0, 1, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 20 | aiocoap | [2, 1, 0] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 21 | coap-rs | [2, 1, 0] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 60 | FAIL |
+| 22 | go-coap | [2, 1, 0] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 23 | libcoap | [2, 1, 0] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 24 | coaptic | [2, 1, 0] | 1 | ['4.00', 'stored', '4.00', 'stored'] | [0, 0, 0, 0, 0, 1, 1, 1, 2] | True | True | 0 | PASS |
+| 25 | aiocoap | [2, 1, 0] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+| 26 | coap-rs | [2, 1, 0] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 60 | FAIL |
+| 27 | go-coap | [2, 1, 0] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+| 28 | libcoap | [2, 1, 0] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |
+| 29 | coaptic | [2, 1, 0] | 2 | ['4.00', '4.00', 'stored', 'stored'] | [0, 0, 0, 0, 0, 0, 1, 1, 2] | True | True | 0 | PASS |

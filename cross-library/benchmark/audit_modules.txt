@@ -6,6 +6,7 @@ test_benchmark
 test_benchmark_archive
 test_benchmark_oct23
 test_block1_hold
+test_block1_marked
 test_block1_pace
 test_block1_phase
 test_block1_q

@@ -32,7 +32,7 @@ const filter = q => {ids.query.value = q; ids.query.oninput();};
 const all = n => [n, ...n.children.flatMap(all)];
 assert.equal(ids.title.textContent,"Compare libraries");
 assert.equal(rows(),523);
-assert.equal(ids.sections.children.length,43);
+assert.equal(ids.sections.children.length,44);
 ids.sections.value="0";ids.sections.onchange();
 assert.equal(rows(), 370);
 for (const item of ids.status.children) {
@@ -70,7 +70,7 @@ assert.equal(all(ids.rows).filter(n=>n.tag==="summary").length,0);
 filter("P-BLOCK1");assert.equal(rows(),5);
 assert.equal(ids.rows.children[0].children[0].textContent,"P-BLOCK1 · client");
 filter("");selectCost("All cases");assert.equal(rows(),370);
-assert.equal(ids.nav.children.length, 43);
+assert.equal(ids.nav.children.length, 44);
 for (const tab of ids.nav.children) {
   tab.onclick();
   assert.equal(ids.title.textContent, tab.textContent);
@@ -392,6 +392,17 @@ for (const tab of ids.nav.children) {
     filter("libcoap");assert.equal(rows(),18);
     filter("full");assert.equal(rows(),32);
     assert.equal(all(ids.rows).filter(n=>Number(n.textContent)===3072).length,32);
+  }
+  if(tab.textContent==="Upload identity"){
+    assert.equal(rows(),30);
+    assert.equal(all(ids.rows).filter(n=>n.href==="block1-marked.json.gz").length,30);
+    assert.ok(all(ids.note).some(n=>n.textContent.includes("0/6 atomic · M clear 360")));
+    ids.status.value="FAIL";filter("");assert.equal(rows(),6);
+    assert.ok(ids.rows.children.every(r=>r.children[0].children[0].children[0].textContent.includes("coap-rs")));
+    assert.ok(ids.rows.children.every(r=>r.children[1].textContent==="FAIL"&&Number(r.children[2].textContent)===60));
+    ids.status.value="PASS";filter("coap-rs");assert.equal(rows(),0);
+    filter("coaptic");assert.equal(rows(),6);
+    ids.status.value="All";filter("1e43e51");assert.equal(rows(),6);
   }
   if(tab.textContent==="Upload depth"){
     assert.equal(rows(),38);

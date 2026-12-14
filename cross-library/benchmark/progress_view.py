@@ -21,7 +21,7 @@ PAGE = """<!doctype html>
 :root{color-scheme:light dark;--pass:#10735a;--fail:#b3382b;--part:#946114;--dim:#5a6671;--line:#c9d1d7}
 @media(prefers-color-scheme:dark){:root{--pass:#6fdbbb;--fail:#ffa595;--part:#edc274;--dim:#a7b4be;--line:#465762}}
 body{font:15px/1.5 system-ui;margin:2rem auto;max-width:94rem;padding:0 1rem}
-h1,h2{line-height:1.2;margin:1.3em 0 .5em}p{max-width:92ch}nav button:last-child{order:-1}nav,#nav,.tools{display:flex;gap:.7em;flex-wrap:wrap;align-items:center}
+h1,h2{line-height:1.2;margin:1.3em 0 .5em}p{max-width:92ch}nav button:nth-last-child(2){order:-1}nav,#nav,.tools{display:flex;gap:.7em;flex-wrap:wrap;align-items:center}
 button,input,select{background:Canvas;color:CanvasText;border:1px solid var(--line);font:inherit;padding:6px 12px;border-radius:6px}
 button{cursor:pointer}button[aria-pressed=true]{background:CanvasText;color:Canvas}
 table{border-collapse:collapse;width:100%;font-size:.94em;font-variant-numeric:tabular-nums}
@@ -186,7 +186,7 @@ function detail(r){
 }
 by("close").onclick=()=>by("detail").close();
 const peers=Object.keys(data.versions);
-const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions","CPU calibration","Upload depth","Long CPU","Direct EDHOC","First protected PUT","Compare libraries"];
+const pages=["Release","Additional checks","Block2 at 128 Hz","Block2 at 127 Hz","Plugtest","Existing jobs","Capabilities","EDHOC","Memory","LAN","Gaps","Server workloads","Client endurance","Capacity","Sustained Block2","Provider tests","Protected peers","OSCORE CPU","Q-Block servers","Host samples","Block2 memory","Discovery","Proxy monitoring","PUT retry","Go 3.9.2","Go Block2 loss","Current Block2","Profile history","October benchmarks","Fixed profiles","Table memory","October 23","Common rerun","Same builds","Paired Block1","Block1 reuse","Go versions","CPU calibration","Upload depth","Long CPU","Direct EDHOC","First protected PUT","Compare libraries","Upload identity"];
 const metrics={"Completions/s":["rate",1,1],"Completed / planned":["done",1,0],"p50 ms":["p50",1e6,3],"p99 ms":["p99",1e6,3],"Raw server tree CPU ms":["cpu_ms",1,2],"Final private KiB":["private",1024,0]};
 for(const s of Object.keys(metrics))el(by("metric"),"option",s);
 for(const s of ["All drivers",...Object.values(data.benchmark_archive.strata)])el(by("driver"),"option",s);
@@ -197,7 +197,7 @@ let page=42;
 for(const [i,name] of pages.entries()){
  const option=el(by("sections"),"option",name);option.value=i;
  const b=el(by("nav"),"button",name);
- b.hidden=![0,4,6,10,17,24,33,34,38,39,42].includes(i);
+ b.hidden=![0,4,6,10,17,24,33,34,38,39,42,43].includes(i);
  b.onclick=()=>{page=i;by("sections").value=i;by("cost").value="All cases";by("query").value="";by("status").value="All";draw()}
 }
 by("sections").value=page;
@@ -399,9 +399,37 @@ function draw(){
  const cost=by("cost").value;
  by("archived").hidden=page!==28 && page!==31;
  by("measureLabel").hidden=page!==42||f!=="All";
- by("statusLabel").hidden=page>1 && page!==4 && page!==42 && page!==32 && page!==36 && page!==40;by("title").textContent=pages[page];let n=0;
+ by("statusLabel").hidden=page>1 && page!==4 && page!==42 && page!==43 && page!==32 && page!==36 && page!==40;by("title").textContent=pages[page];let n=0;
  if(page===42){compareLibraries(match,f);return}
- if(page===41){
+ if(page===43){
+  const a=data.marked,p=a.policy;
+  by("intro").textContent="Which PUT advanced the application counter? Three senders offer different 960 B prefixes and an identical last block. Each trial accepts one designated body, then tests reuse. Server images from Upload depth · Compact.";
+  by("note").textContent="Correct lane requires the expected reply and count after each of the three final blocks. Reuse requires one new confirmed effect. Clearing M on Continue fails this atomic service even when both checks pass. ";
+  const scope=el(by("note"),"details","");
+  el(scope,"summary","Procedure, expected results and limits");
+  for(const k of ["setup","procedure","obligation","expected","seed","limits"])el(scope,"p",p[k]);
+  el(scope,"p","Validation "+a.suite+" · Coaptic "+a.core+" · RFC "+p.rfc.join(", RFC ")+" · "+p.oracle);
+  el(scope,"p",a.boundary);
+  el(scope,"p",a.span_s.toFixed(3)+" s total including setup and quiet intervals. Port indices are local to each trial. Counts show initial, three prefixes, three finals and both sides of reuse.");
+  link(scope,"BLOCK1.md");
+  const summary=el(by("note"),"details","");summary.open=true;
+  el(summary,"summary","Full campaign · all 30 windows");
+  for(const actor of peers){
+   const rows=a.rows.filter(r=>r.actor===actor);
+   el(summary,"p",actor+" · "+rows.filter(r=>r.attributed).length+"/6 correct lane · "+rows.filter(r=>r.reused).length+"/6 reused · "+rows.filter(r=>r.status==="PASS").length+"/6 atomic · M clear "+rows.reduce((n,r)=>n+r.m_clear,0));
+  }
+  header(["Server","Atomic","M clear","Correct lane","Reuse","Window","Final order","Expected lane","Responses in order, then reuse","Effect counts"]);
+  for(const r of a.rows){
+   const version=a.versions[r.actor],name=version.startsWith(r.actor)?version:r.actor+" "+version;
+   if(!match([name,r.status,a.suite,r.actor==="coaptic"?a.core:""].join(" "))||(f!=="All"&&r.status!==f))continue;
+   n++;const tr=el(by("rows"),"tr",""),d=el(el(tr,"th",""),"details","");
+   el(d,"summary",name);el(d,"p",r.requests+" exchanges · "+(r.duration_ns/1e6).toFixed(3)+" ms including startup and quiet interval.");
+   link(d,a.evidence+"#/windows/"+r.index);
+   el(tr,"td",r.status,style(r.status));
+   [r.m_clear,r.attributed?"yes":"no",r.reused?"yes":"no",r.index,[...r.lanes].reverse().join(" → "),r.selected,r.replies.join(" / "),r.counts.join(" ")].forEach(x=>el(tr,"td",x));
+  }
+  by("count").textContent=n+" rows";return
+ }else if(page===41){
   const a=data.first_put,p=a.policy,ms=v=>(v/1e6).toFixed(3);
   by("intro").textContent="Independent method 3 setup and first OSCORE PUT · Windows loopback. Coaptic with libedhoc and an aiocoap application peer. Each trial required the exact 27-byte request and 28-byte reply.";
   by("note").textContent="Observed milliseconds by Coaptic role. The two directions measure different observer work. Rust debug settings differ. No speed ranking.";

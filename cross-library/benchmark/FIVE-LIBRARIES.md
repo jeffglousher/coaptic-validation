@@ -53,3 +53,34 @@ do not establish the resolution of the samples. The repeated samples
 and warmup have distinct purposes, as discussed in the
 [Criterion.rs analysis guide](https://bheisler.github.io/criterion.rs/book/analysis.html).
 These socket observations come from the suite's driver.
+
+## Attributing the accepted upload
+
+Run `python -B block1_marked.py STAGE NEW_OUTPUT` at validation
+0d9b2f41994a2c7da231d734d1930b7ff0037476. Use the prepared private
+Windows stage for Upload depth, including its original controls and
+`q-receipt-1/build` from the 1e43e51 recheck. Use the comparison Python
+environment. The producer verifies the image digests and the original
+worker and source identities before and after the campaign. A different
+build requires its own record. No remote hosts or firmware are involved.
+See [the procedure and observations](evidence/windows-20261211/extended/BLOCK1.md)
+and **Upload identity** in the interactive matrix.
+
+The first three PUTs use independent sender ports and Request-Tags.
+Only one matches the fixture. Its position among the three senders changes
+each round. All senders use the same final block. A separate port reads
+the application counter before the trial, after each prefix and final,
+and on both sides of reuse. The atomic service requires M set on Continue
+under [RFC 7959 section 2.9.1](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.9.1).
+The expected 4.00 for a different application body belongs to this fixture.
+Changing both port and tag cannot isolate use of either identity alone.
+
+The acquisition records the plan, 30 numbered windows and a final set of
+hashes. The gzip archive stores those objects as plan, windows and finish.
+Replay reconstructs every request and counter query from independent
+constants, checks the corresponding response and validates the port owners,
+timestamps and memory sampling boundaries. A regression swaps the accepted
+and rejected replies between two senders and moves the corresponding
+counter increase. The final count and reply totals remain correct.
+The per-sender check fails. The experiment took 8.857 s on this host,
+including process startup and quiet intervals. It provides no CPU rank.

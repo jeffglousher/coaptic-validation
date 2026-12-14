@@ -107,7 +107,7 @@ def verify(record, control):
                 versions=plan["versions"], span_s=elapsed)
 
 
-def trials(record, active, modes):
+def trials(record, active, modes, inspect_window=replay):
     plan, end, rows = (record[k] for k in ("plan","finish","windows"))
     prior = 0
     seen = set()
@@ -137,7 +137,7 @@ def trials(record, active, modes):
         seen.add(ident)
         births.append((row,dict(birth_us=row["born_us"])))
         prior = row["end"]
-        results.append(replay(row))
+        results.append(inspect_window(row))
     check_births(births)
     span = datetime.fromisoformat(end["finished"])-datetime.fromisoformat(plan["started"])
     require(0 <= span.total_seconds()-(prior-rows[0]["start"])/h.NS < 30, "run duration")

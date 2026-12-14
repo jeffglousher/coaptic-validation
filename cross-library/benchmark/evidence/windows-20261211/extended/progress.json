@@ -224516,5 +224516,1044 @@
       }
     ],
     "guard": "PASS"
+  },
+  "marked": {
+    "suite": "0d9b2f41994a2c7da231d734d1930b7ff0037476",
+    "core": "1e43e5129076c8dc650d0ac5868d9eacc092ea2b",
+    "evidence": "block1-marked.json.gz",
+    "policy": {
+      "id": "WIN-BLOCK1-MARKED",
+      "role": "server",
+      "rfc": [
+        "7959#section-2.3",
+        "7959#section-2.5",
+        "7959#section-2.9.1",
+        "9175#section-3.3",
+        "7252#section-5.8.3",
+        "7252#section-5.2.1",
+        "7252#section-5.9.2.9",
+        "7252#section-5.9.3.4",
+        "7252#section-5.10.5",
+        "7252#section-5.9.2.1"
+      ],
+      "question": "Can an aggregate count hide which concurrent request the application accepted?",
+      "setup": "Same five server images as the compact upload control. Unprotected Windows IPv4 UDP loopback. Coaptic has three 4096 B RX body slots. Four driver ports. One CON at a time.",
+      "procedure": "Start a fresh server. Hold three 1 KiB PUTs at 960 B each using 64 B blocks and independent ports, Request-Tags, tokens and MIDs. Rotate the recognized prefix among ports. The two other representations differ by XOR 1 and 2 throughout their prefixes. All final blocks are identical. Finish in reverse. Probe after each prefix and final. Reuse the last opened sender with a new tag and recognized body. Reverse server and port order. Finish with a 120 ms quiet interval.",
+      "obligation": "Atomic service profile. The exact 4.00 fixture response is an application contract.",
+      "expected": "All 45 prefix blocks must return 2.31 with M set. No early effect. Only the recognized body receives 2.04 stored and advances the counter by one. Other bodies require 4.00 and no effect. Reuse must produce one more 2.04 stored and one effect.",
+      "seed": "Initial lane i uses prefix mask (i - accepted) modulo 3. Reuse mask zero. Block1 pair groups 0 and 2. Ascending counter probe sequence.",
+      "oracle": "block1_marked_view.inspect_window and block1_hold_view.trials",
+      "limits": "Six trials per stack. A matching response and a separate count change can locate the recognized body among three lanes. Rejection cannot distinguish the other two bodies from one another or prove their internal bytes. No process, capacity ceiling, CPU ranking, client stack, retransmission, protected or device claim.",
+      "body_sha256": "b944b552ffc5447036cf26032de5573852f71299090e4a5fed948e6663b44d27",
+      "deadline_ns": 500000000,
+      "block_bytes": 64,
+      "max_bytes": 2097152
+    },
+    "rows": [
+      {
+        "actor": "coaptic",
+        "index": 0,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "selected": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "4.00",
+          "4.00",
+          "stored",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 190033900,
+        "requests": 73
+      },
+      {
+        "actor": "libcoap",
+        "index": 1,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "selected": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "4.00",
+          "4.00",
+          "stored",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 181701900,
+        "requests": 73
+      },
+      {
+        "actor": "go-coap",
+        "index": 2,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "selected": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "4.00",
+          "4.00",
+          "stored",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 196933500,
+        "requests": 73
+      },
+      {
+        "actor": "coap-rs",
+        "index": 3,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "selected": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "4.00",
+          "4.00",
+          "stored",
+          "stored"
+        ],
+        "m_clear": 60,
+        "attributed": true,
+        "reused": true,
+        "status": "FAIL",
+        "duration_ns": 179161500,
+        "requests": 73
+      },
+      {
+        "actor": "aiocoap",
+        "index": 4,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "selected": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "4.00",
+          "4.00",
+          "stored",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 418670600,
+        "requests": 73
+      },
+      {
+        "actor": "coaptic",
+        "index": 5,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "selected": 1,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "4.00",
+          "stored",
+          "4.00",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 176779100,
+        "requests": 73
+      },
+      {
+        "actor": "libcoap",
+        "index": 6,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "selected": 1,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "4.00",
+          "stored",
+          "4.00",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 181709200,
+        "requests": 73
+      },
+      {
+        "actor": "go-coap",
+        "index": 7,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "selected": 1,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "4.00",
+          "stored",
+          "4.00",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 197455500,
+        "requests": 73
+      },
+      {
+        "actor": "coap-rs",
+        "index": 8,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "selected": 1,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "4.00",
+          "stored",
+          "4.00",
+          "stored"
+        ],
+        "m_clear": 60,
+        "attributed": true,
+        "reused": true,
+        "status": "FAIL",
+        "duration_ns": 180124100,
+        "requests": 73
+      },
+      {
+        "actor": "aiocoap",
+        "index": 9,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "selected": 1,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "4.00",
+          "stored",
+          "4.00",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 431966600,
+        "requests": 73
+      },
+      {
+        "actor": "coaptic",
+        "index": 10,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "selected": 2,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "stored",
+          "4.00",
+          "4.00",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 176769700,
+        "requests": 73
+      },
+      {
+        "actor": "libcoap",
+        "index": 11,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "selected": 2,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "stored",
+          "4.00",
+          "4.00",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 180138100,
+        "requests": 73
+      },
+      {
+        "actor": "go-coap",
+        "index": 12,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "selected": 2,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "stored",
+          "4.00",
+          "4.00",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 197333600,
+        "requests": 73
+      },
+      {
+        "actor": "coap-rs",
+        "index": 13,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "selected": 2,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "stored",
+          "4.00",
+          "4.00",
+          "stored"
+        ],
+        "m_clear": 60,
+        "attributed": true,
+        "reused": true,
+        "status": "FAIL",
+        "duration_ns": 179309200,
+        "requests": 73
+      },
+      {
+        "actor": "aiocoap",
+        "index": 14,
+        "lanes": [
+          0,
+          1,
+          2
+        ],
+        "selected": 2,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "stored",
+          "4.00",
+          "4.00",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 419851700,
+        "requests": 73
+      },
+      {
+        "actor": "aiocoap",
+        "index": 15,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "selected": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "stored",
+          "4.00",
+          "4.00",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 430432400,
+        "requests": 73
+      },
+      {
+        "actor": "coap-rs",
+        "index": 16,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "selected": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "stored",
+          "4.00",
+          "4.00",
+          "stored"
+        ],
+        "m_clear": 60,
+        "attributed": true,
+        "reused": true,
+        "status": "FAIL",
+        "duration_ns": 177356000,
+        "requests": 73
+      },
+      {
+        "actor": "go-coap",
+        "index": 17,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "selected": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "stored",
+          "4.00",
+          "4.00",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 197274200,
+        "requests": 73
+      },
+      {
+        "actor": "libcoap",
+        "index": 18,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "selected": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "stored",
+          "4.00",
+          "4.00",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 180030800,
+        "requests": 73
+      },
+      {
+        "actor": "coaptic",
+        "index": 19,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "selected": 0,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "stored",
+          "4.00",
+          "4.00",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 182565800,
+        "requests": 73
+      },
+      {
+        "actor": "aiocoap",
+        "index": 20,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "selected": 1,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "4.00",
+          "stored",
+          "4.00",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 443745800,
+        "requests": 73
+      },
+      {
+        "actor": "coap-rs",
+        "index": 21,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "selected": 1,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "4.00",
+          "stored",
+          "4.00",
+          "stored"
+        ],
+        "m_clear": 60,
+        "attributed": true,
+        "reused": true,
+        "status": "FAIL",
+        "duration_ns": 176456700,
+        "requests": 73
+      },
+      {
+        "actor": "go-coap",
+        "index": 22,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "selected": 1,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "4.00",
+          "stored",
+          "4.00",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 195463900,
+        "requests": 73
+      },
+      {
+        "actor": "libcoap",
+        "index": 23,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "selected": 1,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "4.00",
+          "stored",
+          "4.00",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 173209100,
+        "requests": 73
+      },
+      {
+        "actor": "coaptic",
+        "index": 24,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "selected": 1,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "4.00",
+          "stored",
+          "4.00",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 181357400,
+        "requests": 73
+      },
+      {
+        "actor": "aiocoap",
+        "index": 25,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "selected": 2,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "4.00",
+          "4.00",
+          "stored",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 433049400,
+        "requests": 73
+      },
+      {
+        "actor": "coap-rs",
+        "index": 26,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "selected": 2,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "4.00",
+          "4.00",
+          "stored",
+          "stored"
+        ],
+        "m_clear": 60,
+        "attributed": true,
+        "reused": true,
+        "status": "FAIL",
+        "duration_ns": 190257700,
+        "requests": 73
+      },
+      {
+        "actor": "go-coap",
+        "index": 27,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "selected": 2,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "4.00",
+          "4.00",
+          "stored",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 195591200,
+        "requests": 73
+      },
+      {
+        "actor": "libcoap",
+        "index": 28,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "selected": 2,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "4.00",
+          "4.00",
+          "stored",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 180980500,
+        "requests": 73
+      },
+      {
+        "actor": "coaptic",
+        "index": 29,
+        "lanes": [
+          2,
+          1,
+          0
+        ],
+        "selected": 2,
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2
+        ],
+        "replies": [
+          "4.00",
+          "4.00",
+          "stored",
+          "stored"
+        ],
+        "m_clear": 0,
+        "attributed": true,
+        "reused": true,
+        "status": "PASS",
+        "duration_ns": 179839700,
+        "requests": 73
+      }
+    ],
+    "boundary": "The port and Request-Tag both differ. This cannot isolate either one. The all-lane checks are additional server controls outside the 370 scheduled cells.",
+    "span_s": 8.857483,
+    "duration_ns": [
+      182137500.0,
+      173209100,
+      443745800
+    ],
+    "versions": {
+      "aiocoap": "0.4.16",
+      "coap-rs": "0.29.0",
+      "coaptic": "0.0.10",
+      "go-coap": "3.6.0",
+      "libcoap": "libcoap 4.3.5"
+    }
   }
 }
