@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import current_cli_observe as cli
 import current_common as common
 import current_features as features
+import current_extra as extra
 import current_plug as plug
 import current_token_service as tokens
 from existing import HERE, PAIRS, need
@@ -86,9 +87,17 @@ def load(folder, plug_dir, core, receipts=None):
             continue
         files[label] = directory/"results.json"
         campaigns[label] = common.review(directory, host["plan"], token["identity"]["binaries"]["default"], receipts[name])
+    more = None
+    if (folder/"existing-extra").exists():
+        more = extra.verify(folder/"existing-extra", core)
+        need(adapters and more["plan"]["source"] ==
+             [adapters["plan"][k] for k in ("suite", "core")], "different supplemental sources")
+        need(more["plan"]["toolchain"] == {k: adapters["plan"][k] for k in ("cargo", "rustc")},
+             "different supplemental compilers")
+        files["Existing jobs"] = folder/"existing-extra/record.json"
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/3", related=related, common=campaigns, prior=prior,
+    return dict(schema="private-coap-view/4", existing=more, related=related, common=campaigns, prior=prior,
                 token_source=token_source, readiness="PARTIAL", qualification="NOT TESTED",
                 historical=historical(), links=links, archive=(BASE/"index.html").as_uri(),
                 plug=dict(plan=record["plan"], rows=rows, repeats=record["observe"],
@@ -266,6 +275,26 @@ def adapter_table(adapters):
                    for k,v in adapters["results"].items()]))
 
 
+def existing_table(record):
+    if not record:
+        return "<h3>Other existing jobs</h3>"+verdict("NOT TESTED")
+    suite, core = record["plan"]["source"]
+    labels = {"durable": "Durable-host tests", "final-flight": "DTLS final flight",
+              "record-policy": "DTLS record policy", "dogfood": "Unprotected App counters",
+              "dogfood-oscore": "App counters with OSCORE enabled"}
+    rows = []
+    for name, job in record["jobs"].items():
+        result = job["result"]
+        detail = "\n".join(["Failed · "+k for k in result["failed"]]+result["passed"])
+        rows.append([txt(labels[name]), len(result["passed"]), len(result["failed"]),
+                     verdict("FAIL" if job["exit"] else "PASS", detail)])
+    return ('<h3>Other existing jobs</h3>'
+            f'<p>Core {core[:12]} · validation {suite[:12]}. The durable job runs unfiltered. '
+            'DTLS rows select two vendor test groups. Each App row checks a two-iteration counter baseline. '
+            'Only eight of the 25 series in the OSCORE-enabled job use protection. Wall timings are diagnostic only.</p>'+
+            table(["Job", "Passed", "Failed", "Result"], rows))
+
+
 def render(doc):
     h = doc["historical"]
     p = doc["plug"]
@@ -301,6 +330,7 @@ def render(doc):
                     [[txt(k),v["passed"],v["failed"],verdict("FAIL" if v["failed"] else "PASS")]
                      for k,v in host["results"].items()]),
               adapter_table(doc["adapters"]), earlier_adapters(doc["prior"]),
+              existing_table(doc["existing"]),
               '<h3>Observe cancellation and token capacity</h3>',
               f'<p>Server builds {doc["token_source"]["adapter"][:12]} · token observer '
               f'{doc["token_source"]["observer"][:12]}. Both revisions have the same adapter tree.</p>',
@@ -329,10 +359,11 @@ if __name__ == "__main__":
     for key in ("folder", "plug", "core"):
         parser.add_argument("--"+key, type=Path, required=True)
     parser.add_argument("--common-receipts", type=Path, help="Separately saved JSON of attempt names and SHA-256")
+    parser.add_argument("--output", type=Path, help="New private report directory, default FOLDER/comparison")
     args = parser.parse_args()
     receipts = json.loads(args.common_receipts.read_bytes()) if args.common_receipts else None
     doc = load(args.folder, args.plug, args.core, receipts)
-    output = args.folder/"comparison"
+    output = args.output or args.folder/"comparison"
     if args.action == "create":
         output.mkdir()
         plug.save(output/"matrix.json", doc)

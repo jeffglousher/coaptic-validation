@@ -102,9 +102,20 @@ names under PRIVATE.
   with key `common-native` and, if present, `common`. Pass its path to
   both report commands with `--common-receipts`. The two original
   reviewed attempts have their own pinned digests.
+- Run `current_extra.py capture PRIVATE/existing-extra --core CORE` in
+  the registered lane at the same commits as the supplement. It reuses
+  the existing durable-host preparation and named transport checks plus
+  two counter comparisons with two iterations each. The default job runs
+  17 unprotected series. The OSCORE job repeats them and adds eight
+  protected series. The verifier checks logged counters against both
+  the JSON reports and the Rust baseline criteria. It also checks
+  durable source files against the local Git archives.
+  Save the whole directory. Verify it with `current_extra.py verify PRIVATE/existing-extra --core CORE`.
+  These transport subsets are not full vendor test suites.
 - Use `current_report.py create --folder PRIVATE --plug PLUG_DIR --core CORE`
   with the independently recorded Plugtest campaign. Repeat with
-  `verify` to check `comparison/matrix.json` and its HTML. The host and
+  `verify` to check `comparison/matrix.json` and its HTML. Use `--output` with
+  a fresh directory on both commands to preserve an earlier view. The host and
   Plugtest commits are shown separately. The historical schedule and
   five-stack measurements retain their own inputs and limits.
 
