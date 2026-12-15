@@ -33,6 +33,33 @@ def unit(name, ok=True):
 
 
 class Features(unittest.TestCase):
+    def test_separate_tool_workspaces_bind_target_and_core_features(self):
+        self.assertEqual(f.TOOLS, ("async-host", "tokio", "embassy", "receipts"))
+        for name in f.TOOLS:
+            built = cargo()
+            built[0]["features"] = f.FEATURES[name]
+            group = "Running unittests src/lib.rs ("+built[1]["executable"]+")"
+            unit = "coaptic_"+name.replace("-", "_")
+            crate = "/tmp/coaptic/tools/coaptic-"+name
+            built[1].update(manifest_path=crate+"/Cargo.toml", features=[],
+                            package_id="path+file://"+crate+"#0.0.0")
+            built[1]["target"].update(name=unit, kind=["lib"], src_path=crate+"/src/lib.rs")
+
+            def parse():
+                raw = "\n".join([*map(json.dumps, built), group, "Doc-tests "+unit])
+                return f.split(raw.encode(), name)[2]
+
+            self.assertIn(unit, parse())
+            self.assertIn("--include-ignored", f.commands(name)["run"])
+            changed = built[1]["manifest_path"]
+            built[1]["manifest_path"] = "/tmp/other/Cargo.toml"
+            with self.assertRaises(ValueError):
+                parse()
+            built[1]["manifest_path"] = changed
+            built[0]["features"] = ["alloc"]
+            with self.assertRaises(ValueError):
+                parse()
+
     def test_declared_targets_and_feature_gates(self):
         for name in f.PROFILES:
             cmds = f.commands(name)

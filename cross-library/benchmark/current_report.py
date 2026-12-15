@@ -25,12 +25,21 @@ def historical():
     return dict(digest=PIN, **{k: source[k] for k in ("versions", "rows", "servers", "open")})
 
 
-def load(folder, plug_dir, core):
+def load(folder, plug_dir, core, receipts=None):
     record, rows = plug.review(plug_dir)
     need((plug_dir/"matrix.md").read_bytes() == plug.render(record, rows).encode(), "changed Plugtest matrix")
     features.verify(folder/"features")
     host = json.loads((folder/"features/record.json").read_bytes())
     revision = host["plan"]["core"]
+    adapters = None
+    if (folder/"adapters").exists():
+        features.verify(folder/"adapters", adapters=True)
+        adapters = json.loads((folder/"adapters/record.json").read_bytes())
+        for key in ("core", "lock", "system", "machine", "rustc", "cargo", "settings"):
+            need(adapters["plan"][key] == host["plan"][key], "different adapter run "+key)
+        for name, path in adapters["plan"]["directories"].items():
+            need(plug.digest(core/path/"Cargo.lock") == adapters["plan"]["tool_locks"][name],
+                 "changed host adapter lock")
     token = json.loads((folder/"tokens.json").read_bytes())
     tokens.verify(token, folder/"tokens.jsonl")
     observe = json.loads((folder/"cli.json").read_bytes())
@@ -41,15 +50,19 @@ def load(folder, plug_dir, core):
     need(proof["prepared"]["core"]["commit"] == token["identity"]["core"] == revision,
          "mixed core builds in host tests")
     token_source = common.binding(host["plan"], token["identity"], proof["prepared"]["suite"]["commit"])
+    receipts = common.receipts(host["plan"], receipts)
     campaigns = {}
     files = {"Plugtest": plug_dir/"record.json", "Features": folder/"features/record.json",
              "Cancellation": folder/"cli.json", "Token capacity": folder/"tokens.json"}
+    if adapters:
+        files["Host adapters"] = folder/"adapters/record.json"
     for label, name in (("Five stacks", "common-native"), ("Initial attempt", "common")):
         directory = folder/name
-        if name == "common" and not directory.exists():
+        need(directory.exists() == (name in receipts), "missing or unexpected common attempt")
+        if name not in receipts:
             continue
         files[label] = directory/"results.json"
-        campaigns[label] = common.review(directory, host["plan"], token["identity"]["binaries"]["default"])
+        campaigns[label] = common.review(directory, host["plan"], token["identity"]["binaries"]["default"], receipts[name])
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
     return dict(schema="private-coap-view/2", related=related, common=campaigns, token_source=token_source, readiness="PARTIAL", qualification="NOT TESTED",
@@ -59,6 +72,9 @@ def load(folder, plug_dir, core):
                                 for k, v in record["jobs"].items()}),
                 host=dict(plan=host["plan"], results={k: {p: v["results"][p] for p in ("passed", "failed")}
                                                      for k, v in host["jobs"].items()}),
+                adapters=None if not adapters else
+                dict(plan=adapters["plan"], results={
+                    k: {p: v["results"][p] for p in ("passed", "failed")} for k, v in adapters["jobs"].items()}),
                 observe=[dict(arm=x["arm"], **x["result"]) for x in observe["rows"]],
                 tokens=token["verdicts"])
 
@@ -202,6 +218,17 @@ document.querySelector('input').oninput=filter;document.querySelector('select').
 """
 
 
+def adapter_table(adapters):
+    if adapters is None:
+        return "<h3>Separate Cargo workspaces</h3>"+verdict("NOT TESTED")
+    return ('<h3>Separate Cargo workspaces</h3>'
+            f'<p>Core {adapters["plan"]["core"][:12]} · validation {adapters["plan"]["suite"][:12]}. '
+            'Host only. Embassy results use the host driver.</p>'+
+            table(["Adapter","Passed","Failed","Result"],
+                  [[txt(k), v["passed"], v["failed"], verdict("FAIL" if v["failed"] else "PASS")]
+                   for k,v in adapters["results"].items()]))
+
+
 def render(doc):
     h = doc["historical"]
     p = doc["plug"]
@@ -236,6 +263,7 @@ def render(doc):
               table(["Profile","Passed","Failed","Result"],
                     [[txt(k),v["passed"],v["failed"],verdict("FAIL" if v["failed"] else "PASS")]
                      for k,v in host["results"].items()]),
+              adapter_table(doc["adapters"]),
               '<h3>Observe cancellation and token capacity</h3>',
               f'<p>Server builds {doc["token_source"]["adapter"][:12]} · token observer '
               f'{doc["token_source"]["observer"][:12]}. Both revisions have the same adapter tree.</p>',
@@ -263,8 +291,10 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=("create", "verify"))
     for key in ("folder", "plug", "core"):
         parser.add_argument("--"+key, type=Path, required=True)
+    parser.add_argument("--common-receipts", type=Path, help="Separately saved JSON of attempt names and SHA-256")
     args = parser.parse_args()
-    doc = load(args.folder, args.plug, args.core)
+    receipts = json.loads(args.common_receipts.read_bytes()) if args.common_receipts else None
+    doc = load(args.folder, args.plug, args.core, receipts)
     output = args.folder/"comparison"
     if args.action == "create":
         output.mkdir()

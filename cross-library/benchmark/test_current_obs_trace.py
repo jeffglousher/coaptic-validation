@@ -143,6 +143,17 @@ class ObserveTrace(unittest.TestCase):
             bad[index][-1] = data[:-1]+bytes([data[-1]^1])
             with self.assertRaises((ValueError, wire.Mismatch)):
                 check(bad)
+        # A matching ACK alone must not substantiate a specific stock failure.
+        changed = [row.copy() for row in owner]
+        for i in (2, 3):
+            data = changed[i][-1]
+            changed[i][-1] = data[:2]+changed[1][-1][2:4]+data[4:]
+        with self.assertRaisesRegex(ValueError, "different stock notification MID"):
+            check(changed)
+        for index in (1, 2, 4, 8, 10):
+            data = changed[index][-1].replace(bytes.fromhex("d10905"), bytes.fromhex("60d10305"))
+            changed[index][-1] = bytes([0x61])+data[1:] if index == 1 else data
+        self.assertEqual(check(changed)["wire"], "PASS")
         for bad_token in (True, False):
             bad = [row.copy() for row in owner]
             for i in (6, 7):

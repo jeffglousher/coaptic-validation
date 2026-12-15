@@ -24,6 +24,43 @@ ABSENT = {"go-coap": "go-coap UDP adapter has no OSCORE context",
           "libcoap": "common-libcoap has no OSCORE derivation adapter"}
 
 
+# Digests checked independently from the source records before this import.
+# They cover the actor-to-trace binding, including the five receipt controls.
+REVIEWED = {
+    ("bde3b824e4faeab671ff26e1ab7fc747d550d690", "80d08de0f3d9f64d9e2566e06165135d431de912"): {
+        "common": "0b5c37f10869898cbde0712577cbb3b406524dfae0170741c07a5fd674f31b91",
+        "common-native": "1751f8f875e330a78e254ec21da7f6ac81f6e8a28ff691157c3f4c1b29e1a3d7",
+    }
+}
+
+
+def receipts(plan, supplied):
+    reviewed = REVIEWED.get((plan["suite"], plan["core"]))
+    if reviewed is not None:
+        require(supplied in (None, reviewed), "different reviewed common receipts")
+        return reviewed
+    require(isinstance(supplied, dict) and set(supplied) in ({"common-native"}, {"common-native", "common"})
+            and all(re.fullmatch("[0-9a-f]{64}", item) for item in supplied.values()),
+            "supply separately retained SHA-256 receipts for the selected run")
+    return supplied
+
+
+def retained(raw, expected):
+    require(sha256(raw).hexdigest() == expected, "changed common campaign")
+    return json.loads(raw)
+
+
+def distinct(doc):
+    seen = set()
+    observations = [impl["receipt_control"]["observed"] for impl in doc["implementations"].values()]
+    observations.extend(row.get("observed", {}) for row in doc["results"])
+    for obs in observations:
+        if obs.get("datagrams"):
+            trace = sha256(json.dumps(obs["datagrams"], sort_keys=True, allow_nan=False).encode()).digest()
+            require(trace not in seen, "reused common datagrams")
+            seen.add(trace)
+
+
 def slot(row):
     if row["role"] == "pair":
         require("implementation" not in row, "mixed role")
@@ -62,9 +99,12 @@ def check_row(row, rule):
             packets = row["observed"]["datagrams"]
             common_gate.plain_packets(dict(datagrams=packets[:-1]), rule["path"], role)
     obs = row.get("observed", {})
+    loss = None
+    if case in common_replay.LOSS:
+        loss = {"PASS": "injected", "FAIL": "not reached"}.get(row["status"], "unverified")
     return dict(case=case, role=role, actor=actor, server=server, status=row["status"],
                 reason=row["reason"], datagrams=len(obs.get("datagrams", [])),
-                loss=("injected" if "fault" in obs else "not reached") if case in common_replay.LOSS else None)
+                loss=loss)
 
 
 def identity(inventory, coaptic_sha):
@@ -105,8 +145,9 @@ def identity(inventory, coaptic_sha):
     return images
 
 
-def review(directory, plan, coaptic_sha):
-    doc = json.loads((directory/"results.json").read_bytes())
+def review(directory, plan, coaptic_sha, expected):
+    doc = retained((directory/"results.json").read_bytes(), expected)
+    distinct(doc)
     catalog = b.load(b.HERE/"cases.json")
     caps = b.load(b.HERE/"capabilities.json")
     inputs = [b.HERE/k for k in ("cases.json", "capabilities.json", "benchmark.py", "wire.py",

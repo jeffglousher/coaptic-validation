@@ -208,6 +208,9 @@ def stock_observer(raw, start_us, end_us, *, readback=False):
         if index == 1:
             require(reply.mid == req.mid, "wrong registration MID")
         else:
+            # Exact signature of the known 0.28.1 failure, not a rule for healthy servers.
+            if fault:
+                require(int.from_bytes(reply.mid, "big") == seq, "different stock notification MID")
             require(reply.mid not in mids and frames[index+1][1:] ==
                     (client, server, wire.header(wire.ACK, 0, reply.mid)), "stock notification ACK")
             mids.add(reply.mid)

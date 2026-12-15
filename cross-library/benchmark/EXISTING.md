@@ -52,6 +52,11 @@ It exercises the all-feature workspace, minimal, alloc, oscore, alloc
 with oscore, std, fixed storage and four example selections. Keep the
 raw Cargo logs and run `current_features.py verify PRIVATE/features`.
 An empty executable is acceptable only under the specified feature gate.
+Run the same command with `--adapters` and `PRIVATE/adapters` to cover
+the separate async-host, Tokio, Embassy and receipts Cargo workspaces.
+Use the same flag for their replay. The report checks that the core,
+toolchain, settings and lockfiles match. The Embassy driver uses host time
+and a synthetic network. It provides no physical device result.
 
 To assemble the private comparison, use one clean suite and core for all
 host builds. The token observer may run at a different revision only
@@ -86,7 +91,11 @@ names under PRIVATE.
   observed Block2 follow-up failure, adapter exit 77 and Windows file lock.
   Other outcomes require review before this profile can render them.
   Keep the source records and digests separately. Local replay cannot
-  authenticate an entirely replaced run.
+  authenticate an entirely replaced run. For a new run, save the raw
+  results.json SHA-256 independently at capture time as a JSON object
+  with key `common-native` and, if present, `common`. Pass its path to
+  both report commands with `--common-receipts`. The two original
+  reviewed attempts have their own pinned digests.
 - Use `current_report.py create --folder PRIVATE --plug PLUG_DIR --core CORE`
   with the independently recorded Plugtest campaign. Repeat with
   `verify` to check `comparison/matrix.json` and its HTML. The host and

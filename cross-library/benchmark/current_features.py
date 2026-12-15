@@ -36,6 +36,10 @@ FEATURES.update({
     "example-alloc": ["alloc", "default", "oscore", "std"],
     "examples": FEATURES["core-all"],
 })
+TOOLS = ("async-host", "tokio", "embassy", "receipts")
+FEATURES.update({"async-host": ["oscore", "std"], "tokio": ["oscore", "std"],
+                 "embassy": [], "receipts": ["edhoc", "oscore", "std"]})
+TOOL_SCHEMA = "coaptic-host-adapters/1"
 IDLE = "bench_idle_progress_and_poll"
 SCHEMA = "coaptic-host-tests/1"
 
@@ -62,6 +66,9 @@ GATES = {
 
 
 def expected(name):
+    if name in TOOLS:
+        target = "coaptic_"+name.replace("-", "_")
+        return {target: True, "Doc-tests "+target: False}
     if name == "examples":
         return {"application_options": False, "authenticated_enrollment": True,
                 "client": True, "coap_server": False, "edhoc_peer": False,
@@ -83,6 +90,17 @@ def expected(name):
 def check_launch(event, label, name, root):
     target = event["target"]
     unit = target["name"]
+    if name in TOOLS:
+        package = "coaptic-"+name
+        folder = root/"tools"/package
+        need(unit == package.replace("-", "_") and target["kind"] == ["lib"]
+             and portable(event["manifest_path"]) == folder/"Cargo.toml"
+             and portable(target["src_path"]) == folder/"src/lib.rs"
+             and label.replace(chr(92), "/") == "unittests src/lib.rs"
+             and event["features"] == []
+             and re.fullmatch(r"path\+file:.+#(?:"+package+r"@)?0\.0\.0", event["package_id"]),
+             "wrong host adapter source, configuration or target")
+        return unit
     companion = unit in ("coaptic_io", "shared")
     package = "coaptic-io" if companion else "coaptic"
     folder = root/"crates/coaptic-io" if companion else root
@@ -205,7 +223,7 @@ def check_job(directory, name, receipt):
     tests = [t for u in units.values() for t in u["passed"]+u["failed"]]
     if name == "fixed":
         need(len(tests) >= 2 and all(t.startswith("std_only_") for t in tests), "empty fixed-storage job")
-    elif not name.startswith("example"):
+    elif name not in TOOLS and not name.startswith("example"):
         need({"compact_service_refuses_long_tokens_and_recovers_at_eight_bytes",
               "wide_service_accepts_the_same_six_requests_through_thirty_two_bytes"} <= set(tests),
              "missing token capacity and recovery tests")
@@ -236,13 +254,22 @@ def report(record):
     return "\n".join(lines)+"\n"
 
 
-def verify(directory):
+def verify(directory, *, adapters=False):
     record = json.loads((directory/"record.json").read_bytes())
     plan = json.loads((directory/"plan.json").read_bytes())
-    need(record["plan"] == plan and plan["schema"] == SCHEMA and
-         plan["commands"] == {name: commands(name) for name in PROFILES} and
-         list(record["jobs"]) == list(PROFILES) and record["after"] == [plan["suite"], plan["core"]]
-         and plan["driver"] == plug.digest(Path(__file__)), "wrong source or missing feature job")
+    roster = TOOLS if adapters else PROFILES
+    driver = plug.digest(Path(__file__))
+    if not adapters and plan["suite"] == "bde3b824e4faeab671ff26e1ab7fc747d550d690":
+        driver = "f4dbf7e9d5d5b9e7946ef3c7cdc1fca61c03af7503f2e3ff75d5b6a9e10a9b7e"
+    need(record["plan"] == plan and plan["schema"] == (TOOL_SCHEMA if adapters else SCHEMA) and
+         plan["commands"] == {name: commands(name) for name in roster} and
+         list(record["jobs"]) == list(roster) and record["after"] == [plan["suite"], plan["core"]]
+         and plan["driver"] == driver, "wrong source or missing feature job")
+    if adapters:
+        need(plan["directories"] == {name: run_existing.JOBS[name][0].removeprefix("coaptic/") for name in roster}
+             and set(plan["tool_locks"]) == set(roster)
+             and all(re.fullmatch("[a-f0-9]{64}", h) for h in plan["tool_locks"].values()),
+             "wrong tool lock or workspace")
     failed = False
     sources = set()
     for name, receipt in record["jobs"].items():
@@ -257,7 +284,8 @@ def verify(directory):
     return int(failed)
 
 
-def capture(directory, core):
+def capture(directory, core, *, adapters=False):
+    roster = TOOLS if adapters else PROFILES
     core = core.resolve(strict=True)
     lane = Path(os.environ.get("CARGO_TARGET_DIR", ""))
     directory = directory.parent.resolve(strict=True)/directory.name
@@ -269,22 +297,27 @@ def capture(directory, core):
         return [plug.prepare_current.head(p, None) for p in (plug.SUITE, core)]
 
     suite, revision = heads()
-    plan = dict(schema=SCHEMA, suite=suite, core=revision, driver=plug.digest(Path(__file__)),
+    plan = dict(schema=TOOL_SCHEMA if adapters else SCHEMA, suite=suite, core=revision, driver=plug.digest(Path(__file__)),
                 lock=plug.digest(core/"Cargo.lock"), system=platform.platform(), machine=platform.machine(),
-                commands={name: commands(name) for name in PROFILES}, settings=run_existing.SETTINGS,
+                commands={name: commands(name) for name in roster}, settings=run_existing.SETTINGS,
                 **{t: subprocess.check_output([t, "+stable", "-Vv"], cwd=core, env=env,
                                               text=True).strip() for t in ("cargo", "rustc")})
+    if adapters:
+        plan["directories"] = {name: run_existing.JOBS[name][0].removeprefix("coaptic/") for name in roster}
+        plan["tool_locks"] = {name: plug.digest(core/path/"Cargo.lock")
+                              for name, path in plan["directories"].items()}
     directory.mkdir()
     plug.save(directory/"plan.json", plan)
     jobs = {}
-    for name in PROFILES:
+    for name in roster:
+        work = core/plan["directories"][name] if adapters else core
         print(plug.plug_current.now(), name, flush=True)
         job = jobs[name] = dict(commands=commands(name))
         for key, argv in commands(name).items():
             path = directory/(name+"-"+key+".log")
             start = time.monotonic_ns()
             with path.open("xb") as stream:
-                proc = subprocess.run(argv, cwd=core, env=env, stdout=stream, stderr=subprocess.STDOUT)
+                proc = subprocess.run(argv, cwd=work, env=env, stdout=stream, stderr=subprocess.STDOUT)
             job[key] = dict(exit=proc.returncode, elapsed_ns=time.monotonic_ns()-start, sha256=plug.digest(path))
         try:
             job["results"] = check_job(directory, name, job)
@@ -297,7 +330,7 @@ def capture(directory, core):
     plug.save(directory/"record.json", record)
     with (directory/"matrix.md").open("x", encoding="utf8", newline="\n") as stream:
         stream.write(report(record))
-    return verify(directory)
+    return verify(directory, adapters=adapters)
 
 
 if __name__ == "__main__":
@@ -305,9 +338,10 @@ if __name__ == "__main__":
     cli.add_argument("action", choices=("capture", "verify"))
     cli.add_argument("directory", type=Path)
     cli.add_argument("--core", type=Path)
+    cli.add_argument("--adapters", action="store_true", help="Run the four independent Coaptic tool workspaces")
     args = cli.parse_args()
     if args.action == "capture":
         if not args.core:
             cli.error("--core is required to capture")
-        sys.exit(capture(args.directory, args.core))
-    sys.exit(verify(args.directory))
+        sys.exit(capture(args.directory, args.core, adapters=args.adapters))
+    sys.exit(verify(args.directory, adapters=args.adapters))

@@ -63,3 +63,39 @@ class CurrentCommon(unittest.TestCase):
             git.side_effect = [b"a", b"a", b"b", b"b", b"before", b"after"]
             with self.assertRaises(ValueError):
                 c.binding(plan, info, build)
+
+    def test_moved_receipts_and_copied_datagrams(self):
+        control = {"a": {"receipt_control": {"observed": {"challenge": "one"}}},
+                   "b": {"receipt_control": {"observed": {"challenge": "two"}}}}
+        evidence = dict(implementations=control, results=[
+            {"observed": {"datagrams": [{"hex": "00", "peer_port": 9}]}},
+            {"observed": {"datagrams": [{"hex": "00", "peer_port": 8}]}}])
+        raw = json.dumps(evidence).encode()
+        digest = c.sha256(raw).hexdigest()
+        self.assertEqual(c.retained(raw, digest), evidence)
+        c.distinct(evidence)
+        control["a"], control["b"] = control["b"], control["a"]
+        with self.assertRaisesRegex(ValueError, "changed common"):
+            c.retained(json.dumps(evidence).encode(), digest)
+        evidence["results"][1]["observed"]["datagrams"] = [{"peer_port": 9, "hex": "00"}]
+        with self.assertRaisesRegex(ValueError, "reused"):
+            c.distinct(evidence)
+
+    def test_receipts_must_exist_and_cannot_replace_known_digests(self):
+        (suite, core), known = next(iter(c.REVIEWED.items()))
+        self.assertEqual(c.receipts(dict(suite=suite, core=core), None), known)
+        new = dict(suite="a"*40, core=core)
+        fresh = {"common-native": "b"*64}
+        self.assertEqual(c.receipts(new, fresh), fresh)
+        for plan, proof in ((new, None), (new, {}), (new, {"common-native": "abc"}),
+                            (dict(suite=suite, core=core), fresh)):
+            with self.assertRaises(ValueError):
+                c.receipts(plan, proof)
+
+    def test_blocked_attempt_never_proves_loss_injection(self):
+        rule = self.rules["I-BLOCK2-LOSS"]
+        row = dict(case=rule["id"], client="coaptic", server="aiocoap", role="pair",
+                   reason="[WinError 32] The process cannot access the file because it is being used "
+                          r"by another process: 'D:\\work\\coap-benchmark-12345678\\stdout'",
+                   status="BLOCKED", observed=dict(fault=False, datagrams=[]))
+        self.assertEqual(c.check_row(row, rule)["loss"], "unverified")
