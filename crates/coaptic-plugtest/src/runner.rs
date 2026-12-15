@@ -681,7 +681,7 @@ fn observe_client_off(
     client: &mut dyn Peer,
     server: &mut dyn Peer,
 ) -> Result<(), PeerError> {
-    if client.name() != "coaptic" || server.name() != "coaptic" {
+    if server.name() != "coaptic" {
         return Err(PeerError(
             "SKIP: independent peer fixture gap #200: OBS05 requires controlled source and owner inspection".into(),
         ));
@@ -695,7 +695,8 @@ fn observe_client_off(
     if !server.observe_owner_present(owner, &token)? {
         return Err(PeerError("missing initial owner".into()));
     }
-    // Keep this socket/App alive but never poll it again: OFF produces no ACK/RST.
+    // Keep the socket bound while OFF so no ACK, RST or OS error is sent.
+    client.suspend_observe_client()?;
     let deadline = std::time::Instant::now() + Duration::from_secs(120);
     server.update_observed(&["obs"], site::OBS_BODY_2)?;
     for attempt in 0..5 {
@@ -739,8 +740,8 @@ fn observe_client_off(
             return Err(PeerError("OBS05 notification after final timeout".into()));
         }
     }
-    let mut recovered = crate::coaptic::CoapticPeer::new();
-    observe_con(dest, &mut recovered, server)?;
+    let mut recovered = peer_by_name(client.name())?;
+    observe_con(dest, recovered.as_mut(), server)?;
     Ok(())
 }
 
@@ -752,7 +753,7 @@ fn observe_server_reset(
     client: &mut dyn Peer,
     server: &mut dyn Peer,
 ) -> Result<(), PeerError> {
-    if client.name() != "coaptic" || server.name() != "coaptic" {
+    if server.name() != "coaptic" {
         return Err(PeerError(
             "SKIP: independent peer fixture gap #200: OBS04 requires same-endpoint reset and refresh controls"
                 .into(),
@@ -798,9 +799,9 @@ fn observe_pumping(
     client: &mut dyn Peer,
     server: &mut dyn Peer,
 ) -> Result<(), PeerError> {
-    if client.name() != "coaptic" || server.name() != "coaptic" {
+    if server.name() != "coaptic" {
         return Err(PeerError(
-            "SKIP: independent peer fixture gap #200: controlled pumping fixture requires Coaptic peers".into(),
+            "SKIP: independent peer fixture gap #200: controlled pumping fixture requires a controlled Coaptic server".into(),
         ));
     }
     for (case, versions) in [[0, 1, 2], [1, 2, 1]].into_iter().enumerate() {
@@ -841,9 +842,9 @@ fn observe_large(
     client: &mut dyn Peer,
     server: &mut dyn Peer,
 ) -> Result<(), PeerError> {
-    if client.name() != "coaptic" || server.name() != "coaptic" {
+    if server.name() != "coaptic" {
         return Err(PeerError(
-            "SKIP: independent peer fixture gap #200: complete large Observe fixture requires Coaptic peers".into(),
+            "SKIP: independent peer fixture gap #200: complete large Observe fixture requires a controlled Coaptic server".into(),
         ));
     }
     let mut registration = ClientRequest::get(&["obs-large"]);
@@ -978,9 +979,9 @@ fn observe_resource_terminal(
     client: &mut dyn Peer,
     server: &mut dyn Peer,
 ) -> Result<(), PeerError> {
-    if client.name() != "coaptic" || server.name() != "coaptic" {
+    if server.name() != "coaptic" {
         return Err(PeerError(
-            "SKIP: independent peer fixture gap #200: terminal resource fixture requires Coaptic peers".into(),
+            "SKIP: independent peer fixture gap #200: terminal resource fixture requires controlled server mutation".into(),
         ));
     }
     observe_con(dest, client, server)?;
@@ -1077,9 +1078,6 @@ fn observe_owner_request(
     client: &mut dyn Peer,
     server: &mut dyn Peer,
 ) -> Result<(), PeerError> {
-    if client.name() != "coaptic" || server.name() != "coaptic" {
-        return Err(PeerError("SKIP: independent peer fixture gap #200: same-owner Observe requests need the Coaptic client and controlled CON server".into()));
-    }
     observe_con(dest, client, server)?;
     let endpoint = client
         .local_addr()

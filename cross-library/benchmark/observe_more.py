@@ -329,6 +329,9 @@ def verify(data, suite=None, diagnostic=False):
     if data["suite"] == "9ee48a5e60409f923f518e5143a05275ca89029d":
         expected["cross-library/benchmark/observe_more.py"] = (
             "5c4d5ee761b3395e5c77ffc6819499060b048ae212522f0a0ef124cd976d8537")
+        # This capture predates UDP cancellation in the process adapter.
+        expected["tools/interop/support.rs"] = (
+            "304c7a1949782c93082d6fd511f2601aaad1664016d2a850fb6372a915b350b5")
     require(data["schema"] == SCHEMA and data["policy"] == POLICY and data["diagnostic"] is diagnostic
             and data["sources"] == expected and data["core"] == CORE and data["build"] == provenance()
             and data["hashes"] == HASHES and data["versions"] == VERSIONS and re.fullmatch("[0-9a-f]{40}", data["suite"])

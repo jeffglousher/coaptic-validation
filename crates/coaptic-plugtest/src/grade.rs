@@ -755,7 +755,8 @@ fn grade_observe_pumping(packets: &[Packet]) -> Result<(), String> {
                     || ordered[cursor].dst != server
                     || request.ty() != Type::Confirmable
                     || request.code() != Code::GET
-                    || request.token() != registration.token()
+                    // RFC 7959 §3.4 reserves the registration token for notifications.
+                    || request.token() == registration.token()
                     || !client_mids.insert(request.message_id())
                     || request.uri_path().collect::<Vec<_>>() != [Ok("obs-pumping")]
                     || request.observe().is_some()
@@ -876,7 +877,8 @@ fn grade_observe_large(packets: &[Packet]) -> Result<(), String> {
             || ordered[request_index].dst != server
             || request.ty() != Type::Confirmable
             || request.code() != Code::GET
-            || request.token() != registration.token()
+            // RFC 7959 §3.4 reserves the registration token for notifications.
+            || request.token() == registration.token()
             || !client_mids.insert(request.message_id())
             || request.uri_path().collect::<Vec<_>>() != [Ok("obs-large")]
             || request.observe().is_some()
@@ -2272,15 +2274,34 @@ mod observe_reset_tests {
     use super::*;
     #[test]
     fn observe_server_reset_real_elapsed_recovery_and_mutation_refusal() {
+        for client in ["coap-rs", "coaptic"] {
+            check(client);
+        }
+        assert!(
+            crate::runner::run_td(
+                "TD_COAP_OBS_04",
+                crate::runner::Pair {
+                    client: "coaptic",
+                    server: "coap-rs"
+                }
+            )
+            .error
+            .as_deref()
+            .unwrap()
+            .starts_with("SKIP:")
+        );
+    }
+
+    fn check(client: &'static str) {
         let started = std::time::Instant::now();
         let result = crate::runner::run_td(
             "TD_COAP_OBS_04",
             crate::runner::Pair {
-                client: "coaptic",
+                client,
                 server: "coaptic",
             },
         );
-        assert!(result.error.is_none(), "{:?}", result.error);
+        assert!(result.error.is_none(), "{client}: {:?}", result.error);
         assert!(started.elapsed() >= std::time::Duration::from_secs(160));
         let mut packets = result.capture.snapshot();
         packets.sort_by_key(|p| p.t_ns);
@@ -2332,7 +2353,9 @@ mod observe_reset_tests {
             std::fs::create_dir_all(&directory).unwrap();
             result
                 .capture
-                .write_pcap(std::fs::File::create(directory.join("obs-04-coaptic.pcap")).unwrap())
+                .write_pcap(
+                    std::fs::File::create(directory.join(format!("obs-04-{client}.pcap"))).unwrap(),
+                )
                 .unwrap();
         }
     }
@@ -2343,15 +2366,34 @@ mod observe_off_tests {
     use super::*;
     #[test]
     fn observe_client_off_updated_retries_stop_and_recover() {
+        for client in ["coap-rs", "coaptic"] {
+            check(client);
+        }
+        assert!(
+            crate::runner::run_td(
+                "TD_COAP_OBS_05",
+                crate::runner::Pair {
+                    client: "coaptic",
+                    server: "coap-rs"
+                }
+            )
+            .error
+            .as_deref()
+            .unwrap()
+            .starts_with("SKIP:")
+        );
+    }
+
+    fn check(client: &'static str) {
         use coaptic::message::{Message, Opt, encode, encode_uint};
         let result = crate::runner::run_td(
             "TD_COAP_OBS_05",
             crate::runner::Pair {
-                client: "coaptic",
+                client,
                 server: "coaptic",
             },
         );
-        assert!(result.error.is_none(), "{:?}", result.error);
+        assert!(result.error.is_none(), "{client}: {:?}", result.error);
         let packets = result.capture.snapshot();
         assert_eq!(packets.len(), 17);
         grade_observe_client_off(&packets).unwrap();
@@ -2458,30 +2500,14 @@ mod observe_off_tests {
                 "accepted changed retained timer at {target}"
             );
         }
-        for pair in [
-            crate::runner::Pair {
-                client: "coap-rs",
-                server: "coaptic",
-            },
-            crate::runner::Pair {
-                client: "coaptic",
-                server: "coap-rs",
-            },
-        ] {
-            assert!(
-                crate::runner::run_td("TD_COAP_OBS_05", pair)
-                    .error
-                    .as_deref()
-                    .unwrap()
-                    .starts_with("SKIP:")
-            );
-        }
         if let Some(directory) = std::env::var_os("COAPTIC_OBSERVE_CAPTURE_DIR") {
             let directory = std::path::PathBuf::from(directory);
             std::fs::create_dir_all(&directory).unwrap();
             result
                 .capture
-                .write_pcap(std::fs::File::create(directory.join("obs-05-coaptic.pcap")).unwrap())
+                .write_pcap(
+                    std::fs::File::create(directory.join(format!("obs-05-{client}.pcap"))).unwrap(),
+                )
                 .unwrap();
         }
     }

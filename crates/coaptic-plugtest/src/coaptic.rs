@@ -248,6 +248,13 @@ impl Peer for CoapticPeer {
             .map_err(|error| PeerError(format!("server reset completion: {error}")))
     }
 
+    fn suspend_observe_client(&mut self) -> Result<(), PeerError> {
+        // This App only progresses on explicit poll. Retain its socket and
+        // stop polling until the runner drops this peer.
+        self.observe.as_ref().ok_or("no observe client")?;
+        Ok(())
+    }
+
     fn restart_observe_client(&mut self) -> Result<(), PeerError> {
         let previous = self.observe.take().ok_or("no observe client")?;
         let app = bind_client(previous.app.into_io())?;

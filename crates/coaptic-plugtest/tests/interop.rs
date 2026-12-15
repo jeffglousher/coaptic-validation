@@ -76,10 +76,49 @@ fn unqualified_scenarios_cannot_report_pass() {
 
 fn assert_suite(name: &str, ids: &[&str], pairs: &[Pair]) {
     let results = runner::run_suite(ids, pairs);
+    assert!(!ids.is_empty(), "{name} must select at least one scenario");
+    let required = [
+        Pair {
+            client: "coaptic",
+            server: "coaptic",
+        },
+        Pair {
+            client: "coap-rs",
+            server: "coaptic",
+        },
+        Pair {
+            client: "coaptic",
+            server: "coap-rs",
+        },
+    ];
+    assert_eq!(results.len(), ids.len() * required.len(), "{name} census");
+    for id in ids {
+        for pair in required {
+            assert_eq!(
+                results
+                    .iter()
+                    .filter(|r| r.id == *id && r.pair == pair)
+                    .count(),
+                1,
+                "{id} {} missing or repeated",
+                pair.label()
+            );
+        }
+    }
     let mut failed = Vec::new();
     for r in &results {
         match &r.error {
             Some(e) if e.starts_with("SKIP:") => {
+                let mixed_observe = catalog::OBS.contains(&r.id.as_str())
+                    && (r.pair.server == "coap-rs"
+                        || (r.pair.client == "coap-rs"
+                            && matches!(r.id.as_str(), "TD_COAP_OBS_06" | "TD_COAP_OBS_11")));
+                let transport_gap = catalog::DTLS.contains(&r.id.as_str())
+                    && (catalog::skip_reason(&r.id).is_some()
+                        || (r.id == "TD_COAP_DTLS_03" && r.pair.server == "coap-rs"));
+                if !mixed_observe && !transport_gap {
+                    failed.push(format!("{} {} unexpected {e}", r.id, r.pair.label()));
+                }
                 eprintln!("SKIP  {name} {} {}  ({e})", r.id, r.pair.label());
             }
             Some(e) => {
@@ -87,6 +126,12 @@ fn assert_suite(name: &str, ids: &[&str], pairs: &[Pair]) {
                 failed.push(format!("{} {}: {e}", r.id, r.pair.label()));
             }
             None => {
+                assert!(
+                    !r.capture.snapshot().is_empty(),
+                    "{} {} empty capture",
+                    r.id,
+                    r.pair.label()
+                );
                 eprintln!("PASS  {name} {} {}", r.id, r.pair.label());
             }
         }
@@ -649,15 +694,20 @@ fn same_owner_get_preserves_observation_and_explicit_cancel_stops_it() {
     use coaptic::message::{Code, Message, MessageId, Opt, Type, decode, encode};
     use coaptic_plugtest::pcap::Capture;
     let catalog = Catalog::load().unwrap();
-    for id in ["TD_COAP_OBS_10", "TD_COAP_OBS_12"] {
+    for (id, client) in [
+        ("TD_COAP_OBS_10", "coaptic"),
+        ("TD_COAP_OBS_10", "coap-rs"),
+        ("TD_COAP_OBS_12", "coaptic"),
+        ("TD_COAP_OBS_12", "coap-rs"),
+    ] {
         let result = runner::run_td(
             id,
             Pair {
-                client: "coaptic",
+                client,
                 server: "coaptic",
             },
         );
-        assert!(result.error.is_none(), "{id}: {:?}", result.error);
+        assert!(result.error.is_none(), "{id} {client}: {:?}", result.error);
         let packets = result.capture.snapshot();
         let mut unique = packets.clone();
         let mut seen = std::collections::HashSet::new();
@@ -790,7 +840,7 @@ fn same_owner_get_preserves_observation_and_explicit_cancel_stops_it() {
             }
             assert!(
                 catalog.grade(id, &changed).is_err(),
-                "{id}: accepted {fault}"
+                "{id} {client}: accepted {fault}"
             );
         }
         if let Some(directory) = std::env::var_os("COAPTIC_OBSERVE_CAPTURE_DIR") {
@@ -799,28 +849,22 @@ fn same_owner_get_preserves_observation_and_explicit_cancel_stops_it() {
             result
                 .capture
                 .write_pcap(
-                    std::fs::File::create(directory.join(format!("{id}-coaptic.pcap"))).unwrap(),
+                    std::fs::File::create(directory.join(format!("{id}-{client}.pcap"))).unwrap(),
                 )
                 .unwrap();
         }
-        for pair in [
-            Pair {
-                client: "coap-rs",
-                server: "coaptic",
-            },
-            Pair {
-                client: "coaptic",
-                server: "coap-rs",
-            },
-        ] {
-            assert!(
-                runner::run_td(id, pair)
-                    .error
-                    .as_deref()
-                    .unwrap()
-                    .starts_with("SKIP:")
-            );
-        }
+    }
+    for (id, client, server) in [
+        ("TD_COAP_OBS_10", "coaptic", "coap-rs"),
+        ("TD_COAP_OBS_12", "coaptic", "coap-rs"),
+    ] {
+        assert!(
+            runner::run_td(id, Pair { client, server })
+                .error
+                .as_deref()
+                .unwrap()
+                .starts_with("SKIP:")
+        );
     }
 }
 
@@ -992,15 +1036,20 @@ fn observed_resource_terminal_errors_and_recovery() {
     use coaptic::message::{Message, Opt, decode, encode, encode_uint};
     use coaptic_plugtest::pcap::Capture;
     let catalog = Catalog::load().unwrap();
-    for id in ["TD_COAP_OBS_07", "TD_COAP_OBS_08"] {
+    for (id, client) in [
+        ("TD_COAP_OBS_07", "coaptic"),
+        ("TD_COAP_OBS_07", "coap-rs"),
+        ("TD_COAP_OBS_08", "coaptic"),
+        ("TD_COAP_OBS_08", "coap-rs"),
+    ] {
         let result = runner::run_td(
             id,
             Pair {
-                client: "coaptic",
+                client,
                 server: "coaptic",
             },
         );
-        assert!(result.error.is_none(), "{id}: {:?}", result.error);
+        assert!(result.error.is_none(), "{id} {client}: {:?}", result.error);
         let packets = result.capture.snapshot();
         let mut unique = packets.clone();
         unique.sort_by_key(|p| p.t_ns);
@@ -1073,7 +1122,7 @@ fn observed_resource_terminal_errors_and_recovery() {
             }
             assert!(
                 catalog.grade(id, &changed).is_err(),
-                "{id} accepted {target} {fault}"
+                "{id} {client} accepted {target} {fault}"
             );
         }
         if let Some(directory) = std::env::var_os("COAPTIC_OBSERVE_CAPTURE_DIR") {
@@ -1082,28 +1131,25 @@ fn observed_resource_terminal_errors_and_recovery() {
             result
                 .capture
                 .write_pcap(
-                    std::fs::File::create(directory.join(format!("{id}-coaptic.pcap"))).unwrap(),
+                    std::fs::File::create(directory.join(format!("{id}-{client}.pcap"))).unwrap(),
                 )
                 .unwrap();
         }
-        for pair in [
-            Pair {
-                client: "coap-rs",
-                server: "coaptic",
-            },
-            Pair {
-                client: "coaptic",
-                server: "coap-rs",
-            },
-        ] {
-            assert!(
-                runner::run_td(id, pair)
-                    .error
-                    .as_deref()
-                    .unwrap()
-                    .starts_with("SKIP:")
-            );
-        }
+    }
+    for id in ["TD_COAP_OBS_07", "TD_COAP_OBS_08"] {
+        assert!(
+            runner::run_td(
+                id,
+                Pair {
+                    client: "coaptic",
+                    server: "coap-rs"
+                }
+            )
+            .error
+            .as_deref()
+            .unwrap()
+            .starts_with("SKIP:")
+        );
     }
 }
 
@@ -1198,25 +1244,75 @@ fn observe_con_and_ack_loss_preserve_nstart_and_recover() {
     assert_eq!(unsupported.observe_losses(), 0);
 }
 
+// An otherwise valid follow-up and matching ACK must still fail if both
+// borrow the live observation token (RFC 7959 §3.4).
+fn reject_registration_token_reuse(
+    id: &str,
+    catalog: &Catalog,
+    unique: &[coaptic_plugtest::pcap::Packet],
+    registration: usize,
+    request: usize,
+) {
+    use coaptic::message::decode;
+    use coaptic_plugtest::pcap::Capture;
+    let token = decode(&unique[registration].bytes).unwrap().token();
+    let changed = Capture::new();
+    for (index, packet) in unique.iter().enumerate() {
+        let mut bytes = packet.bytes.clone();
+        if index == request || index == request + 1 {
+            let old = decode(&bytes).unwrap().token().len();
+            bytes[0] = (bytes[0] & 0xf0) | u8::try_from(token.len()).unwrap();
+            bytes.splice(4..4 + old, token.as_bytes().iter().copied());
+        }
+        changed.push(packet.src, packet.dst, &bytes, packet.decrypted);
+    }
+    assert!(
+        catalog.grade(id, &changed).is_err(),
+        "{id} accepted token reuse at {request}"
+    );
+}
+
 #[test]
 fn observe_large_complete_block2_snapshots() {
+    let id = "TD_COAP_OBS_13";
+    for client in ["coap-rs", "coaptic"] {
+        check_observe_large_complete_block2_snapshots(id, client);
+    }
+    assert!(
+        runner::run_td(
+            id,
+            Pair {
+                client: "coaptic",
+                server: "coap-rs"
+            }
+        )
+        .error
+        .as_deref()
+        .unwrap()
+        .starts_with("SKIP:")
+    );
+}
+
+fn check_observe_large_complete_block2_snapshots(id: &str, client: &'static str) {
     use coaptic::message::{Message, Opt, OptionNumber, decode, encode, encode_uint};
     use coaptic_plugtest::pcap::Capture;
-    let id = "TD_COAP_OBS_13";
     let result = runner::run_td(
         id,
         Pair {
-            client: "coaptic",
+            client,
             server: "coaptic",
         },
     );
-    assert!(result.error.is_none(), "{:?}", result.error);
+    assert!(result.error.is_none(), "{id} {client}: {:?}", result.error);
     let catalog = Catalog::load().unwrap();
     let packets = result.capture.snapshot();
     let mut unique = packets.clone();
     unique.sort_by_key(|p| p.t_ns);
     let mut seen = std::collections::HashSet::new();
     unique.retain(|p| seen.insert((p.src, p.dst, p.bytes.clone())));
+    for (registration, request) in [(0, 2), (0, 6), (0, 10)] {
+        reject_registration_token_reuse(id, &catalog, &unique, registration, request);
+    }
     for (target, fault) in [
         (0, "path"),
         (4, "body"),
@@ -1314,47 +1410,57 @@ fn observe_large_complete_block2_snapshots() {
         std::fs::create_dir_all(&directory).unwrap();
         result
             .capture
-            .write_pcap(std::fs::File::create(directory.join("obs-13-coaptic.pcap")).unwrap())
+            .write_pcap(
+                std::fs::File::create(directory.join(format!("obs-13-{client}.pcap"))).unwrap(),
+            )
             .unwrap();
-    }
-    for pair in [
-        Pair {
-            client: "coap-rs",
-            server: "coaptic",
-        },
-        Pair {
-            client: "coaptic",
-            server: "coap-rs",
-        },
-    ] {
-        assert!(
-            runner::run_td(id, pair)
-                .error
-                .as_deref()
-                .unwrap()
-                .starts_with("SKIP:")
-        );
     }
 }
 
 #[test]
 fn observe_pumping_covers_both_initial_sizes_and_complete_notifications() {
+    let id = "TD_COAP_OBS_14";
+    for client in ["coap-rs", "coaptic"] {
+        check_observe_pumping_covers_both_initial_sizes_and_complete_notifications(id, client);
+    }
+    assert!(
+        runner::run_td(
+            id,
+            Pair {
+                client: "coaptic",
+                server: "coap-rs"
+            }
+        )
+        .error
+        .as_deref()
+        .unwrap()
+        .starts_with("SKIP:")
+    );
+}
+
+fn check_observe_pumping_covers_both_initial_sizes_and_complete_notifications(
+    id: &str,
+    client: &'static str,
+) {
     let result = runner::run_td(
-        "TD_COAP_OBS_14",
+        id,
         Pair {
-            client: "coaptic",
+            client,
             server: "coaptic",
         },
     );
     use coaptic::message::{Message, Opt, OptionNumber, decode, encode, encode_uint};
     use coaptic_plugtest::pcap::Capture;
-    assert!(result.error.is_none(), "{:?}", result.error);
+    assert!(result.error.is_none(), "{id} {client}: {:?}", result.error);
     let catalog = Catalog::load().unwrap();
     let packets = result.capture.snapshot();
     let mut unique = packets.clone();
     unique.sort_by_key(|p| p.t_ns);
     let mut seen = std::collections::HashSet::new();
     unique.retain(|p| seen.insert((p.src, p.dst, p.bytes.clone())));
+    for (registration, request) in [(0, 4), (8, 10), (8, 16)] {
+        reject_registration_token_reuse(id, &catalog, &unique, registration, request);
+    }
     assert_eq!(unique.len(), 18);
     for (target, fault) in [
         (0, "path"),
@@ -1476,26 +1582,8 @@ fn observe_pumping_covers_both_initial_sizes_and_complete_notifications() {
             changed.push(src, packet.dst, &bytes, packet.decrypted);
         }
         assert!(
-            catalog.grade("TD_COAP_OBS_14", &changed).is_err(),
+            catalog.grade(id, &changed).is_err(),
             "accepted {target} {fault}"
-        );
-    }
-    for pair in [
-        Pair {
-            client: "coap-rs",
-            server: "coaptic",
-        },
-        Pair {
-            client: "coaptic",
-            server: "coap-rs",
-        },
-    ] {
-        assert!(
-            runner::run_td("TD_COAP_OBS_14", pair)
-                .error
-                .as_deref()
-                .unwrap()
-                .starts_with("SKIP:")
         );
     }
     if let Some(directory) = std::env::var_os("COAPTIC_OBSERVE_CAPTURE_DIR") {
@@ -1503,8 +1591,9 @@ fn observe_pumping_covers_both_initial_sizes_and_complete_notifications() {
         std::fs::create_dir_all(&directory).unwrap();
         result
             .capture
-            .write_pcap(std::fs::File::create(directory.join("obs-14-coaptic.pcap")).unwrap())
+            .write_pcap(
+                std::fs::File::create(directory.join(format!("obs-14-{client}.pcap"))).unwrap(),
+            )
             .unwrap();
     }
-    assert!(result.error.is_none(), "{:?}", result.error);
 }

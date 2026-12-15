@@ -232,6 +232,11 @@ pub trait Peer {
         Err(PeerError("same-endpoint server reset not supported".into()))
     }
 
+    /// Stop processing client datagrams without releasing the socket or cancelling.
+    fn suspend_observe_client(&mut self) -> Result<(), PeerError> {
+        Err(PeerError("Observe client suspension not supported".into()))
+    }
+
     /// Lose client protocol state while preserving the registered UDP endpoint.
     fn restart_observe_client(&mut self) -> Result<(), PeerError> {
         Err(PeerError("observe client restart not supported".into()))

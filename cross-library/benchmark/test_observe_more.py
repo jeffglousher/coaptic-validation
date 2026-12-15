@@ -72,6 +72,15 @@ def example(mode, *, delivered="302c312c32", cancelled=True):
 
 
 class ClientTests(unittest.TestCase):
+    def test_archived_support_stays_bound_to_original_adapter(self):
+        path = m.b.HERE / "evidence/windows-20261211/extended/observe-more-1.json"
+        data = json.loads(path.read_bytes())
+        results = m.verify(data)
+        self.assertEqual(results["coaptic"]["command"]["status"], "NOT IMPLEMENTED")
+        data["sources"]["tools/interop/support.rs"] = "0" * 64
+        with self.assertRaises(ValueError):
+            m.verify(data)
+
     def test_receipt_must_match_interleaving(self):
         self.assertEqual(m.replay(example("clean"))["status"], "PASS")
         stale = example("stale", delivered="302c312c39")

@@ -33,12 +33,14 @@ This crate is the **App SUT**. The in-crate `cargo test --test plugtest` harness
 
 ### Qualification boundary
 
-The App TD runner reports known incomplete scenarios as `SKIP: coverage gap #199`.
-OBS_01 and OBS_02 pass for Coaptic and coap-rs clients against the Coaptic
-server; their coap-rs-server directions remain SKIP. Still unfinished, not
-conformance passes: the remaining Observe scenarios; DTLS_02 (no plaintext
-`decrypt_error` alert); Coaptic-to-coap-rs DTLS_03; and
-DTLS_04–07 (no RFC 7250 raw public key). An X.509 run is a different test.
+The unprotected App roster runs all 52 host TDs with Coaptic at both ends.
+Against a Coaptic server, coap-rs also runs OBS_01, OBS_02, OBS_04, OBS_05,
+OBS_07–10 and OBS_12–14. OBS_06 and OBS_11 still need independent client
+restart and loss controls. The coap-rs server wrapper lacks the controlled
+notification source for the thirteen Observe scenarios. These directions
+remain explicit skips. The DTLS gaps are DTLS_02 (no plaintext
+`decrypt_error` alert), Coaptic-to-coap-rs DTLS_03 and DTLS_04–07 (no RFC 7250
+raw public key). An X.509 run is a different test.
 CORE separate responses, loss and retransmission, BLOCK trains, and DTLS_01
 cipher offer, selection, and Finished are graded from the capture. The Engine
 tests, dogfood and process tests retain their separate, narrower coverage. See
@@ -106,19 +108,21 @@ remain SKIP. See [#416](https://github.com/jeffglousher/coaptic/issues/416).
 ### Same-owner Observe GET and cancellation
 
 `cargo test --locked -p coaptic-plugtest --test interop same_owner_get_preserves_observation_and_explicit_cancel_stops_it`
-executes literal TD_COAP_OBS_10 and TD_COAP_OBS_12 with Coaptic on both ends.
-The client reuses its App, socket and clock origin. An unrelated GET uses a fresh
+executes literal TD_COAP_OBS_10 and TD_COAP_OBS_12 against Coaptic with both clients.
+Each client retains its transport and endpoint. An unrelated GET uses a fresh
 token without Observe and leaves the original subscription delivering complete
-CON notifications. Explicit cancellation uses `deregister_call` to retain the
-original token and exact request identity; its complete ACK has no Observe.
+CON notifications. Coaptic uses `deregister_call`. The coap-rs client sends
+the explicit GET through its retained SDK client because its convenience
+termination command discards the response. Both use the original token and
+request identity. The complete ACK must omit Observe.
 Three attempted updates across three one-second quiet intervals then produce no
 traffic or application delivery, followed by fresh same-endpoint registration.
 
 The strict twelve-/fourteen-datagram oracles bind paths, endpoints, tokens, MIDs,
 Observe values, content format and complete bodies. Sixteen trace mutations per
 scenario must fail. Separate live checks refuse wrong-path/wrong-peer cancellation
-before I/O, preserve the original observation, then cancel and recover. Other
-backends refuse the new hook by default; both coap-rs directions remain SKIP.
+before I/O, preserve the original observation, then cancel and recover.
+The coap-rs server direction remains SKIP.
 `COAPTIC_OBSERVE_CAPTURE_DIR` retains each scenario's PCAP. These plaintext
 loopback tests do not qualify authenticated ownership or sustained availability.
 Tracking: [#419](https://github.com/jeffglousher/coaptic/issues/419).
@@ -140,8 +144,9 @@ must fail. Live tests refuse invalid paths/payloads without traffic or state
 changes, recover with valid updates, and verify the next fixture starts clean.
 Unsupported server backends refuse updates by default; Coaptic-to-coap-rs remains
 SKIP. The coap-rs adapter retains the same UDP client for ordinary read-back GETs,
-with finite non-reused tokens. Wrong endpoint/path, Observe refresh/cancellation,
-non-GET requests and exhausted token space refuse before I/O; valid read-back
+with finite non-reused tokens. Wrong endpoints, paths, altered refresh
+options, invalid Observe values, non-GET requests and exhausted token space
+are refused before I/O. Valid read-back
 and notification delivery recover without replacing the subscription. A fresh
 registration recovers after token exhaustion. The wrapper notification queue is
 bounded; this does not qualify the dependency runtime memory usage.
@@ -154,7 +159,7 @@ Tracking: [#423](https://github.com/jeffglousher/coaptic/issues/423) and
 ### Observed resource deletion and format change
 
 `observed_resource_terminal_errors_and_recovery` executes literal TD_COAP_OBS_07
-and TD_COAP_OBS_08 with Coaptic peers. The server persists local resource deletion
+and TD_COAP_OBS_08 with either client and a Coaptic server. The server persists local resource deletion
 or a changed content format before terminating the observation. A separate GET
 reads back 4.04 or the complete changed representation with format 42. The
 original relation receives CON 4.04 or 4.06 with its original token and no Observe
@@ -166,7 +171,7 @@ The strict sixteen-datagram grader binds request paths, endpoints, tokens, MIDs,
 terminal options, complete read-back bodies, and recovery. Eighteen trace
 mutations per scenario must fail. A focused adapter test checks invalid path/state,
 occupied command refusal without replacement, valid recovery, fixture reset, and
-unsupported-backend refusal. Both coap-rs directions remain SKIP. Set
+unsupported-backend refusal. The coap-rs server direction remains SKIP. Set
 `COAPTIC_OBSERVE_CAPTURE_DIR` to retain each scenario's PCAP. This is volatile,
 plaintext loopback protocol qualification, not durable deletion or authenticated
 access control. Tracked in [#425](https://github.com/jeffglousher/coaptic/issues/425).
@@ -250,17 +255,28 @@ traffic availability, or protected interoperability. See
 ### Complete large Observe representations
 
 `observe_large_complete_block2_snapshots` executes literal TD_COAP_OBS_13 with
-Coaptic peers. The bounded `/obs-large` fixture selects three static 2000-byte
+either client and a Coaptic server. The bounded `/obs-large` fixture selects three static 2000-byte
 representations with distinct ETags. Initial registration and two subsequent CON
 notifications each deliver block zero, request the final block, and expose the
 complete expected body. GET and notification snapshots select the same version.
 
 The twelve-datagram grader binds endpoint/path/token/MID ownership, Observe
 progression, block number/size/M flag, content format, Max-Age, ETag and both body
-slices. Twenty trace mutations must fail. Two adapter tests check invalid path or
+slices. In both large Observe scenarios, [RFC 7959 §3.4](https://www.rfc-editor.org/rfc/rfc7959#section-3.4)
+requires a different token on additional GETs. Mutations alias each continuation
+GET and its matching response to the registration token. All three such mutations
+and twenty other trace mutations must fail per OBS_13 run.
+
+The coap-rs SDK reassembles the payload and returns the final packet header.
+A transport tap holds one first block and links its observed sequence to the
+callback only after matching the source, registration and continuation tokens,
+ETag, format and payload prefix. The wire grader checks the complete exchange.
+The tap sends no CoAP messages and performs no reassembly.
+
+Two adapter tests check invalid path or
 version, occupied command preservation, unchanged fixture state, full-delivery
-recovery and reset. Both coap-rs directions remain SKIP; set
-`COAPTIC_OBSERVE_CAPTURE_DIR` to retain `obs-13-coaptic.pcap`.
+recovery and reset. The coap-rs server direction remains SKIP. Set
+`COAPTIC_OBSERVE_CAPTURE_DIR` to retain `obs-13-coaptic.pcap` and `obs-13-coap-rs.pcap`.
 
 This is one-observer plaintext qualification with two subsequent notifications.
 Additional rapid Block2 rounds or response owners can exhaust retained TX
@@ -272,7 +288,7 @@ capacity, protected interoperability, or OBS14 variable-size behavior. Tracked i
 ### Variable-size Observe representations
 
 `observe_pumping_covers_both_initial_sizes_and_complete_notifications` executes
-literal TD_COAP_OBS_14 with Coaptic peers. The bounded `/obs-pumping` fixture uses
+literal TD_COAP_OBS_14 with both clients against Coaptic. The bounded `/obs-pumping` fixture uses
 static 32-, 2000- and 64-byte representations with distinct ETags and one content
 format. One run starts small and delivers large then small CON notifications;
 a fresh server and registration start large and deliver small then large. Both
@@ -281,11 +297,12 @@ command completion confirms the selected initial state before registration.
 
 The eighteen-datagram grader checks both initial forms, complete small and Block2
 bodies, ETag consistency, Observe progression, endpoint/path/token/MID ownership
-and exact empty ACKs. Thirty trace mutations must fail, including malformed Block2 on small bodies. Two adapter tests
+and exact empty ACKs. Thirty-three trace mutations must fail, including malformed
+Block2 on small bodies and the three paired token mutations above. Two adapter tests
 cover invalid path/version, missing server, occupied command preservation,
 unchanged state/no traffic on refusal, valid delivery recovery and server reset.
 Unsupported directions remain SKIP. `COAPTIC_OBSERVE_CAPTURE_DIR` retains
-`obs-14-coaptic.pcap`.
+`obs-14-coaptic.pcap` and `obs-14-coap-rs.pcap`.
 
 This is plaintext loopback qualification of one observer and two subsequent
 notifications per fresh run. It does not establish sustained cadence, resource
@@ -298,8 +315,9 @@ TD requirements and RFC7959 section 2.6 are tracked in
 Literal TD_COAP_OBS_04 uses a bounded control that rebuilds the server App while
 retaining the UDP socket, then confirms completion. After two acknowledged CON
 notifications, the server loses its observation state and cannot deliver another
-update. The consuming client fixture polls through 160 real seconds before using
-`reregister_call` with the same token and request identity. This is the existing
+update. Both clients remain active for 160 real seconds before refreshing
+with the same token and request identity. Coaptic uses `reregister_call`.
+The retained coap-rs client uses `observe_with` on the same socket. This is the existing
 notification's default Max-Age (60 seconds) plus MAX_LATENCY (100 seconds), without
 clock acceleration. It also exceeds RFC7641's 128-second ordering window so the
 reset server sequence can be accepted. The core does not schedule refresh itself.
@@ -310,14 +328,16 @@ two complete acknowledged CON notifications both before and after reset. Fifteen
 trace mutations refuse altered ownership, bodies, missing packets or early refresh.
 Short adapter tests cover identity mismatch without traffic, occupied/missing
 reset control, same-endpoint silence after reset and valid registration recovery.
-`COAPTIC_OBSERVE_CAPTURE_DIR` retains `obs-04-coaptic.pcap`. This is one plaintext
-loopback observer, not protected or cross-implementation qualification. Tracked in
+`COAPTIC_OBSERVE_CAPTURE_DIR` retains `obs-04-coaptic.pcap` and
+`obs-04-coap-rs.pcap`. Each run uses one unprotected loopback observer. Tracked in
 [#436](https://github.com/jeffglousher/coaptic/issues/436).
 
 ### Observe termination after the client stops processing
 
 Literal TD_COAP_OBS_05 first delivers two acknowledged CON notifications, then
-keeps the client App/socket alive without polling it. The server sends five real
+leaves the socket bound without processing any further datagrams. The Coaptic
+fixture stops polling its App. The coap-rs fixture stops its runtime without
+sending a cancel and keeps a dormant socket handle. The server sends five real
 CON attempts without receiving ACKs. After each of the first four attempts, an
 acknowledged bounded fixture command commits the next complete representation
 and signals the route source. Each timeout supersedes the retained packet with
@@ -340,7 +360,7 @@ The run has a 120-second OFF-phase deadline and uses actual elapsed time, withou
 clock acceleration. The capture alone does not encode the internal owner query;
 the runner separately requires its acknowledged result before recovery.
 Unsupported directions remain SKIP. Set `COAPTIC_OBSERVE_CAPTURE_DIR` to retain
-`obs-05-coaptic.pcap`. This is one plaintext loopback observer with two static
+`obs-05-coaptic.pcap` and `obs-05-coap-rs.pcap`. This is one unprotected loopback observer with two static
 representations; it does not qualify protected supersession, arbitrary source
 cardinality or sustained traffic. Tracked in
 [#443](https://github.com/jeffglousher/coaptic/issues/443).
