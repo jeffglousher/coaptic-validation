@@ -2,6 +2,29 @@
 
 [Interactive matrix](evidence/windows-20261211/comparison.html) · [All results](evidence/windows-20261211/matrix.md) · [Record](evidence/windows-20261211/results.json)
 
+## Current CoAP#4 run
+
+Use a clean committed validation checkout, a clean committed Coaptic checkout,
+the prepared Python environment with a working `python3` helper, cached Cargo
+dependencies and a registered absolute `CARGO_TARGET_DIR`. From the validation
+root, run the first command inside the registered build lane. Use a new private
+directory outside the sources and lane. Reserve 1 GiB for temporary source copies
+and retain the smaller output for review. Both jobs run serially with real waits.
+
+```text
+python -B cross-library/benchmark/current_plug.py capture --core ../coaptic --output ../private/current --toolchain stable
+python -B cross-library/benchmark/current_plug.py verify ../private/current
+```
+
+Capture uses temporary clones, the checked Syn lock selection and offline Cargo.
+The named tests, directed results, build settings and captures in `record.json`
+drive `matrix.md`. Replay checks the raw logs against each binary's test names,
+fresh compiler events, source tree, execution order, preparation and receipts.
+Executable hashes are collected while the build exists. Replay cannot rehash
+released binaries or authenticate an entire replaced evidence directory.
+Retain failures and the original evidence. Exit 1 means at least one Rust job
+failed. A verification error or missing matrix leaves the run unverified.
+
 ## Reading fresh Rust results
 
 The existing-suite importer and the candidate host use the same

@@ -24,6 +24,8 @@ import time
 import tomllib
 
 import current_app
+import current_engine
+import plug_integrity
 import existing
 from existing import SUITE, need
 import plug_current
@@ -31,7 +33,6 @@ import plug_q_check
 from plug_recovery import clone, git
 import plug_report
 import run_existing
-import rust_results
 
 sys.path.insert(0, str(SUITE/"tools"))
 from interop import prepare_current
@@ -91,10 +92,7 @@ def parse_job(name, raw, job, cwd, args):
     if name == "app":
         parsed = current_app.parse_current_app(raw, job["exit"])
     else:
-        text = raw.decode("utf8").replace("\r\n", "\n")
-        need(not re.search(r" [1-9]\d* filtered out;", text), "filtered Engine tests")
-        parsed = existing.parse_log("engine", raw, job["exit"])
-        parsed["units"] = rust_results.rust_units(text)
+        parsed = current_engine.parse_current_engine(raw, job["exit"])
     parsed.update(exit=job["exit"], elapsed_ns=job["elapsed_ns"], command=args,
                   cwd=cwd, log_sha256=sha256(raw).hexdigest())
     if name == "app":
@@ -135,6 +133,7 @@ def review(out):
     need(plan == record["plan"] and plan["schema"] == SCHEMA and
          plan["profile"] == current_app.CURRENT_APP and plan["peers"] == PEERS and
          plan["settings"] == run_existing.SETTINGS, "changed campaign plan")
+    plug_integrity.verify_inputs(out, record, digest(Path(__file__)))
     data = record["inputs"]
     proof = data["proof"]
     point = proof["suite"]["prepared_checkpoint"]
@@ -144,11 +143,14 @@ def review(out):
          point["locks"]["Cargo.lock"] == prepare_current.SELECTED and
          data["fixtures"] == existing.fixture_hashes(), "source identity mismatch")
     need(set(record["jobs"]) == set(record["rebuild"]) == {"engine", "app"}, "job population")
+    locations = set()
     for name, cwd, args in commands(plan["toolchain"]):
         job = record["jobs"][name]
         raw = (out/(name+".log")).read_bytes()
         need(job == parse_job(name, raw, job, cwd, args), "changed "+name+" result")
-        plug_current.verify_units(name, record["rebuild"][name])
+        need(job == json.loads((out/(name+".json")).read_bytes()), "mismatched job receipt")
+        locations.add(plug_integrity.verify_build(name, raw, record["rebuild"][name]))
+    need(len(locations) == 1, "mixed source trees or build lanes")
     plug_report.span(record, sum(job["elapsed_ns"] for job in record["jobs"].values()))
     need(artifacts(out) == record["captures"], "changed capture evidence")
     app = record["jobs"]["app"]
@@ -182,7 +184,7 @@ def render(record, rows):
     lines += ["", "| ID | Fixture | Engine | " + " | ".join(existing.PAIRS) + " |",
               "|---|---|---|---|---|---|"]
     for row in rows:
-        cells = [s + (" "+why if s in ("FAIL", "NOT TESTED", "BLOCKED") else "")
+        cells = [s + (" "+why if s in ("FAIL", "NOT TESTED", "BLOCKED", "PARTIAL") else "")
                  for s, why in row["cells"]]
         fields = [row["id"], row["objective"], *cells]
         lines.append("| " + " | ".join(t.replace("|", r"\|") for t in fields) + " |")

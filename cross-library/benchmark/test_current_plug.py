@@ -8,24 +8,7 @@ from unittest.mock import patch
 
 import current_plug as p
 from test_current_app import log as app_log
-
-
-ROOT = p.existing.HERE/"evidence/windows-20261211/extended"
-
-
-def engine_log():
-    engine = json.loads((ROOT/"plug-1e43e51.json").read_bytes())["run"]["jobs"]["engine"]
-    lines = []
-    for names in (engine["passed"][:13], engine["passed"][13:]):
-        lines.append(f"running {len(names)} tests")
-        lines.extend(f"test {t} ... ok" for t in names)
-        if "inventory" in names:
-            lines += ["successes:", "---- inventory stdout ----", "SKIP  6LOWPAN 29 TDs"]
-            lines.extend(f"SKIP  DTLS TD_COAP_DTLS_{i:02}" for i in range(1, 8))
-            lines.extend(f"RUN  {t.split('_')[2]} {t}" for t in engine["inventory"])
-        lines.append(f"test result: ok. {len(names)} passed; 0 failed; 0 ignored; "
-                     "0 measured; 0 filtered out; finished in 0.01s")
-    return "\n".join(lines).encode()
+from test_current_engine import engine_log
 
 
 def job(name, data, code=0):

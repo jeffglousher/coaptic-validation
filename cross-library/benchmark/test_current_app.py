@@ -2,6 +2,7 @@
 from collections import Counter
 import json
 import unittest
+from unittest.mock import patch
 
 import existing as g
 import current_app as c
@@ -11,7 +12,7 @@ import current_app as c
 ADDED = {"04", "05", "07", "08", "10", "12", "13", "14"}
 
 
-def log(*, failure=None, archive=False):
+def log(*, failure=None, archive=False, controls=()):
     path = g.HERE/"evidence/windows-20261211/extended/plug-472b188.json"
     ref = json.loads(path.read_bytes())["run"]["jobs"]["app"]
     pairs = {}
@@ -35,7 +36,7 @@ def log(*, failure=None, archive=False):
             ])
             n = len(names)
         lines.append(f"running {n} tests")
-        failed = {t for t in names if failure and t == g.app_function(failure[0])}
+        failed = {t for t in names if t in controls or (failure and t == g.app_function(failure[0]))}
         for name in names:
             lines.append(f"test {name} ... " + ("FAILED" if name in failed else "ok"))
         for success in (True, False):
@@ -64,6 +65,74 @@ class CurrentApp(unittest.TestCase):
             g.app_observations(app, g.fixtures())
         with self.assertRaises(ValueError):
             c.parse_current_app(log(archive=True).encode(), 0)
+
+    def matrix(self, *controls, failure=None):
+        raw = log(controls=controls, failure=failure).encode()
+        app = c.parse_current_app(raw, 101 if controls or failure else 0)
+        self.assertTrue(set(controls) <= set(app["failed"]))
+        path = g.HERE/"evidence/windows-20261211/extended/plug-472b188.json"
+        section = json.loads(path.read_bytes())["run"]
+        section["jobs"]["app"] = app
+        return {row["id"].removeprefix("TD_COAP_"): row["cells"][1:]
+                for row in c.td_matrix(section) if row["group"] != "6LoWPAN"}
+
+    def test_each_declared_control_exists_and_all_green_has_no_partial(self):
+        roster = set.union(*c.current_app_targets())
+        rows = self.matrix()
+        self.assertEqual(Counter(s for cells in rows.values() for s, _ in cells),
+                         {"PASS": 138+len(ADDED), "NOT TESTED": 39-len(ADDED)})
+        for case, cells in rows.items():
+            for pair, (status, _) in zip(g.PAIRS, cells):
+                if status == "PASS":
+                    required = c.prerequisites("TD_COAP_"+case, pair)
+                    self.assertTrue(required and required <= roster, (case, pair, required-roster))
+
+    def test_unavailable_control_does_not_count_as_passed(self):
+        # A declared dependency absent from the executable roster must also
+        # withhold the verdict even if the complete, pinned job itself passed.
+        name = "missing_large_snapshot_control"
+        with patch.dict(c.OBSERVE_CASES, {"13": (*c.OBSERVE_CASES["13"], name)}):
+            rows = self.matrix()
+        self.assertEqual([s for s, _ in rows["OBS_13"]], ["PARTIAL", "NOT TESTED", "PARTIAL"])
+        self.assertIn(name, rows["OBS_13"][0][1])
+        self.assertEqual([s for s, _ in rows["OBS_14"]], ["PASS", "NOT TESTED", "PASS"])
+
+    def test_failed_assembly_control_only_affects_mixed_large_observe(self):
+        name = "coap_rs::observe_tests::block_zero_must_match_the_assembled_callback_and_is_consumed_once"
+        rows = self.matrix(name)
+        self.assertEqual(Counter(s for cells in rows.values() for s, _ in cells),
+                         {"PASS": 136+len(ADDED), "PARTIAL": 2, "NOT TESTED": 39-len(ADDED)})
+        for case in ("OBS_13", "OBS_14"):
+            self.assertEqual([s for s, _ in rows[case]], ["PARTIAL", "NOT TESTED", "PASS"])
+            self.assertIn(name, rows[case][0][1])
+
+    def test_partial_control_summary_keeps_all_reasons_and_direct_failure(self):
+        shared = "observe_pumping_covers_both_initial_sizes_and_complete_notifications"
+        quiet = "coap_rs::observe_tests::quiet_intervals_refuse_listener_failure_and_unexpected_delivery"
+        rows = self.matrix(quiet, shared, failure=("OBS", "TD_COAP_OBS_12", g.PAIRS[0]))
+        self.assertEqual(rows["OBS_12"][0], ["FAIL", "timeout"])
+        self.assertEqual([s for s, _ in rows["OBS_14"]], ["PARTIAL", "NOT TESTED", "PARTIAL"])
+        self.assertIn(shared, rows["OBS_14"][0][1])
+        self.assertIn(quiet, rows["OBS_14"][0][1])
+        self.assertIn(shared, rows["OBS_14"][2][1])
+        self.assertNotIn(quiet, rows["OBS_14"][2][1])
+        self.assertEqual({case for case, cells in rows.items() if cells[0][0] == "PARTIAL"},
+                         {"OBS_04", "OBS_07", "OBS_08", "OBS_14"})
+
+    def test_shared_and_role_specific_controls_do_not_promote_skips_or_hide_smoke_failure(self):
+        rows = self.matrix("grade::tests::grades_core_01_shape",
+                           "runner::link_grade_tests::hierarchy_refuses_partial_duplicate_extra_and_wrong_format",
+                           "dtls::loss::dtls03_coap_rs_intact_losses_refuse_permanent_loss_and_fresh_recovery",
+                           "dtls::record_policy::dtls_record_policy_gcm_wrong_key_refusal_and_fresh_recovery",
+                           failure=("CORE_01", "TD_COAP_CORE_01", g.PAIRS[1]))
+        for case, statuses in {
+            "CORE_01": ["PARTIAL", "FAIL", "PARTIAL"], "CORE_02": ["PASS"]*3,
+            "LINK_08": ["PASS"]*3, "LINK_09": ["PARTIAL"]*3,
+            "DTLS_01": ["PASS"]*3, "DTLS_02": ["NOT TESTED"]*3,
+            "DTLS_03": ["PARTIAL", "NOT TESTED", "PASS"],
+        }.items():
+            self.assertEqual([s for s, _ in rows[case]], statuses, case)
+        self.assertIn("Smoke FAIL timeout", rows["CORE_01"][1][1])
 
     def test_current_does_not_erase_a_failed_direction(self):
         text = log(failure=("OBS", "TD_COAP_OBS_12", g.PAIRS[0]))
