@@ -243,6 +243,8 @@ pub fn grade_td(td: &str, expect: &ExpectTd, capture: &Capture) -> Result<(), St
         grade_observe_restart(&packets)?;
     }
     if td == "TD_COAP_OBS_01" {
+        // Compare notification MIDs within the server direction. The
+        // catalog's separate-response "fresh" compares against the client GET.
         grade_confirmable_observe(&packets)?;
     }
     if let Some(ref dtls) = expect.dtls {
