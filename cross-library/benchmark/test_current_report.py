@@ -35,3 +35,33 @@ class Combined(unittest.TestCase):
         view = r.verdict("FAIL", "<img src='external'>&")
         self.assertIn("&lt;img", view)
         self.assertNotIn("<img", view)
+
+    def test_local_coverage_never_upgrades_open_directions(self):
+        import current_common as c
+        rules = {k: {"pending": "needs independent evidence"} for k in c.LOCAL}
+        trial = dict(rules=rules, rows=[dict(case=k, actor="coaptic", server="", status="NOT TESTED") for k in rules])
+        results = dict(owners={}, units={})
+        for _, owner, tests in c.LOCAL.values():
+            if owner:
+                results["owners"][owner] = owner
+                results["units"].setdefault(owner, dict(passed=[], failed=[]))["passed"].extend(tests)
+        unit = results["units"]["block_sweep"]
+        failed = unit["passed"].pop()
+        unit["failed"].append(failed)
+        html = r.related_tests(c.local_checks(results, trial))
+        self.assertEqual(html.count('data-grade="NOT TESTED"'), 13)
+        self.assertEqual(html.count('data-grade="NOT IMPLEMENTED"'), 1)
+        self.assertEqual(html.count('data-grade="FAIL"'), 1)
+        unit["failed"].clear()
+        with self.assertRaises(ValueError):
+            c.local_checks(results, trial)
+
+    def test_plain_controls_render_without_an_rfc_and_keep_source_index(self):
+        trial = dict(images={"coaptic": {"version": "0.0.10"}},
+                     rules={"R-SOAK": dict(expect="Sustain", level="Workload", rfc=None)},
+                     rows=[dict(case="R-SOAK", actor="coaptic", role="server", server="", index=369,
+                                status="NOT TESTED", reason="<no trial>", datagrams=0, loss=None)])
+        view = r.common_table(trial)
+        self.assertIn("results.json#/results/369", view)
+        self.assertIn("Fixture control", view)
+        self.assertIn("&lt;no trial&gt;", view)

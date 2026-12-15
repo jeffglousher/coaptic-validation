@@ -14,7 +14,7 @@ ADDED = {"04", "05", "06", "07", "08", "10", "11", "12", "13", "14"}
 
 def traces():
     return {"rows": [dict(case="TD_COAP_OBS_"+n, arm=arm, status="PASS", wire="PASS", path="test.pcap")
-                     for n in ("06", "11", "01") for arm in ("group", "control")],
+                     for n in ("06", "11", "01", "10") for arm in ("group", "control")],
             "limits": "Synthetic traces"}
 
 
@@ -25,7 +25,7 @@ def log(*, failure=None, archive=False, controls=()):
     for group, case, pair, status, reason in ref["pairs"]:
         if not archive and pair == g.PAIRS[0] and group == "OBS" and case[-2:] in ADDED:
             status, reason = "PASS", ""
-        if not archive and "06" in ADDED and pair == g.PAIRS[1] and case == "TD_COAP_OBS_01":
+        if not archive and "06" in ADDED and pair == g.PAIRS[1] and case in ("TD_COAP_OBS_01", "TD_COAP_OBS_10"):
             status, reason = "PASS", ""
         if failure == (group, case, pair):
             status, reason = "FAIL", "timeout"
@@ -66,7 +66,7 @@ class CurrentApp(unittest.TestCase):
         self.assertEqual(len(app["passed"]), 96)
         self.assertEqual(len(app["pairs"]), 180)
         statuses = Counter(row[3] for row in app["pairs"] if row[0] != "CORE_01")
-        self.assertEqual(statuses, {"PASS": 139+len(ADDED), "SKIP": 38-len(ADDED)})
+        self.assertEqual(statuses, {"PASS": 140+len(ADDED), "SKIP": 37-len(ADDED)})
         self.assertEqual(sum(row[3] == "PASS" and row[2] == g.PAIRS[2]
                              and row[0] not in ("CORE_01", "DTLS") for row in app["pairs"]), 52)
         with self.assertRaises(ValueError):
@@ -89,7 +89,7 @@ class CurrentApp(unittest.TestCase):
         roster = set.union(*c.current_app_targets())
         rows = self.matrix()
         self.assertEqual(Counter(s for cells in rows.values() for s, _ in cells),
-                         {"PASS": 139+len(ADDED), "NOT TESTED": 38-len(ADDED)})
+                         {"PASS": 140+len(ADDED), "NOT TESTED": 37-len(ADDED)})
         for case, cells in rows.items():
             for pair, (status, _) in zip(g.PAIRS, cells):
                 if status == "PASS":
@@ -110,7 +110,7 @@ class CurrentApp(unittest.TestCase):
         name = "coap_rs::observe_tests::block_zero_must_match_the_assembled_callback_and_is_consumed_once"
         rows = self.matrix(name)
         self.assertEqual(Counter(s for cells in rows.values() for s, _ in cells),
-                         {"PASS": 137+len(ADDED), "PARTIAL": 2, "NOT TESTED": 38-len(ADDED)})
+                         {"PASS": 138+len(ADDED), "PARTIAL": 2, "NOT TESTED": 37-len(ADDED)})
         for case in ("OBS_13", "OBS_14"):
             self.assertEqual([s for s, _ in rows[case]], ["PARTIAL", "NOT TESTED", "PASS"])
             self.assertIn(name, rows[case][0][1])
@@ -155,9 +155,19 @@ class CurrentApp(unittest.TestCase):
             rows = self.matrix(failure=("OBS", "TD_COAP_OBS_"+n, g.PAIRS[0]))
             self.assertEqual(rows["OBS_"+n][0], ["FAIL", "timeout"])
 
+    def test_previous_profile_has_no_stock_readback(self):
+        current = "PASS  OBS TD_COAP_OBS_10 "+g.PAIRS[1]
+        old = "SKIP  OBS TD_COAP_OBS_10 "+g.PAIRS[1]+"  (SKIP: independent peer fixture gap #200)"
+        raw = log().replace(current, old).encode()
+        self.assertEqual(c.parse_current_app(raw, 0, c.PREVIOUS_APP)["profile"], c.PREVIOUS_APP)
+        with self.assertRaises(ValueError):
+            c.parse_current_app(raw, 0)
+        with self.assertRaises(ValueError):
+            c.parse_current_app(log().encode(), 0, c.PREVIOUS_APP)
+
     def test_verified_repeat_loss_is_never_hidden_by_a_green_rust_control(self):
         app = {"profile": c.CURRENT_APP}
-        for n, pair in (("06", g.PAIRS[0]), ("11", g.PAIRS[0]), ("01", g.PAIRS[1])):
+        for n, pair in (("06", g.PAIRS[0]), ("11", g.PAIRS[0]), ("01", g.PAIRS[1]), ("10", g.PAIRS[1])):
             case = "TD_COAP_OBS_"+n
             section = {"jobs": {"app": app}, "observe": traces()}
             rows = section["observe"]["rows"]

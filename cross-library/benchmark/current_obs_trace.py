@@ -1,6 +1,7 @@
 """Offline CoAP#4 retransmission and restart checks for the coap-rs 0.28.1 client."""
 from hashlib import sha256
 
+import current_app
 import existing
 from plug_observe_view import packets
 from replay import require
@@ -8,7 +9,7 @@ import rust_results
 import wire
 
 
-PROFILE = "coap4-app/mixed-observe-2"
+PROFILE = current_app.CURRENT_APP
 GROUP = "td_coap_obs"
 CONTROLS = {"06": "observe_client_restart_resets_on_same_endpoint_and_recovers",
             "11": "observe_con_and_ack_loss_preserve_nstart_and_recover"}
@@ -103,7 +104,7 @@ def inspect(raw, case, start_us, end_us):
 
 def verify(out, app_job, start_us, end_us):
     """Cross-check a verified current App receipt. Keep any unattributed Rust failure visible."""
-    require(app_job["profile"] == PROFILE and 0 < start_us < end_us, "wrong campaign or interval")
+    require(app_job["profile"] in (PROFILE, current_app.PREVIOUS_APP) and 0 < start_us < end_us, "wrong campaign or interval")
     log = (out/"app.log").read_bytes()
     require(sha256(log).hexdigest() == app_job["log_sha256"], "changed App log")
     text = log.decode("utf8").replace("\r\n", "\n")
@@ -159,26 +160,37 @@ def verify(out, app_job, start_us, end_us):
                 if reported != "FAIL":
                     raise ValueError(f"{name}: {error}") from error
                 row["limitation"] = str(error)
-    return dict(profile=PROFILE, rows=rows, limits=LIMITS)
+    return dict(profile=app_job["profile"], rows=rows, limits=LIMITS)
 
 
 STOCK_OWNER = "confirmable_observe_notifications_reach_each_client_backend"
 STOCK_FAULT = "OBS_01 stock server returned NON on CON registration and omitted Content-Format"
 
 
-def stock_observer(raw, start_us, end_us):
+def stock_observer(raw, start_us, end_us, *, readback=False):
     """Client tap only. A two-packet prefix can demonstrate a fault, never success."""
     frames = packets(raw, start_us, end_us)
-    require(len(frames) in (2, 6) and all(a[0] <= b[0] for a, b in zip(frames, frames[1:])),
+    lengths = (12,) if readback else (2, 6)
+    require(len(frames) in lengths and all(a[0] <= b[0] for a, b in zip(frames, frames[1:])),
             "incomplete or reordered stock observer run")
     _, client, server, request = frames[0]
     req = wire.decode(request)
     require(client != server and req.token and req.type == wire.CON and req.code == 1
             and req.options == [(6, b""), (11, b"obs")] and not req.body, "stock registration")
     fault = wire.decode(frames[1][3]).type == wire.NON
-    require(fault or len(frames) == 6, "missing stock notifications")
+    require(fault or len(frames) == lengths[-1], "missing stock notifications")
     mids = set()
-    for index, seq, body in ((1, 0, b"obs-0"), (2, 1, b"obs-1"), (4, 2, b"obs-0")):
+    values = [(1, 0, b"obs-0"), (2, 1, b"obs-1"), (4, 2, b"obs-0")]
+    if readback:
+        get, answer = [wire.decode(frames[i][3]) for i in (6, 7)]
+        require(frames[6][1:3] == (client, server) and get.type == wire.CON and get.code == 1
+                and get.token and get.token != req.token and get.mid != req.mid and not get.body
+                and get.options == [(11, b"obs")], "wrong same-owner GET")
+        require(frames[7][1:3] == (server, client) and answer.type == wire.ACK and answer.code == 69
+                and answer.mid == get.mid and answer.token == get.token and answer.body == b"obs-0"
+                and answer.options == [(12, b"")], "wrong latest observation readback")
+        values.extend([(8, 3, b"obs-1"), (10, 4, b"obs-0")])
+    for index, seq, body in values:
         if index >= len(frames):
             break
         reply = wire.decode(frames[index][3])
@@ -204,17 +216,19 @@ def stock_observer(raw, start_us, end_us):
     return dict(packets=len(frames), wire="FAIL" if fault else "PASS", exchange_sha256=exchange.hexdigest())
 
 
-def verify_reverse(out, app_job, start_us, end_us):
-    case = "TD_COAP_OBS_01"
+def verify_reverse(out, app_job, start_us, end_us, *, number="01"):
+    require(number == "01" or (number == "10" and app_job["profile"] == PROFILE), "unsupported stock case")
+    case = "TD_COAP_OBS_"+number
+    control = STOCK_OWNER if number == "01" else "same_owner_get_preserves_observation_and_explicit_cancel_stops_it"
     matches = [r for r in app_job["pairs"] if r[:3] == ["OBS", case, existing.PAIRS[1]]]
     require(len(matches) == 1 and matches[0][3] in ("PASS", "FAIL"), "missing reverse Observe trial")
     seen = set()
     rows = []
-    for arm, owner, suffix in (("group", GROUP, ""), ("control", STOCK_OWNER, "-control")):
+    for arm, owner, suffix in (("group", GROUP, ""), ("control", control, "-control")):
         require(owner in app_job["passed"] + app_job["failed"], "missing reverse trial owner")
         reported, reason = matches[0][3:] if arm == "group" else (
             ("PASS", "") if owner in app_job["passed"] else ("FAIL", "control test failed"))
-        name = f"captures/obs-01-coap-rs-server{suffix}.pcap"
+        name = f"captures/obs-{number}-coap-rs-server{suffix}.pcap"
         row = dict(case=case, arm=arm, owner=owner, path=name, reported=reported, reason=reason,
                    status="PARTIAL", wire="NOT TESTED", sha256=None)
         rows.append(row)
@@ -222,12 +236,12 @@ def verify_reverse(out, app_job, start_us, end_us):
             with (out/name).open("rb") as stream:
                 raw = stream.read(4097)
             row["sha256"] = sha256(raw).hexdigest()
-            result = stock_observer(raw, start_us-20_000, end_us+20_000)
+            result = stock_observer(raw, start_us-20_000, end_us+20_000, readback=number == "10")
             require(result["exchange_sha256"] not in seen, "reused reverse exchange")
             seen.add(result["exchange_sha256"])
             row.update(result)
             if arm == "group":
-                expected = STOCK_FAULT if result["wire"] == "FAIL" else ""
+                expected = STOCK_FAULT.replace("OBS_01", "OBS_"+number) if result["wire"] == "FAIL" else ""
                 require((reported, reason) == (result["wire"], expected), "inconsistent stock response")
             else:
                 require(reported == "PASS", "unconfirmed stock control")

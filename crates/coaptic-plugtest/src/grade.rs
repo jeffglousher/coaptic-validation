@@ -1150,6 +1150,43 @@ fn grade_observe_owner_request(packets: &[Packet], cancel: bool) -> Result<(), S
         decode(&ordered[i].bytes).map_err(|e| format!("Observe owner packet {i}: {e:?}"))
     };
     let registration = parse(0)?;
+    check_owner_exchange(&ordered, cancel)?;
+    let client = ordered[0].src;
+    let server = ordered[0].dst;
+    if cancel {
+        grade_confirmable_observe(&ordered[8..])?;
+        if ordered[8].src != client
+            || ordered[8].dst != server
+            || parse(8)?.token() == registration.token()
+        {
+            return Err("OBS_12 fresh registration on original endpoint".into());
+        }
+    } else {
+        let mut continued = ordered[..2].to_vec();
+        continued.extend_from_slice(&ordered[8..]);
+        grade_confirmable_observe(&continued)?;
+        let previous = parse(4)?
+            .observe()
+            .and_then(Result::ok)
+            .ok_or("OBS_10 previous sequence")?;
+        let current = parse(8)?
+            .observe()
+            .and_then(Result::ok)
+            .ok_or("OBS_10 continued sequence")?;
+        let delta = current.wrapping_sub(previous) & 0x00ff_ffff;
+        if delta == 0 || delta >= 0x0080_0000 {
+            return Err("OBS_10 sequence did not progress across unrelated GET".into());
+        }
+    }
+    Ok(())
+}
+
+// Caller verifies the complete TD length before checking this eight-packet prefix.
+fn check_owner_exchange(ordered: &[Packet], cancel: bool) -> Result<(), String> {
+    let parse = |i: usize| {
+        decode(&ordered[i].bytes).map_err(|e| format!("Observe owner packet {i}: {e:?}"))
+    };
+    let registration = parse(0)?;
     let request = parse(6)?;
     let reply = parse(7)?;
     let client = ordered[0].src;
@@ -1177,31 +1214,6 @@ fn grade_observe_owner_request(packets: &[Packet], cancel: bool) -> Result<(), S
         || reply.content_format() != Some(Ok(coaptic::message::ContentFormat::TEXT_PLAIN))
     {
         return Err("Observe owner request complete ACK".into());
-    }
-    if cancel {
-        grade_confirmable_observe(&ordered[8..])?;
-        if ordered[8].src != client
-            || ordered[8].dst != server
-            || parse(8)?.token() == registration.token()
-        {
-            return Err("OBS_12 fresh registration on original endpoint".into());
-        }
-    } else {
-        let mut continued = ordered[..2].to_vec();
-        continued.extend_from_slice(&ordered[8..]);
-        grade_confirmable_observe(&continued)?;
-        let previous = parse(4)?
-            .observe()
-            .and_then(Result::ok)
-            .ok_or("OBS_10 previous sequence")?;
-        let current = parse(8)?
-            .observe()
-            .and_then(Result::ok)
-            .ok_or("OBS_10 continued sequence")?;
-        let delta = current.wrapping_sub(previous) & 0x00ff_ffff;
-        if delta == 0 || delta >= 0x0080_0000 {
-            return Err("OBS_10 sequence did not progress across unrelated GET".into());
-        }
     }
     Ok(())
 }
@@ -1295,6 +1307,31 @@ pub fn stock_registration_fault(capture: &Capture) -> Result<(), String> {
     if !matches!(packets.len(), 2 | 6) {
         return Err("OBS_01 incomplete stock fault trace".into());
     }
+    stock_observer_packets(&packets)
+}
+
+/// The OBS_10 registration fault is attributable only after a complete,
+/// independently checked plain GET and two more notifications on the old token.
+/// This witness cannot qualify the exchange as a passing TD.
+pub fn stock_owner_registration_fault(capture: &Capture) -> Result<(), String> {
+    let packets = capture.snapshot();
+    if packets.len() != 12 || packets.iter().any(|p| p.decrypted) {
+        return Err("OBS_10 incomplete stock owner trace".into());
+    }
+    check_owner_exchange(&packets, false)?;
+    for (index, option_count) in [(0, 2), (6, 1), (7, 1)] {
+        let message = decode(&packets[index].bytes)
+            .map_err(|e| format!("OBS_10 owner packet {index}: {e:?}"))?;
+        if message.options().count() != option_count
+            || (index == 6 && !message.payload().is_empty())
+        {
+            return Err("OBS_10 unexpected owner request or reply options/body".into());
+        }
+    }
+    stock_observer_packets(&packets)
+}
+
+fn stock_observer_packets(packets: &[Packet]) -> Result<(), String> {
     let parse = |i: usize| {
         decode(&packets[i].bytes).map_err(|error| format!("OBS_01 packet {i}: {error:?}"))
     };
@@ -1315,6 +1352,8 @@ pub fn stock_registration_fault(capture: &Capture) -> Result<(), String> {
         (1, 0, crate::site::OBS_BODY),
         (2, 1, crate::site::OBS_BODY_2),
         (4, 2, crate::site::OBS_BODY),
+        (8, 3, crate::site::OBS_BODY_2),
+        (10, 4, crate::site::OBS_BODY),
     ] {
         if index >= packets.len() {
             break;

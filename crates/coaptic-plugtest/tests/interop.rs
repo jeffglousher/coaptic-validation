@@ -112,14 +112,16 @@ fn assert_suite(name: &str, ids: &[&str], pairs: &[Pair]) {
         {
             save_observe_trial(r, "");
         }
-        if r.id == "TD_COAP_OBS_01" && r.pair.server == "coap-rs" {
+        if matches!(r.id.as_str(), "TD_COAP_OBS_01" | "TD_COAP_OBS_10")
+            && r.pair.server == "coap-rs"
+        {
             save_observe_trial(r, "-server");
         }
         match &r.error {
             Some(e) if e.starts_with("SKIP:") => {
                 let mixed_observe = catalog::OBS.contains(&r.id.as_str())
                     && r.pair.server == "coap-rs"
-                    && r.id != "TD_COAP_OBS_01";
+                    && !matches!(r.id.as_str(), "TD_COAP_OBS_01" | "TD_COAP_OBS_10");
                 let transport_gap = catalog::DTLS.contains(&r.id.as_str())
                     && (catalog::skip_reason(&r.id).is_some()
                         || (r.id == "TD_COAP_DTLS_03" && r.pair.server == "coap-rs"));
@@ -968,17 +970,64 @@ fn same_owner_get_preserves_observation_and_explicit_cancel_stops_it() {
                 .unwrap();
         }
     }
-    for (id, client, server) in [
-        ("TD_COAP_OBS_10", "coaptic", "coap-rs"),
-        ("TD_COAP_OBS_12", "coaptic", "coap-rs"),
+    let pair = Pair {
+        client: "coaptic",
+        server: "coap-rs",
+    };
+    let reverse = runner::run_td("TD_COAP_OBS_10", pair);
+    save_observe_trial(&reverse, "-server-control");
+    let grade = catalog.grade("TD_COAP_OBS_10", &reverse.capture);
+    match reverse.error.as_deref() {
+        None => grade.unwrap(),
+        Some(runner::OBSERVE_SERVER_OWNER_REGISTRATION) => {
+            assert!(grade.is_err(), "stock registration fault cannot be a pass");
+            check_stock_owner_fault(&reverse.capture);
+        }
+        actual => panic!("unexpected stock owner result {actual:?}"),
+    }
+    assert!(
+        runner::run_td("TD_COAP_OBS_12", pair)
+            .error
+            .as_deref()
+            .unwrap()
+            .starts_with("SKIP:")
+    );
+}
+
+fn check_stock_owner_fault(capture: &coaptic_plugtest::pcap::Capture) {
+    use coaptic_plugtest::grade::stock_owner_registration_fault;
+    use coaptic_plugtest::pcap::Capture;
+
+    stock_owner_registration_fault(capture).unwrap();
+    let packets = capture.snapshot();
+    for stop in [2, 6, 8, 10, 11] {
+        let short = Capture::new();
+        for packet in &packets[..stop] {
+            short.push(packet.src, packet.dst, &packet.bytes, packet.decrypted);
+        }
+        assert!(stock_owner_registration_fault(&short).is_err());
+    }
+    for fault in [
+        "owner-token",
+        "get-mid",
+        "get-path",
+        "reply-body",
+        "later-token",
+        "last-ack",
     ] {
-        assert!(
-            runner::run_td(id, Pair { client, server })
-                .error
-                .as_deref()
-                .unwrap()
-                .starts_with("SKIP:")
-        );
+        let changed = Capture::new();
+        for (i, packet) in packets.iter().enumerate() {
+            let mut bytes = packet.bytes.clone();
+            match (fault, i) {
+                ("owner-token", 6 | 7) => bytes[4..12].copy_from_slice(&packets[0].bytes[4..12]),
+                ("get-mid", 6) | ("last-ack", 11) => bytes[3] ^= 1,
+                ("get-path", 6) | ("reply-body", 7) => *bytes.last_mut().unwrap() ^= 1,
+                ("later-token", 8) => bytes[4] ^= 1,
+                _ => {}
+            }
+            changed.push(packet.src, packet.dst, &bytes, packet.decrypted);
+        }
+        assert!(stock_owner_registration_fault(&changed).is_err(), "{fault}");
     }
 }
 

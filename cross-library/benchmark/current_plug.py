@@ -58,7 +58,8 @@ def save(path, value):
 def commands(toolchain, profile=current_app.CURRENT_APP):
     need(re.fullmatch(r"(?:stable|1\.\d+\.\d+)", toolchain), "unexpected Rust toolchain")
     flags = FLAGS if profile == current_app.ORIGINAL_APP else [
-        value.replace("units=43", "units=47") for value in FLAGS]
+        value.replace("units=43", "units=47" if profile == current_app.PREVIOUS_APP else "units=53")
+        for value in FLAGS]
     for name, cwd, args in islice(run_existing.plan(SUITE), 2):
         yield name, cwd, ["cargo", "+"+toolchain, "test", *flags, *args[2:]]
 
@@ -139,6 +140,11 @@ def check_traces(out, record):
     result["limits"] += (" OBS_01 uses the Coaptic client tap with the stock coap-rs server. "
                          "Its Plugtest requires an ACK registration with Content-Format. "
                          "A two-packet fault capture cannot establish notification delivery.")
+    if record["plan"]["profile"] == current_app.CURRENT_APP:
+        result["rows"].extend(current_obs_trace.verify_reverse(*args, number="10"))
+        result["limits"] += (" OBS_10 uses the same stock listener. A distinct GET on the same client socket "
+                             "must return the latest value and preserve the original observation through "
+                             "two more updates. Continued delivery alone cannot qualify registration.")
     return result
 
 
@@ -146,11 +152,15 @@ def review(out):
     record = json.loads((out/"record.json").read_bytes())
     plan = json.loads((out/"plan.json").read_bytes())
     need(plan == record["plan"] and plan["schema"] == SCHEMA and
-         plan["profile"] in (current_app.CURRENT_APP, current_app.ORIGINAL_APP) and plan["peers"] == PEERS and
+         plan["profile"] in current_app.PROFILES and plan["peers"] == PEERS and
          (plan["profile"] == current_app.ORIGINAL_APP) ==
          (plan["suite"] == "1e79ed3a72345d101ba9c4fe778412e927ff5270") and
          plan["settings"] == run_existing.SETTINGS, "changed campaign plan")
-    plug_integrity.verify_inputs(out, record, digest(Path(__file__)))
+    driver = digest(Path(__file__))
+    if plan["profile"] == current_app.PREVIOUS_APP:
+        need(plan["suite"] == "1a0cc0d9669fc129d8ccb2853709c27438b9a17b", "unknown prior driver")
+        driver = "2b6b3da0bc93f4fccbe5b31d70215e43154eb82fd29b38b8d5c9a1e3ed37eff9"
+    plug_integrity.verify_inputs(out, record, driver)
     data = record["inputs"]
     proof = data["proof"]
     point = proof["suite"]["prepared_checkpoint"]
@@ -168,7 +178,7 @@ def review(out):
         need(job == json.loads((out/(name+".json")).read_bytes()), "mismatched job receipt")
         locations.add(plug_integrity.verify_build(name, raw, record["rebuild"][name]))
     need(len(locations) == 1, "mixed source trees or build lanes")
-    if plan["profile"] == current_app.CURRENT_APP:
+    if plan["profile"] != current_app.ORIGINAL_APP:
         need(record["observe"] == check_traces(out, record), "changed Observe results")
     else:
         need("observe" not in record, "unsupported Observe claims")

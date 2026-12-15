@@ -255,10 +255,14 @@ impl CoapRsPeer {
         }
     }
 
-    /// Use the upstream UDP listener and Observe table for OBS_01 only. The
-    /// application handler acknowledges the publisher's PUTs. It never emits
-    /// registration responses, notifications or observer control messages.
-    pub(crate) fn stock_observe_server(&self, client: &mut dyn Peer) -> Result<(), PeerError> {
+    /// Native Observe handles registration, notification and ACKs. The
+    /// application owns only the representation for PUT and unrelated GET.
+    pub(crate) fn stock_observe_server(
+        &self,
+        client: &mut dyn Peer,
+        owner_get: bool,
+    ) -> Result<(), PeerError> {
+        let scenario = if owner_get { "OBS_10" } else { "OBS_01" };
         let (dest, publisher) = self
             .rt
             .block_on(async {
@@ -268,18 +272,11 @@ impl CoapRsPeer {
                     Server::from_listeners(vec![Box::new(UdpCoapListener::from_socket(socket))]);
                 // In coap 0.28.1 this argument is named bypass.
                 server.automatic_observe_handling(false).await;
+                let latest = Mutex::new(None);
                 self.rt.spawn(
-                    server.run(|mut request: Box<CoapRequest<SocketAddr>>| async move {
-                        let update = *request.get_method() == RequestType::Put
-                            && request.get_path() == "obs";
-                        if let Some(response) = request.response.as_mut() {
-                            response.set_status(if update {
-                                ResponseType::Changed
-                            } else {
-                                ResponseType::NotFound
-                            });
-                        }
-                        request
+                    server.run(move |mut request: Box<CoapRequest<SocketAddr>>| {
+                        stock_representation(&mut request, &latest);
+                        std::future::ready(request)
                     }),
                 );
                 let publisher =
@@ -289,7 +286,7 @@ impl CoapRsPeer {
             })
             .map_err(|error| PeerError(error.to_string()))?;
 
-        // Seed a resource and trigger both changes through the actual SDK
+        // Seed a resource and trigger each change through the actual SDK
         // before grading. The client-only PCAP excludes this other endpoint.
         let publish = |step: u8, payload: &[u8]| -> Result<(), PeerError> {
             let mut request = CoapRequest::<SocketAddr>::new();
@@ -304,13 +301,13 @@ impl CoapRsPeer {
                 .block_on(async {
                     tokio::time::timeout(Duration::from_secs(2), publisher.send(request)).await
                 })
-                .map_err(|_| PeerError("OBS_01 publisher timeout".into()))?
+                .map_err(|_| PeerError(format!("{scenario} publisher timeout")))?
                 .map_err(|error| PeerError(error.to_string()))?;
             if response.message.header.get_type() != LiteType::Acknowledgement
                 || response.message.header.code != MessageClass::Response(ResponseType::Changed)
                 || response.message.get_token() != [step]
             {
-                return Err("OBS_01 publisher response".into());
+                return Err(format!("{scenario} publisher response").into());
             }
             Ok(())
         };
@@ -325,6 +322,9 @@ impl CoapRsPeer {
                 if trace.snapshot().len() == 2
                     && crate::grade::stock_registration_fault(&trace).is_ok()
                 {
+                    if owner_get {
+                        return Err("OBS_10 registration rejected before plain GET".into());
+                    }
                     return Err(crate::runner::OBSERVE_SERVER_REGISTRATION.into());
                 }
                 return Err(error);
@@ -337,23 +337,45 @@ impl CoapRsPeer {
             || (!stock_fault
                 && (first.ty != Type::Acknowledgement || first.content_format != Some(0)))
         {
-            return Err("OBS_01 stock server initial representation".into());
+            return Err(format!("{scenario} stock server initial representation").into());
         }
-        for (step, body) in [(2, site::OBS_BODY_2), (3, site::OBS_BODY)] {
-            std::thread::sleep(Duration::from_millis(20));
-            publish(step, body)?;
-            let next = client.take_notification(Duration::from_secs(3))?;
-            if next.ty != Type::Confirmable
-                || next.code != Code::CONTENT
-                || next.payload != body
-                || next.observe.is_none()
-                || next.content_format != first.content_format
-            {
-                return Err("OBS_01 stock server notification".into());
+        let changes = |client: &mut dyn Peer, start: u8| -> Result<(), PeerError> {
+            for (step, body) in [(start, site::OBS_BODY_2), (start + 1, site::OBS_BODY)] {
+                std::thread::sleep(Duration::from_millis(20));
+                publish(step, body)?;
+                let next = client.take_notification(Duration::from_secs(3))?;
+                if next.ty != Type::Confirmable
+                    || next.code != Code::CONTENT
+                    || next.payload != body
+                    || next.observe.is_none()
+                    || next.content_format != first.content_format
+                {
+                    return Err(format!("{scenario} stock server notification").into());
+                }
             }
-        }
-        client.observe_quiet_for(Duration::from_millis(20))?;
-        if stock_fault {
+            client.observe_quiet_for(Duration::from_millis(20))
+        };
+        changes(client, 2)?;
+        if owner_get {
+            let endpoint = client
+                .local_addr()
+                .ok_or("OBS_10 missing client endpoint")?;
+            let reply = client.request_on_observe(dest, &ClientRequest::get(&["obs"]))?;
+            if reply.ty != Type::Acknowledgement
+                || reply.code != Code::CONTENT
+                || reply.content_format != Some(0)
+                || reply.observe.is_some()
+                || reply.payload != site::OBS_BODY
+                || client.local_addr() != Some(endpoint)
+            {
+                return Err("OBS_10 stock server plain GET".into());
+            }
+            changes(client, 4)?;
+            if stock_fault {
+                crate::grade::stock_owner_registration_fault(&client.take_capture())?;
+                return Err(crate::runner::OBSERVE_SERVER_OWNER_REGISTRATION.into());
+            }
+        } else if stock_fault {
             crate::grade::stock_registration_fault(&client.take_capture())?;
             return Err(crate::runner::OBSERVE_SERVER_REGISTRATION.into());
         }
@@ -800,6 +822,36 @@ impl Drop for CoapRsPeer {
     fn drop(&mut self) {
         self.observe = None;
         self.stop_server();
+    }
+}
+
+// coap 0.28.1 forwards plain GETs to the application. Keep this server's
+// latest accepted body separate from the Coaptic site and the SDK's observer.
+fn stock_representation(
+    request: &mut CoapRequest<SocketAddr>,
+    latest: &Mutex<Option<&'static [u8]>>,
+) {
+    let path = request.get_path();
+    let method = *request.get_method();
+    let Some(response) = request.response.as_mut() else {
+        return;
+    };
+    response.set_status(ResponseType::NotFound);
+    if path != "obs" || request.message.get_option(CoapOption::Observe).is_some() {
+        return;
+    }
+    if method == RequestType::Put && request.message.get_content_format() == Some(LiteCf::TextPlain)
+    {
+        if let Some(body) = site::observe_update_body(&request.message.payload) {
+            *latest.lock().expect("stock PUT") = Some(body);
+            response.set_status(ResponseType::Changed);
+        }
+    } else if method == RequestType::Get {
+        if let Some(body) = *latest.lock().expect("stock GET") {
+            response.set_status(ResponseType::Content);
+            response.message.set_content_format(LiteCf::TextPlain);
+            response.message.payload = body.to_vec();
+        }
     }
 }
 

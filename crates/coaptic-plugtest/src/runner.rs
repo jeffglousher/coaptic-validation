@@ -91,10 +91,13 @@ pub fn run_td(id: &str, pair: Pair) -> TdResult {
             capture: Capture::new(),
         };
     }
-    if id == "TD_COAP_OBS_01" && pair.client == "coaptic" && pair.server == "coap-rs" {
+    if matches!(id, "TD_COAP_OBS_01" | "TD_COAP_OBS_10")
+        && pair.client == "coaptic"
+        && pair.server == "coap-rs"
+    {
         let server = crate::coap_rs::CoapRsPeer::new();
         let mut client = crate::coaptic::CoapticPeer::new();
-        let run = server.stock_observe_server(&mut client);
+        let run = server.stock_observe_server(&mut client, id == "TD_COAP_OBS_10");
         return grade_td(id, pair, run, client.take_capture());
     }
     let mut server = match peer_by_name(pair.server) {
@@ -1195,6 +1198,10 @@ fn observe_owner_request(
 /// Stock observer sent a NON registration response without the required format.
 pub const OBSERVE_SERVER_REGISTRATION: &str =
     "OBS_01 stock server returned NON on CON registration and omitted Content-Format";
+
+/// The plain GET and subsequent updates completed, but registration failed its TD.
+pub const OBSERVE_SERVER_OWNER_REGISTRATION: &str =
+    "OBS_10 stock server returned NON on CON registration and omitted Content-Format";
 
 /// A matching empty ACK was observed after the client's registration was lost.
 pub const OBSERVE_RESTART_ACK: &str =

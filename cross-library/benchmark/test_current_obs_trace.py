@@ -121,6 +121,37 @@ class ObserveTrace(unittest.TestCase):
             [START+4, server, client, bytes.fromhex("41450002aa44f40f70f62102d10905ff6f62732d30")],
             [START+5, client, server, bytes.fromhex("60000002")],
         ]
+        owner = records + [
+            [START+6, client, server, bytes.fromhex("4101000abbb36f6273")],
+            [START+7, server, client, bytes.fromhex("6145000abbc0ff6f62732d30")],
+            [START+8, server, client, bytes.fromhex("41450003aa44f40f71f62103d10905ff6f62732d31")],
+            [START+9, client, server, bytes.fromhex("60000003")],
+            [START+10, server, client, bytes.fromhex("41450004aa44f40f70f62104d10905ff6f62732d30")],
+            [START+11, client, server, bytes.fromhex("60000004")],
+        ]
+
+        def check(rows):
+            return trace.stock_observer(pcap(rows), START, END, readback=True)
+
+        self.assertEqual(check(owner)["wire"], "FAIL")
+        for size in (2, 6, 8, 10, 11, 13):
+            with self.assertRaises(ValueError):
+                check((owner+owner)[:size])
+        for index in range(12):
+            bad = [row.copy() for row in owner]
+            data = bad[index][-1]
+            bad[index][-1] = data[:-1]+bytes([data[-1]^1])
+            with self.assertRaises((ValueError, wire.Mismatch)):
+                check(bad)
+        for bad_token in (True, False):
+            bad = [row.copy() for row in owner]
+            for i in (6, 7):
+                if bad_token:
+                    bad[i][-1] = bad[i][-1].replace(bytes([187]), bytes([170]))
+                else:
+                    bad[i][1 if i == 6 else 2] += 1
+            with self.assertRaises(ValueError):
+                check(bad)
         for n in (2, 6):
             self.assertEqual(trace.stock_observer(pcap(records[:n]), START, END)["wire"], "FAIL")
         for index in range(6):

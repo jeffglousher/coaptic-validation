@@ -14,7 +14,9 @@ import rust_results
 
 
 ORIGINAL_APP = "coap4-app/mixed-observe-1"
-CURRENT_APP = "coap4-app/mixed-observe-2"
+PREVIOUS_APP = "coap4-app/mixed-observe-2"
+CURRENT_APP = "coap4-app/mixed-observe-3"
+PROFILES = (ORIGINAL_APP, PREVIOUS_APP, CURRENT_APP)
 # The coap-rs client now drives these cases against the Coaptic server.
 ADDITIONAL = {"TD_COAP_OBS_"+n for n in ("04", "05", "07", "08", "10", "12", "13", "14")}
 
@@ -111,7 +113,7 @@ def prerequisites(case, pair, profile=CURRENT_APP):
                 "oversized_transport_failure_empty_queue_and_drop_cancel",
                 "peer_failure_cancels_and_releases_the_observe_owner",
             ))
-            if owner or profile == CURRENT_APP:
+            if owner or profile != ORIGINAL_APP:
                 required.add(prefix + "same_owner_readback_refuses_invalid_requests_then_preserves_observation")
             if number in ("04", "06", "07", "08", "11", "12", "14"):
                 required.add(prefix + "quiet_intervals_refuse_listener_failure_and_unexpected_delivery")
@@ -168,7 +170,7 @@ def current_app_targets():
 def check_current_app(job):
     targets = current_app_targets()
     need(type(job["passed"]) is list and type(job["failed"]) is list
-         and job.get("profile") in (ORIGINAL_APP, CURRENT_APP) and job["skipped"] == []
+         and job.get("profile") in PROFILES and job["skipped"] == []
          and Counter(job["passed"] + job["failed"]) == Counter(t for group in targets for t in group),
          "wrong App profile, test roster or ignored test")
     need(type(job["exit"]) is int and job["exit"] == (101 if job["failed"] else 0),
@@ -195,9 +197,11 @@ def observations(job, defs):
         need(key in pending, f"unknown or duplicate App cell {key}")
         pending.remove(key)
         added = pair == PAIRS[0] and case in ADDITIONAL
-        if job["profile"] == CURRENT_APP:
+        if job["profile"] != ORIGINAL_APP:
             added |= pair == PAIRS[0] and case in ("TD_COAP_OBS_06", "TD_COAP_OBS_11")
             added |= pair == PAIRS[1] and case == "TD_COAP_OBS_01"
+        if job["profile"] == CURRENT_APP:
+            added |= pair == PAIRS[1] and case == "TD_COAP_OBS_10"
         skip = existing.skip_allowed(case, pair) and not added
         need((status == "SKIP") == skip, f"unexpected skip or unsupported result {key}")
         need(isinstance(reason, str) and (
@@ -236,9 +240,11 @@ def parse_current_app(raw, exit_code, profile=CURRENT_APP):
 
 
 def qualify_repeat(section, case, pair, status, reason):
-    if section["jobs"]["app"]["profile"] != CURRENT_APP or not (
+    profile = section["jobs"]["app"]["profile"]
+    if profile == ORIGINAL_APP or not (
         (pair == PAIRS[0] and case in ("TD_COAP_OBS_06", "TD_COAP_OBS_11"))
         or (pair == PAIRS[1] and case == "TD_COAP_OBS_01")
+        or (profile == CURRENT_APP and pair == PAIRS[1] and case == "TD_COAP_OBS_10")
     ):
         return status, reason
     if status == "FAIL":

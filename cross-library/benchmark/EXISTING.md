@@ -25,6 +25,13 @@ released binaries or authenticate an entire replaced evidence directory.
 Retain failures and the original evidence. Exit 1 records a failed job or exchange,
 including a failed repeat. Exit 2 or missing evidence requires inspection.
 
+The mixed-observe-3 profile also runs OBS_10 with the Coaptic client and
+stock coap-rs 0.28.1 server. A GET from the same socket must use a different
+token, retrieve the latest value and preserve the earlier observation.
+The client tap must show two notifications before the GET and two after it,
+including ACKs. The independent control repeats the exchange. A malformed
+registration still fails the full case even if all later updates arrive.
+
 The mixed-observe-2 profile omits Uri-Host and Uri-Port for direct IPv4.
 It adds stock coap-rs client restart (OBS_06), ACK loss (OBS_11) and stock
 server registration (OBS_01) with independent repeats. Captures are recorded
@@ -47,7 +54,8 @@ raw Cargo logs and run `current_features.py verify PRIVATE/features`.
 An empty executable is acceptable only under the specified feature gate.
 
 To assemble the private comparison, use one clean suite and core for all
-three host captures. Use the documented release builds and the following
+host builds. The token observer may run at a different revision only
+when both manifests, the lockfile and the full adapter tree match. Use the documented release builds and the following
 names under PRIVATE.
 
 - Stage `peer` with `tools/interop/prepare_current.py`, save the peer-coaptic
@@ -58,8 +66,29 @@ names under PRIVATE.
 - Build the two coaptic-udp servers from the cross-library workspace with
   the core in `coaptic-benchmark-source`. Retain Cargo JSON as `tokens.jsonl`
   and run `current_token_service.py PRIVATE/tokens.json --capture RELEASE_DIR PRIVATE/tokens.jsonl`.
+- From the benchmark directory run the common five-stack command below.
+  Use the release directory containing the same Coaptic server plus the
+  coap-rs endpoint. Use absolute paths to the external common-libcoap
+  and common-coap programs in the adapter file. Save its configuration.
+  Keep all five programs available for local hash checks. The common
+  record distinguishes prebuilt images from the Coaptic Cargo proof.
+  On Windows use the base Python executable directly with the prepared
+  environment's Lib/site-packages on PYTHONPATH and PYTHONNOUSERSITE=1.
+  A virtual environment launcher can keep a child's readiness file open.
+  An earlier attempt in PRIVATE/common will be checked separately, if present.
+
+  ```text
+  python -B benchmark.py --strict --bin-dir RELEASE_DIR --out PRIVATE/common-native --adapters PRIVATE/common-adapters.json --implementation coaptic --implementation aiocoap --implementation coap-rs --implementation go-coap --implementation libcoap
+  ```
+
+  A nonzero strict exit preserves failed and blocked rows. The replay
+  checks all 370 obligations, including pending cells. It recognizes the
+  observed Block2 follow-up failure, adapter exit 77 and Windows file lock.
+  Other outcomes require review before this profile can render them.
+  Keep the source records and digests separately. Local replay cannot
+  authenticate an entirely replaced run.
 - Use `current_report.py create --folder PRIVATE --plug PLUG_DIR --core CORE`
-  with the independently recorded mixed-observe-2 campaign. Repeat with
+  with the independently recorded Plugtest campaign. Repeat with
   `verify` to check `comparison/matrix.json` and its HTML. The host and
   Plugtest commits are shown separately. The historical schedule and
   five-stack measurements retain their own inputs and limits.

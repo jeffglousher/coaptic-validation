@@ -8,6 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import current_cli_observe as cli
+import current_common as common
 import current_features as features
 import current_plug as plug
 import current_token_service as tokens
@@ -39,12 +40,19 @@ def load(folder, plug_dir, core):
     cli.verify(observe, proof)
     need(proof["prepared"]["core"]["commit"] == token["identity"]["core"] == revision,
          "mixed core builds in host tests")
-    need(proof["prepared"]["suite"]["commit"] == token["identity"]["suite"] == host["plan"]["suite"],
-         "mixed validation builds in host tests")
+    token_source = common.binding(host["plan"], token["identity"], proof["prepared"]["suite"]["commit"])
+    campaigns = {}
     files = {"Plugtest": plug_dir/"record.json", "Features": folder/"features/record.json",
              "Cancellation": folder/"cli.json", "Token capacity": folder/"tokens.json"}
+    for label, name in (("Five stacks", "common-native"), ("Initial attempt", "common")):
+        directory = folder/name
+        if name == "common" and not directory.exists():
+            continue
+        files[label] = directory/"results.json"
+        campaigns[label] = common.review(directory, host["plan"], token["identity"]["binaries"]["default"])
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
-    return dict(schema="private-coap-view/1", readiness="PARTIAL", qualification="NOT TESTED",
+    related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
+    return dict(schema="private-coap-view/2", related=related, common=campaigns, token_source=token_source, readiness="PARTIAL", qualification="NOT TESTED",
                 historical=historical(), links=links, archive=(BASE/"index.html").as_uri(),
                 plug=dict(plan=record["plan"], rows=rows, repeats=record["observe"],
                           jobs={k: dict(passed=len(v["passed"]), failed=v["failed"])
@@ -68,6 +76,61 @@ def table(headers, rows):
     return ('<div class="scroll"><table><thead><tr>'+"".join(f"<th>{txt(h)}</th>" for h in headers)
             +"</tr></thead><tbody>"+"".join("<tr>"+"".join(f"<td>{v}</td>" for v in row)+"</tr>"
                                             for row in rows)+"</tbody></table></div>")
+
+
+def common_table(trial):
+    grid = defaultdict(dict)
+    for r in trial["rows"]:
+        key = (r["case"], r["role"], r["server"])
+        rule = trial["rules"][r["case"]]
+        info = [rule["expect"], rule["level"], rule["rfc"] or "Fixture control", r["reason"]]
+        if r["status"] == "FAIL":
+            info += ["Client sent Block2 M=1. Server behavior is ungraded."]
+        if r["loss"]:
+            info += ["Loss injection "+r["loss"]]
+        info += [str(r["datagrams"])+" datagrams", "results.json#/results/"+str(r["index"])]
+        grid[key][r["actor"]] = verdict(r["status"], "\n".join(info))
+    actors = list(trial["images"])
+    heading = ["Case · role or destination"]+[txt(k)+" "+txt(trial["images"][k]["version"]) for k in actors]
+    return table(heading, [[txt(case)+"<small>"+txt(("→ "+dest) if dest else role)+"</small>",
+                            *[cells.get(actor, "—") for actor in actors]]
+                           for (case, role, dest), cells in grid.items()])
+
+
+def related_tests(checks):
+    rows = []
+    for row in checks:
+        names = [verdict(item["status"], row["target"]+" · "+item["name"]) for item in row["tests"]]
+        rows.append([txt(row["case"]), txt(row["scope"]), "".join(names) or verdict(row["status"]),
+                     txt(row["directions"]), verdict("NOT TESTED", row["pending"])])
+    return ('<h3>Coaptic tests related to pending comparisons</h3>'
+            '<p>Each local grade expands to the exact test and executable from the all-feature run. '
+            'The last two columns refer only to the common five-stack schedule. '
+            'Separate Plugtest and historical runs retain their own results.</p>'+
+            table(["Requirement", "Local coverage and limits", "Local tests", "Open directions", "Common run"], rows))
+
+
+def common_section(doc):
+    output = ['<section id="live"><h2>Five stacks · current UDP loopback</h2>',
+              '<p>Columns identify the endpoint under test or the client in a pair. Arrows name the server. '
+              'A dash marks an unscheduled self-pair. Expand any grade for the requirement and packet index.</p>',
+              '<p>The four prebuilt peers are identified by version and executable hash. Only Coaptic also has '
+              'a matching release build transcript. No performance ranking follows from these results.</p>']
+    for i, (label, trial) in enumerate(doc["common"].items()):
+        counts = " · ".join(str(n)+" "+txt(k) for k,n in trial["counts"].items())
+        if i:
+            output.append("<details><summary>Earlier attempt · "+counts+"</summary>")
+        output.append("<h3>"+txt(label)+" · "+txt(trial["generated"])+"</h3>")
+        if not i:
+            output.append("<p>"+counts+"</p>")
+        if trial["counts"].get("FAIL"):
+            output.append("<p>The Go client set M on its second Block2 request. "
+                          "Those failures occurred before any scheduled loss. "
+                          "They establish neither server failure nor recovery behavior.</p>")
+        output.append(common_table(trial))
+        if i:
+            output.append("</details>")
+    return "".join(output)+"</section>"
 
 
 def history_table(data):
@@ -131,7 +194,8 @@ function filter(){
   const text=document.querySelector('input').value.toUpperCase(), grade=document.querySelector('select').value;
   for(const r of document.querySelectorAll('tbody tr')){
     let states=Array.from(r.querySelectorAll('[data-grade]'),n=>n.dataset.grade);
-    r.hidden=!r.textContent.toUpperCase().includes(text)||(grade!==''&&states.length>0&&!states.includes(grade));
+    const headers = r.closest('table').tHead.textContent.toUpperCase();
+    r.hidden=!(headers+r.textContent.toUpperCase()).includes(text)||(grade!==''&&!states.includes(grade));
   }
 }
 document.querySelector('input').oninput=filter;document.querySelector('select').onchange=filter;
@@ -147,7 +211,7 @@ def render(doc):
              '<title>CoAP validation · Private comparison</title><style>'+STYLE+'</style><body>',
              '<h1>CoAP validation</h1>',
              f'<p>Suite <b>{doc["readiness"]}</b> · Coaptic qualification <b>{doc["qualification"]}</b> · Private evidence</p>',
-             '<nav><a href="#plug">Plugtest</a><a href="#host">Host</a><a href="#five">Five stacks</a>'
+             '<nav><a href="#plug">Plugtest</a><a href="#host">Host</a><a href="#live">Five stacks</a><a href="#five">History</a>'
              '<a href="#timing">Benchmarks</a><input aria-label="Search rows" placeholder="Case or result"> '
              '<select aria-label="Filter verdict rows"><option value="">All grades</option>'+
              "".join("<option>"+s+"</option>" for s in ("FAIL","PARTIAL","NOT TESTED","NOT IMPLEMENTED",
@@ -173,12 +237,15 @@ def render(doc):
                     [[txt(k),v["passed"],v["failed"],verdict("FAIL" if v["failed"] else "PASS")]
                      for k,v in host["results"].items()]),
               '<h3>Observe cancellation and token capacity</h3>',
+              f'<p>Server builds {doc["token_source"]["adapter"][:12]} · token observer '
+              f'{doc["token_source"]["observer"][:12]}. Both revisions have the same adapter tree.</p>',
               table(["Client → server","Fixture","Result"],
-                    [["Coaptic → "+txt(x["arm"]), "Cancel, wait, register again", verdict(x["status"],x.get("reason",""))]
+                    [["Coaptic → "+txt(x["arm"]), "Cancel, wait, register again", verdict(x["status"], x.get("reason") or "Delivered "+str(x.get("delivered","—")))]
                      for x in doc["observe"]]+
-                    [["Wire fixture → "+txt(k), "Declared capacity · discovery "+txt(x.get("discovery","BLOCKED")),
-                      verdict(x["status"],x.get("reason",""))] for k,x in doc["tokens"].items()]),
-              '</section><section id="five"><h2>Five stacks · historical schedule</h2>',
+                    [["Wire fixture → "+txt(k), "Declared capacity · discovery "+verdict(x.get("discovery","BLOCKED")),
+                      verdict(x["status"],x.get("reason") or " · ".join(str(c["length"])+" B "+c["actual"]
+                                                               for c in x.get("checks", [])))] for k,x in doc["tokens"].items()]),
+              related_tests(doc['related']),'</section>',common_section(doc),'<section id="five"><h2>Five stacks · historical schedule</h2>',
               '<p>370 original obligations and 113 additional profiles across multiple revisions. '
               'Pair cells name the destination. A dash means no scheduled comparison here. '
               'Expand a grade for requirements and evidence pointers. Current results do not replace earlier losses.</p>',
