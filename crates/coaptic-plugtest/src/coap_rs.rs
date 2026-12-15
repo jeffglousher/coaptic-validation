@@ -1117,14 +1117,12 @@ fn from_lite(msg: &coap_lite::Packet) -> ClientResponse {
     let location_path = opt_strings(msg, CoapOption::LocationPath);
     let location_query = opt_strings(msg, CoapOption::LocationQuery);
     ClientResponse {
-        datagram: coaptic::message::Token::new(msg.get_token())
-            .ok()
-            .map(|token| {
-                (
-                    coaptic::message::MessageId::new(msg.header.message_id),
-                    token,
-                )
-            }),
+        datagram: coaptic::message::Token::new(msg.get_token()).map(|token| {
+            (
+                coaptic::message::MessageId::new(msg.header.message_id),
+                token,
+            )
+        }),
         ty,
         code,
         payload: msg.payload.clone(),
