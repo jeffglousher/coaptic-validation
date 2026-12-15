@@ -34,6 +34,40 @@ failure can themselves run successfully. Such a failure remains FAIL for the
 exchange. The earlier mixed-observe-1 profile included a redundant IP and port
 in Uri-Host and lacks these three trials. Its outcomes remain separate.
 
+## Current host inventory and report
+
+Run `current_features.py capture PRIVATE/features --core CORE` inside the
+registered Cargo lane from the benchmark directory. Use a clean committed
+checkout and an existing private parent directory outside both sources and
+the target. The driver runs Cargo's list and execution for each profile
+with the same build selection, then compares the names per executable.
+It exercises the all-feature workspace, minimal, alloc, oscore, alloc
+with oscore, std, fixed storage and four example selections. Keep the
+raw Cargo logs and run `current_features.py verify PRIVATE/features`.
+An empty executable is acceptable only under the specified feature gate.
+
+To assemble the private comparison, use one clean suite and core for all
+three host captures. Use the documented release builds and the following
+names under PRIVATE.
+
+- Stage `peer` with `tools/interop/prepare_current.py`, save the peer-coaptic
+  Cargo JSON in `peer.jsonl`, and run `current_cli_observe.py capture` with
+  the pinned stock libcoap adapter in `cross-library/target/interop-stock/Release`.
+  Save the three directed results in `cli.json`. Retain the executable,
+  prepared export and log for verification.
+- Build the two coaptic-udp servers from the cross-library workspace with
+  the core in `coaptic-benchmark-source`. Retain Cargo JSON as `tokens.jsonl`
+  and run `current_token_service.py PRIVATE/tokens.json --capture RELEASE_DIR PRIVATE/tokens.jsonl`.
+- Use `current_report.py create --folder PRIVATE --plug PLUG_DIR --core CORE`
+  with the independently recorded mixed-observe-2 campaign. Repeat with
+  `verify` to check `comparison/matrix.json` and its HTML. The host and
+  Plugtest commits are shown separately. The historical schedule and
+  five-stack measurements retain their own inputs and limits.
+
+All paths above are local. Keep private output, absolute evidence links and
+raw traces outside version control. Commands use Python 3.11+ with the
+existing benchmark requirements. No report command starts a server.
+
 ## Reading fresh Rust results
 
 The existing-suite importer and the candidate host use the same
