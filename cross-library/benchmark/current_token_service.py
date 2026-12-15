@@ -174,7 +174,11 @@ def artifacts(raw, release=None):
             executable = portable(event["executable"])
             filename = name + (".exe" if executable.endswith(".exe") else "")
             tail = ("/examples/" if kind == "example" else "/") + filename
-            require(executable.endswith("/release" + tail) and files == [executable],
+            # MSVC also lists the sibling symbol file, named for the crate.
+            outputs = [executable]
+            if executable.endswith(".exe") and len(files) == 2:
+                outputs.append(executable.rsplit("/", 1)[0]+"/"+name.replace("-", "_")+".pdb")
+            require(executable.endswith("/release" + tail) and files == outputs,
                     "wrong executable or filenames")
             output_dirs.add(executable.removesuffix(tail))
             if release is not None:

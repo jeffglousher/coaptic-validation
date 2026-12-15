@@ -179,6 +179,17 @@ class ServiceTest(unittest.TestCase):
             self.assertEqual(result["default"]["observer"], "BLOCKED")
             self.assertEqual(result["wide"]["status"], "PASS")
 
+    def test_msvc_symbol_file_is_optional_and_must_match_its_binary(self):
+        events = list(cargo_events())
+        for entry in events[1:3]:
+            name = entry["target"]["name"].replace("-", "_")
+            entry["filenames"].append(entry["executable"].rsplit("\\", 1)[0]+"\\"+name+".pdb")
+        self.assertEqual(build(events), build(cargo_events()))
+        for extra in ("coaptic-udp.pdb", "other.exe", "wrong.pdb", r"..\coaptic_udp.pdb"):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                events[1]["filenames"][1] = "D:/target/release/"+extra
+                build(events)
+
     def test_optional_build_log_is_exact_and_needs_no_checkout(self):
         data = mock_capture(trial("default"), trial("wide"))
         raw = transcript(cargo_events())
