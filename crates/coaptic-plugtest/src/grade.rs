@@ -1217,13 +1217,32 @@ fn grade_observe_restart(packets: &[Packet]) -> Result<(), String> {
             ordered.len()
         ));
     }
-    grade_confirmable_observe(&ordered[..6])?;
+    if restart_control(&ordered[..8])? != Type::Reset {
+        return Err("OBS_06 matching empty RST".into());
+    }
     grade_confirmable_observe(&ordered[8..])?;
+    let initial = decode(&ordered[0].bytes).map_err(|e| format!("OBS_06 registration: {e:?}"))?;
+    let recovery = decode(&ordered[8].bytes).map_err(|e| format!("OBS_06 recovery: {e:?}"))?;
+    if ordered[8].src != ordered[0].src
+        || ordered[8].dst != ordered[0].dst
+        || recovery.token() == initial.token()
+    {
+        return Err("OBS_06 fresh registration on original endpoint".into());
+    }
+    Ok(())
+}
+
+/// Validate the entire pre-recovery wire prefix before classifying the
+/// response. An ACK proves a peer failure and can never pass OBS_06.
+pub(crate) fn restart_control(ordered: &[Packet]) -> Result<Type, String> {
+    if ordered.len() != 8 {
+        return Err("OBS_06 requires eight datagrams before recovery".into());
+    }
+    grade_confirmable_observe(&ordered[..6])?;
     let initial = decode(&ordered[0].bytes).map_err(|e| format!("OBS_06 registration: {e:?}"))?;
     let previous = decode(&ordered[4].bytes).map_err(|e| format!("OBS_06 previous: {e:?}"))?;
     let note = decode(&ordered[6].bytes).map_err(|e| format!("OBS_06 notification: {e:?}"))?;
     let reset = decode(&ordered[7].bytes).map_err(|e| format!("OBS_06 reset: {e:?}"))?;
-    let recovery = decode(&ordered[8].bytes).map_err(|e| format!("OBS_06 recovery: {e:?}"))?;
     let client = ordered[0].src;
     let server = ordered[0].dst;
     let seq = note
@@ -1245,7 +1264,8 @@ fn grade_observe_restart(packets: &[Packet]) -> Result<(), String> {
         || seq > 0x00ff_ffff
         || delta == 0
         || delta >= 0x0080_0000
-        || [0, 2, 4]
+        // RFC 7252 §§4.4–4.5 scope originating MIDs to the sender.
+        || [2, 4]
             .into_iter()
             .any(|i| decode(&ordered[i].bytes).is_ok_and(|p| p.message_id() == note.message_id()))
     {
@@ -1253,17 +1273,90 @@ fn grade_observe_restart(packets: &[Packet]) -> Result<(), String> {
     }
     if ordered[7].src != client
         || ordered[7].dst != server
-        || reset.ty() != Type::Reset
+        || ordered[7].bytes.len() != 4
+        || !matches!(reset.ty(), Type::Reset | Type::Acknowledgement)
         || reset.code() != Code::EMPTY
         || !reset.token().is_empty()
         || !reset.payload().is_empty()
         || reset.options().next().is_some()
         || reset.message_id() != note.message_id()
     {
-        return Err("OBS_06 matching empty RST".into());
+        return Err("OBS_06 matching empty control".into());
     }
-    if ordered[8].src != client || ordered[8].dst != server || recovery.token() == initial.token() {
-        return Err("OBS_06 fresh registration on original endpoint".into());
+    Ok(reset.ty())
+}
+
+/// Narrow failure witness for the stock observer. A transaction that
+/// satisfies this check must still fail the ordinary OBS_01 grader.
+pub fn stock_registration_fault(capture: &Capture) -> Result<(), String> {
+    let packets = capture.snapshot();
+    if !matches!(packets.len(), 2 | 6) {
+        return Err("OBS_01 incomplete stock fault trace".into());
+    }
+    let parse = |i: usize| {
+        decode(&packets[i].bytes).map_err(|error| format!("OBS_01 packet {i}: {error:?}"))
+    };
+    let request = parse(0)?;
+    let client = packets[0].src;
+    let server = packets[0].dst;
+    if client == server
+        || request.ty() != Type::Confirmable
+        || request.code() != Code::GET
+        || request.token().is_empty()
+        || request.uri_path().collect::<Vec<_>>() != [Ok("obs")]
+        || request.observe() != Some(Ok(0))
+        || !request.payload().is_empty()
+    {
+        return Err("OBS_01 stock fault registration".into());
+    }
+    for (index, sequence, body) in [
+        (1, 0, crate::site::OBS_BODY),
+        (2, 1, crate::site::OBS_BODY_2),
+        (4, 2, crate::site::OBS_BODY),
+    ] {
+        if index >= packets.len() {
+            break;
+        }
+        let message = parse(index)?;
+        // coap 0.28.1 observer.rs uses the high four bytes of FNV-1a.
+        let hash = body.iter().fold(0xcbf29ce484222325_u64, |v, b| {
+            (v ^ u64::from(*b)).wrapping_mul(0x100000001b3)
+        });
+        if packets[index].src != server
+            || packets[index].dst != client
+            || message.ty()
+                != if index == 1 {
+                    Type::NonConfirmable
+                } else {
+                    Type::Confirmable
+                }
+            || message.code() != Code::CONTENT
+            || message.token() != request.token()
+            || message.observe() != Some(Ok(sequence))
+            || message.content_format().is_some()
+            || message.payload() != body
+            || message.etag().collect::<Vec<_>>() != [&hash.to_be_bytes()[..4]]
+            || message.size2() != Some(Ok(5))
+            || message.options().count() != 3
+        {
+            return Err("OBS_01 stock fault representation".into());
+        }
+        if index == 1 {
+            if message.message_id() != request.message_id() {
+                return Err("OBS_01 stock registration MID".into());
+            }
+        } else {
+            let ack = parse(index + 1)?;
+            if packets[index + 1].src != client
+                || packets[index + 1].dst != server
+                || !ack.is_empty_ack()
+                || ack.message_id() != message.message_id()
+                || packets[index + 1].bytes.len() != 4
+                || u32::from(message.message_id().get()) != sequence
+            {
+                return Err("OBS_01 stock notification ACK".into());
+            }
+        }
     }
     Ok(())
 }
@@ -1337,8 +1430,9 @@ fn grade_confirmable_observe(packets: &[Packet]) -> Result<(), String> {
             }
         } else {
             let ack = parsed[i + 1];
-            if p.message_id() == parsed[0].message_id()
-                || (i == 4 && p.message_id() == parsed[2].message_id())
+            // A server CON may use the client's GET MID. Only a second
+            // server CON reusing its first MID conflicts here.
+            if (i == 4 && p.message_id() == parsed[2].message_id())
                 || ordered[i + 1].src != client
                 || ordered[i + 1].dst != server
                 || !ack.is_empty_ack()

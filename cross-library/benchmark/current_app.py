@@ -13,7 +13,8 @@ from existing import HERE, PAIRS, need
 import rust_results
 
 
-CURRENT_APP = "coap4-app/mixed-observe-1"
+ORIGINAL_APP = "coap4-app/mixed-observe-1"
+CURRENT_APP = "coap4-app/mixed-observe-2"
 # The coap-rs client now drives these cases against the Coaptic server.
 ADDITIONAL = {"TD_COAP_OBS_"+n for n in ("04", "05", "07", "08", "10", "12", "13", "14")}
 
@@ -73,7 +74,7 @@ OBSERVE_CASES = {
 }
 
 
-def prerequisites(case, pair):
+def prerequisites(case, pair, profile=CURRENT_APP):
     """Match controls to grade_td, the runner workflow and the client backend."""
     group, number = case.removeprefix("TD_COAP_").split("_")
     required = set()
@@ -110,7 +111,7 @@ def prerequisites(case, pair):
                 "oversized_transport_failure_empty_queue_and_drop_cancel",
                 "peer_failure_cancels_and_releases_the_observe_owner",
             ))
-            if owner:
+            if owner or profile == CURRENT_APP:
                 required.add(prefix + "same_owner_readback_refuses_invalid_requests_then_preserves_observation")
             if number in ("04", "06", "07", "08", "11", "12", "14"):
                 required.add(prefix + "quiet_intervals_refuse_listener_failure_and_unexpected_delivery")
@@ -167,7 +168,7 @@ def current_app_targets():
 def check_current_app(job):
     targets = current_app_targets()
     need(type(job["passed"]) is list and type(job["failed"]) is list
-         and job.get("profile") == CURRENT_APP and job["skipped"] == []
+         and job.get("profile") in (ORIGINAL_APP, CURRENT_APP) and job["skipped"] == []
          and Counter(job["passed"] + job["failed"]) == Counter(t for group in targets for t in group),
          "wrong App profile, test roster or ignored test")
     need(type(job["exit"]) is int and job["exit"] == (101 if job["failed"] else 0),
@@ -194,6 +195,9 @@ def observations(job, defs):
         need(key in pending, f"unknown or duplicate App cell {key}")
         pending.remove(key)
         added = pair == PAIRS[0] and case in ADDITIONAL
+        if job["profile"] == CURRENT_APP:
+            added |= pair == PAIRS[0] and case in ("TD_COAP_OBS_06", "TD_COAP_OBS_11")
+            added |= pair == PAIRS[1] and case == "TD_COAP_OBS_01"
         skip = existing.skip_allowed(case, pair) and not added
         need((status == "SKIP") == skip, f"unexpected skip or unsupported result {key}")
         need(isinstance(reason, str) and (
@@ -210,7 +214,7 @@ def observations(job, defs):
     return cells
 
 
-def parse_current_app(raw, exit_code):
+def parse_current_app(raw, exit_code, profile=CURRENT_APP):
     """Check full dtls,oscore --show-output bytes, retaining real test failures."""
     text = raw.decode("utf8").replace("\r\n", "\n")
     job = existing.read_app(text)
@@ -225,10 +229,27 @@ def parse_current_app(raw, exit_code):
             groups.append(names)
             names = set()
     need(groups == current_app_targets(), "missing, extra or misplaced App tests")
-    job.update(profile=CURRENT_APP, exit=exit_code, log_sha256=sha256(raw).hexdigest(),
+    job.update(profile=profile, exit=exit_code, log_sha256=sha256(raw).hexdigest(),
                units=rust_results.rust_units(text))
     observations(job, existing.fixtures())
     return job
+
+
+def qualify_repeat(section, case, pair, status, reason):
+    if section["jobs"]["app"]["profile"] != CURRENT_APP or not (
+        (pair == PAIRS[0] and case in ("TD_COAP_OBS_06", "TD_COAP_OBS_11"))
+        or (pair == PAIRS[1] and case == "TD_COAP_OBS_01")
+    ):
+        return status, reason
+    if status == "FAIL":
+        return status, reason
+    trials = [t for t in section.get("observe", {}).get("rows", []) if t["case"] == case]
+    if any(t["status"] == "FAIL" for t in trials):
+        return "FAIL", "A repeated exchange failed. See the two capture results."
+    if (Counter(t["arm"] for t in trials) != {"group": 1, "control": 1}
+            or any(t["status"] != "PASS" for t in trials)):
+        return "PARTIAL", "Missing or unconfirmed exchange or repeat."
+    return status, reason
 
 
 def td_matrix(section):
@@ -265,10 +286,11 @@ def td_matrix(section):
                 if "FAIL" in (status, smoke):
                     reason = f"CORE {status} {reason}".rstrip()+f". Smoke {smoke} {detail}".rstrip()
                     status = "FAIL"
+            status, reason = qualify_repeat(section, case, pair, status, reason)
             # Retain the direct exchange and smoke outcomes in the receipt.
             # A prerequisite can qualify a pass, never erase a failure or a skip.
             if status == "PASS":
-                missing = prerequisites(case, pair) - passed
+                missing = prerequisites(case, pair, app["profile"]) - passed
                 if missing:
                     status = "PARTIAL"
                     reason = "Exchange passed. Required controls did not pass: " + ", ".join(sorted(missing))

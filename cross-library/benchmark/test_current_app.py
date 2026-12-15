@@ -9,7 +9,13 @@ import current_app as c
 
 
 # Define the extension independently of the production selector.
-ADDED = {"04", "05", "07", "08", "10", "12", "13", "14"}
+ADDED = {"04", "05", "06", "07", "08", "10", "11", "12", "13", "14"}
+
+
+def traces():
+    return {"rows": [dict(case="TD_COAP_OBS_"+n, arm=arm, status="PASS", wire="PASS", path="test.pcap")
+                     for n in ("06", "11", "01") for arm in ("group", "control")],
+            "limits": "Synthetic traces"}
 
 
 def log(*, failure=None, archive=False, controls=()):
@@ -18,6 +24,8 @@ def log(*, failure=None, archive=False, controls=()):
     pairs = {}
     for group, case, pair, status, reason in ref["pairs"]:
         if not archive and pair == g.PAIRS[0] and group == "OBS" and case[-2:] in ADDED:
+            status, reason = "PASS", ""
+        if not archive and "06" in ADDED and pair == g.PAIRS[1] and case == "TD_COAP_OBS_01":
             status, reason = "PASS", ""
         if failure == (group, case, pair):
             status, reason = "FAIL", "timeout"
@@ -58,7 +66,7 @@ class CurrentApp(unittest.TestCase):
         self.assertEqual(len(app["passed"]), 96)
         self.assertEqual(len(app["pairs"]), 180)
         statuses = Counter(row[3] for row in app["pairs"] if row[0] != "CORE_01")
-        self.assertEqual(statuses, {"PASS": 138+len(ADDED), "SKIP": 39-len(ADDED)})
+        self.assertEqual(statuses, {"PASS": 139+len(ADDED), "SKIP": 38-len(ADDED)})
         self.assertEqual(sum(row[3] == "PASS" and row[2] == g.PAIRS[2]
                              and row[0] not in ("CORE_01", "DTLS") for row in app["pairs"]), 52)
         with self.assertRaises(ValueError):
@@ -73,6 +81,7 @@ class CurrentApp(unittest.TestCase):
         path = g.HERE/"evidence/windows-20261211/extended/plug-472b188.json"
         section = json.loads(path.read_bytes())["run"]
         section["jobs"]["app"] = app
+        section["observe"] = traces()
         return {row["id"].removeprefix("TD_COAP_"): row["cells"][1:]
                 for row in c.td_matrix(section) if row["group"] != "6LoWPAN"}
 
@@ -80,7 +89,7 @@ class CurrentApp(unittest.TestCase):
         roster = set.union(*c.current_app_targets())
         rows = self.matrix()
         self.assertEqual(Counter(s for cells in rows.values() for s, _ in cells),
-                         {"PASS": 138+len(ADDED), "NOT TESTED": 39-len(ADDED)})
+                         {"PASS": 139+len(ADDED), "NOT TESTED": 38-len(ADDED)})
         for case, cells in rows.items():
             for pair, (status, _) in zip(g.PAIRS, cells):
                 if status == "PASS":
@@ -101,7 +110,7 @@ class CurrentApp(unittest.TestCase):
         name = "coap_rs::observe_tests::block_zero_must_match_the_assembled_callback_and_is_consumed_once"
         rows = self.matrix(name)
         self.assertEqual(Counter(s for cells in rows.values() for s, _ in cells),
-                         {"PASS": 136+len(ADDED), "PARTIAL": 2, "NOT TESTED": 39-len(ADDED)})
+                         {"PASS": 137+len(ADDED), "PARTIAL": 2, "NOT TESTED": 38-len(ADDED)})
         for case in ("OBS_13", "OBS_14"):
             self.assertEqual([s for s, _ in rows[case]], ["PARTIAL", "NOT TESTED", "PASS"])
             self.assertIn(name, rows[case][0][1])
@@ -117,7 +126,7 @@ class CurrentApp(unittest.TestCase):
         self.assertIn(shared, rows["OBS_14"][2][1])
         self.assertNotIn(quiet, rows["OBS_14"][2][1])
         self.assertEqual({case for case, cells in rows.items() if cells[0][0] == "PARTIAL"},
-                         {"OBS_04", "OBS_07", "OBS_08", "OBS_14"})
+                         {"OBS_04", "OBS_06", "OBS_07", "OBS_08", "OBS_11", "OBS_14"})
 
     def test_shared_and_role_specific_controls_do_not_promote_skips_or_hide_smoke_failure(self):
         rows = self.matrix("grade::tests::grades_core_01_shape",
@@ -134,6 +143,38 @@ class CurrentApp(unittest.TestCase):
             self.assertEqual([s for s, _ in rows[case]], statuses, case)
         self.assertIn("Smoke FAIL timeout", rows["CORE_01"][1][1])
 
+    def test_prior_profile_cannot_certify_the_new_trials(self):
+        with patch.dict(globals(), ADDED=ADDED - {"06", "11"}):
+            old = log().encode()
+        self.assertEqual(c.parse_current_app(old, 0, c.ORIGINAL_APP)["profile"], c.ORIGINAL_APP)
+        with self.assertRaises(ValueError):
+            c.parse_current_app(old, 0)
+        with self.assertRaises(ValueError):
+            c.parse_current_app(log().encode(), 0, c.ORIGINAL_APP)
+        for n in ("06", "11"):
+            rows = self.matrix(failure=("OBS", "TD_COAP_OBS_"+n, g.PAIRS[0]))
+            self.assertEqual(rows["OBS_"+n][0], ["FAIL", "timeout"])
+
+    def test_verified_repeat_loss_is_never_hidden_by_a_green_rust_control(self):
+        app = {"profile": c.CURRENT_APP}
+        for n, pair in (("06", g.PAIRS[0]), ("11", g.PAIRS[0]), ("01", g.PAIRS[1])):
+            case = "TD_COAP_OBS_"+n
+            section = {"jobs": {"app": app}, "observe": traces()}
+            rows = section["observe"]["rows"]
+            control = next(t for t in rows if t["case"] == case and t["arm"] == "control")
+            control["status"] = "FAIL"
+            self.assertEqual(c.qualify_repeat(section, case, pair, "PASS", "")[0], "FAIL")
+            rows.remove(control)
+            self.assertEqual(c.qualify_repeat(section, case, pair, "PASS", "")[0], "PARTIAL")
+            self.assertEqual(c.qualify_repeat(section, case, pair, "FAIL", "lost"), ("FAIL", "lost"))
+
+    def test_direct_udp_registration_control_includes_loss_and_restart(self):
+        rows = self.matrix("coap_rs::observe_tests::same_owner_readback_refuses_invalid_requests_then_preserves_observation")
+        for case in ("OBS_01", "OBS_06", "OBS_11"):
+            self.assertEqual(rows[case][0][0], "PARTIAL")
+            self.assertEqual(rows[case][2][0], "PASS")
+        self.assertEqual(rows["OBS_01"][1][0], "PASS")
+
     def test_current_does_not_erase_a_failed_direction(self):
         text = log(failure=("OBS", "TD_COAP_OBS_12", g.PAIRS[0]))
         app = c.parse_current_app(text.encode(), 101)
@@ -141,6 +182,7 @@ class CurrentApp(unittest.TestCase):
         raw = (g.HERE/"evidence/windows-20261211/extended/plug-472b188.json").read_bytes()
         section = json.loads(raw)["run"]
         section["jobs"]["app"] = app
+        section["observe"] = traces()
         rows = c.td_matrix(section)
         row = next(r for r in rows if r["id"] == "TD_COAP_OBS_12")
         self.assertEqual(row["cells"][1], ["FAIL", "timeout"])
@@ -162,7 +204,7 @@ class CurrentApp(unittest.TestCase):
                 with self.subTest(case=case, bad=bad), self.assertRaises(ValueError):
                     c.parse_current_app(text.replace(line, bad).encode(), 0)
         for case, pair in (("DTLS_02", g.PAIRS[2]), ("DTLS_03", g.PAIRS[1]),
-                           ("OBS_01", g.PAIRS[1])):
+                           ("OBS_02", g.PAIRS[1])):
             line = next(x for x in text.splitlines() if f"TD_COAP_{case} {pair}" in x)
             bad = line.partition("  (SKIP: ")[0].replace("SKIP", "PASS")
             with self.subTest(case=case), self.assertRaises(ValueError):

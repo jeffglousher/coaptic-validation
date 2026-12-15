@@ -707,6 +707,7 @@ fn intern_path(path: &[String]) -> Result<&'static str, PeerError> {
 
 fn view_app(resp: Response) -> ClientResponse {
     ClientResponse {
+        datagram: resp.message_id().zip(resp.token()),
         ty: resp.ty().unwrap_or(Type::Acknowledgement),
         code: resp.code(),
         payload: resp.payload().to_vec(),
@@ -750,6 +751,7 @@ fn client_ping<T: DatagramIo<Error = std::io::Error>>(
                 let parsed = decode(&buf[..n]).map_err(|e| format!("{e:?}"))?;
                 if parsed.message_id() == mid && parsed.is_empty_rst() {
                     return Ok(ClientResponse {
+                        datagram: Some((parsed.message_id(), parsed.token())),
                         ty: Type::Reset,
                         code: Code::EMPTY,
                         payload: Vec::new(),

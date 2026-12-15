@@ -91,6 +91,12 @@ pub fn run_td(id: &str, pair: Pair) -> TdResult {
             capture: Capture::new(),
         };
     }
+    if id == "TD_COAP_OBS_01" && pair.client == "coaptic" && pair.server == "coap-rs" {
+        let server = crate::coap_rs::CoapRsPeer::new();
+        let mut client = crate::coaptic::CoapticPeer::new();
+        let run = server.stock_observe_server(&mut client);
+        return grade_td(id, pair, run, client.take_capture());
+    }
     let mut server = match peer_by_name(pair.server) {
         Ok(p) => p,
         Err(e) => {
@@ -148,6 +154,10 @@ pub fn run_td(id: &str, pair: Pair) -> TdResult {
     }
     capture.extend_from(&server.take_capture());
     server.stop_server();
+    grade_td(id, pair, run, capture)
+}
+
+fn grade_td(id: &str, pair: Pair, run: Result<(), PeerError>, capture: Capture) -> TdResult {
     let error = match run {
         Ok(()) => match Catalog::load().and_then(|c| c.grade(id, &capture)) {
             Ok(()) => None,
@@ -886,9 +896,9 @@ fn observe_con_loss(
     client: &mut dyn Peer,
     server: &mut dyn Peer,
 ) -> Result<(), PeerError> {
-    if client.name() != "coaptic" || server.name() != "coaptic" {
+    if server.name() != "coaptic" {
         return Err(PeerError(
-            "SKIP: independent peer fixture gap #200: controlled Observe loss requires Coaptic peers".into(),
+            "SKIP: independent peer fixture gap #200: controlled Observe loss requires server ACK-loss control".into(),
         ));
     }
     observe_con(dest, client, server)?;
@@ -897,6 +907,9 @@ fn observe_con_loss(
     let registration =
         coaptic::message::decode(&initial[0].bytes).map_err(|e| format!("registration: {e:?}"))?;
     let token = registration.token().as_bytes().to_vec();
+    let mut duplicate = false;
+    let mut ack_sequence = None;
+    let mut ack_datagram = None;
     for (ack_loss, payload) in [(false, site::OBS_BODY_2), (true, site::OBS_BODY)] {
         if ack_loss {
             server.arm_observe_loss(endpoint, &token, true)?;
@@ -911,6 +924,7 @@ fn observe_con_loss(
                 return Err(PeerError("CON loss was not consumed".into()));
             }
         }
+        let mut delivered = None;
         if ack_loss {
             let first = client.take_notification(Duration::from_secs(1))?;
             if first.payload != payload
@@ -927,6 +941,9 @@ fn observe_con_loss(
             if server.observe_losses() != 1 {
                 return Err(PeerError("ACK loss was not consumed".into()));
             }
+            ack_sequence = first.observe;
+            ack_datagram = first.datagram;
+            delivered = Some(first);
         }
         // Attempt another notification without changing stored resource state.
         // While the first CON remains outstanding, it must not bypass NSTART.
@@ -953,10 +970,37 @@ fn observe_con_loss(
         }
         let expected = if ack_loss { 4 } else { 3 };
         let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        let mut settled = None;
         loop {
-            client.observe_quiet_for(Duration::from_millis(20))?;
-            if server.take_capture().snapshot().len() >= before + expected {
-                break;
+            let repeated = client.observe_during(Duration::from_millis(20))?;
+            let packets = server.take_capture().snapshot();
+            if let Some(repeated) = repeated {
+                // Only a second complete application callback *after* the
+                // server retransmitted the identical CON is this peer failure.
+                // A different delivery or missing retry remains a harness error.
+                if duplicate
+                    || delivered.as_ref() != Some(&repeated)
+                    || packets.len() < before + 3
+                    || packets[before].bytes != packets[before + 2].bytes
+                {
+                    return Err("unexpected delivery during Observe loss recovery".into());
+                }
+                let retry = coaptic::message::decode(&packets[before + 2].bytes)
+                    .map_err(|error| format!("invalid retry: {error:?}"))?;
+                if repeated.datagram != Some((retry.message_id(), retry.token()))
+                    || retry.observe().and_then(Result::ok) != repeated.observe
+                    || retry.payload() != repeated.payload
+                {
+                    return Err("Observe callback did not match retry".into());
+                }
+                duplicate = true;
+            }
+            if packets.len() >= before + expected {
+                // The SDK may emit its ACK before scheduling the callback.
+                let since = settled.get_or_insert_with(std::time::Instant::now);
+                if !ack_loss || since.elapsed() >= Duration::from_millis(100) {
+                    break;
+                }
             }
             if std::time::Instant::now() >= deadline {
                 return Err(PeerError("Observe loss retry/ACK timeout".into()));
@@ -969,6 +1013,32 @@ fn observe_con_loss(
         || server.observe_losses() != 1
     {
         return Err(PeerError("Observe loss ownership/count changed".into()));
+    }
+    if client.name() == "coap-rs" {
+        // The PCAP demonstrates retry and ACK ownership, but application
+        // delivery must be recorded separately. Correlate both before logging.
+        let capture = server.take_capture();
+        Catalog::load()?.grade("TD_COAP_OBS_11", &capture)?;
+        let packets = capture.snapshot();
+        let sequence = ack_sequence.ok_or("missing ACK-loss delivery")?;
+        let (mid, token) = ack_datagram.ok_or("missing ACK-loss SDK header")?;
+        for index in [9, 11] {
+            let wire = coaptic::message::decode(&packets[index].bytes)
+                .map_err(|error| format!("invalid ACK-loss packet: {error:?}"))?;
+            if (wire.message_id(), wire.token()) != (mid, token)
+                || wire.observe().and_then(Result::ok) != Some(sequence)
+            {
+                return Err("ACK-loss callback and wire identity disagree".into());
+            }
+        }
+        eprintln!(
+            "obs11_callback client=coap-rs mid={} sequence={sequence} deliveries={}",
+            mid.get(),
+            1 + usize::from(duplicate)
+        );
+    }
+    if duplicate {
+        return Err(OBSERVE_DUPLICATE_DELIVERY.into());
     }
     Ok(())
 }
@@ -1122,13 +1192,26 @@ fn observe_owner_request(
     Ok(())
 }
 
+/// Stock observer sent a NON registration response without the required format.
+pub const OBSERVE_SERVER_REGISTRATION: &str =
+    "OBS_01 stock server returned NON on CON registration and omitted Content-Format";
+
+/// A matching empty ACK was observed after the client's registration was lost.
+pub const OBSERVE_RESTART_ACK: &str =
+    "OBS_06 restarted client acknowledged unknown CON instead of resetting it";
+/// The SDK delivered a second callback after the same CON was retried.
+pub const OBSERVE_DUPLICATE_DELIVERY: &str =
+    "OBS_11 duplicate application delivery on ACK-loss retry (2 deliveries for one notification)";
+
 fn observe_restart(
     dest: SocketAddr,
     client: &mut dyn Peer,
     server: &mut dyn Peer,
 ) -> Result<(), PeerError> {
-    if client.name() != "coaptic" || server.name() != "coaptic" {
-        return Err(PeerError("SKIP: independent peer fixture gap #200: OBS_06 needs controlled same-endpoint client restart and CON server".into()));
+    if server.name() != "coaptic" {
+        return Err(PeerError(
+            "SKIP: independent peer fixture gap #200: OBS_06 needs a controlled CON server".into(),
+        ));
     }
     observe_con(dest, client, server)?;
     let endpoint = client
@@ -1142,12 +1225,11 @@ fn observe_restart(
     let deadline = std::time::Instant::now() + Duration::from_secs(1);
     loop {
         client.observe_quiet_for(Duration::from_millis(20))?;
-        let reset = server.take_capture().snapshot().iter().any(|packet| {
-            packet.src == endpoint
-                && packet.dst == dest
-                && coaptic::message::decode(&packet.bytes).is_ok_and(|p| p.ty() == Type::Reset)
-        });
-        if reset {
+        let packets = server.take_capture().snapshot();
+        if packets.len() >= 8 {
+            if crate::grade::restart_control(&packets)? == Type::Acknowledgement {
+                return Err(OBSERVE_RESTART_ACK.into());
+            }
             break;
         }
         if std::time::Instant::now() >= deadline {

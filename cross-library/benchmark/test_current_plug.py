@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 import current_plug as p
-from test_current_app import log as app_log
+from test_current_app import log as app_log, traces
 from test_current_engine import engine_log
 
 
@@ -55,14 +55,14 @@ class CurrentCapture(unittest.TestCase):
         app = job("app", app_log(failure=("OBS", "TD_COAP_OBS_12", p.existing.PAIRS[0])).encode(), 101)
         jobs = dict(engine=job("engine", engine_log()), app=app)
         record = dict(jobs=jobs, plan=dict(core="a"*40, suite="b"*40, profile=p.current_app.CURRENT_APP),
-                      system="test", target="test", controls=[])
+                      system="test", target="test", controls=[], observe=traces())
         rows = p.current_app.td_matrix(record)
         text = p.render(record, rows)
         self.assertEqual(len(rows), 88)
-        self.assertIn("145 PASS", text)
+        self.assertIn("148 PASS", text)
         self.assertIn("FAIL timeout", text)
         self.assertIn("FAILED td_coap_obs", text)
-        self.assertIn("31 NOT TESTED", text)
+        self.assertIn("28 NOT TESTED", text)
         self.assertIn("TD_COAP_DTLS_02", text)
         self.assertIn("coap-rs 0.28.1", text)
         self.assertIn("Self-pairs are controls", text)

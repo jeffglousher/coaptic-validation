@@ -107,12 +107,19 @@ fn assert_suite(name: &str, ids: &[&str], pairs: &[Pair]) {
     }
     let mut failed = Vec::new();
     for r in &results {
+        if r.pair.client == "coap-rs"
+            && matches!(r.id.as_str(), "TD_COAP_OBS_06" | "TD_COAP_OBS_11")
+        {
+            save_observe_trial(r, "");
+        }
+        if r.id == "TD_COAP_OBS_01" && r.pair.server == "coap-rs" {
+            save_observe_trial(r, "-server");
+        }
         match &r.error {
             Some(e) if e.starts_with("SKIP:") => {
                 let mixed_observe = catalog::OBS.contains(&r.id.as_str())
-                    && (r.pair.server == "coap-rs"
-                        || (r.pair.client == "coap-rs"
-                            && matches!(r.id.as_str(), "TD_COAP_OBS_06" | "TD_COAP_OBS_11")));
+                    && r.pair.server == "coap-rs"
+                    && r.id != "TD_COAP_OBS_01";
                 let transport_gap = catalog::DTLS.contains(&r.id.as_str())
                     && (catalog::skip_reason(&r.id).is_some()
                         || (r.id == "TD_COAP_DTLS_03" && r.pair.server == "coap-rs"));
@@ -447,6 +454,38 @@ fn inventory() {
     assert_eq!(ran, if cfg!(feature = "dtls") { 54 } else { 52 });
 }
 
+// Change both the initiating MID and its matching ACK/RST so the only
+// variable is reuse by the same or the opposite sender.
+fn assert_sender_scoped_mids(
+    id: &str,
+    capture: &coaptic_plugtest::pcap::Capture,
+    notification: usize,
+) {
+    use coaptic_plugtest::pcap::Capture;
+    let catalog = Catalog::load().unwrap();
+    let mut packets = capture.snapshot();
+    packets.sort_by_key(|p| p.t_ns);
+    let mut seen = std::collections::HashSet::new();
+    packets.retain(|p| seen.insert((p.src, p.dst, p.bytes.clone())));
+    let other = if notification == 2 { 4 } else { 2 };
+    for (target, source, valid) in [(0, notification, true), (notification, other, false)] {
+        let changed = Capture::new();
+        for (index, packet) in packets.iter().enumerate() {
+            let mut bytes = packet.bytes.clone();
+            if index == target || index == target + 1 {
+                bytes[2..4].copy_from_slice(&packets[source].bytes[2..4]);
+            }
+            changed.push(packet.src, packet.dst, &bytes, packet.decrypted);
+        }
+        let grade = catalog.grade(id, &changed);
+        assert_eq!(
+            grade.is_ok(),
+            valid,
+            "{id} MID {source} to {target}: {grade:?}"
+        );
+    }
+}
+
 #[test]
 fn confirmable_observe_notifications_reach_each_client_backend() {
     use coaptic::message::{Code, Message, Opt, Type, decode, encode, encode_uint};
@@ -461,6 +500,7 @@ fn confirmable_observe_notifications_reach_each_client_backend() {
             },
         );
         assert!(result.error.is_none(), "{client}: {:?}", result.error);
+        assert_sender_scoped_mids("TD_COAP_OBS_01", &result.capture, 2);
         let packets = result.capture.snapshot();
         let last = packets
             .iter()
@@ -571,7 +611,92 @@ fn confirmable_observe_notifications_reach_each_client_backend() {
             server: "coap-rs",
         },
     );
+    save_observe_trial(&reverse, "-server-control");
+    let grade = catalog.grade("TD_COAP_OBS_01", &reverse.capture);
+    match reverse.error.as_deref() {
+        None => grade.unwrap(),
+        Some(runner::OBSERVE_SERVER_REGISTRATION) => {
+            assert!(grade.is_err(), "stock registration fault cannot be a pass");
+            coaptic_plugtest::grade::stock_registration_fault(&reverse.capture).unwrap();
+            for field in [0, 1, 3, 4] {
+                let changed = Capture::new();
+                for (index, packet) in reverse.capture.snapshot().into_iter().enumerate() {
+                    let mut bytes = packet.bytes;
+                    if index == 1 {
+                        bytes[field] ^= if field == 0 { 0x10 } else { 1 };
+                    }
+                    changed.push(packet.src, packet.dst, &bytes, packet.decrypted);
+                }
+                assert!(coaptic_plugtest::grade::stock_registration_fault(&changed).is_err());
+            }
+        }
+        actual => panic!("unexpected stock server result {actual:?}"),
+    }
+}
+
+fn save_observe_trial(result: &runner::TdResult, suffix: &str) {
+    if let Some(directory) = std::env::var_os("COAPTIC_OBSERVE_CAPTURE_DIR") {
+        let directory = std::path::PathBuf::from(directory);
+        std::fs::create_dir_all(&directory).unwrap();
+        let number = result.id.strip_prefix("TD_COAP_OBS_").unwrap();
+        let file = directory.join(format!("obs-{number}-coap-rs{suffix}.pcap"));
+        result
+            .capture
+            .write_pcap(std::fs::File::create(file).unwrap())
+            .unwrap();
+    }
+}
+
+// A measured failure is still a FAIL in td_coap_obs. This independent
+// repeat checks the evidence contract for either outcome. A skipped trial,
+// timeout, incomplete run or arbitrary error is never a successful control.
+fn check_stock_observe_trial(id: &str) {
+    use coaptic::message::{Code, Type, decode};
+    let catalog = Catalog::load().unwrap();
+    let result = runner::run_td(
+        id,
+        Pair {
+            client: "coap-rs",
+            server: "coaptic",
+        },
+    );
+    save_observe_trial(&result, "-control");
+    let packets = result.capture.snapshot();
+    let grade = catalog.grade(id, &result.capture);
+    match (id, result.error.as_deref()) {
+        (_, None) => grade.unwrap(),
+        ("TD_COAP_OBS_06", Some(runner::OBSERVE_RESTART_ACK)) => {
+            assert!(grade.is_err(), "ACK cannot replace RST");
+            assert_eq!(packets.len(), 8);
+            let con = decode(&packets[6].bytes).unwrap();
+            let ack = decode(&packets[7].bytes).unwrap();
+            assert_eq!(con.ty(), Type::Confirmable);
+            assert_eq!(con.code(), Code::CONTENT);
+            assert!(ack.is_empty_ack());
+            assert_eq!(packets[7].bytes.len(), 4);
+            assert_eq!(ack.message_id(), con.message_id());
+            assert_eq!(packets[7].src, packets[0].src);
+            assert_eq!(packets[7].dst, packets[0].dst);
+        }
+        ("TD_COAP_OBS_11", Some(runner::OBSERVE_DUPLICATE_DELIVERY)) => {
+            // The application delivery failure is attributable only when
+            // both controlled losses and complete wire recovery succeeded.
+            grade.unwrap();
+            assert_eq!(packets.len(), 17);
+            assert_eq!(packets[9].bytes, packets[11].bytes);
+            assert_eq!(packets[10].bytes, packets[12].bytes);
+        }
+        (_, error) => panic!("{id} unexpected stock client outcome {error:?}"),
+    }
+    let reverse = runner::run_td(
+        id,
+        Pair {
+            client: "coaptic",
+            server: "coap-rs",
+        },
+    );
     assert!(reverse.error.as_deref().unwrap().starts_with("SKIP:"));
+    assert!(reverse.capture.snapshot().is_empty());
 }
 
 #[test]
@@ -587,6 +712,7 @@ fn observe_client_restart_resets_on_same_endpoint_and_recovers() {
         },
     );
     assert!(result.error.is_none(), "{:?}", result.error);
+    assert_sender_scoped_mids("TD_COAP_OBS_06", &result.capture, 6);
     let packets = result.capture.snapshot();
     let reset_mid = packets
         .iter()
@@ -674,19 +800,7 @@ fn observe_client_restart_resets_on_same_endpoint_and_recovers() {
             .write_pcap(std::fs::File::create(directory.join("obs-06-coaptic.pcap")).unwrap())
             .unwrap();
     }
-    for pair in [
-        Pair {
-            client: "coap-rs",
-            server: "coaptic",
-        },
-        Pair {
-            client: "coaptic",
-            server: "coap-rs",
-        },
-    ] {
-        let unsupported = runner::run_td("TD_COAP_OBS_06", pair);
-        assert!(unsupported.error.as_deref().unwrap().starts_with("SKIP:"));
-    }
+    check_stock_observe_trial("TD_COAP_OBS_06");
 }
 
 #[test]
@@ -1217,24 +1331,7 @@ fn observe_con_and_ack_loss_preserve_nstart_and_recover() {
             .write_pcap(std::fs::File::create(directory.join("obs-11-coaptic.pcap")).unwrap())
             .unwrap();
     }
-    for pair in [
-        Pair {
-            client: "coap-rs",
-            server: "coaptic",
-        },
-        Pair {
-            client: "coaptic",
-            server: "coap-rs",
-        },
-    ] {
-        assert!(
-            runner::run_td(id, pair)
-                .error
-                .as_deref()
-                .unwrap()
-                .starts_with("SKIP:")
-        );
-    }
+    check_stock_observe_trial(id);
     let mut unsupported = runner::peer_by_name("coap-rs").unwrap();
     assert!(
         unsupported

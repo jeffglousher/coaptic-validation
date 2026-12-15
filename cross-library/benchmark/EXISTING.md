@@ -22,8 +22,17 @@ drive `matrix.md`. Replay checks the raw logs against each binary's test names,
 fresh compiler events, source tree, execution order, preparation and receipts.
 Executable hashes are collected while the build exists. Replay cannot rehash
 released binaries or authenticate an entire replaced evidence directory.
-Retain failures and the original evidence. Exit 1 means at least one Rust job
-failed. A verification error or missing matrix leaves the run unverified.
+Retain failures and the original evidence. Exit 1 records a failed job or exchange,
+including a failed repeat. Exit 2 or missing evidence requires inspection.
+
+The mixed-observe-2 profile omits Uri-Host and Uri-Port for direct IPv4.
+It adds stock coap-rs client restart (OBS_06), ACK loss (OBS_11) and stock
+server registration (OBS_01) with independent repeats. Captures are recorded
+at the Coaptic endpoint. The duplicate callback count comes from the receiving
+SDK and is checked against the retry. Controls that substantiate a real peer
+failure can themselves run successfully. Such a failure remains FAIL for the
+exchange. The earlier mixed-observe-1 profile included a redundant IP and port
+in Uri-Host and lacks these three trials. Its outcomes remain separate.
 
 ## Reading fresh Rust results
 

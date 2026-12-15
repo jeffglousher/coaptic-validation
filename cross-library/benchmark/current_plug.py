@@ -25,6 +25,7 @@ import tomllib
 
 import current_app
 import current_engine
+import current_obs_trace
 import plug_integrity
 import existing
 from existing import SUITE, need
@@ -54,10 +55,12 @@ def save(path, value):
         stream.write("\n")
 
 
-def commands(toolchain):
+def commands(toolchain, profile=current_app.CURRENT_APP):
     need(re.fullmatch(r"(?:stable|1\.\d+\.\d+)", toolchain), "unexpected Rust toolchain")
+    flags = FLAGS if profile == current_app.ORIGINAL_APP else [
+        value.replace("units=43", "units=47") for value in FLAGS]
     for name, cwd, args in islice(run_existing.plan(SUITE), 2):
-        yield name, cwd, ["cargo", "+"+toolchain, "test", *FLAGS, *args[2:]]
+        yield name, cwd, ["cargo", "+"+toolchain, "test", *flags, *args[2:]]
 
 
 def environment(toolchain):
@@ -88,9 +91,9 @@ def identity(tree, report, env):
                 backend=git(tree, "rev-parse", "HEAD:vendor/webrtc-dtls"))
 
 
-def parse_job(name, raw, job, cwd, args):
+def parse_job(name, raw, job, cwd, args, profile=current_app.CURRENT_APP):
     if name == "app":
-        parsed = current_app.parse_current_app(raw, job["exit"])
+        parsed = current_app.parse_current_app(raw, job["exit"], profile)
     else:
         parsed = current_engine.parse_current_engine(raw, job["exit"])
     parsed.update(exit=job["exit"], elapsed_ns=job["elapsed_ns"], command=args,
@@ -127,11 +130,25 @@ def artifacts(out):
             for p in sorted((out/"captures").rglob("*")) if p.is_file()}
 
 
+def check_traces(out, record):
+    start, end = plug_report.span(record, sum(job["elapsed_ns"] for job in record["jobs"].values()))
+    app_start = int(start.timestamp()*1e6) + record["jobs"]["engine"]["elapsed_ns"]//1000
+    args = (out, record["jobs"]["app"], app_start, int(end.timestamp()*1e6))
+    result = current_obs_trace.verify(*args)
+    result["rows"].extend(current_obs_trace.verify_reverse(*args))
+    result["limits"] += (" OBS_01 uses the Coaptic client tap with the stock coap-rs server. "
+                         "Its Plugtest requires an ACK registration with Content-Format. "
+                         "A two-packet fault capture cannot establish notification delivery.")
+    return result
+
+
 def review(out):
     record = json.loads((out/"record.json").read_bytes())
     plan = json.loads((out/"plan.json").read_bytes())
     need(plan == record["plan"] and plan["schema"] == SCHEMA and
-         plan["profile"] == current_app.CURRENT_APP and plan["peers"] == PEERS and
+         plan["profile"] in (current_app.CURRENT_APP, current_app.ORIGINAL_APP) and plan["peers"] == PEERS and
+         (plan["profile"] == current_app.ORIGINAL_APP) ==
+         (plan["suite"] == "1e79ed3a72345d101ba9c4fe778412e927ff5270") and
          plan["settings"] == run_existing.SETTINGS, "changed campaign plan")
     plug_integrity.verify_inputs(out, record, digest(Path(__file__)))
     data = record["inputs"]
@@ -144,19 +161,30 @@ def review(out):
          data["fixtures"] == existing.fixture_hashes(), "source identity mismatch")
     need(set(record["jobs"]) == set(record["rebuild"]) == {"engine", "app"}, "job population")
     locations = set()
-    for name, cwd, args in commands(plan["toolchain"]):
+    for name, cwd, args in commands(plan["toolchain"], plan["profile"]):
         job = record["jobs"][name]
         raw = (out/(name+".log")).read_bytes()
-        need(job == parse_job(name, raw, job, cwd, args), "changed "+name+" result")
+        need(job == parse_job(name, raw, job, cwd, args, plan["profile"]), "changed "+name+" result")
         need(job == json.loads((out/(name+".json")).read_bytes()), "mismatched job receipt")
         locations.add(plug_integrity.verify_build(name, raw, record["rebuild"][name]))
     need(len(locations) == 1, "mixed source trees or build lanes")
-    plug_report.span(record, sum(job["elapsed_ns"] for job in record["jobs"].values()))
+    if plan["profile"] == current_app.CURRENT_APP:
+        need(record["observe"] == check_traces(out, record), "changed Observe results")
+    else:
+        need("observe" not in record, "unsupported Observe claims")
+        plug_report.span(record, sum(job["elapsed_ns"] for job in record["jobs"].values()))
     need(artifacts(out) == record["captures"], "changed capture evidence")
     app = record["jobs"]["app"]
     controls = [] if any("dtls::record_policy::" in name for name in app["failed"]) else policies(out, record)
     need(controls == record["controls"], "changed control summaries")
     return record, current_app.td_matrix(record)
+
+
+def outcome(record, rows):
+    if any(job["exit"] for job in record["jobs"].values()):
+        return 1
+    verdicts = {s for row in rows for s, _ in row["cells"]}
+    return 1 if "FAIL" in verdicts else 2 if verdicts & {"PARTIAL", "BLOCKED"} else 0
 
 
 def render(record, rows):
@@ -178,6 +206,17 @@ def render(record, rows):
     counts = Counter(s for row in rows if row["group"] != "6LoWPAN" for s, _ in row["cells"][1:])
     lines.extend(["", "App directions excluding 6LoWPAN — " +
                   ", ".join(f"{n} {s}" for s, n in sorted(counts.items()))+".", ""])
+    if "observe" in record:
+        lines.extend([record["observe"]["limits"], ""])
+        for item in record["observe"]["rows"]:
+            label = item["case"]+" "+item["arm"]
+            details = item["status"]+", wire "+item["wire"]
+            if "deliveries" in item:
+                details += f", {item['deliveries']} deliveries"
+            if "limitation" in item:
+                details += ". "+item["limitation"]
+            lines.append(f"- [{label}]({item['path']}) {details}")
+        lines.append("")
     for control in record["controls"]:
         lines.append(f"- {control['cipher']} record policy {control['status']}, "
                      f"{control['mutations']} evidence mutations rejected.")
@@ -258,12 +297,17 @@ def capture(core, out, toolchain):
         app = rec["jobs"]["app"]
         rec["controls"] = ([] if any("dtls::record_policy::" in name for name in app["failed"])
                            else policies(out, rec))
+        try:
+            rec["observe"] = check_traces(out, rec)
+        except (ValueError, KeyError, OSError, RuntimeError, AssertionError) as error:
+            save(out/"unverified.json", dict(record=rec, errors={"observe": str(error)}))
+            raise
         save(out/"record.json", rec)
     record, rows = review(out)
     with (out/"matrix.md").open("x", encoding="utf8", newline="\n") as stream:
         stream.write(render(record, rows))
     print(out/"matrix.md")
-    return int(any(job["exit"] for job in record["jobs"].values()))
+    return outcome(record, rows)
 
 
 def main():
@@ -281,7 +325,7 @@ def main():
     record, rows = review(args.output)
     need((args.output/"matrix.md").read_bytes() == render(record, rows).encode(), "matrix drift")
     print("Verified private CoAP#4 record", args.output)
-    return int(any(job["exit"] for job in record["jobs"].values()))
+    return outcome(record, rows)
 
 
 if __name__ == "__main__":

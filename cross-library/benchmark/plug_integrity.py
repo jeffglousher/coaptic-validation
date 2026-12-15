@@ -60,10 +60,36 @@ def match_artifact(item, unit):
     return tree, (label, exe)
 
 
+
+REGISTRY = "registry+https://github.com/rust-lang/crates.io-index#"
+PEER_LIBS = {
+    "coap": ("coap@0.28.1", []),
+    "coap_lite": ("coap-lite@0.13.3", ["default", "lru_time_cache", "std"]),
+}
+
+
+def peer_libraries(events):
+    """The lock alone does not show which SDK and features were linked."""
+    seen = set()
+    for item in events:
+        target = item["target"]
+        name = target["name"]
+        if name not in PEER_LIBS:
+            continue
+        package, features = PEER_LIBS[name]
+        need(name not in seen and item["package_id"] == REGISTRY+package and target["kind"] == ["lib"]
+             and item["features"] == features and item["executable"] is None
+             and plug_current.expected_profile(item["profile"], False)
+             and type(item["fresh"]) is bool, "unexpected stock peer library")
+        seen.add(name)
+    need(seen == PEER_LIBS.keys(), "missing stock peer library")
+
+
 def verify_build(name, raw, units):
     """Bind each ordered test summary to an actual, freshly built executable."""
     plug_current.verify_units(name, units)
     roots, dirs, executables = set(), set(), {}
+    peers = []
     built = active = False
     runs = RUNS[name]
     count = finished = 0
@@ -76,6 +102,8 @@ def verify_build(name, raw, units):
                 built = True
             if item["reason"] != "compiler-artifact":
                 continue
+            if item["target"]["name"] in PEER_LIBS:
+                peers.append(item)
             manifest = portable(item["manifest_path"])
             if manifest.parent.name not in PACKAGES:
                 continue
@@ -107,13 +135,15 @@ def verify_build(name, raw, units):
             need(active, "test outside executable")
     need(built and len(roots) == len(dirs) == 1 and finished == len(runs) and not active,
          "incomplete or mixed build evidence")
+    if name == "app":
+        peer_libraries(peers)
     return roots.pop(), dirs.pop()
 
 
 def verify_inputs(out, record, driver):
     plan = record["plan"]
     saved = json.loads((out/"inputs.json").read_bytes())
-    initial = {k: v for k, v in record.items() if k not in ("finished", "controls", "captures")}
+    initial = {k: v for k, v in record.items() if k not in ("finished", "controls", "captures", "observe")}
     need(saved == dict(initial, jobs={}, rebuild={}), "initial receipt mismatch")
     original = ("1e79ed3a72345d101ba9c4fe778412e927ff5270",
                 "d8cdf77e11256ccf68b8ea391817771c1dd9a4f5cbe8c2ebdfc8ed2d59565322")

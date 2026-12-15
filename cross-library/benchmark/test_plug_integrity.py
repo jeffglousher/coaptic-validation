@@ -3,7 +3,7 @@ from copy import deepcopy
 import json
 import unittest
 
-from plug_integrity import verify_build
+from plug_integrity import REGISTRY, peer_libraries, verify_build
 
 
 def sample():
@@ -68,6 +68,21 @@ class ReplayBuild(unittest.TestCase):
                     [lines[0].replace("tests/", "other/")]+lines[1:]):
             with self.assertRaises(ValueError):
                 verify_build("engine", log(events, alt), units)
+
+    def test_actual_registry_peer_and_feature_selection(self):
+        profile = sample()[0][0]["profile"]
+        events = [dict(target=dict(name=name, kind=["lib"]), features=features, profile=profile,
+                       fresh=True, executable=None, package_id=REGISTRY+package)
+                  for name, package, features in (
+                      ("coap", "coap@0.28.1", []),
+                      ("coap_lite", "coap-lite@0.13.3", ["default", "lru_time_cache", "std"]))]
+        peer_libraries(events)
+        for wrong in (events[:1], events[1:], events+events,
+                      [dict(events[0], features=["default"]), events[1]],
+                      [dict(events[0], package_id=REGISTRY+"coap@0.29.0"), events[1]],
+                      [events[0], dict(events[1], package_id="path+file:///fake#coap-lite@0.13.3")]):
+            with self.assertRaises(ValueError):
+                peer_libraries(wrong)
 
 
 if __name__ == "__main__":
