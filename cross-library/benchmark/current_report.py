@@ -25,18 +25,39 @@ def historical():
     return dict(digest=PIN, **{k: source[k] for k in ("versions", "rows", "servers", "open")})
 
 
+def first_adapters(directory, revision):
+    raw = (directory/"record.json").read_bytes()
+    need(sha256(raw).hexdigest() == "31ad8735f4195f6047cb81c4f0514cf8d3299fc9c57e6e1fdcba46f186e3643a",
+         "different original adapter receipt")
+    record = json.loads(raw)
+    plan, jobs = record["plan"], record["jobs"]
+    need(plan["core"] == revision, "different original core")
+    for name, job in jobs.items():
+        for key in ("list", "run"):
+            need(plug.digest(directory/(name+"-"+key+".log")) == job[key]["sha256"], "changed first attempt")
+    tokio = features.check_job(directory, "tokio", jobs["tokio"])
+    peers = features.check_job(directory, "peers", jobs["peers"])
+    need(tokio["failed"] == 1 and peers["passed"] == 37, "different original result")
+    return dict(core=revision, suite=plan["suite"], tokio=tokio, peers=peers,
+                admission="BLOCKED", reason="Missing Plugtest YAML in the original source export.")
+
+
 def load(folder, plug_dir, core, receipts=None):
     record, rows = plug.review(plug_dir)
     need((plug_dir/"matrix.md").read_bytes() == plug.render(record, rows).encode(), "changed Plugtest matrix")
     features.verify(folder/"features")
     host = json.loads((folder/"features/record.json").read_bytes())
     revision = host["plan"]["core"]
-    adapters = None
+    prior, adapters = None, None
     if (folder/"adapters").exists():
-        features.verify(folder/"adapters", adapters=True)
-        adapters = json.loads((folder/"adapters/record.json").read_bytes())
-        for key in ("core", "lock", "system", "machine", "rustc", "cargo", "settings"):
+        prior = first_adapters(folder/"adapters", revision)
+    if (folder/"supplement").exists():
+        features.verify(folder/"supplement", adapters=True)
+        adapters = json.loads((folder/"supplement/record.json").read_bytes())
+        for key in ("lock", "system", "machine", "rustc", "cargo", "settings"):
             need(adapters["plan"][key] == host["plan"][key], "different adapter run "+key)
+        changed = plug.git(core, "diff", "--name-only", revision, adapters["plan"]["core"]).splitlines()
+        need(set(changed) <= {"PLAN.md", "tools/coaptic-tokio/src/tests.rs"}, "different product sources")
         for name, path in adapters["plan"]["directories"].items():
             need(plug.digest(core/path/"Cargo.lock") == adapters["plan"]["tool_locks"][name],
                  "changed host adapter lock")
@@ -47,8 +68,6 @@ def load(folder, plug_dir, core, receipts=None):
                            libcoap=HERE.parent/"target/interop-stock/Release/peer-libcoap.exe")
     _, proof = cli.identity(args)
     cli.verify(observe, proof)
-    if adapters:
-        need(adapters["plan"]["prepared"] == proof["prepared"], "different CLI and peer exports")
     need(proof["prepared"]["core"]["commit"] == token["identity"]["core"] == revision,
          "mixed core builds in host tests")
     token_source = common.binding(host["plan"], token["identity"], proof["prepared"]["suite"]["commit"])
@@ -57,7 +76,9 @@ def load(folder, plug_dir, core, receipts=None):
     files = {"Plugtest": plug_dir/"record.json", "Features": folder/"features/record.json",
              "Cancellation": folder/"cli.json", "Token capacity": folder/"tokens.json"}
     if adapters:
-        files["Host adapters"] = folder/"adapters/record.json"
+        files["Host adapters"] = folder/"supplement/record.json"
+    if prior:
+        files["Earlier host attempt"] = folder/"adapters/record.json"
     for label, name in (("Five stacks", "common-native"), ("Initial attempt", "common")):
         directory = folder/name
         need(directory.exists() == (name in receipts), "missing or unexpected common attempt")
@@ -67,7 +88,8 @@ def load(folder, plug_dir, core, receipts=None):
         campaigns[label] = common.review(directory, host["plan"], token["identity"]["binaries"]["default"], receipts[name])
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/2", related=related, common=campaigns, token_source=token_source, readiness="PARTIAL", qualification="NOT TESTED",
+    return dict(schema="private-coap-view/3", related=related, common=campaigns, prior=prior,
+                token_source=token_source, readiness="PARTIAL", qualification="NOT TESTED",
                 historical=historical(), links=links, archive=(BASE/"index.html").as_uri(),
                 plug=dict(plan=record["plan"], rows=rows, repeats=record["observe"],
                           jobs={k: dict(passed=len(v["passed"]), failed=v["failed"])
@@ -220,6 +242,18 @@ document.querySelector('input').oninput=filter;document.querySelector('select').
 """
 
 
+def earlier_adapters(prior):
+    if not prior:
+        return ""
+    return (f'<h3>Original host attempt · {prior["core"][:12]} / {prior["suite"][:12]}</h3>'+
+            table(["Test", "Result", "Evidence"], [
+                ["Tokio", verdict("FAIL"), "12 passed. The occupied Block1 pool returned 4.13. "
+                 "The original test expected 4.08. The rerun changes the test and adds wire checks."],
+                ["Peer packages", verdict("PASS"), "37 named results recovered from the original logs after "
+                 "checking the child server startup output."],
+                ["Admission", verdict(prior["admission"]), txt(prior["reason"])]]))
+
+
 def adapter_table(adapters):
     if adapters is None:
         return "<h3>Separate Cargo workspaces</h3>"+verdict("NOT TESTED")
@@ -266,7 +300,7 @@ def render(doc):
               table(["Profile","Passed","Failed","Result"],
                     [[txt(k),v["passed"],v["failed"],verdict("FAIL" if v["failed"] else "PASS")]
                      for k,v in host["results"].items()]),
-              adapter_table(doc["adapters"]),
+              adapter_table(doc["adapters"]), earlier_adapters(doc["prior"]),
               '<h3>Observe cancellation and token capacity</h3>',
               f'<p>Server builds {doc["token_source"]["adapter"][:12]} · token observer '
               f'{doc["token_source"]["observer"][:12]}. Both revisions have the same adapter tree.</p>',

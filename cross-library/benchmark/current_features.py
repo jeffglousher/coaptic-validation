@@ -44,7 +44,7 @@ FEATURES.update({"async-host": ["oscore", "std"], "tokio": ["oscore", "std"],
 PEERS = ("peers", "admission")
 EXTRA = TOOLS + PEERS
 FEATURES.update({"peers": ["default", "oscore", "std"], "admission": FEATURES["receipts"]})
-TOOL_SCHEMA = "coaptic-host-adapters/2"
+TOOL_SCHEMA = "coaptic-host-adapters/3"
 PEER_TARGETS = {
     "peer-coap-rs": ("peer-coap-rs", "src/main.rs"),
     "peer-coaptic": ("peer-coaptic", "src/main.rs"),
@@ -268,6 +268,23 @@ def reconcile(listed, executed, code):
     return results
 
 
+def peer_output(lines):
+    """The three tests that start a real server inherit its uncaptured stderr."""
+    startup = ("fixture.routes=14 calls=4 deferred=0 body_capacity=4096 response_copy=4096 "
+               "worker_stack=8388608 q_max_payloads=10")
+    starts = {"test "+name+" ... "+startup: "test "+name+" ... "
+              for name in adapter_rosters()["observe_cancel"] if name != "incompatible_modes_cannot_replace_cancellation"}
+    output = []
+    iterator = iter(lines)
+    for line in iterator:
+        if line in starts:
+            tail = next(iterator, None)
+            need(tail in ("ok", "FAILED"), "ambiguous child process output")
+            line = starts[line]+tail
+        output.append(line)
+    return output
+
+
 def check_job(directory, name, receipt):
     need(receipt["commands"] == commands(name) and receipt["list"]["exit"] == 0, "different test plan")
     records = []
@@ -277,6 +294,9 @@ def check_job(directory, name, receipt):
         records.append(split(raw, name))
     (source, listed, owners), (compiled, executed, launched) = records
     need(source == compiled and owners == launched, "different Cargo library sources")
+    if name == "peers":
+        key = owners["observe_cancel"]
+        executed[key] = peer_output(executed[key])
     units = reconcile(listed, executed, receipt["run"]["exit"])
     for unit, required in expected(name).items():
         tests = units[owners[unit]]
@@ -350,6 +370,17 @@ def report(record):
     return "\n".join(lines)+"\n"
 
 
+def stage_digest(root):
+    """Only regular prepared inputs may be consumed. Build output belongs in the shared lane."""
+    tree = sha256()
+    for path in sorted(root.rglob("*")):
+        need(not path.is_symlink(), "unexpected link in staged peers")
+        if path.is_file():
+            name = path.relative_to(root).as_posix().encode("utf8")
+            tree.update(len(name).to_bytes(4, "big")+name+sha256(path.read_bytes()).digest())
+    return tree.hexdigest()
+
+
 def verify(directory, *, adapters=False):
     record = json.loads((directory/"record.json").read_bytes())
     plan = json.loads((directory/"plan.json").read_bytes())
@@ -362,6 +393,10 @@ def verify(directory, *, adapters=False):
          list(record["jobs"]) == list(roster) and record["after"] == [plan["suite"], plan["core"]]
          and plan["driver"] == driver, "wrong source or missing feature job")
     if adapters:
+        need(plan["stage"] == stage_digest(directory/"source")
+             and plan["prepared"]["suite"]["commit"] == plan["suite"]
+             and plan["catalog"]["commit"] == plan["suite"]
+             and plan["catalog"]["inputs"] == ["tests/plugtest/td-coap4"], "changed peer test inputs")
         need(plan["directories"] == {name: run_existing.JOBS[name][0].removeprefix("coaptic/") for name in TOOLS}
              and set(plan["tool_locks"]) == set(TOOLS) and plan["prepared"]["core"]["commit"] == plan["core"]
              and all(re.fullmatch("[a-f0-9]{64}", h) for h in plan["tool_locks"].values()),
@@ -400,15 +435,20 @@ def capture(directory, core, *, adapters=False):
                 commands={name: commands(name) for name in roster}, settings=run_existing.SETTINGS,
                 **{t: subprocess.check_output([t, "+stable", "-Vv"], cwd=core, env=env,
                                               text=True).strip() for t in ("cargo", "rustc")})
+    directory.mkdir()
     if adapters:
         import current_cli_observe
-        prepared = directory.parent/"peer"
-        plan["prepared"] = current_cli_observe.check_export(prepared, core)
+        prepared = directory/"source"
+        prepare = plug.prepare_current
+        plan["prepared"] = prepare.prepare(plug.SUITE, core, prepared, suite, revision)
+        need(plan["prepared"] == current_cli_observe.check_export(prepared, core), "wrong peer archive")
+        # The process-peer export lacks the five YAML inputs compiled into the admission crate.
+        plan["catalog"] = prepare.export(plug.SUITE, suite, prepared, ("tests/plugtest/td-coap4",))
+        plan["stage"] = stage_digest(prepared)
         need(plan["prepared"]["core"]["commit"] == revision, "wrong prepared core")
         plan["directories"] = {name: run_existing.JOBS[name][0].removeprefix("coaptic/") for name in TOOLS}
         plan["tool_locks"] = {name: plug.digest(core/path/"Cargo.lock")
                               for name, path in plan["directories"].items()}
-    directory.mkdir()
     plug.save(directory/"plan.json", plan)
     jobs = {}
     for name in roster:
@@ -436,7 +476,7 @@ def capture(directory, core, *, adapters=False):
             print(name, "unverified", job["error"], flush=True)
         plug.save(directory/(name+".json"), job)
     if adapters:
-        need(plan["prepared"] == current_cli_observe.check_export(prepared, core), "changed prepared peers")
+        need(plan["stage"] == stage_digest(prepared), "changed prepared peers")
     record = dict(plan=plan, jobs=jobs, after=heads())
     plug.save(directory/"record.json", record)
     with (directory/"matrix.md").open("x", encoding="utf8", newline="\n") as stream:

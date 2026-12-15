@@ -33,6 +33,29 @@ def unit(name, ok=True):
 
 
 class Features(unittest.TestCase):
+    def test_child_stderr_cannot_hide_a_missing_or_failed_verdict(self):
+        line = ("test cancellation_requires_content ... fixture.routes=14 calls=4 deferred=0 "
+                "body_capacity=4096 response_copy=4096 worker_stack=8388608 q_max_payloads=10")
+        for status in ("ok", "FAILED"):
+            self.assertEqual(f.peer_output([line, status]), ["test cancellation_requires_content ... "+status])
+        for bad in ([], ["ignored"], ["ok extra"], ["", "ok"]):
+            with self.assertRaises(ValueError):
+                f.peer_output([line, *bad])
+        changed = line.replace("routes=14", "routes=1")
+        self.assertEqual(f.peer_output([changed, "ok"]), [changed, "ok"])
+
+    def test_admission_inputs_are_part_of_the_export(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            before = f.stage_digest(root)
+            (root/"base.yml").write_text("sample")
+            with_catalog = f.stage_digest(root)
+            self.assertNotEqual(before, with_catalog)
+            (root/"base.yml").write_text("different")
+            self.assertNotEqual(f.stage_digest(root), with_catalog)
+
     def test_existing_admission_proof_requires_matching_stdout_and_owners(self):
         import candidate_host as host
         import release_progress as release
