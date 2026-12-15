@@ -112,6 +112,20 @@ names under PRIVATE.
   durable source files against the local Git archives.
   Save the whole directory. Verify it with `current_extra.py verify PRIVATE/existing-extra --core CORE`.
   These transport subsets are not full vendor test suites.
+- For the five-stack atomic upload profile, run
+  `current_upload.py PRIVATE/uploads --core CORE --capture NATIVE RUST PYTHON`
+  in the registered lane. NATIVE contains the two programs from
+  `upload_campaign.py` and RUST holds the pinned rs-upload.exe. PYTHON
+  is the native CPython 3.14.4 executable, with aiocoap 0.4.16 available
+  on its import path. The collector records all versions and checks
+  hashes against the archived programs, with the native interpreter
+  replacing the Windows virtual environment launcher. It rebuilds
+  Coaptic and its example offline from clean source archives.
+  Store the printed digest separately. Run
+  `current_upload.py PRIVATE/uploads --core CORE --verify SHA256` and
+  supply `--uploads PRIVATE/uploads SHA256` to both report commands below.
+  Use a fresh directory if changing inputs. Read per-trial failures in
+  the report even if replay succeeds. The records are unsigned.
 - Use `current_report.py create --folder PRIVATE --plug PLUG_DIR --core CORE`
   with the independently recorded Plugtest campaign. Repeat with
   `verify` to check `comparison/matrix.json` and its HTML. Use `--output` with

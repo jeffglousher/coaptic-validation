@@ -11,6 +11,8 @@ import current_cli_observe as cli
 import current_common as common
 import current_features as features
 import current_extra as extra
+import current_upload as upload
+import current_upload_view as upload_view
 import current_plug as plug
 import current_token_service as tokens
 from existing import HERE, PAIRS, need
@@ -43,7 +45,7 @@ def first_adapters(directory, revision):
                 admission="BLOCKED", reason="Missing Plugtest YAML in the original source export.")
 
 
-def load(folder, plug_dir, core, receipts=None):
+def load(folder, plug_dir, core, receipts=None, uploads=None):
     record, rows = plug.review(plug_dir)
     need((plug_dir/"matrix.md").read_bytes() == plug.render(record, rows).encode(), "changed Plugtest matrix")
     features.verify(folder/"features")
@@ -95,9 +97,18 @@ def load(folder, plug_dir, core, receipts=None):
         need(more["plan"]["toolchain"] == {k: adapters["plan"][k] for k in ("cargo", "rustc")},
              "different supplemental compilers")
         files["Existing jobs"] = folder/"existing-extra/record.json"
+    atomic = None
+    if uploads:
+        path, digest = uploads
+        directory = Path(path)
+        atomic = upload.verify(directory, core, digest)
+        need(atomic["core"] == (adapters["plan"]["core"] if adapters else revision),
+             "different upload core")
+        files["Atomic uploads"] = directory/"record.json"
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/4", existing=more, related=related, common=campaigns, prior=prior,
+    return dict(schema="private-coap-view/5" if atomic else "private-coap-view/4",
+                **({"atomic": atomic} if atomic else {}), existing=more, related=related, common=campaigns, prior=prior,
                 token_source=token_source, readiness="PARTIAL", qualification="NOT TESTED",
                 historical=historical(), links=links, archive=(BASE/"index.html").as_uri(),
                 plug=dict(plan=record["plan"], rows=rows, repeats=record["observe"],
@@ -296,15 +307,20 @@ def existing_table(record):
 
 
 def render(doc):
+    atomic = doc.get("atomic")
+    extra_link = '<a href="#uploads">Uploads</a>' if atomic else ""
     h = doc["historical"]
     p = doc["plug"]
     host = doc["host"]
     links = " · ".join(f'<a href="{txt(item["url"])}">{txt(label)}</a>' for label, item in doc["links"].items())
+    current = common_section(doc)
+    if atomic:
+        current += upload_view.render(atomic, txt, verdict, table)
     parts = ['<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">',
              '<title>CoAP validation · Private comparison</title><style>'+STYLE+'</style><body>',
              '<h1>CoAP validation</h1>',
              f'<p>Suite <b>{doc["readiness"]}</b> · Coaptic qualification <b>{doc["qualification"]}</b> · Private evidence</p>',
-             '<nav><a href="#plug">Plugtest</a><a href="#host">Host</a><a href="#live">Five stacks</a><a href="#five">History</a>'
+             '<nav><a href="#plug">Plugtest</a><a href="#host">Host</a><a href="#live">Five stacks</a>' + extra_link + '<a href="#five">History</a>'
              '<a href="#timing">Benchmarks</a><input aria-label="Search rows" placeholder="Case or result"> '
              '<select aria-label="Filter verdict rows"><option value="">All grades</option>'+
              "".join("<option>"+s+"</option>" for s in ("FAIL","PARTIAL","NOT TESTED","NOT IMPLEMENTED",
@@ -340,7 +356,7 @@ def render(doc):
                     [["Wire fixture → "+txt(k), "Declared capacity · discovery "+verdict(x.get("discovery","BLOCKED")),
                       verdict(x["status"],x.get("reason") or " · ".join(str(c["length"])+" B "+c["actual"]
                                                                for c in x.get("checks", [])))] for k,x in doc["tokens"].items()]),
-              related_tests(doc['related']),'</section>',common_section(doc),'<section id="five"><h2>Five stacks · historical schedule</h2>',
+              related_tests(doc['related']),'</section>',current,'<section id="five"><h2>Five stacks · historical schedule</h2>',
               '<p>370 original obligations and 113 additional profiles across multiple revisions. '
               'Pair cells name the destination. A dash means no scheduled comparison here. '
               'Expand a grade for requirements and evidence pointers. Current results do not replace earlier losses.</p>',
@@ -359,10 +375,12 @@ if __name__ == "__main__":
     for key in ("folder", "plug", "core"):
         parser.add_argument("--"+key, type=Path, required=True)
     parser.add_argument("--common-receipts", type=Path, help="Separately saved JSON of attempt names and SHA-256")
+    parser.add_argument("--uploads", nargs=2, metavar=("DIRECTORY", "SHA256"),
+                        help="Check a new current_upload capture against its separate receipt")
     parser.add_argument("--output", type=Path, help="New private report directory, default FOLDER/comparison")
     args = parser.parse_args()
     receipts = json.loads(args.common_receipts.read_bytes()) if args.common_receipts else None
-    doc = load(args.folder, args.plug, args.core, receipts)
+    doc = load(args.folder, args.plug, args.core, receipts, args.uploads)
     output = args.output or args.folder/"comparison"
     if args.action == "create":
         output.mkdir()
