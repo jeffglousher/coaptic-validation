@@ -29,7 +29,7 @@ BUILD = ["cargo", "+stable", "build", "--locked", "--offline", "--release",
          "-p", "coaptic-udp", "--example", "coaptic-upload", "--message-format=json-render-diagnostics"]
 SUITE = b.SUITE.parent
 INPUTS = ("cross-library/Cargo.lock", "cross-library/Cargo.toml", "cross-library/peers")
-CORE = plug.prepare_current.CORE_INPUTS
+CORE = plug.prepare_current.CORE_INPUTS + ("examples",)
 PYTHON = "7ca24f26d6e3f463419ee4f537ddd3acd312c38fe45e678cce08572f26a8bd1a"
 BUDGET = 128*1024**2
 PROFILE = dict(schema="current-atomic-upload/1", build=BUILD,
@@ -184,8 +184,8 @@ def capture(out, core, native, rust, python):
         plug.prepare_current.unpack(a, tree, INPUTS)
         plug.prepare_current.unpack(c, tree/"coaptic-benchmark-source", CORE)
         log = out/"cargo.jsonl"
-        with log.open("xb") as stream:
-            subprocess.run(BUILD, env=env, cwd=tree/"cross-library", stdout=stream, timeout=480, check=True)
+        with log.open("xb") as stream, (out/"cargo.stderr").open("xb") as errors:
+            subprocess.run(BUILD, env=env, cwd=tree/"cross-library", stdout=stream, stderr=errors, timeout=480, check=True)
         proof = build_proof(log.read_bytes(), tmp, str(lane))
         shutil.copyfile(lane/"release/examples/coaptic-upload.exe", out/"coaptic-upload.exe")
     cmds = {"coaptic": [out/"coaptic-upload.exe"], "coap-rs": [rust/"rs-upload.exe"],
