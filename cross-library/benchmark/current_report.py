@@ -47,6 +47,8 @@ def load(folder, plug_dir, core, receipts=None):
                            libcoap=HERE.parent/"target/interop-stock/Release/peer-libcoap.exe")
     _, proof = cli.identity(args)
     cli.verify(observe, proof)
+    if adapters:
+        need(adapters["plan"]["prepared"] == proof["prepared"], "different CLI and peer exports")
     need(proof["prepared"]["core"]["commit"] == token["identity"]["core"] == revision,
          "mixed core builds in host tests")
     token_source = common.binding(host["plan"], token["identity"], proof["prepared"]["suite"]["commit"])
@@ -223,7 +225,8 @@ def adapter_table(adapters):
         return "<h3>Separate Cargo workspaces</h3>"+verdict("NOT TESTED")
     return ('<h3>Separate Cargo workspaces</h3>'
             f'<p>Core {adapters["plan"]["core"][:12]} · validation {adapters["plan"]["suite"][:12]}. '
-            'Host only. Embassy results use the host driver.</p>'+
+            f'Peer and admission tests use validation {adapters["plan"]["prepared"]["suite"]["commit"][:12]}. '
+            'Host only. Embassy uses the host driver. Admission runs in memory.</p>'+
             table(["Adapter","Passed","Failed","Result"],
                   [[txt(k), v["passed"], v["failed"], verdict("FAIL" if v["failed"] else "PASS")]
                    for k,v in adapters["results"].items()]))

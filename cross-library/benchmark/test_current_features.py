@@ -33,6 +33,54 @@ def unit(name, ok=True):
 
 
 class Features(unittest.TestCase):
+    def test_existing_admission_proof_requires_matching_stdout_and_owners(self):
+        import candidate_host as host
+        import release_progress as release
+        proof = release.pinned(host.KEY, (release.ROOT/(host.KEY+".json")).read_bytes())["admission"]
+        line = (f'finite admission qualification: 32 hostile packets, {proof["budget_refusals"]} budget refusals, '
+                '70 complete protected responses; original expiry and released-route refusal passed')
+        line += "; caller round-robin, no sustained-availability claim"
+        prefix, case, summary = unit(host.CASE)
+        log = "\n".join((prefix, case, "successes:", "---- "+host.CASE+" stdout ----", line, summary))
+        f.check_progress(proof, log)
+        for bad in ("", line, line+"\n"+log, log.replace("70 complete", "69 complete"),
+                    log.replace("refusal passed", "refusal FAILED"), log.replace(line, line+"\n"+line)):
+            with self.assertRaises(ValueError):
+                f.check_progress(proof, bad)
+        changed = dict(proof, protected_completions_per_owner=[34, 33, 2, 1])
+        with self.assertRaises(ValueError):
+            f.check_progress(changed, log)
+
+    def test_retained_adapter_inventories_and_local_packages(self):
+        for name in f.EXTRA:
+            for target, required in f.expected(name).items():
+                if required:
+                    self.assertTrue(f.adapter_rosters()[target])
+        self.assertEqual(len(f.adapter_rosters()["peer-coap-rs"]), 18)
+        self.assertEqual(len(f.adapter_rosters()["observe_cancel"]), 4)
+        events = cargo()
+        for event in events[:2]:
+            event["package_id"] = "path+file:///tmp/other#0.0.10"
+        with self.assertRaises(ValueError):
+            split(events)
+
+    def test_peer_package_and_feature_ownership(self):
+        root = f.portable("/tmp/stage/coaptic")
+        for unit, (package, path) in f.PEER_TARGETS.items():
+            name = "admission" if unit == "cloud_admission_progress" else "peers"
+            folder = "/tmp/stage/crates/"+package
+            kind = "test" if path.startswith("tests/") else "bin"
+            label = path if kind == "test" else "unittests "+path
+            event = dict(target=dict(name=unit, kind=[kind], src_path=folder+"/"+path),
+                         features=["default", "edhoc", "oscore"] if name == "admission" else [],
+                         package_id="path+file://"+folder+"#0.1.0", manifest_path=folder+"/Cargo.toml")
+            self.assertEqual(f.check_launch(event, label, name, root), unit)
+            for changed in (dict(event, features=["std"]), dict(event, manifest_path="/tmp/Cargo.toml"),
+                            dict(event, package_id="path+file:///tmp/other#0.1.0")):
+                with self.assertRaises(ValueError):
+                    f.check_launch(changed, label, name, root)
+            self.assertIn("--include-ignored", f.commands(name)["run"])
+
     def test_separate_tool_workspaces_bind_target_and_core_features(self):
         self.assertEqual(f.TOOLS, ("async-host", "tokio", "embassy", "receipts"))
         for name in f.TOOLS:

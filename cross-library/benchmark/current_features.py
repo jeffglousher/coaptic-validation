@@ -5,10 +5,12 @@ directory privately. Verification uses the saved Cargo and libtest output only.
 """
 import argparse
 from collections import Counter
+from functools import cache
 from hashlib import sha256
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+from urllib.parse import quote
 import platform
 import re
 import subprocess
@@ -39,7 +41,17 @@ FEATURES.update({
 TOOLS = ("async-host", "tokio", "embassy", "receipts")
 FEATURES.update({"async-host": ["oscore", "std"], "tokio": ["oscore", "std"],
                  "embassy": [], "receipts": ["edhoc", "oscore", "std"]})
-TOOL_SCHEMA = "coaptic-host-adapters/1"
+PEERS = ("peers", "admission")
+EXTRA = TOOLS + PEERS
+FEATURES.update({"peers": ["default", "oscore", "std"], "admission": FEATURES["receipts"]})
+TOOL_SCHEMA = "coaptic-host-adapters/2"
+PEER_TARGETS = {
+    "peer-coap-rs": ("peer-coap-rs", "src/main.rs"),
+    "peer-coaptic": ("peer-coaptic", "src/main.rs"),
+    "addressing": ("peer-coaptic", "src/bin/addressing.rs"),
+    "observe_cancel": ("peer-coaptic", "tests/observe_cancel.rs"),
+    "cloud_admission_progress": ("coaptic-plugtest", "tests/cloud_admission_progress.rs"),
+}
 IDLE = "bench_idle_progress_and_poll"
 SCHEMA = "coaptic-host-tests/1"
 
@@ -66,6 +78,9 @@ GATES = {
 
 
 def expected(name):
+    if name in PEERS:
+        return {unit: True for unit in PEER_TARGETS
+                if (name == "admission") == (unit == "cloud_admission_progress")}
     if name in TOOLS:
         target = "coaptic_"+name.replace("-", "_")
         return {target: True, "Doc-tests "+target: False}
@@ -87,18 +102,60 @@ def expected(name):
     return want
 
 
+def local_package(event, folder, package, version):
+    origin, _, suffix = event["package_id"].partition("#")
+    uri = "file://" + ("/" if isinstance(folder, PureWindowsPath) else "") + quote(folder.as_posix(), safe="/:")
+    return (origin == "path+"+uri and suffix in (version, package+"@"+version)
+            and portable(event["manifest_path"]) == folder/"Cargo.toml")
+
+
+@cache
+def adapter_rosters():
+    """Use the named tests of the reference binary plus the new cancellation tests."""
+    import candidate_host
+    import release_progress as release
+
+    key = candidate_host.KEY
+    jobs = release.pinned(key, (release.ROOT/(key+".json")).read_bytes())["receipt"]["jobs"]
+    expected = {"coaptic_"+name.replace("-", "_"): frozenset(jobs[name]["passed"]) for name in TOOLS}
+    peer = jobs["peers"]
+    need([u["passed"] for u in peer["units"]] == [18, 3, 12], "different reference peer executables")
+    expected.update({
+        "peer-coap-rs": frozenset(peer["passed"][:18]),
+        "addressing": frozenset(peer["passed"][18:21]),
+        "peer-coaptic": frozenset(peer["passed"][21:]),
+        "observe_cancel": frozenset(("unprotected_ipv4_cancel_and_reregister",
+                                     "unprotected_ipv6_cancel_and_reregister",
+                                     "cancellation_requires_content", "incompatible_modes_cannot_replace_cancellation")),
+        "cloud_admission_progress": frozenset((candidate_host.CASE,)),
+    })
+    return expected
+
+
 def check_launch(event, label, name, root):
     target = event["target"]
     unit = target["name"]
+    if name in PEERS:
+        need(unit in expected(name), "unplanned peer binary")
+        package, path = PEER_TARGETS[unit]
+        folder = root.parent/"crates"/package
+        kind = "test" if path.startswith("tests/") else "bin"
+        features = ["default", "edhoc", "oscore"] if name == "admission" else []
+        need(root.name == "coaptic" and target["kind"] == [kind]
+             and portable(target["src_path"]) == folder/path
+             and label.replace("\\", "/") == ("unittests " if kind == "bin" else "")+path
+             and event["features"] == features
+             and local_package(event, folder, package, "0.1.0"),
+             "wrong process-peer launch")
+        return unit
     if name in TOOLS:
         package = "coaptic-"+name
         folder = root/"tools"/package
         need(unit == package.replace("-", "_") and target["kind"] == ["lib"]
-             and portable(event["manifest_path"]) == folder/"Cargo.toml"
              and portable(target["src_path"]) == folder/"src/lib.rs"
-             and label.replace(chr(92), "/") == "unittests src/lib.rs"
+             and label.replace("\\", "/") == "unittests src/lib.rs"
              and event["features"] == []
-             and re.fullmatch(r"path\+file:.+#(?:"+package+r"@)?0\.0\.0", event["package_id"]),
+             and local_package(event, folder, package, "0.0.0"),
              "wrong host adapter source, configuration or target")
         return unit
     companion = unit in ("coaptic_io", "shared")
@@ -108,12 +165,11 @@ def check_launch(event, label, name, root):
     example = name.startswith("example")
     rel = "src/lib.rs" if lib else ("examples/" if example else "tests/")+unit+".rs"
     kind = ("proc-macro" if companion else "lib") if lib else ("example" if example else "test")
-    need(portable(event["manifest_path"]) == folder/"Cargo.toml"
-         and portable(target["src_path"]) == folder/rel
+    need(portable(target["src_path"]) == folder/rel
          and target["kind"] == [kind]
          and label.replace("\\", "/") == ("unittests " if lib or example else "")+rel
          and event["features"] == ([] if companion else FEATURES[name])
-         and re.fullmatch(r"path\+file:.+#(?:"+package+r"@)?0\.0\.10", event["package_id"]),
+         and local_package(event, folder, package, "0.0.10"),
          "wrong package, test owner or configuration")
     return unit
 
@@ -131,6 +187,8 @@ def commands(name):
     args = ["--examples", "--all-features"] if name == "examples" else run_existing.JOBS[name][1].split()
     cargo = ["cargo", "+stable", "test", "--locked", "--offline", "--no-fail-fast",
              "--message-format=json-render-diagnostics", *args, "--"]
+    if name in PEERS:
+        return {"list": [*cargo, "--list"], "run": [*cargo, "--include-ignored", "--test-threads=1", "--show-output"]}
     return {"list": [*cargo, "--list"], "run": [*cargo, "--include-ignored", "--test-threads=2"]}
 
 
@@ -155,6 +213,9 @@ def split(raw, name):
             if target["name"] == "coaptic" and target["kind"] == ["lib"]:
                 need(event["features"] == FEATURES[name] and event["package_id"].startswith("path+file:")
                      and event["package_id"].endswith(("#0.0.10", "#coaptic@0.0.10")), "mismatched Coaptic build")
+                folder = portable(event["manifest_path"]).parent
+                need(local_package(event, folder, "coaptic", "0.0.10")
+                     and portable(target["src_path"]) == folder/"src/lib.rs", "wrong library package origin")
                 need(library in (None, event["package_id"]), "multiple library sources")
                 library = event["package_id"]
                 root = portable(event["manifest_path"]).parent
@@ -219,11 +280,20 @@ def check_job(directory, name, receipt):
     units = reconcile(listed, executed, receipt["run"]["exit"])
     for unit, required in expected(name).items():
         tests = units[owners[unit]]
+        if name in EXTRA and required:
+            need(set(tests["passed"]+tests["failed"]) == adapter_rosters()[unit],
+                 "different dated adapter test roster for "+unit)
         need(bool(tests["passed"] or tests["failed"]) == required, "unexpected test gate for "+unit)
     tests = [t for u in units.values() for t in u["passed"]+u["failed"]]
     if name == "fixed":
         need(len(tests) >= 2 and all(t.startswith("std_only_") for t in tests), "empty fixed-storage job")
-    elif name not in TOOLS and not name.startswith("example"):
+    elif name == "admission":
+        from candidate_host import CASE
+        need(tests == [CASE], "missing admission case")
+        if not receipt["run"]["exit"]:
+            proof = json.loads((directory/"progress.json").read_bytes())
+            check_progress(proof, raw.decode("utf8"))
+    elif name not in EXTRA and not name.startswith("example"):
         need({"compact_service_refuses_long_tokens_and_recovers_at_eight_bytes",
               "wide_service_accepts_the_same_six_requests_through_thirty_two_bytes"} <= set(tests),
              "missing token capacity and recovery tests")
@@ -231,6 +301,28 @@ def check_job(directory, name, receipt):
              "missing manual or protocol control")
     return dict(source=source, owners=owners, units=units, passed=sum(len(u["passed"]) for u in units.values()),
                 failed=sum(len(u["failed"]) for u in units.values()))
+
+
+def check_progress(proof, log):
+    # The deterministic sidecar and stdout are independent outputs of the existing fixture.
+    need(sha256(json.dumps(proof, indent=2, sort_keys=True).encode()).hexdigest() ==
+         "224b5d3d607d9c37df4f694748b63a220e94b91898df6bc554d0bd64c73eeafe",
+         "changed admission proof")
+    from candidate_host import CASE
+    lines = []
+
+    def collect(owner, line):
+        if "finite admission qualification" in line:
+            need(owner == CASE, "wrong admission output owner")
+            lines.append(line)
+
+    rust_results.parse(log, on_output=collect)
+    need(lines == [
+        f'finite admission qualification: {proof["hostile_datagrams"]} hostile packets, '
+        f'{proof["budget_refusals"]} budget refusals, '
+        f'{sum(proof["protected_completions_per_owner"])} complete protected responses; '
+        'original expiry and released-route refusal passed; caller round-robin, no sustained-availability claim'
+    ], "admission disagreement")
 
 
 def report(record):
@@ -243,6 +335,10 @@ def report(record):
              "[Record](record.json) · [Inputs](plan.json)", "",
              "| Profile | Passed | Failed | Ignored | Filtered | Status |",
              "|---|---:|---:|---:|---:|---|"]
+    if plan["schema"] == TOOL_SCHEMA:
+        lines[4:4] = ["Peer and in-memory admission fixtures use validation "+
+                      plan["prepared"]["suite"]["commit"]+". Their source export matches the same core. "
+                      "The admission result does not establish sustained operation.", ""]
     for name, job in record["jobs"].items():
         row = f"| [{name}]({name}-run.log) ([list]({name}-list.log))"
         if "error" in job:
@@ -257,7 +353,7 @@ def report(record):
 def verify(directory, *, adapters=False):
     record = json.loads((directory/"record.json").read_bytes())
     plan = json.loads((directory/"plan.json").read_bytes())
-    roster = TOOLS if adapters else PROFILES
+    roster = EXTRA if adapters else PROFILES
     driver = plug.digest(Path(__file__))
     if not adapters and plan["suite"] == "bde3b824e4faeab671ff26e1ab7fc747d550d690":
         driver = "f4dbf7e9d5d5b9e7946ef3c7cdc1fca61c03af7503f2e3ff75d5b6a9e10a9b7e"
@@ -266,26 +362,28 @@ def verify(directory, *, adapters=False):
          list(record["jobs"]) == list(roster) and record["after"] == [plan["suite"], plan["core"]]
          and plan["driver"] == driver, "wrong source or missing feature job")
     if adapters:
-        need(plan["directories"] == {name: run_existing.JOBS[name][0].removeprefix("coaptic/") for name in roster}
-             and set(plan["tool_locks"]) == set(roster)
+        need(plan["directories"] == {name: run_existing.JOBS[name][0].removeprefix("coaptic/") for name in TOOLS}
+             and set(plan["tool_locks"]) == set(TOOLS) and plan["prepared"]["core"]["commit"] == plan["core"]
              and all(re.fullmatch("[a-f0-9]{64}", h) for h in plan["tool_locks"].values()),
              "wrong tool lock or workspace")
     failed = False
     sources = set()
+    peer_sources = set()
     for name, receipt in record["jobs"].items():
         need("error" not in receipt and receipt == json.loads((directory/(name+".json")).read_bytes()),
              name+" unverified or altered receipt")
         result = check_job(directory, name, receipt)
         need(result == receipt["results"], "changed feature verdict")
-        sources.add(result["source"])
+        (peer_sources if name in PEERS else sources).add(result["source"])
         failed |= bool(result["failed"])
+    need(len(peer_sources) == int(adapters), "different prepared sources")
     need(len(sources) == 1 and (directory/"matrix.md").read_bytes() == report(record).encode(), "report drift")
     print("Verified", directory/"matrix.md", flush=True)
     return int(failed)
 
 
 def capture(directory, core, *, adapters=False):
-    roster = TOOLS if adapters else PROFILES
+    roster = EXTRA if adapters else PROFILES
     core = core.resolve(strict=True)
     lane = Path(os.environ.get("CARGO_TARGET_DIR", ""))
     directory = directory.parent.resolve(strict=True)/directory.name
@@ -303,29 +401,42 @@ def capture(directory, core, *, adapters=False):
                 **{t: subprocess.check_output([t, "+stable", "-Vv"], cwd=core, env=env,
                                               text=True).strip() for t in ("cargo", "rustc")})
     if adapters:
-        plan["directories"] = {name: run_existing.JOBS[name][0].removeprefix("coaptic/") for name in roster}
+        import current_cli_observe
+        prepared = directory.parent/"peer"
+        plan["prepared"] = current_cli_observe.check_export(prepared, core)
+        need(plan["prepared"]["core"]["commit"] == revision, "wrong prepared core")
+        plan["directories"] = {name: run_existing.JOBS[name][0].removeprefix("coaptic/") for name in TOOLS}
         plan["tool_locks"] = {name: plug.digest(core/path/"Cargo.lock")
                               for name, path in plan["directories"].items()}
     directory.mkdir()
     plug.save(directory/"plan.json", plan)
     jobs = {}
     for name in roster:
-        work = core/plan["directories"][name] if adapters else core
+        work = core
+        if name in TOOLS:
+            work = core/plan["directories"][name]
+        elif name in PEERS:
+            work = prepared
         print(plug.plug_current.now(), name, flush=True)
         job = jobs[name] = dict(commands=commands(name))
         for key, argv in commands(name).items():
             path = directory/(name+"-"+key+".log")
             start = time.monotonic_ns()
             with path.open("xb") as stream:
-                proc = subprocess.run(argv, cwd=work, env=env, stdout=stream, stderr=subprocess.STDOUT)
+                local = env.copy()
+                if name == "admission" and key == "run":
+                    local["COAPTIC_CLOUD_PROGRESS_REPORT"] = str(directory/"progress.json")
+                proc = subprocess.run(argv, cwd=work, env=local, stdout=stream, stderr=subprocess.STDOUT)
             job[key] = dict(exit=proc.returncode, elapsed_ns=time.monotonic_ns()-start, sha256=plug.digest(path))
         try:
             job["results"] = check_job(directory, name, job)
             print(name, job["results"]["passed"], job["results"]["failed"], flush=True)
-        except (ValueError, KeyError, RuntimeError, AssertionError) as error:
+        except (ValueError, KeyError, OSError, RuntimeError, AssertionError) as error:
             job["error"] = str(error)
             print(name, "unverified", job["error"], flush=True)
         plug.save(directory/(name+".json"), job)
+    if adapters:
+        need(plan["prepared"] == current_cli_observe.check_export(prepared, core), "changed prepared peers")
     record = dict(plan=plan, jobs=jobs, after=heads())
     plug.save(directory/"record.json", record)
     with (directory/"matrix.md").open("x", encoding="utf8", newline="\n") as stream:
@@ -338,7 +449,7 @@ if __name__ == "__main__":
     cli.add_argument("action", choices=("capture", "verify"))
     cli.add_argument("directory", type=Path)
     cli.add_argument("--core", type=Path)
-    cli.add_argument("--adapters", action="store_true", help="Run the four independent Coaptic tool workspaces")
+    cli.add_argument("--adapters", action="store_true", help="Run the four Coaptic tools and the prepared peer and admission tests")
     args = cli.parse_args()
     if args.action == "capture":
         if not args.core:

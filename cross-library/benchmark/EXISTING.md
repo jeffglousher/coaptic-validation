@@ -54,7 +54,10 @@ raw Cargo logs and run `current_features.py verify PRIVATE/features`.
 An empty executable is acceptable only under the specified feature gate.
 Run the same command with `--adapters` and `PRIVATE/adapters` to cover
 the separate async-host, Tokio, Embassy and receipts Cargo workspaces.
-Use the same flag for their replay. The report checks that the core,
+The flag also runs the two peer packages and the finite admission test
+from the `PRIVATE/peer` source export described below. Prepare it first.
+The adapter suite checks the admission output against its independent
+JSON counters. Use the same flag for replay. The report checks that the core,
 toolchain, settings and lockfiles match. The Embassy driver uses host time
 and a synthetic network. It provides no physical device result.
 
