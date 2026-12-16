@@ -25,8 +25,10 @@ A 4.00 with an exact echo beyond the configured bound can meet a refusal
 contract. Only 2.05 with the exact payload passes the GET service check.
 A Reset alone cannot establish why a request was rejected. Report any
 Reset after an extension echo on the same endpoint for investigation.
-Duplicate or separate responses require review. The initial reader
-only consumes the first reply.
+A separate CON or NON reply can precede or follow the Empty ACK.
+The observer acknowledges a matching CON response and keeps the original
+deadline for both arrivals. Preserve incomplete and ambiguous sequences.
+The initial reader only consumes the first reply.
 
 Ten client slots retain the independent per-attempt challenge and
 typed-refusal controls. Go tries 8, 9, 12, 13, 32 and 8. coap-rs

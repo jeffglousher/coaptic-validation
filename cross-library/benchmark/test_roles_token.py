@@ -52,7 +52,8 @@ class ServerTokens(unittest.TestCase):
             reply=b"\x70\x00"+tx[2:4]
             if i in (0,1,5,11):
                 reply=bytes([tx[0]+32,69])+tx[2:-5]+b"\xffqualification"
-            events.append(dict(tx=tx.hex(),rx=reply.hex(),ns=500+i,
+            events.append(dict(tx=tx.hex(),rx=reply.hex(),ns=500+i,span_ns=500+i,
+                               series=[dict(packet=reply.hex(),at=500+i,end=500+i,action=None)],
                                window=dict(ns=s.window.SPAN+i,ports={"server":[1,2]},extra=[])))
         row=dict(events=events,actor="coaptic",profile="common",ns=3_000_000_000)
         check=s.review(row)
@@ -75,6 +76,7 @@ class ServerTokens(unittest.TestCase):
             if defect=="oversize":
                 tx=s.packet(9)
                 bad["events"][9]["rx"]=(bytes([tx[0]+32,128])+tx[2:-5]+b"\\xff"+b"x"*66000).hex()
+                bad["events"][9]["series"][0]["packet"]=bad["events"][9]["rx"]
             if defect=="window":
                 bad["events"][4]["window"]["ns"]=1
             with self.subTest(defect=defect),self.assertRaises(ValueError):
@@ -86,6 +88,9 @@ class ServerTokens(unittest.TestCase):
             row=dict(original,nonce="f"*32,port=1)
             with self.subTest(client=row["client"]),self.assertRaisesRegex(ValueError,"copied boundary"):
                 campaign.compare_times(dict(servers=[],clients=[row]),{})
+            if row["events"]:
+                with self.assertRaisesRegex(ValueError,"copied boundary timing"):
+                    campaign.compare_times(dict(servers=[],clients=[dict(row,ns=row["ns"]+100)]),{})
 
     def test_independent_probe_groups(self):
         import roles_token_run as campaign
@@ -108,3 +113,26 @@ class ServerTokens(unittest.TestCase):
                 bad=dict(row,ns=end+1)
                 with self.assertRaisesRegex(ValueError,"short post-exit"):
                     campaign.client_result(bad)
+
+    def test_separate_discovery_both_arrival_orders(self):
+        tx=s.packet(s.DISCOVERY)
+        empty="6000"+tx[2:4].hex()
+        for kind,ack in [(4,"60004321"),(5,None)]:
+            reply=bytes([kind*16+13,132,67,33])+tx[4:-1]
+            self.assertEqual(s.classify(tx,reply),("other response",132))
+            for order in [[(empty,None),(reply.hex(),ack)],[(reply.hex(),ack),(empty,None)]]:
+                series=[dict(packet=raw,action=action,at=t*100,end=t*100+1)
+                        for t,(raw,action) in enumerate(order,1)]
+                event=dict(tx=tx.hex(),rx=series[0]["packet"],ns=100,span_ns=210,series=series,
+                           window=dict(ports={"server":[5,6]},ns=s.window.SPAN,extra=[]))
+                def grade(e):
+                    return s.check_event(s.DISCOVERY,"wide",e)["verdict"]
+                self.assertEqual(grade(event),"PASS")
+                short=dict(event,series=series[:1])
+                with self.assertRaisesRegex(ValueError,"missing wait"):
+                    grade(short)
+                self.assertEqual(grade(dict(short,span_ns=s.WAIT)),"PARTIAL")
+                bad=deepcopy(event)
+                bad["series"][0]["action"]="6000ffff"
+                with self.assertRaisesRegex(ValueError,"acknowledgement"):
+                    grade(bad)

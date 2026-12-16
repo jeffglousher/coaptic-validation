@@ -17,7 +17,9 @@ POLICY=dict(schedule=[list(t) for t in SERVERS],lengths=LENGTHS,discovery_index=
             procedure="One process and connected loopback socket per profile. Replay the original six GETs. "
             "Discover with CON GET and only If-None-Match at 32. Exercise 33, 268, 269 then recheck 32 and 8. "
             "Wait two seconds per transaction and sample the same socket for 120 ms before proceeding.",
-            expected="Matched ACKs with full token, 2.05 and qualification for /test. A correlated response "
+            exchange="Accept a piggybacked reply or a token-correlated separate CON or NON and Empty ACK in "
+            "either order within the original deadline. Acknowledge matching separate CON. Extra packets need review.",
+            expected="Matched response with full token, 2.05 and qualification for /test. A correlated response "
             "to discovery demonstrates recognition, including an error. For the 32-byte configuration, "
             "over-limit requests must not be rejected as a format error. Prefer 4.00 for a permanent limit. "
             "A response to a larger token need not imply useful support at that length.",
@@ -26,7 +28,7 @@ POLICY=dict(schedule=[list(t) for t in SERVERS],lengths=LENGTHS,discovery_index=
             limits="Stateful unprotected IPv4 UDP loopback only. Single attempt. No retransmission or proxy. "
             "Record unobserved replies, ambiguous traffic and temporary refusals separately. No memory, "
             "stateless-client, cache-lifetime, protected operation or transport-performance credit.",
-            rfc=["8974/2.1","8974/2.2.2","7252/4.2","7252/5.3.2"])
+            rfc=["8974/2.1","8974/2.2.2","7252/4.2","7252/5.2.2","7252/5.2.3","7252/5.3.2"])
 
 
 def encode(n):
@@ -70,7 +72,7 @@ def classify(tx,raw):
     try:
         tok,tail=token(raw)
         expected,_=token(tx)
-        if raw[0]>>4!=6 or raw[2:4]!=tx[2:4] or tok!=expected:
+        if raw[0]>>4 not in (4,5,6) or (raw[0]>>4==6 and raw[2:4]!=tx[2:4]) or tok!=expected:
             return "unmatched",None
         msg=wire.decode(b"\x60"+raw[1:4]+tail)
         if msg.code>>5 not in (2,4,5):
@@ -107,19 +109,58 @@ def decision(i,profile,outcome,code,extra):
     return "FAIL","Response outside the selected GET or limit contract"
 
 
+def reaction(tx,raw):
+    if len(raw)>=4 and raw[0]>>4==4:
+        # Separate CON carries a response with the request token. A
+        # different or malformed message cannot earn a successful ACK.
+        return (b"\x60\x00" if classify(tx,raw)[1] is not None else b"\x70\x00")+raw[2:4]
+    return None
+
+
+def needs_companion(tx,raw):
+    return raw==b"\x60\x00"+tx[2:4] or (len(raw)>=4 and raw[0]>>4 in (4,5)
+                                       and classify(tx,raw)[1] is not None)
+
+
 def check_event(i,profile,event):
-    require(set(event)=={"tx","rx","ns","window"} and type(event["ns"]) is int and event["ns"]>0
-            and event["tx"]==packet(i).hex(),"wrong probe or time")
-    require(event["rx"] is None or (type(event["rx"]) is str and len(event["rx"])<=2*65507),
-            "outside IPv4 UDP datagram limit")
-    packet_bytes=bytes.fromhex(event["rx"]) if event["rx"] is not None else None
-    require((packet_bytes is None and event["ns"]>=WAIT)
-            or (packet_bytes is not None and packet_bytes.hex()==event["rx"]),"short wait or wire recoding")
+    tx=packet(i)
+    require(set(event)=={"tx","rx","ns","series","span_ns","window"}
+            and event["tx"]==tx.hex(),"wrong probe")
+    series,span=event["series"],event["span_ns"]
+    require(type(event["ns"]) is type(span) is int and span>=event["ns"]>0 and len(series)<=2,
+            "missing or impossible transaction duration")
+    frames=[]
+    previous=0
+    for e in series:
+        require(set(e)=={"packet","at","action","end"} and type(e["at"]) is type(e["end"]) is int
+                and previous<=e["at"]<=e["end"]<=span and type(e["packet"]) is str
+                and len(e["packet"])<=2*65507,"outside IPv4 UDP datagram or timeline limit")
+        raw=bytes.fromhex(e["packet"])
+        action=reaction(tx,raw)
+        require(raw.hex()==e["packet"] and e["action"]==(action.hex() if action else None),
+                "changed wire or separate response acknowledgement")
+        frames.append(raw)
+        previous=e["end"]
+    if series:
+        require(event["rx"]==series[0]["packet"] and event["ns"]==series[0]["at"],"different first reply")
+        companion=needs_companion(tx,frames[0])
+        require((len(series)==2 and companion) or (len(series)==1 and (not companion or span>=WAIT)),
+                "missing wait or unexpected response")
+    else:
+        require(event["rx"] is None and event["ns"]==span and span>=WAIT,"short wait or missing reply")
     extra=window.verify_window(event["window"],["server"])
-    outcome,code=classify(packet(i),packet_bytes)
-    if packet_bytes is not None and event["ns"]>WAIT:
+    empty=b"\x60\x00"+tx[2:4]
+    payloads=[raw for raw in frames if raw!=empty]
+    separate=bool(payloads and len(payloads[0])>=4 and payloads[0][0]>>4 in (4,5))
+    outcome,code=classify(tx,payloads[0] if payloads else empty if frames else None)
+    if len(series)==2 and (frames.count(empty)!=1 or not separate):
+        return dict(index=i,length=LENGTHS[i],discovery=i==DISCOVERY,outcome="ambiguous",code=None,
+                    verdict="PARTIAL",reason="Unexpected response sequence. Review both packets")
+    if series and series[-1]["end"]>WAIT:
         outcome="late"
     verdict,reason=decision(i,profile,outcome,code,extra)
+    if separate and empty not in frames and verdict=="PASS":
+        verdict,reason="PARTIAL","Separate reply seen without original Empty ACK within the window"
     return dict(index=i,length=LENGTHS[i],discovery=i==DISCOVERY,outcome=outcome,code=code,
                 verdict=verdict,reason=reason)
 
@@ -133,7 +174,7 @@ def review(row):
     for i,event in enumerate(events):
         require(all(event["window"]!=prior["window"] for prior in events[:i]),
                 "repeated identical closing window")
-    require(sum(e["ns"]+e["window"]["ns"] for e in events)<=row["ns"],"impossible token timing")
+    require(sum(e["span_ns"]+e["window"]["ns"] for e in events)<=row["ns"],"impossible token timing")
     initial=base.token_result(dict(events=events[:6]))
     # Preserve the first reader's categories as well as the fuller parsing.
     # An Empty ACK, for instance, had been reported as an unmatched token.
@@ -159,15 +200,23 @@ def trial(row,cmd):
             tx=packet(i)
             begin=clock()
             require(sock.send(tx)==len(tx),"short request")
-            rx=None
-            while (left:=WAIT-(clock()-begin))>0:
+            series=[]
+            while len(series)<2 and (left:=WAIT-(clock()-begin))>0:
                 sock.settimeout(left/1e9)
                 try:
-                    rx=sock.recv(65535).hex()
-                    break
+                    raw=sock.recv(65535)
                 except TimeoutError:
                     continue
-            event=dict(tx=tx.hex(),rx=rx,ns=clock()-begin)
+                at=clock()-begin
+                action=reaction(tx,raw)
+                if action:
+                    require(sock.send(action)==len(action),"short acknowledgement")
+                series.append(dict(packet=raw.hex(),at=at,action=action.hex() if action else None,end=clock()-begin))
+                if not needs_companion(tx,raw):
+                    break
+            span=clock()-begin
+            event=dict(tx=tx.hex(),rx=series[0]["packet"] if series else None,
+                       ns=series[0]["at"] if series else span,series=series,span_ns=span)
             row["events"].append(event)
             event["window"]=window.observe({"server":(sock,port)})
     row["ns"]=clock()-start

@@ -12,6 +12,7 @@ import release_progress as archive
 from replay import require
 import roles_build as build
 import roles_token_server as server
+import roles_upload
 from roles_upload import check_time
 import token_clients as boundary
 
@@ -26,7 +27,7 @@ POLICY=dict(id="lengths-1",service=server.POLICY,capacity=capacity.SPECS,clients
             "No retries of a slot. Preserve the original six-request outcomes separately. No combined grade. "
             "No discovery claim from configured client tests. Wide client roles and native pairs are separate.",
             max_ns=300*10**9,max_bytes=4*1024**2)
-READERS=(server,server.base,server.window,server.wire,server.window.b,boundary,capacity,build)
+READERS=(roles_upload,archive,server,server.base,server.window,server.wire,server.window.b,boundary,capacity,build)
 
 
 def inputs(stage,folder,receipt,revision=None):
@@ -99,10 +100,14 @@ def compare_times(data,prior):
     def span(row):
         return row["ns"],tuple((e["start"],e["end"]) for e in row["events"])
     clocks={span(r) for r in history}
+    traces={times for _,times in clocks if times}
     for row in data["clients"]:
         require(row["nonce"] not in nonces and (row["port"],row["ns"]) not in ids,"copied boundary trial")
-        require(span(row) not in clocks,"copied boundary timing")
-        clocks.add(span(row))
+        signature=span(row)
+        require(signature not in clocks and signature[1] not in traces,"copied boundary timing")
+        clocks.add(signature)
+        if signature[1]:
+            traces.add(signature[1])
         nonces.add(row["nonce"])
         ids.add((row["port"],row["ns"]))
 
