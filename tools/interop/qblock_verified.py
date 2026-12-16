@@ -33,7 +33,9 @@ def envelope(packet):
 def failure(error, label, trace):
     # Only bounded, unprotected loopback fixtures enter this record.
     err = run.QBlockConGradeError(error, family="loopback", schedule=label, endpoints={}, trace=[])
-    err.evidence.update(profile=PROFILE, trace=trace[:128])
+    # The relay limits its own capture to 8192 rows. Retain its complete failed
+    # schedule including the first over-limit event rejected by the grader.
+    err.evidence.update(profile=PROFILE, trace=trace, trace_count=len(trace), truncated=False)
     return err
 
 
@@ -79,7 +81,8 @@ def exercise_upload(sock, address, window, trace):
         allowed = {69: {12}, 128: {12, 19}, run.INCOMPLETE: {12, 19}, run.CONTINUE: {19}}
         require(set(options) <= allowed[code], "unexpected upload option")
         if 19 in options:
-            single(options, 19, 3)
+            value = single(options, 19, 3)
+            require(not value or run.block1_fields(value)[2] <= 6, "reserved UDP SZX")
         if 12 in options:
             single(options, 12, 2)
         return options, body
@@ -156,7 +159,9 @@ def packets(trace, szx):
             sent = run.shrink_qblock2_szx(source, szx)
         require(row["hex"] == source.hex() and row["forwarded_hex"] == sent.hex(), "relay byte change")
         kind, mid = (source[0] >> 4) & 3, source[2:4]
-        if action != "release":  # Proxy's release references the original held datagram.
+        if action == "release":
+            require(set(row) == {"direction", "action", "hex", "forwarded_hex"}, "invalid release envelope")
+        else:
             now = row["time_ns"]
             require(type(now) is int and now > last, "relay clock")
             last = now

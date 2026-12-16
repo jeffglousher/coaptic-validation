@@ -162,6 +162,17 @@ class Verified(unittest.TestCase):
             cli.qblock2_interop("client", "other")
             grade.assert_called_with("client", "other", non_train=False)
 
+    def test_failure_preserves_first_excess_event_and_rejects_spurious_release_fields(self):
+        trace = capture("reorder", con=True)
+        trace[-1]["time_ns"] = 1
+        with self.assertRaises(AssertionError):
+            q.grade(trace, "reorder")
+        with self.assertRaises(run.QBlockConGradeError) as failed:
+            q.checked(trace * 26, "reorder", False)
+        self.assertEqual(failed.exception.evidence["trace_count"], 130)
+        self.assertEqual(failed.exception.evidence["trace"][128], trace[3])
+        self.assertFalse(failed.exception.evidence["truncated"])
+
     def test_only_the_live_relay_and_interval(self):
         trace = capture("window")
         endpoints = dict(front=["127.0.0.1", 3004], back=["127.0.0.1", 3003],
@@ -209,6 +220,10 @@ class Verified(unittest.TestCase):
                 self.assertTrue(all(p[0] == 0x51 for p in parts))
                 self.assertEqual(len({p[4] for p in parts}), len(parts))
                 self.assertEqual(len(parts), 11 if window else 3)
+                invalid = responses.copy()
+                invalid[2] = run.coap_message(128, 11, bytes([11 if window else 2]), [(19, bytes([7]))], non=True)
+                with patch("run.await_datagram", side_effect=invalid), self.assertRaisesRegex(AssertionError, "SZX"):
+                    q.exercise_upload(sock, ("127.0.0.1", 1234), window, [])
                 self.assertEqual(proof["accepted"], 0)
                 self.assertEqual(proof["calls"], 1)
                 self.assertEqual(len({run.decoded_options(p)[292][0] for p in parts}), 1)
