@@ -189,3 +189,11 @@ A's state. For concurrent operations check §3.5.2 separately from the
 integrity conditions in §3.5.1. Check the client's Empty ACK for a
 separate CON under RFC 7252 §5.2.2. A matching ACK can stop the sender's
 retries even if it was invalid for the client to send it.
+
+The [RFC 8974 readings](token_readings.py) together with the six original
+UDP discovery entries classify all 39 search markers in that document.
+Eleven define terminology. Six more passages cover encoding, UDP length
+limits, the discovery response, intermediary hops, congestion state and
+blockwise forwarding. See RFC 7641 §3.1 and RFC 7252 §5.7.1 for the linked
+aggregation and timeout obligations. No stateless or intermediary result
+follows from a successful stateful exchange.

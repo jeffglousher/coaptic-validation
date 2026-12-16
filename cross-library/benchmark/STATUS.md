@@ -34,10 +34,12 @@ replies to unsupported critical NON requests violated the rejection
 rule. A reserved SZX in a coap-rs reply concealed a 2.05 response on the
 first reading. The additional sender findings stay separate.
 
-The original-language index has 125 scoped readings, 15 context entries
-and 2,691 unreviewed markers. These are search positions. They give no
-compliance credit. Seventeen additional passages cover block completion,
-combined transfers, tag lists, concurrent operations and refusal semantics.
+The original-language index has 150 scoped readings, 26 context entries
+and 2,655 unreviewed markers. These are search positions. They give no
+compliance credit. Twenty-three additional passages cover block completion,
+combined transfers, tag lists, concurrent operations, discovery and
+refusal semantics. The [extended token schedule](TOKEN-ROLES.md) keeps
+stateful UDP, capability discovery and bounded service distinct.
 
 The [source register](standards.md#source-register-and-transport-review)
 pins 34 originals, 184 section locations and 69 scoped errata. All 30

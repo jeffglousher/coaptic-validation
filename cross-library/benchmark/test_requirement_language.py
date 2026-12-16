@@ -26,6 +26,16 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual("4949", keys["7252-3180-1"]["verified_correction"])
         self.assertEqual("5078", keys["7252-3597-1"]["verified_correction"])
 
+    def test_extended_token_marker_scope(self):
+        audit=language.current()
+        markers={r["marker"]:r for r in language.records(audit) if r["document"]=="RFC8974"}
+        self.assertEqual(len(markers),39)
+        self.assertEqual(sum(r["review"]=="Terminology" for r in markers.values()),11)
+        self.assertTrue(all(r["review"]!="Unreviewed reference" for r in markers.values()))
+        self.assertNotEqual(markers["8974-204-1"]["role"],markers["8974-204-2"]["role"])
+        self.assertIn("reliable transports",markers["8974-269-1"]["limitations"])
+        self.assertIn("state",markers["8974-449-1"]["interpretation"])
+
     def test_request_tag_conditions(self):
         audit=language.current()
         markers={r["marker"]:r for r in language.records(audit) if r["document"]=="RFC9175"

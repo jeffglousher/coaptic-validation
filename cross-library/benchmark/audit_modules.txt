@@ -116,6 +116,7 @@ test_origin_view
 test_roles_build
 test_roles_upload
 test_roles_campaign
+test_roles_token
 test_location_forms
 test_pace_protocol
 test_pace_replay
