@@ -1,0 +1,103 @@
+"""Accessible trial index and separate source-review and gap tables."""
+from collections import Counter
+from html import escape
+from pathlib import Path
+
+from current_ledger import direction, joined
+
+FILTER = Path(__file__).with_name("current_filter.js").read_text(encoding="utf8")
+
+
+def options(key, label, items):
+    body = ['<option value="">All</option>']
+    for item in sorted(set(items) - {""}):
+        display = item[:12] if key == "revision" else item
+        body.append(f'<option value="{escape(item)}">{escape(display)}</option>')
+    return f'<label>{label}<select name="{key}">'+"".join(body)+"</select></label>"
+
+
+def filters(events):
+    return "".join([
+        '<form id="query" hidden><fieldset><legend>Filter individual observations</legend><div class="fields">',
+        options("campaign", "Campaign", (e["campaign"] for e in events)),
+        options("implementation", "Implementation", (e[k] for e in events for k in ("client", "server", "subject"))),
+        options("role", "Role", ["client", "server", "pair", "engine", "link"]),
+        options("revision", "Suite or core revision", (e[k] for e in events for k in ("suite", "coaptic_core"))),
+        options("profile", "Profile", (e["profile"] for e in events)),
+        options("case", "Workload or case", (e["case"] for e in events)),
+        options("verdict", "Verdict", (e["verdict"] for e in events)),
+        options("stimulus", "Loss evidence", (e["stimulus"] for e in events)),
+        '<label>Search details<input type="search" name="search"></label>',
+        '<button type="reset">Clear filters</button></div></fieldset></form>',
+        f'<p id="count" role="status">{len(events)} observations</p>',
+    ])
+
+
+def observation(e):
+    fields = ("campaign", "case", "client", "server", "role", "subject", "profile", "suite", "verdict", "stimulus")
+    attrs = " ".join(f'data-{key}="{escape(e[key])}"' for key in fields)
+    identity = direction(e)
+    context = joined([e["case"], identity, e["role"], e["profile"], e["campaign"]])
+    detail = "".join(f'<dt>{name}</dt><dd>{escape(e[k])}</dd>' for name, k in [
+        ("Expected", "expected"), ("Observed or pending", "actual"), ("Applicability", "applicability"),
+        ("References", "references"), ("Oracle", "oracle"), ("Limits", "limits"), ("Loss", "stimulus"),
+        ("Identities", "identities"), ("Suite revision", "suite"), ("Coaptic revision", "coaptic_core"),
+        ("Evidence", "evidence"), ("Matrix JSON pointer", "pointer")] if e[k])
+    grade = escape(e["verdict"])
+    return (f'<tr {attrs} data-core="{escape(e["coaptic_core"])}"><th scope="row">{escape(e["case"])}'
+            f'<small>{escape(e["campaign"])}</small></th><td>{escape(identity)}<small>{escape(e["role"])}</small></td>'
+            f'<td>{escape(e["profile"])}<small>{escape(e["stimulus"])}</small></td>'
+            f'<td><details><summary><strong data-grade="{grade}">{grade}</strong>'
+            f'<span class="sr"> · {escape(context)}</span></summary><dl>{detail}</dl></details></td></tr>')
+
+
+def explorer(events):
+    return "".join([
+        '<section id="trials"><h2>Find a trial</h2>',
+        '<p>Filters apply only to this table. A client or server selection also matches that side of a pair. '
+        'A pair failure does not assign fault to both endpoints. Select the verdict for evidence and limits. '
+        'Host jobs and supporting repeats appear in the full tables below.</p>',
+        filters(events),
+        '<div class="scroll" role="region" aria-label="Individual observations" tabindex="0">',
+        '<table><caption>Individual observations · overlapping attempts, no combined score</caption>',
+        '<thead><tr><th scope="col">Workload</th><th scope="col">Endpoint or client → server</th>'
+        '<th scope="col">Profile</th><th scope="col">Verdict and evidence</th></tr></thead><tbody>',
+        "".join(map(observation, events)), '</tbody></table></div></section>',
+    ])
+
+
+def gaps(doc, table):
+    trial = doc["common"]["Five stacks"]
+    rows = []
+    for case, rule in trial["rules"].items():
+        selected = [r for r in trial["rows"] if r["case"] == case]
+        grades = Counter(r["status"] for r in selected)
+        loss = Counter(r["loss"] for r in selected)
+        pending = joined(sorted({r["reason"] for r in selected if r["status"] in ("NOT TESTED", "BLOCKED")}))
+        if loss["not reached"]:
+            pending = joined([pending, "Client failed before loss. Recovery untested."])
+        rows.append([escape(case), len(selected), grades["PASS"], grades["FAIL"], grades["NOT TESTED"],
+                     grades["BLOCKED"], loss["injected"] if any(r["loss"] for r in selected) else "—",
+                     loss["not reached"] if any(r["loss"] for r in selected) else "—", escape(pending or "—")])
+    return "".join([
+        '<section id="gaps"><h2>Scheduled versus exercised</h2>',
+        '<p>Five stacks on loopback. The loss columns describe the same trials. '
+        'A failed request can end a trial before its planned fault. No approved exclusions.</p>',
+        table(["Case", "Planned", "Pass", "Fail", "Untested", "Blocked", "Loss injected",
+               "Loss not reached", "Remaining prerequisite"], rows, "Current common schedule"),
+        '<h3>Historical gaps</h3><p>Earlier multi-revision schedule only. Its supplemental trials cannot '
+        'fill missing cases in the current run.</p>',
+        table(["Case", "Untested", "Reason"], [[escape(r["case"]), r["count"], escape(r["reason"])]
+              for r in doc["historical"]["open"]], "Unmeasured historical directions"),
+        '</section>',
+    ])
+
+
+def standards(record, table):
+    return ('<section id="standards"><h2>RFC Editor review</h2>'
+            f'<p>{len(record["scope"])} scoped documents checked {escape(record["checked"][:10])}. '
+            'These are source interpretations. No endpoint receives a grade from this table.</p>'+
+            table(["RFC", "Section", "Erratum", "Status", "Scope"], [
+                [escape(i["doc-id"]), escape(i["section"]), f'<a href="{escape(i["url"])}">{i["errata_id"]}</a>',
+                 escape(i["errata_status_code"]), escape(i["effect"])] for i in record["items"]],
+                 "Scoped errata and fixture impact")+"</section>")

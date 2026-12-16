@@ -355,7 +355,31 @@ The exact reviewed acquisition keeps its original driver digest. New
 captures use the current driver and require their own external receipts.
 The common reader requires five distinct executable hashes for this profile
 and canonical packet fields. Deterministic payloads may legitimately repeat.
-The atomic reader stops for review if two sequences of at least eight
-intervals differ at only one position. This screen catches a particular
+The atomic reader stops for review if two equal-length sequences of at least
+eight intervals match at 75% or more of their positions. This screen catches a particular
 copying error. It cannot authenticate a collector or prove independence.
 The original records remain unchanged.
+
+### Inspect the combined record
+
+Run the documented create and verify commands with the same inputs and
+a new private output directory. Revision 6 replays all four views from
+the saved matrix.json. Earlier exported views retain their original
+reader. Use the HTML trial index or trials.csv for individual directions
+and their JSON pointers. Use matrix.md for the case census and gaps.
+The 29 link scenarios have one entry each, regardless of the four empty
+transport columns. The historical register contains 483 assignments and
+733 individual trials. Keep these separate from the two 370-row runs.
+A client failure before an injected loss leaves recovery untested.
+
+The window export preserves all 200 historical observations in acquisition
+order. An endpoint needs at least 20 ticks in each window for CPU resolution.
+Unequal service guarantees prevent a ranking even if resolution is sufficient.
+The repeated measurements are windows, not thousands of independent packet
+trials. See [Kalibera and Jones](https://kar.kent.ac.uk/33611/45/p63-kaliber.pdf)
+on repeated benchmark experiments, [NIST on blocking](https://www.itl.nist.gov/div898/handbook/pri/section3/pri332.htm)
+and [W3C guidance for accessible tables](https://www.w3.org/WAI/tutorials/tables/).
+Run `node check_current_filter.js PRIVATE_OUTPUT` against the reviewed host
+export for the independent filter regression examples. It exercises the
+predicate and emitted fields without GUI automation. The combined record
+and its source links are private and include local build locations.

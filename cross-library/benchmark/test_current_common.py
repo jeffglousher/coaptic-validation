@@ -103,7 +103,10 @@ class CurrentCommon(unittest.TestCase):
                    reason="[WinError 32] The process cannot access the file because it is being used "
                           r"by another process: 'D:\\work\\coap-benchmark-12345678\\stdout'",
                    status="BLOCKED", observed=dict(fault=False, datagrams=[]))
-        self.assertEqual(c.check_row(row, rule)["loss"], "unverified")
+        result = c.check_row(row, rule)
+        self.assertEqual(result["loss"], "unverified")
+        self.assertIn("WinError 32", result["reason"])
+        self.assertNotIn("coap-benchmark-", result["reason"])
 
     def test_optional_artifact_cannot_mask_duplicate_executable(self):
         inventory = {k: {"executable_sha256": k} for k in c.SOURCES}

@@ -23,9 +23,12 @@ class Combined(unittest.TestCase):
         data = r.historical()
         costs = r.performance(data)
         self.assertEqual(len(data["servers"]["rows"]), 40)
-        self.assertEqual(costs.count("<tr>"), 1+8*11)
+        self.assertEqual(costs.count("<tr>"), 1+8*16)
         for metric in ("server_cpu", "zeros", "rss", "scheduled", "misses"):
             self.assertIn(data["servers"]["metrics"][metric], costs)
+        self.assertGreaterEqual(costs.count("Unresolved"), 80)
+        self.assertIn("0/5 at floor", costs)
+        self.assertIn("groups/s", costs)
         broken = deepcopy(data)
         broken["servers"]["rows"].pop()
         with self.assertRaises((KeyError, ValueError)):

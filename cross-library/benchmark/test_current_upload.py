@@ -52,6 +52,18 @@ class CurrentUpload(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "replaced reviewed"):
             x.acquisition_driver(data, "0"*64)
 
+    def test_interval_copy_boundary_for_all_peers(self):
+        for size in (16, 37):
+            base = [{"ns": i*100} for i in range(size)]
+            for matching in range(0, size+1):
+                other = [dict(ns=e["ns"] + (i >= matching)) for i, e in enumerate(base)]
+                record = {"uploads": [{"blocks": base}], "isolation": {"actor": {"mode": {"events": other}}}}
+                if matching * 4 >= 3 * size:
+                    with self.assertRaisesRegex(ValueError, "copied intervals"):
+                        x.independent_intervals(record)
+                else:
+                    x.independent_intervals(record)
+
     def test_single_interval_edit_does_not_make_a_new_trial(self):
         for src, dst in ((1, 7), (10, 12)):
             record = deepcopy(self.base)

@@ -139,7 +139,8 @@ def independent_intervals(record):
         if len(times) >= 8:
             for prior in seen:
                 if len(times) == len(prior):
-                    require(sum(a != b for a, b in zip(times, prior)) > 1, "suspected copied intervals")
+                    matches = sum(a == b for a, b in zip(times, prior))
+                    require(4 * matches < 3 * len(times), "suspected copied intervals")
             seen.append(times)
 
 

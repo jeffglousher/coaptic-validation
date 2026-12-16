@@ -7,6 +7,9 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+import current_ledger as ledger
+import current_explorer as explorer
+import errata_review
 import current_cli_observe as cli
 import current_common as common
 import current_features as features
@@ -25,7 +28,7 @@ def historical():
     data = (BASE/"progress.json").read_bytes().replace(b"\r\n", b"\n")
     need(sha256(data).hexdigest() == PIN, "different historical ledger")
     source = json.loads(data)
-    return dict(digest=PIN, **{k: source[k] for k in ("versions", "rows", "servers", "open")})
+    return dict(digest=PIN, **{k: source[k] for k in ("versions", "rows", "servers", "open", "archive_suite", "archive_core")})
 
 
 def first_adapters(directory, revision):
@@ -130,7 +133,7 @@ def load(folder, plug_dir, core, receipts=None, uploads=None):
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     check_roster(host["plan"], links)
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/5" if atomic else "private-coap-view/4",
+    return dict(schema="private-coap-view/6", errata=errata_review.current(),
                 **({"atomic": atomic} if atomic else {}), existing=more, related=related, common=campaigns, prior=prior,
                 token_source=token_source, readiness="PARTIAL", qualification="NOT TESTED",
                 historical=historical(), links=links, archive=(BASE/"index.html").as_uri(),
@@ -155,13 +158,19 @@ def verdict(status, detail=""):
     return f"<details><summary>{body}</summary>{txt(detail)}</details>" if detail else body
 
 
-def table(headers, rows):
-    return ('<div class="scroll"><table><thead><tr>'+"".join(f"<th>{txt(h)}</th>" for h in headers)
-            +"</tr></thead><tbody>"+"".join("<tr>"+"".join(f"<td>{v}</td>" for v in row)+"</tr>"
-                                            for row in rows)+"</tbody></table></div>")
+def table(headers, rows, caption=None):
+    caption = txt(caption or " · ".join(headers))
+    body = []
+    for row in rows:
+        need(len(row) == len(headers), "wrong table width")
+        cells = "".join(f"<td>{value}</td>" for value in row[1:])
+        body.append(f'<tr><th scope="row">{row[0]}</th>{cells}</tr>')
+    return (f'<div class="scroll" role="region" aria-label="{caption}" tabindex="0"><table>'
+            f'<caption>{caption}</caption><thead><tr>'+"".join(f'<th scope="col">{txt(h)}</th>' for h in headers)
+            +"</tr></thead><tbody>"+"".join(body)+"</tbody></table></div>")
 
 
-def common_table(trial):
+def common_table(trial, label="Common"):
     grid = defaultdict(dict)
     for r in trial["rows"]:
         key = (r["case"], r["role"], r["server"])
@@ -172,12 +181,16 @@ def common_table(trial):
         if r["loss"]:
             info += ["Loss injection "+r["loss"]]
         info += [str(r["datagrams"])+" datagrams", "results.json#/results/"+str(r["index"])]
-        grid[key][r["actor"]] = verdict(r["status"], "\n".join(info))
+        for actor in (r["actor"], r["server"]):
+            if actor:
+                image = trial["images"][actor]
+                info.append(ledger.joined([actor, image["version"], image.get("sha256"), image.get("configuration")]))
+        grid[key][r["actor"]] = verdict(r["status"], "\n".join([label, *info]))
     actors = list(trial["images"])
     heading = ["Case · role or destination"]+[txt(k)+" "+txt(trial["images"][k]["version"]) for k in actors]
     return table(heading, [[txt(case)+"<small>"+txt(("→ "+dest) if dest else role)+"</small>",
                             *[cells.get(actor, "—") for actor in actors]]
-                           for (case, role, dest), cells in grid.items()])
+                           for (case, role, dest), cells in grid.items()], label+" · endpoint results")
 
 
 def related_tests(checks):
@@ -210,7 +223,9 @@ def common_section(doc):
             output.append("<p>The Go client set M on its second Block2 request. "
                           "Those failures occurred before any scheduled loss. "
                           "They establish neither server failure nor recovery behavior.</p>")
-        output.append(common_table(trial))
+        plan = doc["host"]["plan"]
+        output.append(f'<p>Coaptic {txt(plan["core"])} · validation {txt(plan["suite"])}</p>')
+        output.append(common_table(trial, label))
         if i:
             output.append("</details>")
     return "".join(output)+"</section>"
@@ -226,7 +241,8 @@ def history_table(data):
             rfc = ", ".join(rfc)
         info = row["requirement"]+" · "+rfc+" · "+str(row["obligation"])
         for trial in row["trials"]:
-            info += "\n"+" · ".join(str(trial[k]) for k in ("profile", "status", "reason", "evidence"))
+            info += "\n"+ledger.joined([trial[k] for k in ("profile", "status", "reason", "evidence")]
+                                        + [trial.get("suite"), trial.get("coaptic_core")])
         grid[key][row["actor"]].append(txt(target)+" "+verdict(row["status"], info))
     headers = ["Requirement", *[f"{k} {v}" for k, v in data["versions"].items()]]
     return table(headers, [[txt(k[1])+"<br>"+txt(k[2])+("" if k[0] else " · additional"),
@@ -245,14 +261,26 @@ def performance(data):
     out = []
     for profile, actors in groups.items():
         row = next(iter(actors.values()))
-        for metric in ("n", "misses", "hz", "scheduled", "p99", "jitter", "server_cpu",
-                       "zeros", "driver_cpu", "rss", "private"):
-            line = [txt(row["name"])+" · "+txt(profile)+"<br>"+txt(header["metrics"][metric])]
+        for metric in ("n", "misses", "hz", "scheduled", "p50", "p95", "p99", "jitter", "server_cpu",
+                       "zeros", "driver_cpu", "idle", "server_cycles", "driver_cycles", "rss", "private"):
+            line = [txt(row["name"])+" · "+txt(profile)+"<br>"+txt(header["metrics"][metric])+
+                    f'<small>{row["sockets"]} sockets · {row["groups_hz"]} groups/s · {txt(row["limits"])}</small>']
             for actor in data["versions"]:
                 values = actors[actor]["values"][metric]
                 cell = txt(values[0])
                 if len(values) == 3:
                     cell += f"<small>{txt(values[1])} – {txt(values[2])}</small>"
+                raw = actors[actor]["windows"]
+                details = " · ".join(f'#{w["index"]} {w[metric]}' for w in raw if metric in w)
+                if metric in ("server_cpu", "driver_cpu", "idle"):
+                    ticks = actors[actor]["values"]["ticks"][metric]
+                    above = sum(t >= header["minimum_ticks"] for t in ticks)
+                    if above < len(ticks):
+                        cell = '<strong class="low">Unresolved</strong><br>'+cell
+                    cell += f'<small>{above}/{len(ticks)} at floor</small>'
+                    details += " · ticks "+", ".join(map(str, ticks))
+                if details:
+                    cell = f'<details><summary>{cell}<span class="sr"> · {txt(actor)} · {txt(profile)} · {txt(metric)}</span></summary>{txt(details)}</details>'
                 line.append(cell)
             out.append(line)
     return table(["Workload · metric", *data["versions"]], out)
@@ -271,20 +299,21 @@ th:first-child{z-index:3}strong{font-size:13px}small{display:block;color:#536570
 summary{cursor:pointer}details[open]{white-space:pre-line;min-width:230px;overflow-wrap:anywhere}
 hr{border:0;border-top:1px solid #edf1f2}code{overflow-wrap:anywhere}section{scroll-margin-top:82px}
 @media(max-width:650px){body{padding:8px}nav{position:static}td,th{padding:6px}td:first-child{overflow-wrap:anywhere}}
+caption{text-align:left;font-weight:650;padding:.5rem;background:#eff7f7}
+tbody th{top:auto;z-index:1}tbody th:first-child{z-index:1}thead th:first-child{z-index:3}
+td:first-child,th:first-child{max-width:24vw;overflow-wrap:anywhere}
+:focus-visible{outline:3px solid #ab5500;outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#trials dl{white-space:normal}dt{font-weight:700}dd{margin:0 0 .6rem;overflow-wrap:anywhere}
+fieldset{border:1px solid #9bb2bc}.fields{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))}
+label{display:grid;gap:4px;min-width:0}select,input,button{font:inherit;max-width:100%;box-sizing:border-box}
+button{background:#005969;color:#fff;cursor:pointer;border:0;padding:.5rem;align-self:end}
+.low{color:#874000}summary:hover{text-decoration:underline}
+[data-grade]{padding:1px 4px;border-radius:3px}[data-grade="PASS"]{background:#def5e9}
+[data-grade="FAIL"]{background:#fee3dc}[data-grade="NOT TESTED"]{background:#e9eef1}
+nav{line-height:2}nav a:focus-visible{outline-color:white}
+@media(max-width:900px){nav{position:static}tbody th:first-child,thead th:first-child{position:static;min-width:95px}}
 """
-FILTER = """
-function filter(){
-  const text=document.querySelector('input').value.toUpperCase(), grade=document.querySelector('select').value;
-  for(const r of document.querySelectorAll('tbody tr')){
-    let states=Array.from(r.querySelectorAll('[data-grade]'),n=>n.dataset.grade);
-    const headers = r.closest('table').tHead.textContent.toUpperCase();
-    r.hidden=!(headers+r.textContent.toUpperCase()).includes(text)||(grade!==''&&!states.includes(grade));
-  }
-}
-document.querySelector('input').oninput=filter;document.querySelector('select').onchange=filter;
-"""
-
-
 def earlier_adapters(prior):
     if not prior:
         return ""
@@ -329,7 +358,9 @@ def existing_table(record):
             table(["Job", "Passed", "Failed", "Result"], rows))
 
 
-def render(doc):
+def render(doc, events=None):
+    if events is None:
+        events = ledger.rows(doc)
     atomic = doc.get("atomic")
     extra_link = '<a href="#uploads">Uploads</a>' if atomic else ""
     h = doc["historical"]
@@ -343,12 +374,15 @@ def render(doc):
              '<title>CoAP validation · Private comparison</title><style>'+STYLE+'</style><body>',
              '<h1>CoAP validation</h1>',
              f'<p>Suite <b>{doc["readiness"]}</b> · Coaptic qualification <b>{doc["qualification"]}</b> · Private evidence</p>',
-             '<nav><a href="#plug">Plugtest</a><a href="#host">Host</a><a href="#live">Five stacks</a>' + extra_link + '<a href="#five">History</a>'
-             '<a href="#timing">Benchmarks</a><input aria-label="Search rows" placeholder="Case or result"> '
-             '<select aria-label="Filter verdict rows"><option value="">All grades</option>'+
-             "".join("<option>"+s+"</option>" for s in ("FAIL","PARTIAL","NOT TESTED","NOT IMPLEMENTED",
-                                                        "BLOCKED","NOT APPLICABLE","PASS"))+"</select></nav>",
-             f'<p><a href="matrix.json">Combined record</a> · {links} · <a href="{txt(doc["archive"])}">Full historical evidence</a></p>',
+             '<nav aria-label="Report sections"><a href="#trials">Find a trial</a><a href="#gaps">Gaps</a>'
+             '<a href="#plug">Plugtest</a><a href="#host">Host</a><a href="#live">Five stacks</a>'
+             +extra_link+'<a href="#five">History</a><a href="#timing">Benchmarks</a>'
+             '<a href="#standards">Errata</a></nav>',
+             '<p><a href="matrix.md">Summary</a> · <a href="matrix.json">Canonical JSON</a> · '
+             '<a href="trials.csv">Trials CSV</a> · <a href="windows.csv">Windows CSV</a></p>',
+             f'<details><summary>Private source records</summary>{links} · '
+             f'<a href="{txt(doc["archive"])}">Full historical evidence</a></details>',
+             explorer.explorer(events), explorer.gaps(doc, table),
              '<section id="plug"><h2>CoAP#4 · Windows loopback</h2>',
              f'<p>Core {p["plan"]["core"][:12]} · validation {p["plan"]["suite"][:12]} · coap-rs 0.28.1. '
              'Engine assertions run in memory. Self-pairs are controls. DTLS uses the shared adapter.</p>']
@@ -388,8 +422,30 @@ def render(doc):
               'Unprotected UDP loopback. Five rotations. Median and range for distributions. Work and misses are totals. '
               'One-second loads include adapter cost. CPU below timer resolution can read zero. '
               'Service guarantees differ, so these measurements do not establish a ranking.</p>',
-              performance(h),'</section><script>'+FILTER+'</script></body></html>']
+              '<p>Each CPU window needs at least 20 ticks. Expand a reading for its five samples in '
+              'window order. A recorded zero can conceal real work.</p>',
+              performance(h), '</section>', explorer.standards(doc["errata"], table),
+              '<script>'+explorer.FILTER+'</script></body></html>']
     return "\n".join(parts)+"\n"
+
+
+def exports(saved):
+    events = ledger.rows(saved)
+    return {"index.html": render(saved, events), "matrix.md": ledger.markdown(saved, events),
+            "trials.csv": ledger.csv_text(events),
+            "windows.csv": ledger.csv_text(ledger.windows(saved["historical"]["servers"]))}
+
+
+def report(output, doc, create):
+    if create:
+        output.mkdir()
+        plug.save(output/"matrix.json", doc)
+    saved = json.loads((output/"matrix.json").read_bytes())
+    need(json.dumps(doc, allow_nan=False) == json.dumps(saved, allow_nan=False), "combined record drift")
+    for name, content in exports(saved).items():
+        if create:
+            (output/name).write_bytes(content.encode())
+        need(content.encode() == (output/name).read_bytes(), "combined view drift "+name)
 
 
 if __name__ == "__main__":
@@ -405,11 +461,5 @@ if __name__ == "__main__":
     receipts = json.loads(args.common_receipts.read_bytes()) if args.common_receipts else None
     doc = load(args.folder, args.plug, args.core, receipts, args.uploads)
     output = args.output or args.folder/"comparison"
-    if args.action == "create":
-        output.mkdir()
-        plug.save(output/"matrix.json", doc)
-        (output/"index.html").write_text(render(doc), encoding="utf8", newline="\n")
-    saved = json.loads((output/"matrix.json").read_bytes())
-    need(json.loads(json.dumps(doc)) == saved and render(saved).encode() == (output/"index.html").read_bytes(),
-         "combined record or view drift")
+    report(output, doc, args.action == "create")
     print("Verified", output/"index.html")

@@ -1,0 +1,214 @@
+"""One observation per row. Keep the attempts, directions and measurement units separate."""
+from collections import Counter
+import csv
+from html import escape
+from io import StringIO
+import json
+
+from existing import PAIRS, need
+from server_workloads import cpu_readings
+from upload_matrix import role as upload_role
+
+
+def joined(items):
+    return " · ".join(str(x) for x in items if x)
+
+
+def entry(group, case, role, actor, other, profile, grade, actual, pointer, *,
+          suite="", core="", refs="", obligation="", expected="", oracle="", evidence="",
+          limits="", stimulus="", images=None):
+    client = actor if role in ("client", "pair") else ""
+    server = other if role == "pair" else actor if role == "server" else ""
+    participants = [name for name in dict.fromkeys([actor, other]) if name and name != "reference"]
+    ids = joined(f"{k} {images[k]}" for k in participants if images and k in images)
+    return dict(campaign=group, case=case, role=role, client=client, server=server,
+                subject=actor if not (client or server) else "", profile=profile,
+                verdict=grade, stimulus=stimulus, actual=actual, expected=expected,
+                applicability=obligation, references=joined(refs) if isinstance(refs, list) else refs or "",
+                oracle=oracle, limits=limits, suite=suite or "",
+                coaptic_core=core if core and "coaptic" in participants else "",
+                identities=ids, evidence=evidence, pointer=pointer)
+
+
+def common_rows(doc):
+    plan = doc["host"]["plan"]
+    for label, run in doc["common"].items():
+        images = {k: joined([v["version"], v["sha256"], v["configuration"]])
+                  for k, v in run["images"].items()}
+        for i, r in enumerate(run["rows"]):
+            rule = run["rules"][r["case"]]
+            need(i == r["index"], "common source index drift")
+            note = "Server ungraded. Invalid client follow-up." if r["status"] == "FAIL" else ""
+            if r["loss"] == "not reached":
+                note += " Recovery remains open."
+            status = r["status"]
+            oracle = "RFC 8613 Appendix C.1 byte comparison" if r["case"] == "S-OSCORE-KAT" else "Common UDP fixture"
+            yield entry(label, r["case"], r["role"], r["actor"], r["server"],
+                        "Common five-stack", status, r["reason"], f"#/common/{label}/rows/{i}",
+                        suite=plan["suite"], core=plan["core"], images=images,
+                        refs=[rule["rfc"], *rule.get("also", [])], obligation=rule["level"],
+                        expected=rule["expect"], oracle=oracle, limits=note,
+                        stimulus=r["loss"] or "", evidence=f"{label} · results.json#/results/{i} · "
+                        f'{r["datagrams"]} datagrams')
+
+
+def plug_rows(plug):
+    plan = plug["plan"]
+    for i, r in enumerate(plug["rows"]):
+        link = r["group"] == "6LoWPAN"
+        # There is only one scheduled link-layer scenario per TD. The four
+        # placeholders in the transport table are not four independent jobs.
+        for j, (status, reason) in enumerate(r["cells"][:1] if link else r["cells"]):
+            group, role, actor, server = "Link", "link", "", ""
+            profile = "6LoWPAN"
+            if not link and j:
+                group, role = "Plugtest App", "pair"
+                actor, server = PAIRS[j-1].split("→")
+                profile = "Shared DTLS adapter" if r["group"] == "DTLS" else "UDP loopback"
+            elif not link:
+                group, role, actor, profile = "Plugtest Engine", "engine", "coaptic", "In memory"
+            yield entry(group, r["id"], role, actor, server, profile, status, reason,
+                        f"#/plug/rows/{i}/cells/{j}", suite=plan["suite"], core=plan["core"],
+                        refs=r["reference"], expected=r["objective"], obligation=r["group"],
+                        oracle="CoAP#4 "+r["path"]+" line "+str(r["line"]),
+                        evidence="Plugtest · "+r["id"], images={"coap-rs": plan["peers"]["coap"],
+                        "coaptic": plan["peers"]["coaptic"]},
+                        limits="No independent DTLS claim." if profile.startswith("Shared") else
+                        "Self-pair control." if actor and actor == server else "")
+
+
+def atomic_rows(a):
+    for i, row in enumerate(a["uploads"]):
+        client, server = row["client"], row["server"]
+        role = upload_role(client, server)
+        yield atomic_entry(a, a["policy"], "I-BLOCK1" if role == "pair" else "P-BLOCK1",
+                           role, server if role == "server" else client, server if role == "pair" else "",
+                           "Atomic PUT", row["result"], f"uploads/{i}")
+    for actor, modes in a["isolation"].items():
+        for mode, row in modes.items():
+            yield atomic_entry(a, a["tags"], "P-REQUEST-TAG", "server", actor, "",
+                               "Isolation · "+mode, row["result"], f"isolation/{actor}/{mode}")
+
+
+def atomic_entry(a, policy, case, role, actor, server, profile, result, path):
+    images = {k: joined([v, a["hashes"][k]]) for k, v in a["versions"].items()}
+    return entry("Atomic uploads", case, role, actor, server, profile, result["status"],
+                 json.dumps(result, ensure_ascii=False), "#/atomic/"+path, suite=a["suite"], core=a["core"],
+                 images=images, refs=policy["rfc"], obligation=policy["obligation"],
+                 expected=policy["expected"], oracle=joined([policy.get("oracle"), policy["procedure"]]),
+                 limits=policy["limits"],
+                 evidence="Atomic uploads · record.json#/"+path)
+
+
+def historical_rows(history):
+    for i, r in enumerate(history["rows"]):
+        for j, trial in enumerate(r["trials"]):
+            archive = trial["profile"] == "Common archive"
+            loss = {"yes": "injected", "no": "not reached", "": ""}[trial.get("loss_injected", "")]
+            if archive:
+                identities = history["versions"]
+            else:
+                identities = {k: "See source-specific build in "+trial["evidence"] for k in history["versions"]}
+            item = entry("Historical", r["case"], r["role"], r["actor"], r["server"],
+                        trial["profile"], trial["status"], trial["reason"],
+                        f"#/historical/rows/{i}/trials/{j}", evidence=trial["evidence"],
+                        suite=history["archive_suite"] if archive else trial.get("suite"),
+                        core=history["archive_core"] if archive else trial.get("coaptic_core"),
+                        refs=r["rfc"], obligation=r["obligation"], expected=r["requirement"],
+                        oracle=trial.get("oracle", "See historical evidence"),
+                        limits="Separate historical trial. No transfer of grades between revisions.",
+                        stimulus=loss, images=identities)
+            # A support peer can provide the stimulus to a standalone role.
+            # Keep that source without turning the peer into a graded subject.
+            if trial.get("coaptic_core") and not item["coaptic_core"]:
+                item["coaptic_core"] = trial["coaptic_core"]
+                item["limits"] += " Coaptic supplied the stimulus only."
+            yield item
+
+
+def measurements(servers):
+    policy = servers["policy"]
+    for i, r in enumerate(servers["rows"]):
+        readings = cpu_readings(r["values"])
+        actual = joined(f'{k} · {v["count"]}/{v["windows"]} windows with at least '
+                        f'{servers["minimum_ticks"]} ticks · '+("resolved" if v["resolved"] else "unresolved")
+                        for k, v in readings.items())
+        yield entry("Measurements", r["case"], "server", r["actor"], "", r["profile"], "UNRANKED",
+                    actual, f"#/historical/servers/rows/{i}", suite=servers["suite"], core=servers["core"],
+                    images=servers["versions"], expected=policy["expected"], oracle=policy["oracle"],
+                    evidence=servers["source"], obligation=joined([policy["transport"], r["name"],
+                    str(r["sockets"])+" sockets", str(r["groups_hz"])+" groups/s", "seed "+str(policy["seed"])]),
+                    limits=joined([r["limits"], policy["limits"]]))
+
+
+def rows(doc):
+    events = [*common_rows(doc), *plug_rows(doc["plug"])]
+    if doc.get("atomic"):
+        events.extend(atomic_rows(doc["atomic"]))
+    events.extend(historical_rows(doc["historical"]))
+    events.extend(measurements(doc["historical"]["servers"]))
+    need(len(events) == len({r["pointer"] for r in events}), "duplicate observation pointer")
+    return events
+
+
+def csv_text(records):
+    out = StringIO(newline="")
+    writer = csv.DictWriter(out, fieldnames=records[0], lineterminator="\n")
+    writer.writeheader()
+    for row in records:
+        # Keep spreadsheet imports inert. JSON remains the exact source.
+        writer.writerow({k: "'"+v if isinstance(v, str) and v.lstrip().startswith(("=", "-", "+", "@"))
+                         else v for k, v in row.items()})
+    return out.getvalue()
+
+
+def windows(servers):
+    records = [dict(profile=r["profile"], actor=r["actor"], case=r["case"], sockets=r["sockets"],
+                    groups_hz=r["groups_hz"], floor_ticks=servers["minimum_ticks"], **w)
+               for r in servers["rows"] for w in r["windows"]]
+    need(sorted(w["index"] for w in records) == list(range(200)), "window coverage")
+    return sorted(records, key=lambda w: w["index"])
+
+
+def direction(r):
+    return " → ".join(x for x in [r["client"], r["server"], r["subject"]] if x) or "No endpoint"
+
+
+def markdown(doc, events):
+    lines = ["# Private CoAP comparison", "", f'Suite **{doc["readiness"]}** · Coaptic qualification '
+             f'**{doc["qualification"]}**. No approved exclusions or ranking.', "",
+             "[Interactive comparison](index.html) · [Canonical data](matrix.json) · "
+             "[Individual trials](trials.csv) · [Historical windows](windows.csv)", "",
+             "## Recorded observations", "",
+             "Each campaign has its own population. Repeats, in-memory checks and self-pairs overlap. "
+             "Historical counts here are individual trials across revisions. Do not sum the campaigns.", "",
+             "| Campaign | Rows | Outcomes |", "|---|---:|---|"]
+    for group in dict.fromkeys(r["campaign"] for r in events):
+        counts = Counter(r["verdict"] for r in events if r["campaign"] == group)
+        lines.append(f"| {group} | {counts.total()} | "+joined(f"{n} {k}" for k, n in sorted(counts.items()))+" |")
+    lines.extend(["", "## Scheduled versus exercised", "",
+                  "Current common run only. A failed exchange counts as an observed outcome. "
+                  "A failure before loss injection leaves the recovery question open.", "",
+                  "| Case | Scheduled | PASS | FAIL | Blocked | Untested | Loss injected | Loss not reached |",
+                  "|---|---:|---:|---:|---:|---:|---:|---:|"])
+    current = [r for r in events if r["campaign"] == "Five stacks"]
+    for case in doc["common"]["Five stacks"]["rules"]:
+        selected = [r for r in current if r["case"] == case]
+        grades = Counter(r["verdict"] for r in selected)
+        loss = Counter(r["stimulus"] for r in selected)
+        lines.append("| "+" | ".join(map(str, [case, len(selected), grades["PASS"], grades["FAIL"],
+                     grades["BLOCKED"], grades["NOT TESTED"], loss["injected"], loss["not reached"]]))+" |")
+    lines.extend(["", "## Current failures and gaps", "",
+                  "The trial export includes all directions, controls, evidence pointers and historical outcomes.", ""])
+    for r in events:
+        if r["campaign"] in ("Initial attempt", "Historical", "Measurements") or r["verdict"] == "PASS":
+            continue
+        reason = escape(r["actual"]).replace("\n", " ")
+        lines.append(f'- **{r["verdict"]}** · {r["campaign"]} · {r["case"]} · '
+                     f'{direction(r)} ({r["role"]}) · {reason} {r["limits"]} · `{r["pointer"]}`')
+    lines.extend(["", "## Historical measurements", "", doc["historical"]["servers"]["policy"]["limits"],
+                  "CPU requires at least 20 ticks in every window for each endpoint. "
+                  "The CSV uses the original window order. Timing fields use microseconds, "
+                  "active CPU uses microseconds per completion, idle CPU uses ms/s and cycle counts use "
+                  "cycles per completion. Memory uses MiB and rate uses completions per second.", ""])
+    return "\n".join(lines)

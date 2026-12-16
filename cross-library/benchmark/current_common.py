@@ -109,7 +109,9 @@ def check_row(row, rule):
     if case in common_replay.LOSS:
         loss = {"PASS": "injected", "FAIL": "not reached"}.get(row["status"], "unverified")
     return dict(case=case, role=role, actor=actor, server=server, status=row["status"],
-                reason=row["reason"], datagrams=len(obs.get("datagrams", [])),
+                reason=("[WinError 32] Initial server stdout file locked by another process."
+                        if row["reason"].startswith("[WinError 32]") else row["reason"]),
+                datagrams=len(obs.get("datagrams", [])),
                 loss=loss)
 
 
