@@ -6,6 +6,8 @@ from roles_watch_run import io,profile,servers
 from roles_watch_io import expect,CampaignMiss,NS
 from roles_observe_server import wire,require,o
 
+FIRST="4b0d2e4bdf7d7c7f2d0cffb44c450dc50e3d037f"
+FIRST_PIN="53c372fc2dd665da392ab7a574ed862560616003d111d89274151ebc1883fe0d"
 SCHEDULE=[(client,server) for server in servers.SLOTS for client in servers.SLOTS if client!=server]
 GAP=servers.GAP
 POLICY=dict(id="counter-pairs-1",case="I-OBSERVE",schedule=[list(s) for s in SCHEDULE],
@@ -34,6 +36,9 @@ def inputs(stage,roles,folder,observer=None):
     require(plan["observer"]!=run.FIRST,"wrong pair collector")
     proof,_=servers.inputs(stage,roles)
     plan.update(policy=POLICY,servers=proof["hashes"],pair_reader=run.build.pins.code_hash(Path(__file__)))
+    if observer==FIRST:
+        plan["readers"]["roles_watch_io"]="3f7765e2ec7ad58dc42c7c46e0453786fdde692d677cd51c03cc7cbc58b3ceba"
+        plan["pair_reader"]="7b8cf630ed3f0b19f1297ffcca2cbf5665dbc18fb024eee76304176c589c6735"
     return plan,clients,server_cmd
 
 
@@ -50,7 +55,26 @@ def writer(row,n):
     return o.counter.coap_message(2,0x6100+n,token,o.counter.PATH)
 
 
+def deregistration(raw,token,mid):
+    # RFC 7641 §3.6 excepts the ETag set only. Preserve the native packet
+    # for forwarding and reject non-GETs, payloads and unrelated options.
+    msg=decode(raw)
+    expect(msg.type==wire.CON and msg.code==1 and msg.token==token and msg.mid!=mid and not msg.body,
+           "Wrong deregistration type, method, token, MID or body")
+    rest=[(k,v) for k,v in msg.options if k!=4]
+    expect(rest==[(6,bytes([1])),*o.counter.PATH],"Wrong deregistration options")
+    return msg.mid,[v.hex() for k,v in msg.options if k==4]
+
+
+def corrected(row,step):
+    return drive(row,step,True)
+
+
 def exercise(row,step):
+    return drive(row,step,False)
+
+
+def drive(row,step,revised):
     actor=row["client"]
     require((actor,row["mode"]) in SCHEDULE,"unknown direction")
     explicit=actor!="aiocoap"
@@ -178,7 +202,10 @@ def exercise(row,step):
             request=pending or step("rx")
             normal,current=profile.tagged(request)
             data["tags"].append(current)
-            stopped=profile.cancel(normal,token,req[2:4])
+            if revised:
+                stopped,data["cancel_etags"]=deregistration(normal,token,req[2:4])
+            else:
+                stopped=profile.cancel(normal,token,req[2:4])
             if current!=tags:
                 issues.append("Deregistration changed Request-Tag list")
             forward(request)

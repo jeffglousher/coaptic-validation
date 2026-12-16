@@ -132,6 +132,37 @@ class TestDirected(unittest.TestCase):
         self.assertNotEqual(result["status"],"PASS")
         self.assertIn("notification after five seconds",result["late_steps"])
 
+    def test_absent_registration_budget(self):
+        for first in (True,"client","server"):
+            row=sample(separate=first,ack=True)
+            delay=0
+            for e in row["events"]:
+                e["at"]+=delay
+                if e["channel"]=="origin":
+                    if e["kind"]=="rx" and delay==0:
+                        delay=2_900_000_000
+                    elif e["kind"] in ("quiet","either") and delay==2_900_000_000:
+                        delay+=1_800_000_000
+                if e["produced"]:
+                    e["produced"]+=delay
+                e["end"]+=delay
+            row["ns"]+=delay
+            result=check(row)
+            self.assertEqual(result["status"],"PARTIAL")
+            self.assertIn("Empty ACK after three seconds",result["late_steps"])
+
+    def test_cancellation_etags(self):
+        token=b"t"
+        mid=bytes([0,1])
+        for tags in ([],[(4,b"tag")],[(4,b"x"),(4,b"y")]):
+            packet=o.counter.coap_message(1,2,token,[*tags,(6,bytes([1])),*o.counter.PATH,(292,b"a")])
+            plain,rt=p.profile.tagged(packet)
+            self.assertEqual(rt,["61"])
+            self.assertEqual(p.deregistration(plain,token,mid),(bytes([0,2]),[v.hex() for k,v in tags]))
+            for raw in (plain+b"\xffa",plain[:4]+b"k"+plain[5:],plain[:2]+mid+plain[4:],plain+b"\x60"):
+                with self.assertRaises(io.CampaignMiss):
+                    p.deregistration(raw,token,mid)
+
     def test_tamper(self):
         baseline=sample()
         for i,event in enumerate(baseline["events"]):

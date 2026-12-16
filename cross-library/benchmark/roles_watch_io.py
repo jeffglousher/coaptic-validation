@@ -190,6 +190,9 @@ def replay(row,script,paired=False):
                     sends.append((a,raw))
                 elif raw[0]>>4==4:
                     requests[channel]=a
+            if paired and channel=="origin" and kind in ("either","quiet") and budget==2*NS:
+                if z-requests["origin"]>3*NS:
+                    deadlines.append("Empty ACK after three seconds")
             if paired and kind=="rx" and channel!="client":
                 if channel=="origin" and budget==5*NS:
                     if z-requests["counter"]>5*NS:
