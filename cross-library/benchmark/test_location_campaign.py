@@ -14,7 +14,7 @@ def example(case):
     accept = case["group"] == "accept"
     disposition = (b"\x60\x00" if accept else b"\x70\x00")+reply[2:4]
     return dict(**case, request=raw.hex(), response=reply.hex(), empty=ack.hex(), challenge=body.hex(),
-                elapsed_ns=90_000_000, rx=[disposition.hex()], exit=0, client_port=32400, reference_port=32401,
+                elapsed_ns=3_060_000_000 if not accept and case["actor"] == "libcoap" else 90_000_000, rx=[disposition.hex()], exit=0, client_port=32400, reference_port=32401,
                 stdout="RESULT 65 "+body.hex() if accept else "NO_RESULT", stderr=sha256(b"").hexdigest())
 
 
@@ -54,6 +54,26 @@ class Location(unittest.TestCase):
             self.assertIn("additional traffic", row["wire"])
         self.rows[25]["rx"] = ["70009b19", "70009b19"]
         self.assertEqual(replay.grades(self.rows)[25]["status"], "PARTIAL")
+
+    def test_clean_timeout_and_nonempty_ack(self):
+        with self.assertRaisesRegex(ValueError, "libcoap"):
+            replay.verify_wire(dict(self.rows[26], elapsed_ns=100_000_000))
+        self.rows[25]["rx"] = ["60449b19"]
+        self.assertEqual(replay.grades(self.rows)[25]["status"], "FAIL")
+
+    def test_invalid_replies_and_contradictions_are_failures(self):
+        for i in (0, 25):
+            row = self.rows[i]
+            mid = row["response"][4:8]
+            ack, rst = "6000"+mid, "7000"+mid
+            for bad in ("6044"+mid, ack+"ff00", rst+"01", "7100"+mid+"ff"):
+                for stream in ([bad], [bad, ack], [ack, bad], [rst, bad], [bad, rst]):
+                    changed = dict(row, rx=stream)
+                    controls = {(row["actor"], row["location"]): "PASS"}
+                    self.assertEqual(replay.adjudicate(changed, controls)["status"], "FAIL")
+            for stream in ([ack, rst], [rst, ack]):
+                controls = {(row["actor"], row["location"]): "PASS"}
+                self.assertEqual(replay.adjudicate(dict(row, rx=stream), controls)["status"], "FAIL")
 
     def test_edited_evidence(self):
         for key in ("actor", "slot", "response", "challenge", "option", "location", "empty"):

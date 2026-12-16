@@ -14,10 +14,12 @@ common rules and 88 CoAP#4 descriptions have mappings or explicit suite
 policies. Clause review, literal DTLS conflicts and all 29 link scenarios
 remain open. No grades changed from source review.
 
-The [Location correction campaign](LOCATION.md) recorded 60 failures
-in 60 probes, including 12 on Coaptic. All 45 acceptance controls passed.
-Unrecognized critical option 65001 failed separately on Go, coap-rs
-and aiocoap. The ten Block2 receiver arms all passed.
+The [Location correction campaigns](LOCATION.md) recorded 180 failures
+in 180 reserved-option probes across separate CON, piggybacked ACK and
+separate NON responses, including 36 on Coaptic. All 135 valid controls
+passed. The 15 separate critical-option probes have three passes, nine
+failures and three inconclusive silent outcomes. The ten Block2 receiver
+arms all passed.
 
 The [clean five-build host comparison](FRESH-HOST.md) separately confirms
 184 passes, ten Go client failures, four blocked derivations and 172 open

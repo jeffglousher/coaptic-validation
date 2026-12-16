@@ -7,7 +7,7 @@ import re
 
 import fresh_sources as src
 import location_forms as live
-from location_replay import binary, fields
+from location_replay import binary, check_deadline, fields
 from replay import require
 
 
@@ -47,13 +47,24 @@ def confirm(row):
     times += [row["response_ns"], *[p["at_ns"] for p in row["rx"]], row["elapsed_ns"]]
     require(all(type(n) is int and 0 < n <= 7_000_000_000 for n in times) and times == sorted(times)
             and (piggy or row["response_ns"]-row["empty_ns"] >= 35_000_000)
-            and (not row["drained"] or len(row["rx"]) < 8 and times[-1]-times[-2] >= 40_000_000),
+            and (not row["drained"] or (len(row["rx"]) < 8 and times[-2] < 6_000_000_000
+                                        and times[-1]-times[-2] >= 40_000_000)),
             "impossible observation intervals")
-    labels = {b"\x60\x00"+mid: "ACK", b"\x70\x00"+mid: "RST", raw: "POST retry"}
-    traffic = [labels.get(binary(p["data"]), "other") for p in row["rx"]]
+    traffic = []
+    for packet in row["rx"]:
+        data = binary(packet["data"])
+        require(len(data) <= 2048, "oversized capture")
+        if data[2:4] == mid and data[0] >> 4 == 6:
+            # Piggybacking or malformed ACK contents cannot hide a reply.
+            traffic.append("ACK")
+        elif data[2:4] == mid and data[0] >> 4 == 7:
+            traffic.append("RST" if data == b"\x70\x00"+mid else "malformed RST")
+        else:
+            traffic.append("POST retry" if data == raw else "other")
     receipt = row["stdout"]
     delivery = ("delivered" if receipt in ("RESULT 65 "+body.hex()+"\n", "RESULT 65 "+body.hex()+"\r\n")
                 else "no result" if receipt in ("NO_RESULT\n", "NO_RESULT\r\n") else "unknown")
+    check_deadline(row, delivery)
     return traffic, delivery
 
 
@@ -65,16 +76,16 @@ def grade(row, controls):
         status, reason = "BLOCKED", "Matching valid response control did not pass."
     elif row["exit"] or delivery == "unknown" or row["stderr"] != sha256(b"").hexdigest():
         status, reason = "BLOCKED", "Process diagnostic, exit or application output needs review."
-    elif "ACK" in traffic or ("RST" in traffic and row["form"] == "ACK"):
+    elif "ACK" in traffic or "malformed RST" in traffic or ("RST" in traffic and row["form"] == "ACK"):
         status, reason = "FAIL", "Sent a prohibited acknowledgement or Reset."
     elif not accept and delivery == "delivered":
         status, reason = "FAIL", "Delivered the exact challenge despite required rejection."
+    elif accept and "RST" in traffic:
+        status, reason = "FAIL", "Reset an acceptance control."
     elif not row["drained"]:
         status, reason = "PARTIAL", "Observation guard reached."
     elif accept and not traffic and delivery == "delivered":
         status, reason = "PASS", "Exact application delivery with no reply."
-    elif accept and "RST" in traffic:
-        status, reason = "FAIL", "Reset an acceptance control."
     elif not accept and traffic == ["RST"] and delivery == "no result" and row["form"] == "NON":
         status, reason = "PASS", "Matching Empty Reset to NON with no delivered challenge."
     else:

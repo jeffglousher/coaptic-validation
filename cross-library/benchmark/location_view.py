@@ -62,13 +62,13 @@ def shape(row):
     return location+(" · option "+str(row["option"]) if row["option"] else " · baseline")
 
 
-def identity(inputs, actor):
+def identity(inputs, actor, observer=OBSERVER):
     values = [common.VERSIONS[actor], inputs["images"][actor]]
     if actor == "aiocoap":
         values.extend(["script above", "interpreter "+inputs["python"], "package "+inputs["aiocoap"]])
     if actor == "libcoap":
         values.append(inputs["source"]["libcoap"])
-    return " · ".join([*values, "builder "+inputs["source"]["builder"], "observer "+OBSERVER])
+    return " · ".join([*values, "builder "+inputs["source"]["builder"], "observer "+observer])
 
 
 def detail(data, row):

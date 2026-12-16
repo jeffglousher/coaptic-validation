@@ -40,7 +40,8 @@ def observation(e):
     context = joined([e["case"], identity, e["role"], e["profile"], e["campaign"]])
     detail = "".join(f'<dt>{name}</dt><dd>{escape(e[k])}</dd>' for name, k in [
         ("Expected", "expected"), ("Observed or pending", "actual"), ("Applicability", "applicability"),
-        ("References", "references"), ("Oracle", "oracle"), ("Limits", "limits"), ("Loss", "stimulus"),
+        ("References", "references"), ("Related tests without grade transfer", "related_tests"),
+        ("Oracle", "oracle"), ("Limits", "limits"), ("Loss", "stimulus"),
         ("Identities", "identities"), ("Suite revision", "suite"), ("Coaptic revision", "coaptic_core"),
         ("Evidence", "evidence"), ("Matrix JSON pointer", "pointer")] if e[k])
     grade = escape(e["verdict"])
@@ -100,6 +101,6 @@ def standards(record, table, location=False):
             table(["RFC", "Section", "Erratum", "Status", "Scope"], [
                 [escape(i["doc-id"]), escape(i["section"]), f'<a href="{escape(i["url"])}">{i["errata_id"]}</a>',
                  escape(i["errata_status_code"]), escape(i["effect"])+
-                 (' <a href="#location">Location trials</a>' if location and i["errata_id"] == "4949" else "")]
+                 (' <a href="#location">CON trials</a> · <a href="#forms">ACK and NON trials</a>' if location and i["errata_id"] == "4949" else "")]
                 for i in record["items"]],
                  "Scoped errata and fixture impact")+"</section>")

@@ -11,6 +11,7 @@ import current_ledger as ledger
 import fresh_view as fresh
 import receiver_view as receivers
 import location_view as locations
+import forms_view as forms
 import current_explorer as explorer
 import errata_review
 import case_sources
@@ -71,6 +72,7 @@ REVIEWED_FILES = {
     "Clean receipt": fresh.pins.RECEIPT,
     receivers.LABEL: receivers.PIN,
     locations.LABEL: locations.RECEIPT,
+    forms.LABEL: forms.PIN,
     "Location build": locations.BUILD,
 }
 
@@ -145,6 +147,8 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
         need(rebuild, "Location trials require the clean build")
         directory = location.resolve()
         option_trials = locations.load(rebuild.resolve(), directory)
+        additional = forms.load(rebuild.resolve(), directory, option_trials)
+        files[forms.LABEL] = directory/"forms-1/record.json"
         files[locations.LABEL] = directory/"trials/record.json"
         files["Location build"] = directory/"build.json"
     if rebuild:
@@ -159,7 +163,7 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     check_roster(host["plan"], links)
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/10", **({"location": option_trials} if location else {}),
+    return dict(schema="private-coap-view/11", **({"location": option_trials, "forms": additional} if location else {}),
                 **({"receiver": receiver} if rebuild else {}), errata=errata_review.expanded(), basis=case_sources.current(), non=non_receipt.reviewed(),
                 **({"atomic": atomic} if atomic else {}), existing=more, related=related, common=campaigns, prior=prior,
                 token_source=token_source, readiness="PARTIAL", qualification="NOT TESTED",
@@ -436,7 +440,7 @@ def render(doc, events=None):
              '<nav aria-label="Report sections"><a href="#trials">Find a trial</a><a href="#gaps">Gaps</a>'
              '<a href="#plug">Plugtest</a><a href="#host">Host</a><a href="#live">Five stacks</a>'
              +extra_link+'<a href="#five">History</a><a href="#timing">Benchmarks</a>'
-             +('<a href="#location">Location</a>' if "location" in doc else "")+
+             +('<a href="#location">Location CON</a><a href="#forms">ACK and NON</a>' if "location" in doc else "")+
              '<a href="#sources">Sources</a><a href="#standards">Errata</a></nav>',
              '<p><a href="matrix.md">Summary</a> · <a href="matrix.json">Canonical JSON</a> · '
              '<a href="trials.csv">Trials CSV</a> · <a href="windows.csv">Windows CSV</a> · <a href="errata.csv">Errata CSV</a></p>',
@@ -444,6 +448,7 @@ def render(doc, events=None):
              f'<a href="{txt(doc["archive"])}">Full historical evidence</a></details>',
              explorer.explorer(events), explorer.gaps(doc, table),
              locations.render(doc["location"], table, verdict) if "location" in doc else "",
+             forms.render(doc["forms"], doc["basis"], table, verdict) if "forms" in doc else "",
              '<section id="plug"><h2>CoAP#4 · Windows loopback</h2>',
              f'<p>Core {p["plan"]["core"][:12]} · validation {p["plan"]["suite"][:12]} · coap-rs 0.28.1. '
              'Engine assertions run in memory. Self-pairs are controls. DTLS uses the shared adapter.</p>']
@@ -516,7 +521,7 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=("create", "verify"))
     for key in ("folder", "plug", "core"):
         parser.add_argument("--"+key, type=Path, required=True)
-    parser.add_argument("--location", type=Path, help="Reviewed Location option build and separate POST trials")
+    parser.add_argument("--location", type=Path, help="Reviewed Location build, separate CON trials and forms-1 ACK and NON trials")
     parser.add_argument("--rebuild", type=Path, help="Private reviewed five-peer build and run directory")
     parser.add_argument("--common-receipts", type=Path, help="Separately saved JSON of attempt names and SHA-256")
     parser.add_argument("--uploads", nargs=2, metavar=("DIRECTORY", "SHA256"),

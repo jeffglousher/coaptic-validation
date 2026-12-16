@@ -159,7 +159,7 @@ def expanded():
     for item in base["items"]:
         if item["errata_id"] == "4949":
             item["effect"] = ("Reject unsupported reserved response options when Location is present. "
-                              "See the independent Location campaign for separate CON responses.")
+                              "See the independent Location campaign for separate CON, piggybacked ACK and separate NON responses.")
     items = sorted(base["items"]+extra, key=lambda r: int(r["errata_id"]))
     docs = sorted(base["scope"]+more["documents"])
     require(len(items) == len({r["errata_id"] for r in items}) == 69 and len(docs) == 34,

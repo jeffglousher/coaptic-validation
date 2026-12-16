@@ -35,7 +35,7 @@ application error. The suite draws no causal conclusion from NO_RESULT.
 
 CORE_18 and CORE_19 in the [CoAP#4 source](../../tests/plugtest/td-coap4/base.yml)
 exercise ordinary multi-segment locations on other resources. Their original
-outcomes remain separate. This campaign has no piggybacked or NON response,
+outcomes remain separate. This first campaign has no piggybacked or NON response,
 server grade or inference about another library version.
 
 ## Reproduce
@@ -71,3 +71,49 @@ zero-based. The suite retained the build at ee63004 and the acquisition
 driver at 8ece03a. The combined report adds `--location DIRECTORY` to
 both original report commands. Its Location section links every verdict
 to the sanitized datagrams and exact application receipt.
+
+## ACK and NON follow-up
+
+The same five builds also received a single 2.01 in a piggybacked ACK
+and a separate NON after an Empty ACK. Each form used the same 22 shapes
+per client with tokens chosen by the stack and independent 16-byte
+challenges. [RFC 7252 §5.2.3](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.2.3)
+requires handling a NON response to a CON request. Rejection of an ACK
+requires silence under [§4.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.2).
+[Section 4.3](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.3) permits
+a matching Empty Reset for a rejected NON. A returned challenge proves
+delivery even if no reply went onto the wire. Silence without delivery
+cannot distinguish rejection from a timeout or local error.
+
+Each form had 45 passing valid controls and **60 delivered reserved-option
+failures**. All five clients failed all 12 combinations in both forms.
+The following separate results concern only unrecognized critical 65001.
+
+| Client | Piggybacked ACK | Separate NON |
+| --- | --- | --- |
+| Coaptic | Partial, silent | Partial, silent |
+| libcoap | Partial, silent | Pass, Empty Reset |
+| plgd/go-coap | Fail, delivered | Fail, delivered |
+| coap-rs | Fail, delivered | Fail, delivered |
+| aiocoap | Fail, delivered | Fail, delivered |
+
+Run from a clean checkout after preparing the same Location build. The
+combined reader expects forms-1 under the Location directory. Never reuse
+an existing output directory. The driver saves the policy before the
+first request. Keep its printed hash separately and supply that value
+as $formsHash. Exit 1 after the full receipt keeps failures and partials.
+
+```powershell
+$forms = Join-Path $loc forms-1
+& $py -B location_forms.py $stage $loc $buildHash $forms
+& $py -B forms_replay.py $stage $loc $buildHash $forms $formsHash
+```
+
+The retained driver is db919cc. For Coaptic, compare option 128 with
+Location-Path in slots 76 (ACK) and 77 (NON) against controls 19 and 18
+respectively. Slots 51 and 50 are the unrelated critical-option tests.
+The two new forms have 220 observations. The separate CON campaign has
+110. No challenge repeats across the 330 observations. The correction
+alone has 180 failures, including 36 on Coaptic. This fixture establishes
+client behavior for the specified responses. It gives no server, timing,
+link, implementation cause or general protocol verdict.

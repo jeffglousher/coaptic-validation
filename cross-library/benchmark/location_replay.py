@@ -33,6 +33,14 @@ def fields(data):
     raise ValueError("missing challenge")
 
 
+def check_deadline(row, delivery):
+    # client.c emits NO_RESULT on a clean exit only after three seconds
+    # of libcoap ticks. Allow 100 ms across the two clocks. Other clients
+    # may also return NO_RESULT for an immediate API error.
+    if row["actor"] == "libcoap" and row["exit"] == 0 and delivery == "no result":
+        require(row["elapsed_ns"] >= 2_900_000_000, "impossible libcoap NO_RESULT interval")
+
+
 def verify_wire(row):
     sent = binary(row["request"])
     request = live.request(sent)
@@ -66,11 +74,22 @@ def verify_wire(row):
     ack, reset = b"\x60\x00"+response[2:4], b"\x70\x00"+response[2:4]
     require(isinstance(row["rx"], list) and len(row["rx"]) <= 8, "receiver budget")
     packets = [binary(s) for s in row["rx"]]
-    kind = ("ACK" if packets == [ack] else "RST" if packets == [reset] else
-            "ACK with additional traffic" if ack in packets else "silence" if not packets else "other")
+    require(all(len(p) <= 2048 for p in packets), "oversized capture")
+    matching = [p for p in packets if p[2:4] == response[2:4] and p[0] >> 4 in (6, 7)]
+    if any(p not in (ack, reset) for p in matching):
+        kind = "Invalid ACK or RST"
+    elif ack in matching and reset in matching:
+        kind = "ACK and RST with additional traffic"
+    elif ack in matching:
+        kind = "ACK" if packets == [ack] else "ACK with additional traffic"
+    elif reset in matching:
+        kind = "RST" if packets == [reset] else "RST with additional traffic"
+    else:
+        kind = "other" if packets else "silence"
     result = row["stdout"]
     delivery = ("delivered" if result == "RESULT 65 "+body.hex() else
                 "no result" if result == "NO_RESULT" else "unknown")
+    check_deadline(row, delivery)
     return kind, delivery
 
 
@@ -81,10 +100,12 @@ def adjudicate(row, controls):
         status, reason = "BLOCKED", "Matching valid Location control did not pass."
     elif row["exit"] != 0 or delivery == "unknown" or row["stderr"] != sha256(b"").hexdigest():
         status, reason = "BLOCKED", "Process diagnostic, receipt or exit needs review."
+    elif kind == "Invalid ACK or RST":
+        status, reason = "FAIL", "The matching ACK or Reset was not Empty."
     elif row["group"] == "accept":
         if (kind, delivery) == ("ACK", "delivered"):
             status, reason = "PASS", "Acknowledged and delivered the exact challenge."
-        elif kind == "RST":
+        elif "RST" in kind:
             status, reason = "FAIL", "Reset an acceptance control."
         else:
             status, reason = "PARTIAL", "Incomplete wire and delivery confirmation."

@@ -14,7 +14,7 @@ def example(case):
     accept = case["group"] == "accept"
     packets = [] if accept or case["form"] == "ACK" else [dict(at_ns=51_000_000, data="7000"+response[2:4].hex())]
     return dict(**case, request=raw.hex(), response=response.hex(), empty=empty.hex(), challenge=body.hex(),
-                elapsed_ns=100_000_000, request_ns=3_000_000, empty_ns=4_000_000 if empty else None,
+                elapsed_ns=3_060_000_000 if not accept and case["actor"] == "libcoap" else 100_000_000, request_ns=3_000_000, empty_ns=4_000_000 if empty else None,
                 response_ns=50_000_000, rx=packets, drained=True, exit=0, client_port=32400, reference_port=32401,
                 stdout="RESULT 65 "+body.hex()+"\r\n" if accept else "NO_RESULT\n", stderr=sha256(b"").hexdigest())
 
@@ -66,6 +66,45 @@ class Forms(unittest.TestCase):
                 check.grades(altered)
         with self.assertRaises(ValueError):
             check.grades(self.rows[:-1])
+
+    def test_short_clean_timeout_receipt(self):
+        for i in (52, 53):
+            row = dict(self.rows[i], elapsed_ns=100_000_000)
+            with self.assertRaisesRegex(ValueError, "libcoap"):
+                check.confirm(row)
+        self.assertEqual(self.verdict(self.rows[50]), "PASS")
+
+    def test_controls_do_not_describe_loss_or_rejection(self):
+        import current_ledger
+        import forms_view
+        inputs = dict(images={k: "client" for k in live.con.ACTORS}, source=dict(builder="builder", libcoap="libcoap"),
+                      python="python", aiocoap="package")
+        data = dict(raw=dict(rows=self.rows, plan=dict(inputs=inputs, policy=live.POLICY)),
+                    rows=check.grades(self.rows))
+        trials = list(forms_view.trials(data, current_ledger.entry))
+        self.assertEqual(len(trials), 220)
+        self.assertFalse(any(t["stimulus"] for t in trials))
+        for row, trial in zip(self.rows, trials, strict=True):
+            self.assertIn(live.POLICY["seed"], trial["applicability"])
+            self.assertEqual("Delivery contradicts" in trial["oracle"], row["group"] != "accept")
+
+    def test_drain_must_start_below_receive_guard(self):
+        self.ack.update(response_ns=6_100_000_000, elapsed_ns=6_200_000_000)
+        with self.assertRaises(ValueError):
+            check.confirm(self.ack)
+        self.non["rx"][0]["at_ns"] = 6_003_000_000
+        self.non.update(elapsed_ns=6_087_000_000)
+        with self.assertRaises(ValueError):
+            check.confirm(self.non)
+
+    def test_nonempty_ack_and_unambiguous_reset_survive_other_traffic(self):
+        self.ack["rx"] = [dict(at_ns=51_000_000, data="60441234")]
+        self.assertEqual(self.verdict(self.ack), "FAIL")
+        self.non["rx"][0]["data"] += "cc"
+        self.assertEqual(self.verdict(self.non), "FAIL")
+        base = next(r for r in self.rows if r["form"] == "NON" and not r["option"])
+        base.update(drained=False, rx=[dict(at_ns=51_000_000, data="7000"+base["response"][4:8])])
+        self.assertEqual(self.verdict(base), "FAIL")
 
     def test_no_credit_for_diagnostic_or_truncated_observation(self):
         self.non["drained"] = False
