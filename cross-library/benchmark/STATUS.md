@@ -55,11 +55,11 @@ three empty prefixes in both orders. Keep the six failures separate
 from the original transfers. Coaptic, Go and coap-rs demonstrated
 unicast fallback only. Neither campaign qualifies native clients.
 
-The original-language index has 570 scoped readings, 86 context entries
-and 2,175 unreviewed markers. These are search positions. They give no
-compliance credit. The 134 additional passages cover areas including
+The original-language index has 630 scoped readings, 97 context entries
+and 2,104 unreviewed markers. These are search positions. They give no
+compliance credit. The 156 additional passages cover areas including
 block completion, changed size estimates, tag lists, concurrent operations,
-discovery and refusal semantics. The [extended token schedule](TOKEN-ROLES.md) keeps
+discovery, Echo authority and refusal semantics. The [extended token schedule](TOKEN-ROLES.md) keeps
 stateful UDP, capability discovery and bounded service distinct.
 
 The [source register](standards.md#source-register-and-transport-review)

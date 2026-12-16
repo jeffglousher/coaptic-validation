@@ -10,6 +10,7 @@ import case_sources
 import block_readings
 import qblock_readings
 import tag_readings
+import echo_readings
 import token_readings
 import token_matching
 import message_readings
@@ -180,6 +181,7 @@ def review():
     block_readings.populate(add)
     qblock_readings.populate(add)
     tag_readings.populate(add)
+    echo_readings.populate(add)
     token_readings.populate(add)
     token_matching.populate(add)
     message_readings.populate(add)
@@ -228,7 +230,7 @@ def records(audit):
 
 
 def current():
-    audit = dict(markers=load(), readings=review(), context=block_readings.context()+qblock_readings.context()+tag_readings.context()+token_readings.context()+token_matching.context()+message_readings.context()
+    audit = dict(markers=load(), readings=review(), context=block_readings.context()+qblock_readings.context()+tag_readings.context()+echo_readings.context()+token_readings.context()+token_matching.context()+message_readings.context()
                  +observe_readings.context()+method_readings.context()+group_readings.context()
                  +security_readings.context()+proxy_readings.context()+discovery_readings.context())
     list(records(audit))

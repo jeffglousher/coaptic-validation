@@ -9,6 +9,29 @@ import source_view
 
 
 class LanguageTests(unittest.TestCase):
+    def test_echo_purpose_and_errata(self):
+        audit = language.current()
+        rows = {r["marker"]:r for r in language.records(audit) if r["document"] == "RFC9175"}
+        self.assertFalse(any(r["review"] == "Unreviewed reference" for r in rows.values()))
+        self.assertEqual(sum(r["review"] == "Terminology" for r in rows.values()),11)
+        for pos,fragment in (("251","opaque"), ("267","Inner"), ("289","Stop"), ("315","issuing endpoint"),
+                             ("410","integrity"), ("414","reachability"), ("444","unsafe"), ("444-2","503"),
+                             ("551","piggybacked"), ("1105","request integrity"), ("1125-2","random offset"),
+                             ("1127","before"), ("1200","link requests"), ("1402","client address")):
+            key="9175-"+pos+("" if "-" in pos else "-1")
+            self.assertIn(fragment,rows[key]["interpretation"])
+        self.assertIn("9031", rows["9175-418-1"]["limitations"])
+        self.assertFalse(rows["9175-418-1"]["verified_correction"])
+        passages = {r["first"]:r for r in audit["context"] if r["section"].startswith("9175/")}
+        self.assertIn("1–40",passages[234]["expectation"])
+        self.assertIn("Reported",passages[467]["boundary"])
+        self.assertIn("non-OSCORE",rows["9175-315-1"]["limitations"])
+        self.assertIn("never as a separate",rows["9175-551-1"]["interpretation"])
+        self.assertIn("Empty ACK",rows["9175-551-1"]["limitations"])
+        self.assertIn("forgery",passages[609]["expectation"])
+        self.assertIn("strongest",passages[638]["expectation"])
+        self.assertIn("aliveness",passages[1406]["boundary"])
+
     def test_occurrences(self):
         data = language.current()
         rows = list(language.records(data))
