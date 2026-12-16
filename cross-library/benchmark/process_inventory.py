@@ -9,6 +9,7 @@ import process_audit
 import process_summaries as fields
 import process_separate as separate
 import process_cap as cap
+import process_qloss as qloss
 import process_uploads as uploads
 import process_reliability as relay
 from historical_methods import ARCHIVES,old
@@ -20,7 +21,7 @@ SUMMARY = "Summary only"
 RELAY = "Relay and result"
 STATE = "State trace"
 OBSERVE = "Counter trace"
-PIN = "9f7159cf4ac7153279147374d79d933c2a14b3ae90d5d676664d223879d05e82"
+PIN = "06056f93b149d800bb75b58d96997bb484af887db0161b94db9891a45560d201"
 
 
 def crosslinks(methods,response):
@@ -202,6 +203,9 @@ def project(records,methods,response,history):
     result["cap"]=cap.review(result,records)
     for i,t in enumerate(result["cap"]):
         rows[t["process"]].update(review=cap.LABEL,linked=f"#/process/cap/{i}")
+    result["qloss"]=qloss.review(result,records)
+    for i,t in enumerate(result["qloss"]):
+        rows[t["process"]].update(review=qloss.LABEL,linked=f"#/process/qloss/{i}")
     return result
 
 

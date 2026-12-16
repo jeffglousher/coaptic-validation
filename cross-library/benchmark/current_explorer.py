@@ -31,7 +31,7 @@ def library_revisions(row):
         return [provider_examples.upstream.VERSIONS[row["subject"].split("/")[-1]]]
     if row["pointer"].startswith("#/profiles/rows/"):
         return [independent_view.history.HOC if row["role"]=="fixture" else independent_view.history.C]
-    if row["pointer"].startswith(("#/methods/cases/","#/process/reliability/","#/process/uploads/","#/process/separate/","#/process/rows/","#/process/cap/")):
+    if row["pointer"].startswith(("#/methods/cases/","#/process/reliability/","#/process/uploads/","#/process/separate/","#/process/rows/","#/process/cap/","#/process/qloss/")):
         if "coap-rs" in (row["client"],row["server"],row.get("fixture_peer")):
             return [method_view.ev.RUST_CRATE,"03403bb63f8d9ba563e955c634c0b77ecec79781"]
         if "libcoap" in (row["client"],row["server"]):

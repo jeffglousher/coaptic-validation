@@ -100,13 +100,15 @@ follows from silence. The 31 named local tests and six older process
 summaries have their own evidence and no share of those 400 exchanges.
 
 The [process inventory](PROCESS.md) lists both 181-case schedules. The
-97 model or trace checks are separate from 40 partial upload workflows,
+113 model or trace checks are separate from 40 partial upload workflows,
 eight protected receipt pairs, ten IPv6 reference probes, 20 startup
-records, 117 summary-only results and 70 roster-only checks. In four loopback
+records, 117 summary-only results and 54 roster-only checks. In four loopback
 campaigns a relay cap dropped nine oversize replies. All four large GETs
 timed out as expected and a fresh client succeeded after cap removal.
-The 22 separate-response
-traces have 16 partial IPv4 outcomes and six IPv6 fixture results. Two
+The historical Q-Block losses have 30 scoped outcomes and six partial
+traces. Ten selective GETs reused a token. All 24 Q-Block2 downloads
+used a relay that changed the requested block size.
+The 22 separate-response traces have 16 partial IPv4 outcomes and six IPv6 fixture results. Two
 libcoap responses omit Content-Format. In two other exchanges a coap-rs
 client repeated its GET after the relay forwarded an Empty ACK. The 80 upload receipts
 cover only a rejected request and final readback per workflow. Ten GET timeout trials originally carried write

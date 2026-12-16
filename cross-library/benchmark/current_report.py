@@ -603,6 +603,7 @@ def render(doc, events=None, diagnostics=None, memory=None):
              process_view.render(doc["process"],table) if "process" in doc else "",
              process_view.separate.render(doc["process"],table) if "process" in doc else "",
              process_view.cap_view.render(doc["process"],table) if "process" in doc else "",
+             process_view.q_view.render(doc["process"],table) if "process" in doc else "",
              process_view.inv.uploads.render(doc["process"],table) if "process" in doc else "",
              process_view.inv.relay.render(doc["process"]["reliability"],table) if "process" in doc else "",
              local_view.render(doc,table) if "local_jobs" in doc else "",
@@ -710,13 +711,14 @@ def exports(saved):
         process_view.inv.check(process,saved["methods"],response,saved["historical"])
         need(response_view.ev.digest(saved["profiles"])==response_view.ev.digest(independent_view.collect()),
              "different independent profile history")
-        need(set(process_view.inv.relay.MARKERS+process_view.inv.uploads.MARKERS+process_view.separate.MARKERS+process_view.cap_view.MARKERS+["7641-597-1","7252-2662-1"])<=saved["language"]["readings"].keys()
+        need(set(process_view.inv.relay.MARKERS+process_view.inv.uploads.MARKERS+process_view.separate.MARKERS+process_view.cap_view.MARKERS+process_view.q_view.MARKERS+["7641-597-1","7252-2662-1"])<=saved["language"]["readings"].keys()
              and any(p["section"]=="7959/3.4" and p["first"]==1527 for p in saved["language"]["context"]),
              "missing process or selector requirements")
         extra["process.csv"] = ledger.csv_text(list(process_view.inventory(process)))
         extra["process-uploads.csv"] = ledger.csv_text(list(process_view.inv.uploads.export(process)))
         extra["separate.csv"] = ledger.csv_text(list(process_view.separate.export(process)))
         extra["cap.csv"] = ledger.csv_text(list(process_view.cap_view.export(process)))
+        extra["qloss.csv"] = ledger.csv_text(list(process_view.q_view.export(process)))
         extra["serial.csv"] = ledger.csv_text(list(process_view.samples(process)))
         extra["process-gaps.csv"] = ledger.csv_text(list(process_view.gaps(process)))
         extra["relay.csv"] = ledger.csv_text(list(process_view.inv.relay.export(process["reliability"])))

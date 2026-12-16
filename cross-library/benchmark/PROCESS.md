@@ -29,7 +29,8 @@ numbers start at 1. The two campaigns recorded 362 original passes.
 | Protected receipts | 8 | Client timeout and one counter read. The position of that read depends on the profile |
 | Upload receipts | 40 | Two retained client receipts per workflow. Each workflow is partial |
 | Datagram cap | 4 | 16 relay schedules, including four expected timeouts and four fresh-client recoveries |
-| Roster only | 70 | Matching named record. Independent outcome review remains open here |
+| Q-Block loss | 16 | 36 schedules. Six have packet evidence only |
+| Roster only | 54 | Matching named record. Independent outcome review remains open here |
 
 For 38 entries the two runner revisions use a Python reference socket.
 The 16 patch workflows use the declared client and additional Python
@@ -49,8 +50,8 @@ code 130 (4.02) and readback `0:0`. No payload can be decoded from those
 summaries. They give no independent wire credit for the problem fields
 or the [mixed-option rule](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.1).
 
-The inventory links 185 schedule entries to 201 trial rows.
-Entries 115 and 296 each group three trials. Entries 180, 181, 361
+The inventory links 201 schedule entries to 237 trial rows.
+Entries 115, 156–160, 296 and 337–341 each group three trials. Entries 180, 181, 361
 and 362 each group four. In process.csv use linked_trial, second_trial,
 third_trial and fourth_trial. Every nonempty pointer
 resolves to exactly one row in trials.csv. Three are earlier
@@ -107,10 +108,67 @@ The 117 summary-only entries have these evidence limits.
 | 4 | OSCORE Echo and restored replay state | Wire challenges, sequence transitions and independently verified effects |
 | 4 | Two discovery and two empty Request-Tag | The link text omits response headers. A final readback cannot prove which option was sent |
 
-The remaining 70 roster-only entries include 28 DTLS, 26 OSCORE and
-16 unprotected Q-Block entries. Check each declaration, original attempt,
+The remaining 54 roster-only entries include 28 DTLS and 26 OSCORE
+workflows. Check each declaration, original attempt,
 prerequisites and evidence fields in process.csv. The record is open
 until its relevant steps can be verified or rerun.
+
+## Q-Block loss
+
+[Replay the retained packets](process_qloss.py) from the two Windows
+runs using [the independent decoder](qblock_campaign.py). The archive
+covers 36 schedules and 382 relay events, including 46 drops. The
+[original runner](../../tools/interop/run.py) used the same loss
+functions at 03403bb and fd13ceb. The capture identifies both runner
+revisions and the campaign builds separately. Each application body
+uses byte index modulo 251, length 2,000.
+
+| Schedule | Transfers | Observed at the relay and client |
+| --- | ---: | --- |
+| CON Q-Block1 over IPv4 and IPv6 | 12 | Four workflows. Each lost the second POST, recovered, timed out on a new upload under sustained loss, then recovered on another new upload |
+| CON Q-Block2 over IPv4 and IPv6 | 12 | Four workflows with a piggybacked block 0, then CON. One outstanding CON at a time in each trace. Four sustained-loss timeouts |
+| NON Q-Block2 over IPv6 | 6 | Two workflows with one missing block. Four complete and two timed out |
+| NON Q-Block2 payloads over IPv4 | 6 | Only packet evidence. The original runner also checked delivery but did not retain the client receipt |
+
+The first three rows use Coaptic clients and libcoap servers. Each
+three-step workflow preserves the server port. Fresh sockets support
+each new transfer. Sustained loss here means that both observed
+attempts for block number 1 were dropped. The six-second client timeout
+ended observation. It cannot prove that the sender stopped retrying.
+The retained host duration includes process overhead. Clients got 12
+seconds for other POSTs and 20 for other GETs. No timing ranking follows.
+
+For Q-Block1 the independent replay checks Size1, a constant Request-Tag,
+both body fragments, the initial Empty ACK and exact retransmission.
+The accepted and handler counters move from 0:0 to 1:1, stay at 1:1,
+then reach 2:2. This is readback from the libcoap fixture. Its GETs
+bypassed the relay. The partial transfers forwarded 1,024 bytes each.
+Repetition of the same payload cannot establish tag uniqueness across
+different bodies.
+
+For all 24 Q-Block2 downloads the relay changed only SZX in the initial
+/large GET from 6 to 4. A server saw a request for 256-byte blocks
+while the client asked for 1,024. The checks include Size2, one ETag
+throughout, offset, M bit, body bytes, MID ownership and ACK order.
+An incomplete CON transfer forwarded 256 bytes. An incomplete NON
+transfer forwarded 1,744. Each missing-block request selected just
+number 1 with M clear. In ten NON traces Coaptic reused the initial
+GET token. The recovery packet arrives after that request but its token
+cannot identify which GET caused it. In two libcoap client runs tokens
+differ and a separate 19-packet discovery probe precedes /large.
+Coaptic servers returned an Empty ACK to the CON GET before sending
+the NON payloads. Requests to libcoap in the NON series used NON.
+
+The relay clock checks the delay between identical CON attempts
+(1.95–4 s) or from the last initial NON payload to the missing-block
+request (3.95–5 s). The first window follows the upload fixture.
+Extending it to the CON downloads and adding the NON window are
+retrospective consistency checks. These bounds are neither RFC limits
+nor preregistered performance thresholds. See RFC 9177 §§4.3, 4.4,
+4.6, 6 and 7. In qloss.csv the source pointer identifies the original
+row, packet_hex precedes the edit and forwarded_hex is blank on loss.
+Offsets include discovery. Direction names follow the relay sockets,
+so the request path also carries Empty ACKs sent by the client.
 
 ## Silent relay cap
 

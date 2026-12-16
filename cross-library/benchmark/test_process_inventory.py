@@ -30,7 +30,7 @@ class Inventory(unittest.TestCase):
         self.assertEqual(len({r["sha256"] for r in data["rows"]}),290)
         self.assertEqual(len({r["pointer"] for r in data["rows"]}),362)
         self.assertTrue(all(r["schedule"]!=r["executed"] for r in data["rows"]))
-        self.assertEqual(sum(bool(r["linked"]) for r in data["rows"]),185)
+        self.assertEqual(sum(bool(r["linked"]) for r in data["rows"]),201)
         links = [r["linked"] for r in data["rows"] if r["linked"].startswith("#/historical/")]
         self.assertEqual(len(links),3)
         for r in data["rows"]:
@@ -168,6 +168,90 @@ class Inventory(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"overlapping"):
             inv.separate.ipv6(e,set())
 
+    def test_q_loss_workflow_attribution(self):
+        data=self.projection
+        trials=list(view.q_view.trials(data,current_ledger.entry))
+        self.assertEqual(Counter(r["verdict"] for r in trials),{"PASS":30,"PARTIAL":6})
+        self.assertEqual(sum("Client timed out" in r["actual"] for r in trials),10)
+        self.assertEqual(sum("No retained client" in r["actual"] for r in trials),6)
+        self.assertEqual(sum("1:1 → 1:1" in r["actual"] for r in trials),4)
+        self.assertEqual(sum("Discovery first" in r["actual"] for r in trials),2)
+        self.assertEqual(sum("Request attribution ambiguous" in r["actual"] for r in trials),10)
+        self.assertEqual(sum("Distinct GET tokens" in r["actual"] for r in trials),2)
+        self.assertIn("SZX from 6 to 4",view.q_view.render(data,current_report.table))
+        self.assertTrue(all(r["verdict"]=="PARTIAL" for r in trials if r["server"]=="coaptic"))
+        cases=[c for t in data["qloss"] for c in t["cases"]]
+        self.assertEqual(Counter(c["forwarded_body_bytes"] for c in cases),{2000:26,256:4,1024:4,1744:2})
+        events=list(view.q_view.export(data))
+        self.assertEqual(len(events),382)
+        self.assertEqual(sum(len(e["packet_hex"])//2 for e in events),92448)
+        self.assertEqual(sum(e["step"]=="Discovery" for e in events),38)
+        self.assertEqual(sum(e["rewritten"] for e in events),24)
+        self.assertEqual(sum(e["forwarded_hex"]=="" for e in events),46)
+        self.assertEqual(len({e["source"] for e in events}),len(events))
+        self.assertEqual(len({e["pointer"] for e in events}),len(events))
+        for event in events:
+            obj=self.source
+            for key in event["source"].split("/")[1:]:
+                obj=obj[int(key)] if type(obj) is list else obj[key]
+            self.assertEqual(obj["hex"],event["packet_hex"])
+            self.assertEqual(obj["forwarded_hex"] if obj["action"]=="forward" else "",event["forwarded_hex"])
+
+    def test_q_loss_wire_mutations(self):
+        def corrupt(packet,index):
+            raw=bytearray.fromhex(packet["hex"])
+            raw[index]^=1
+            packet["hex"]=packet["forwarded_hex"]=raw.hex()
+        changes=[
+            (155,lambda t:corrupt(t[1],3)),(155,lambda t:corrupt(t[3],-1)),
+            (155,lambda t:[corrupt(t[j],35) for j in (2,3)]),
+            (156,lambda t:t[3].update(action="drop")),
+            (157,lambda t:t[0].update(forwarded_hex=t[0]["hex"])),
+            (157,lambda t:corrupt(t[3],13)),(157,lambda t:corrupt(t[5],13)),
+            (157,lambda t:corrupt(t[5],21)),(157,lambda t:corrupt(t[6],2)),
+            (157,lambda t:t[4].update(source=t[4]["destination"])),
+            (158,lambda t:t.pop()),(158,lambda t:t[2].update(action="forward")),
+            (159,lambda t:t[2].update(relay=t[2]["source"])),(159,lambda t:corrupt(t[-2],-1)),
+            (159,lambda t:t[-2].update(time_ns=t[-3]["time_ns"]+1000)),
+            (154,lambda t:t[3].update(action="forward")),(160,lambda t:corrupt(t[-1],-1)),
+            (161,lambda t:corrupt(t[3],-1)),(161,lambda t:corrupt(t[16],-1)),
+            (161,lambda t:corrupt(t[29],-1)),(161,lambda t:corrupt(t[30],5))]
+        for j,(i,modify) in enumerate(changes):
+            p=self.projection["manifest"]["cases"][i]
+            raw=deepcopy(self.originals[p["id"]])
+            proof=raw["schedules"]["recovery"]["proof"] if "schedules" in raw else raw
+            modify(proof["trace"])
+            with self.subTest(i=i,j=j),self.assertRaises(ValueError):
+                inv.qloss.campaign(p,raw,set())
+
+    def test_q_loss_receipts_and_effects(self):
+        changes=[
+            (155,lambda s:s["partial_refusal"].update(after=s["fresh_recovery"]["after"])),
+            (155,lambda s:s["recovery"]["after"].update(payload_hex="313a32")),
+            (156,lambda s:s["partial_refusal"]["proof"].update(accepted_before=True)),
+            (156,lambda s:s["partial_refusal"]["result"].update(host_total_ns=1000,host_total_us=1)),
+            (157,lambda s:s["recovery"]["result"].update(payload_hex="00")),
+            (157,lambda s:s["recovery"]["proof"].update(nstart=True)),
+            (158,lambda s:s["partial_refusal"]["result"].update(code=69)),
+            (158,lambda s:s["partial_refusal"]["proof"]["endpoints"].update(v6only=[True,True])),
+            (158,lambda s:s["fresh_recovery"].update(result=s["recovery"]["result"])),
+            (159,lambda s:s["fresh_recovery"]["ownership"].update(client=s["recovery"]["ownership"]["client"])),
+            (159,lambda s:s["partial_refusal"]["proof"].update(partial_bytes=2000)),
+            (159,lambda s:s.pop("fresh_recovery"))]
+        for j,(i,modify) in enumerate(changes):
+            p=self.projection["manifest"]["cases"][i]
+            raw=deepcopy(self.originals[p["id"]])
+            modify(raw["schedules"])
+            with self.subTest(i=i,j=j),self.assertRaises(ValueError):
+                inv.qloss.campaign(p,raw,set())
+        for i in (154,155,157,159,161):
+            p=self.projection["manifest"]["cases"][i]
+            raw=self.originals[p["id"]]
+            seen=set()
+            inv.qloss.campaign(p,raw,seen)
+            with self.assertRaisesRegex(ValueError,"repeated Q timing history"):
+                inv.qloss.campaign(p,raw,seen)
+
     def test_cap_history(self):
         data=self.projection
         cases=list(view.cap_view.trials(data,current_ledger.entry))
@@ -257,8 +341,9 @@ class Inventory(unittest.TestCase):
         rows=list(view.inventory(self.projection))
         keys=("linked_trial","second_trial","third_trial","fourth_trial")
         linked=[r[k] for r in rows for k in keys if r[k]]
-        self.assertEqual(len(linked),201)
-        self.assertEqual([r["entry"] for r in rows if r["third_trial"]],[115,180,181,296,361,362])
+        self.assertEqual(len(linked),237)
+        self.assertEqual([r["entry"] for r in rows if r["third_trial"]],
+                         [115,156,157,158,159,160,180,181,296,337,338,339,340,341,361,362])
         self.assertEqual([r["entry"] for r in rows if r["fourth_trial"]],[180,181,361,362])
         sep=list(view.separate.trials(self.projection,current_ledger.entry))
         self.assertEqual({t["pointer"] for t in sep},{p for p in linked if p.startswith("#/process/separate/")})
@@ -367,7 +452,7 @@ class Inventory(unittest.TestCase):
         self.assertEqual(sum("Content-Format 42" in r["actual"] for r in probes),2)
         self.assertEqual(Counter(data["manifest"]["cases"][r["schedule"]]["security"]
                                  for r in data["rows"] if r["review"]==inv.OPEN),
-                         {"none":16,"oscore":26,"psk-dtls":28})
+                         {"oscore":26,"psk-dtls":28})
         startup=[r for r in data["rows"] if r["review"]==inv.fields.READY]
         self.assertEqual(len(startup),20)
         self.assertTrue(all(r["timing"] and not r["linked"] for r in startup))
