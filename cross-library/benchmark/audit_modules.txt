@@ -140,3 +140,4 @@ test_pace_replay
 test_pace_view
 test_native_receipts
 test_echo
+test_echo_modes
