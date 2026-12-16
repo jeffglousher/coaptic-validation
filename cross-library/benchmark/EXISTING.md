@@ -363,7 +363,7 @@ The original records remain unchanged.
 ### Inspect the combined record
 
 Run the documented create and verify commands with the same inputs and
-a new private output directory. Revision 16 requires the
+a new private output directory. Revision 17 requires the
 [reviewed clean rebuild](FRESH-HOST.md) via `--rebuild STAGE` alongside
 the paired receiver record, [Location response controls](LOCATION.md) via
 `--location DIRECTORY` (including forms-1), [timing controls](PACED.md)
@@ -371,15 +371,17 @@ via `--pace DIRECTORY` (including shifted), [origin-server control](ORIGIN.md)
 evidence via `--origin DIRECTORY`, [the role fixtures](ROLES.md) via
 `--roles DIRECTORY` (including lengths-1), [token evidence](TOKEN-ROLES.md)
 via `--extensions DIRECTORY` (matched, pairs-1, reset-1, codec-1, adapter-2
-and recheck-1), earlier upload and common attempts.
-It replays all fifteen views from
+and recheck-1), [Observe controls and directions](OBSERVE-ROLES.md)
+via `--observe DIRECTORY`, earlier upload and common attempts.
+It replays all sixteen views from
 the saved matrix.json. Earlier exported views retain their original
 reader. Use the HTML trial index or trials.csv for individual directions
 and their JSON pointers. The related_tests field names possible overlaps
 without transferring verdicts. Use errata.csv for scoped RFC Editor records
 and requirements.csv for the original-language review queue. The file
 passages.csv covers additional statements outside the keyword index.
-Use roles.csv for counter readings, client receipts, closing windows and
+Use observe.csv for counter cancellation, late traffic, callbacks, readbacks
+and the superseded fixture attempts. Use roles.csv for counter readings, client receipts, closing windows and
 tagged-client results. Empty fields identify measurements outside that
 profile. Within-trial port aliases in the JSON preserve socket equality.
 Use tokens.csv for token trials. The token-coverage.csv file distinguishes

@@ -15,6 +15,7 @@ import origin_view as origins
 import roles_view
 import roles_token_view as ext
 import token_diagnostic_view as diag_view
+import observe_view
 import source_view
 from server_workloads import cpu_readings
 from upload_matrix import role as upload_role
@@ -25,7 +26,7 @@ def joined(items):
 
 
 def entry(group, case, role, actor, other, profile, grade, actual, pointer, *,
-          suite="", collector="", core="", refs="", obligation="", expected="", oracle="", evidence="",
+          suite="", base_suite="", collector="", core="", refs="", obligation="", expected="", oracle="", evidence="",
           limits="", stimulus="", images=None, related=(), sample=""):
     client = actor if role in ("client", "pair") else ""
     server = other if role == "pair" else actor if role == "server" else ""
@@ -37,7 +38,7 @@ def entry(group, case, role, actor, other, profile, grade, actual, pointer, *,
                 applicability=obligation, references=joined(refs) if isinstance(refs, list) else refs or "",
                 related_tests=joined(related), oracle=oracle, limits=limits, suite=suite or "", collector=collector,
                 coaptic_core=core if core and "coaptic" in participants else "",
-                identities=ids, evidence=evidence, pointer=pointer)
+                identities=ids, evidence=evidence, pointer=pointer, base_suite=base_suite)
 
 
 def common_rows(doc):
@@ -197,6 +198,8 @@ def rows(doc):
         events.extend(ext.trials(doc["extensions"],entry))
     if "diagnostics" in doc:
         events.extend(diag_view.trials(doc["diagnostics"],entry))
+    if "watch" in doc:
+        events.extend(observe_view.trials(doc["watch"],entry))
     if "roles" in doc:
         events.extend(roles_view.trials(doc["roles"],entry))
     if "receiver" in doc:
@@ -257,6 +260,8 @@ def markdown(doc, events):
         lines.extend(ext.markdown(doc["extensions"]))
     if "diagnostics" in doc:
         lines.extend(diag_view.markdown(doc["diagnostics"]))
+    if "watch" in doc:
+        lines.extend(observe_view.markdown(doc["watch"]))
     if "roles" in doc:
         lines.extend(roles_view.markdown(doc["roles"],doc["atomic"]))
     if "origin" in doc:
@@ -283,16 +288,16 @@ def markdown(doc, events):
         lines.append("| "+" | ".join(map(str, [case, len(selected), grades["PASS"], grades["FAIL"],
                      grades["BLOCKED"], grades["NOT TESTED"], loss["injected"], loss["not reached"]]))+" |")
     lines.extend(["", "## Current failures and gaps", "",
-                  "The trial CSV covers the common attempts, origin controls, paired receivers, Location responses, token boundaries and directions, Plugtests, atomic and terminal PUTs, tag clients, NON supplement, "
+                  "The trial CSV covers the common attempts, origin controls, paired receivers, Location responses, token boundaries and directions, Plugtests, atomic and terminal PUTs, tag clients, Observe controls and directions, NON supplement, "
                   "historical trials and measurements. Host jobs and supporting repeats appear in the HTML.", ""])
     for r in events:
         if r["campaign"] in doc["common"] and r["campaign"] != label:
             continue
         if r["campaign"] in ("Historical", "Measurements", *paced.stats.LABELS) or r["verdict"] in ("PASS","DIAGNOSTIC"):
             continue
-        actual = r["actual"].splitlines()[0] if r["campaign"] in (locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT) else r["actual"]
+        actual = r["actual"].splitlines()[0] if r["campaign"] in (locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS) else r["actual"]
         reason = escape(actual).replace("\n", " ")
-        limitations = "" if r["campaign"] in (locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT) else r["limits"]
+        limitations = "" if r["campaign"] in (locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS) else r["limits"]
         lines.append(f'- **{r["verdict"]}** · {r["campaign"]} · {r["case"]} · '
                      f'{direction(r)} ({r["role"]}) · {reason} {limitations} · `{r["pointer"]}`')
     lines.extend(source_view.markdown(doc))

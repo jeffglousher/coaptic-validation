@@ -17,6 +17,7 @@ import origin_view as origins
 import roles_view
 import roles_token_view as ext
 import token_diagnostic_view as diag_view
+import observe_view
 import current_explorer as explorer
 import errata_review
 import case_sources
@@ -77,6 +78,7 @@ REVIEWED_FILES = {
     **roles_view.LINKS,
     **ext.ev.LINKS,
     **diag_view.diag.LINKS,
+    **observe_view.ev.LINKS,
     fresh.LABEL: fresh.RESULTS,
     "Clean receipt": fresh.pins.RECEIPT,
     receivers.LABEL: receivers.PIN,
@@ -91,10 +93,10 @@ REVIEWED_FILES = {
 def check_roster(plan, links):
     if (plan["suite"], plan["core"]) in common.REVIEWED:
         need({k: item["sha256"] for k, item in links.items()} == REVIEWED_FILES,
-             "missing or changed reviewed campaign, include all attempts, --uploads, --rebuild, --location, --origin, --roles, --extensions and --pace")
+             "missing or changed reviewed campaign, include all attempts, --uploads, --rebuild, --location, --origin, --roles, --extensions, --observe and --pace")
 
 
-def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, location=None, pace=None, origin=None, roles=None, extensions=None):
+def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, location=None, pace=None, origin=None, roles=None, extensions=None, watch_dir=None):
     record, rows = plug.review(plug_dir)
     need((plug_dir/"matrix.md").read_bytes() == plug.render(record, rows).encode(), "changed Plugtest matrix")
     features.verify(folder/"features")
@@ -178,6 +180,10 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
         files[roles_view.BUILD_LABEL]=root/"build.json"
         files[roles_view.FIRST]=root/"upload-1/record.json"
         files[roles_view.SECOND]=root/"terminal-1/record.json"
+    if watch_dir:
+        need(roles and rebuild, "Observe needs clean role images")
+        watch=observe_view.ev.load(rebuild.resolve(),roles.resolve(),watch_dir.resolve())
+        files.update(observe_view.ev.receipts(watch_dir.resolve()))
     if extensions:
         need(roles and rebuild, "Token images require the original role and clean rebuild folders")
         root=extensions.resolve()
@@ -205,7 +211,8 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     check_roster(host["plan"], links)
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/16", **({"extensions":lengths,"diagnostics":diagnostics} if extensions else {}),
+    return dict(schema="private-coap-view/17", **({"watch":watch} if watch_dir else {}),
+                **({"extensions":lengths,"diagnostics":diagnostics} if extensions else {}),
                  **({"roles":runs} if roles else {}), **({"origin": controls} if origin else {}), **({"paced": windows} if pace else {}),
                  **({"location": option_trials, "forms": additional} if location else {}),
                 **({"receiver": receiver} if rebuild else {}), errata=errata_review.expanded(), basis=case_sources.current(),
@@ -485,6 +492,7 @@ def render(doc, events=None):
              f'<p>Suite <b>{doc["readiness"]}</b> · Coaptic qualification <b>{doc["qualification"]}</b> · Private evidence</p>',
              '<nav aria-label="Report sections"><a href="#trials">Find a trial</a><a href="#gaps">Gaps</a>'
              '<a href="#plug">Plugtest</a><a href="#host">Host</a><a href="#live">Five stacks</a>'
+             +('<a href="#observe">Observe pairs</a>' if "watch" in doc else "")
              +('<a href="#diagnostics">Reset and codec</a>' if "diagnostics" in doc else "")
              +('<a href="#extensions">Token lengths</a>' if "extensions" in doc else "")
              +('<a href="#roles">Clean PUT and tags</a>' if "roles" in doc else "")
@@ -498,6 +506,7 @@ def render(doc, events=None):
              f'<a href="{txt(doc["archive"])}">Full historical evidence</a></details>',
              explorer.explorer(events), explorer.gaps(doc, table),
              ext.render(doc["extensions"], table, verdict) if "extensions" in doc else "",
+             observe_view.render(doc["watch"],table,verdict) if "watch" in doc else "",
              diag_view.render(doc["diagnostics"], table, verdict) if "diagnostics" in doc else "",
              roles_view.render(doc["roles"], doc["atomic"], table, verdict) if "roles" in doc else "",
              origins.render(doc["origin"], table, verdict) if "origin" in doc else "",
@@ -562,6 +571,12 @@ def exports(saved):
              "missing token requirements")
         extra["tokens.csv"]=ledger.csv_text(list(ext.export(data)))
         extra["token-coverage.csv"]=ledger.csv_text(list(ext.coverage(data)))
+    if "watch" in saved:
+        data=saved["watch"]
+        observe_view.ev.check(data)
+        need(set(observe_view.CLIENT_MARKERS+observe_view.SERVER_MARKERS) <= saved["language"]["readings"].keys(),
+             "missing Observe requirements")
+        extra["observe.csv"]=ledger.csv_text(list(observe_view.export(data)))
     if "diagnostics" in saved:
         data=saved["diagnostics"]
         diag_view.diag.check(data,saved["extensions"])
@@ -606,6 +621,7 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=("create", "verify"))
     for key in ("folder", "plug", "core"):
         parser.add_argument("--"+key, type=Path, required=True)
+    parser.add_argument("--observe",type=Path,help="Private server, client and directed Observe controls")
     parser.add_argument("--extensions", type=Path, help="Private matched token client, pairs and Reset controls")
     parser.add_argument("--roles", type=Path, help="Clean build with upload-1 and terminal-1")
     parser.add_argument("--origin", type=Path, help="Verified direct origin control folder")
@@ -618,7 +634,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, help="New private report directory, default FOLDER/comparison")
     args = parser.parse_args()
     receipts = json.loads(args.common_receipts.read_bytes()) if args.common_receipts else None
-    doc = load(args.folder, args.plug, args.core, receipts, args.uploads, args.rebuild, args.location, args.pace, args.origin, args.roles, args.extensions)
+    doc = load(args.folder, args.plug, args.core, receipts, args.uploads, args.rebuild, args.location, args.pace, args.origin, args.roles, args.extensions, args.observe)
     output = args.output or args.folder/"comparison"
     report(output, doc, args.action == "create")
     print("Verified", output/"index.html")
