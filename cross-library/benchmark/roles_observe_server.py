@@ -21,6 +21,9 @@ from roles_view import BUILD,fingerprint
 from fresh_sources import digest,read,save
 from replay import require
 
+FIRST = "23dd9a82e1f6e9289bf3ecf784814b499e824ecd"
+FIRST_PIN = "1893e60c5ed66c408a4734dcfbbfcab9b267b95558cad923622f738e89eaef01"
+FIRST_DRIVER = "9496d12c6d5cef6d5ec7dbb1dea413f28c7618f33231d88d3e6b92be075c901c"
 NS = window.NS
 GAP = 3_200_000_000
 IMAGES = {"coaptic":"coaptic-observe","libcoap":"observe-libcoap","go-coap":"observe-server",
@@ -71,6 +74,11 @@ def inputs(stage,roles,observer=None):
                 observer=revision,driver=build.pins.code_hash(Path(__file__)),
                 readers={m.__name__:build.pins.code_hash(Path(m.__file__)) for m in READERS},
                 catalog=build.pins.code_hash(build.src.SUITE/"tests/plugtest/td-coap4/block.yml"))
+    if observer==FIRST:
+        meta["driver"]=FIRST_DRIVER
+    else:
+        meta.update(reference=FIRST_PIN,diagnostics="Retain up to 4096 stderr bytes as decoded, trimmed text. "
+                    "Unchanged verdict rule. Attribute a Reset log only against this run's own message ID.")
     return meta,commands
 
 
@@ -199,7 +207,21 @@ def capture(row,command):
         row["observation"]=exercise(perform,nonce)
         row["ns"]=clock()-base
         row["window"]=window.observe({k:(sock,port) for k,sock in sockets.items()})
-    row["diagnostics"]=sha256(process.get("server_stderr","").encode()).hexdigest()
+    row["stream"]=process.get("server_stderr","")
+    row["diagnostics"]=sha256(row["stream"].encode()).hexdigest()
+
+
+def classify(row):
+    text=row["stream"]
+    require(isinstance(text,str) and len(text)<=4096 and sha256(text.encode()).hexdigest()==row["diagnostics"],
+            "changed server diagnostics")
+    if not text:
+        return "empty"
+    writes=[e["packet"][4:] for e in row["events"] if e["action"]=="send" and e["packet"].startswith("7000")]
+    log=re.fullmatch(r"[^\r\n]*?got RST for mid=0x([0-9a-fA-F]{4})",text)
+    if log and writes==[log[1].lower()]:
+        return "Reset log matched the sole Reset MID"
+    return "other diagnostic"
 
 
 def replay(row):
@@ -275,6 +297,10 @@ def check(data,folder):
         expected.add(key)
         require(row["actor"]==actor and row["image"]==plan["hashes"][actor] and row["nonce"] not in seen,
                 "wrong server, challenge or order")
+        if plan["observer"]==FIRST:
+            require("stream" not in row,"diagnostics absent from original collection")
+        else:
+            classify(row)
         seen.add(row["nonce"])
         times = tuple((e["at"],e["end"]) for e in row["events"])
         require(times not in events,"copied timing")
@@ -291,10 +317,22 @@ def check(data,folder):
 
 
 def verify(folder,plan,pin):
+    if plan["observer"]==FIRST:
+        require(pin==FIRST_PIN,"wrong first Observe receipt")
     require(digest(folder/"record.json")==pin and read(folder/"plan.json")==plan,"wrong receipt")
     data = read(folder/"record.json")
     require(data["plan"]==plan,"wrong acquisition plan")
     check(data,folder)
+    if plan["observer"]!=FIRST:
+        first = folder.parent/"servers-1/record.json"
+        require(digest(first)==FIRST_PIN,"wrong reference campaign")
+        previous = read(first)
+        require(previous["plan"]["hashes"]==plan["hashes"] and previous["plan"]["policy"]==POLICY,
+                "different repeat settings")
+        verify(first.parent,previous["plan"],FIRST_PIN)
+        rows = previous["rows"]+data["rows"]
+        require(len({r["nonce"] for r in rows})==len(rows)==len({
+            tuple((e["at"],e["end"]) for e in r["events"]) for r in rows}),"reused Observe sample")
     return data
 
 
@@ -341,6 +379,8 @@ if __name__=="__main__":
     paths = args.stage.resolve(),args.roles.resolve()
     out = args.out.resolve()
     plan,commands = inputs(*paths,read(out/"plan.json")["observer"] if args.verify else None)
+    if not args.verify:
+        require(digest(out.parent/"servers-1/record.json")==FIRST_PIN,"missing reference")
     if args.preflight:
         print(plan["hashes"],plan["proof"]["versions"])
     elif args.verify:

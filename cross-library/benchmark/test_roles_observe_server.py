@@ -88,6 +88,14 @@ class TestServer(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Content-Format"):
             server.replay(row)
 
+    def test_diagnostic_origin(self):
+        for log,match in [("got RST for mid=0xda34",True),("got RST for mid=0xda35",False),
+                          ("extra\ngot RST for mid=0xda34",False)]:
+            row=dict(trace(),stream=log,diagnostics=sha256(log.encode()).hexdigest())
+            self.assertEqual(server.classify(row).startswith("Reset log"),match)
+            with self.assertRaisesRegex(ValueError,"changed server"):
+                server.classify(dict(row,stream=""))
+
     def test_control_timing(self):
         for i in (5,9,20):
             row=trace()
