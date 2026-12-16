@@ -393,9 +393,21 @@ def fixture_hashes():
 # Both immutable captures ran these same 23 modules. Compare the recorded
 # command with its original digest and require that every module still exists.
 # Fresh plans and the portable audit discover the full current inventory.
-INTEROP_SOURCES = {"d4388149d4742fb9ddf45ceb1d31a680a62d05d7",
-                   "893cde4e460d78a56877b32be5e095f3bea44602"}
 INTEROP_COMMAND = "4ba6732f3dedbf2d871766d3293c2e18702b952980f6b1cb720ea836ebd06b85"
+
+
+INTEROP_RESULTS = "ccccca1633e6ef61cf72c971f1218ef8a49f61d326efa0a0ec8c3cd5b9b1ab5b"
+INTEROP_LOGS = {
+    "d4388149d4742fb9ddf45ceb1d31a680a62d05d7": "a197be2e34fbdfa55f641755a4ea216f4ab07f15954d6375b60d5f29f90d22cc",
+    "893cde4e460d78a56877b32be5e095f3bea44602": "1291340ee444a0921f8a00679f98cddaa261c9e50e4aaee17ef7418a4333e835",
+}
+
+
+def historical_interop(job, revision):
+    need(job["exit"] == 0 and not job.get("blocked") and not job["failed"] and not job["skipped"]
+         and job["log_sha256"] == INTEROP_LOGS[revision], "unexpected interop receipt")
+    names = json.dumps(sorted(job["passed"]), separators=(",", ":")).encode()
+    need(sha256(names).hexdigest() == INTEROP_RESULTS, "changed historical interop results")
 
 
 def interop_command(archived, current):
@@ -437,7 +449,8 @@ def verify(section):
             # This fixed d438814 command predates the readiness tests.
             # Fresh runs always use every discovered module.
             argv = [arg for arg in argv if arg != "test_udp_readiness"]
-        if name == "python-interop" and source["suite"]["revision"] in INTEROP_SOURCES:
+        if name == "python-interop" and source["suite"]["revision"] in INTEROP_LOGS:
+            historical_interop(jobs[name], source["suite"]["revision"])
             argv = interop_command(jobs[name]["command"], argv)
         validate_job(name, jobs[name], folder, argv)
     if "durable_recheck" in section:

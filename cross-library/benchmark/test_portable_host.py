@@ -6,7 +6,7 @@ import portable_host as host
 
 class PortableHost(unittest.TestCase):
     def test_roster(self):
-        expected={"python-interop":(23,265),"python-benchmark":(21,402),"python-esphome":(1,7),
+        expected={"python-interop":(24,276),"python-benchmark":(21,402),"python-esphome":(1,7),
                   "python-qualification":(12,46),"python-security-profile":(1,1)}
         for name,_,modules,tests in host.batches():
             n,t=expected.pop(name)
@@ -15,6 +15,19 @@ class PortableHost(unittest.TestCase):
                 self.assertIn("test_qblock_verified",modules)
             self.assertEqual(len(tests),t)
         self.assertEqual(expected,{})
+
+    def test_new_interop_methods_cannot_be_swapped_at_constant_count(self):
+        _,_,modules,wanted=next(batch for batch in host.batches() if batch[0]=="python-interop")
+        self.assertEqual(len(host.QBLOCK_METHODS),11)
+        self.assertLessEqual(host.QBLOCK_METHODS,wanted)
+        def report(names):
+            return ("".join(f"{x.rsplit('.',1)[1]} ({x}) ... ok\n" for x in sorted(names))
+                    +f"-----------------------------\nRan {len(names)} tests in 0.1s\n\nOK\n")
+        self.assertEqual(host.verify(modules,wanted,report(wanted)),
+                         "b5821ce2157acb68d24417ad3861127e2258b47f189991cf808e6d1430a41271")
+        for omitted in host.QBLOCK_METHODS:
+            with self.assertRaises(ValueError):
+                host.verify(modules,wanted,report(wanted-{omitted}|{"test_qblock_verified.NeverRan.placeholder"}))
 
     def test_no_empty_missing_or_substituted_module(self):
         old=["test_a.C.test_a","test_z.C.test_z"]

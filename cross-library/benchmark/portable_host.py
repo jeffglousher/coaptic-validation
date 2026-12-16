@@ -21,6 +21,25 @@ HOST_ONLY={
 FAMILIES={"python-"+name for name in ("interop","benchmark","qualification","esphome","security-profile")}
 
 
+# Required in current runs only. Losing a method must fail even if another
+# method takes its place and the advertised total stays the same.
+QBLOCK_METHODS = {
+    "test_qblock_verified.Verified."+name for name in (
+        "test_frozen_module_is_isolated",
+        "test_request_correlation_and_delivery",
+        "test_timer_claim_is_independent",
+        "test_con_train_requires_matched_ack_in_both_directions",
+        "test_no_missing_changed_or_duplicate_window_member",
+        "test_application_and_route_proofs",
+        "test_profile_and_truncated_marker",
+        "test_failure_preserves_first_excess_event_and_rejects_spurious_release_fields",
+        "test_only_the_live_relay_and_interval",
+        "test_protocol_refusal_preserves_evidence",
+        "test_non_uploads_use_unique_tokens_and_readback",
+    )
+}
+
+
 def selection(modules,prior,host):
     current=set(modules)
     require(len(modules)==len(current) and host<=current,"changed live host modules")
@@ -34,7 +53,9 @@ def selection(modules,prior,host):
 
 def batches():
     path=HERE/"evidence/windows-20261211/extended/candidate-host-1.json"
-    original=json.loads(path.read_bytes())["receipt"]["jobs"]
+    capture=json.loads(path.read_bytes())["receipt"]
+    original=capture["jobs"]
+    existing.historical_interop(original["python-interop"],capture["source"]["suite"]["revision"])
     seen=set()
     for name,directory,cmd in run_existing.plan(SUITE,preparation=False):
         if not name.startswith("python-"):
@@ -49,6 +70,8 @@ def batches():
             # successful recheck, including the seven wire tests.
             repeat=HERE/"evidence/windows-20261211/extended/esphome-recheck-1.json"
             prior=json.loads(repeat.read_bytes())["result"]["passed"]
+        if name=="python-interop":
+            prior.extend(sorted(QBLOCK_METHODS))
         modules,wanted=selection(cmd[5:],prior,HOST_ONLY.get(name,set()))
         yield name,SUITE/directory,modules,wanted
     require(seen==FAMILIES,"missing portable test job")

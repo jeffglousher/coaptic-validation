@@ -200,6 +200,21 @@ class ExistingTests(unittest.TestCase):
         archived.append("test_qblock_verified")
         self.reject()
 
+    def test_reject_changed_historical_result_names_and_logs(self):
+        next_file = g.HERE/"evidence/windows-20261211/extended/candidate-host-1.json"
+        for capture in (self.archive,json.loads(next_file.read_bytes())["receipt"]):
+            job = capture["jobs"]["python-interop"]
+            revision = capture["source"]["suite"]["revision"]
+            g.historical_interop(job,revision)
+            for change in (dict(passed=job["passed"][:1]),
+                           dict(passed=job["passed"][:-1]+["test_qblock_con.Made.up"]),
+                           dict(skipped=["test_qblock_con.Made.up"]),
+                           dict(log_sha256="f"*64)):
+                with self.assertRaises(ValueError):
+                    g.historical_interop({**job, **change},revision)
+        self.record["jobs"]["python-interop"]["passed"].pop()
+        self.reject()
+
     def test_full_host_plan(self):
         jobs = {name: argv for name, _, argv in run_existing.plan(g.SUITE)}
         self.assertIn("test_macro_lock_selection", jobs["python-preparation"])
