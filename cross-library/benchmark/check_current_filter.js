@@ -211,6 +211,9 @@ assert.equal(count({...lossHistory,role:"server",implementation:"coaptic",verdic
 assert.equal(count({...lossHistory,role:"server",implementation:"coaptic",verdict:"PARTIAL"}),4);
 assert.equal(count({...lossHistory,search:"Repeated GET token. Request attribution ambiguous."}),10);
 assert.equal(count({...lossHistory,search:"Distinct GET tokens."}),2);
+assert.equal(count({...lossHistory,search:"Original POST retry window 1.95–4 s"}),12);
+assert.equal(count({...lossHistory,search:"Retrospective CON retry window 1.95–4 s"}),12);
+assert.equal(count({...lossHistory,search:"Retrospective NON gap window 3.95–5 s"}),12);
 assert.equal(rows.length,6769);
 const markdown=fs.readFileSync(path.join(process.argv[2],"matrix.md"),"utf8");
 for(const side of ["client","server"]) {

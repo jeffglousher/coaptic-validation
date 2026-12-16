@@ -224,6 +224,26 @@ class Inventory(unittest.TestCase):
             with self.subTest(i=i,j=j),self.assertRaises(ValueError):
                 inv.qloss.campaign(p,raw,set())
 
+    def test_q_loss_serial_receipts_and_budget(self):
+        profiles=self.projection["manifest"]["cases"]
+        for i in (155,156):
+            for mode,field in (("recovery","after"),("partial_refusal","before"),
+                               ("partial_refusal","after"),("fresh_recovery","before")):
+                raw=deepcopy(self.originals[profiles[i]["id"]])
+                raw["schedules"][mode][field].update(host_total_ns=2_000_000_000,host_total_us=2_000_000.0,
+                                                      elapsed_ns=1_950_000_000,elapsed_us=1_950_000.0)
+                with self.subTest(i=i,mode=mode,field=field),self.assertRaisesRegex(ValueError,"readbacks"):
+                    inv.qloss.campaign(profiles[i],raw,set())
+        for i in (154,160,161):
+            raw=deepcopy(self.originals[profiles[i]["id"]])
+            raw["trace"][-1]["time_ns"]+=30_000_000_000
+            with self.subTest(i=i),self.assertRaisesRegex(ValueError,"late Q capture"):
+                inv.qloss.campaign(profiles[i],raw,set())
+        trials=list(view.q_view.trials(self.projection,current_ledger.entry))
+        for window in ("Original POST retry window 1.95–4 s","Retrospective CON retry window 1.95–4 s",
+                       "Retrospective NON gap window 3.95–5 s"):
+            self.assertEqual(sum(window in t["expected"] for t in trials),12)
+
     def test_q_loss_receipts_and_effects(self):
         changes=[
             (155,lambda s:s["partial_refusal"].update(after=s["fresh_recovery"]["after"])),

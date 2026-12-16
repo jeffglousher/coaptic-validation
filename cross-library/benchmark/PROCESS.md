@@ -142,7 +142,11 @@ For Q-Block1 the independent replay checks Size1, a constant Request-Tag,
 both body fragments, the initial Empty ACK and exact retransmission.
 The accepted and handler counters move from 0:0 to 1:1, stay at 1:1,
 then reach 2:2. This is readback from the libcoap fixture. Its GETs
-bypassed the relay. The partial transfers forwarded 1,024 bytes each.
+bypassed the relay. The previous post-transfer read and next
+pre-transfer read must fit in sequence between captured transfers.
+The check carries forward the earliest possible finish time for each
+host call. A duration that fits in isolation may be impossible when
+combined with adjacent receipts. The partial transfers forwarded 1,024 bytes each.
 Repetition of the same payload cannot establish tag uniqueness across
 different bodies.
 

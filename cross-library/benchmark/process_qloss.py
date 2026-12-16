@@ -169,12 +169,12 @@ def download(x,con,complete,c_client,c_server):
 
 
 def check_receipts(run,fn,complete,mode,elapsed,seen):
-    if fn==SINGLE:
-        return 20000
     budget=6000 if not complete else 12000 if fn==UPLOAD else 20000
+    require(elapsed<budget*1_000_000,"late Q capture")
+    if fn==SINGLE:
+        return budget
     result=run["result"]
-    require(type(run["deadline_ms"]) is int and run["deadline_ms"]==budget and elapsed<budget*1_000_000,
-            "changed Q budget or late capture")
+    require(type(run["deadline_ms"]) is int and run["deadline_ms"]==budget,"changed Q budget")
     if complete:
         code,body=(65,b"") if fn==UPLOAD else (69,q.BODY)
         cap.relay.response(result,"coaptic",code,body,budget)
@@ -243,7 +243,7 @@ def campaign(p,e,seen):
         require(set(e)==expected and set(e["schedules"])==set(MODES)
                 and (fn==NON or e["family"]==("ipv6" if v6 else "ipv4")),"missing Q schedule or wrong family")
         schedules={k:e["schedules"][k] for k in MODES}
-    prior=0
+    prior=available=0
     server=None
     used=set()
     cases=[]
@@ -273,7 +273,16 @@ def campaign(p,e,seen):
         drops=check_proof(run,fn,v6,mode,owner,stats)
         budget=check_receipts(run,fn,complete,mode,events[-1]["ns"],seen)
         if fn!=SINGLE:
-            prior=raw[0]["time_ns"]+run["result"]["host_total_ns"]
+            total=run["result"]["host_total_ns"]
+            prior=raw[0]["time_ns"]+total
+            # Counter reads are synchronous and outside the relay window.
+            # Bound the earliest possible end without assuming how process
+            # overhead splits before the first and after the last packet.
+            start=available+(run["before"]["host_total_ns"] if fn==UPLOAD else 0)
+            require(start<=raw[0]["time_ns"],"Q readbacks cannot fit between transfers")
+            available=max(start+total,raw[-1]["time_ns"])
+            if fn==UPLOAD:
+                available+=run["after"]["host_total_ns"]
         cases.append(dict(mode=mode,budget_ms=budget,events=events,discovery=19 if probe else 0,
                           drops=drops,result=run.get("result"),before=run.get("before"),after=run.get("after"),**stats))
     if fn!=SINGLE:

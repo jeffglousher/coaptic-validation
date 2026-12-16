@@ -24,15 +24,19 @@ REWRITE=("In every Q-Block2 transfer the client requested 1,024-byte blocks. The
          "edited. This rules out a claim of direct negotiation between the peers.")
 SINGLE=("Six IPv4 traces contain all 2,000 bytes after selective repair but lack a client result. "
         "The runner checked the result and kept only the trace and summary. Application delivery remains open.")
-REUSE=("In ten NON recovery schedules Coaptic reused the first token for the missing-block GET. "
+REUSE=("In ten NON traces, including two timeouts, Coaptic reused the first token for the missing-block GET. "
        "A block appeared after each selective request. Its token alone cannot distinguish the two GETs. "
-       "Both libcoap client schedules changed tokens. Counts refer to traffic observed at the relay.")
+       "The relay forwarded eight of those repairs. Four have client receipts and four lack them. "
+       "It dropped both remaining repairs. Both libcoap client schedules changed tokens and lack client receipts.")
 TIMING=("The observed time between identical CONs is the relay retry interval. For NON traffic the gap "
         "interval runs from the last initial payload to the selective request. Neither interval determines "
-        "the endpoint timer settings. Time windows check only the recorded samples.")
+        "the endpoint timer settings. The POST fixture used 1.95–4 s. The GET windows are retrospective "
+        "checks of the saved traces, 1.95–4 s for CON and 3.95–5 s for NON. These are local consistency "
+        "checks with no performance or RFC timing verdict.")
 SCOPE=("Unprotected UDP on Windows loopback. These are local recovery contracts. A fresh client uses "
        "new sockets. No persistent-client recovery, full congestion test or performance ranking follows.")
-DISCOVERY=("The libcoap client sent a discovery probe first. Its 19 messages cover a separate 229-byte "
+DISCOVERY=("Each of the two libcoap client traces starts with 19 discovery messages (38 total). "
+           "In each trace those messages cover a separate 229-byte "
            "link document and are excluded from the transfer byte count.")
 
 
@@ -87,6 +91,9 @@ def expected(fn,c):
     start=("POST 1,024 then 976 bytes with one Request-Tag and Size1 of 2,000. " if post else
            "GET with relay SZX 6 → 4. Check all response blocks against one ETag and Size2 of 2,000. ")
     start+="Check bytes against index modulo 251. Drop block number 1. "
+    start+=("Original POST retry window 1.95–4 s. " if post else
+            "Retrospective CON retry window 1.95–4 s. " if con else
+            "Retrospective NON gap window 3.95–5 s. ")
     start+=("Match an identical CON retry and ACKs for forwarded CONs. " if con else
             "Request just that block with M clear after the initial NON payloads. ")
     if c["mode"]=="partial_refusal":
