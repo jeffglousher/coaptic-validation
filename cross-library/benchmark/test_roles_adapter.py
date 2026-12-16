@@ -33,3 +33,30 @@ class TestErrorHandling(unittest.TestCase):
         old["sources"][wide.CLIENT_SOURCE]=adapter.code_hash(adapter.src.SUITE/adapter.FIXTURE)
         with self.assertRaisesRegex(ValueError,"profile inputs"):
             wide.verify(old)
+
+    def test_arms(self):
+        import roles_adapter_run as arms
+        self.assertEqual(len(arms.SCHEDULE),80)
+        for i in range(40):
+            left,right = arms.SCHEDULE[i*2:i*2+2]
+            self.assertEqual(left[1:],right[1:])
+            self.assertEqual((left[0],right[0]),adapter.ARMS if i%2==0 else adapter.ARMS[::-1])
+        self.assertEqual(len(set(arms.SCHEDULE)),80)
+
+    def test_error_does_not_grant_service(self):
+        from roles_adapter_run import answer,RESET
+        from test_roles_token_pairs import sample,frame
+        from test_roles_reset import row
+        reset = b"\x70\x00\x00\x0f"
+        r=sample()
+        r["events"][1]=frame("server",reset,150,reset)
+        r.update(exit=4)
+        r["output"]["stdout"]="ERROR Reset\n"
+        self.assertEqual(answer(r)["service"],"PARTIAL")
+        self.assertEqual(answer(r)["adapter"],"reported Reset")
+        r["output"]["first"]=1
+        with self.assertRaises(ValueError):
+            answer(r)
+        d = answer(dict(row(),exit=4,server=RESET),[b"ERROR Reset\n",b""])
+        self.assertEqual(d["adapter"],"reported Reset")
+        self.assertEqual(d["service"],"NOT TESTED")
