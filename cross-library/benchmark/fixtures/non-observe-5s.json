@@ -1,0 +1,397 @@
+{
+  "policy": {
+    "case": "TD_COAP_OBS_02",
+    "catalog": "tests/plugtest/td-coap4/block.yml",
+    "line": 405,
+    "rfc": [
+      "7641#section-3.1",
+      "7641#section-3.4",
+      "7641#section-4.1",
+      "7641#section-4.2",
+      "7641#section-4.4",
+      "7641#section-4.5",
+      "7641#section-4.5.1",
+      "7252#section-4.4",
+      "7252#section-5.2.3",
+      "7252#section-4.3",
+      "7252#section-5.3.2",
+      "7252#section-5.10.3"
+    ],
+    "profile": "Unprotected IPv4 UDP loopback, one observer. Separate fresh processes, relay unchanged.",
+    "expected": "NON GET /obs-non with empty Observe. Three NON 2.05 replies, text/plain, same token, distinct server MIDs, fresh 24-bit serials and exact application values 0, 1, 2.",
+    "obligation": "Conditional Observe fixture. Two updates five seconds apart, allow 3\u20136 seconds per step. At most three seconds to register, then listen through 10.6 seconds from registration.",
+    "seed": "Native tokens and MIDs. Wire client token 31af, MID 5500. Wire serials 16777215, 0, 1.",
+    "oracle": "observe_non.judge compares packets, socket directions, elapsed times and native delivery receipts.",
+    "limits": "Short NON profile only. No 24-hour liveness, cancellation, loss, timing rank or coap-rs closure. RFC 7641 permits occasional CON. This narrower scenario requires NON throughout. A wire fixture is not an independent endpoint. A pair failure does not assign fault."
+  },
+  "identity": {
+    "suite": "14269a4f2e4e41b56466f0e8c52af8ea0c0d1d1d",
+    "sources": {
+      "cross-library/benchmark/observe_non.py": "cda5b6fb617032bcc6cd0d0ee526d09c1a9f45fbcdf26ff4962654ff0625aac5",
+      "cross-library/peers/observe-non/aiocoap_non.py": "1b7b5eb85f1ddfc908e4a85dec6ccf1f980710091d879fc9800e3c9ef8728dff",
+      "cross-library/peers/observe-non/observe.c": "434bd43b85e50b2114ba0ac0c16cb5f9b75e3ed7e90ba5e09ba851cfaae1b442",
+      "cross-library/peers/observe-non/CMakeLists.txt": "48365aad7a86571c596cbfb3287b26070070af058d934917f897d5fb2983806f",
+      "tools/benchmark/peers/libcoap/CMakeLists.txt": "8d52bf8350d1230986d1e4f7fbd590591bf26f17492d88eaad84153e6b9afadd",
+      "tools/benchmark/peers/libcoap/win32_compat.h": "23e0fd301def754d48a874bb4b47bf2b9dae6c79f4e193006fa96b448eaeff9d",
+      "tests/plugtest/td-coap4/block.yml": "84f10992b40e8f63145faaefdabe14d4eda2458c5888c47c1643d36ce429efb2",
+      "tools/interop/run.py": "2e63601c122cc2f270f91d7ac7b90a209c186e4c3166817937132f25df7997ad",
+      "tools/interop/observe_counter.py": "cb2fe6b135b7ff4c2198a4bdb3ae159d5e180568b2f156c4b5a96d252364838e",
+      "cross-library/benchmark/observe_peer.py": "3b47c55fab22e79d46ea60e1e74b33916e75860a7d004b982ca7dc2372d2f26b",
+      "cross-library/benchmark/replay.py": "6fa19dca805a09a1cd6039d5adbfdd5458d85cbf653d063d11d4deb199718826"
+    },
+    "versions": {
+      "libcoap": "libcoap 4.3.5",
+      "aiocoap": "aiocoap 0.4.16 bf920ac18e26fc0a4353feb695839db0fea2574f6434fc497916668fccc205bc"
+    },
+    "stock": "851533c3cf63d16984d370ce39d586ecb3694971",
+    "binaries": {
+      "libcoap": "14b518f3760001f06dcde08334d94c3e07853215e3f79e4d7c7dc91098b6a9a0",
+      "aiocoap": "4b8c3912806b3c1591ba3cb403bff77ad309c3fe5756f87c20b7a6f8f0174262"
+    },
+    "archive": "2e6ff3940a0fa654f681a5bcebc6bacf89fb2aa2f14899aa1084c624a2f8f55e",
+    "build": {
+      "build.log": "9c9d9ab334eb9f13d46e52823a4f28042021da8e7df4340714a3d5feb78bbf2c",
+      "configure.log": "5d604dab54bfb9c42c1b3e8f6baba4dfbac9f13254ebc85c7a3c3293af2126f4",
+      "build/CMakeCache.txt": "1976a2af0b44e02bc0545d175cc4cf7787b1e42bbbdec82465111f9141745c51"
+    },
+    "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+    "os": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64"
+  },
+  "started": "2026-12-16T06:51:06.484240+00:00",
+  "rows": [
+    {
+      "client": "wire",
+      "server": "libcoap",
+      "client_port": 52270,
+      "server_port": 52269,
+      "relay": 52268,
+      "packets": [
+        {
+          "ns": 17700,
+          "src": 52270,
+          "dst": 52269,
+          "hex": "5201550031af60576f62732d6e6f6e"
+        },
+        {
+          "ns": 1190200,
+          "src": 52269,
+          "dst": 52270,
+          "hex": "5245550031af610260ff30"
+        },
+        {
+          "ns": 5003458000,
+          "src": 52269,
+          "dst": 52270,
+          "hex": "52453fa831af610360ff31"
+        },
+        {
+          "ns": 10023611600,
+          "src": 52269,
+          "dst": 52270,
+          "hex": "52453fa931af610460ff32"
+        }
+      ],
+      "end_ns": 10764619500,
+      "processes": {
+        "libcoap": {
+          "exit": 0,
+          "lines": [],
+          "stderr": ""
+        }
+      },
+      "result": {
+        "status": "PASS",
+        "reason": "Three ordered NON representations verified",
+        "serials": [
+          2,
+          3,
+          4
+        ],
+        "deliveries": null
+      }
+    },
+    {
+      "client": "libcoap",
+      "server": "wire",
+      "client_port": 52278,
+      "server_port": 52277,
+      "relay": 52276,
+      "packets": [
+        {
+          "ns": 4591300,
+          "src": 52278,
+          "dst": 52277,
+          "hex": "510147b00160576f62732d6e6f6e"
+        },
+        {
+          "ns": 4704100,
+          "src": 52277,
+          "dst": 52278,
+          "hex": "514561000163ffffff60ff30"
+        },
+        {
+          "ns": 5016505000,
+          "src": 52277,
+          "dst": 52278,
+          "hex": "51456101016060ff31"
+        },
+        {
+          "ns": 10006717400,
+          "src": 52277,
+          "dst": 52278,
+          "hex": "5145610201610160ff32"
+        }
+      ],
+      "end_ns": 10767866200,
+      "processes": {
+        "libcoap": {
+          "exit": 0,
+          "lines": [
+            "RECEIVED 69 24832 01 30",
+            "RECEIVED 69 24833 01 31",
+            "RECEIVED 69 24834 01 32"
+          ],
+          "stderr": ""
+        }
+      },
+      "result": {
+        "status": "PASS",
+        "reason": "Three ordered NON representations verified",
+        "serials": [
+          16777215,
+          0,
+          1
+        ],
+        "deliveries": 3
+      }
+    },
+    {
+      "client": "wire",
+      "server": "aiocoap",
+      "client_port": 54453,
+      "server_port": 54452,
+      "relay": 54451,
+      "packets": [
+        {
+          "ns": 12500,
+          "src": 54453,
+          "dst": 54452,
+          "hex": "5201550031af60576f62732d6e6f6e"
+        },
+        {
+          "ns": 414600,
+          "src": 54452,
+          "dst": 54453,
+          "hex": "5245d6ea31af6060ff30"
+        },
+        {
+          "ns": 5010993700,
+          "src": 54452,
+          "dst": 54453,
+          "hex": "5245d6eb31af610160ff31"
+        },
+        {
+          "ns": 10020757200,
+          "src": 54452,
+          "dst": 54453,
+          "hex": "5245d6ec31af610260ff32"
+        }
+      ],
+      "end_ns": 10757565400,
+      "processes": {
+        "aiocoap": {
+          "exit": 0,
+          "lines": [],
+          "stderr": ""
+        }
+      },
+      "result": {
+        "status": "PASS",
+        "reason": "Three ordered NON representations verified",
+        "serials": [
+          0,
+          1,
+          2
+        ],
+        "deliveries": null
+      }
+    },
+    {
+      "client": "aiocoap",
+      "server": "wire",
+      "client_port": 58384,
+      "server_port": 58383,
+      "relay": 58382,
+      "packets": [
+        {
+          "ns": 191052800,
+          "src": 58384,
+          "dst": 58383,
+          "hex": "520167114e3f60576f62732d6e6f6e"
+        },
+        {
+          "ns": 191177800,
+          "src": 58383,
+          "dst": 58384,
+          "hex": "524561004e3f63ffffff60ff30"
+        },
+        {
+          "ns": 5192461800,
+          "src": 58383,
+          "dst": 58384,
+          "hex": "524561014e3f6060ff31"
+        },
+        {
+          "ns": 10203865900,
+          "src": 58383,
+          "dst": 58384,
+          "hex": "524561024e3f610160ff32"
+        }
+      ],
+      "end_ns": 10947951200,
+      "processes": {
+        "aiocoap": {
+          "exit": 0,
+          "lines": [
+            "RECEIVED 69 24832 4e3f 30",
+            "RECEIVED 69 24833 4e3f 31",
+            "RECEIVED 69 24834 4e3f 32"
+          ],
+          "stderr": ""
+        }
+      },
+      "result": {
+        "status": "PASS",
+        "reason": "Three ordered NON representations verified",
+        "serials": [
+          16777215,
+          0,
+          1
+        ],
+        "deliveries": 3
+      }
+    },
+    {
+      "client": "libcoap",
+      "server": "aiocoap",
+      "client_port": 58387,
+      "server_port": 58386,
+      "relay": 58385,
+      "packets": [
+        {
+          "ns": 5561200,
+          "src": 58387,
+          "dst": 58386,
+          "hex": "5101fbc00160576f62732d6e6f6e"
+        },
+        {
+          "ns": 5998200,
+          "src": 58386,
+          "dst": 58387,
+          "hex": "5145f3a5016060ff30"
+        },
+        {
+          "ns": 5008948000,
+          "src": 58386,
+          "dst": 58387,
+          "hex": "5145f3a601610160ff31"
+        },
+        {
+          "ns": 10017361800,
+          "src": 58386,
+          "dst": 58387,
+          "hex": "5145f3a701610260ff32"
+        }
+      ],
+      "end_ns": 10765202800,
+      "processes": {
+        "aiocoap": {
+          "exit": 0,
+          "lines": [],
+          "stderr": ""
+        },
+        "libcoap": {
+          "exit": 0,
+          "lines": [
+            "RECEIVED 69 62373 01 30",
+            "RECEIVED 69 62374 01 31",
+            "RECEIVED 69 62375 01 32"
+          ],
+          "stderr": ""
+        }
+      },
+      "result": {
+        "status": "PASS",
+        "reason": "Three ordered NON representations verified",
+        "serials": [
+          0,
+          1,
+          2
+        ],
+        "deliveries": 3
+      }
+    },
+    {
+      "client": "aiocoap",
+      "server": "libcoap",
+      "client_port": 56143,
+      "server_port": 56142,
+      "relay": 56141,
+      "packets": [
+        {
+          "ns": 228368200,
+          "src": 56143,
+          "dst": 56142,
+          "hex": "5201150186a760576f62732d6e6f6e"
+        },
+        {
+          "ns": 229699800,
+          "src": 56142,
+          "dst": 56143,
+          "hex": "5245150186a7610260ff30"
+        },
+        {
+          "ns": 5243650200,
+          "src": 56142,
+          "dst": 56143,
+          "hex": "5245680786a7610360ff31"
+        },
+        {
+          "ns": 10246114100,
+          "src": 56142,
+          "dst": 56143,
+          "hex": "5245680886a7610460ff32"
+        }
+      ],
+      "end_ns": 10993742000,
+      "processes": {
+        "libcoap": {
+          "exit": 0,
+          "lines": [],
+          "stderr": ""
+        },
+        "aiocoap": {
+          "exit": 0,
+          "lines": [
+            "RECEIVED 69 5377 86a7 30",
+            "RECEIVED 69 26631 86a7 31",
+            "RECEIVED 69 26632 86a7 32"
+          ],
+          "stderr": ""
+        }
+      },
+      "result": {
+        "status": "PASS",
+        "reason": "Three ordered NON representations verified",
+        "serials": [
+          2,
+          3,
+          4
+        ],
+        "deliveries": 3
+      }
+    }
+  ],
+  "finished": "2026-12-16T06:52:14.172827+00:00"
+}

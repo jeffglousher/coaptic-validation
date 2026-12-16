@@ -1,0 +1,31 @@
+"""Regenerate private views in memory from a separately verified canonical record."""
+import argparse
+from hashlib import sha256
+import json
+from pathlib import Path
+
+import current_report as report
+from existing import need
+
+
+def compare(folder, digest):
+    raw = (folder/"matrix.json").read_bytes()
+    need(sha256(raw).hexdigest() == digest, "different canonical matrix")
+    doc = json.loads(raw)
+    need(doc["schema"] == "private-coap-view/6" and doc["historical"] == report.historical()
+         and doc["errata"] == report.errata_review.current() and doc["non"] == report.non_receipt.reviewed(),
+         "inconsistent release inputs")
+    report.check_roster(doc["host"]["plan"], doc["links"])
+    output = {"matrix.json": digest}
+    for name, text in report.exports(doc).items():
+        need((folder/name).read_bytes() == text.encode(), "reproduction mismatch "+name)
+        output[name] = sha256(text.encode()).hexdigest()
+    return output
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("folder", type=Path)
+    cli.add_argument("sha256")
+    args = cli.parse_args()
+    print(json.dumps(compare(args.folder, args.sha256), sort_keys=True))

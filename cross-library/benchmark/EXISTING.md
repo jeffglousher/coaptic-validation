@@ -383,3 +383,12 @@ Run `node check_current_filter.js PRIVATE_OUTPUT` against the reviewed host
 export for the independent filter regression examples. It exercises the
 predicate and emitted fields without GUI automation. The combined record
 and its source links are private and include local build locations.
+
+See [the independent NON profile](NON-OBSERVE.md) for the separate
+libcoap and aiocoap controls. None of these changes the coap-rs roster.
+After full verification, save the SHA-256 of matrix.json separately.
+Run `python -B replay_private.py OUTPUT SHA256` to compare all rendered
+files from that input. Add `--comparison OUTPUT SHA256` to archive_rehearsal.py
+to repeat this check under the exported source and record the resulting
+hashes. This convenience check verifies the derived views. Full verification
+against the original local logs still uses current_report.py verify.

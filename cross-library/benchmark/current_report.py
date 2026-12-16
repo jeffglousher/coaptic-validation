@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import current_ledger as ledger
 import current_explorer as explorer
 import errata_review
+import observe_non_receipt as non_receipt
 import current_cli_observe as cli
 import current_common as common
 import current_features as features
@@ -133,7 +134,7 @@ def load(folder, plug_dir, core, receipts=None, uploads=None):
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     check_roster(host["plan"], links)
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/6", errata=errata_review.current(),
+    return dict(schema="private-coap-view/6", errata=errata_review.current(), non=non_receipt.reviewed(),
                 **({"atomic": atomic} if atomic else {}), existing=more, related=related, common=campaigns, prior=prior,
                 token_source=token_source, readiness="PARTIAL", qualification="NOT TESTED",
                 historical=historical(), links=links, archive=(BASE/"index.html").as_uri(),
@@ -358,6 +359,30 @@ def existing_table(record):
             table(["Job", "Passed", "Failed", "Result"], rows))
 
 
+def non_table(record):
+    p = record["policy"]
+    pilot = record["pilot"]
+    items = []
+    for i, row in enumerate(record["rows"]):
+        seq = row["result"].get("serials", [])
+        role = "Pair" if "wire" not in (row["client"], row["server"]) else "Wire control"
+        times = [item["ns"] for item in row["packets"][1:]]
+        gaps = ", ".join(f"{(b-a)/1e9:.3f}" for a,b in zip(times, times[1:]))
+        info = f'{row["result"]["reason"]}\n{p["oracle"]}\n#/non/rows/{i}'
+        items.append([txt(row["client"])+" → "+txt(row["server"]), role,
+                      verdict(row["result"]["status"], info), ", ".join(map(str,seq)),
+                      gaps, row["result"].get("deliveries") or "Wire only"])
+    return ('<h3>Separate NON Observe checks · libcoap 4.3.5 and aiocoap 0.4.16</h3>'
+            f'<p>{txt(p["profile"])} {txt(p["expected"])} {txt(p["limits"])}</p>'
+            f'<p>Validation {record["identity"]["suite"][:12]} · libcoap {record["identity"]["stock"][:12]}. '
+            'The native client checks include callback receipts. The reference sender tests wraparound. '
+            'The 177 App directions above keep their original grades.</p>'+
+            table(["Client → server", "Scope", "Result", "Observe serials", "Update gaps · s", "Deliveries"],
+                  items, "TD_COAP_OBS_02 · separate five-second schedule")+
+            f'<details><summary>Earlier diagnostic at {pilot["suite"][:12]}</summary>'
+            f'{txt(pilot["limit"])}\nSHA-256 {pilot["sha256"]}</details>')
+
+
 def render(doc, events=None):
     if events is None:
         events = ledger.rows(doc)
@@ -396,7 +421,7 @@ def render(doc, events=None):
               table(["Observe", "Run", "Exchange", "Wire", "Deliveries"],
                     [[txt(r["case"]), txt(r["arm"]), verdict(r["status"], r.get("limitation") or r["reason"]),
                       txt(r["wire"]), txt(r.get("deliveries","—"))] for r in p["repeats"]["rows"]]),
-              '</section><section id="host"><h2>Coaptic host checks</h2>',
+              non_table(doc['non']), '</section><section id="host"><h2>Coaptic host checks</h2>',
               f'<p>Core {host["plan"]["core"][:12]} · validation {host["plan"]["suite"][:12]}. '
               'Feature runs overlap. Each list was checked against its executable. No filters or ignored tests.</p>',
               table(["Profile","Passed","Failed","Result"],

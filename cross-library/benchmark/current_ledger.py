@@ -100,6 +100,21 @@ def atomic_entry(a, policy, case, role, actor, server, profile, result, path):
                  evidence="Atomic uploads · record.json#/"+path)
 
 
+def non_rows(record):
+    p = record["policy"]
+    ident = record["identity"]
+    for i, r in enumerate(record["rows"]):
+        a, b = r["client"], r["server"]
+        role = "server" if a == "wire" else "client" if b == "wire" else "pair"
+        images = {k: joined([v, ident["binaries"][k], ident["stock"] if k == "libcoap" else ""])
+                  for k, v in ident["versions"].items()}
+        yield entry("Observe NON", p["case"], role, b if role == "server" else a, b if role == "pair" else "",
+                    "Five-second updates", r["result"]["status"], json.dumps(r["result"]),
+                    f"#/non/rows/{i}", suite=ident["suite"], images=images, refs=p["rfc"],
+                    expected=p["expected"], obligation=joined([p["profile"], p["obligation"]]),
+                    oracle=p["oracle"], evidence=record["source"]+f"#/rows/{i}", limits=p["limits"])
+
+
 def historical_rows(history):
     for i, r in enumerate(history["rows"]):
         for j, trial in enumerate(r["trials"]):
@@ -145,6 +160,7 @@ def rows(doc):
     events = [*common_rows(doc), *plug_rows(doc["plug"])]
     if doc.get("atomic"):
         events.extend(atomic_rows(doc["atomic"]))
+    events.extend(non_rows(doc["non"]))
     events.extend(historical_rows(doc["historical"]))
     events.extend(measurements(doc["historical"]["servers"]))
     need(len(events) == len({r["pointer"] for r in events}), "duplicate observation pointer")
@@ -206,7 +222,7 @@ def markdown(doc, events):
         reason = escape(r["actual"]).replace("\n", " ")
         lines.append(f'- **{r["verdict"]}** · {r["campaign"]} · {r["case"]} · '
                      f'{direction(r)} ({r["role"]}) · {reason} {r["limits"]} · `{r["pointer"]}`')
-    lines.extend(["", "## Historical measurements", "", doc["historical"]["servers"]["policy"]["limits"],
+    lines.extend(["", "## Earlier NON diagnostic", "", doc["non"]["pilot"]["limit"], "", "## Historical measurements", "", doc["historical"]["servers"]["policy"]["limits"],
                   "CPU requires at least 20 ticks in every window for each endpoint. "
                   "The CSV uses the original window order. Timing fields use microseconds, "
                   "active CPU uses microseconds per completion, idle CPU uses ms/s and cycle counts use "

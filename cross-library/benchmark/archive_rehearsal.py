@@ -72,7 +72,7 @@ def attach_history(tree, revision):
     return head
 
 
-def rehearsal(stage):
+def rehearsal(stage, comparison=None):
     revision = subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
     target = stage / ("rehearsal-"+revision[:12]+".json")
     if target.exists():
@@ -112,6 +112,18 @@ def rehearsal(stage):
                               env=env,cwd=base,capture_output=True,text=True,encoding="utf8",timeout=480)
         summary = [line for line in proc.stdout.splitlines()
                    if line.startswith(("Ran ","Portable ","Original obligations","Additional profiles","Replay succeeded."))]
+        views = None
+        if comparison:
+            folder, digest = comparison
+            check = subprocess.run([sys.executable, "-B", "replay_private.py", str(folder), digest],
+                                   env=env, cwd=base, capture_output=True, text=True, encoding="utf8", timeout=90)
+            if check.returncode:
+                raise ValueError("private replay failed: "+check.stderr[-1200:])
+            views = json.loads(check.stdout)
+            if (set(views) != {"matrix.json", "matrix.md", "trials.csv", "windows.csv", "index.html"}
+                    or views["matrix.json"] != digest
+                    or any(not re.fullmatch("[0-9a-f]{64}", h) for h in views.values())):
+                raise ValueError("incomplete private replay")
         final_head = subprocess.check_output(["git","rev-parse","HEAD"],cwd=tree,text=True).strip()
         progress = json.loads((base/"evidence/windows-20261211/extended/progress.json").read_bytes())
         verified = (head == final_head and launcher == bound_launcher(base)
@@ -119,7 +131,7 @@ def rehearsal(stage):
                     and proc.stdout.strip().endswith(summary[-1]))
         report = dict(source=revision,git_head=head,git_head_final=final_head,launcher_sha256=launcher,
                       verified=verified,excluded=excluded,included_archives=sorted(INCLUDE),entries=entries,size=size,
-                      status=proc.returncode,summary=summary,
+                      status=proc.returncode,summary=summary,comparison=views,
                       tests=sum(map(int,re.findall(r"(?m)^Ran (\d+) tests?",proc.stdout))),
                       finished=datetime.now(timezone.utc).isoformat(),
                       python=sys.version,python_sha256=sha256(Path(sys.executable).read_bytes()).hexdigest(),
@@ -140,5 +152,9 @@ def rehearsal(stage):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("existing_private_stage", type=Path)
+    parser.add_argument("--comparison", nargs=2, metavar=("FOLDER", "SHA256"),
+                        help="Also reproduce each private view from the separately verified matrix")
     args = parser.parse_args()
-    sys.exit(rehearsal(args.existing_private_stage.resolve(strict=True)))
+    if args.comparison:
+        args.comparison[0] = Path(args.comparison[0]).resolve(strict=True)
+    sys.exit(rehearsal(args.existing_private_stage.resolve(strict=True), args.comparison))
