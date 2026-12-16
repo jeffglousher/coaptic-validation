@@ -8,7 +8,7 @@ This is separate from the five-stack benchmark and its coap-rs 0.29.0.
 
 ## Scope and coverage
 
-Each of three runs schedules CORE_20–23 for both self-pairs and both
+Each of four runs schedules CORE_20–23 for both self-pairs and both
 directions. Each step opens a fresh client socket. The suite owns the
 resource, the state transitions, the request builder and the representation
 choices. The stand-alone checks cover the following exchanges.
@@ -27,8 +27,10 @@ have different bodies and preconditions. Under
 [RFC 7252 §4.4](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.4)
 a new request within the exchange lifetime needs a different MID on the
 same endpoint pair. The checker records named MID differences across ports
-separately. All twelve CORE_22 trials used different IDs and ports. The
-literal repeated alias remains unresolved. A mutation that binds the second
+separately. All sixteen CORE_22 trials used different IDs and ports. The
+coap-rs client used an empty token twice. The Coaptic client changed
+tokens. The wire check records the two aliases separately and leaves
+literal equivalence open. A mutation that binds the second
 PUT and its ACK to the same port and MID must fail. A fresh client port can
 reuse a number under this protocol check. No archived Engine or App verdict
 is upgraded by this evidence.
@@ -59,6 +61,13 @@ every client API result by itself.
 | conditional-2 | 1c79caf0776cb0d11ea2abbd3b30a89a7b7c8f71 | 16 | 16 | CORE_20 coap-rs self-pair |
 | conditional-3 | e9a541161c2d26b3fab6de568e363d48a793491b | 16 | 16 | None |
 | conditional-4 | 4714bc819076701bd329a4ffd950c574e9f04b44 | 16 | 16 | None |
+| conditional-5 | 045541a2a3b797b082e858b25e675f6891598bb0 | 16 | 16 | None |
+
+The plan lists the inventory in product order. The runner executes the
+mixed pairs first for each workflow. Both orders appear in the export as
+one-based indices. The last run adds a partial-copy control and requires
+strict event ordering at the resolution of the PCAP. A tie is inconclusive.
+The same check was applied retrospectively to the earlier captures.
 
 The preceding conditional-1 build stopped before test execution on Windows
 path identity. Its logs have no trial credit. To reproduce each tested
@@ -77,7 +86,7 @@ zeroes. The coap-rs adapter's padded encoding remains a deliberate receiver
 control. Do not attribute either adapter decision to the library.
 
 Use `--conditional DIRECTORY` with the complete [private report inputs](EXISTING.md).
-The directory contains all three reviewed subdirectories. The reader
+The directory contains all four reviewed subdirectories. The reader
 checks the full manifest, command, build log, Rust case outcomes and
 independent packet reconstruction. The receipt hash protects against drift
 relative to the retained record. It cannot establish the authenticity

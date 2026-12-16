@@ -58,7 +58,11 @@ class Conditional(unittest.TestCase):
         late[4]=(7,*good[4][1:])
         reversed_time=good.copy()
         reversed_time[0]=(2,*good[0][1:])
-        for copy in (good[:4],good[:-1],good[:4]*2,good+good,late,reversed_time,good[4:]+good[:4]):
+        partial=good[:4]*2
+        partial[4]=(1,*partial[4][1:])
+        with self.assertRaisesRegex(ValueError,"inconclusive"):
+            wire.inspect([(1,*p[1:]) for p in conditional()],"22","coap-rs","coaptic")
+        for copy in (partial,good[:4],good[:-1],good[:4]*2,good+good,late,reversed_time,good[4:]+good[:4]):
             with self.assertRaises(ValueError):
                 wire.inspect(copy,"20","coaptic","coap-rs")
         with self.assertRaises(ValueError):
@@ -74,7 +78,21 @@ class Conditional(unittest.TestCase):
             wire.inspect(log,"22","coap-rs","coap-rs")
         log[8]=(8,3,2,log[8][-1])
         log[9]=(9,2,3,log[9][-1])
-        self.assertTrue(wire.inspect(log,"22","coap-rs","coap-rs")["repeat_four"])
+        result=wire.inspect(log,"22","coap-rs","coap-rs")
+        self.assertTrue(result["repeat_four"])
+        self.assertTrue(result["repeat_token_four"])
+
+    def test_mid_and_token_aliases_are_independent(self):
+        entries=[]
+        for i,(t,a,b,data) in enumerate(conditional()):
+            if data[1]==3:
+                data=data.replace(b"\x12\0\0\xff",b"\x10\xff")
+            msg=bytes([data[0]+8])+data[1:4]+(i//2).to_bytes(8,"big")+data[4:]
+            entries.append((t*5,a,b,msg))
+        dual=entries+[(t+(1 if a==1 else -1),a,b,msg) for t,a,b,msg in entries]
+        row=wire.inspect(dual,"22","coaptic","coap-rs")
+        self.assertFalse(row["repeat_token_four"])
+        self.assertFalse(row["repeat_four"])
 
     def test_distinct_yaml_ids_separate_from_protocol(self):
         log=sample()

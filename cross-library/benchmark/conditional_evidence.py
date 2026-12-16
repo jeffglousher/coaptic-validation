@@ -11,14 +11,17 @@ from replay import require
 BEFORE = "Conditional original"
 FIX = "Conditional adapter fix"
 CHECK = "Conditional grader recheck"
-FOLDERS = {BEFORE:"conditional-2",FIX:"conditional-3",CHECK:"conditional-4"}
-LINKS = {BEFORE:"5de9b4010ae3cce9d17002571e0d737961852602469aeb4d552b9f9a651d2d75",
+CLOCK = "Conditional timing recheck"
+FOLDERS = {BEFORE:"conditional-2",FIX:"conditional-3",CHECK:"conditional-4",CLOCK:"conditional-5"}
+LINKS = {CLOCK:"e6dd139ae273ac933395def33d1d90da2f94d7e2e53c49e2a7a3dd9ab66fbdea",
+         BEFORE:"5de9b4010ae3cce9d17002571e0d737961852602469aeb4d552b9f9a651d2d75",
          FIX:"32fe4c473b0b2302074d5c11ebcf48ff9af720b6e5d4709e9c95d9abb50f0fc9",
          CHECK:"8a96167650c8eb100ce6965a51f0b3e9ef379e3de143e86a6adda5569dc67eb4"}
-REVS = {BEFORE:"1c79caf0776cb0d11ea2abbd3b30a89a7b7c8f71",
+REVS = {CLOCK:"045541a2a3b797b082e858b25e675f6891598bb0",
+        BEFORE:"1c79caf0776cb0d11ea2abbd3b30a89a7b7c8f71",
         FIX:"e9a541161c2d26b3fab6de568e363d48a793491b",
         CHECK:"4714bc819076701bd329a4ffd950c574e9f04b44"}
-CLEAN = "18a6f61a5a4930dac4315d36eb8998defa7663cfa69aaeaa92fd5fdb9564945f"
+CLEAN = "191d0f8cb023ed69a24cb536a7ddcbac2a0c2028ada0844eb987f794ecea9150"
 ORDER = [(c,client,server) for c in wire.WORK for client,server in
          [("coap-rs","coaptic"),("coaptic","coap-rs"),("coaptic","coaptic"),("coap-rs","coap-rs")]]
 
@@ -34,6 +37,8 @@ def fingerprint(value):
 def coverage(rows):
     require([(r["case"],r["client"],r["server"]) for r in rows]==ORDER,"missing, repeated or reordered run")
     require(all(a["end"]<b["start"] for a,b in zip(rows,rows[1:])),"overlapping case windows")
+    require(sorted(capture.name(key) for key in ORDER)==sorted(capture.name(key) for key in capture.CASES),
+            "execution roster differs from inventory")
     require(len({r["pcap"] for r in rows})==len(rows),"repeated PCAP")
 
 
@@ -79,12 +84,15 @@ def load_one(folder,label):
             and re.fullmatch("[a-f0-9]{64}",data["executable"]),"wrong runner")
     rows = [wire.decode((folder/"captures"/capture.name(k)).read_bytes(),data,k) for k in ORDER]
     result((folder/"test.log").read_text(encoding="utf8"),rows,data["exit"])
-    return dict(receipt=LINKS[label],rows=rows,**{k:data[k] for k in
+    # The historical manifest is an inventory in product order. The Rust
+    # entry point runs mixed pairs first. Check that sequence against the
+    # captures and logged outcomes instead of rewriting the pinned inputs.
+    return dict(receipt=LINKS[label],rows=rows,execution=[capture.name(k) for k in ORDER],**{k:data[k] for k in
                 ("plan","inputs","units","executable","start_ns","end_ns","exit","files")})
 
 
 def check(data):
-    require(fingerprint(data)==CLEAN and list(data)==list(LINKS),"changed conditional controls")
+    require(fingerprint(data)==CLEAN and list(data)==list(FOLDERS),"changed conditional controls")
     seen = set()
     previous = 0
     for label,run in data.items():

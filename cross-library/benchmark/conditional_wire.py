@@ -52,11 +52,11 @@ def taps(records,n,dual):
     for i in range(0,len(records),n):
         log = records[i:i+n]
         require([p[1:] for p in log]==[p[1:] for p in primary] and
-                all(a[0]<=b[0] for a,b in zip(log,log[1:])),"tap disagreement or time reversal")
+                all(a[0]<b[0] for a,b in zip(log,log[1:])),"inconclusive timing or tap disagreement")
     if dual:
         require(primary!=records[n:],"copied tap")
         for j,(a,b) in enumerate(zip(primary,records[n:],strict=True)):
-            require(a[0]<=b[0] if j%2==0 else b[0]<=a[0],"receive before send")
+            require(a[0]<b[0] if j%2==0 else b[0]<a[0],"inconclusive tap timing")
     require(primary[-1][0]-primary[0][0]<247_000_000,"outside short workflow")
     return primary
 
@@ -123,10 +123,11 @@ def inspect(records,case,client,server):
                           format=int.from_bytes(values[12],"big") if 12 in values else None,
                           tag=values.get(4,b"").hex(),condition=opts.get(1,opts.get(4,b"")).hex(),
                           absent=5 in opts,body=actual.decode("ascii"),sent=payload.decode("ascii")))
+    same_token = log[6][3][4:4+length]==log[8][3][4:4+length] if case=="22" else None
     named = [steps[i]["mid"] for i in NAMED[case]]
     return dict(case=case,client=client,server=server,status=result,steps=steps,
                 named_distinct=len(set(named))==len(named),ports=len(clients),
-                repeat_four=steps[3]["mid"]==steps[4]["mid"] if case=="22" else None,
+                repeat_token_four=same_token,repeat_four=steps[3]["mid"]==steps[4]["mid"] if case=="22" else None,
                 copies=2 if dual else 1,start=log[0][0],end=log[-1][0])
 
 
