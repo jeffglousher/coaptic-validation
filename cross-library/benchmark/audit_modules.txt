@@ -146,3 +146,4 @@ test_echo_projection
 test_echo_stock
 test_pace_diagnostics
 test_response_rules
+test_response_view

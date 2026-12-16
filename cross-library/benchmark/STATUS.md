@@ -70,8 +70,11 @@ from the original transfers. Coaptic, Go and coap-rs demonstrated
 unicast fallback only. Neither campaign qualifies native clients.
 
 The [No-Response schedule](NO-RESPONSE.md) pairs unmasked baseline and
-recovery GETs with all eight masks. Suppression remains optional.
-No application effect or option adoption follows from a silent response.
+recovery GETs with all eight masks. All 240 requested replies arrived.
+Of 160 optional replies, 48 arrived, 56 requests received an Empty ACK
+alone and 56 were silent. No application effect or option adoption
+follows from silence. The 31 named local tests and six older process
+summaries have their own evidence and no share of those 400 exchanges.
 
 The original-language index has 655 scoped readings, 111 context entries
 and 2,065 unreviewed markers. These are search positions. They give no

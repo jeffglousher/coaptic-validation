@@ -377,8 +377,9 @@ via `--observe DIRECTORY`, [conditional captures](CONDITIONAL.md) via
 `--discovery DIRECTORY` (link-1 and link-2), [five-server controls](DISCOVERY.md#five-server-controls)
 via `--directories DIRECTORY` (directory-1 and search-1), the
 [native controls](NATIVE-Q.md) via `--native DIRECTORY`,
-[Echo trials](ECHO.md) via `--echo DIRECTORY`, and the earlier upload
-and common attempts. It replays all twenty-six views from
+[Echo trials](ECHO.md) via `--echo DIRECTORY`, [No-Response](NO-RESPONSE.md)
+via `--response MASKS_DIRECTORY`, and the earlier upload
+and common attempts. It replays all twenty-seven views from
 the saved matrix.json. Earlier exported views retain their original
 reader. Use the HTML trial index or trials.csv for individual directions
 and their JSON pointers. The related_tests field names possible overlaps

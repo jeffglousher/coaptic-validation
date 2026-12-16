@@ -23,6 +23,7 @@ import link_view as discovery
 import directory_view as directories_view
 import native_view
 import echo_view
+import response_view
 import source_view
 from server_workloads import cpu_readings
 from upload_matrix import role as upload_role
@@ -242,6 +243,8 @@ def rows(doc):
         events.extend(native_view.trials(doc["native"],entry))
     if "echo" in doc:
         events.extend(echo_view.trials(doc["echo"],entry))
+    if "response" in doc:
+        events.extend(response_view.trials(doc["response"],doc["host"],entry))
     events.extend(history)
     events.extend(measurements(doc["historical"]["servers"]))
     need(len(events) == len({r["pointer"] for r in events}), "duplicate observation pointer")
@@ -300,6 +303,8 @@ def markdown(doc, events, diagnostics=None):
         lines.extend(native_view.markdown(doc["native"]))
     if "echo" in doc:
         lines.extend(echo_view.markdown(doc["echo"]))
+    if "response" in doc:
+        lines.extend(response_view.markdown(doc["response"]))
     if "directories" in doc:
         lines.extend(directories_view.markdown(doc["directories"],doc["search"]))
     if "counter" in doc:

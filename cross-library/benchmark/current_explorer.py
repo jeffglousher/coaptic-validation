@@ -6,6 +6,7 @@ from pathlib import Path
 from current_ledger import direction, joined
 import native_view
 import fresh_sources
+import response_view
 
 FILTER = Path(__file__).with_name("current_filter.js").read_text(encoding="utf8")
 
@@ -19,6 +20,8 @@ def options(key, label, items):
 
 
 def library_revisions(row):
+    if row["pointer"].startswith("#/response/acquisition/"):
+        return [response_view.SOURCES[row["server"]]]
     if row["pointer"].startswith("#/echo/"):
         if row["client"] == "aiocoap":
             return [fresh_sources.AIOCOAP]
@@ -35,8 +38,8 @@ def filters(events):
         '<form id="query" hidden><fieldset><legend>Filter individual observations</legend><div class="fields">',
         options("campaign", "Campaign", (e["campaign"] for e in events)),
         options("implementation", "Implementation", (e[k] for e in events for k in ("client", "server", "subject"))),
-        options("role", "Role", ["client", "server", "pair", "engine", "link"]),
-        options("revision", "Suite, build, collector or peer revision",
+        options("role", "Role", ["client", "server", "pair", "engine", "link", "local test"]),
+        options("revision", "Suite, build, collector or peer revision / crate hash",
                 (revision for e in events for revision in
                  [e.get(k,"") for k in ("suite", "collector", "coaptic_core", "base_suite", "client_build")]
                  +library_revisions(e))),
