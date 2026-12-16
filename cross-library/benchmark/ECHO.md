@@ -85,7 +85,36 @@ even though the initial decision to retry is discretionary. This result
 belongs to the specific managed libcoap configuration and revision.
 No grade transfers to another version or application mode.
 
-## Reproduce locally
+## Standalone stock reproduction
+
+The [stock-only runner](echo_stock.py) needs a clean suite checkout, a
+local Git source containing libcoap commit
+`851533c3cf63d16984d370ce39d586ecb3694971`, Python 3.14, VS 2022
+Build Tools with MSVC 19.44.35228.0 x64 and CMake with executable SHA-256
+`ab8247ca4554871e5d75c0ee118ee8663727bd6fdf37ad76b17e9cc8d5f286a8`.
+No Coaptic checkout, private capture or network access is needed.
+Choose a new private folder outside both source trees. Keep the local
+Git source available while the clone borrows its objects.
+
+```powershell
+& $py -B echo_stock.py $fresh --collect $stock $cmake
+& $py -B echo_stock.py $fresh --verify $printedRecordHash
+```
+
+The runner compiles a fresh static archive and client, then runs the
+32 corrected cases under the original two-mode schedule. Each mode has
+six delivery controls. The default arm must return all ten challenges.
+Managed mode must complete eight single challenges and issue the duplicate
+on both second challenges. An exact reproduction prints
+`FAILURE REPRODUCED` and exits 1. An inconclusive or different pattern
+exits 3. An exception is an infrastructure or verification error.
+Check the printed disposition as well as the exit code. Retain the record
+hash separately. Incomplete results, missing controls and packets recorded
+after process exit cannot confirm the finding. The static build and
+observed receipts establish local consistency. They do not authenticate
+a collector that controls all source files and hashes.
+
+## Original private captures
 
 Use the reviewed [clean host stage](FRESH-HOST.md) with the original
 [POST builds](LOCATION.md#reproduce) in its location-1 child. The commands

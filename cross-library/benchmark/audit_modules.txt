@@ -143,3 +143,4 @@ test_echo
 test_echo_modes
 test_echo_tagged
 test_echo_projection
+test_echo_stock
