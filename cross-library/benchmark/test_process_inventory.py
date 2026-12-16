@@ -30,7 +30,7 @@ class Inventory(unittest.TestCase):
         self.assertEqual(len({r["sha256"] for r in data["rows"]}),290)
         self.assertEqual(len({r["pointer"] for r in data["rows"]}),362)
         self.assertTrue(all(r["schedule"]!=r["executed"] for r in data["rows"]))
-        self.assertEqual(sum(bool(r["linked"]) for r in data["rows"]),145)
+        self.assertEqual(sum(bool(r["linked"]) for r in data["rows"]),163)
         links = [r["linked"] for r in data["rows"] if r["linked"].startswith("#/historical/")]
         self.assertEqual(len(links),3)
         for r in data["rows"]:
@@ -143,6 +143,123 @@ class Inventory(unittest.TestCase):
                         ("readback",dict(original["readback"],elapsed_ns=0))):
             with self.subTest(field=key),self.assertRaises(ValueError):
                 inv.uploads.assess(p,dict(original,**{key:val}),set())
+
+    def test_separate_history(self):
+        from process_view import separate
+        from current_explorer import library_revisions
+        p=self.projection
+        trials=list(separate.trials(p,current_ledger.entry))
+        events=list(separate.export(p))
+        self.assertEqual(Counter((r["role"],r["verdict"]) for r in trials),
+                         {("pair","PARTIAL"):12,("fixture","PASS"):6,("fixture","PARTIAL"):4})
+        self.assertEqual(len({r["source"] for r in events}),100)
+        self.assertEqual(sum(r["action"]=="drop" for r in events),12)
+        self.assertEqual(sum("Repeated GET" in r["actual"] for r in trials),2)
+        self.assertEqual(sum("Content-Format absent" in r["actual"] for r in trials),2)
+        self.assertEqual(sum("timed out" in r["actual"] for r in trials),2)
+        for t in trials:
+            if t["role"]=="fixture":
+                self.assertEqual(t["fixture_peer"],"coap-rs")
+                self.assertEqual(current_ledger.direction(t),"coaptic → coap-rs fixture")
+                self.assertIn(methods.RUST_CRATE,library_revisions(t))
+            if t["verdict"]=="PASS":
+                self.assertTrue(t["profile"].startswith("IPv6"))
+            self.assertNotEqual(t["server"],"coap-rs")
+        self.assertIn("standalone coap-rs",separate.render(p,current_report.table))
+        self.assertIn("100 relay events", "\n".join(view.markdown(p)))
+        summaries=[r for r in p["rows"] if r["name"].startswith("separate:")]
+        self.assertEqual(len(summaries),4)
+        self.assertTrue(all(r["summary"]["ack_mid"]==33 and not r["linked"] and
+                            r["review"]==inv.SUMMARY for r in summaries))
+
+    def test_separate_altered_sequences(self):
+        sep=inv.separate
+        raw=self.originals["separate-loss:coap-rs->coaptic"]
+        seen=set()
+        sep.ipv4(raw,"coap-rs","loss",seen)
+        shifted=deepcopy(raw)
+        for q in shifted["trace"]:
+            q["time_ns"]+=1_000_000
+        with self.assertRaisesRegex(ValueError,"repeated separate clock"):
+            sep.ipv4(shifted,"coap-rs","loss",seen)
+        for change in ("get","empty","mid","action","late","drop","route","retry","early","reported","stamp"):
+            d=deepcopy(raw)
+            t=d["trace"]
+            def change_wire(i,j):
+                raw=bytearray.fromhex(t[i]["hex"])
+                raw[j]^=1
+                t[i]["hex"]=t[i]["forwarded_hex"]=raw.hex()
+            if change=="get":
+                change_wire(3,-1)
+            elif change=="empty":
+                change_wire(1,1)
+            elif change=="mid":
+                change_wire(-1,2)
+            elif change=="action":
+                t[2]["action"]="forward"
+            elif change=="late":
+                t[-2]["time_ns"]=t[2]["time_ns"]+46_000_000_000
+                t[-1]["time_ns"]=t[-2]["time_ns"]+1
+            elif change=="drop":
+                t.pop(2)
+            elif change=="route":
+                t[-2]["source"][1]+=1
+            elif change=="retry":
+                change_wire(-2,5)
+            elif change=="early":
+                t[-1],t[-2]=t[-2],t[-1]
+            elif change=="reported":
+                d["request_retries"]=True
+            elif change=="stamp":
+                t[1]["time_ns"]=t[0]["time_ns"]
+            with self.subTest(change=change),self.assertRaises(ValueError):
+                sep.ipv4(d,"coap-rs","loss",set())
+
+    def test_separate_ipv6_custody_and_receipts(self):
+        sep=inv.separate
+        for change in ("mapped","aliased","time","id","token","deadline","timeout","receipt","absent",
+                       "family","drop","reorder","probe","copied"):
+            e=deepcopy(self.originals[sep.IPV6])
+            runs=e["schedules"]
+            loss=runs["loss"]
+            proof=loss["proof"]
+            wire=proof["trace"]
+            negative=runs["permanent"]["result"]
+            if change=="mapped":
+                wire[0]["destination"][0]="::ffff:127.0.0.1"
+            elif change=="aliased":
+                proof["ownership"]["front"]=proof["ownership"]["server"]
+            elif change=="time":
+                loss["result"].update(elapsed_ns=1,elapsed_us=.001)
+            elif change in ("id","token"):
+                for q in wire[2:4]:
+                    data=bytearray.fromhex(q["hex"])
+                    if change=="id":
+                        data[2:4]=bytes.fromhex(wire[0]["hex"])[2:4]
+                    else:
+                        data[4]^=1
+                    q["hex"]=q["forwarded_hex"]=data.hex()
+            elif change=="deadline":
+                runs["permanent"]["deadline_ms"]=500
+            elif change=="timeout":
+                negative.update(host_total_ns=1,host_total_us=.001)
+            elif change=="receipt":
+                negative["payload_hex"]=""
+            elif change=="absent":
+                runs.pop("fresh")
+            elif change=="family":
+                proof["endpoints"]["v6only"][1]=True
+            elif change=="drop":
+                proof["drops"]=False
+            elif change=="reorder":
+                for q in runs["fresh"]["proof"]["trace"]:
+                    q["time_ns"]-=9_000_000_000
+            elif change=="probe":
+                e["probe"]["response_hex"]+="00"
+            else:
+                runs["fresh"]=loss
+            with self.subTest(change=change),self.assertRaises(ValueError):
+                sep.ipv6(e,set())
 
     def test_roles(self):
         data = self.projection["reliability"]

@@ -22,9 +22,10 @@ numbers start at 1. The two campaigns recorded 362 original passes.
 | Relay and result | 30 | Loss and repeat cases described below |
 | State trace | 4 | Two OSCORE state directions per campaign |
 | Counter trace | 1 | Candidate Observe counter |
-| Summary only | 48 | Six No-Response, 16 patch, ten restart, eight Observe client, six delayed-response records and two mixed Block1 checks |
+| Separate trace | 18 | 22 separate-response traces, including six IPv6 schedules with client receipts |
+| Summary only | 52 | Six No-Response, 16 patch, ten restart, eight Observe client, six delayed-response records, four separate-response summaries and two mixed Block1 checks |
 | Upload receipts | 40 | Two retained client receipts per workflow. Each workflow is partial |
-| Roster only | 199 | Matching named record. Independent outcome review remains open here |
+| Roster only | 177 | Matching named record. Independent outcome review remains open here |
 
 For 38 entries the two runner revisions use a Python reference socket.
 The 16 patch workflows use the declared client and additional Python
@@ -41,7 +42,7 @@ code 130 (4.02) and readback `0:0`. No payload can be decoded from those
 summaries. They give no independent wire credit for the problem fields
 or the [mixed-option rule](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.1).
 
-The inventory links 145 trial positions. Three are earlier
+The inventory links 163 schedule entries to trial evidence. Each IPv6 separate-response entry groups three trials. Three are earlier
 Observe summaries already shown as partial in the common history.
 A declared client image identifies the campaign build. Some stimuli
 come from a Python driver. Do not infer a native client result from the
@@ -75,6 +76,57 @@ content, Content-Format, duplicate suppression or the effect of each
 request. Both entries in process-uploads.csv repeat the workflow counts.
 Use the entry number to join them to process.csv. All 40 original passes
 remain partial here. This adds no credit to other upload campaigns.
+
+## Separate responses
+
+[The independent replay](process_separate.py) follows 18 scheduled
+entries into 22 traces. The 100 packets include 12 dropped responses.
+Each exchange checks the request, Empty ACK, token and fresh response
+message ID, separate 2.05 body and any final ACK. Both directions have
+stable loopback sockets. All retries repeat the original bytes.
+The [response rules](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.2.2)
+and [response matching](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.3.2)
+apply to the corresponding messages. A forwarded message is evidence
+at the relay. The captures end too soon to prove that all later retries
+stopped. One retry cannot test the full backoff algorithm.
+
+| Evidence | Traces | Workflow result |
+| --- | ---: | --- |
+| IPv4 ordinary delivery | 10 | Partial. No client receipt retained |
+| IPv4 drop the first separate CON | 6 | Partial. Application delivery and fresh-client recovery lack receipts |
+| IPv6 drop the first separate CON | 2 | Retried response delivered and acknowledged with exact body |
+| IPv6 drop both observed attempts | 2 | Expected client timeout at the 6 s budget |
+| IPv6 fresh client after timeout | 2 | Delivered on a new path to the same server socket |
+
+Both IPv6 runs retained a loopback probe, IPv6-only relay settings,
+three distinct client sockets and complete process results. With a
+coap-rs responder the [standalone listener](../../tools/interop/separate_listener.rs)
+owns retransmission. These ten traces use **fixture** in the trial
+filter. The client in that direction is Coaptic. The reverse direction
+uses the stock coap-rs UDP client through the peer adapter. In both of
+its loss runs, it repeated the GET about two seconds after the relay
+forwarded the first Empty ACK. Coaptic returned a second Empty ACK.
+Whether the client received the first ACK in time remains open.
+
+The pinned [CORE_09 description](../../tests/plugtest/td-coap4/base.yml#L261)
+includes Content-Format. [CORE_11](../../tests/plugtest/td-coap4/base.yml#L307)
+specifies a nonempty token but omits that option from its response
+check. The [suite catalog](../../crates/coaptic-plugtest/expectations/catalog.json#L64)
+selects format 0 for both. The two libcoap server responses have the
+expected bytes but omit Content-Format. The archived C fixture at
+a871a4f adds the payload without a format. This misses the CORE_09
+format step and the stricter local option check. Under
+[RFC 7252 section 5.5.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.5.1)
+the option here is a quality expectation. It gives no general RFC failure.
+[CORE_16](../../tests/plugtest/td-coap4/base.yml#L418) includes response
+loss. These traces leave the lost request ACK case open. There is no
+whole Plugtest grade from these observations.
+
+Use separate.csv for per-packet timing relative to the first GET and
+hex bytes. The schedule, client receipt type, token length and response
+format repeat on each event. The four Python-sender entries have only
+a summary of the request ACK message ID and payload. They do not
+contribute any packets or trials here.
 
 ## Relay evidence
 

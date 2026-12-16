@@ -6,6 +6,7 @@ from pathlib import Path
 
 import check_candidate
 import process_audit
+import process_separate as separate
 import process_uploads as uploads
 import process_reliability as relay
 from historical_methods import ARCHIVES,old
@@ -17,7 +18,7 @@ SUMMARY = "Summary only"
 RELAY = "Relay and result"
 STATE = "State trace"
 OBSERVE = "Counter trace"
-PIN = "26308a1b713b6176ec9c90b5cbb384de036d2cec2ebc4087d05f0fb3a3eddbc5"
+PIN = "944739dd01f9544d9597304394b6d71f254f6e21435b862bb08a9d81cb03cfac"
 
 
 def crosslinks(methods,response):
@@ -155,6 +156,9 @@ def project(records,methods,response,history):
                 review = RELAY if mode!="restart" else SUMMARY
                 trial = f"#/process/reliability/{len(runs)}"
                 runs.append(relay.replay_case(key,name,item,slot,dict(proof[key],pointer=pointer),seen))
+            elif name.startswith("separate:"):
+                separate.summary(profile,item["evidence"])
+                review = SUMMARY
             elif name=="problem-details:coaptic":
                 review = mixed_summary(profile,item)
             elif name.startswith("observe-client:"):
@@ -176,7 +180,7 @@ def project(records,methods,response,history):
             rows.append(dict(name=name,archive=key,schedule=i,executed=j,original=slot["status"],
                         review=review,linked=trial,pointer=pointer,sha256=digest,
                         keys=sorted(item["evidence"]),timing=samples.get(name),
-                        summary=item["evidence"] if name.startswith(("observe-client:","delay-reply:","problem-details:")) else None))
+                        summary=item["evidence"] if name.startswith(("observe-client:","delay-reply:","problem-details:","separate:")) else None))
     require(not links and not previous and len(runs)==40 and len(seen)==80,"missing host overlap or relay evidence")
     for r in rows:
         r["matches"] = groups[r["sha256"]]
@@ -184,6 +188,9 @@ def project(records,methods,response,history):
     result["uploads"] = uploads.review(result,records)
     for check in result["uploads"]:
         rows[check["process"]].update(review=uploads.LABEL,linked=f'#/process/uploads/{check["index"]}')
+    result["separate"] = separate.review(result,records)
+    for i,check in enumerate(result["separate"]):
+        rows[check["process"]].update(review=separate.LABEL,linked=f'#/process/separate/{i}')
     return result
 
 
