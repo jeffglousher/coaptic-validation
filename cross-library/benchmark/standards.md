@@ -151,6 +151,19 @@ context updates. Interpret a 4.01 on duplicate delivery under
 liveness claims. [8230](https://www.rfc-editor.org/errata/eid8230)
 is held for a document update. Keep invalid-context handling open.
 
+The [TLS supplement](tls_references.py) checks nine passages
+separately from the 34-document index. It covers
+[RFC 5487 §2](https://www.rfc-editor.org/rfc/rfc5487.html#section-2)
+and selected [TLS 1.2 alert definitions](https://www.rfc-editor.org/rfc/rfc5246.html#section-7.2).
+It checks all 22 RFC 5246 errata and the empty RFC 5487 result.
+[Verified 4750](https://www.rfc-editor.org/errata/eid4750) permits
+any whole number of elements within the vector bounds. In the PSK
+captures, 63 codes occupy 126 bytes. [Verified 4507](https://www.rfc-editor.org/errata/eid4507)
+clarifies the expected ServerHello. Apply the DTLS cookie rules too.
+Use `python -B tls_references.py --live` or `--folder PATH` with both
+original text files and errata.json. A verified excerpt gives no
+whole-document or endpoint credit.
+
 The [DTLS 1.2 readings](dtls_readings.py) cover 98 indexed positions
 in [RFC 6347](https://www.rfc-editor.org/rfc/rfc6347.html) and 17 in
 [RFC 6655](https://www.rfc-editor.org/rfc/rfc6655.html). Account for

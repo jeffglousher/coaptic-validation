@@ -298,6 +298,8 @@ class Inventory(unittest.TestCase):
             self.assertIn("Empty ACK",v)
             self.assertIn("3:3 to 4:4",v)
             self.assertIn("unchanged 4:4",v)
+            self.assertIn("retrospective archive checks",v)
+            self.assertIn("1.95–3.25 s",v)
         self.assertTrue(all(t["pointer"] in html for t in trials))
         self.assertNotIn("payload_hex",html)
         self.assertNotIn("pids",json.dumps(export))
@@ -417,6 +419,8 @@ class Inventory(unittest.TestCase):
             self.assertEqual(len(budgets),len(host))
             totals+=len(host)
             intervals+=len(x["retry_gaps_ns"].split())
+            self.assertEqual(v.RETRY in x["limitations"],bool(x["retry_gaps_ns"]))
+            self.assertEqual(v.RETRY in t["limits"],bool(x["retry_gaps_ns"]))
             if x["workflow"]=="Q-Block1 POST":
                 self.assertEqual(budgets[1],700 if x["schedule"]==5 else 6500)
                 if x["schedule"] in (4,5):
@@ -477,9 +481,39 @@ class Inventory(unittest.TestCase):
         for text in (html," ".join(view.dtls_view.markdown())):
             self.assertIn("FEFD in HelloVerifyRequest and FEFD in ServerHello",text)
             self.assertIn("agreement remains ungraded",text)
-            self.assertIn("awaiting requirement and errata review",text)
+            self.assertIn("tls-passages.csv",text)
+            self.assertIn("tls-errata.csv",text)
+            self.assertIn("cannot identify a failing",text)
+            self.assertNotIn("awaiting requirement",text)
             for label,url in view.dtls_view.EXTERNAL:
                 self.assertIn(url,text)
+
+    def test_scoped_tls_sources(self):
+        tls=inv.dtls.tls_references
+        data=self.projection["dtls"]["references"]
+        self.assertEqual(data,tls.current())
+        passages=data["passages"]
+        self.assertEqual(len(passages),9)
+        self.assertEqual({p["verified_correction"] for p in passages},{"","4750","4507"})
+        terms=data["errata"]
+        self.assertEqual(terms["scope"],["RFC5246","RFC5487"])
+        rows=terms["items"]
+        self.assertEqual({r["doc-id"] for r in rows},{"RFC5246"})
+        self.assertEqual(len(rows),22)
+        self.assertTrue(all(r["effect"] and len(r["content_sha256"])==64 for r in rows))
+        self.assertEqual({r["errata_id"] for r in rows if r["errata_status_code"]=="Verified"},set(tls.VERIFIED))
+        self.assertTrue(all("whole" in r["effect"] for r in rows if r["errata_id"]=="4750"))
+        html=tls.html(data,current_report.table)
+        self.assertEqual(html.count("<tr>"),10)
+        for ref in ("eid4750","eid4507","rfc5246.html#section-7.2.2","rfc5487.html#section-2"):
+            self.assertIn(ref,html)
+        with self.assertRaisesRegex(ValueError,"changed TLS original"):
+            tls.verify_text("RFC5246",b"truncated")
+        with self.assertRaisesRegex(ValueError,"changed errata"):
+            tls.errata_review.check([{"doc-id":"RFC7250"}],terms)
+        altered=deepcopy(self.projection)
+        altered["dtls"]["references"]["passages"].pop()
+        self.assertNotEqual(methods.old.digest(altered),inv.PIN)
 
     def test_dtls_each_attempt_resolves_exactly_once(self):
         attempts=list(view.dtls_view.export(self.projection))

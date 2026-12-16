@@ -9,6 +9,10 @@ REFS=["RFC 8613 §§7.1, 8, C.1","8613-2148-1","8613-2251-1","8613-2277-1","8613
 INNER=["8613-1104-1","8613-1105-1","7959-555-1","9175-738-1","9175-1049-1"]
 QREFS=["9177-498-1","9177-804-1"]
 ADDITIONAL=["8613-2034-1","8613-2252-1"]
+RETRY=("These retrospective archive checks use relay timestamps. The first retry gap must be 1.95–3.25 s. "
+       "For retry n, scale that range by 2 to the power n−1. The gap must also match the first observed gap "
+       "times that factor within 100 ms plus 25 ms times the factor. These are fixture tolerances. "
+       "They establish neither a protocol deadline nor a performance threshold.")
 SCOPE=("Two Windows IPv4 UDP loopback runs used the public RFC 8613 C.1 fixture. The 60 observations cover "
        "26 schedule entries. They give no credit for durable state, proxy reassembly or routed operation. "
        "The historical relay mode dtls-reconnect means pass-through with no DTLS in these OSCORE runs. "
@@ -152,6 +156,7 @@ def trials(data,entry):
             evidence+=" · additional final readback "+last
         if c.get("retry_ns"):
             refs+=["7252-1167-1","7252-1196-1"]
+            limit+=" "+RETRY
         oracle={oc.Q:"q_transfer",oc.STATE:"state_readback",oc.BLOCK:"classic",oc.FAULT:"counter"}[row["review"]]
         yield entry(GROUP,name,"pair",client,server,profile(label),verdict(row),actual,trial_pointer(row,j),
                     suite=b["build"],collector=b["suite"],core=b["core"],refs=refs,
@@ -191,7 +196,8 @@ def export(data):
                    retry_gaps_ns=" ".join(map(str,c.get("retry_ns",[]))),
                    additional_readback_source=final_source(row,j),
                    schedule=j+1,original_mode=c["mode"],condition=label,verdict=verdict(row),
-                   expected=expected,observed=actual,limitations=limit,host_call_order=roles,
+                   expected=expected,observed=actual,limitations=limit+(" "+RETRY if c.get("retry_ns") else ""),
+                   host_call_order=roles,
                    host_totals_ns=" ".join(map(str,times)),
                    checked_packets=len(events),relay_drops=sum(ev["action"]=="drop" for ev in events),
                    relay_duplicates=sum(ev["action"]=="duplicate" for ev in events),
@@ -229,7 +235,7 @@ def render(data,table):
                        label,verdict(row)+" · "+escape(actual),detail])
     require(len(output)==60,"wrong protected history count")
     return ('<section id="protected-history"><h2>OSCORE transfers and state</h2>'+
-            "".join("<p>"+escape(s)+"</p>" for s in (SCOPE,BLOCK,DUP,Q,Q_LIMIT,STATE))+
+            "".join("<p>"+escape(s)+"</p>" for s in (SCOPE,BLOCK,DUP,Q,Q_LIMIT,RETRY,STATE))+
             '<p><a href="protected.csv">60 observations</a> · <a href="#marker-8613-1105-1">Inner blocks</a> · '
             '<a href="#marker-8613-2034-1">Duplicate requests</a> · '
             '<a href="#marker-8613-2252-1">Decryption errors</a></p>'+
@@ -238,5 +244,5 @@ def render(data,table):
 
 
 def markdown():
-    return ["","### OSCORE transfers and state","",SCOPE,"",BLOCK,"",DUP,"",Q,"",Q_LIMIT,"",STATE,"",
+    return ["","### OSCORE transfers and state","",SCOPE,"",BLOCK,"",DUP,"",Q,"",Q_LIMIT,"",RETRY,"",STATE,"",
             "[60 observations](protected.csv) · [Schedules and host calls](index.html#protected-history)",""]

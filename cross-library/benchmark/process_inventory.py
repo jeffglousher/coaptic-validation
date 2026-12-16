@@ -22,7 +22,7 @@ METHOD = "Method model"
 SUMMARY = "Summary only"
 RELAY = "Relay and result"
 OBSERVE = "Counter trace"
-PIN = "dab66527a58553f41b6e5b36122356845fedd28d4259fe029f3f30b5729de5f8"
+PIN = "e11ba61e619498bf50259dc10a16ac5e020080a0233053cabdc29f657d43d18a"
 
 
 def crosslinks(methods,response):

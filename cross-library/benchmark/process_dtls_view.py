@@ -17,7 +17,10 @@ PROFILE=("Coaptic and coap-rs use the same vendored webrtc-dtls 0.12.0 tree. The
          "attempts and does not demonstrate interoperability with every offered suite.")
 VERSIONS=("All 956 attempts carry FEFD in HelloVerifyRequest and FEFD in ServerHello. "
           "The two fields are reported separately. Version agreement remains ungraded under reported erratum 4103.")
-PENDING="External references awaiting requirement and errata review"
+TLS="Scoped TLS 1.2 references"
+INTERPRET=("RFC 5246 describes bad_record_mac as a fatal record error and decrypt_error as a handshake error. "
+           "RFC 5487 assigns 00A8 to PSK AES-128-GCM with SHA-256. Apply the DTLS rule on discarding invalid "
+           "records separately. The alert alone cannot identify a failing cryptographic step.")
 EXTERNAL=(("RFC 5487 §2 (GCM)","https://www.rfc-editor.org/rfc/rfc5487.html#section-2"),
           ("RFC 5246 §7.2 (Alerts)","https://www.rfc-editor.org/rfc/rfc5246.html#section-7.2"))
 ALERT=("Each negative control has a server Alert at epoch zero, fatal bad_record_mac (02 14). "
@@ -87,9 +90,10 @@ def trials(data,entry):
             refs+=["RFC 5246 §7.2","RFC 6347 §4.1.2.7",*CONTROL]
             related=["TD_COAP_DTLS_01","TD_COAP_DTLS_02"]
             limits+=" "+ALERT+" "+(TIME if client=="libcoap" else SHORT)
-        pending=[r for r in refs if r in ("RFC 5487 §2","RFC 5246 §7.2")]
-        if pending:
-            limits+=" "+PENDING+" · "+", ".join(pending)+"."
+        refs+=["RFC 5246 §§4.3, 7.4.1.2","EID 4750","EID 4507"]
+        if t["error"]:
+            refs+=["RFC 5246 §§6.2.3.3, 7.2.2"]
+            limits+=" "+INTERPRET
         expected=EXPECTED[fn]+" Observe the same client offer on cookie retry and a selection from that offer."
         ids=dtls.cap.relay.peer_ids(b)
         for name in (client,server):
@@ -143,7 +147,9 @@ def render(data,table):
     require(len(rows)==28,"missing DTLS report rows")
     return ('<section id="dtls-history"><h2>Historical DTLS 1.2 process attempts</h2>'+
             "".join("<p>"+escape(s)+"</p>" for s in (SCOPE,PROFILE,VERSIONS,METHOD,ALERT,SHORT,TIME))+
-            '<p>'+PENDING+' · '+" · ".join(f'<a href="{url}">{label}</a>' for label,url in EXTERNAL)+'</p>'+
+            '<p>'+escape(INTERPRET)+'</p>'+
+            dtls.tls_references.html(data["dtls"]["references"],table)+
+            '<p>'+TLS+' · '+" · ".join(f'<a href="{url}">{label}</a>' for label,url in EXTERNAL)+'</p>'+
             '<p><a href="dtls.csv">All 956 attempts</a> · <a href="#marker-7252-3959-1">PSK mode</a> · '
             '<a href="#marker-6347-760-1">Alert policy</a></p>'+
             table(["Entry · workflow","Client → server","Record evidence","Schedule"],rows,
@@ -152,5 +158,7 @@ def render(data,table):
 
 def markdown():
     return ["","### Historical DTLS 1.2 process attempts","",SCOPE,"",PROFILE,"",VERSIONS,"",METHOD,"",ALERT,"",SHORT,"",TIME,"",
-            PENDING+" · "+" · ".join(f"[{label}]({url})" for label,url in EXTERNAL),"",
+            INTERPRET,"",dtls.tls_references.SCOPE,"",
+            "[Nine TLS passages](tls-passages.csv) · [22 errata](tls-errata.csv) · [Reader notes](index.html#tls-references)","",
+            TLS+" · "+" · ".join(f"[{label}]({url})" for label,url in EXTERNAL),"",
             "[All 956 attempts](dtls.csv) · [Inspect the schedules](index.html#dtls-history)",""]

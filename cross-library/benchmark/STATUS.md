@@ -158,8 +158,9 @@ The [extended token schedule](TOKEN-ROLES.md) keeps
 stateful UDP, capability discovery and bounded service distinct.
 
 The [source register](standards.md#source-register-and-transport-review)
-pins 34 originals, 184 section locations and 69 scoped errata. All 30
-common rules and 88 CoAP#4 descriptions have mappings or explicit suite
+pins 34 originals, 184 section locations and 69 scoped errata. An additional TLS
+review covers nine passages and 22 errata in the two source documents
+supporting the DTLS interpretation. All 30 common rules and 88 CoAP#4 descriptions have mappings or explicit suite
 policies. Clause review, literal DTLS conflicts and all 29 link scenarios
 remain open. No grades changed from source review.
 

@@ -8,6 +8,7 @@ from hashlib import sha256
 from itertools import groupby
 
 import process_cap as cap
+import tls_references
 from replay import require
 
 LABEL="DTLS records"
@@ -306,4 +307,4 @@ def review(data,source):
     require(len(rows)==28 and {(r["archive"],r["name"]) for r in rows}=={(a,n) for a in cap.RUNNERS for n in PLAN}
             and len(seen)==956*3+22+1888 and sum(r["packets"] for r in rows)==10152
             and sum(r["records"] for r in rows)==14618,"incomplete DTLS histories")
-    return dict(vendor_tree=TREE,backend=C,c_peer_blob=C_PEER,workflows=rows)
+    return dict(vendor_tree=TREE,backend=C,c_peer_blob=C_PEER,workflows=rows,references=tls_references.current())

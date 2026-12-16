@@ -237,8 +237,10 @@ The offer count in `offered_suite_count` counts cipher suite codes.
 All 956 HelloVerifyRequest and ServerHello versions were FEFD in their
 respective message bodies. Both fields are retained independently.
 Version agreement is ungraded under [reported EID 4103](standards.md).
-RFC 5487 and RFC 5246 below are external references awaiting requirement
-and errata review.
+The [supplementary TLS review](tls_references.py) covers the suite
+code and alerts from RFC 5487 and RFC 5246, including the vector and
+ClientHello corrections. Review the specific [DTLS rule](https://www.rfc-editor.org/rfc/rfc6347.html#section-4.1.2.7)
+before interpreting a TLS alert requirement on a datagram transport.
 
 The checker rejects a repeated opaque application fragment across these
 fresh attempts, inconsistent PSK vector lengths, or a large response

@@ -284,7 +284,7 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     check_roster(host["plan"], links)
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/36", providers=provider_examples.collect(PIN), **({"retention":retention} if retention_dir else {}), **(dict(response=response,methods=methods,
+    return dict(schema="private-coap-view/37", providers=provider_examples.collect(PIN), **({"retention":retention} if retention_dir else {}), **(dict(response=response,methods=methods,
                  local_jobs=local_view.inv.collect(folder,links),contracts=contracts,selectors=selector_history.collect(),process=process,profiles=independent_view.collect()) if response_dir else {}), **({"echo":echo} if echo_dir else {}), **({"native":native} if native_dir else {}), **(matched if matched_dir else {}), **({"discovery":directories} if discovery_dir else {}),
                 **({"conditional":workflows} if conditional_dir else {}),
                 **({"watch":watch,"counter":counter} if watch_dir else {}),
@@ -724,6 +724,9 @@ def exports(saved):
         extra["cap.csv"] = ledger.csv_text(list(process_view.cap_view.export(process)))
         extra["qloss.csv"] = ledger.csv_text(list(process_view.q_view.export(process)))
         extra["dtls.csv"] = ledger.csv_text(list(process_view.dtls_view.export(process)))
+        tls = process["dtls"]["references"]
+        extra["tls-passages.csv"] = ledger.csv_text(tls["passages"])
+        extra["tls-errata.csv"] = ledger.csv_text(tls["errata"]["items"])
         extra["protected.csv"] = ledger.csv_text(list(process_view.protected_view.export(process)))
         extra["serial.csv"] = ledger.csv_text(list(process_view.samples(process)))
         extra["process-gaps.csv"] = ledger.csv_text(list(process_view.gaps(process)))
