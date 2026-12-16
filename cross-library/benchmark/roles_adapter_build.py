@@ -17,6 +17,7 @@ code_hash = audit.build.pins.code_hash
 FIXTURE = evidence.pairs.prior.CLIENT_SOURCE
 FLAGS = ["--edition=2021","--target",src.TARGET,"-Copt-level=3","-Cdebuginfo=0","--crate-name","coaptic_extended"]
 LIB = "db6231299f89fccf25106e1247bd7daafd9b5eed4f2f3ff9c1a0d0ee8f9b6de0"
+MACRO = "03fac398d402e21e44e158c4d9b286e850d7c6c52c1113c18e8b27f42b681cbf"
 ARMS = ("original","revised")
 BUDGET = 16*1024**2
 OLD = '            let reply = result.expect("GET result");'
@@ -37,6 +38,11 @@ def inputs(stage,roles,revision=None):
     plan,_ = roles_build.verify(stage,roles,evidence.BUILD)
     compiler = read(stage/"rust.json")
     dependency = audit.item(audit.rows(roles/"cargo.jsonl"),"coaptic")
+    macro = audit.item(audit.rows(roles/"cargo.jsonl"),"coaptic_io")
+    [plugin] = [Path(f) for f in macro["filenames"] if f.endswith(".dll")]
+    require(macro["target"]["kind"]==["proc-macro"] and
+            Path(macro["manifest_path"]).samefile(stage/"suite/coaptic-benchmark-source/crates/coaptic-io/Cargo.toml"),
+            "unmatched host macro")
     [path] = [Path(f) for f in dependency["filenames"] if f.endswith(".rlib")]
     require(compiler["records"]["coaptic"]["sha256"]==read(roles/"rust.json")["records"]["coaptic"]["sha256"]==LIB
             and dependency["features"]==audit.build.pins.FEATURES["coaptic"]
@@ -49,6 +55,7 @@ def inputs(stage,roles,revision=None):
     return dict(original=plan["inputs"]["source"],revised=rev,sources=dict(zip(ARMS,map(code_hash,sources),strict=True)),
                 compiler=compiler["rustc"],library=LIB,rlib=path.name,core=src.CANDIDATE,flags=FLAGS,
                 role_build=evidence.BUILD,driver=code_hash(Path(__file__)),
+                macro=plugin.name,macro_digest=MACRO,
                 manifest=digest(stage/"suite/coaptic-benchmark-source/Cargo.toml"))
 
 
@@ -75,8 +82,10 @@ def leased(stage,roles,out):
     deps = lane/src.TARGET/"release/deps"
     meta = inputs(stage,roles)
     lib = deps/meta["rlib"]
+    host = lane/"release/deps"
+    macro = host/meta["macro"]
     clean(src.SUITE,meta["revised"])
-    require(digest(lib)==LIB and src.run(src.SUITE,"rustc","-vV")==meta["compiler"],"original library or compiler missing")
+    require(digest(macro)==MACRO and digest(lib)==LIB and src.run(src.SUITE,"rustc","-vV")==meta["compiler"],"original library or compiler missing")
     require(not out.exists() and not out.is_relative_to(lane) and not out.is_relative_to(src.SUITE),"new private output")
     out.mkdir()
     save(out/"plan.json",meta)
@@ -88,12 +97,12 @@ def leased(stage,roles,out):
         shutil.copyfile(stage/"suite/coaptic-benchmark-source/Cargo.toml",root/"coaptic-benchmark-source/Cargo.toml")
         require(code_hash(root/FIXTURE)==meta["sources"][arm],"different compiler input")
         cmd = ["rustc",*FLAGS,"--extern","coaptic="+str(lib),"-L","dependency="+str(deps),
-               FIXTURE,"-o","client.exe"]
+               "-L","dependency="+str(host),FIXTURE,"-o","client.exe"]
         proc = subprocess.run(cmd,cwd=root,capture_output=True,timeout=90)
         require(proc.returncode==0 and not proc.stdout and not proc.stderr,
                 "compile error "+proc.stderr.decode("utf8","replace")[:400])
         require(src.run(root,root/"client.exe","version")==meta_version(stage),"wrong candidate version")
-    require(digest(lib)==LIB and inputs(stage,roles)==meta,"different library or source after compile")
+    require(digest(macro)==MACRO and digest(lib)==LIB and inputs(stage,roles)==meta,"different library or source after compile")
     clean(src.SUITE,meta["revised"])
     save(out/"build.json",confirm(out,meta))
     pin = digest(out/"build.json")
