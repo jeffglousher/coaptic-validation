@@ -137,6 +137,21 @@ there was no saved error receipt. A digest covers the original array
 slice including absolute times. No payload, cookie, random or identity
 from a handshake is exported. Verification stops at the record layer.
 
+The offer count in `offered_suite_count` counts cipher suite codes.
+All 956 HelloVerifyRequest and ServerHello versions were FEFD in their
+respective message bodies. Both fields are retained independently.
+Version agreement is ungraded under [reported EID 4103](standards.md).
+RFC 5487 and RFC 5246 below are external references awaiting requirement
+and errata review.
+
+The checker rejects a repeated opaque application fragment across these
+fresh attempts, inconsistent PSK vector lengths, or a large response
+too short for 2,000 bytes even allowing zero token and option overhead.
+It limits the interval from the first hello through the last required
+application response to the runner's ten-second outer budget. Later
+terminal records are outside that screen. These constraints cannot
+demonstrate timely service, authentication or the content of the body.
+
 ### Shared implementations and selected suites
 
 The two Rust fixtures use the same vendored webrtc-dtls 0.12.0

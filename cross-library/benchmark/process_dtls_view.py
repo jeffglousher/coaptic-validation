@@ -15,6 +15,11 @@ PROFILE=("Coaptic and coap-rs use the same vendored webrtc-dtls 0.12.0 tree. The
          "mbedTLS 3.6.7. All clients offered both suites. The 634 attempts between Rust fixtures selected "
          "PSK AES-128-CCM-8. The 322 involving libcoap selected PSK AES-128-GCM. Selection includes failed "
          "attempts and does not demonstrate interoperability with every offered suite.")
+VERSIONS=("All 956 attempts carry FEFD in HelloVerifyRequest and FEFD in ServerHello. "
+          "The two fields are reported separately. Version agreement remains ungraded under reported erratum 4103.")
+PENDING="External references awaiting requirement and errata review"
+EXTERNAL=(("RFC 5487 §2 (GCM)","https://www.rfc-editor.org/rfc/rfc5487.html#section-2"),
+          ("RFC 5246 §7.2 (Alerts)","https://www.rfc-editor.org/rfc/rfc5246.html#section-7.2"))
 ALERT=("Each negative control has a server Alert at epoch zero, fatal bad_record_mac (02 14). "
        "The historical DTLS_02 description asks for decrypt_error and CCM-8. Fourteen controls selected "
        "CCM-8 and eight selected GCM. These related workflows do not reproduce the exact Plugtest. "
@@ -82,6 +87,9 @@ def trials(data,entry):
             refs+=["RFC 5246 §7.2","RFC 6347 §4.1.2.7",*CONTROL]
             related=["TD_COAP_DTLS_01","TD_COAP_DTLS_02"]
             limits+=" "+ALERT+" "+(TIME if client=="libcoap" else SHORT)
+        pending=[r for r in refs if r in ("RFC 5487 §2","RFC 5246 §7.2")]
+        if pending:
+            limits+=" "+PENDING+" · "+", ".join(pending)+"."
         expected=EXPECTED[fn]+" Observe the same client offer on cookie retry and a selection from that offer."
         ids=dtls.cap.relay.peer_ids(b)
         for name in (client,server):
@@ -104,7 +112,8 @@ def export(data):
             yield dict(entry=t["process"]+1,archive=t["archive"],client=p["client"],server=p["server"],
                        client_backend=backend(p["client"]),server_backend=backend(p["server"]),
                        family=p["address_family"],workflow=NAMES[fn],attempt=j+1,scheduled=a["step"],
-                       selected=dtls.SUITES[a["suite"]],suite_hex=a["suite"],offer_count=a["offer_count"],
+                       selected=dtls.SUITES[a["suite"]],suite_hex=a["suite"],offered_suite_count=a["offered_suite_count"],
+                       hello_verify_version=a["hello_verify_version"],server_hello_version=a["server_hello_version"],
                        offered_both=True,packets=a["count"],records=a["records"],
                        opaque_application_lengths=" ".join(map(str,a["application_lengths"])),
                        server_epoch0_alert="fatal bad_record_mac" if error else "",
@@ -133,7 +142,8 @@ def render(data,table):
                      "".join(items)+'</ol><small>'+row["linked"]+'</small></details>'])
     require(len(rows)==28,"missing DTLS report rows")
     return ('<section id="dtls-history"><h2>Historical DTLS 1.2 process attempts</h2>'+
-            "".join("<p>"+escape(s)+"</p>" for s in (SCOPE,PROFILE,METHOD,ALERT,SHORT,TIME))+
+            "".join("<p>"+escape(s)+"</p>" for s in (SCOPE,PROFILE,VERSIONS,METHOD,ALERT,SHORT,TIME))+
+            '<p>'+PENDING+' · '+" · ".join(f'<a href="{url}">{label}</a>' for label,url in EXTERNAL)+'</p>'+
             '<p><a href="dtls.csv">All 956 attempts</a> · <a href="#marker-7252-3959-1">PSK mode</a> · '
             '<a href="#marker-6347-760-1">Alert policy</a></p>'+
             table(["Entry · workflow","Client → server","Record evidence","Schedule"],rows,
@@ -141,5 +151,6 @@ def render(data,table):
 
 
 def markdown():
-    return ["","### Historical DTLS 1.2 process attempts","",SCOPE,"",PROFILE,"",METHOD,"",ALERT,"",SHORT,"",TIME,"",
+    return ["","### Historical DTLS 1.2 process attempts","",SCOPE,"",PROFILE,"",VERSIONS,"",METHOD,"",ALERT,"",SHORT,"",TIME,"",
+            PENDING+" · "+" · ".join(f"[{label}]({url})" for label,url in EXTERNAL),"",
             "[All 956 attempts](dtls.csv) · [Inspect the schedules](index.html#dtls-history)",""]

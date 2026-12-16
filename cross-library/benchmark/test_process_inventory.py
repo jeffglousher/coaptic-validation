@@ -300,6 +300,12 @@ class Inventory(unittest.TestCase):
         self.assertIn("1,500 ms budget",html)
         self.assertIn("mbedTLS 3.6.7",html)
         self.assertIn("webrtc-dtls 0.12.0",html)
+        for text in (html," ".join(view.dtls_view.markdown())):
+            self.assertIn("FEFD in HelloVerifyRequest and FEFD in ServerHello",text)
+            self.assertIn("agreement remains ungraded",text)
+            self.assertIn("awaiting requirement and errata review",text)
+            for label,url in view.dtls_view.EXTERNAL:
+                self.assertIn(url,text)
 
     def test_dtls_each_attempt_resolves_exactly_once(self):
         attempts=list(view.dtls_view.export(self.projection))
@@ -315,6 +321,10 @@ class Inventory(unittest.TestCase):
             end=start+a["packets"]
             packets=source[start:end]
             self.assertEqual(a["trace_sha256"],methods.old.digest(packets))
+            self.assertEqual(a["offered_suite_count"],63 if a["client"]=="libcoap" else 2)
+            for i,key in ((1,"hello_verify_version"),(3,"server_hello_version")):
+                self.assertEqual(a[key],packets[i]["hex"][50:54])
+                self.assertEqual(a[key],"fefd")
             self.assertEqual(a["span_ns"],packets[-1]["time_ns"]-packets[0]["time_ns"])
             covered.update((a["source"],j) for j in range(start,end))
             self.assertFalse({"hex","forwarded_hex","cookie","random","session_id","source_port"}&set(a))
@@ -368,6 +378,36 @@ class Inventory(unittest.TestCase):
         inv.dtls.campaign(profiles[10],self.originals[profiles[10]["id"]],seen)
         with self.assertRaisesRegex(ValueError,"repeated hello"):
             inv.dtls.campaign(profiles[10],self.originals[profiles[10]["id"]],seen)
+
+    def test_dtls_independent_review_cases(self):
+        p=self.projection["manifest"]["cases"][54]
+        def short(traces):
+            for i in (7,9):
+                row=traces[2][i]
+                wire=bytes.fromhex(row["hex"])
+                row["hex"]=row["forwarded_hex"]=(wire[:11]+bytes([0,20])+wire[13:33]).hex()
+        def copied(traces):
+            row=traces[4][6]
+            row["hex"]=row["forwarded_hex"]=traces[0][6]["hex"]
+        def size(traces,client):
+            row=traces[0][4 if client else 3]
+            wire=bytearray.fromhex(row["hex"])
+            at=0 if client else 13+int.from_bytes(wire[11:13],"big")
+            wire[at+25]^=1
+            row["hex"]=row["forwarded_hex"]=wire.hex()
+        def late(traces,at=4):
+            for row in traces[4][at:]:
+                row["time_ns"]+=12_000_000_000
+        for mutate,reason in ((short,"insufficient response"),(copied,"copied opaque"),
+                              (lambda t:size(t,True),"vector"),(lambda t:size(t,False),"vector"),
+                              (late,"outer runner budget")):
+            raw=deepcopy(self.originals[p["id"]])
+            mutate(raw["traces"])
+            with self.subTest(reason=reason),self.assertRaisesRegex(ValueError,reason):
+                inv.dtls.campaign(p,raw,set())
+        raw=deepcopy(self.originals[p["id"]])
+        late(raw["traces"],8)
+        inv.dtls.campaign(p,raw,set())
 
     def test_opaque_dtls_data_never_receives_credit(self):
         p=self.projection["manifest"]["cases"][10]

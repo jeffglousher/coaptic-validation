@@ -22,7 +22,7 @@ SUMMARY = "Summary only"
 RELAY = "Relay and result"
 STATE = "State trace"
 OBSERVE = "Counter trace"
-PIN = "84e23e25ee9e49faa56e12069e10e5b42e920bd483bfe52ac43fa6c7387f4600"
+PIN = "2f9c4ac53ff30b46108115eb128dfef3a446e725e7610f56888d70d6edb15393"
 
 
 def crosslinks(methods,response):

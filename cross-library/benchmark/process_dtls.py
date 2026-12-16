@@ -123,7 +123,7 @@ def hello(records,c_client,c_server,seen):
         digest=sha256(value).digest()
         require(digest not in seen,"repeated hello random in archive")
         seen.add(digest)
-    return chosen,len(offered)
+    return chosen,len(offered),verify[:2].hex(),server[:2].hex()
 
 
 def schedule(fn,i):
@@ -157,10 +157,22 @@ def flight(groups,client,server,step,seen):
     require(kinds==expected and all(req==(j%2==0 and (j<len(expected)-1 or (control and not c_client)))
                                     for j,(req,_) in enumerate(groups)),"different DTLS flight or owner")
     rows=[r for req,r in groups]
-    suite,offered=hello(rows,c_client,c_server,seen)
+    suite,offered,verify_version,server_version=hello(rows,c_client,c_server,seen)
     overhead=16 if suite=="c0a8" else 24
     require(len(rows[4][2][2])==24+overhead and rows[3][-1][2]==b"","unexpected handshake lengths")
-    sizes=[len(value) for packet in rows for k,ep,value in packet if k==23]
+    # Both PSK handshake vectors carry a two-byte length. Leave the
+    # identity and any server hint local to the reader.
+    for vector_body in [rows[4][0][2]]+([] if c_server else [rows[3][1][2]]):
+        _,end=vector(vector_body,0,2)
+        require(end==len(vector_body),"wrong PSK vector size")
+    sizes=[]
+    for packet in rows:
+        for k,_,value in packet:
+            if k==23:
+                key=("application",sha256(value).digest())
+                require(key not in seen,"copied opaque application fragment")
+                seen.add(key)
+                sizes.append(len(value))
     if control:
         require(rows[5][0][2]==b"\x02\x14" and (c_client or len(rows[6][0][2])==2),
                 "wrong visible server alert or terminal record length")
@@ -168,7 +180,13 @@ def flight(groups,client,server,step,seen):
         require(len(rows[5][1][2])==24+overhead and all(n>=overhead+4 for n in sizes)
                 and all(len(v)==overhead+2 for packet in rows for k,ep,v in packet if k==21),
                 "inconsistent protected record size")
-    return dict(suite=suite,offer_count=offered,records=sum(map(len,rows)),application_lengths=sizes,
+        if extra:
+            # A necessary bound only. Ignore tokens and options to give the
+            # alleged payload every available byte after a fixed CoAP header.
+            require(sum(size-overhead-4 for size in sizes[1::2])>=len(cap.LARGE),
+                    "insufficient response space for the large transfer")
+    return dict(suite=suite,offered_suite_count=offered,hello_verify_version=verify_version,
+                server_hello_version=server_version,records=sum(map(len,rows)),application_lengths=sizes,
                 alert_0214=control,short_client_alert=control and not c_client)
 
 
@@ -252,6 +270,11 @@ def campaign(p,e,seen):
         step=schedule(fn,j)
         checked=flight(groups,p["client"],p["server"],step,seen)
         times=tuple(r["time_ns"]-trace[0]["time_ns"] for r in trace)
+        if not checked["alert_0214"]:
+            # Both pinned runners allow 6 s + 4 s for the client process.
+            # Late terminal records can outlive the last required response.
+            final=5+len(checked["application_lengths"])
+            require(times[final]<=10_000_000_000,"DTLS response outside outer runner budget")
         require(times not in seen,"repeated DTLS timing history")
         seen.add(times)
         attempts.append(dict(step=step,first=total if not v6 else 0,count=len(trace),span_ns=times[-1],
@@ -281,6 +304,6 @@ def review(data,source):
                 "different DTLS row")
         rows.append(dict(process=i,archive=r["archive"],name=r["name"],**campaign(p,item["evidence"],seen)))
     require(len(rows)==28 and {(r["archive"],r["name"]) for r in rows}=={(a,n) for a in cap.RUNNERS for n in PLAN}
-            and len(seen)==956*3+22 and sum(r["packets"] for r in rows)==10152
+            and len(seen)==956*3+22+1888 and sum(r["packets"] for r in rows)==10152
             and sum(r["records"] for r in rows)==14618,"incomplete DTLS histories")
     return dict(vendor_tree=TREE,backend=C,c_peer_blob=C_PEER,workflows=rows)
