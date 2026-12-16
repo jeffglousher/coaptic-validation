@@ -503,6 +503,11 @@ assert.equal(count({...coap4,campaign:"Conditional grader recheck",verdict:"PASS
 assert.equal(count({...coap4,role:"client",implementation:"coap-rs"}),32);
 assert.equal(count({...coap4,role:"server",implementation:"coaptic"}),32);
 assert.equal(count({campaign:"Plugtest App",case:"TD_COAP_CORE_22",search:"cmid4"}),3);
+assert.equal(count({campaign:"Link",role:"link",verdict:"NOT TESTED"}),29);
+assert.equal(count({campaign:"Link",search:"1280 bytes"}),1);
+assert.equal(count({campaign:"Link",search:"reply assertion names"}),2);
+assert.equal(count({campaign:"Link",search:"61616"}),2);
+assert.ok(html.includes('id="lowpan"') && html.includes('href="lowpan.csv"'));
 assert.ok(html.includes('href="#conditional"') && html.includes('id="conditional"'));
 assert.ok(html.includes('href="conditional.csv"'));
 const ids={campaign:"Observe message IDs",role:"server"};

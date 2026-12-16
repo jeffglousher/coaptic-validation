@@ -436,6 +436,27 @@ class LanguageTests(unittest.TestCase):
         self.assertIn("new sender sequence",extras[737]["expectation"])
         self.assertIn("lower bound",extras[3835]["expectation"])
 
+    def test_lowpan_compression_and_fragmentation(self):
+        audit=language.current()
+        rows=[r for r in language.records(audit) if r["document"] in ("RFC4944","RFC6282")]
+        self.assertEqual(len(rows),100)
+        self.assertEqual(sum(r["review"]=="Terminology" for r in rows),20)
+        self.assertTrue(all(r["role"] and r["limitations"] for r in rows))
+        self.assertEqual([(r["marker"],r["verified_correction"]) for r in rows if r["verified_correction"]],
+                         [("4944-715-1","6194")])
+        refs=audit["readings"]
+        self.assertIn("at most 60",refs["4944-685-2"]["expectation"])
+        self.assertIn("different size or offset",refs["4944-663-1"]["expectation"])
+        self.assertIn("authorization",refs["6282-981-1"]["expectation"])
+        self.assertIn("Drop",refs["6282-1032-1"]["expectation"])
+        self.assertIn("extension",next(r["expectation"] for r in audit["context"]
+                                        if r["section"]=="4944/5.1" and r["first"]==499))
+        data=deepcopy(language.errata_review.expanded())
+        next(r for r in data["items"] if r["errata_id"]=="4814")["errata_status_code"]="Verified"
+        with patch.object(language.errata_review,"expanded",return_value=data):
+            with self.assertRaisesRegex(ValueError,"link-layer errata"):
+                language.current()
+
     def test_raw_key_and_ecdsa_profiles(self):
         audit=language.current()
         rows=[r for r in language.records(audit) if r["document"] in ("RFC7250","RFC7251")]

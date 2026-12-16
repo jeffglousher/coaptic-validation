@@ -118,7 +118,7 @@ replays retain the earlier projection and its original grades.
 ### Source register and transport review
 
 The [originals register](fixtures/rfc-sources-20261216.json) pins 34
-plain-text RFCs and 184 section locations. The [case mapping](case_sources.py)
+plain-text RFCs and 190 section locations. The [case mapping](case_sources.py)
 retains the 30 fixture definitions, supplements their role-specific citations
 and links related CoAP#4 descriptions. Each of the 88 descriptions retains its
 original reference alongside published sections. The 14 additional topics
@@ -133,6 +133,31 @@ reported, 16 held and 7 rejected. Keep status and text digests together.
 [EID 6194](https://www.rfc-editor.org/errata/eid6194) concerns the pseudo-48-bit
 address derived from a 16-bit short address. For record numbering see
 [EID 3761](https://www.rfc-editor.org/errata/eid3761).
+
+The [link review](lowpan_readings.py) classifies all 100 positions in
+[RFC 4944](https://www.rfc-editor.org/rfc/rfc4944.html) and
+[RFC 6282](https://www.rfc-editor.org/rfc/rfc6282.html). The
+[29 case descriptions](lowpan_cases.py) stay open. Require a link
+capture and endpoint receipts. For FORMAT_03 and FORMAT_04, the reply
+check names EUT1 even though the sequence shows EUT2 sending that
+reply. Test fragmentation by the actual sender. For FORMAT_05 and
+FORMAT_06 apply the PAN broadcast rule in §3. The §9 mapping requires
+a mesh. For HC_05 through HC_08, preserve the distinction between
+interoperability and the preferred compression. The CoAP Ping entry
+is in [Table 1](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.3).
+Keep a separate check on the UDP checksum treatment.
+
+[Correction 4359](https://www.rfc-editor.org/errata/eid4359) gives
+a six-bit selector. Apply the replacement ESC assignment with
+[RFC 8066 §3](https://www.rfc-editor.org/rfc/rfc8066.html#section-3).
+The corrected text of 6194 says one in §6 while the note discusses
+the pseudo-address. The short-address compression mapping in
+[RFC 6282 §3.2.2](https://www.rfc-editor.org/rfc/rfc6282.html#section-3.2.2)
+explicitly has a zero U/L bit. Preserve each derivation and its input.
+[EID 4814](https://www.rfc-editor.org/errata/eid4814) was rejected.
+Check [paging](https://www.rfc-editor.org/rfc/rfc8025.html) and
+[route-over fragment recovery](https://www.rfc-editor.org/rfc/rfc8931.html)
+separately if configured. These updates have no execution credit here.
 
 All 188 uppercase positions in [RFC 8613](https://www.rfc-editor.org/rfc/rfc8613.html)
 have an interpretation or terminology classification. The

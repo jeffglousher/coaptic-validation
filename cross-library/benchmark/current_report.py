@@ -636,7 +636,7 @@ def render(doc, events=None, diagnostics=None, memory=None):
              'Engine assertions run in memory. Self-pairs are controls. DTLS uses the shared adapter.</p>']
     counts = Counter(s for r in p["rows"] if r["group"] != "6LoWPAN" for s,_ in r["cells"][1:])
     parts += ["<p>"+" · ".join(f"{v} {k}" for k,v in sorted(counts.items()))+
-              " across 177 App directions. The 29 link-layer scenarios remain separate. Expand grades for details.</p>",
+              " across 177 App directions. The <a href='#lowpan'>29 link-layer scenarios</a> remain separate. Expand grades for details.</p>",
               ('<p>'+txt(discovery.HISTORY)+' <a href="#discovery">Discovery profiles</a>.</p>' if "discovery" in doc else ""),
               ('<p>CORE_20–23 retain their archived verdicts. '+txt(conditional.HISTORY)+" "+
                txt(conditional.YAML)+' <a href="#conditional">See separate captures</a>.</p>' if "conditional" in doc else ""),
@@ -684,6 +684,7 @@ def exports(saved):
     source_view.check(saved)
     language.check(saved["language"])
     extra = {"requirements.csv": ledger.csv_text(list(language.records(saved["language"])))}
+    extra["lowpan.csv"] = ledger.csv_text(list(source_view.link_rows(saved)))
     extra["passages.csv"] = ledger.csv_text(saved["language"]["context"])
     if "extensions" in saved:
         data=saved["extensions"]

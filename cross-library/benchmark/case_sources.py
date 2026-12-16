@@ -10,11 +10,12 @@ import re
 import urllib.request
 
 import errata_review
+import lowpan_cases
 from replay import require
 
 HERE = Path(__file__).resolve().parent
 INDEX = HERE/"fixtures/rfc-sources-20261216.json"
-PIN = "ac1111d90c4fabecf54e4f54128e0fe31c30710091ee90e6fd56a47b863e8e65"
+PIN = "a5ba7cbd2d4b06a6eda8f35b362d1ade85e2e8a2ef0affdb155ad222ebe2b7ea"
 
 # Supplement the frozen capture's citation when it only names one role or
 # an overview. Keep its original reference and oracle in the raw record.
@@ -131,17 +132,17 @@ def plug_rules():
     result["DTLS_02"].append("6347/4.1.2.7")
     result["DTLS_05"].append("7250/4.4")
     result["DTLS_06"].append("7250/4.3")
-    add("FORMAT", [5, 6], "4944/5.1 4944/6 4944/7 4944/9 6775/5.6")
-    add("FORMAT", [1, 2, 7, 8], "4944/5.1 4944/6 4944/8 6775/5.6")
-    add("FORMAT", [3, 4], "4944/5.1 4944/5.3 6775/5.6")
-    add("HC", [1, 2, 3, 4, 9, 10], "6282/3 6775/5.6")
-    add("HC", [5, 6, 7, 8], "6282/4.3")
+    add("FORMAT", [5, 6], "4944/2 4944/3 4944/5.1 4944/6 4944/7 4944/9 6775/5.6")
+    add("FORMAT", [1, 2, 7, 8], "4944/2 4944/5.1 4944/6 4944/7 4944/8 6775/5.6")
+    add("FORMAT", [3, 4], "4944/2 4944/5 4944/5.1 4944/5.3 4944/7 6775/5.6")
+    add("HC", [1, 2, 3, 4, 9, 10], "6282/3 6282/3.1.1 6282/3.2.2 6775/5.6")
+    add("HC", [5, 6, 7, 8], "6282/4.3 6282/4.3.2 6282/4.3.3 7252/4.2 7252/4.3")
     add("ND", [1, 2], "6775/10.2 6775/5.5 8505/5.5 8505/6")
     add("ND", [4, 5], "6775/6 6775/6.5 6775/6.5.3 4861/7.3")
     add("ND", [3], "6775/5.5 4861/7.3")
     add("ND", [6, 7], "4861/3.1 4861/6.3.4 6775/5.4")
-    add("ND_HC", [1, 2], "6775/5.4 6282/3.1.1")
-    add("ND_HC", [3, 4], "6775/5.4 6282/3.1.2")
+    add("ND_HC", [1, 2], "6775/5.4 6282/3.1.1 6282/3.2.2")
+    add("ND_HC", [3, 4], "6775/5.4 6282/3.1.1 6282/3.1.2 6282/3.2.2")
     return {("TD_6LoWPAN_" if k.startswith(("FORMAT_", "HC_", "ND_")) else "TD_COAP_")+k: v
             for k, v in result.items()}
 
@@ -208,7 +209,7 @@ def current():
     require(set(index["originals"]) == set(errata_review.expanded()["scope"])
             and index["headings"].keys() == references()
             and {"RFC"+s.split("/")[0] for s in references()} == index["originals"].keys(), "changed source coverage")
-    return dict(**index, cases=common_rules(), plug=plug_rules(), profiles=profiles())
+    return dict(**index, link=lowpan_cases.current(), cases=common_rules(), plug=plug_rules(), profiles=profiles())
 
 
 def verify(directory):

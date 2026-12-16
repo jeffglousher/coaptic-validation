@@ -456,6 +456,10 @@ Use dtls.csv for 956 ordered attempts. A source array, zero-based
 first_index and packet count identify the trace slice behind each
 digest. Offsets and spans refer to relay events. Only the 22 negative
 controls carry host times. Successful application receipts are absent.
+The 29 6LoWPAN entries in lowpan.csv each identify one open scenario.
+The source digest uses LF line endings. Each row points to its description
+and the corresponding case review in the matrix. No placeholder is a
+device observation. No compression preference establishes delivery.
 The two supplementary TLS sources have separate tls-passages.csv
 and tls-errata.csv exports. The 34-document register stays separate.
 Use protected.csv for 60 OSCORE observations. Host totals are ordered

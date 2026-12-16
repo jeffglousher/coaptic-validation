@@ -8,11 +8,17 @@ from unittest.mock import patch
 import case_sources as source
 import errata_review as errata
 import source_view
+import existing
+import lowpan_cases
 
 
 def fixture():
     basis = source.current()
-    rows = [{"id": key} for key in basis["plug"]]
+    facts=existing.fixtures()
+    rows = [{"id":key,**facts[key]} for key in basis["plug"]]
+    for row in rows:
+        if row["group"]=="6LoWPAN":
+            row["cells"]=[["NOT TESTED","6LoWPAN transport is outside these harnesses."] for _ in range(4)]
     rules = {key: {"role": item["role"]} for key, item in basis["cases"].items()}
     return dict(basis=basis, plug=dict(rows=rows), common={"trial": {"rules": rules}})
 
@@ -20,7 +26,7 @@ def fixture():
 class Register(unittest.TestCase):
     def test_sections_and_historical_scope(self):
         basis = source.current()
-        self.assertEqual((34, 184, 30, 88), tuple(len(basis[k]) for k in ("originals", "headings", "cases", "plug")))
+        self.assertEqual((34, 190, 30, 88), tuple(len(basis[k]) for k in ("originals", "headings", "cases", "plug")))
         self.assertIn("#appendix-A.2", source.url("9528/A.2"))
         self.assertIn("#section-3.3.1", source.url("7641/3.3.1"))
         self.assertTrue(all(n > 0 for n in basis["headings"].values()))
@@ -34,7 +40,7 @@ class Register(unittest.TestCase):
         for n in range(1, 7):
             self.assertIn("7959/2.3", td[f"TD_COAP_BLOCK_{n:02}"])
         for n in (5, 6):
-            self.assertIn("4944/9", td[f"TD_6LoWPAN_FORMAT_{n:02}"])
+            self.assertTrue({"4944/9","4944/3"}<=set(td[f"TD_6LoWPAN_FORMAT_{n:02}"]))
         for n in (4, 5, 6, 7):
             self.assertTrue({"7250/7", "7251/2"} <= set(td[f"TD_COAP_DTLS_{n:02}"]))
         self.assertIn("7641/4.5.1", td["TD_COAP_OBS_11"])
@@ -42,6 +48,52 @@ class Register(unittest.TestCase):
         self.assertIn("16-bit short", errata.TRANSPORT_REVIEW["6194"])
         self.assertIn("0xC0AE", source_view.DTLS)
         self.assertIn("19 and 20", source_view.DTLS)
+
+    def test_link_projection(self):
+        doc=fixture()
+        source_view.check(doc)
+        rows={r["case"].removeprefix("TD_6LoWPAN_"):r for r in source_view.link_rows(doc)}
+        self.assertEqual(len(rows),29)
+        self.assertEqual({r["status"] for r in rows.values()},{"NOT TESTED"})
+        self.assertEqual(len({r["descriptor"] for r in rows.values()}),29)
+        self.assertIn("301 bytes",rows["FORMAT_03"]["stimulus"])
+        self.assertIn("1280 bytes",rows["FORMAT_04"]["stimulus"])
+        self.assertIn("EUT2 sends the reply",rows["FORMAT_04"]["oracle"])
+        self.assertIn("0xffff",rows["FORMAT_06"]["oracle"])
+        self.assertIn("mesh",rows["FORMAT_05"]["limits"])
+        self.assertIn("5683",rows["HC_06"]["oracle"])
+        self.assertIn("61616",rows["HC_07"]["oracle"])
+        self.assertIn("63 in-line",rows["HC_03"]["oracle"])
+        self.assertIn("CID clear",rows["ND_HC_02"]["oracle"])
+        self.assertIn("CID set",rows["ND_HC_04"]["oracle"])
+        self.assertIn("interruption",rows["ND_05"]["limits"])
+        self.assertTrue(all(r["sha256_lf"]==lowpan_cases.PIN for r in rows.values()))
+
+    def test_link_slots_and_source(self):
+        for index in range(4):
+            doc=fixture()
+            row=next(r for r in doc["plug"]["rows"] if r["group"]=="6LoWPAN")
+            row["cells"][index][0]="PASS"
+            with self.assertRaisesRegex(ValueError,"link claim"):
+                source_view.check(doc)
+        for change in (dict(group="CORE"),dict(line=0),dict(reference="elsewhere"),dict(cells=[])):
+            doc=fixture()
+            next(r for r in doc["plug"]["rows"] if r["group"]=="6LoWPAN").update(change)
+            with self.assertRaisesRegex(ValueError,"link"):
+                source_view.check(doc)
+        doc=fixture()
+        doc["basis"]["link"]["cases"]["TD_6LoWPAN_FORMAT_03"]["oracle"]="other"
+        with self.assertRaisesRegex(ValueError,"different requirement"):
+            source_view.check(doc)
+        with TemporaryDirectory() as folder:
+            path=Path(folder)/"copy.yml"
+            raw=lowpan_cases.SOURCE.read_bytes().replace(b"\r\n",b"\n")
+            path.write_bytes(raw.replace(b"\n",b"\r\n"))
+            with patch.object(lowpan_cases,"SOURCE",path):
+                lowpan_cases.current()
+                path.write_bytes(raw.replace(b"301 bytes",b"300 bytes"))
+                with self.assertRaisesRegex(ValueError,"link description"):
+                    lowpan_cases.current()
 
     def test_missing_duplicate_and_substitution(self):
         source_view.check(fixture())

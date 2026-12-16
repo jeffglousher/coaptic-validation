@@ -2,6 +2,7 @@
 from html import escape
 
 import case_sources
+import lowpan_cases
 import requirement_language as language
 from replay import require
 
@@ -13,8 +14,8 @@ DRAFT = ("The suite preserves the source descriptions and their historical refer
          "section 5.10.7 for their semantics. They do not exercise EID 4949. "
          "For ND_06 and ND_07, RFC 4861 section 3.1 is background. Check multiple prefixes "
          "against host router advertisement processing. FORMAT_05 and FORMAT_06 use all-nodes "
-         "multicast under RFC 4944 section 9. Section 8 describes unicast. "
-         "The 29 link descriptions require link evidence.")
+         "multicast. RFC 4944 §3 describes the PAN broadcast. Section 8 covers unicast and "
+         "section 9 applies only in a mesh. "+lowpan_cases.FRAGMENT)
 DTLS = ("DTLS_01, 03, 04 and 07 name /secure but specify GET /test. Record the selected URI "
         "and the conflict for each reproduction. DTLS_04 through 07 share historical extension "
         "values 122 and 123. Use registered client and server certificate extensions 19 and 20 "
@@ -33,6 +34,7 @@ def check(doc):
     require(source == case_sources.current(), "different requirement register")
     require({r["id"] for r in doc["plug"]["rows"]} == source["plug"].keys()
             and len(doc["plug"]["rows"]) == len(source["plug"]) == 88, "missing or duplicate test description")
+    lowpan_cases.check(source["link"],doc["plug"]["rows"])
     require(doc["common"], "missing common register")
     for trial in doc["common"].values():
         require(trial["rules"].keys() == source["cases"].keys() and
@@ -86,11 +88,36 @@ def language_table(audit, table):
                   "Additional passages outside the keyword index · no automatic grades")+'</details>')
 
 
+def link_rows(doc):
+    basis=doc["basis"]
+    review=basis["link"]
+    for i,row in enumerate(doc["plug"]["rows"]):
+        if row["group"]=="6LoWPAN":
+            key=row["id"]
+            yield dict(case=key,status=row["cells"][0][0],**review["cases"][key],
+                       prerequisite=review["requirements"],scope=review["scope"],
+                       source=row["path"],line=row["line"],sha256_lf=review["sha256_lf"],
+                       original=row["reference"],sections=", ".join(map(cite,basis["plug"][key])),
+                       descriptor=f"#/plug/rows/{i}",rule="#/basis/link/cases/"+key)
+
+
+def link_table(doc,table):
+    policy=doc["basis"]["link"]
+    data=[[r["case"].removeprefix(lowpan_cases.PREFIX),escape(r["setup"]),escape(r["stimulus"]),
+           escape(r["oracle"]),escape(r["limits"])] for r in link_rows(doc)]
+    return ('<details id="lowpan"><summary>29 open 6LoWPAN scenarios</summary><p>'+
+            escape(policy["scope"]+" "+policy["requirements"])+
+            ' <a href="lowpan.csv">Case register and source locations</a></p>'+
+            table(["Scenario","Setup","Stimulus","Required observations","Scope"],data,
+                  "CoAP#4 link descriptions · all untested")+'</details>')
+
+
 def render(doc, table):
     basis = doc["basis"]
     out = ['<section id="sources"><h2>Requirements and related tests</h2>',
            '<p>'+NOTE+'</p>',
            language_table(doc["language"], table),
+           link_table(doc,table),
            table(["Common case", "Role", "Published sections", "Related CoAP#4 tests", "Coverage limit"],
                  [[escape(k), escape(v["role"]), links(basis, v["refs"]),
                    escape(", ".join(v["related"]) or "No direct mapping"), escape(v["limit"])]
@@ -130,4 +157,10 @@ def markdown(doc):
     for key, v in basis["profiles"].items():
         refs = " · ".join(f"[{cite(s)}]({case_sources.url(s)})" for s in v["refs"])
         lines.append(f"| {key} | {refs} | {v['prerequisite']} |")
+    policy=basis["link"]
+    lines.extend(["","### Open 6LoWPAN scenarios","",policy["scope"],"",policy["requirements"],"",
+                  "[29 descriptions with source locations](lowpan.csv)","",
+                  "| Untested scenario | Setup | Stimulus | Required observations | Scope |","|---|---|---|---|---|"])
+    for row in link_rows(doc):
+        lines.append("| "+" | ".join(row[k] for k in ("case","setup","stimulus","oracle","limits"))+" |")
     return lines

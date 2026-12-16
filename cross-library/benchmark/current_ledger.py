@@ -119,7 +119,8 @@ def receiver_rows(doc):
                     evidence=f"Block2 receiver · record.json#/rows/{i}", images={actor: identities})
 
 
-def plug_rows(plug, sections):
+def plug_rows(plug, basis):
+    sections = basis['plug']
     plan = plug["plan"]
     for i, r in enumerate(plug["rows"]):
         link = r["group"] == "6LoWPAN"
@@ -135,6 +136,10 @@ def plug_rows(plug, sections):
             elif not link:
                 group, role, actor, profile = "Plugtest Engine", "engine", "coaptic", "In memory"
             scope = []
+            rule = {}
+            if link:
+                rule = basis["link"]["cases"][r["id"]]
+                scope.extend([rule["limits"],basis["link"]["requirements"]])
             if r["id"] in discovery.ev.oracle.WORK:
                 scope.append(discovery.HISTORY)
             if r["id"] in {"TD_COAP_CORE_"+n for n in conditional.CASES}:
@@ -144,8 +149,9 @@ def plug_rows(plug, sections):
             yield entry(group, r["id"], role, actor, server, profile, status, reason,
                         f"#/plug/rows/{i}/cells/{j}", suite=plan["suite"], core=plan["core"],
                         refs=["Original · "+r["reference"], *[source_view.cite(k) for k in sections[r["id"]]]],
-                        expected=r["objective"], obligation=r["group"],
-                        oracle="CoAP#4 "+r["path"]+" line "+str(r["line"]),
+                        expected=r["objective"], obligation=joined([r["group"],rule.get("setup")]),
+                        stimulus=rule.get("stimulus",""),
+                        oracle=joined(["CoAP#4 "+r["path"]+" line "+str(r["line"]),rule.get("oracle")]),
                         evidence="Plugtest · "+r["id"], images={"coap-rs": plan["peers"]["coap"],
                         "coaptic": plan["peers"]["coaptic"]},
                         limits=joined([*scope, "No independent DTLS claim." if profile.startswith("Shared") else
@@ -233,7 +239,7 @@ def measurements(servers):
 
 
 def rows(doc):
-    events = [*common_rows(doc), *plug_rows(doc["plug"], doc["basis"]["plug"])]
+    events = [*common_rows(doc), *plug_rows(doc["plug"], doc["basis"])]
     if doc.get("atomic"):
         events.extend(atomic_rows(doc["atomic"]))
     if "extensions" in doc:
