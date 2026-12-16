@@ -313,6 +313,32 @@ class LanguageTests(unittest.TestCase):
         self.assertIn("smaller",rows["7959-662-1"]["interpretation"])
         self.assertNotEqual(rows["7959-656-1"]["role"],rows["7959-657-1"]["role"])
 
+    def test_reliable_transport_problem_and_registry_boundaries(self):
+        audit=language.current()
+        for doc,count in (("8323",60),("9290",19),("9423",14)):
+            rows=[r for r in language.records(audit) if r["document"]=="RFC"+doc]
+            self.assertEqual(len(rows),count)
+            self.assertEqual(sum(r["review"]=="Terminology" for r in rows),11)
+            self.assertFalse(any(r["review"]=="Unreviewed reference" for r in rows))
+        refs=audit["readings"]
+        for marker,fragment in (("8323-594-1","without waiting"),("8323-596-1","May wait"),
+                                ("8323-849-1","zero"),("8323-1106-1","identical token"),
+                                ("8323-1191-1","Avoid"),("8323-1535-1","Ignore"),
+                                ("8323-1593-1","Explicitly"),("8323-1600-1","timeout"),
+                                ("8323-1716-1","absent"),("8323-1723-1","no_application_protocol"),
+                                ("9290-238-1","at generation"),("9290-282-1","unknown attributes"),
+                                ("9290-389-1","Never dereference"),("9423-247-1","A-flagged")):
+            self.assertIn(fragment,refs[marker]["expectation"])
+        self.assertEqual(refs["9423-247-1"]["kind"],"Registry rule")
+        self.assertEqual(refs["9290-340-1"]["kind"],"Quoted earlier rule")
+        self.assertEqual(refs["8323-985-1"]["kind"],"Repeated guidance")
+        passages={(r["section"],r["first"]):r["expectation"] for r in audit["context"]}
+        self.assertIn("withdraws",passages["8323/5.3.2",1071])
+        self.assertIn("1024",passages["8323/6",1407])
+        self.assertIn("132",passages["9290/2",242])
+        self.assertIn("at least two",passages["9290/3.1.1",316])
+        self.assertIn("lowercase",passages["9423/2.2",152])
+
     def test_titles(self):
         for line, section in [("1.1. Requirements Terminology", "1.1"), ("4.2.4.1. Timer Values", "4.2.4.1")]:
             self.assertEqual(language.TITLE.match(line)[1], section)

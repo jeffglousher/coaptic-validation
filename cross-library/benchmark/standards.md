@@ -172,6 +172,22 @@ interpretations and still-open references to `requirements.csv`. A test
 name there identifies related evidence only. Check stimulus, direction,
 oracle and actual execution before drawing a compliance conclusion.
 
+The [reliable transport readings](stream_readings.py) cover 60 markers
+and 13 additional passages in [RFC 8323](https://www.rfc-editor.org/rfc/rfc8323.html).
+Review CSM state across messages and both sides of the 1152-byte BERT
+threshold. A UDP SZX 7 result cannot establish BERT behavior. Connection
+scope changes response matching, notification ordering and cancellation.
+Review extended tokens with [RFC 8974](https://www.rfc-editor.org/rfc/rfc8974.html)
+before applying any original token limits.
+
+The [problem detail and registry readings](problem_readings.py) cover
+19 markers in [RFC 9290](https://www.rfc-editor.org/rfc/rfc9290.html)
+and 14 in [RFC 9423](https://www.rfc-editor.org/rfc/rfc9423.html).
+Nine further passages distinguish encoding, partial lists of option
+numbers, advisory codes, references and registration syntax. An A-flagged
+Resource Directory parameter also needs a target attribute registration.
+A registry obligation gives no discovery endpoint credit.
+
 The [RFC 7959 readings](block_readings.py) classify all 62 literal positions
 in this document and separately record eight passages without keyword
 credit. This does not establish complete section coverage. In particular,

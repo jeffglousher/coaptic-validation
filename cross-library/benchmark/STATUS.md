@@ -96,11 +96,12 @@ The eight historical selector lifecycles used a reference client. Pacing
 remains partial. The application DELETE fixture expects 4.04 where
 RFC 7252 recommends 2.02 for an absent target.
 
-The original-language index has 686 scoped readings, 144 context entries
-and 2,001 unreviewed markers. These are search positions. They give no
-compliance credit. The 196 additional passages cover areas including
+The original-language index has 739 scoped readings, 184 context entries
+and 1,908 unreviewed markers. These are search positions. They give no
+compliance credit. The 218 additional passages cover areas including
 block completion, changed size estimates, tag lists, concurrent operations,
-discovery, Echo authority, No-Response, FETCH, patch methods, 4.29 and Hop-Limit. The [extended token schedule](TOKEN-ROLES.md) keeps
+discovery, Echo authority, No-Response, FETCH, patch methods, 4.29, Hop-Limit, reliable transports, problem details and registry scope.
+The [extended token schedule](TOKEN-ROLES.md) keeps
 stateful UDP, capability discovery and bounded service distinct.
 
 The [source register](standards.md#source-register-and-transport-review)
