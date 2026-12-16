@@ -30,7 +30,7 @@ class Inventory(unittest.TestCase):
         self.assertEqual(len({r["sha256"] for r in data["rows"]}),290)
         self.assertEqual(len({r["pointer"] for r in data["rows"]}),362)
         self.assertTrue(all(r["schedule"]!=r["executed"] for r in data["rows"]))
-        self.assertEqual(sum(bool(r["linked"]) for r in data["rows"]),201)
+        self.assertEqual(sum(bool(r["linked"]) for r in data["rows"]),229)
         links = [r["linked"] for r in data["rows"] if r["linked"].startswith("#/historical/")]
         self.assertEqual(len(links),3)
         for r in data["rows"]:
@@ -272,6 +272,119 @@ class Inventory(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"repeated Q timing history"):
                 inv.qloss.campaign(p,raw,seen)
 
+    def test_dtls_record_history(self):
+        data=self.projection
+        workflows=data["dtls"]["workflows"]
+        trials=list(view.dtls_view.trials(data,current_ledger.entry))
+        self.assertEqual(len(workflows),28)
+        self.assertEqual(Counter(r["verdict"] for r in trials),{"PARTIAL":28})
+        self.assertEqual(sum("Shared backend" in r["profile"] for r in trials),18)
+        self.assertEqual(sum("Short client Alert" in r["actual"] for r in trials),16)
+        self.assertEqual(sum("request timed out" in r["actual"] for r in trials),6)
+        self.assertEqual(sum("Counter value unverified" in r["actual"] for r in trials),6)
+        self.assertEqual(sum(r["client"]=="libcoap" and r["server"]=="coap-rs" for r in trials),2)
+        self.assertEqual(sum(r["client"]=="coap-rs" and r["server"]=="coap-rs" for r in trials),2)
+        for r in trials:
+            if "coaptic" not in (r["client"],r["server"]):
+                self.assertFalse(r["coaptic_core"])
+                self.assertEqual(r["suite"],data["builds"]["process_campaign"]["controls"])
+        self.assertEqual(sum(t["packets"] for t in workflows),10152)
+        self.assertEqual(sum(t["records"] for t in workflows),14618)
+        attempts=[a for t in workflows for a in t["attempts"]]
+        self.assertEqual(Counter((a["suite"],a["alert_0214"]) for a in attempts),
+                         {("c0a8",True):14,("00a8",True):8,("c0a8",False):620,("00a8",False):314})
+        self.assertEqual(sum(len(a["application_lengths"]) for a in attempts),1888)
+        html=view.dtls_view.render(data,current_report.table)
+        self.assertIn("fatal bad_record_mac",html)
+        self.assertIn("decrypt_error",html)
+        self.assertIn("1,500 ms budget",html)
+        self.assertIn("mbedTLS 3.6.7",html)
+        self.assertIn("webrtc-dtls 0.12.0",html)
+
+    def test_dtls_each_attempt_resolves_exactly_once(self):
+        attempts=list(view.dtls_view.export(self.projection))
+        self.assertEqual(len(attempts),956)
+        self.assertEqual(len({a["trace_sha256"] for a in attempts}),956)
+        self.assertEqual(len({a["pointer"] for a in attempts}),956)
+        covered=set()
+        for a in attempts:
+            source=self.source
+            for k in a["source"].split("/")[1:]:
+                source=source[int(k)] if type(source) is list else source[k]
+            start=a["first_index"]
+            end=start+a["packets"]
+            packets=source[start:end]
+            self.assertEqual(a["trace_sha256"],methods.old.digest(packets))
+            self.assertEqual(a["span_ns"],packets[-1]["time_ns"]-packets[0]["time_ns"])
+            covered.update((a["source"],j) for j in range(start,end))
+            self.assertFalse({"hex","forwarded_hex","cookie","random","session_id","source_port"}&set(a))
+        self.assertEqual(len(covered),10152)
+
+    def test_dtls_altered_records_and_copied_attempts(self):
+        profiles=self.projection["manifest"]["cases"]
+        def change(pkt,pos):
+            wire=bytearray.fromhex(pkt["hex"])
+            wire[pos]^=1
+            pkt["forwarded_hex"]=pkt["hex"]=wire.hex()
+        def shift(e):
+            first=e["traces"][0]
+            second=e["traces"][1]
+            delta=second[0]["time_ns"]-first[0]["time_ns"]
+            for a,b in zip(first,second,strict=True):
+                b["time_ns"]=a["time_ns"]+delta
+        changes=[
+            (10,lambda e:change(e["trace"][4],2)),
+            (10,lambda e:change(e["trace"][4],12)),
+            (10,lambda e:change(e["trace"][4],18)),
+            (10,lambda e:change(e["trace"][4],21)),
+            (10,lambda e:change(e["trace"][0],28)),
+            (10,lambda e:change(e["trace"][1],-1)),
+            (10,lambda e:change(e["trace"][3],61)),
+            (10,lambda e:change(e["trace"][7],9)),
+            (10,lambda e:change(e["trace"][8],4)),
+            (10,lambda e:change(e["trace"][38],-1)),
+            (10,lambda e:e["trace"][7].update(time_ns=e["trace"][6]["time_ns"])),
+            (12,lambda e:e["wrong_key_result"].update(exit_code=True)),
+            (12,lambda e:e["wrong_key_result"].update(host_total_ns=1_500_000_000,host_total_us=1_500_000)),
+            (12,lambda e:e["server_endpoint"].__setitem__(1,True)),
+            (13,lambda e:e["trace"].pop(600)),
+            (17,lambda e:e["trace"][1250].update(action="drop")),
+            (18,lambda e:e.update(client_alert_records=140)),
+            (18,lambda e:e["trace"][25].update(relay=e["trace"][26]["relay"])),
+            (54,lambda e:e["traces"].pop()),
+            (54,lambda e:e.update(ipv6_only=1)),
+            (54,lambda e:e["traces"][2][10].update(direction="response")),
+            (55,lambda e:e["server"].update(stack="webrtc-dtls 0.12.0")),
+            (56,lambda e:e["traces"][1][0]["source"].__setitem__(3,False)),
+            (57,lambda e:e["traces"][0][2].update(forwarded_hex="")),
+            (58,shift)]
+        for j,(i,modify) in enumerate(changes):
+            p=profiles[i]
+            raw=deepcopy(self.originals[p["id"]])
+            modify(raw)
+            with self.subTest(i=i,j=j),self.assertRaises(ValueError):
+                inv.dtls.campaign(p,raw,set())
+        seen=set()
+        inv.dtls.campaign(profiles[10],self.originals[profiles[10]["id"]],seen)
+        with self.assertRaisesRegex(ValueError,"repeated hello"):
+            inv.dtls.campaign(profiles[10],self.originals[profiles[10]["id"]],seen)
+
+    def test_opaque_dtls_data_never_receives_credit(self):
+        p=self.projection["manifest"]["cases"][10]
+        raw=deepcopy(self.originals[p["id"]])
+        pkt=raw["trace"][6]
+        pkt["hex"]=pkt["forwarded_hex"]=pkt["hex"][:-2]+f'{int(pkt["hex"][-2:],16)^1:02x}'
+        # A structural decoder cannot verify an encrypted application record.
+        # The archive and per-attempt seals must still detect the change.
+        changed=inv.dtls.campaign(p,raw,set())
+        r=self.projection["dtls"]["workflows"][0]
+        self.assertNotEqual(changed["attempts"][0]["digest"],r["attempts"][0]["digest"])
+        self.assertNotEqual(methods.old.digest(raw),self.projection["rows"][10]["sha256"])
+        data=deepcopy(self.projection)
+        data["dtls"]["workflows"][0].update(changed)
+        self.assertEqual(next(view.dtls_view.trials(data,current_ledger.entry))["verdict"],"PARTIAL")
+        self.assertNotEqual(methods.old.digest(data),inv.PIN)
+
     def test_cap_history(self):
         data=self.projection
         cases=list(view.cap_view.trials(data,current_ledger.entry))
@@ -361,7 +474,7 @@ class Inventory(unittest.TestCase):
         rows=list(view.inventory(self.projection))
         keys=("linked_trial","second_trial","third_trial","fourth_trial")
         linked=[r[k] for r in rows for k in keys if r[k]]
-        self.assertEqual(len(linked),237)
+        self.assertEqual(len(linked),265)
         self.assertEqual([r["entry"] for r in rows if r["third_trial"]],
                          [115,156,157,158,159,160,180,181,296,337,338,339,340,341,361,362])
         self.assertEqual([r["entry"] for r in rows if r["fourth_trial"]],[180,181,361,362])
@@ -472,7 +585,7 @@ class Inventory(unittest.TestCase):
         self.assertEqual(sum("Content-Format 42" in r["actual"] for r in probes),2)
         self.assertEqual(Counter(data["manifest"]["cases"][r["schedule"]]["security"]
                                  for r in data["rows"] if r["review"]==inv.OPEN),
-                         {"oscore":26,"psk-dtls":28})
+                         {"oscore":26})
         startup=[r for r in data["rows"] if r["review"]==inv.fields.READY]
         self.assertEqual(len(startup),20)
         self.assertTrue(all(r["timing"] and not r["linked"] for r in startup))

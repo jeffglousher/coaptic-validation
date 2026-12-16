@@ -30,7 +30,8 @@ numbers start at 1. The two campaigns recorded 362 original passes.
 | Upload receipts | 40 | Two retained client receipts per workflow. Each workflow is partial |
 | Datagram cap | 4 | 16 relay schedules, including four expected timeouts and four fresh-client recoveries |
 | Q-Block loss | 16 | 36 schedules. Six have packet evidence only |
-| Roster only | 54 | Matching named record. Independent outcome review remains open here |
+| DTLS records | 28 | PSK record framing and server selection. All partial |
+| Roster only | 26 | Matching named record. Independent outcome review remains open here |
 
 For 38 entries the two runner revisions use a Python reference socket.
 The 16 patch workflows use the declared client and additional Python
@@ -50,7 +51,7 @@ code 130 (4.02) and readback `0:0`. No payload can be decoded from those
 summaries. They give no independent wire credit for the problem fields
 or the [mixed-option rule](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.1).
 
-The inventory links 201 schedule entries to 237 trial rows.
+The inventory links 229 schedule entries to 265 trial rows.
 Entries 115, 156–160, 296 and 337–341 each group three trials. Entries 180, 181, 361
 and 362 each group four. In process.csv use linked_trial, second_trial,
 third_trial and fourth_trial. Every nonempty pointer
@@ -108,10 +109,75 @@ The 117 summary-only entries have these evidence limits.
 | 4 | OSCORE Echo and restored replay state | Wire challenges, sequence transitions and independently verified effects |
 | 4 | Two discovery and two empty Request-Tag | The link text omits response headers. A final readback cannot prove which option was sent |
 
-The remaining 54 roster-only entries include 28 DTLS and 26 OSCORE
-workflows. Check each declaration, original attempt,
+The remaining 26 roster-only entries are OSCORE workflows. Check each declaration, original attempt,
 prerequisites and evidence fields in process.csv. The record is open
 until its relevant steps can be verified or rerun.
+
+## DTLS 1.2 records
+
+The [record review](process_dtls.py) checks 10,152 forwarded datagrams
+containing 14,618 records. It groups each new client socket separately.
+In IPv4 campaigns the relay presents one socket to the server. The
+IPv6 campaigns change the relay too. These Windows loopback attempts
+come from the 03403bb and fd13ceb runners. The original success flag
+includes assertions that can no longer be checked independently.
+
+| Original schedule | Entries | Attempts | Independently visible |
+| --- | ---: | ---: | --- |
+| IPv4 reconnect | 12 | 60 | Three application exchanges, one control and a further exchange per entry |
+| IPv4 counter sequence | 6 | 846 | 141 pairs of opaque application records per entry. Final value unavailable |
+| IPv6 service | 10 | 50 | Five attempts per entry. Two pairs of application records in the large GET slot |
+
+The archive identifies 956 initial ClientHellos, each with a distinct
+random value. A client repeats the offer with the server cookie.
+The check binds both hellos, record versions, handshake and record
+numbers, sender, relay, epoch and framing. It retains time spans and
+lengths in dtls.csv. These are capture bounds. Blank error time means
+there was no saved error receipt. A digest covers the original array
+slice including absolute times. No payload, cookie, random or identity
+from a handshake is exported. Verification stops at the record layer.
+
+### Shared implementations and selected suites
+
+The two Rust fixtures use the same vendored webrtc-dtls 0.12.0
+tree 4c15adefdb41e6b6afd07b2381fd6ff3c10b8b1b in both Rust builds.
+The C fixture build reports mbedTLS 3.6.7. Both suite identifiers
+appear in every offer. These counts include selections before an error.
+
+| ServerHello selection | Application records both ways | Wrong-key slot | Relationship |
+| --- | ---: | ---: | --- |
+| [C0A8 PSK AES-128-CCM-8](https://www.rfc-editor.org/rfc/rfc6655.html#section-4) | 620 | 14 | Rust fixtures only |
+| [00A8 PSK AES-128-GCM](https://www.rfc-editor.org/rfc/rfc5487.html#section-2) | 314 | 8 | All pairs involving libcoap |
+
+Selection alone cannot demonstrate all supported suites. There are
+1,888 opaque application records. The traces cannot prove Finished
+verification, successful shutdown, correct CoAP replies, counter
+effects, missing-resource status or completed body assembly.
+A changing client port and a fixed relay port do not establish whether
+an earlier association remained live. Keep each workflow partial.
+
+### Negative controls
+
+All 22 fourth attempts labeled wrong-key by the runner show zero
+application records and a server epoch-zero Alert with bytes 02 14.
+[The alert registry in RFC 5246 §7.2](https://www.rfc-editor.org/rfc/rfc5246.html#section-7.2)
+identifies fatal bad_record_mac. The related [DTLS_02 test](../../tests/plugtest/td-coap4/dtls.yml)
+asks for decrypt_error with CCM-8. Preserve this distinction and the
+[different test prerequisites](standards.md). The label describes
+the scheduled control. A trace cannot independently verify its key.
+RFC 6347 §§4.1.2.1 and 4.1.2.7 also distinguish discard from alert
+behavior. No Plugtest or conformance credit transfers.
+
+* The 16 Rust-client attempts end with an epoch-one client Alert
+  record carrying two bytes. This is less than the overhead for
+  either negotiated suite. Keep the event as a length discrepancy.
+  Its protection and meaning are unverified.
+* Six libcoap client attempts report “request timed out” despite total host
+  durations of 10.33 to 12.60 ms, below the 1,500 ms budget. The
+  C fixture at a871a4f, blob ed6799c9994759038771080fce553e8688e1173b,
+  also exits the loop on negative I/O status and uses that message for
+  either incomplete outcome. There is no saved branch result. Treat
+  these as early errors. No deadline expiry or specific cause follows.
 
 ## Q-Block loss
 

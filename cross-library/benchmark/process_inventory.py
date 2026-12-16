@@ -10,6 +10,7 @@ import process_summaries as fields
 import process_separate as separate
 import process_cap as cap
 import process_qloss as qloss
+import process_dtls as dtls
 import process_uploads as uploads
 import process_reliability as relay
 from historical_methods import ARCHIVES,old
@@ -21,7 +22,7 @@ SUMMARY = "Summary only"
 RELAY = "Relay and result"
 STATE = "State trace"
 OBSERVE = "Counter trace"
-PIN = "06056f93b149d800bb75b58d96997bb484af887db0161b94db9891a45560d201"
+PIN = "84e23e25ee9e49faa56e12069e10e5b42e920bd483bfe52ac43fa6c7387f4600"
 
 
 def crosslinks(methods,response):
@@ -206,6 +207,9 @@ def project(records,methods,response,history):
     result["qloss"]=qloss.review(result,records)
     for i,t in enumerate(result["qloss"]):
         rows[t["process"]].update(review=qloss.LABEL,linked=f"#/process/qloss/{i}")
+    result["dtls"]=dtls.review(result,records)
+    for i,t in enumerate(result["dtls"]["workflows"]):
+        rows[t["process"]].update(review=dtls.LABEL,linked=f"#/process/dtls/workflows/{i}")
     return result
 
 

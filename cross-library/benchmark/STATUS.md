@@ -102,9 +102,15 @@ summaries have their own evidence and no share of those 400 exchanges.
 The [process inventory](PROCESS.md) lists both 181-case schedules. The
 113 model or trace checks are separate from 40 partial upload workflows,
 eight protected receipt pairs, ten IPv6 reference probes, 20 startup
-records, 117 summary-only results and 54 roster-only checks. In four loopback
+records, 28 partial DTLS workflows, 117 summary-only results and 26
+roster-only checks. In four loopback
 campaigns a relay cap dropped nine oversize replies. All four large GETs
 timed out as expected and a fresh client succeeded after cap removal.
+Across 956 PSK attempts the two Rust fixtures shared one DTLS backend.
+The 634 Rust-to-Rust attempts selected CCM-8. The 322 involving
+libcoap selected GCM. These include 22 failed handshakes. The retained
+records do not verify application delivery. Keep the six early C errors
+and the 16 short client Alert records open in the [DTLS review](PROCESS.md#dtls-12-records).
 The historical Q-Block losses have 30 scoped outcomes and six partial
 traces. Ten selective GETs reused a token. All 24 Q-Block2 downloads
 used a relay that changed the requested block size.

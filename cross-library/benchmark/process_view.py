@@ -7,6 +7,7 @@ import separate_view as separate
 import process_summary_view as field_view
 import process_cap_view as cap_view
 import process_qloss_view as q_view
+import process_dtls_view as dtls_view
 from replay import require
 
 QUALIFY = ("The original runner marked each entry passed. The review column shows how much can be "
@@ -67,7 +68,7 @@ def summary(data):
     shared=sum(len(r["matches"])>1 for r in rows)
     common=sum(a["sha256"]==b["sha256"] for a,b in zip(rows[:181],rows[181:],strict=True))
     require(totals=={inv.METHOD:40,inv.SUMMARY:117,inv.RELAY:30,inv.STATE:4,inv.OBSERVE:1,inv.uploads.LABEL:40,inv.separate.LABEL:18,inv.fields.PROTECTED:8,
-                     inv.fields.READY:20,inv.fields.PROBE:10,inv.cap.LABEL:4,inv.qloss.LABEL:16,inv.OPEN:54}
+                     inv.fields.READY:20,inv.fields.PROBE:10,inv.cap.LABEL:4,inv.qloss.LABEL:16,inv.dtls.LABEL:28,inv.OPEN:26}
             and shared==102 and common==50,"different historical review counts")
     models=sum(totals[k] for k in (inv.METHOD,inv.RELAY,inv.STATE,inv.OBSERVE,inv.separate.LABEL,inv.cap.LABEL,inv.qloss.LABEL))
     return (f'All {len(rows)} scheduled entries have a result, 181 per Windows run. '
@@ -77,6 +78,7 @@ def summary(data):
             f'{totals[inv.fields.READY]} have server startup records only. '
             f'{totals[inv.fields.PROBE]} have IPv6 reference probes. '
             f'{models} have model or trace checks. '
+            f'{totals[inv.dtls.LABEL]} have partial DTLS record checks. '
             f'{shared} entries share their evidence with another entry. '
             f'{common} case IDs have identical evidence in the two runs.')
 
@@ -99,7 +101,7 @@ def pointers(data,r):
 def check_links(data,events):
     counts=Counter(e["pointer"] for e in events)
     links=[ptr for r in data["rows"] for ptr in pointers(data,r)]
-    require(len(links)==len(set(links))==237 and all(counts[ptr]==1 for ptr in links),
+    require(len(links)==len(set(links))==265 and all(counts[ptr]==1 for ptr in links),
             "duplicate or unresolved process trial pointer")
 
 
@@ -203,4 +205,4 @@ def render(data,table):
 def markdown(data):
     return ["","## Historical process inventory","",summary(data),"",QUALIFY,"",SOURCE,"",SENDERS,"",OVERLAP,"",TIMING,"",
             "[All schedule positions](process.csv) · [Declared gaps](process-gaps.csv) · [Serial timings](serial.csv)","",
-            *inv.relay.markdown(data["reliability"]),*inv.uploads.markdown(),*separate.markdown(),*field_view.markdown(),*cap_view.markdown(),*q_view.markdown()]
+            *inv.relay.markdown(data["reliability"]),*inv.uploads.markdown(),*separate.markdown(),*field_view.markdown(),*cap_view.markdown(),*q_view.markdown(),*dtls_view.markdown()]

@@ -427,7 +427,7 @@ via `--directories DIRECTORY` (directory-1 and search-1), the
 [native controls](NATIVE-Q.md) via `--native DIRECTORY`,
 [Echo trials](ECHO.md) via `--echo DIRECTORY`, [No-Response](NO-RESPONSE.md)
 via `--response MASKS_DIRECTORY`, and the earlier upload
-and common attempts. It replays all forty-five views from
+and common attempts. It replays all forty-six views from
 the saved matrix.json. Earlier exported views retain their original
 reader. Use the HTML trial index or trials.csv for individual directions
 and their JSON pointers. The related_tests field names possible overlaps
@@ -452,6 +452,10 @@ separate.csv for all 100 events from the 22 separate-response traces.
 Use cap.csv for the 58 relay events in 16 datagram cap schedules.
 Use qloss.csv for the 382 Q-Block loss events, including 38 discovery
 packets. The forwarded column is blank for dropped packets in both files.
+Use dtls.csv for 956 ordered attempts. A source array, zero-based
+first_index and packet count identify the trace slice behind each
+digest. Offsets and spans refer to relay events. Only the 22 negative
+controls carry host times. Successful application receipts are absent.
 The process-uploads.csv file gives two retained receipts for each partial
 upload. Its two request counts describe the workflow and repeat on both
 rows. They are not counts for the individual receipts.
