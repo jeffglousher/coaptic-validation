@@ -140,3 +140,72 @@ Protocol references include [RFC 7252 §5.3](https://www.rfc-editor.org/rfc/rfc7
 [the secure-client update](https://www.rfc-editor.org/rfc/rfc9175.html#section-4.2).
 CORE_10 checks a nonempty token, CORE_11 a separate response and CORE_12
 an empty token. None qualifies the extension or secure reuse.
+
+## Separate diagnostic runs
+
+These checks use the retained build and raw receipts above. Keep the
+acquisition checkout clean and save every new receipt outside it. Use
+the same registered target and toolchain for the two compilation steps.
+The original pair campaign must verify first. The diagnostics have
+separate schedules, budgets and hashes.
+
+```powershell
+$inputs = @($clean,$roles,$extensions,$previousTokens)
+$reset = Join-Path $extensions 'reset-1'
+$codec = Join-Path $extensions 'codec-1'
+$arms = Join-Path $extensions 'adapter-2'
+$check = Join-Path $extensions 'recheck-1'
+& $py -B roles_reset.py @inputs $reset --preflight
+& $py -B roles_reset.py @inputs $reset
+& $py -B roles_reset.py @inputs $reset --verify $resetHash
+& $py -B roles_codec.py @inputs $codec --preflight
+agent-resources run --id coaptic-core-reusable --directory "$PWD" -- $py -B roles_codec.py @inputs $codec --leased
+& $py -B roles_codec.py @inputs $codec --verify $codecHash
+& $py -B roles_adapter_build.py $clean $roles $arms --preflight
+agent-resources run --id coaptic-core-reusable --directory "$PWD" -- $py -B roles_adapter_build.py $clean $roles $arms --leased
+& $py -B roles_adapter_build.py $clean $roles $arms --verify $armBuildHash
+& $py -B roles_adapter_run.py @inputs $armBuildHash $check --preflight
+& $py -B roles_adapter_run.py @inputs $armBuildHash $check
+& $py -B roles_adapter_run.py @inputs $armBuildHash $check --verify $armRunHash
+```
+
+Stop on any unsuccessful command. Supply each separately recorded hash at
+the verification step. These are the acquisition paths. For replay of
+reviewed evidence, use only verification with the original named folders.
+In particular, the matched run requires the original Reset history to
+reject reused packet traces. A newly captured diagnostic cannot replace
+that history. The release view uses the four pinned receipts in
+[token_diagnostics.py](token_diagnostics.py) and checks the sanitized
+join independently. The replay readers preserve the collector identities
+at ddd9eba, 64994b8 and 592187a. Raw process streams stay private.
+
+- The decoder consumes the bytes from every capture event in direction
+  order, including injected replies, retries and malformed inputs. A
+  forwarded copy adds no new input. The decoder matched four fields on
+  100 ordinary occurrences, rejected 205 valid extended occurrences and
+  rejected 16 malformed occurrences. The 321 occurrences contain 221
+  distinct byte strings. This direct check of the pinned coap-lite
+  library cannot establish what caused an endpoint timeout.
+- The Reset control starts fresh clients at 16 settings and sends an
+  Empty Reset for each valid test GET. A write cannot prove reception.
+  The 13-byte coap-rs setting never reached a valid GET. At three other
+  settings its GET repeated after the first Reset write. libcoap logged
+  the matching message IDs and was stopped by the five-second observer.
+  The Coaptic library returned a Reset error in five isolated controls.
+  The validation adapter panicked on that error. A previous exit 101
+  without a retained diagnostic cannot establish the same cause.
+- The two adapters differ only in handling a returned error. The first
+  paired build could not locate the host macro. It supplied no trial
+  results. The matched build used the pinned host macro and the same
+  Coaptic rlib in both arms. Order alternated over 40 settings. Each
+  adapter passed 11 of 25 native service trials and all ten programmed
+  ACK controls. The remaining 14 native trials were partial. Five
+  additional Reset settings per arm were diagnostic only. The revision
+  reported ERROR Reset and exited 4 on those five and on eight native
+  trials. No additional GET completed. No library change was made.
+
+Use [RFC 7252 §4.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.2)
+and [§4.4](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.4)
+to distinguish retransmission cancellation and Reset processing from
+application success. P-RESET is a diagnostic label outside the frozen
+common roster. Neither decoder nor Reset checks fill endpoint cells.

@@ -54,6 +54,16 @@ def common(run,group,slot,name,actor,other,role,profile,n,trial,grade,actual,exp
                 expected=expected,oracle=oracle,limits=LIMITS+" "+limits,obligation=obligation,evidence=info)
 
 
+def expectation(a,b):
+    expected = ("Require a matching full-token discovery response, including an error. " if a=="libcoap" else "")
+    expected += ("Exact full-token 2.05 ACK and native RESULT 69 with "+
+                 ("a 16-byte nonce-bound challenge" if b=="challenge" else "the body qualification")+
+                 " by three seconds. Require a clean exit and an observed closing window.")
+    if b=="reference":
+        expected += " Disregard a wrong token suffix carrying a different body before the correct ACK."
+    return expected
+
+
 def describe(r):
     v = r["result"]
     note = ""
@@ -165,12 +175,7 @@ def records(data):
         images = {a:r["images"]["client"]}
         if native:
             images[b] = r["images"]["server"]
-        expected = ("Require a matching full-token discovery response, including an error. " if a=="libcoap" else "")
-        expected += ("Exact full-token 2.05 ACK and native RESULT 69 with "+
-                     ("a 16-byte nonce-bound challenge" if b=="challenge" else "the body qualification")+
-                     " by three seconds. Require a clean exit and an observed closing window.")
-        if b=="reference":
-            expected += " Disregard a wrong token suffix carrying a different body before the correct ACK."
+        expected = expectation(a,b)
         limits = pairs.POLICY["limits"] if b=="reference" else (
             "Observed stdout can lag emission. Fresh processes give no same-session recovery credit.")
         args = common(live,MATRIX,f"rows/{i}",ev.runtime.name(i),a,b if native else "","pair" if native else "client",

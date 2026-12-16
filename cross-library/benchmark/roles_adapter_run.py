@@ -11,6 +11,9 @@ import roles_adapter_build as build
 import roles_reset as resets
 from roles_token_evidence import pairs, runtime
 
+FIRST = "592187aa2c9b58eebb94d045558d7d8ab2bb2cb4"
+FIRST_PIN = "0a61b2aeb4fe779b83429fea04428210895442c4fc0f2778ec29905485a75b9c"
+FIRST_DRIVER = "7a709a53f4d95d579ac75d228d0068dc4a82e026af5ac6b19b2b7af1953e4744"
 ARMS = build.ARMS
 RESET = "empty-reset"
 ORIGINALS = [(i,*slot[1:]) for i,slot in enumerate(pairs.SLOTS) if slot[0]=="coaptic"]
@@ -39,16 +42,23 @@ def inputs(stage,roles,more,previous,receipt,revision=None):
     require(all(image!=original["client"]["coaptic"] for image in images.values()),"earlier executable substituted")
     commands = {arm:[str(out/arm/"client.exe")] for arm in ARMS}
     plan = dict(policy=POLICY,observer=rev,images=images,build=receipt,inputs=meta,wide=original["wide"],
-                common=original["common"],driver=build.code_hash(Path(__file__)),
+                common=original["common"],driver=FIRST_DRIVER if revision==FIRST else build.code_hash(Path(__file__)),
                 readers={m.__name__:build.code_hash(Path(m.__file__)) for m in (pairs,resets,runtime,build)})
-    return plan,commands,servers,earlier
+    reset_history = read(more/"reset-1/record.json")
+    require(runtime.fingerprint(reset_history)==resets.FIRST_PIN,"wrong historical Reset record")
+    return plan,commands,servers,dict(earlier,reset_history=reset_history)
 
 
 def answer(row,streams=None):
+    require(row["arm"] in ARMS,"unknown adapter")
     if row["server"]==RESET:
         d = resets.review(row,streams)
         expected = b"ERROR Reset\n"
         typed = streams==[expected,b""] and row["exit"]==4 and not row["killed"]
+        if d["diagnostic"].startswith("GET result"):
+            require(row["arm"]=="original","old error branch absent from revised client")
+        if streams[0].strip()==expected.strip():
+            require(typed and row["arm"]=="revised","incompatible typed error")
         if typed:
             require(d["resets"]==1 and len(row["events"])==1 and not d["trailing"],
                     "typed Reset result without isolated stimulus")
@@ -57,8 +67,8 @@ def answer(row,streams=None):
     result = pairs.verified(row)
     out = row["output"]
     reset = result["response"]=="reset"
-    if out["stdout"]=="ERROR Reset\n":
-        require(reset and row["exit"]==4 and not row["killed"] and len(row["events"])==2
+    if out["stdout"].strip()=="ERROR Reset":
+        require(row["arm"]=="revised" and out["stdout"]=="ERROR Reset\n" and reset and row["exit"]==4 and not row["killed"] and len(row["events"])==2
                 and out["first"]>=row["events"][-1]["write"] and out["stderr"]==resets.sha256(b"").hexdigest()
                 and not result["closing"],"unexpected Reset outcome")
         observation = "reported Reset"
@@ -77,6 +87,18 @@ def identity(plan,slot):
                 binary=plan["images"][arm],target=plan[profile][server] if profile!="fixture" else None)
 
 
+def timing(row):
+    return row["ns"],row["window"]["ns"],tuple(e["at"] for e in row["events"])
+
+
+def remember_reset(events,seen):
+    # A copied trace can retain every write time even if the process lifetime changes.
+    trace = tuple((e["at"],e["end"],e["tx"],e["rx"]) for e in events)
+    if trace:
+        require(trace not in seen,"copied Reset events")
+        seen.add(trace)
+
+
 def check(data,earlier,out):
     plan = data["plan"]
     require(plan["policy"]==POLICY and len(data["rows"])==len(SCHEDULE)==80 and
@@ -85,7 +107,13 @@ def check(data,earlier,out):
     previous = 0
     names = {"plan.json","record.json"}
     nonces = set()
-    durations = set()
+    history = earlier["reset_history"]
+    require(runtime.fingerprint(history)==resets.FIRST_PIN,"missing original Reset trials")
+    traces = set()
+    for original in history["rows"]:
+        remember_reset(original["events"],traces)
+    durations = {timing(r) for r in history["rows"]}
+    panics = {r["result"]["stderr"] for r in history["rows"] if r["result"]["diagnostic"].startswith("GET result")}
     for i,(r,slot) in enumerate(zip(data["rows"],SCHEDULE,strict=True)):
         ident = identity(plan,slot)
         require({k:r[k] for k in ident}==ident,"substituted endpoint or arm")
@@ -97,12 +125,17 @@ def check(data,earlier,out):
         streams = None
         if r["server"]==RESET:
             names.update([key+".out",key+".err"])
+            remember_reset(r["events"],traces)
             streams = resets.files(out,key)
         else:
             require(r["nonce"] not in nonces,"reused nonce")
             nonces.add(r["nonce"])
             historical.append(r)
-        span = (r["ns"],r["window"]["ns"],tuple(e["at"] for e in r["events"]))
+        span = timing(r)
+        if r["result"]["adapter"]=="panic":
+            diagnostic = r["result"]["diagnostic"]["stderr"]
+            require(diagnostic not in panics,"reused adapter panic stream")
+            panics.add(diagnostic)
         require(span not in durations,"copied timing")
         durations.add(span)
         require(r["result"]==answer(r,streams),"adapter result changed")
@@ -116,6 +149,8 @@ def check(data,earlier,out):
 
 
 def verify(out,plan,pin,earlier):
+    if plan["observer"]==FIRST:
+        require(pin==FIRST_PIN,"changed matched evidence")
     require(digest(out/"record.json")==pin and read(out/"plan.json")==plan,"adapter receipt")
     data = read(out/"record.json")
     require(plan==data["plan"],"wrong adapter plan")

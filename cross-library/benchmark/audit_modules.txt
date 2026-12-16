@@ -122,6 +122,7 @@ test_roles_token_view
 test_roles_reset
 test_roles_codec
 test_roles_adapter
+test_token_diagnostics
 test_rs_length_audit
 test_location_forms
 test_pace_protocol

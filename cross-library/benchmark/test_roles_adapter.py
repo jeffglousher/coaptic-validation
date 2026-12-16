@@ -50,13 +50,33 @@ class TestErrorHandling(unittest.TestCase):
         reset = b"\x70\x00\x00\x0f"
         r=sample()
         r["events"][1]=frame("server",reset,150,reset)
-        r.update(exit=4)
+        r.update(exit=4,arm="revised")
         r["output"]["stdout"]="ERROR Reset\n"
         self.assertEqual(answer(r)["service"],"PARTIAL")
         self.assertEqual(answer(r)["adapter"],"reported Reset")
+        with self.assertRaises(ValueError):
+            answer(dict(r,arm="original"))
         r["output"]["first"]=1
         with self.assertRaises(ValueError):
             answer(r)
-        d = answer(dict(row(),exit=4,server=RESET),[b"ERROR Reset\n",b""])
+        log = b"thread 'main' panicked at path/coaptic-extended.rs:107:4:\nGET result: Reset\n"
+        with self.assertRaisesRegex(ValueError,"old error branch"):
+            answer(dict(row(),server=RESET,arm="revised"),[b"",log])
+        with self.assertRaisesRegex(ValueError,"typed error"):
+            answer(dict(row(),exit=4,server=RESET,arm="original"),[b"ERROR Reset\n",b""])
+        d = answer(dict(row(),exit=4,server=RESET,arm="revised"),[b"ERROR Reset\n",b""])
         self.assertEqual(d["adapter"],"reported Reset")
         self.assertEqual(d["service"],"NOT TESTED")
+
+    def test_reset_event_reuse_despite_new_process_time(self):
+        from roles_adapter_run import remember_reset
+        from test_roles_reset import row
+        old = row()
+        copied = dict(old,ns=old["ns"]+100)
+        seen = set()
+        remember_reset(old["events"],seen)
+        with self.assertRaisesRegex(ValueError,"copied Reset events"):
+            remember_reset(copied["events"],seen)
+        remember_reset([dict(old["events"][0],at=25)],seen)
+        remember_reset([],seen)
+        remember_reset([],seen)

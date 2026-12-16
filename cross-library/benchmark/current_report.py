@@ -16,6 +16,7 @@ import pace_view as paced
 import origin_view as origins
 import roles_view
 import roles_token_view as ext
+import token_diagnostic_view as diag_view
 import current_explorer as explorer
 import errata_review
 import case_sources
@@ -75,6 +76,7 @@ REVIEWED_FILES = {
     "Atomic uploads": upload.REVIEWED_RECEIPT,
     **roles_view.LINKS,
     **ext.ev.LINKS,
+    **diag_view.diag.LINKS,
     fresh.LABEL: fresh.RESULTS,
     "Clean receipt": fresh.pins.RECEIPT,
     receivers.LABEL: receivers.PIN,
@@ -183,6 +185,12 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
         files[ext.ev.CLIENT]=root/"matched/build.json"
         files[ext.BOUNDARY]=roles.resolve()/"lengths-1/record.json"
         files[ext.MATRIX]=root/"pairs-1/record.json"
+        diag = diag_view.diag
+        diagnostics = diag.load(rebuild.resolve(),roles.resolve(),root,folder/"tokens.json",lengths)
+        files[diag.CLIENT]=root/"reset-1/record.json"
+        files[diag.DECODE]=root/"codec-1/record.json"
+        files[diag.BINARIES]=root/"adapter-2/build.json"
+        files[diag.REPEAT]=root/"recheck-1/record.json"
     if origin:
         need(rebuild, "Origin inputs require the clean host build")
         controls = origins.load(origin.resolve(), json.loads((rebuild/"start.json").read_bytes())["before"])
@@ -197,7 +205,7 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     check_roster(host["plan"], links)
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/15", **({"extensions":lengths} if extensions else {}),
+    return dict(schema="private-coap-view/16", **({"extensions":lengths,"diagnostics":diagnostics} if extensions else {}),
                  **({"roles":runs} if roles else {}), **({"origin": controls} if origin else {}), **({"paced": windows} if pace else {}),
                  **({"location": option_trials, "forms": additional} if location else {}),
                 **({"receiver": receiver} if rebuild else {}), errata=errata_review.expanded(), basis=case_sources.current(),
@@ -477,6 +485,7 @@ def render(doc, events=None):
              f'<p>Suite <b>{doc["readiness"]}</b> · Coaptic qualification <b>{doc["qualification"]}</b> · Private evidence</p>',
              '<nav aria-label="Report sections"><a href="#trials">Find a trial</a><a href="#gaps">Gaps</a>'
              '<a href="#plug">Plugtest</a><a href="#host">Host</a><a href="#live">Five stacks</a>'
+             +('<a href="#diagnostics">Reset and codec</a>' if "diagnostics" in doc else "")
              +('<a href="#extensions">Token lengths</a>' if "extensions" in doc else "")
              +('<a href="#roles">Clean PUT and tags</a>' if "roles" in doc else "")
              +('<a href="#origin">Origin controls</a>' if 'origin' in doc else '')
@@ -489,6 +498,7 @@ def render(doc, events=None):
              f'<a href="{txt(doc["archive"])}">Full historical evidence</a></details>',
              explorer.explorer(events), explorer.gaps(doc, table),
              ext.render(doc["extensions"], table, verdict) if "extensions" in doc else "",
+             diag_view.render(doc["diagnostics"], table, verdict) if "diagnostics" in doc else "",
              roles_view.render(doc["roles"], doc["atomic"], table, verdict) if "roles" in doc else "",
              origins.render(doc["origin"], table, verdict) if "origin" in doc else "",
              paced.render(doc["paced"], table) if "paced" in doc else "",
@@ -552,6 +562,12 @@ def exports(saved):
              "missing token requirements")
         extra["tokens.csv"]=ledger.csv_text(list(ext.export(data)))
         extra["token-coverage.csv"]=ledger.csv_text(list(ext.coverage(data)))
+    if "diagnostics" in saved:
+        data=saved["diagnostics"]
+        diag_view.diag.check(data,saved["extensions"])
+        need(set(diag_view.MARKERS) <= saved["language"]["readings"].keys(),"missing matching requirements")
+        extra["token-rechecks.csv"]=ledger.csv_text(list(diag_view.export(data)))
+        extra["codec.csv"]=ledger.csv_text(list(diag_view.diag.routes(data,saved["extensions"]["directions"])))
     if "roles" in saved:
         roles_view.check(saved["roles"],saved["atomic"])
         extra["roles.csv"]=ledger.csv_text(list(roles_view.export(saved["roles"])))
@@ -590,7 +606,7 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=("create", "verify"))
     for key in ("folder", "plug", "core"):
         parser.add_argument("--"+key, type=Path, required=True)
-    parser.add_argument("--extensions", type=Path, help="Private matched token client and pairs-1")
+    parser.add_argument("--extensions", type=Path, help="Private matched token client, pairs and Reset controls")
     parser.add_argument("--roles", type=Path, help="Clean build with upload-1 and terminal-1")
     parser.add_argument("--origin", type=Path, help="Verified direct origin control folder")
     parser.add_argument("--pace", type=Path, help="Fixed release folder with the shifted subdirectory")

@@ -26,6 +26,17 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual("4949", keys["7252-3180-1"]["verified_correction"])
         self.assertEqual("5078", keys["7252-3597-1"]["verified_correction"])
 
+    def test_delivery_context(self):
+        data = language.current()
+        rows = [r for r in language.records(data) if r["document"]=="RFC7252" and r["section"] in ("4.4","4.5","4.6")]
+        self.assertEqual(len(rows),11)
+        self.assertTrue(all(r["review"]=="Scoped interpretation" for r in rows))
+        self.assertIn("5429",data["readings"]["7252-1324-1"]["boundary"])
+        self.assertIn("idempotent",data["readings"]["7252-1336-1"]["expectation"])
+        self.assertIn("MTU",data["readings"]["7252-1385-1"]["expectation"])
+        self.assertTrue(any(r["first"]==1183 and r["last"]==1189 and r["section"]=="7252/4.2"
+                            for r in data["context"]))
+
     def test_binding_update_and_echo(self):
         audit=language.current()
         readings=audit["readings"]
