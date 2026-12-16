@@ -8,12 +8,19 @@ from pathlib import Path
 from time import monotonic_ns
 
 import current_upload
+import release_inventory
+import replay
 import roles_build as build
 from fresh_sources import digest, read, save
 from replay import require
 import upload_campaign as existing
 from upload_campaign import u
 
+ORIGINAL = "a8fbff762a6196190149a0f85db687975ac78f1bae5202016e8e6794ad80d68a"
+ACQUIRED = "d2ab6fb271bb3040c0f7a4d8a100c19a69607558"
+ACQUISITION_DRIVER = "bfe3e4ce6f85201c9417bc254c075ad9655fbd96989633fc95431afbf979fd36"
+ACQUISITION_RECEIPTS = "49002398410e54b8f7af1717a1ffc522163b93100307b0554ee2d76ab898ff1b"
+READERS = (current_upload.release, release_inventory, replay, build)
 MODES = ("rotating","stable")
 FILES = {"coaptic":"coaptic-upload", "coap-rs":"rs-upload","go-coap":"upload-coap","libcoap":"upload-libcoap"}
 POLICY = dict(id="clean-block1-1", upload=u.POLICY, isolation=existing.TAG,
@@ -48,6 +55,7 @@ def inputs(stage,folder,seal,observer=None):
     require(re.fullmatch(r"[a-f0-9]{40}",observer) and observer!="0"*40,"invalid driver revision")
     meta=dict(policy=POLICY,build=seal,observer=observer,
               driver=build.pins.code_hash(Path(__file__)), receipts=build.pins.code_hash(Path(current_upload.__file__)),
+              readers={m.__name__:build.pins.code_hash(Path(m.__file__)) for m in READERS},
               builder=plan["builder"],suite=proof["suite"],core=proof["core"],hashes=hashes,versions=versions,
               source_files=files,package=proof["package"],python_script=digest(script))
     return cmds,meta
@@ -60,13 +68,35 @@ def files_for(record):
         yield f"{actor}-{mode}.json",record["isolation"][actor][mode]
 
 
+def check_time(data):
+    # All exchanges are serial. Block timings are nested inside the upload
+    # duration. Only the independent tag events are additive.
+    elapsed = data["elapsed_ns"]
+    wall = [datetime.fromisoformat(data[key]) for key in ("started","finished")]
+    require(all(t.tzinfo == timezone.utc for t in wall), "UTC acquisition timestamps required")
+    span = wall[1]-wall[0]
+    wall_ns = ((span.days*86400+span.seconds)*1_000_000+span.microseconds)*1000
+    intervals = [r["elapsed_ns"] for r in data["uploads"]]
+    intervals.extend(e["ns"] for variants in data["isolation"].values()
+                     for t in variants.values() for e in t["events"])
+    require(intervals and all(type(n) is int and n>0 for n in intervals)
+            and type(elapsed) is int and sum(intervals) <= elapsed <= POLICY["max_ns"],
+            "impossible serial duration")
+    # UTC brackets the monotonic interval. Allow one Windows clock tick
+    # of quantization but reject zero spans or wall-clock discontinuities.
+    require(wall_ns>0 and abs(wall_ns-elapsed) <= 15_625_000,"inconsistent session clocks")
+
+
 def verify(folder,meta,seal):
+    if meta.get("observer")==ACQUIRED:
+        require(seal==ORIGINAL,"unrecognized receipt for frozen observer")
+        meta=dict(meta,driver=ACQUISITION_DRIVER,receipts=ACQUISITION_RECEIPTS)
+        meta.pop("readers")  # First acquisition predates the additional reader manifest.
     require(digest(folder/"record.json")==seal and read(folder/"plan.json")==meta,"different receipt or campaign")
     data=read(folder/"record.json")
     require(data["plan"]==meta and all(data[k]==meta[k] for k in
             ("suite","core","hashes","versions","source_files")),"mixed role sources")
-    require(type(data["elapsed_ns"]) is int and 0 < data["elapsed_ns"] <= POLICY["max_ns"]
-            and datetime.fromisoformat(data["started"])<=datetime.fromisoformat(data["finished"]),"invalid session time")
+    check_time(data)
     names={"record.json","plan.json"}
     for name,row in files_for(data):
         path=folder/name

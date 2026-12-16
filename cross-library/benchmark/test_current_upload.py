@@ -37,6 +37,33 @@ class CurrentUpload(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "timeout"):
             x.verify_wire(record)
 
+    def test_reject_copied_counter_trace(self):
+        data = deepcopy(self.base)
+        data["uploads"][10]["checks"] = deepcopy(data["uploads"][1]["checks"])
+        with self.assertRaisesRegex(ValueError, "counter probes"):
+            x.verify_wire(data)
+
+    def test_separate_b_refusal(self):
+        for kind in (x.wire.CON, x.wire.NON):
+            for code in (136, 163):
+                data = deepcopy(self.base)
+                trial = data["isolation"]["libcoap"]["stable"]
+                event = trial["events"][16]
+                tx = bytes.fromhex(event["tx"])
+                event.update(ns=250_000, rx=x.wire.response(kind,code,b"xy",tx[4:6]).hex())
+                if kind == x.wire.CON:
+                    event["ack"] = "60007879"
+                trial["result"] = x.old.tag_grade(trial["events"],True)
+                self.assertEqual(trial["result"]["wrong_tag_response"], code)
+                self.assertEqual(trial["result"]["status"], "PASS" if code==136 else "PARTIAL")
+                x.verify_wire(data)
+                with self.assertRaisesRegex(ValueError,"unexplained"):
+                    x.release.tag_control(trial["events"])
+                for key, bad in (("ack","60000000"), ("empty","60000000"), ("ns",2_000_000_001),
+                                 ("rx",x.wire.response(kind,code,b"xy",b"xx").hex())):
+                    with self.subTest(key=key,kind=kind), self.assertRaisesRegex(ValueError,"separate"):
+                        x.release.separate_tag_reply(dict(event,**{key:bad}))
+
     def test_wrong_peer_or_missing_compiler(self):
         record = deepcopy(self.base)
         record["hashes"]["go-coap"] = record["hashes"]["libcoap"]

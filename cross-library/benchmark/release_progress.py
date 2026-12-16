@@ -204,7 +204,25 @@ def distinct(record):
         require(len(set(signatures)) == len(readiness.STACKS), "reused timing evidence")
 
 
-def tag_control(events):
+def separate_tag_reply(event):
+    wire = upload_matrix.wire
+    tx = bytes.fromhex(event["tx"])
+    msg = wire.decode(bytes.fromhex(event["rx"]), block1_response=True)
+    con = msg.type == wire.CON
+    fields = {"tx","empty","rx","ns"} | ({"ack"} if con else set())
+    require(set(event) == fields and type(event["ns"]) is int
+            and 0 < event["ns"] <= upload_matrix.POLICY["deadline_ms"] * 1_000_000
+            and event["empty"] == "6000" + tx[2:4].hex()
+            and (con or msg.type == wire.NON) and msg.token == tx[4:4+(tx[0] & 15)]
+            and (not con or event["ack"] == "6000" + msg.mid.hex()),
+            "unverified separate reply")
+    formats = (b"", b"\x01\x01") if msg.code >= 128 else (b"",)
+    require(all(n == 27 or (n == 12 and v in formats) for n,v in msg.options),
+            "unexpected separate response option")
+    return msg
+
+
+def tag_control(events, *, allow_separate=False):
     # Constrain this archived schedule. All PUTs requesting the final segment
     # use NUM=15, M=0, SZX=2. No server sent a separate response in this run.
     for i, event in enumerate(events):
@@ -213,8 +231,11 @@ def tag_control(events):
                     and event["ns"] >= upload_matrix.POLICY["deadline_ms"] * 1_000_000,
                     "premature or unrecorded timeout")
             continue
-        require(set(event) == {"tx", "rx", "ns"}, "unexplained reply")
-        reply = upload_matrix.reply(event, bytes.fromhex(event["tx"]))
+        if allow_separate and i == 16 and "empty" in event:
+            reply = separate_tag_reply(event)
+        else:
+            require(set(event) == {"tx", "rx", "ns"}, "unexplained reply")
+            reply = upload_matrix.reply(event, bytes.fromhex(event["tx"]))
         block = [v for k, v in reply.options if k == 27]
         if i in (0, 17, 19, 36):
             require(not block, "Block1 on counter reply")

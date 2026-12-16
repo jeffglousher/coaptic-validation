@@ -130,6 +130,14 @@ def acquisition_driver(data, digest):
 def independent_intervals(record):
     # Payloads can be deterministic. Screen long interval sequences for an
     # edited copy. This cannot authenticate arbitrary new acquisitions.
+    # Repeated deterministic counters are expected. Identical timings for
+    # all three reads across two endpoints need independent investigation.
+    probes = set()
+    for row in record["uploads"]:
+        checks = tuple(e["ns"] for e in row.get("checks", ()))
+        if len(checks) == 3:
+            require(checks not in probes, "suspected copied intervals in counter probes")
+            probes.add(checks)
     seen = []
     sequences = [r["blocks"] for r in record["uploads"]]
     sequences.extend(t["events"] for modes in record["isolation"].values() for t in modes.values())
@@ -152,9 +160,9 @@ def verify_wire(record):
     for trials in record["isolation"].values():
         for trial in trials.values():
             # Reuse the release controls on counter probes, optional final
-            # echoes and the measured ACK-only timeout. Different separate
-            # response shapes must be reviewed before entering this profile.
-            release.tag_control(trial["events"])
+            # echoes and the measured ACK-only timeout. The live collector
+            # also acknowledges a separate CON reply on the B challenge.
+            release.tag_control(trial["events"], allow_separate=True)
 
 
 def inputs(root, rev, paths):
