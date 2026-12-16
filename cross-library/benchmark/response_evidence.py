@@ -52,7 +52,7 @@ def past():
     return rows
 
 
-def select(features):
+def local_tests(features,selected,expected,distinct):
     # current_features.verify has already reconciled the separate Cargo listing
     # and execution logs. Keep the owner and both log hashes in this projection.
     records = []
@@ -62,14 +62,18 @@ def select(features):
             unit = result["units"][exe]
             for status in ("passed","failed","skipped"):
                 for name in unit[status]:
-                    if "no_response" in name or "no_response" in owner:
+                    if selected(owner,name):
                         records.append(dict(profile=profile,owner=owner,name=name,status=status,
                             executable_label=digest(exe),listing=job["list"]["sha256"],run=job["run"]["sha256"]))
     counts = Counter(r["profile"] for r in records)
     identities = {(r["name"],r["owner"]) for r in records}
-    require(counts==COUNTS and len(identities)==31 and all(r["status"]=="passed" for r in records) and
+    require(counts==expected and len(identities)==distinct and all(r["status"]=="passed" for r in records) and
             len({(r["name"],r["owner"],r["profile"]) for r in records})==len(records),"wrong feature overlap")
     return sorted(records,key=lambda r:(r["owner"],r["name"],r["profile"]))
+
+
+def select(features):
+    return local_tests(features,lambda owner,name: "no_response" in name or "no_response" in owner,COUNTS,31)
 
 
 def sanitize(record):

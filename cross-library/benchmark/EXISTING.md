@@ -379,13 +379,20 @@ via `--directories DIRECTORY` (directory-1 and search-1), the
 [native controls](NATIVE-Q.md) via `--native DIRECTORY`,
 [Echo trials](ECHO.md) via `--echo DIRECTORY`, [No-Response](NO-RESPONSE.md)
 via `--response MASKS_DIRECTORY`, and the earlier upload
-and common attempts. It replays all twenty-seven views from
+and common attempts. It replays all twenty-nine views from
 the saved matrix.json. Earlier exported views retain their original
 reader. Use the HTML trial index or trials.csv for individual directions
 and their JSON pointers. The related_tests field names possible overlaps
 without transferring verdicts. Use errata.csv for scoped RFC Editor records
 and requirements.csv for the original-language review queue. The file
 passages.csv covers additional statements outside the keyword index.
+The [historical method projection](METHODS.md) uses the same verified
+feature record and the tracked process archive. Use methods.csv for
+step-level expectations and observations. The summary-only patch
+workflows are separate in trials.csv. The contracts.csv export indexes
+each declared host test and feature profile once and links to its unique
+execution or marks it unlisted. The Observe selector history uses the
+earlier Python sender and recorded UDP datagrams.
 Use counter.csv for message IDs and observer admission. Use observe.csv for counter cancellation, late traffic, callbacks, readbacks
 and the superseded fixture attempts. Use roles.csv for counter readings, client receipts, closing windows and
 tagged-client results. Empty fields identify measurements outside that

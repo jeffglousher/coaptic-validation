@@ -7,6 +7,8 @@ from current_ledger import direction, joined
 import native_view
 import fresh_sources
 import response_view
+import method_view
+import selector_history
 
 FILTER = Path(__file__).with_name("current_filter.js").read_text(encoding="utf8")
 
@@ -20,6 +22,14 @@ def options(key, label, items):
 
 
 def library_revisions(row):
+    if row["pointer"].startswith("#/methods/cases/"):
+        if "coap-rs" in (row["client"],row["server"]):
+            return [method_view.ev.RUST_CRATE,"03403bb63f8d9ba563e955c634c0b77ecec79781"]
+        if "libcoap" in (row["client"],row["server"]):
+            return [method_view.ev.C_SOURCE,selector_history.C_FIXTURE]
+        return []
+    if row["pointer"].startswith("#/selectors/rows/") and row["server"]=="libcoap":
+        return [method_view.ev.C_SOURCE]
     if row["pointer"].startswith("#/response/acquisition/"):
         return [response_view.SOURCES[row["server"]]]
     if row["pointer"].startswith("#/echo/"):

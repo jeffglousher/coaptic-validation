@@ -86,6 +86,16 @@ def details(r,plan):
     return "\n".join(lines)
 
 
+def host_trials(records,host,entry,campaign,branch,related):
+    for i,r in enumerate(records):
+        yield entry(campaign,r["name"],"local test","coaptic","",r["profile"],"PASS",
+              r["owner"]+" · "+r["status"],f"#/{branch}/local/{i}",suite=host["plan"]["suite"],
+              core=host["plan"]["core"],expected="Named test executes and passes in its own executable.",
+              oracle="current_features.verify · listed and executed by owner",
+              evidence=f'Features {ev.FEATURES} · list {r["listing"]} · run {r["run"]} · label {r["executable_label"]}',
+              limits=LIMIT,obligation="Local feature test only",related=related)
+
+
 def trials(data,host,entry):
     plan = data["acquisition"]["plan"]
     proof = plan["servers"]
@@ -96,13 +106,7 @@ def trials(data,host,entry):
               expected=expected(r),oracle=rules.POLICY["oracle"],evidence=details(r,plan)+"\nRecord "+ev.RECORD,
               limits=rules.POLICY["observation"],images={r["actor"]:identity(r,proof)},
               sample=f'order {r["turn"]} · slot {r["pos"]+1}',related=[OLD,HOST])
-    for i,r in enumerate(data["local"]):
-        yield entry(HOST,r["name"],"local test","coaptic","",r["profile"],"PASS",
-              r["owner"]+" · "+r["status"],f"#/response/local/{i}",suite=host["plan"]["suite"],
-              core=host["plan"]["core"],expected="Named test executes and passes in its own executable.",
-              oracle="current_features.verify · listed and executed by owner",
-              evidence=f'Features {ev.FEATURES} · list {r["listing"]} · run {r["run"]} · label {r["executable_label"]}',
-              limits=LIMIT,obligation="Local feature test only",related=[ev.LABEL])
+    yield from host_trials(data["local"],host,entry,HOST,"response",[ev.LABEL])
     for i,r in enumerate(data["past"]):
         yield entry(OLD,r["case"],"server","coaptic","","Earlier process fixture","PARTIAL",
               "Original result "+r["status"]+" · "+json.dumps(r["check"],sort_keys=True),f"#/response/past/{i}",

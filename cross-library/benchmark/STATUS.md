@@ -76,11 +76,21 @@ alone and 56 were silent. No application effect or option adoption
 follows from silence. The 31 named local tests and six older process
 summaries have their own evidence and no share of those 400 exchanges.
 
-The original-language index has 655 scoped readings, 111 context entries
-and 2,065 unreviewed markers. These are search positions. They give no
-compliance credit. The 166 additional passages cover areas including
+The [method archive](METHODS.md) has 40 workflows with 1,160 checked
+process responses and 16 partial patch summaries. The checks apply to
+application fixtures. Wire encoding and concurrent atomicity stay open.
+The 424 related local executions cover 81 distinct owner and test pairs.
+Across all 52 host contracts, 288 tests ran 1,482 times in six profiles.
+Of those executions, 377 already appear under methods or No-Response.
+The eight historical selector lifecycles used a reference client. Pacing
+remains partial. The application DELETE fixture expects 4.04 where
+RFC 7252 recommends 2.02 for an absent target.
+
+The original-language index has 686 scoped readings, 144 context entries
+and 2,001 unreviewed markers. These are search positions. They give no
+compliance credit. The 195 additional passages cover areas including
 block completion, changed size estimates, tag lists, concurrent operations,
-discovery, Echo authority, No-Response and refusal semantics. The [extended token schedule](TOKEN-ROLES.md) keeps
+discovery, Echo authority, No-Response, FETCH, patch methods, 4.29 and Hop-Limit. The [extended token schedule](TOKEN-ROLES.md) keeps
 stateful UDP, capability discovery and bounded service distinct.
 
 The [source register](standards.md#source-register-and-transport-review)

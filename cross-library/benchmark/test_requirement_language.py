@@ -9,6 +9,22 @@ import source_view
 
 
 class LanguageTests(unittest.TestCase):
+    def test_methods_rate_limit_and_proxy(self):
+        data = language.current()
+        for doc,n in (("8132",11),("8516",4),("8768",16)):
+            rows = [r for r in language.records(data) if r["document"]=="RFC"+doc]
+            self.assertEqual(len(rows),n+11)
+            self.assertEqual(sum(r["review"]=="Terminology" for r in rows),11)
+            self.assertFalse(any(r["review"]=="Unreviewed reference" for r in rows))
+        for marker,phrase in (("8132-379-1","Content-Format"),("8132-538-1","atomically"),
+                              ("8516-161-1","similar requests"),("8768-138-1","4.00"),
+                              ("8768-190-1","Stop forwarding"),("8768-192-1","5.08")):
+            self.assertIn(phrase,data["readings"][marker]["expectation"])
+        extra = {(r["section"],r["first"]):r["expectation"] for r in data["context"]}
+        self.assertIn("cache key",extra["8132/2",300])
+        self.assertIn("60 seconds",extra["8516/4",162])
+        self.assertIn("HTTP 508",extra["8768/5",244])
+
     def test_echo_purpose_and_errata(self):
         audit = language.current()
         rows = {r["marker"]:r for r in language.records(audit) if r["document"] == "RFC9175"}
