@@ -62,6 +62,6 @@ class Projection(unittest.TestCase):
             diag.inspect(row,{**row,**modes.replay.outcome(tagged.normalize(row)[0])})
 
     def test_disjoint_evidence(self):
-        self.assertEqual(len(set(echo_view.LINKS.values())),6)
+        self.assertEqual(len(set(echo_view.LINKS.values())),9)
         self.assertEqual(len(set(echo_view.NAMES.values())),8)
         self.assertNotIn("twice",echo_view.CONTROL)

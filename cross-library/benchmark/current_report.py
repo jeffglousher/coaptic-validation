@@ -242,6 +242,8 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
         need(rebuild is not None and location is not None and
              location.resolve() == (rebuild/"location-1").resolve(), "Echo requires the original POST build")
         echo = echo_view.load(rebuild.resolve(),echo_dir.resolve())
+        for kind in ("record","capture","plan"):
+            files[echo_view.stock.LABEL+" "+kind] = echo_dir/"stock-1/new"/(kind+".json")
         for group,path in (("Echo",echo_dir/"trials"),(echo_view.PILOT,echo_dir/"mode-1/trials"),
                            (echo_view.MODE,echo_dir/"mode-2")):
             for kind in ("plan","record"):
@@ -254,7 +256,7 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     check_roster(host["plan"], links)
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/23", **({"echo":echo} if echo_dir else {}), **({"native":native} if native_dir else {}), **(matched if matched_dir else {}), **({"discovery":directories} if discovery_dir else {}),
+    return dict(schema="private-coap-view/24", **({"echo":echo} if echo_dir else {}), **({"native":native} if native_dir else {}), **(matched if matched_dir else {}), **({"discovery":directories} if discovery_dir else {}),
                 **({"conditional":workflows} if conditional_dir else {}),
                 **({"watch":watch,"counter":counter} if watch_dir else {}),
                 **({"extensions":lengths,"diagnostics":diagnostics} if extensions else {}),

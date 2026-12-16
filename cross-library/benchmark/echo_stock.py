@@ -143,6 +143,21 @@ def build(folder, stock, cmake):
     return artifacts(folder)
 
 
+def matches_mode(mode, packets):
+    """Check a configuration signature of this empty POST on pinned libcoap only.
+
+    coap_net.c inserts the minimal uint32 tx_rtag in the managed path.
+    This is independent of the 0–8 byte domain of the protocol option.
+    """
+    if not packets:
+        return False
+    if mode == "default":
+        return all(not p["tags"] for p in packets)
+    first = packets[0]["tags"]
+    return (mode == "managed" and len(first) == 1 and len(first[0]) <= 8
+            and not first[0].startswith("00") and all(p["tags"] == first for p in packets))
+
+
 def analyze(rows):
     results = tagged.grades(rows,{"rows":[]},{"rows":[]})
     hits, controls, singles, baseline, resolved = [], 0, 0, 0, 0
@@ -176,7 +191,8 @@ def analyze(rows):
             hits.append(row["slot"])
             resolved += 1
         result.update(packets=packets,tags=[p["tags"] for p in packets])
-    complete = (controls,singles,baseline,resolved) == (12,8,10,2)
+    attributed = all(matches_mode(r["mode"],r["packets"]) for r in results)
+    complete = attributed and (controls,singles,baseline,resolved) == (12,8,10,2)
     disposition = ("INCONCLUSIVE" if not complete or any(r["late"] or not r["packets"] for r in results)
                    else "FAILURE REPRODUCED" if len(hits) == 2
                    else "PATTERN NOT REPRODUCED")

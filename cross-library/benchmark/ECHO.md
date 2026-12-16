@@ -114,6 +114,24 @@ after process exit cannot confirm the finding. The static build and
 observed receipts establish local consistency. They do not authenticate
 a collector that controls all source files and hashes.
 
+### Clean build outcome
+
+At suite dcf1016 the stock-only run rebuilt all 31 static library source
+files. The executable and library digests both differed from the initial
+paired build. The switched client source digest matched. The original
+32 outcomes reproduced, including the two second-challenge failures.
+These are two observations of the same behavior on each build. The
+builds share a source revision, adapter, host and reference.
+
+The reader also checks a signature of this specific configuration. The
+managed context inserts a minimal uint32 Request-Tag on the empty POST.
+The default context sends none. A missing, changed or incorrectly encoded
+tag in this stock reproduction leaves its mode attribution inconclusive.
+The reference accepts zero through eight bytes in both modes. Other
+implementations may use different tag encodings. The mode check is a
+retrospective safeguard against mixed-up cohorts, with no change to the
+observed grades. It is independent of the sender's Echo obligations.
+
 ## Original private captures
 
 Use the reviewed [clean host stage](FRESH-HOST.md) with the original
@@ -154,9 +172,9 @@ pinned predecessor under a separate root and refuses an unrelated pilot.
 ```
 
 Use `--echo DIRECTORY` with the [combined report](EXISTING.md#inspect-the-combined-record).
-The directory holds trials, mode-1 and mode-2. Every attempt has an
-individual receipt. The report checks all three complete rosters, the
-compiled image, original library, driver hashes and all six plan and
-record digests. Its separate structural decoder preserves options after a
+The directory holds trials, mode-1, mode-2 and stock-1. Every attempt has an
+individual receipt. The report checks all four complete rosters, the
+compiled image, original library, driver hashes and all eight plan and
+record digests plus the clean build's pre-analysis capture. Its separate structural decoder preserves options after a
 malformed retry. Packet events use zero-based indices, challenge values
 use one-based indices, and the first request precedes any challenge.

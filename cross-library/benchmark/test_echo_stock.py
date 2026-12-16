@@ -46,6 +46,35 @@ class Reproduction(unittest.TestCase):
         with self.assertRaises(ValueError):
             stock.check_log("",['set(CMAKE_C_COMPILER_ID "MSVC")','set(CMAKE_C_COMPILER_VERSION "19.44.35228.0")'],Path.cwd())
 
+    def test_control_attribution_survives_neither_swaps_nor_tag_loss(self):
+        for i in (0,2,4,16,18,20):
+            rows = make_rows()
+            rows[i],rows[i+1] = ({**rows[i+1],**stock.modes.schedule()[i]},
+                                 {**rows[i],**stock.modes.schedule()[i+1]})
+            self.assertEqual(stock.analyze(rows)["summary"]["disposition"],"INCONCLUSIVE")
+        for method in ("omit","wide","padded"):
+            rows = make_rows()
+            for row in rows:
+                if row["mode"] == "managed":
+                    for event in row["events"]:
+                        if method == "omit":
+                            event["rx"] = stock.tagged.separate(bytes.fromhex(event["rx"]))[0].hex()
+                        elif row["case"] == "twice":
+                            token = "0102030405060708" if method == "wide" else "00020304"
+                            event["rx"] = event["rx"].replace("e4000c01020304",
+                                ("e8000c" if method == "wide" else "e4000c")+token)
+                            event["rx"] = event["rx"].replace("d41b01020304",
+                                ("d81b" if method == "wide" else "d41b")+token)
+            self.assertEqual(stock.analyze(rows)["summary"]["disposition"],"INCONCLUSIVE")
+
+    def test_zero_and_minimal_encoding(self):
+        for value in ("","01","0100","010000","80000000"):
+            self.assertTrue(stock.matches_mode("managed",[{"tags":[value]}]))
+        for tags in ([],["00"],["0001"],["01","02"],["0102030405"]):
+            self.assertFalse(stock.matches_mode("managed",[{"tags":tags}]))
+        self.assertTrue(stock.matches_mode("default",[{"tags":[]}]))
+        self.assertFalse(stock.matches_mode("managed",[{"tags":["01"]},{"tags":["02"]}]))
+
     def test_missing_control_cannot_confirm(self):
         rows = make_rows()
         rows[0]["stdout"] = ""
@@ -60,6 +89,8 @@ class Reproduction(unittest.TestCase):
     def test_one_success_does_not_reproduce_a_repeated_failure(self):
         rows = make_rows()
         rows[14] = trial(stock.modes.schedule()[14])
+        for i,e in enumerate(rows[14]["events"]):
+            e["rx"] += ("d41b" if i else "e4000c")+"31323334"
         summary = stock.analyze(rows)["summary"]
         self.assertEqual(summary["duplicate_slots"],[31])
         self.assertEqual(summary["disposition"],"PATTERN NOT REPRODUCED")

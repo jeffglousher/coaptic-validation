@@ -15,7 +15,10 @@ sent two Echo options together on both second challenges. The reference
 then withheld the final response. The original pilot rejected tagged
 requests, blocking all 16 managed slots. The corrected comparison repeats
 both modes in the same executable. Each attempt and the original fixture
-verdict remain visible. No other implementation inherits this finding.
+verdict remain visible. A clean stock build at dcf1016 repeated all 32
+outcomes, including the two malformed retries. Four observations across
+two builds describe the same issue. No other implementation inherits this
+finding.
 
 The [native Q-Block supplement](NATIVE-Q.md) separates 19 scheduled outcomes
 from five checks on their discovery setup. An otherwise successful libcoap

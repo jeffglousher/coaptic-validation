@@ -3,6 +3,7 @@ from html import escape
 import json
 
 import echo_diagnosis as diag
+import echo_stock_evidence as stock
 
 import echo_campaign as live
 import echo_reader as reader
@@ -14,7 +15,7 @@ PROFILE = "UDP · CON POST · piggybacked ACK"
 OBSERVER = "a8c78e2b986dc9a3753b7d61f08a46f93ef6b364"
 PLAN = "f4f98381cfb1aa11b4455707031b63daa935aa8b65a268168a6e0daa73ce4a04"
 RECORD = "d74832b0de62e723c0ab6cc214a083f8329f8d372b1b8600a4a59da375317ad9"
-LINKS = {**diag.LINKS, "Echo plan": PLAN, "Echo record": RECORD}
+LINKS = {**diag.LINKS, **stock.LINKS, "Echo plan": PLAN, "Echo record": RECORD}
 MARKERS = ["9175-"+n+"-1" for n in ("251","306","307","309","310","315","414","418")]
 NAMES = {"created":"Bare 2.01", "unauthorized":"Bare 4.01", "success-echo":"2.01 with 8-byte Echo",
          "eight":"4.01 · 8 bytes", "twelve":"4.01 · 12 bytes", "thirteen":"4.01 · 13 bytes",
@@ -24,6 +25,7 @@ CONTROL = (*live.CONTROLS,"success-echo")
 
 def check(data):
     diag.check(data)
+    stock.check(data)
     expected = reader.review(data["raw"],OBSERVER,RECORD,PLAN)
     require(reader.canonical(expected) == reader.canonical(data["rows"]), "inconsistent Echo projection")
 
@@ -31,6 +33,7 @@ def check(data):
 def load(stage, folder):
     data = reader.load(stage,folder/"trials",OBSERVER,RECORD,PLAN)
     data["modes"] = diag.load(stage,folder,data["raw"])
+    data["stock"] = stock.load(folder/"stock-1",data)
     return data
 
 
@@ -143,8 +146,8 @@ def summary(data):
 def markdown(data):
     return ["", "## Echo on POST responses", "", summary(data), "",
             live.POLICY["limits"], "", live.POLICY["adapter"], "",
-            FINDING, "", SCOPE, "", PILOT_NOTE, "",
-            "[All 144 attempts](echo.csv) · [Client comparison](index.html#echo)", ""]
+            FINDING, "", SCOPE, "", PILOT_NOTE, "", REPEAT, "",
+            "[All 176 attempts](echo.csv) · [Client comparison](index.html#echo)", ""]
 
 
 def render(data, table, verdict):
@@ -162,7 +165,7 @@ def render(data, table, verdict):
     rows = [[escape(NAMES[name]),rnd,*[cell(groups[name,rnd,actor]) for actor in live.ACTORS]]
             for name in NAMES for rnd in (1,2)]
     return "".join(['<section id="echo"><h2>Echo on POST responses</h2><p>',escape(summary(data)),
-                    '</p><p>',escape(p["topology"]),' <a href="echo.csv">144 client attempts</a></p>',
+                    '</p><p>',escape(p["topology"]),' <a href="echo.csv">176 client attempts</a></p>',
                     '<p>The first six rows check delivery only. The last case ',
                     'offers a fresh 40-byte challenge only after a correct eight-byte retry.</p>',
                     '<p>',escape(p["limits"]),' ',escape(p["adapter"]),'</p>',
@@ -187,22 +190,38 @@ SCOPE = ("Same libcoap 4.3.5 executable and archive in both modes. Managed mode 
          "The fixture withheld the final response to a duplicate Echo. There is no separate timeout fault.")
 
 
-def mode_events(data):
+REPEAT = ("A second build from clean suite and libcoap checkouts reproduced the same two failures "
+          "in slots 14 and 31. All 32 outcomes matched the corrected comparison. The builds share "
+          "client source, library revision and oracle. They provide repeat evidence for one defect. "
+          "The tag pattern corroborates the stock mode labels only.")
+
+
+def cohorts(data):
     d = data["modes"]
-    for n,r in enumerate(d["rows"]):
-        first = n < 32
-        group = PILOT if first else MODE
+    previous = d["pilot"]["plan"]["build"]
+    for i,r in enumerate(d["rows"]):
+        first = i < 32
+        name = "pilot" if first else "current"
+        yield (PILOT if first else MODE, r, d[name], "mode-1/trials" if first else "mode-2",
+               f"#/echo/modes/{name}", f"#/echo/modes/rows/{i}", diag.tagged.PRIOR,
+               previous["exe"],previous["inputs"]["library"])
+    fresh = data["stock"]["raw"]
+    build = fresh["plan"]["build"]
+    for i,r in enumerate(data["stock"]["rows"]):
+        yield (stock.LABEL,r,fresh,"stock-1/new/trials","#/echo/stock/raw",f"#/echo/stock/rows/{i}",
+               stock.SUITE,build["image"],build["library"])
+
+
+def mode_events(data):
+    for group,r,source,directory,root,pointer,suite,exe,archive in cohorts(data):
+        first = group == PILOT
         j = r["slot"]
-        source = d["pilot" if first else "current"]
-        i = "pilot" if first else "current"
         original = source["rows"][j]
         arm = r["mode"]
         ctx = MODE_PROFILES[arm]
         policy = source["plan"]["policy"]
-        directory = "mode-1/trials" if first else "mode-2"
-        where = f'#/echo/modes/{i}/rows/{j}'
-        image = (f'libcoap 4.3.5 · {src.LIBCOAP} · image {diag.tagged.IMAGE} · archive '
-                 +d["pilot"]["plan"]["build"]["inputs"]["library"]+" · MSVC 19.44.35228.0")
+        where = f"{root}/rows/{j}"
+        image = f"libcoap 4.3.5 · {src.LIBCOAP} · image {exe} · archive {archive} · MSVC 19.44.35228.0"
         raw = {"raw":source}
         actual = [detail(raw,r), "Original fixture verdict · "+r["original"]]
         for k,p in enumerate(r["packets"]):
@@ -215,10 +234,10 @@ def mode_events(data):
                    applicability=policy["topology"]+" "+policy["parameter"]+" "+policy["eligibility"],
                    oracle=policy["oracle"]+" "+policy["seed"],
                    limits=policy["limits"]+" "+policy["adapter"]+" "+(PILOT_NOTE if first else SCOPE),
-                   suite=diag.tagged.PRIOR,collector=source["plan"]["observer"],identity=image,
+                   suite=suite,collector=source["plan"].get("observer",suite),identity=image,
                    evidence=(f'{where} · {directory}/{j:03}.json · SHA-256 {reader.digest(original)} · '
                              f'plan {LINKS[group+" plan"]} · record {LINKS[group+" record"]}'),
-                   pointer=f"#/echo/modes/rows/{n}")
+                   pointer=pointer)
 
 
 def trials(data,entry):
@@ -226,7 +245,7 @@ def trials(data,entry):
     for row in mode_events(data):
         yield entry(row["campaign"],row["case"],"client","libcoap","",row["profile"],row["verdict"],
                     row["actual"],row["pointer"],suite=row["suite"],collector=row["collector"],
-                    base_suite=live.location.SUITE,refs=row["references"],obligation=row["applicability"],
+                    base_suite="" if row["campaign"] == stock.LABEL else live.location.SUITE,refs=row["references"],obligation=row["applicability"],
                     expected=row["expected"],oracle=row["oracle"],limits=row["limits"],
                     evidence=row["evidence"],images={"libcoap":row["identity"]},sample=row["sample"])
 
@@ -234,8 +253,8 @@ def trials(data,entry):
 def csv_rows(data):
     for row in common_export(data):
         yield dict(campaign=LABEL,mode="original",original=row["status"],tags="[]",**row)
-    for i,(item,r) in enumerate(zip(mode_events(data),data["modes"]["rows"],strict=True)):
-        raw = data["modes"]["pilot" if i < 32 else "current"]["rows"][r["slot"]]
+    for item,(_,r,source,*_) in zip(mode_events(data),cohorts(data),strict=True):
+        raw = source["rows"][r["slot"]]
         values = {k:v for k,v in r.items() if k not in ("packets","tags")}
         yield dict(campaign=item["campaign"],tags=json.dumps(r["tags"]),**values,
                    profile=item["profile"],expected=item["expected"],observation=item["actual"],
@@ -246,7 +265,7 @@ def csv_rows(data):
 
 
 def export(data):
-    rows = [*data["rows"],*data["modes"]["rows"]]
+    rows = [*data["rows"],*data["modes"]["rows"],*data["stock"]["rows"]]
     for row,record in zip(rows,csv_rows(data),strict=True):
         del record["requests"]
         yield dict(**record,**counts(row))
@@ -260,12 +279,14 @@ def mode_table(data,table,verdict):
         return verdict(item["verdict"],text,context=context)
     by = {(r["campaign"],r["case"],r["round"],r["mode"]):r for r in mode_events(data)}
     rows = [[escape(NAMES[name]),n,*(cell(by[arm,"ECHO-"+name.upper(),n,mode])
-             for arm in (MODE,PILOT) for mode in ("default","managed"))]
+             for arm in (MODE,stock.LABEL,PILOT) for mode in ("default","managed"))]
             for name in NAMES for n in (1,2)]
     return ("<h3>libcoap configuration check</h3>"
             "<p>Row labels describe planned responses. Open a verdict for the actual number sent. "
             "Packet indices start at zero and challenge numbers start at one. A repeat is an identical "
             "request datagram from the same socket.</p><p>"+escape(FINDING)+"</p><p>"+escape(SCOPE)
             +"</p><p>"+escape(PILOT_NOTE)+"</p>"+
-            table(["Response","Round","Default","Managed","Pilot default","Pilot managed"],rows,
-                  "Corrected reference first, followed by the original fixture attempts"))
+            "<p>"+escape(REPEAT)+"</p>"+
+            table(["Response","Round","Corrected default","Corrected managed",
+                   "Rebuild default","Rebuild managed","Pilot default","Pilot managed"],rows,
+                  "Corrected run, clean stock rebuild and original pilot"))

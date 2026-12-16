@@ -336,9 +336,9 @@ def markdown(doc, events):
             continue
         if r["campaign"] in ("Historical", "Measurements", *paced.stats.LABELS) or r["verdict"] in ("PASS","DIAGNOSTIC"):
             continue
-        actual = r["actual"].splitlines()[0] if r["campaign"] in (echo_view.LABEL, echo_view.MODE, echo_view.PILOT, locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS, *counter_view.FOLDERS, *conditional.ev.FOLDERS, *discovery.ev.RUNS, directories_view.LABEL, directories_view.SEARCH) else r["actual"]
+        actual = r["actual"].splitlines()[0] if r["campaign"] in (echo_view.LABEL, echo_view.MODE, echo_view.PILOT, echo_view.stock.LABEL, locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS, *counter_view.FOLDERS, *conditional.ev.FOLDERS, *discovery.ev.RUNS, directories_view.LABEL, directories_view.SEARCH) else r["actual"]
         reason = escape(actual).replace("\n", " ")
-        limitations = "" if r["campaign"] in (echo_view.LABEL, echo_view.MODE, echo_view.PILOT, locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS, *counter_view.FOLDERS, *conditional.ev.FOLDERS, *discovery.ev.RUNS, directories_view.LABEL, directories_view.SEARCH) else r["limits"]
+        limitations = "" if r["campaign"] in (echo_view.LABEL, echo_view.MODE, echo_view.PILOT, echo_view.stock.LABEL, locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS, *counter_view.FOLDERS, *conditional.ev.FOLDERS, *discovery.ev.RUNS, directories_view.LABEL, directories_view.SEARCH) else r["limits"]
         native_sample = (r["sample"]+" · ") if r["pointer"].startswith(("#/native/","#/echo/")) else ""
         lines.append(f'- **{r["verdict"]}** · {r["campaign"]} · {native_sample}{r["case"]} · '
                      f'{direction(r)} ({r["role"]}) · {reason} {limitations} · `{r["pointer"]}`')
