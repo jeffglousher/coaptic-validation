@@ -6,11 +6,11 @@ from replay import require
 
 GROUP="Separate response history"
 MARKERS=["7252-1153-1","7252-1846-1","7252-1862-1","7252-1951-1","7252-1958-1","7252-2224-1"]
-MODE={"direct":"Direct delivery","loss":"First response dropped","permanent":"All responses dropped",
+MODE={"direct":"Direct delivery","loss":"First CON response dropped","permanent":"Both CON responses dropped",
       "fresh":"Fresh client after timeout"}
 LIMITS=("A forwarded ACK does not show when a client or server processed it. "
         "The traces end before we could verify that each ACK stopped all later retries. "
-        "A single retry cannot establish the backoff policy.")
+        "A single retry cannot establish the backoff policy. A timeout error and host duration do not measure the precise expiry instant.")
 FIXTURE=("When coap-rs is the responder, the standalone suite listener handles separate responses. "
          "Look under fixture for the Coaptic client against that listener. No native coap-rs server credit.")
 PLUG=("CORE_09 calls for Content-Format. The CORE_11 description requires a nonempty token and does not "
@@ -51,14 +51,16 @@ def observed(c):
         suffix+=" Client timed out."
     else:
         suffix+=" Client returned the exact body."
-    outcome="Both CON attempts dropped" if c["mode"]=="permanent" else "Final Empty ACK matched"
+    outcome="Initial Empty ACK forwarded. Both CON responses dropped" if c["mode"]=="permanent" else "Final Empty ACK matched"
     return (f'{outcome}. {len(t)} datagrams. {c["token_bytes"]} token bytes. Content-Format {fmt}.'+suffix)
 
 
-def expected(mode):
+def expected(mode,v6):
     start="Empty ACK for GET, then CON 2.05 with the original token, new MID and separate-payload. "
+    if v6:
+        start+="Require one text/plain Content-Format. "
     if mode=="permanent":
-        return start+"Drop both attempts. No response ACK. Require a timeout at the 6 s budget."
+        return start+"Drop both attempts. No response ACK. Require a timeout event and at least 6 s of host time."
     return start+("Drop the first CON, match the retransmission. " if mode=="loss" else "")+(
         "Require the matching Empty ACK and application delivery.")
 
@@ -88,7 +90,7 @@ def trials(data,entry):
         yield entry(GROUP,"GET /separate","fixture" if fixture else "pair",client,server,
                     profile,"PASS" if v6 else "PARTIAL",observed(c),pointer,
                     suite=b["build"],collector=b["suite"],core=b["core"],refs=refs,related=related,
-                    obligation="Unprotected Windows loopback · "+MODE[mode],expected=expected(mode),
+                    obligation="Unprotected Windows loopback · "+MODE[mode],expected=expected(mode,v6),
                     oracle="process_separate."+("ipv6" if v6 else "ipv4"),limits=" ".join(limits),
                     evidence=f'Archive {methods.old.ARCHIVE} · {source} · case evidence SHA-256 {row["sha256"]}',
                     stimulus="injected" if mode in ("loss","permanent") else "",sample=sample,images=relay.peer_ids(b))

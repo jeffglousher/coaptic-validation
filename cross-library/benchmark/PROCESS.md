@@ -42,7 +42,9 @@ code 130 (4.02) and readback `0:0`. No payload can be decoded from those
 summaries. They give no independent wire credit for the problem fields
 or the [mixed-option rule](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.1).
 
-The inventory links 163 schedule entries to trial evidence. Each IPv6 separate-response entry groups three trials. Three are earlier
+The inventory links 163 schedule entries to trial evidence. Entries 115 and 296 each group three trials. In process.csv use
+linked_trial, second_trial and third_trial. Every nonempty pointer
+resolves to exactly one row in trials.csv. Three are earlier
 Observe summaries already shown as partial in the common history.
 A declared client image identifies the campaign build. Some stimuli
 come from a Python driver. Do not infer a native client result from the
@@ -56,7 +58,9 @@ in both campaigns. Equal summaries can be expected for deterministic
 fixtures. The equality check neither proves copying nor certifies
 independence. Nonmatching hashes can reflect only different timestamps.
 Across both schedules 1,490 events have paired elapsed and total host
-durations. No exact pair recurs. A repeat would require inspection.
+durations. Another 128 error events have host durations only.
+The paired readings are unique. The 128 host-only values are also
+distinct. A repeat would require inspection.
 
 ## Upload receipts
 
@@ -67,6 +71,9 @@ Each wrong-byte receipt carries 4.00 with an empty body. Each final
 readback carries 2.05 with `2:3` for accepted bodies and handler calls.
 There are 80 distinct duration pairs. None is a performance comparison.
 
+Coaptic and coap-rs servers use the same
+[UploadResource](../../tools/interop/support.rs#L400) application handler.
+The libcoap server uses a [C handler](../../tools/interop/libcoap/peer.c#L393).
 The runner expected two 2.01 responses and intermediate counts of
 `1:1` and `1:2`. The archive omits those receipts and the actual blocks.
 The request datagram counts for 2000 and 4096 bytes are 2 and 4 over UDP
@@ -95,11 +102,15 @@ stopped. One retry cannot test the full backoff algorithm.
 | IPv4 ordinary delivery | 10 | Partial. No client receipt retained |
 | IPv4 drop the first separate CON | 6 | Partial. Application delivery and fresh-client recovery lack receipts |
 | IPv6 drop the first separate CON | 2 | Retried response delivered and acknowledged with exact body |
-| IPv6 drop both observed attempts | 2 | Expected client timeout at the 6 s budget |
+| IPv6 forward Empty ACK and drop both CON responses | 2 | Client timeout errors. The configured budget was 6 s |
 | IPv6 fresh client after timeout | 2 | Delivered on a new path to the same server socket |
 
 Both IPv6 runs retained a loopback probe, IPv6-only relay settings,
-three distinct client sockets and complete process results. With a
+three distinct client sockets and complete process results. Each CON
+response on that path requires exactly one text/plain Content-Format.
+In both archives successive first request timestamps are farther apart
+than the preceding host call duration. This checks consistency for
+these captures. The relay cannot time process startup or exact expiry. With a
 coap-rs responder the [standalone listener](../../tools/interop/separate_listener.rs)
 owns retransmission. These ten traces use **fixture** in the trial
 filter. The client in that direction is Coaptic. The reverse direction

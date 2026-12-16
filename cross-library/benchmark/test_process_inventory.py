@@ -144,6 +144,30 @@ class Inventory(unittest.TestCase):
             with self.subTest(field=key),self.assertRaises(ValueError):
                 inv.uploads.assess(p,dict(original,**{key:val}),set())
 
+    def test_copied_timeout_is_not_a_second_attempt(self):
+        r=self.originals[inv.separate.IPV6]["schedules"]["permanent"]["result"]
+        records={k:dict(capture=dict(cases=[dict(evidence=deepcopy(r))])) for k in inv.ARCHIVES}
+        with self.assertRaisesRegex(ValueError,"repeated host-only"):
+            inv.check_receipt_clocks(records)
+
+    def test_missing_format_and_premature_recovery(self):
+        for mode in ("fresh","permanent","loss"):
+            e=deepcopy(self.originals[inv.separate.IPV6])
+            for q in e["schedules"][mode]["proof"]["trace"]:
+                if q["direction"]=="response" and q["hex"].startswith("4845"):
+                    self.assertEqual(q["hex"][24:26],"c0")
+                    q["hex"]=q["forwarded_hex"]=q["hex"][:24]+q["hex"][26:]
+            with self.subTest(mode=mode),self.assertRaisesRegex(ValueError,"missing IPv6 text/plain"):
+                inv.separate.ipv6(e,set())
+        e=deepcopy(self.originals[inv.separate.IPV6])
+        d=e["schedules"]
+        trace=d["fresh"]["proof"]["trace"]
+        delta=trace[0]["time_ns"]-d["permanent"]["proof"]["trace"][-1]["time_ns"]-100
+        for q in trace:
+            q["time_ns"]-=delta
+        with self.assertRaisesRegex(ValueError,"overlapping"):
+            inv.separate.ipv6(e,set())
+
     def test_separate_history(self):
         from process_view import separate
         from current_explorer import library_revisions
@@ -171,6 +195,20 @@ class Inventory(unittest.TestCase):
         self.assertEqual(len(summaries),4)
         self.assertTrue(all(r["summary"]["ack_mid"]==33 and not r["linked"] and
                             r["review"]==inv.SUMMARY for r in summaries))
+
+    def test_every_process_link_names_one_actual_trial(self):
+        rows=list(view.inventory(self.projection))
+        keys=("linked_trial","second_trial","third_trial")
+        linked=[r[k] for r in rows for k in keys if r[k]]
+        self.assertEqual(len(linked),167)
+        self.assertEqual([r["entry"] for r in rows if r["third_trial"]],[115,296])
+        sep=list(view.separate.trials(self.projection,current_ledger.entry))
+        self.assertEqual({t["pointer"] for t in sep},{p for p in linked if p.startswith("#/process/separate/")})
+        trials=[dict(pointer=k) for k in linked]
+        view.check_links(self.projection,trials)
+        for bad in (trials[:-1],trials+[trials[0]]):
+            with self.assertRaisesRegex(ValueError,"trial pointer"):
+                view.check_links(self.projection,bad)
 
     def test_separate_altered_sequences(self):
         sep=inv.separate

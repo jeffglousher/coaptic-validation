@@ -103,7 +103,7 @@ def mixed_summary(profile, item):
 
 def check_receipt_clocks(records):
     # A collision is a cue to review an archive, not proof of copying.
-    seen=set()
+    seen,host_only=set(),set()
     def scan(node):
         if isinstance(node,dict):
             if "elapsed_ns" in node and "host_total_ns" in node:
@@ -111,6 +111,11 @@ def check_receipt_clocks(records):
                 require(all(type(v) is int and v>0 for v in key) and key[0]<=key[1]
                         and key not in seen,"invalid or repeated process receipt durations")
                 seen.add(key)
+            elif "host_total_ns" in node:
+                total=node["host_total_ns"]
+                require(type(total) is int and total>0 and node["event"]=="error" and total not in host_only,
+                        "invalid or repeated host-only process duration")
+                host_only.add(total)
             for v in node.values():
                 scan(v)
         elif isinstance(node,list):
@@ -119,7 +124,7 @@ def check_receipt_clocks(records):
     for archive in ARCHIVES:
         for item in records[archive]["capture"]["cases"]:
             scan(item["evidence"])
-    require(len(seen)==1490,"unmatched process receipt durations")
+    require(len(seen)==1490 and len(host_only)==128,"unmatched process receipt durations")
 
 
 def project(records,methods,response,history):

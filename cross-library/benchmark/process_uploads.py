@@ -9,7 +9,8 @@ LABEL = "Upload receipts"
 SCOPE = ("The original runner asserted successful POSTs and intermediate counts. Only the wrong-byte response "
          "and final readback have retained client receipts. Digests describe the intended inputs. "
          "Request datagram counts do not identify Block1 NUM, size, ordering, contents or distinct effects. "
-         "DTLS relay counts can also include handshake traffic.")
+         "DTLS relay counts can also include handshake traffic. Coaptic and coap-rs servers share "
+         "the suite UploadResource handler. The libcoap server uses a separate C handler.")
 LENGTHS = (2000,4096)
 HASHES = {str(n):sha256(bytes(i%251 for i in range(n))).hexdigest() for n in LENGTHS}
 
@@ -102,7 +103,7 @@ def trials(data,entry):
                     r["linked"],suite=b["build"],collector=b["suite"],core=b["core"],
                     refs=["Local fixture", "RFC 7959 §2.5 (block sequence unverified)",*MARKERS],
                     obligation="Archived Windows loopback application workflow",expected=EXPECTED,
-                    oracle="process_uploads.assess",limits=SCOPE,sample=t["archive"],
+                    oracle="process_uploads.assess",limits=SCOPE,sample=f'Entry {t["process"]+1} · {t["archive"]}',
                     evidence=f'Archive {methods.old.ARCHIVE} · {r["pointer"]} · evidence SHA-256 {r["sha256"]}',
                     images=relay.peer_ids(b))
 

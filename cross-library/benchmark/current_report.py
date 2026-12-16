@@ -800,6 +800,8 @@ def exports(saved):
             extra[path] = ledger.csv_text([record for label, run in
                 zip(paced.stats.LABELS, saved["paced"], strict=True) for record in view(run, label)])
     events = ledger.rows(saved)
+    if "process" in saved:
+        process_view.check_links(saved["process"],events)
     return {**extra, "index.html": render(saved, events, diagnostics, memory), "matrix.md": ledger.markdown(saved, events, diagnostics, memory),
             "trials.csv": ledger.csv_text(events),
             "errata.csv": ledger.csv_text(saved["errata"]["items"]),

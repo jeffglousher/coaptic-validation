@@ -64,12 +64,30 @@ def summary(data):
             f'{common} case IDs have identical evidence in the two runs.')
 
 
+def pointers(data,r):
+    root=r["linked"]
+    if r["review"]==inv.separate.LABEL:
+        group=data["separate"][int(root.rsplit("/",1)[1])]
+        require(group["name"]==r["name"] and group["archive"]==r["archive"] and len(group["cases"]) in (1,3),
+                "mismatched separate-response trial group")
+        return [root+f"/cases/{i}" for i in range(len(group["cases"]))]
+    return [root] if root else []
+
+
+def check_links(data,events):
+    counts=Counter(e["pointer"] for e in events)
+    links=[ptr for r in data["rows"] for ptr in pointers(data,r)]
+    require(len(links)==len(set(links))==167 and all(counts[ptr]==1 for ptr in links),
+            "duplicate or unresolved process trial pointer")
+
+
 def inventory(data):
     for i,r in enumerate(data["rows"]):
         p=data["manifest"]["cases"][r["schedule"]]
         b=data["builds"][r["archive"]]
         def image(role):
             return b["executables"][p[role]]
+        links=pointers(data,r)+[""]*3
         group = [str(j+1) for j in r["matches"] if i!=j]
         yield dict(entry=i+1,archive=r["archive"],declared_case=r["name"],schedule_index=r["schedule"],
              capture_index=r["executed"],declared_client=p["client"],declared_server=p["server"],
@@ -80,7 +98,7 @@ def inventory(data):
              retained_summary=str(r["summary"]) if r["summary"] else "",same_evidence_entries=" ".join(group),runner=b["suite"],coaptic_build_suite=b["build"],
              campaign_core=b["core"],declared_client_campaign_image=image("client"),declared_server_campaign_image=image("server"),
              evidence_sha256=r["sha256"],archive_sha256=inv.old.ARCHIVE,source=r["pointer"],
-             matrix=f"#/process/rows/{i}",linked_trial=r["linked"])
+             matrix=f"#/process/rows/{i}",linked_trial=links[0],second_trial=links[1],third_trial=links[2])
 
 
 def samples(data):
@@ -138,7 +156,8 @@ def render(data,table):
             ("runner","Runner"),("coaptic_build_suite","Campaign Coaptic build suite"),("campaign_core","Campaign core"),
             ("declared_client_campaign_image","Declared campaign client image"),("declared_server_campaign_image","Declared campaign server image"),("evidence_sha256","Evidence SHA-256"),
             ("schedule_index","Schedule index"),("capture_index","Capture index"),("source","Archive pointer"),
-            ("matrix","Matrix pointer"),("linked_trial","Trial pointer")] if r[k]!="")
+            ("matrix","Matrix pointer"),("linked_trial","Trial pointer"),
+            ("second_trial","Second trial pointer"),("third_trial","Third trial pointer")] if r[k]!="")
         rows.append([f'<span class="history-entry" {attrs}>{r["entry"]} · {escape(r["declared_case"])}</span>'
                      f'<small>{r["archive"]}</small>',
                      escape(r["declared_client"]+" → "+r["declared_server"])+

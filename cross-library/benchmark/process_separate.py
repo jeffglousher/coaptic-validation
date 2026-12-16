@@ -145,7 +145,7 @@ def ipv6(e,seen):
     require(set(e)=={"probe","schedules"} and set(e["schedules"])==set(MODES),"missing separate schedule")
     cases=[]
     used=set()
-    last=0
+    last=next_start=0
     for mode in MODES:
         s=e["schedules"][mode]
         budget=12000 if mode=="loss" else 6000
@@ -154,7 +154,13 @@ def ipv6(e,seen):
                 and type(s["deadline_ms"]) is int and s["deadline_ms"]==budget,"changed IPv6 run")
         trace=proof["trace"]
         t,owner=replay(trace,"coaptic",mode,True,seen)
-        require(not t["repeated_get"] and trace[0]["time_ns"]>last,"wrong IPv6 trace order")
+        require(t["content_format"]==0,"missing IPv6 text/plain format")
+        require(not t["repeated_get"] and trace[0]["time_ns"]>last and trace[0]["time_ns"]>=next_start,
+                "wrong IPv6 trace order or overlapping schedules")
+        # Both archived runs have a longer start-to-start interval than the
+        # previous host call. This consistency check is specific to this
+        # input. Neither relay timestamp measures process launch or exit.
+        next_start=trace[0]["time_ns"]+s["result"]["host_total_ns"]
         last=trace[-1]["time_ns"]
         fresh={owner[k][1] for k in ("client","front","back")}
         require(not fresh.intersection(used),"reused IPv6 relay or client")
