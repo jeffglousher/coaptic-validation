@@ -16,6 +16,8 @@ import extension_readings
 import stream_readings
 import problem_readings
 import cbor_readings
+import trace_readings
+import combined_readings
 import token_readings
 import token_matching
 import message_readings
@@ -192,6 +194,8 @@ def review():
     stream_readings.populate(add)
     problem_readings.populate(add)
     cbor_readings.populate(add)
+    trace_readings.populate(add)
+    combined_readings.populate(add)
     token_readings.populate(add)
     token_matching.populate(add)
     message_readings.populate(add)
@@ -244,7 +248,8 @@ def current():
                  +observe_readings.context()+method_readings.context()+group_readings.context()
                  +security_readings.context()+proxy_readings.context()+discovery_readings.context()
                  +response_readings.context()+extension_readings.context()
-                 +stream_readings.context()+problem_readings.context()+cbor_readings.context())
+                 +stream_readings.context()+problem_readings.context()+cbor_readings.context()+trace_readings.context()
+                 +combined_readings.context())
     list(records(audit))
     status = {r["errata_id"]: r for r in errata_review.expanded()["items"]}
     require(status["8589"]["errata_status_code"] == "Verified"

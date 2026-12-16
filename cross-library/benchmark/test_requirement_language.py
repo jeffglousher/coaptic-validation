@@ -353,6 +353,29 @@ class LanguageTests(unittest.TestCase):
         self.assertIn("Reported 9408",refs[333]["boundary"])
         self.assertIn("9409",refs[1081]["boundary"])
 
+    def test_edhoc_trace_examples(self):
+        audit=language.current()
+        rows=[r for r in language.records(audit) if r["document"]=="RFC9529"]
+        self.assertEqual(len(rows),12)
+        self.assertEqual(sum(r["review"]=="Terminology" for r in rows),11)
+        self.assertIn("operational secrets",audit["readings"]["9529-2735-1"]["expectation"])
+        self.assertEqual(sum(r["section"].startswith("9529/") for r in audit["context"]),6)
+
+    def test_combined_profile_and_direction(self):
+        audit=language.current()
+        refs=audit["readings"]
+        rows=[r for r in language.records(audit) if r["document"]=="RFC9668"]
+        self.assertEqual(len(rows),57)
+        self.assertFalse(any(r["review"]=="Unreviewed reference" for r in rows))
+        for pos,phrase in (("389-1","empty"),("389-2","Ignore"),("514-1","non-first"),
+                           ("523-1","exceeds"),("553-1","4.00"),("619-1","Do not install"),
+                           ("720-1","distinct from the current C_I"),("743-1","abort"),
+                           ("766-1","mandatory"),("864-1","without a value"),("865-1","Ignore"),
+                           ("852-1","integer-looking"),("931-1","same access-control")):
+            self.assertIn(phrase,refs["9668-"+pos]["expectation"])
+        self.assertEqual(refs["9668-1025-1"]["kind"],"Registry rule")
+        self.assertEqual(refs["9668-894-1"]["kind"],"Repeated guidance")
+
     def test_titles(self):
         for line, section in [("1.1. Requirements Terminology", "1.1"), ("4.2.4.1. Timer Values", "4.2.4.1")]:
             self.assertEqual(language.TITLE.match(line)[1], section)

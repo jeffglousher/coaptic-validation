@@ -188,6 +188,16 @@ numbers, advisory codes, references and registration syntax. An A-flagged
 Resource Directory parameter also needs a target attribute registration.
 A registry obligation gives no discovery endpoint credit.
 
+The [combined workflow](combined_readings.py) covers the 57 capitalized
+keywords and nine additional passages in [RFC 9668](https://www.rfc-editor.org/rfc/rfc9668.html).
+Check option emission and reception separately. Bind the declaration of
+combined support to its EDHOC resource. Keep the fourth-message profile,
+inner Block1, outer reassembly and subsequent OSCORE checks distinct.
+[Published EDHOC examples](trace_readings.py) provide no combined-request
+grade. The 12 keyword positions in [RFC 9529](https://www.rfc-editor.org/rfc/rfc9529.html)
+include 11 terminology entries. The separate six passages identify example
+scope and the initial proposal that a provider test supplied directly.
+
 The [CBOR readings](cbor_readings.py) cover the 45 capitalized keyword
 positions in [RFC 8949](https://www.rfc-editor.org/rfc/rfc8949.html) and
 nine additional passages. Select the data model and encoding rules before
