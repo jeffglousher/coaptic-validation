@@ -436,6 +436,29 @@ class LanguageTests(unittest.TestCase):
         self.assertIn("new sender sequence",extras[737]["expectation"])
         self.assertIn("lower bound",extras[3835]["expectation"])
 
+    def test_raw_key_and_ecdsa_profiles(self):
+        audit=language.current()
+        rows=[r for r in language.records(audit) if r["document"] in ("RFC7250","RFC7251")]
+        self.assertEqual(len(rows),49)
+        self.assertEqual(sum(r["review"]=="Terminology" for r in rows),20)
+        self.assertEqual([r["marker"] for r in rows if r["review"]=="Syntax"],["7250-266-1"])
+        self.assertTrue(all(r["role"] and r["limitations"] and not r["verified_correction"] for r in rows))
+        refs=audit["readings"]
+        self.assertIn("configured",refs["7250-408-1"]["expectation"])
+        self.assertIn("server credential",refs["7250-414-1"]["boundary"])
+        self.assertIn("CertificateRequest",refs["7250-463-1"]["expectation"])
+        self.assertIn("omit",refs["7250-472-1"]["expectation"].lower())
+        self.assertIn("8422",refs["7251-216-1"]["boundary"])
+        self.assertIn("illegal_parameter",refs["7251-275-1"]["expectation"])
+        refs={r["section"]:r for r in audit["context"] if r["section"].startswith("7250/")}
+        self.assertIn("5013",refs["7250/7"]["boundary"])
+        self.assertIn("server-authentication",refs["7250/4.4"]["boundary"])
+        data=deepcopy(language.errata_review.expanded())
+        next(r for r in data["items"] if r["errata_id"]=="5013")["errata_status_code"]="Verified"
+        with patch.object(language.errata_review,"expanded",return_value=data):
+            with self.assertRaisesRegex(ValueError,"raw key"):
+                language.current()
+
     def test_dtls12_and_ccm(self):
         audit=language.current()
         rows=[r for r in language.records(audit) if r["document"] in ("RFC6347","RFC6655")]

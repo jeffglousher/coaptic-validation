@@ -179,6 +179,17 @@ historical extension values 122 and 123. The [IANA registry](https://www.iana.or
 assigns 19 and 20, with raw key type 2 in [RFC 7250 §7](https://www.rfc-editor.org/rfc/rfc7250.html#section-7).
 The historical cipher 0xC0AC selects CCM. CCM_8 is 0xC0AE for this profile
 under [RFC 7251 §2](https://www.rfc-editor.org/rfc/rfc7251.html#section-2).
+The [raw key and ECDSA review](raw_key_readings.py) covers 49 positions.
+[Erratum 5013](https://www.rfc-editor.org/errata/eid5013) is held
+for document update. Use the registry to confirm both assignments.
+The wording in [RFC 7250 §4.4](https://www.rfc-editor.org/rfc/rfc7250.html#section-4.4)
+refers to a client public key even though this section concerns server
+authentication. The server key interpretation follows §5.1 and §6.
+Keep that reading distinct from an approved correction. For certificate
+profiles, [RFC 8422](https://www.rfc-editor.org/rfc/rfc8422.html)
+obsoletes the RFC 4492 cited in RFC 7251. Keep current certificate policy
+review separate from raw keys and from the observed PSK exchanges.
+
 A missing named alert in DTLS_02, 05 or 06 needs a separate protocol
 review. [RFC 6347 §4.1.2.7](https://www.rfc-editor.org/rfc/rfc6347.html#section-4.1.2.7)
 generally recommends discarding invalid records silently.
