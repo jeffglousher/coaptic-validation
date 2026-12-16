@@ -31,10 +31,27 @@ git -C /tmp/libcoap checkout --detach FETCH_HEAD
 cmake -S tools/interop/libcoap -B target/libcoap-peer -DLIBCOAP_SOURCE=/tmp/libcoap -DCMAKE_BUILD_TYPE=Release -DENABLE_DTLS=ON -DDTLS_BACKEND=openssl -DENABLE_OSCORE=ON
 cmake --build target/libcoap-peer --parallel 2
 python3 -m unittest discover -s tools/interop -p 'test_*.py'
-python3 tools/interop/run.py --coaptic target/release/peer-coaptic --coap-rs target/release/peer-coap-rs --libcoap target/libcoap-peer/peer-libcoap --iterations 100 --output target/process-interop.json
+python3 tools/interop/qualify.py --coaptic target/release/peer-coaptic --coap-rs target/release/peer-coap-rs --libcoap target/libcoap-peer/peer-libcoap --iterations 100 --output target/process-interop.json
 ```
 
 Windows: MSVC (`-G "Visual Studio 17 2022" -A x64`, `--config Release`) and `.exe` paths. Without OpenSSL, configure `-DENABLE_DTLS=OFF -DENABLE_OSCORE=OFF` and pass `--libcoap-udp-only`. CI does not use that flag.
+
+## Current Q-Block grades
+
+Use `qualify.py` for new campaigns. The process report records the active
+Q-Block functions and source digests under `process_profile`. The original
+`run.py` functions remain available to replay pinned historical captures.
+Its two short Q-Block1 probes switched to CON on the last send. They provide
+mixed-mode diagnostics only. Its Q-Block2 window and loss grades cannot prove
+delivery order, metadata or per-request token binding.
+
+The active probes send every short upload fragment as NON. They check the
+handler count and expect rejection of the short body. Successful creation
+needs its own full-body trial. Downloads check both relay byte streams, ACKs,
+Size2, ETag, block boundaries, request correlation, client bytes and the
+specific fault schedule. Setup discovery is outside the download grade.
+Retry intervals are observations only. Timer qualification requires known
+endpoint parameters. A profile mismatch alone cannot establish an RFC defect.
 
 ## Result
 

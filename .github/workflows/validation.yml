@@ -519,7 +519,7 @@ jobs:
         run: python3 tools/interop/oscore_observe_cancel.py --coaptic target/release/peer-coaptic --libcoap target/libcoap-peer/peer-libcoap --libcoap-patch-manifest tools/interop/libcoap/patches/oscore-qblock2-continuation.json --family ipv6 --output target/oscore-observe-cancellation-ipv6.json
       - name: Wire interoperability, reliability and timing
         id: process-wire
-        run: python3 tools/interop/run.py --coaptic target/release/peer-coaptic --coap-rs target/release/peer-coap-rs --libcoap target/libcoap-peer/peer-libcoap --iterations 100 --build-note "all peers Release; Ubuntu hosted runner" --output target/process-interop.json --libcoap-patch-manifest tools/interop/libcoap/patches/oscore-qblock2-continuation.json
+        run: python3 tools/interop/qualify.py --coaptic target/release/peer-coaptic --coap-rs target/release/peer-coap-rs --libcoap target/libcoap-peer/peer-libcoap --iterations 100 --build-note "all peers Release; Ubuntu hosted runner" --output target/process-interop.json --libcoap-patch-manifest tools/interop/libcoap/patches/oscore-qblock2-continuation.json
       - name: One policy-preserving DTLS failure diagnostic
         if: ${{ failure() && steps.process-wire.outcome == 'failure' }}
         timeout-minutes: 1
