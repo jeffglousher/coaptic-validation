@@ -192,7 +192,24 @@ pub fn run_td(id: &str, pair: Pair) -> TdResult {
 
 fn grade_td(id: &str, pair: Pair, run: Result<(), PeerError>, capture: Capture) -> TdResult {
     let error = match run {
-        Ok(()) => match Catalog::load().and_then(|c| c.grade(id, &capture)) {
+        Ok(()) => match Catalog::load().and_then(|mut c| {
+            if catalog::LINK.contains(&id) && site::link_profile() != "historical" {
+                // Only the typed profile changes the golden query spellings.
+                for (key, value) in [
+                    ("TD_COAP_LINK_02", "rt=type1"),
+                    ("TD_COAP_LINK_04", "rt=type2"),
+                    ("TD_COAP_LINK_05", "if=if*"),
+                ] {
+                    c.tds.get_mut(key).unwrap().coap[0].uri_query = Some(vec![value.to_owned()]);
+                }
+                c.tds.get_mut("TD_COAP_LINK_02").unwrap().coap[1].payload =
+                    Some(crate::grade::ExpectPayload::Obj {
+                        contains: Some("type1".to_owned()),
+                        hex: None,
+                    });
+            }
+            c.grade(id, &capture)
+        }) {
             Ok(()) => None,
             Err(e) => Some(format!("grade: {e}")),
         },
@@ -577,9 +594,22 @@ fn block1(
 
 fn link(client: &mut dyn Peer, dest: SocketAddr, query: &[&str]) -> Result<(), PeerError> {
     let mut r = ClientRequest::get(&[".well-known", "core"]);
-    r.query = query.iter().map(|s| (*s).to_owned()).collect();
-    // Request bounded blocks so the full catalog is not a truncated inline snapshot.
-    r.block2 = Some((0, false, 64));
+    let profile = site::link_profile();
+    let typed = profile != "historical";
+    r.query = query
+        .iter()
+        .map(|s| {
+            if typed {
+                s.to_ascii_lowercase()
+            } else {
+                (*s).to_owned()
+            }
+        })
+        .collect();
+    // The paired plain controls change only the initial Block2 request.
+    if profile != "plain" {
+        r.block2 = Some((0, false, 64));
+    }
     let got = client.send_request(dest, &r)?;
     expect_codes("link", got.code, &[Code::CONTENT])?;
     // Independent expected membership: do not reuse the server's filter.
@@ -590,6 +620,8 @@ fn link(client: &mut dyn Peer, dest: SocketAddr, query: &[&str]) -> Result<(), P
         ["rt=Type2"] => &[0, 1],
         ["if=If*"] => &[0, 1],
         ["sz=*"] => &[0, 5],
+        ["sz=2000"] if typed => &[5],
+        ["sz=1024"] if typed => &[],
         ["sz=12" | "sz=2000"] => &[],
         ["sz=12*" | "sz=123"] => &[0],
         ["sz=1024"] => &[5],
@@ -642,7 +674,12 @@ fn check_link_payload(
     }
     let text = std::str::from_utf8(payload).map_err(|e| PeerError(e.to_string()))?;
     let mut actual: Vec<&str> = text.split(',').collect();
-    let mut expected: Vec<&str> = indices.iter().map(|i| site::LINK_CATALOG[*i]).collect();
+    let directory = if site::link_profile() == "historical" {
+        site::LINK_CATALOG
+    } else {
+        site::TYPED_CATALOG
+    };
+    let mut expected: Vec<&str> = indices.iter().map(|i| directory[*i]).collect();
     actual.sort_unstable();
     expected.sort_unstable();
     if actual != expected {

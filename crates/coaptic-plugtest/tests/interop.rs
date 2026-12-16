@@ -416,6 +416,11 @@ fn td_coap_link() {
         .iter()
         .chain(runner::SIZE_CONTROLS.iter().map(|(id, _)| id))
     {
+        if std::env::var("COAPTIC_LINK_PROFILE").as_deref() == Ok("plain")
+            && catalog::LINK.contains(&id)
+        {
+            continue;
+        }
         for &pair in &pairs {
             let result = runner::run_td(id, pair);
             let file = format!("{id}-{}-{}.pcap", pair.client, pair.server);

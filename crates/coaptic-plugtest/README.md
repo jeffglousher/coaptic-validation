@@ -49,7 +49,9 @@ The DTLS grader requires captured decrypted responses for success and visible
 plaintext fatal alerts for its alert expectation. It does not interpret encrypted
 alerts or reassemble fragmented handshakes; unavailable evidence fails grading.
 
-All nine LINK TDs now compare complete assembled discovery results
+## Historical LINK profile
+
+All nine LINK TDs compare complete assembled discovery results
 against explicit expected membership, including exclusion of nonmatching links,
 and require Content-Format 40. They run in both mixed peer directions and the
 Coaptic self-pair. Refusal tests cover missing, extra, duplicate and truncated
@@ -59,6 +61,24 @@ empty `rt` group and proves its exclusion from Type2 results. LINK_03 includes
 that group in `rt=*` results while excluding absent attributes. LINK_09 checks
 both child links, content format, selection from received links, and the exact
 final sub-resource response; malformed/partial/extra/duplicate child sets fail.
+
+## Separate typed LINK profile
+
+The offline comparison keeps the original directory, queries, matcher and golden
+file available. Separate test processes run the same binary on the historical
+profile, a typed fixture, then five typed size controls without Block2. Each
+profile includes both mixed directions and both self-pairs. Both servers share
+the application filter. No verdict qualifies a native Link Format parser.
+
+The typed directory uses lowercase relation names under RFC 6690 §2. LINK_04
+uses a nonmatching fourth type `other`. LINK_05 uses `if=if*`. These are
+adaptations. Query values are predetermined. Live type extraction, UI display,
+default-port support and literal equivalence stay open. The `/test` size of
+123 is a synthetic estimate. The `/large` representation is 2000 bytes.
+The historical matcher also treats `sz=12` as a substring of `sz=123` and
+fails to match `sz=12*`. Preserve those outcomes as fixture failures.
+
+## DTLS
 
 The legacy coap-rs DTLS feature is disabled. Test-only bridges use its public
 transport traits with webrtc-dtls 0.12, keeping CoAP behavior independent while

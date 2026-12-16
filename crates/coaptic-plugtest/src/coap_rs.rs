@@ -1058,7 +1058,11 @@ fn handle_request(
             }
             (RequestType::Get, ".well-known/core") => {
                 resp.set_status(ResponseType::Content);
-                resp.message.payload = site::filter_catalog(&query).into_bytes();
+                resp.message.payload = if site::link_profile() == "historical" {
+                    site::filter_catalog(&query).into_bytes()
+                } else {
+                    site::typed_directory(&query).as_bytes().to_vec()
+                };
                 resp.message
                     .set_content_format(LiteCf::try_from(40).unwrap_or(LiteCf::TextPlain));
             }
