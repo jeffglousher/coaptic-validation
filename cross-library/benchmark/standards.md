@@ -188,6 +188,20 @@ numbers, advisory codes, references and registration syntax. An A-flagged
 Resource Directory parameter also needs a target attribute registration.
 A registry obligation gives no discovery endpoint credit.
 
+[The group rules](group_readings.py) and [scope review](group_scope.py)
+classify all 100 indexed positions in [RFC 10020](https://www.rfc-editor.org/rfc/rfc10020.html)
+and the 38 historical positions in [RFC 7390](https://www.rfc-editor.org/rfc/rfc7390.html).
+The older configuration interface cannot set current endpoint obligations.
+For [group Block2](https://www.rfc-editor.org/rfc/rfc10020.html#section-3.8)
+record whether the first request included block zero. When it did, the
+group follow-up path requires agreement on the size returned by all
+responders. An omitted initial option allows an additional choice bounded
+by the smallest size received. Unicast retrieval from each responder is
+a separate strategy. Neither an IPv6 loopback probe nor an individual
+OSCORE exchange qualifies a multicast deployment. Group OSCORE in
+[RFC 10021](https://www.rfc-editor.org/rfc/rfc10021.html) still needs
+its own review and evidence.
+
 The [combined workflow](combined_readings.py) covers the 57 capitalized
 keywords and nine additional passages in [RFC 9668](https://www.rfc-editor.org/rfc/rfc9668.html).
 Check option emission and reception separately. Bind the declaration of

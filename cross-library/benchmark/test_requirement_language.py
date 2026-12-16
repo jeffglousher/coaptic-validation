@@ -376,6 +376,28 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual(refs["9668-1025-1"]["kind"],"Registry rule")
         self.assertEqual(refs["9668-894-1"]["kind"],"Repeated guidance")
 
+    def test_current_and_obsolete_groups(self):
+        audit=language.current()
+        rows=list(language.records(audit))
+        for name,count in (("RFC10020",100),("RFC7390",38)):
+            selected=[row for row in rows if row["document"]==name]
+            self.assertEqual(len(selected),count)
+            self.assertTrue(all(r["role"] for r in selected))
+            if name=="RFC7390":
+                self.assertTrue(all(r["review"] in ("Terminology","Superseded specification") for r in selected))
+        refs=audit["readings"]
+        self.assertEqual(refs["10020-2172-1"]["kind"],"Quoted earlier rule")
+        self.assertIn("authorized clients",refs["10020-1675-1"]["expectation"])
+        for pos,term in ((1738,"Stop"),(1739,"Do not propagate"),(1740,"4.00"),(1742,"diagnostic")):
+            entry=refs[f"10020-{pos}-1"]
+            self.assertIn(term,entry["expectation"])
+            self.assertIn("non-Observe",entry["boundary"])
+        context={r["first"]:r for r in audit["context"] if r["section"]=="10020/3.8"}
+        self.assertIn("same size",context[2121]["boundary"])
+        self.assertIn("smallest",context[2148]["expectation"])
+        self.assertIn("unspecified",context[2158]["expectation"])
+        self.assertIn("inner option",refs["10020-3041-1"]["expectation"])
+
     def test_titles(self):
         for line, section in [("1.1. Requirements Terminology", "1.1"), ("4.2.4.1. Timer Values", "4.2.4.1")]:
             self.assertEqual(language.TITLE.match(line)[1], section)
