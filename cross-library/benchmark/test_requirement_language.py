@@ -32,6 +32,25 @@ class LanguageTests(unittest.TestCase):
         self.assertIn("strongest",passages[638]["expectation"])
         self.assertIn("aliveness",passages[1406]["boundary"])
 
+    def test_no_response_scope_and_oscore(self):
+        audit = language.current()
+        rows = {r["marker"]:r for r in language.records(audit) if r["document"]=="RFC7967" or
+                (r["document"]=="RFC8613" and r["section"]=="4.1.3.6")}
+        self.assertEqual(len(rows),39)
+        self.assertFalse(any(r["review"]=="Unreviewed reference" for r in rows.values()))
+        self.assertEqual(sum(r["review"]=="Terminology" for r in rows.values()),10)
+        self.assertEqual(rows["7967-421-1"]["review"],"Method guidance")
+        for key,text in (("7967-160-1","may omit"),("7967-300-1","outside"),("7967-307-1","Override"),
+                         ("7967-493-1","NON_LIFETIME"),("7967-530-1","exceed"),("7967-551-1","RTT"),
+                         ("7967-577-1","Cache"),("7967-577-2","Transmission"),("7967-604-1","expires"),
+                         ("8613-1302-1","Inner"),("8613-1302-2","processing"),("8613-1304-1","omit"),
+                         ("8613-1304-2","Ignore"),("8613-1305-1","Inner is 26"),("8613-1307-1","discard")):
+            self.assertIn(text,rows[key]["interpretation"])
+        passages = {r["first"]:r for r in audit["context"] if r["section"].startswith("7967/")}
+        self.assertIn("258",passages[237]["expectation"])
+        self.assertIn("Silence",passages[362]["expectation"])
+        self.assertIn("26",passages[343]["expectation"])
+
     def test_occurrences(self):
         data = language.current()
         rows = list(language.records(data))
@@ -253,7 +272,8 @@ class LanguageTests(unittest.TestCase):
             marker = "9177-"+key+("" if "-" in key else "-1")
             self.assertIn(phrase,rows[marker]["interpretation"])
         extra = {r["first"]:r for r in doc["context"] if r["section"].startswith("9177/")}
-        self.assertEqual(len(extra),29)
+        self.assertEqual(len(extra),30)
+        self.assertIn("Q-Block2",extra[289]["expectation"])
         self.assertIn("Content-Format",extra[372]["expectation"])
         self.assertIn("247",extra[1013]["expectation"])
         self.assertIn("fresh tag",extra[1180]["expectation"])
