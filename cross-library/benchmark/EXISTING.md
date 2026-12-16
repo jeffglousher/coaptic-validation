@@ -363,19 +363,23 @@ The original records remain unchanged.
 ### Inspect the combined record
 
 Run the documented create and verify commands with the same inputs and
-a new private output directory. Revision 13 requires the
+a new private output directory. Revision 14 requires the
 [reviewed clean rebuild](FRESH-HOST.md) via `--rebuild STAGE` alongside
 the paired receiver record, [Location response controls](LOCATION.md) via
 `--location DIRECTORY` (including forms-1), [timing controls](PACED.md)
 via `--pace DIRECTORY` (including shifted), [origin-server control](ORIGIN.md)
-evidence via `--origin DIRECTORY`, earlier upload and common attempts.
-It replays all ten views from
+evidence via `--origin DIRECTORY`, [the role fixtures](ROLES.md) via
+`--roles DIRECTORY`, earlier upload and common attempts.
+It replays all eleven views from
 the saved matrix.json. Earlier exported views retain their original
 reader. Use the HTML trial index or trials.csv for individual directions
 and their JSON pointers. The related_tests field names possible overlaps
 without transferring verdicts. Use errata.csv for scoped RFC Editor records
 and requirements.csv for the original-language review queue. The file
 passages.csv covers additional statements outside the keyword index.
+Use roles.csv for counter readings, client receipts, closing windows and
+tagged-client results. Empty fields identify measurements outside that
+profile. Within-trial port aliases in the JSON preserve socket equality.
 Use origin.csv for the server observations, including original and
 corrected grades and the retrospective sender findings. See
 matrix.md for the case census and gaps. The files paced.csv and repeats.csv

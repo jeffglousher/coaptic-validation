@@ -96,3 +96,26 @@ $terminal = Join-Path $roles 'terminal-1'
 & $py -B roles_campaign.py $clean $roles $buildHash $terminal --previous $previous
 & $py -B roles_campaign.py $clean $roles $buildHash $terminal --previous $previous --verify $terminalHash
 ```
+
+The first clean run used d2ab6fb. The terminal repeat used a64a69f.
+Use the release digests in [the role reader](roles_view.py). Replay
+compares socket, callback and counter ordering before aliasing local
+ports in the report. The prior capture remains a separate profile.
+
+### Reproduction points
+
+- PUT slots 07, 12, 16, 20 and 29 exercise coap-rs as server. Check all
+  15 Continue replies and the counter sequence independently.
+- Slot 23 uses a coap-rs client and libcoap server. Inspect the final
+  response, client exit and count. The absent final Block1 option alone
+  is insufficient to establish the reason for the client failure.
+- In the two coap-rs server tag variants inspect events 16 through 19.
+  Counts advance after B. For libcoap the counts remain consistent with
+  isolation, but only the Empty ACK is observed for B by the deadline.
+- In the two-request Go client trace inspect the response to the
+  separate CON Continue. The ACK has code 0.03 and carries A's next
+  fragment. The default limit run stopped before B arrived and does
+  not demonstrate this behavior.
+
+All four groups concern specific host adapters and builds. A future
+fix needs a new run of the affected controls and directions.

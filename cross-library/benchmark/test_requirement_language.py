@@ -26,6 +26,19 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual("4949", keys["7252-3180-1"]["verified_correction"])
         self.assertEqual("5078", keys["7252-3597-1"]["verified_correction"])
 
+    def test_request_tag_conditions(self):
+        audit=language.current()
+        markers={r["marker"]:r for r in language.records(audit) if r["document"]=="RFC9175"
+                 and r["section"].startswith("3.")}
+        self.assertEqual(len(markers),11)
+        self.assertTrue(all(r["review"]=="Scoped interpretation" for r in markers.values()))
+        self.assertIn("Never put",markers["9175-834-1"]["interpretation"])
+        self.assertIn("Empty ACK",markers["9175-863-1"]["limitations"])
+        passages=[r for r in audit["context"] if r["section"].startswith("9175/")]
+        self.assertEqual(len(passages),9)
+        self.assertTrue(any("active matchable" in r["expectation"] for r in passages))
+        self.assertTrue(any("different Request-Tag lists" in r["expectation"] for r in passages))
+
     def test_blockwise_language(self):
         rows = {r["marker"]:r for r in language.records(language.current()) if r["document"]=="RFC7959"}
         self.assertFalse(any(r["review"] == "Unreviewed reference" for r in rows.values()))

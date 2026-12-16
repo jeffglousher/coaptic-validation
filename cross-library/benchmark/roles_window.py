@@ -87,6 +87,7 @@ def verdict(base, window, names, *, missing_client=False):
 
 
 def review(row,hashes):
+    require("interruption" not in row,"interrupted slot cannot be graded")
     a,b_ = row["client"],row["server"]
     names = [] if a==u.ORIGIN else ["client"]
     if b_!=u.ORIGIN:
@@ -100,6 +101,9 @@ def review(row,hashes):
         require(set(output)=={"reply_ns","first_ns","eof_ns"} and type(eof) is int
                 and 0<=eof<=row["elapsed_ns"] and (first is None or type(first) is int and 0<=first<=eof)
                 and (sent is None or type(sent) is int and 0<=sent<=row["elapsed_ns"]),"bad output timeline")
+        if b_!=u.ORIGIN:
+            require(row["checks"] and row["checks"][-1]["at"]==len(row["blocks"])
+                    and eof+row["checks"][-1]["ns"]<=row["elapsed_ns"],"counter overlaps client output")
         if row["receipt"]["stdout"]:
             require(first is not None,"missing stdout time")
         if row["stop"]=="complete":

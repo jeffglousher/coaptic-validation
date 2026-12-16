@@ -129,3 +129,26 @@ class Terminal(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"copied intervals"):
             c.independent_uploads(dict(uploads=[],isolation={}),dict(uploads=[],isolation={}),
                                   c.current_upload.original())
+
+    def test_reject_contradictory_interruption_and_window(self):
+        r=dict(window=dict(ports=dict(client=[1,2]),ns=w.SPAN,extra=[]))
+        with self.assertRaisesRegex(ValueError,"copied closing"):
+            c.unique_windows([r,deepcopy(r)])
+        with self.assertRaisesRegex(ValueError,"interrupted"):
+            c.unique_windows([dict(r,interruption="ValueError")])
+
+    def test_end_cannot_overlap_counter(self):
+        row=deepcopy(c.current_upload.original()["uploads"][10])
+        t=row["elapsed_ns"]
+        row.update(output=dict(first_ns=t,eof_ns=t,reply_ns=t))
+        with self.assertRaisesRegex(ValueError,"overlaps"):
+            w.review(row,row["binaries"])
+
+    def test_capacity_after_protocol_admission(self):
+        trace=[dict(action="app",value="REFUSED 0 A",observed_ns=5,end=10),
+               dict(action="tx",value="60000001",start=20),
+               dict(action="app",value="REFUSED 0 C",observed_ns=5,end=60)]
+        with self.assertRaisesRegex(ValueError,"before Empty ACK"):
+            c.clients.check_output(trace)
+        trace[-1]["observed_ns"]=30
+        c.clients.check_output(trace)

@@ -18,6 +18,13 @@ POLICY = dict(id="terminal-1",upload=w.POLICY,clients=clients.POLICY,
               baseline=current_upload.REVIEWED_RECEIPT,
               decision="Fresh, single attempts. Keep prior observations. Unclassified interruptions "
               "leave the slot open. Never reuse trials across stages. No endpoint qualification.")
+ACQUIRED="a64a69f961c254dbbd846328ca10ab4f7f80622f"
+SEALED="8ce251234f5717e8bad18421e6523d06234e4f7ba9f56a56a243dbdfeff1d169"
+FROZEN_DRIVER="ceff1aab5a867e3a769438fdb4cd34616c02f58b4360baabdbf23c1ce9ce2ebc"
+FROZEN_READERS={
+    "roles_clients":"ee158eaf603c441da726691544c8f31ef3abed0b7a10d4bf099032ea6f209901",
+    "roles_window":"6087cfa0f10e64314075cf97bbfef8f41a42074f35ee4baa1975edde99d324b0",
+}
 MODULES=(clients,clients.peers,clients.candidate,clients.peers.o,w,uploads)
 
 
@@ -35,6 +42,8 @@ def inputs(stage,folder,seal,observer=None):
     readers={m.__name__:build.pins.code_hash(Path(m.__file__)) for m in MODULES}
     plan=dict(policy=POLICY,source=base,readers=readers,driver=build.pins.code_hash(Path(__file__)),
               tag_images=hashes,tag_script=digest(script),tag_versions=versions)
+    if observer==ACQUIRED:
+        plan.update(driver=FROZEN_DRIVER,readers={**readers,**FROZEN_READERS})
     return commands,tag,plan
 
 
@@ -77,7 +86,17 @@ def independent_uploads(earlier,prior,data):
         isolation={str(i)+k:v for i,a in enumerate(records) for k,v in a["isolation"].items()}))
 
 
+def unique_windows(rows):
+    seen=[]
+    for r in rows:
+        require("interruption" not in r,"interrupted slot cannot be graded")
+        require(r["window"] not in seen,"copied closing window")
+        seen.append(r["window"])
+
+
 def check(data,prior,earlier):
+    require("interrupted" not in data,"interrupted campaign")
+    unique_windows(r for _,r in names(data))
     plan=data["plan"]
     require(plan["policy"]==POLICY and prior["plan"]["build"]==plan["source"]["build"]
             and prior["hashes"]==plan["source"]["hashes"],"mixed campaign")
@@ -104,6 +123,8 @@ def check(data,prior,earlier):
 
 
 def verify(folder,plan,seal,prior,earlier):
+    if plan["source"]["observer"]==ACQUIRED:
+        require(seal==SEALED,"replaced terminal release")
     require(digest(folder/"record.json")==seal and read(folder/"plan.json")==plan,
             "different campaign or receipt")
     data=read(folder/"record.json")

@@ -63,6 +63,19 @@ class TrialIndex(unittest.TestCase):
         self.assertEqual(r["coaptic_core"], "")
         self.assertIn("'=1", ledger.csv_text([dict(field="=1")]))
 
+    def test_expected_receipts_by_role(self):
+        from hashlib import sha256
+        example=report.upload.original()
+        for item in example["uploads"]:
+            expected=report.roles_view.required_receipt(item)
+            if item["client"]=="reference":
+                self.assertFalse(expected)
+            elif item["server"]=="reference":
+                suffix=sha256(bytes.fromhex(item["blocks"][-1]["tx"])).digest()[:8].hex()
+                self.assertIn("exit 0 and exact output RESULT 68 "+suffix,expected)
+            else:
+                self.assertEqual(expected,report.roles_view.PAIR_RECEIPT)
+
     def test_atomic_direction_is_not_a_reference_pair(self):
         a = report.upload.original()
         rows = list(ledger.atomic_rows(a))

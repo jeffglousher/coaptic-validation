@@ -12,6 +12,7 @@ import location_view as locations
 import forms_view as forms
 import pace_view as paced
 import origin_view as origins
+import roles_view
 import source_view
 from server_workloads import cpu_readings
 from upload_matrix import role as upload_role
@@ -124,8 +125,9 @@ def atomic_entry(a, policy, case, role, actor, server, profile, result, path):
     return entry("Atomic uploads", case, role, actor, server, profile, result["status"],
                  json.dumps(result, ensure_ascii=False), "#/atomic/"+path, suite=a["suite"], core=a["core"],
                  images=images, refs=policy["rfc"], obligation=policy["obligation"],
-                 expected=policy["expected"], oracle=joined([policy.get("oracle"), policy["procedure"]]),
-                 limits=policy["limits"],
+                 expected=policy["expected"]+(" "+roles_view.PAIR_RECEIPT if role=="pair" else ""),
+                 oracle=joined([policy.get("oracle"), policy["procedure"]]),
+                 limits=policy["limits"]+" "+roles_view.LIMIT,
                  evidence="Atomic uploads · record.json#/"+path)
 
 
@@ -189,6 +191,8 @@ def rows(doc):
     events = [*common_rows(doc), *plug_rows(doc["plug"], doc["basis"]["plug"])]
     if doc.get("atomic"):
         events.extend(atomic_rows(doc["atomic"]))
+    if "roles" in doc:
+        events.extend(roles_view.trials(doc["roles"],entry))
     if "receiver" in doc:
         events.extend(receiver_rows(doc))
     if "location" in doc:
@@ -243,6 +247,8 @@ def markdown(doc, events):
     if "location" in doc:
         lines.extend(locations.markdown(doc["location"]))
         lines.extend(forms.markdown(doc["forms"]))
+    if "roles" in doc:
+        lines.extend(roles_view.markdown(doc["roles"],doc["atomic"]))
     if "origin" in doc:
         lines.extend(origins.markdown(doc["origin"]))
     if "paced" in doc:
@@ -267,16 +273,16 @@ def markdown(doc, events):
         lines.append("| "+" | ".join(map(str, [case, len(selected), grades["PASS"], grades["FAIL"],
                      grades["BLOCKED"], grades["NOT TESTED"], loss["injected"], loss["not reached"]]))+" |")
     lines.extend(["", "## Current failures and gaps", "",
-                  "The trial CSV covers the common attempts, origin controls, paired receivers, Location responses, Plugtests, atomic controls, NON supplement, "
+                  "The trial CSV covers the common attempts, origin controls, paired receivers, Location responses, Plugtests, atomic and terminal PUTs, tag clients, NON supplement, "
                   "historical trials and measurements. Host jobs and supporting repeats appear in the HTML.", ""])
     for r in events:
         if r["campaign"] in doc["common"] and r["campaign"] != label:
             continue
         if r["campaign"] in ("Historical", "Measurements", *paced.stats.LABELS) or r["verdict"] == "PASS":
             continue
-        actual = r["actual"].splitlines()[0] if r["campaign"] in (locations.LABEL, forms.LABEL, origins.LABEL) else r["actual"]
+        actual = r["actual"].splitlines()[0] if r["campaign"] in (locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS) else r["actual"]
         reason = escape(actual).replace("\n", " ")
-        limitations = "" if r["campaign"] in (locations.LABEL, forms.LABEL, origins.LABEL) else r["limits"]
+        limitations = "" if r["campaign"] in (locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS) else r["limits"]
         lines.append(f'- **{r["verdict"]}** · {r["campaign"]} · {r["case"]} · '
                      f'{direction(r)} ({r["role"]}) · {reason} {limitations} · `{r["pointer"]}`')
     lines.extend(source_view.markdown(doc))

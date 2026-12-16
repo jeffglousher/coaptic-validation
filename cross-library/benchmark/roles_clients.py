@@ -28,18 +28,27 @@ def check_output(trace):
     # predate the start of the response it acknowledges.
     previous=0
     issued=None
+    ack=None
     for e in trace:
         if e["action"]=="tx":
             issued=e["start"]
+            if e.get("value","").startswith("6000"):
+                ack=issued
         elif e["action"] in ("app","exit"):
             received=e["observed_ns"]
             require(type(received) is int and previous<=received<=e["end"],"impossible reader time")
+            fields=str(e["value"]).split()
+            if fields[:1]==["REFUSED"] and fields[2:3]==["A"]:
+                ack=None
+            if fields[:1]==["REFUSED"] and fields[2:3]==["C"]:
+                require(ack is not None and received>=ack,"capacity refusal before Empty ACK")
             if e["action"]=="exit" or not str(e["value"]).startswith("REFUSED "):
                 require(issued is not None and received>=issued,"premature application receipt or EOF")
             previous=received
 
 
 def validate(name,row,hashes):
+    require("interruption" not in row,"interrupted slot cannot be graded")
     actor=TRIALS[name]
     require(row["actor"]==actor and row["binary"]==hashes[actor] and row["mode"]==MODES[name],
             "wrong client or mode")

@@ -8,6 +8,19 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+The [clean role fixtures](ROLES.md) use 32 native executables and the
+pinned Python package. All 40 repeat PUT and tag-isolation verdicts matched
+the earlier campaign. Of 30 additional PUTs with post-completion checks,
+24 passed. Five coap-rs server trials signaled intermediate blocks with M
+cleared despite a single observed effect. The coap-rs client to libcoap
+did not report completion after a successful response and effect.
+No extra datagrams appeared during the closing windows.
+
+Four tagged-client profiles completed two rounds. Go defaults left
+overlap unresolved. With two requests enabled, Go sent a PUT in the ACK
+to a separate CON Continue. These host results establish neither equal
+capacity nor protected body integrity.
+
 Two [paced host controls](PACED.md) retained 200 process windows and
 100 identical-image pairs. Three one-socket Go windows stopped at the
 time guard. Of 50 four-socket server windows per campaign, 18 recorded
@@ -21,10 +34,10 @@ replies to unsupported critical NON requests violated the rejection
 rule. A reserved SZX in a coap-rs reply concealed a 2.05 response on the
 first reading. The additional sender findings stay separate.
 
-The original-language index has 116 scoped readings, 15 context entries
-and 2,700 unreviewed markers. These are search positions. They give no
-compliance credit. Eight additional passages include block completion,
-intermediate status, combined transfers, renewal and refusal semantics.
+The original-language index has 125 scoped readings, 15 context entries
+and 2,691 unreviewed markers. These are search positions. They give no
+compliance credit. Seventeen additional passages cover block completion,
+combined transfers, tag lists, concurrent operations and refusal semantics.
 
 The [source register](standards.md#source-register-and-transport-review)
 pins 34 originals, 184 section locations and 69 scoped errata. All 30

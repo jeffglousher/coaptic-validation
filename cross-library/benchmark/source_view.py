@@ -80,7 +80,7 @@ def language_table(audit, table):
             table(["Marker", "Section", "Basis", "Review", "Role", "Interpretation", "Related checks and limits"],
                   rows, "Reviewed passages · several markers may belong to one rule")+
             table(["Section", "Lines", "Role", "Interpretation", "Evidence needed"],
-                  [[f'<a href="{case_sources.url(r["section"])}">{cite(r["section"])}</a>',
+                  [[f'<a id="rfc{r["section"].split("/")[0]}-{r["first"]}" href="{case_sources.url(r["section"])}">{cite(r["section"])}</a>',
                     f'{r["first"]}–{r["last"]}', escape(r["role"]), escape(r["expectation"]),
                     escape(r["boundary"])] for r in audit["context"]],
                   "Additional passages outside the keyword index · no automatic grades")+'</details>')

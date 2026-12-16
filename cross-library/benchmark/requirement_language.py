@@ -8,6 +8,7 @@ import re
 
 import case_sources
 import block_readings
+import tag_readings
 import errata_review
 from replay import require
 
@@ -101,8 +102,8 @@ def review():
         "Check intended repetitions separately from network duplication.")
     add("7252/5.2.2", "1846 1858", "Server", "After an Empty ACK, keep the response separate even on a retry.",
         "P-SEPARATE covers the normal sequence. CORE_16 and a lost ACK are needed for the retry path.")
-    add("7252/5.2.2", "1862", "Client", "Only an Empty ACK acknowledges a separate CON response.",
-        "Separate CON Location reader verifies all four bytes and rejects contradictory replies.")
+    add("7252/5.2.2", "1862", "Client", "A client acknowledging a separate CON response must send an Empty ACK.",
+        "Check the Empty ACK and MID. A matching nonempty ACK still stops retries at the sender. Include the tagged A resumption.")
     add("7252/5.2.2", "1863", "Server", "Stop response retries on a matching ACK or Reset.",
         "Check for no further response retries across a retry interval, even with a matching nonempty ACK.")
     add("7252/5.2.3", "1883", "Server", "Prefer NON for a response to a NON request.",
@@ -166,6 +167,7 @@ def review():
     add("7252/5.8.1", "2609", "GET server", "Prefer 2.05 or 2.03 for a successful GET.",
         "The ordinary /test fixture selects 2.05 and an exact body. Conditional ETag validation needs a separate request.")
     block_readings.populate(add)
+    tag_readings.populate(add)
     add("9175/3.8", "995", "Protected Block2 server",
         "Use ETag with Block2 for protection equivalent to RFC 9175 §3.5.1.",
         "Do not apply this stronger condition to an ordinary unprotected Block2 transfer.")
@@ -209,7 +211,7 @@ def records(audit):
 
 
 def current():
-    audit = dict(markers=load(), readings=review(), context=block_readings.context())
+    audit = dict(markers=load(), readings=review(), context=block_readings.context()+tag_readings.context())
     list(records(audit))
     status = {r["errata_id"]: r for r in errata_review.expanded()["items"]}
     for item in audit["readings"].values():

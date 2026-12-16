@@ -178,3 +178,14 @@ credit. This does not establish complete section coverage. In particular,
 keep the ordinary ETag recommendation separate from the stronger
 conditions for equivalent protection in [RFC 9175 §3.8](https://www.rfc-editor.org/rfc/rfc9175.html#section-3.8).
 The two annotations in the acknowledgements describe editorial work.
+
+The [Request-Tag readings](tag_readings.py) classify nine further markers
+and eight passages from RFC 9175 §3. A further reading in §1.1 defines
+matchability and concurrency. The two §3.8 markers accompany
+the Block2 review. In particular, §3.3 distinguishes different option
+lists even for implementations unaware of the option. It permits eviction
+under pressure. Failure to resume A does not by itself show that B used
+A's state. For concurrent operations check §3.5.2 separately from the
+integrity conditions in §3.5.1. Check the client's Empty ACK for a
+separate CON under RFC 7252 §5.2.2. A matching ACK can stop the sender's
+retries even if it was invalid for the client to send it.

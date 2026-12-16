@@ -88,14 +88,14 @@ def render(record, txt, verdict, table):
     return "".join([
         '<section id="uploads"><h2>Atomic Block1 uploads · unprotected loopback</h2>',
         f'<p>Core {txt(record["core"])} · validation {txt(record["suite"])}. '
-        'Separate from the earlier common run. The four prebuilt peers have version and executable '
+        'Earlier campaign without a closing observation window or measured receipt order. The four prebuilt peers have version and executable '
         'digest evidence, plus the adapter script digest for Python. No general performance ranking.</p>',
         f'<p>{txt(policy["requirement"])} {txt(policy["topology"])} {txt(policy["obligation"])} '
         f'{txt(policy["expected"])} {policy["deadline_ms"]} ms per reply, '
         f'{policy["client_deadline_ms"]} ms per trial. {txt(policy["limits"])}</p>',
         '<p>P-BLOCK1 client rows check the application receipt against fixture ACKs. Server rows use '
         'a fixture sender and probe effects before, just before completion and after upload. '
-        'I-BLOCK1 grades the relayed pair. A failed pair alone cannot assign fault to either library. '
+        'I-BLOCK1 also requires exit 0 and RESULT 68 73746f726564. A pair failure alone cannot assign fault. '
         'Expand a grade for the record index. Continue mismatches list zero-based block indices.</p>',
         f'<p>RFC {txt(", ".join(policy["rfc"]))} · {len(uploads)} directions · {txt(totals(uploads))}</p>',
         table(["Profile", "Client", "Server", "Result", "Failure", "Effects", "Client diagnostic", "Atomic Continue"], directions),

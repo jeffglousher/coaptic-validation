@@ -83,8 +83,10 @@ def gaps(doc, table):
                      loss["not reached"] if any(r["loss"] for r in selected) else "—", escape(pending or "—")])
     return "".join([
         '<section id="gaps"><h2>Scheduled versus exercised</h2>',
-        '<p>Latest listed five-stack run on loopback. The loss columns describe the same trials. '
-        'A failed request can end a trial before its planned fault. No approved exclusions.</p>',
+        '<p>Common loopback schedule only. Pending prerequisites refer to that run. The loss columns '
+        'describe the same trials. A failed request can end a trial before its planned fault. No approved exclusions.</p>',
+        ('<p><a href="#roles">Separate PUT and Request-Tag profiles</a> ran on dedicated adapters. '
+         'They leave the common slots open.</p>' if "roles" in doc else ""),
         table(["Case", "Planned", "Pass", "Fail", "Untested", "Blocked", "Loss injected",
                "Loss not reached", "Remaining prerequisite"], rows, "Current common schedule"),
         '<h3>Historical gaps</h3><p>Earlier multi-revision schedule only. Its supplemental trials cannot '
