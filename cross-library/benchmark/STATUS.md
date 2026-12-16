@@ -51,7 +51,9 @@ Two [paced host controls](PACED.md) retained 200 process windows and
 time guard. Of 50 four-socket server windows per campaign, 18 recorded
 zero active CPU ticks at fixed cadence and none did at shifted cadence.
 Clock resolution, the sequential runs and unequal capabilities preclude
-a ranking. Keep all deadlines and incomplete pairs visible.
+a ranking. In 59 of 97 complete pairs, service p99 changed by over 5%.
+The rotation charts retain both orders and every unresolved pair. The
+clock export includes idle measurements before interrupted windows.
 
 The [origin controls](ORIGIN.md) ran 120 scheduled inputs. Reviewed
 results are 70 passes, 18 failures and 32 partial outcomes. Both Coaptic

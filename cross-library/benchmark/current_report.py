@@ -13,6 +13,7 @@ import receiver_view as receivers
 import location_view as locations
 import forms_view as forms
 import pace_view as paced
+import pace_diagnostics as controls
 import origin_view as origins
 import roles_view
 import roles_token_view as ext
@@ -521,7 +522,7 @@ def non_table(record):
             f'{txt(pilot["limit"])}\nSHA-256 {pilot["sha256"]}</details>')
 
 
-def render(doc, events=None):
+def render(doc, events=None, diagnostics=None):
     if events is None:
         events = ledger.rows(doc)
     atomic = doc.get("atomic")
@@ -534,7 +535,7 @@ def render(doc, events=None):
     if atomic:
         current += upload_view.render(atomic, txt, verdict, table)
     parts = ['<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">',
-             '<title>CoAP validation · Private comparison</title><style>'+STYLE+'</style><body>',
+             '<title>CoAP validation · Private comparison</title><style>'+STYLE+controls.STYLE+'</style><body>',
              '<h1>CoAP validation</h1>',
              f'<p>Suite <b>{doc["readiness"]}</b> · Coaptic qualification <b>{doc["qualification"]}</b> · Private evidence</p>',
              '<nav aria-label="Report sections"><a href="#trials">Find a trial</a><a href="#gaps">Gaps</a>'
@@ -550,7 +551,7 @@ def render(doc, events=None):
              +('<a href="#extensions">Token lengths</a>' if "extensions" in doc else "")
              +('<a href="#roles">Clean PUT and tags</a>' if "roles" in doc else "")
              +('<a href="#origin">Origin controls</a>' if 'origin' in doc else '')
-             +('<a href="#paced">Paced GET</a>' if "paced" in doc else "")+extra_link+'<a href="#five">History</a><a href="#timing">Benchmarks</a>'
+             +('<a href="#controls">Repeat variation</a><a href="#paced">Paced GET</a>' if "paced" in doc else "")+extra_link+'<a href="#five">History</a><a href="#timing">Benchmarks</a>'
              +('<a href="#location">Location CON</a><a href="#forms">ACK and NON</a>' if "location" in doc else "")+
              '<a href="#sources">Sources</a><a href="#standards">Errata</a></nav>',
              '<p><a href="matrix.md">Summary</a> · <a href="matrix.json">Canonical JSON</a> · '
@@ -569,6 +570,7 @@ def render(doc, events=None):
              diag_view.render(doc["diagnostics"], table, verdict) if "diagnostics" in doc else "",
              roles_view.render(doc["roles"], doc["atomic"], table, verdict) if "roles" in doc else "",
              origins.render(doc["origin"], table, verdict) if "origin" in doc else "",
+             controls.render(diagnostics or controls.analyze(doc["paced"]), table) if "paced" in doc else "",
              paced.render(doc["paced"], table) if "paced" in doc else "",
              locations.render(doc["location"], table, verdict) if "location" in doc else "",
              forms.render(doc["forms"], doc["basis"], table, verdict) if "forms" in doc else "",
@@ -688,13 +690,17 @@ def exports(saved):
         need(all(m in saved["language"]["readings"] for row in origins.records(saved["origin"])
                  for m in row["sender_markers"]), "unmapped origin sender rule")
         extra["origin.csv"] = ledger.csv_text(list(origins.export(saved["origin"])))
+    diagnostics = None
     if "paced" in saved:
         paced.check(saved["paced"])
+        diagnostics = controls.analyze(saved["paced"])
+        extra["clocks.csv"] = ledger.csv_text(diagnostics[0])
+        extra["contrasts.csv"] = ledger.csv_text(diagnostics[1])
         for path, view in (("paced.csv", paced.stats.export), ("repeats.csv", paced.stats.pairs)):
             extra[path] = ledger.csv_text([record for label, run in
                 zip(paced.stats.LABELS, saved["paced"], strict=True) for record in view(run, label)])
     events = ledger.rows(saved)
-    return {**extra, "index.html": render(saved, events), "matrix.md": ledger.markdown(saved, events),
+    return {**extra, "index.html": render(saved, events, diagnostics), "matrix.md": ledger.markdown(saved, events, diagnostics),
             "trials.csv": ledger.csv_text(events),
             "errata.csv": ledger.csv_text(saved["errata"]["items"]),
             "windows.csv": ledger.csv_text(ledger.windows(saved["historical"]["servers"]))}

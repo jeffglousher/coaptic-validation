@@ -156,7 +156,7 @@ def clock_summary(rows, role):
     ticks = [r["costs"][role]["active"]["ticks"] if r["costs"] else None for r in rows]
     ready = stats.gates(rows)[role+"_active"]
     gate = "Meets floor" if ready == 10 else "Unresolved"
-    return f'{gate} · {ready}/10 windows at floor · {ticks.count(0)} zero · {ticks.count(None)} incomplete or off grid'
+    return f'{gate} · {ready}/10 windows meeting the floor · {ticks.count(0)} zero · {ticks.count(None)} incomplete or off grid'
 
 
 def breakdown(run):

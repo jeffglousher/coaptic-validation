@@ -152,3 +152,53 @@ The second is `cfccbc27f09bced9ddc339be5913e391777173a3b4fd731aa7af52bb8299d0ca`
 Use the fixed directory for `--pace` with the second under `shifted/`.
 The reader replays the retained streams and checks the independent
 record and derived-data pins in [pace_view.py](pace_view.py).
+
+## Interpreting same-binary variation
+
+The [control analysis](pace_diagnostics.py) is a retrospective view of
+the frozen schedule. It keeps rotations separate following the
+[NIST guidance on blocking](https://www.itl.nist.gov/div898/handbook/pri/section3/pri332.htm).
+The fixed orders were mirrored and rotated. There is no random assignment
+to support a causal interpretation of timing changes. A marks the reference
+arm even when B ran first. Read the observation order from the window IDs.
+
+The charts show individual observations and the actual denominator. The
+[ONS chart guidance](https://service-manual.ons.gov.uk/data-visualisation/guidance/showing-uncertainty-in-charts)
+distinguishes uncertainty about estimates from descriptive variation.
+Keep the five observed changes visible. The observed envelope is neither
+a confidence bound nor evidence that a difference beyond it will persist.
+Headers, expansion controls, numeric counts and signs expose the same
+information without relying on color, following the
+[WAI guidance on table structure](https://www.w3.org/WAI/tutorials/tables/).
+
+Across the two campaigns, 97 of 100 same-image pairs had two complete
+windows. Service p99 moved by more than 5% in 59 of those 97. The server
+CPU clock supported 45 paired estimates. Of these 33 differed by over 5%
+with disjoint tick intervals and three more exceeded 5% with touching or
+overlapping intervals. The driver had 55 changes outside the margin
+with disjoint tick intervals in 65 resolved pairs. At least one verified
+reply was late in 84 of the 100 pairs, including incomplete observations.
+Every missing pair stays unresolved. These counts
+describe control variability across several workloads. They establish
+no performance order. Inspect the individual cells and all misses.
+
+All 200 idle intervals on each side recorded zero CPU ticks. The reference
+driver accumulated cycles in all 200. Sampling itself contributes to
+driver activity. In the four-socket fixed schedule,
+18 of 50 active server windows and 18 of 50 active driver windows had zero
+CPU ticks with positive cycle deltas. Neither side had a zero-tick active
+window at that width in the shifted campaign. The campaigns ran in sequence.
+Release spacing and token values changed. Host activity was uncontrolled.
+The counters alone cannot explain the difference.
+
+Use clocks.csv for each process, phase, window and original evidence
+pointer. The state column describes a single measurement. The
+`series_cpu_resolved` flag requires all ten windows to reach the floor
+for that schedule, socket count, server, process role and phase.
+In contrasts.csv one metric occupies one row per pair. It reuses
+existing observations. A plus or minus in the chart marks a higher or lower
+B value outside the practical margin, with disjoint intervals also required
+for CPU. An unresolved cell cannot establish equality. No time estimate
+can be derived from process cycles. Process memory includes allocator,
+runtime and instrumentation effects. The driver process survives server
+restarts and its memory is not an independent sample for each stack.

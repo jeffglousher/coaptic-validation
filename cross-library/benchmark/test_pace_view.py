@@ -35,6 +35,8 @@ def fixture():
                    suite="suite", core="core"))))
     missing = run["windows"][38]
     missing.update(costs=None)
+    for phase in ("idle_start","idle_end"):
+        missing["observation"][phase] = {role: dict(user=0,kernel=0) for role in replay.ROLES}
     missing["observation"].update(status="incomplete", reason="window time guard")
     missing["traffic"].update(useful=14938, late=14937, groups=14938, late_groups=14937,
                               bytes=22*14938, formats={"absent": 14938})

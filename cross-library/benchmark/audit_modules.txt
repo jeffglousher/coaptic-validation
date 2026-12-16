@@ -144,3 +144,4 @@ test_echo_modes
 test_echo_tagged
 test_echo_projection
 test_echo_stock
+test_pace_diagnostics

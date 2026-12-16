@@ -11,6 +11,7 @@ import receiver_view as receivers
 import location_view as locations
 import forms_view as forms
 import pace_view as paced
+import pace_diagnostics as controls
 import origin_view as origins
 import roles_view
 import roles_token_view as ext
@@ -270,7 +271,7 @@ def direction(r):
     return " → ".join(x for x in [r["client"], r["server"], r["subject"]] if x) or "No endpoint"
 
 
-def markdown(doc, events):
+def markdown(doc, events, diagnostics=None):
     lines = ["# Private CoAP comparison", "", f'Suite **{doc["readiness"]}** · Coaptic qualification '
              f'**{doc["qualification"]}**. No approved exclusions or ranking.', "",
              "[Interactive comparison](index.html) · [Canonical data](matrix.json) · "
@@ -308,6 +309,7 @@ def markdown(doc, events):
     if "origin" in doc:
         lines.extend(origins.markdown(doc["origin"]))
     if "paced" in doc:
+        lines.extend(controls.markdown(diagnostics or controls.analyze(doc["paced"])))
         lines.extend(paced.markdown(doc["paced"]))
     label = fresh.LABEL if fresh.LABEL in doc["common"] else "Five stacks"
     if label == fresh.LABEL:

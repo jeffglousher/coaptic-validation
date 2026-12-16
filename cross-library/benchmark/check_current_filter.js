@@ -103,6 +103,19 @@ assert.equal(count({...stock,case:"ECHO-TWICE",verdict:"FAIL",search:"repeat of 
 assert.equal(count({...stock,verdict:"PASS"}),20);
 assert.equal(count({...stock,verdict:"PARTIAL",search:"stock-1/new/trials/"}),10);
 assert.equal(count({...stock,role:"server"}),0);
+const controlsSection = html.split('<section id="controls">')[1].split('</section>')[0];
+const strips = Array.from(controlsSection.matchAll(/<summary><span class="sr">([^<]*)<\/span><span class="tiles" aria-hidden="true">(.*?)<\/span><small>([^<]*)<\/small>/g));
+assert.equal(strips.length,160);
+assert.equal(new Set(strips.map(x=>x[1])).size,160);
+for (const [,context,tiles,summary] of strips) {
+    const symbols = Array.from(tiles.matchAll(/<b class="[^"]*">([^<]+)<\/b>/g),m=>m[1]);
+    assert.equal(symbols.length,5);
+    const available = symbols.filter(x=>"=≈+−".includes(x)).length;
+    const outside = symbols.filter(x=>"+−".includes(x)).length;
+    assert.equal(summary,available ? outside+"/"+available+" outside margin" : "Unresolved",context);
+}
+assert.ok(controlsSection.includes('href="contrasts.csv"') && controlsSection.includes('href="clocks.csv"'));
+assert.equal((controlsSection.match(/#\/paced\/[01]\/windows\/\d+/g)||[]).length,1600);
 const echoSection = html.split('<section id="echo">')[1].split('</section>')[0];
 const echoDetails = Array.from(echoSection.matchAll(/<summary><span class="sr">([^<]*)<\/span>/g), m=>m[1]);
 assert.equal(echoDetails.length,176);

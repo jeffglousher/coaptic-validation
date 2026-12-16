@@ -36,9 +36,18 @@ def groups(data):
     return result
 
 
+def phase_cost(row, role, phase):
+    if row["costs"]:
+        return row["costs"][role][phase]
+    # The time guard interrupted measurement after a complete, checked idle phase.
+    if phase == "idle" and (obs := row.get("observation")) and {"idle_start","idle_end"} <= obs.keys():
+        return replay.cpu(obs["idle_start"][role], obs["idle_end"][role])
+    return {}
+
+
 def gates(rows):
     require(len(rows) == 10, "missing control")
-    return {role+"_"+phase: sum(bool(row["costs"] and row["costs"][role][phase]["resolved"]) for row in rows)
+    return {role+"_"+phase: sum(phase_cost(row, role, phase).get("resolved", False) for row in rows)
             for role in replay.ROLES for phase in ("active", "idle")}
 
 
@@ -121,7 +130,7 @@ def export(data, campaign):
                 raw = costs[role] if costs else {}
                 for phase in ("active", "idle"):
                     prefix = role+"_"+phase
-                    record[prefix+"_ticks"] = raw.get(phase, {}).get("ticks")
+                    record[prefix+"_ticks"] = phase_cost(row, role, phase).get("ticks")
                     record[prefix+"_resolved_windows"] = resolved[prefix]
                 record[role+"_cpu_us_per_reply"] = values.get(role+"_cpu")
                 record[role+"_cycles_per_reply"] = values.get(role+"_cycles")
