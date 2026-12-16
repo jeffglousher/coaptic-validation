@@ -17,8 +17,9 @@ NAME = "rs-lengths"
 PACKAGE = "coap-rs-peer"
 MANIFEST = "peers/"+PACKAGE+"/Cargo.toml"
 EXAMPLE = "peers/"+PACKAGE+"/examples/"+NAME+".rs"
-COMMAND = ["cargo","build","--locked","--offline","--release","--target",src.TARGET,
-           "--message-format=json-render-diagnostics","-p",PACKAGE,"--example",NAME]
+# Selecting only the Rust peer drops Windows features unified in the original
+# build. Include its original workspace partner and require the same rlibs.
+COMMAND = [*pins.RUST_CMD,"--example","coaptic-extended","--example",NAME]
 DEPS = {"coap":("coap","0.29.0"), "coap_lite":("coap-lite","0.13.3")}
 LIMIT = 30*1024**2
 
