@@ -96,6 +96,12 @@ The eight historical selector lifecycles used a reference client. Pacing
 remains partial. The application DELETE fixture expects 4.04 where
 RFC 7252 recommends 2.02 for an absent target.
 
+The [named local inventory](EXISTING.md#named-local-executions) joins
+8,264 executions from three attempts. It retains the original Tokio
+failure, blocked admission listing, 52 empty targets and 2,689 unlisted
+test and profile combinations. The 1,688 existing trial links remain
+single observations.
+
 The [ten origin error bodies](ORIGIN.md#reading-the-ten-matching-errors)
 include four matching format 257 response-code fields. Both Coaptic NON
 responses still fail the rejection requirement. Earlier mixed Block1

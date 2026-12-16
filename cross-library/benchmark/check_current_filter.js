@@ -83,6 +83,34 @@ assert.equal(count({revision:"489c6e1a4faa947cdc32645e8c451800cd6833bf"}), 12);
 assert.equal(count({campaign:"Measurements", verdict:"UNRANKED"}), 40);
 assert.equal(count({campaign:"Measurements", verdict:"PASS"}), 0);
 const terminal = {campaign:"Terminal PUT"};
+const localMatch = vm.runInNewContext(script + "\nmatchesLocal", {});
+const names = Array.from(html.matchAll(/<span class="local-name" ([^>]*)>([^<]*)<\/span>(.*?)<\/tr>/g));
+const fields = text => Object.fromEntries(Array.from(text.matchAll(/data-([a-z]+)="([^"]*)"/g), ([_,k,v]) => [k,v]));
+const localResults = names.flatMap(([,attrs,name,body]) => Array.from(body.matchAll(/<li (data-profile="[^>]+)>/g),
+    ([,entry]) => [{...fields(attrs),search:name.toLowerCase()},fields(entry)]));
+function localCount(query) {return localResults.filter(([test,r]) => localMatch(test,r,query)).length;}
+assert.equal(names.length,1948);
+assert.equal(localResults.length,10953);
+assert.equal(localCount({status:"PASS"}),8263);
+assert.equal(localCount({status:"FAIL"}),1);
+assert.equal(localCount({status:"NOT LISTED"}),2689);
+assert.equal(localCount({linked:"yes"}),1688);
+assert.equal(localCount({linked:"yes",status:"NOT LISTED"}),0);
+assert.equal(localCount({search:"problem",linked:"yes"}),12);
+assert.equal(localCount({search:"problem",linked:"no"}),174);
+assert.equal(localCount({source:"Earlier host attempt",profile:"tokio",status:"FAIL",search:"occupied_block1"}),1);
+assert.equal(localCount({source:"Host adapters",profile:"tokio",status:"FAIL"}),0);
+assert.equal(localCount({source:"Earlier host attempt",profile:"admission"}),0);
+assert.equal(localCount({source:"Host adapters",profile:"admission"}),1);
+assert.equal(localCount({profile:"core-alloc,oscore",status:"PASS"}),1482);
+assert.equal(localCount({owner:"plugtest",status:"PASS"}),48);
+assert.equal(localCount({core:"80d08de0f3d9f64d9e2566e06165135d431de912",profile:"tokio"}),13);
+assert.equal(localCount({suite:"96a02f4338a542ee2e93dd975dc89258d903fec8",profile:"tokio",status:"PASS"}),13);
+assert.ok(html.includes('href="local-tests.csv"') && html.includes('href="local-units.csv"'));
+for (const [,id] of html.matchAll(/href="#(local-job-\d+)"/g)) {
+    assert.ok(Number(id.slice(10)) < 23);
+}
+for (let j=0; j<23; j++) assert.ok(html.includes('id="local-job-'+j+'"'));
 const histMatch = vm.runInNewContext(script + "\nmatchesHistory", {});
 const entries = Array.from(html.matchAll(/<span class="history-entry" ([^>]*)>(.*?)<\/span>/g),
     ([_, attrs, body]) => ({...Object.fromEntries(Array.from(attrs.matchAll(/data-([a-z]+)="([^"]*)"/g), ([_,k,v]) => [k,v])),search:body.toLowerCase()}));

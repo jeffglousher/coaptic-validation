@@ -30,6 +30,7 @@ import selector_history
 import process_view
 import independent_view
 import host_contracts
+import host_inventory_view as local_view
 import source_view
 from server_workloads import cpu_readings
 from upload_matrix import role as upload_role
@@ -319,6 +320,7 @@ def markdown(doc, events, diagnostics=None, memory=None):
         lines.extend(independent_view.markdown(doc["profiles"]))
         lines.extend(process_view.markdown(doc["process"]))
         lines.extend(host_contracts.markdown(doc))
+        lines.extend(local_view.markdown(doc))
         lines.extend(selector_history.markdown(doc["selectors"]))
         lines.extend(method_view.markdown(doc["methods"]))
         lines.extend(response_view.markdown(doc["response"]))

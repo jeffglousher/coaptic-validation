@@ -347,6 +347,52 @@ A transport failure in a diagnostic test remains a failure of that test
 even if every directed TD passes. Neither the suite readiness gate nor
 Coaptic qualification is advanced by these supplemental counts alone.
 
+### Named local executions
+
+The [local test index](host_inventory.py) follows the full list and run
+checks in [current_features.py](current_features.py). It also replays
+the earlier adapter jobs. Search by Cargo target, name, profile, revision,
+attempt and outcome in **Named tests**. The profile, result and link filters
+apply together to one position. A missing name in one profile cannot
+borrow the outcome or trial link from another.
+
+| Attempt | Named executions | Outcomes |
+|---|---:|---|
+| Features | 8,139 | All passed across 11 jobs and 1,823 distinct target and name combinations |
+| Earlier host attempt | 62 | 61 passed and one Tokio test failed. Admission blocked before listing |
+| Host adapters | 63 | All passed, including the changed Tokio test and the separate admission check |
+
+The 23 jobs produced 349 target receipts, 52 with verified empty listings.
+There is also one job-level blocker with no named outcome. Each receipt
+identifies the two log digests and applicable source revisions. A hash of
+the launch label is distinct from an executable digest. For peer and
+admission fixtures, distinguish the prepared suite from the collector.
+Keep the earlier ambiguous parser result for peers with the 37 recovered
+outcomes. The original admission job lacked Plugtest YAML. A failed list
+and a failed run did not establish the outcome of any test.
+
+The 10,953 positions in local-tests.csv use the union of names per
+target within one attempt. Only include a job if it selected that target.
+A test missing from that job's list has no execution pointer. The 2,689
+unlisted combinations include 134 where the entire target listed no
+tests. The other 2,555 have a nonempty target. These are candidates for
+applicability review. The list-to-run check found no unexecuted listed
+test or skipped result. The 33 decorated execution names retain their
+original listing spellings. Input logs and Cargo target ownership are
+checked before the index is built.
+
+Join local-tests.csv to local-units.csv by zero-based job and unit.
+Inspect the profile's commands, exit codes, log hashes and original
+reader errors in the job table. Empty targets remain in local-units.csv
+even when no profile lists a name under that target. Of the 8,139
+feature executions, the trial index already links 159 No-Response,
+424 method and overload and 1,105 other contract executions. The 22
+related common-case names are additional links with no grade transfer.
+Searching for `problem` gives 186 results across six profiles and
+31 test names, including 12 already linked. All 48 assertions under
+the plugtest target are local checks. These include assertions about
+deferred scenarios. They do not turn 48 descriptions into wire tests.
+
 ### Replay integrity for the December 15 host capture
 
 Replaying the reviewed host requires all ten source records, including
@@ -379,7 +425,7 @@ via `--directories DIRECTORY` (directory-1 and search-1), the
 [native controls](NATIVE-Q.md) via `--native DIRECTORY`,
 [Echo trials](ECHO.md) via `--echo DIRECTORY`, [No-Response](NO-RESPONSE.md)
 via `--response MASKS_DIRECTORY`, and the earlier upload
-and common attempts. It replays all thirty-five views from
+and common attempts. It replays all thirty-seven views from
 the saved matrix.json. Earlier exported views retain their original
 reader. Use the HTML trial index or trials.csv for individual directions
 and their JSON pointers. The related_tests field names possible overlaps

@@ -69,3 +69,51 @@ function installHistory() {
     filter();
 }
 if (typeof document !== "undefined") installHistory();
+
+// A profile result and a trial link must refer to the same execution.
+function matchesLocal(test, result, fields) {
+    for (const name of ["source","core","suite","owner"]) {
+        if (fields[name] && fields[name] !== test[name]) return false;
+    }
+    for (const name of ["profile","status","linked"]) {
+        if (fields[name] && fields[name] !== result[name]) return false;
+    }
+    return !fields.search || test.search.includes(fields.search.trim().toLowerCase());
+}
+
+function installLocal() {
+    const form = document.getElementById("local-query");
+    if (!form) return;
+    const rows = Array.from(document.querySelectorAll("#local-roster .local-name"), element => {
+        const node = element.closest("tr");
+        const results = Array.from(node.querySelectorAll("li[data-profile]"), item =>
+            ({item, result:{...item.dataset}}));
+        return {node, test:{...element.dataset, search:element.textContent.toLowerCase()}, results};
+    });
+    const total = document.getElementById("local-count");
+    function filter() {
+        const fields = Object.fromEntries(new FormData(form));
+        let names = 0, executions = 0, gaps = 0;
+        for (const {node, test, results} of rows) {
+            let hit = false;
+            for (const {item, result} of results) {
+                item.hidden = !matchesLocal(test, result, fields);
+                if (!item.hidden) {
+                    hit = true;
+                    if (result.status === "NOT LISTED") gaps++;
+                    else executions++;
+                }
+            }
+            node.hidden = !hit;
+            if (hit) names++;
+        }
+        total.textContent = names + " test rows · " + executions + " executions · " + gaps + " unlisted combinations";
+        document.querySelector("#local-roster .scroll").scrollTop = 0;
+    }
+    form.addEventListener("input",filter);
+    form.addEventListener("submit",event => event.preventDefault());
+    form.addEventListener("reset",() => queueMicrotask(filter));
+    form.hidden = false;
+    filter();
+}
+if (typeof document !== "undefined") installLocal();

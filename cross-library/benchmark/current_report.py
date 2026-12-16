@@ -32,6 +32,7 @@ import selector_history
 import process_view
 import independent_view
 import host_contracts
+import host_inventory_view as local_view
 import current_explorer as explorer
 import errata_review
 import case_sources
@@ -274,8 +275,8 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     check_roster(host["plan"], links)
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/28", **(dict(response=response,methods=methods,
-                 contracts=contracts,selectors=selector_history.collect(),process=process,profiles=independent_view.collect()) if response_dir else {}), **({"echo":echo} if echo_dir else {}), **({"native":native} if native_dir else {}), **(matched if matched_dir else {}), **({"discovery":directories} if discovery_dir else {}),
+    return dict(schema="private-coap-view/29", **(dict(response=response,methods=methods,
+                 local_jobs=local_view.inv.collect(folder,links),contracts=contracts,selectors=selector_history.collect(),process=process,profiles=independent_view.collect()) if response_dir else {}), **({"echo":echo} if echo_dir else {}), **({"native":native} if native_dir else {}), **(matched if matched_dir else {}), **({"discovery":directories} if discovery_dir else {}),
                 **({"conditional":workflows} if conditional_dir else {}),
                 **({"watch":watch,"counter":counter} if watch_dir else {}),
                 **({"extensions":lengths,"diagnostics":diagnostics} if extensions else {}),
@@ -463,6 +464,9 @@ tbody th{top:auto;z-index:1}tbody th:first-child{z-index:1}thead th:first-child{
 td:first-child,th:first-child{max-width:24vw;overflow-wrap:anywhere}
 :focus-visible{outline:3px solid #ab5500;outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#local-roster ul{margin:0;padding:0;list-style:none}#local-roster li{margin-bottom:.6em}
+#local-roster th,#local-roster td{overflow-wrap:anywhere}#local-roster td:last-child{min-width:270px}
+#local :target{scroll-margin-top:110px;outline:2px solid #ab5500}
 #trials dl{white-space:normal}dt{font-weight:700}dd{margin:0 0 .6rem;overflow-wrap:anywhere}
 fieldset{border:1px solid #9bb2bc}.fields{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))}
 label{display:grid;gap:4px;min-width:0}select,input,button{font:inherit;max-width:100%;box-sizing:border-box}
@@ -560,7 +564,7 @@ def render(doc, events=None, diagnostics=None, memory=None):
              '<nav aria-label="Report sections"><a href="#trials">Find a trial</a><a href="#gaps">Gaps</a>'
              '<a href="#plug">Plugtest</a><a href="#host">Host</a><a href="#live">Five stacks</a>'
              +('<a href="#profiles">Earlier fixtures</a><a href="#process">Process inventory</a><a href="#relay">Loss and repeats</a>' if "process" in doc else "")
-             +('<a href="#contracts">Contracts</a><a href="#selectors">Observe selectors</a>' if "contracts" in doc else "")
+             +('<a href="#local">Named tests</a><a href="#contracts">Contracts</a><a href="#selectors">Observe selectors</a>' if "contracts" in doc else "")
              +('<a href="#methods">Methods</a>' if "methods" in doc else "")
              +('<a href="#response">No-Response</a>' if 'response' in doc else '')
              +('<a href="#echo">Echo clients</a>' if 'echo' in doc else '')
@@ -586,6 +590,7 @@ def render(doc, events=None, diagnostics=None, memory=None):
              independent_view.render(doc["profiles"],table) if "profiles" in doc else "",
              process_view.render(doc["process"],table) if "process" in doc else "",
              process_view.inv.relay.render(doc["process"]["reliability"],table) if "process" in doc else "",
+             local_view.render(doc,table) if "local_jobs" in doc else "",
              host_contracts.render(doc,table) if "contracts" in doc else "",
              selector_history.render(doc["selectors"],table) if "selectors" in doc else "",
              method_view.render(doc["methods"],table) if "methods" in doc else "",
@@ -678,6 +683,9 @@ def exports(saved):
         method_view.ev.check(saved["methods"],response)
         need(set(method_view.MARKERS)<=saved["language"]["readings"].keys(),"missing method clauses")
         host_contracts.check(saved["contracts"],saved["methods"],response)
+        local_view.inv.check(saved)
+        extra["local-tests.csv"] = ledger.csv_text(list(local_view.inv.roster(saved)))
+        extra["local-units.csv"] = ledger.csv_text(list(local_view.inv.receipts(saved["local_jobs"])))
         need(response_view.ev.digest(saved["selectors"])==response_view.ev.digest(selector_history.collect()),
              "different Observe selection history")
         process = saved["process"]
