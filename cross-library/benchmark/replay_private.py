@@ -16,7 +16,7 @@ def compare(folder, digest):
          and doc["errata"] == report.errata_review.expanded() and doc["non"] == report.non_receipt.reviewed(),
          "inconsistent release inputs")
     report.check_roster(doc["host"]["plan"], doc["links"])
-    need({"methods","contracts","selectors","process","profiles","agreement","local_jobs"} <= doc.keys(),"missing historical method workflows")
+    need({"methods","contracts","selectors","process","profiles","agreement","october","local_jobs"} <= doc.keys(),"missing historical method workflows")
     need("response" in doc and report.response_view.ev.LINKS.keys() <= doc["links"].keys(),
          "missing No-Response trials")
     need("echo" in doc and report.echo_view.LINKS.keys() <= doc["links"].keys(),"missing Echo trials")

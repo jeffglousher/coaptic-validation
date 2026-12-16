@@ -31,7 +31,7 @@ def library_revisions(row):
         return [retention_sources.REVISIONS[row["server"]]]
     if row["pointer"].startswith("#/providers/rows/"):
         return [provider_examples.upstream.VERSIONS[row["subject"].split("/")[-1]]]
-    if row["pointer"].startswith("#/agreement/rows/"):
+    if row["pointer"].startswith(("#/agreement/rows/","#/october/rows/")):
         return [edhoc_archive.candidate.PEER]
     if row["pointer"].startswith("#/profiles/rows/"):
         return [independent_view.history.HOC if row["role"]=="fixture" else independent_view.history.C]
