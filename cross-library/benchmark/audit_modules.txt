@@ -108,6 +108,7 @@ test_current_report
 test_current_ledger
 test_conditional
 test_link
+test_directory
 test_observe_non
 test_fresh_campaign
 test_location_campaign
