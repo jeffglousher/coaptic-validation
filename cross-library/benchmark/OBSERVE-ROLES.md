@@ -97,3 +97,43 @@ as the original or edit one receipt to make the next stage accept it.
 & $py -B roles_observe_pairs.py $clean $roles $obs "$obs/pairs-1"
 & $py -B roles_observe_repeat.py $clean $roles $obs "$obs/pairs-2"
 ```
+
+## Message ID and admission controls
+
+These controls use the same five server builds. From a clean suite checkout
+with the verified inputs above, choose new output folders. Save each printed
+digest separately. To check a retained run, repeat its command with
+`--verify SHA256` and its actual receipt digest.
+
+```powershell
+& $py -B roles_observe_mid.py $clean $roles "$obs/mids-1"
+& $py -B roles_observe_capacity.py $clean $roles "$obs/capacity-1"
+```
+
+The first experiment uses a wire client on the same socket for registration
+and both notifications. Keep the two directions of the MID space separate.
+An ACK echo and a peer's fresh message may have equal numeric IDs. Under
+RFC 7252 section 4.4, compare distinct CON or NON messages from one sender
+to one endpoint within the exchange lifetime. The client acknowledges CONs
+even after finding a collision so it can collect further evidence.
+
+In the retained 30 slots, inspect coap-rs slots 03 and 26 at events 1 and
+6, then slots 07 and 22 at events 1 and 11. These are the separate NON and
+the changed CON with the same MID. Controls 11 and 18 use registration MID
+64. The two changes there have distinct IDs. Event 2 records the independent
+wait for an Empty ACK. Each slot uses fresh sockets and a fresh server. The
+raw application and wire captures in the native pair trials remain separate.
+
+The second experiment reuses both waves from observe_capacity.plan and the
+original grade function. It verifies the full challenge and the representation
+format before projecting into the older packet profile. Verify the receipt
+time against the original two-second request deadline. For the quiet POST,
+start another two seconds of observation from its confirmation. A late
+notification still fails service. Explicit cancellation of a declined relation
+is a no-op. If admission evidence is missing, keep the cancellation separate.
+A missing advertised maximum leaves capacity partial even when all three
+clients received notifications. The Go fixture owns its own limit. No equal
+memory or performance conclusion follows from the number admitted.
+
+See counter.csv for direction, profile, trial slot, identities and the JSON
+pointer. These 35 new runs are independent of the earlier 70 trials.

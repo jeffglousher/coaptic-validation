@@ -18,6 +18,7 @@ import roles_view
 import roles_token_view as ext
 import token_diagnostic_view as diag_view
 import observe_view
+import counter_view
 import current_explorer as explorer
 import errata_review
 import case_sources
@@ -79,6 +80,7 @@ REVIEWED_FILES = {
     **ext.ev.LINKS,
     **diag_view.diag.LINKS,
     **observe_view.ev.LINKS,
+    **counter_view.LINKS,
     fresh.LABEL: fresh.RESULTS,
     "Clean receipt": fresh.pins.RECEIPT,
     receivers.LABEL: receivers.PIN,
@@ -184,6 +186,8 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
         need(roles and rebuild, "Observe needs clean role images")
         watch=observe_view.ev.load(rebuild.resolve(),roles.resolve(),watch_dir.resolve())
         files.update(observe_view.ev.receipts(watch_dir.resolve()))
+        counter=counter_view.load(rebuild.resolve(),roles.resolve(),watch_dir.resolve(),watch)
+        files.update(counter_view.receipts(watch_dir.resolve()))
     if extensions:
         need(roles and rebuild, "Token images require the original role and clean rebuild folders")
         root=extensions.resolve()
@@ -211,7 +215,7 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     check_roster(host["plan"], links)
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/17", **({"watch":watch} if watch_dir else {}),
+    return dict(schema="private-coap-view/18", **({"watch":watch,"counter":counter} if watch_dir else {}),
                 **({"extensions":lengths,"diagnostics":diagnostics} if extensions else {}),
                  **({"roles":runs} if roles else {}), **({"origin": controls} if origin else {}), **({"paced": windows} if pace else {}),
                  **({"location": option_trials, "forms": additional} if location else {}),
@@ -492,6 +496,7 @@ def render(doc, events=None):
              f'<p>Suite <b>{doc["readiness"]}</b> · Coaptic qualification <b>{doc["qualification"]}</b> · Private evidence</p>',
              '<nav aria-label="Report sections"><a href="#trials">Find a trial</a><a href="#gaps">Gaps</a>'
              '<a href="#plug">Plugtest</a><a href="#host">Host</a><a href="#live">Five stacks</a>'
+             +('<a href="#counter">IDs and capacity</a>' if "counter" in doc else "")
              +('<a href="#observe">Observe pairs</a>' if "watch" in doc else "")
              +('<a href="#diagnostics">Reset and codec</a>' if "diagnostics" in doc else "")
              +('<a href="#extensions">Token lengths</a>' if "extensions" in doc else "")
@@ -506,6 +511,7 @@ def render(doc, events=None):
              f'<a href="{txt(doc["archive"])}">Full historical evidence</a></details>',
              explorer.explorer(events), explorer.gaps(doc, table),
              ext.render(doc["extensions"], table, verdict) if "extensions" in doc else "",
+             counter_view.render(doc["counter"],table,verdict) if "counter" in doc else "",
              observe_view.render(doc["watch"],table,verdict) if "watch" in doc else "",
              diag_view.render(doc["diagnostics"], table, verdict) if "diagnostics" in doc else "",
              roles_view.render(doc["roles"], doc["atomic"], table, verdict) if "roles" in doc else "",
@@ -577,6 +583,10 @@ def exports(saved):
         need(set(observe_view.CLIENT_MARKERS+observe_view.SERVER_MARKERS) <= saved["language"]["readings"].keys(),
              "missing Observe requirements")
         extra["observe.csv"]=ledger.csv_text(list(observe_view.export(data)))
+        counter_view.check(saved["counter"],data)
+        need(all(k in saved["language"]["readings"] for refs in counter_view.REFS.values() for k in refs),
+             "unmapped server diagnostic references")
+        extra["counter.csv"]=ledger.csv_text(list(counter_view.export(saved["counter"])))
     if "diagnostics" in saved:
         data=saved["diagnostics"]
         diag_view.diag.check(data,saved["extensions"])

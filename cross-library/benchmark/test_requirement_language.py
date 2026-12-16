@@ -43,6 +43,33 @@ class LanguageTests(unittest.TestCase):
                          if r["section"].startswith("7641/")},set())
         self.assertTrue(any(r["section"]=="7641/4.5.2" for r in data["context"]))
 
+    def test_base_and_congestion(self):
+        audit=language.current()
+        readings=audit["readings"]
+        for row in language.records(audit):
+            if row["document"]=="RFC7252" and (row["section"].split(".")[0] in {"1","2","3","4"} or
+                                               row["section"] in ("5.1","5.2.1")):
+                self.assertNotEqual(row["review"],"Unreviewed reference",row["marker"])
+        self.assertIn("8974",readings["7252-879-2"]["boundary"])
+        self.assertIn("leading zero",readings["7252-1060-1"]["expectation"])
+        self.assertIn("NSTART",readings["7252-1438-1"]["expectation"])
+        self.assertIn("PROBING_RATE",readings["7252-1466-1"]["expectation"])
+        self.assertIn("CORE_11",readings["7252-1813-1"]["boundary"])
+
+    def test_methods_and_cache(self):
+        audit=language.current()
+        readings=audit["readings"]
+        for row in language.records(audit):
+            if row["document"]=="RFC7252" and row["section"].startswith("5."):
+                self.assertNotEqual(row["review"],"Unreviewed reference",row["marker"])
+        self.assertEqual(readings["7252-2324-1"]["correction"],"4948")
+        self.assertIn("payload",readings["7252-2324-1"]["expectation"])
+        self.assertIsNone(readings["7252-2495-1"]["correction"])
+        self.assertIn("9245 is reported",readings["7252-2495-1"]["boundary"])
+        self.assertIn("4.12",readings["7252-3209-1"]["expectation"])
+        self.assertIn("4.06",readings["7252-3062-1"]["expectation"])
+        self.assertIn("CORE_23",readings["7252-3234-1"]["boundary"])
+
     def test_delivery_context(self):
         data = language.current()
         rows = [r for r in language.records(data) if r["document"]=="RFC7252" and r["section"] in ("4.4","4.5","4.6")]
