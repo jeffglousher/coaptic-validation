@@ -25,6 +25,13 @@ numbers start at 1. The two campaigns recorded 362 original passes.
 | Summary only | 48 | Six No-Response, 16 patch, ten restart, eight Observe client, six delayed-response records and two mixed Block1 checks |
 | Roster only | 239 | Matching named record. Independent outcome review remains open here |
 
+For 38 entries the two runner revisions use a Python reference socket.
+The 16 patch workflows use the declared client and additional Python
+requests. The sender note in process.csv identifies those fixtures.
+Use the function and runner revision to inspect each binding. A blank
+note carries no independent sender assessment. The original client
+and server filters keep the declared labels.
+
 Both problem-details entries came from a reference Python client, despite
 the declared client label. Each mixed Q-Block1 and Block1 on an upload.
 The [runner](../../tools/interop/run.py) checked Content-Format 257 and a

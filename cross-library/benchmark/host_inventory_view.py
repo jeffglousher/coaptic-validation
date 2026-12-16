@@ -28,7 +28,7 @@ def summary(rows):
     missing=counts[inv.NO_LIST]
     return (f'{counts["PASS"]+counts["FAIL"]:,} named executions across three attempts. '
             f'{counts["PASS"]:,} passed and {counts["FAIL"]} failed. One job was blocked before listing. '
-            f'{linked:,} executions already have individual trial links. '
+            f'{linked:,} executions already have individual trial pointers. '
             f'Of {missing:,} unlisted combinations, {empty:,} belong to targets with an empty listing '
             f'and {missing-empty:,} to targets that listed other tests.')
 
@@ -71,7 +71,7 @@ def filters(jobs,rows):
             select("owner","Cargo target",[(s,s) for s in sorted({r["owner"] for r in rows})])+
             select("profile","Profile",choices("profile"))+
             select("status","Named result",[(s,s) for s in ("PASS","FAIL",inv.NO_LIST)])+
-            select("linked","Individual trial link",[("yes","Linked"),("no","No link")])+
+            select("linked","Trial pointer",[("yes","Present"),("no","Absent")])+
             '<label>Test name contains<input name="search" type="search"></label>'
             '<button type="reset">Clear filters</button></div></fieldset></form>'
             '<p id="local-count" role="status"></p>')

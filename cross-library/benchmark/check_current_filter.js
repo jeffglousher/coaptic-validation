@@ -122,6 +122,8 @@ assert.equal(historyCount({client:"libcoap",server:"coap-rs"}),2);
 assert.equal(historyCount({client:"coap-rs",server:"libcoap"}),0);
 assert.equal(historyCount({repeat:"shared"}),102);
 assert.equal(historyCount({review:"Roster only"}),239);
+assert.equal((html.match(/Python reference sender · Code 130 and readback 0:0 cannot verify problem body/g)||[]).length,4);
+assert.ok(html.includes("Trial pointer<select") && !html.includes("Individual trial link<select"));
 assert.equal(historyCount({review:"Summary only"}),48);
 assert.equal(historyCount({review:"Summary only",search:"problem-details:coaptic"}),2);
 assert.equal(historyCount({review:"Relay and result"}),30);

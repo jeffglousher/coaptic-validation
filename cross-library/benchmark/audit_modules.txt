@@ -152,3 +152,4 @@ test_response_view
 test_historical_methods
 test_process_inventory
 test_host_inventory
+test_retention

@@ -48,6 +48,17 @@ class Inventory(unittest.TestCase):
         with self.assertRaises(ValueError):
             inv.times(dict(self.raw,host_clock=None),set())
 
+    def test_reference_senders_keep_declared_clients(self):
+        rows=list(view.inventory(self.projection))
+        self.assertEqual(sum(r["sender_note"].startswith("Python") for r in rows),38)
+        self.assertEqual(sum(r["sender_note"].startswith("Declared") for r in rows),16)
+        for i in (167,348):
+            self.assertEqual(rows[i]["declared_client"],"coaptic")
+            self.assertIn("Python reference sender",rows[i]["sender_note"])
+            self.assertIn("cannot verify problem body",rows[i]["sender_note"])
+            self.assertEqual(rows[i]["fixture"],"tools/interop/run.py:problem_details_mix")
+        self.assertIn("168 and 349"," ".join(view.markdown(self.projection)))
+
     def test_problem_details_cannot_be_recovered_from_summaries(self):
         data=self.projection
         rows=[r for r in data["rows"] if r["name"]=="problem-details:coaptic"]

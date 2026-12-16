@@ -21,6 +21,33 @@ TIMING = ("The two campaigns retain 60 paired request and process durations for 
           "per direction per run, with no matched endpoint CPU or uncertainty budget. They are unranked.")
 
 
+PYTHON = {
+    "block1_fault_workflow","smaller_block_upload","scaled_smaller_block","qblock1_upload",
+    "qblock1_missing","qblock1_window","no_response_counter","no_response_not_found",
+    "no_response_internal","discovery","separate_response","observe_counter",
+    "conditional_workflow","empty_request_tag","problem_details_mix",
+}
+MIXED = {"merge_patch","json_patch"}
+SENDERS = ("Python sent the requests in 38 entries despite the declared campaign client labels. "
+           "Another 16 patch workflows used both the declared client and Python. "
+           "In entries 168 and 349 a Python reference sender mixed Block1 with Q-Block1. "
+           "The retained 4.02 (130) and readback 0:0 cannot independently establish the problem body. "
+           "The client filter uses the original declarations. Blank sender notes mean this review did "
+           "not independently map the sender.")
+
+
+def sender(profile):
+    path,_,fn=profile["executable"].partition(":")
+    if path=="tools/interop/run.py" and fn in PYTHON:
+        note="Python reference sender"
+        if fn=="problem_details_mix":
+            note+=" · Code 130 and readback 0:0 cannot verify problem body"
+        return note
+    if path=="tools/interop/run.py" and fn in MIXED:
+        return "Declared client plus Python reference requests"
+    return ""
+
+
 def summary(data):
     rows=data["rows"]
     totals=Counter(r["review"] for r in rows)
@@ -44,7 +71,7 @@ def inventory(data):
         group = [str(j+1) for j in r["matches"] if i!=j]
         yield dict(entry=i+1,archive=r["archive"],declared_case=r["name"],schedule_index=r["schedule"],
              capture_index=r["executed"],declared_client=p["client"],declared_server=p["server"],
-             transport=p["transport"],protection=p["security"],family=p["address_family"],
+             sender_note=sender(p),fixture=p["executable"],transport=p["transport"],protection=p["security"],family=p["address_family"],
              capabilities=" · ".join(p["requires"]),features=" · ".join(p["features"]),
              positive=" · ".join(p["positive_proof"]),negative=" · ".join(p["failure_proof"]),
              original=r["original"],review=r["review"],evidence_fields=" · ".join(r["keys"]),
@@ -104,7 +131,7 @@ def render(data,table):
         attrs = " ".join(f'data-{k}="{escape(v)}"' for k,v in keys.items())
         desc = f'Entry {r["entry"]} · {r["archive"]} · {r["declared_case"]}'
         detail="".join(f'<dt>{label}</dt><dd>{escape(str(r[k]))}</dd>' for k,label in [
-            ("features","Declared features"),("positive","Positive checks"),("negative","Failure checks"),
+            ("fixture","Runner function"),("sender_note","Request sender"),("features","Declared features"),("positive","Positive checks"),("negative","Failure checks"),
             ("capabilities","Build prerequisites"),("evidence_fields","Evidence fields"),("retained_summary","Selected summary fields"),("original","Original result"),
             ("runner","Runner"),("coaptic_build_suite","Campaign Coaptic build suite"),("campaign_core","Campaign core"),
             ("declared_client_campaign_image","Declared campaign client image"),("declared_server_campaign_image","Declared campaign server image"),("evidence_sha256","Evidence SHA-256"),
@@ -114,11 +141,11 @@ def render(data,table):
                      f'<small>{r["archive"]}</small>',
                      escape(r["declared_client"]+" → "+r["declared_server"])+
                      '<small>'+escape(" · ".join([r["transport"],r["protection"],r["family"]]))+'</small>',
-                     escape(r["review"]),("Also "+repeat if repeat else "Unique"),
+                     escape(r["review"])+(("<small>"+escape(r["sender_note"])+"</small>") if r["sender_note"] else ""),("Also "+repeat if repeat else "Unique"),
                      '<details><summary>Review<span class="sr"> '+escape(desc)+'</span></summary><dl>'+detail+'</dl></details>'])
     missing=[[escape(r["feature"]),escape(r["original_status"]),escape(r["role"]),escape(r["rationale"])] for r in gaps(data)]
     return ('<section id="process"><h2>Historical process inventory</h2><p>'+summary(data)+'</p><p>'+QUALIFY+
-        '</p><p>'+SOURCE+'</p><p>'+OVERLAP+'</p><p>'+TIMING+
+        '</p><p>'+SOURCE+'</p><p>'+SENDERS+'</p><p>'+OVERLAP+'</p><p>'+TIMING+
         '</p><p><a href="process.csv">Inventory</a> · <a href="serial.csv">Serial timings</a> · '
         '<a href="#process-gaps">Declared gaps</a> · <a href="#relay">Loss and repeats</a></p>'+
         controls(data)+table(["Entry · ID","Declared direction","Review scope","Same evidence","Details"],
@@ -130,6 +157,6 @@ def render(data,table):
 
 
 def markdown(data):
-    return ["","## Historical process inventory","",summary(data),"",QUALIFY,"",SOURCE,"",OVERLAP,"",TIMING,"",
+    return ["","## Historical process inventory","",summary(data),"",QUALIFY,"",SOURCE,"",SENDERS,"",OVERLAP,"",TIMING,"",
             "[All schedule positions](process.csv) · [Declared gaps](process-gaps.csv) · [Serial timings](serial.csv)","",
             *inv.relay.markdown(data["reliability"])]

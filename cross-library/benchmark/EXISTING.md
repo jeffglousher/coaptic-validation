@@ -388,10 +388,11 @@ even when no profile lists a name under that target. Of the 8,139
 feature executions, the trial index already links 159 No-Response,
 424 method and overload and 1,105 other contract executions. The 22
 related common-case names are additional links with no grade transfer.
-Searching for `problem` gives 186 results across six profiles and
-31 test names, including 12 already linked. All 48 assertions under
-the plugtest target are local checks. These include assertions about
-deferred scenarios. They do not turn 48 descriptions into wire tests.
+Searching for `problem` gives 31 test names across six profiles, or
+186 executions. Two names across those profiles account for the 12
+existing trial pointers. The plugtest target contains eight distinct
+names across six profiles, or 48 local executions. These include
+assertions about deferred scenarios. The assertions grant no wire credit.
 
 ### Replay integrity for the December 15 host capture
 
