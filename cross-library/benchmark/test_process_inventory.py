@@ -326,7 +326,9 @@ class Inventory(unittest.TestCase):
         for t in trials:
             self.assertEqual(t["verdict"],"PARTIAL")
             timing="after" if "Q-Block1" in t["profile"] else "before"
-            self.assertIn("2:3 "+timing+" the refusal attempt",t["actual"])
+            self.assertIn("2:3 "+timing+" the wrong-key POST",t["actual"])
+            self.assertIn("before and after the wrong-key POST",t["expected"])
+        self.assertIn("### Scope of retained fields",view.field_view.markdown())
 
     def test_summary_evidence_counterexamples(self):
         cases=self.projection["manifest"]["cases"]

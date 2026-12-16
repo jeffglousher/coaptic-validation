@@ -84,9 +84,10 @@ A server probe does not identify the address family used by the named
 client. Block2 assembly, refusal and recovery require their own receipts.
 
 For six protected Block1 workflows the retained counter is from
-**before** the negative control. The original runner checked a later
+**before** the wrong-key POST. Both runners tested a corrupt body
+earlier. The original runner checked a later
 read but returned the earlier one. Both protected Q-Block1 workflows
-retained the counter from **after** the control. The counter is 2:3
+retained the counter from **after** the wrong-key POST. The counter is 2:3
 in all eight entries. Each has one client timeout error. None has
 both counters or a protected trace. These eight results stay partial.
 A client timeout cannot identify the server action.

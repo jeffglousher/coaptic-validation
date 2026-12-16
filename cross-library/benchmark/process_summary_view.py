@@ -12,8 +12,9 @@ INTRO=("The original IPv4 GET workflows keep 20 server startup records. Their se
        "the declared client's GET, missing-resource, Block2 or recovery receipts.")
 LIMIT=("Only a single Python loopback GET is visible. It does not identify the address family the named "
        "client used. No LAN path, native client, recovery or transfer result follows.")
-ORDER=("The six OSCORE Block1 receipts show 2:3 before the refusal test. The two OSCORE Q-Block1 "
-       "receipts show 2:3 after it. No workflow retains both. Each also has one client timeout error.")
+ORDER=("Both runners tested a corrupt body first. The six OSCORE Block1 receipts show 2:3 before the "
+       "wrong-key POST. The two OSCORE Q-Block1 receipts show 2:3 after that POST. "
+       "No workflow retains both. Each also has one client timeout error.")
 CAUTION=("The runner selected the control input. A timeout cannot identify the cause or prove rejection "
          "at the server. The saved counts alone cannot test unchanged state, reconstruction or handler "
          "atomicity. No protected wire evidence survives in these eight entries. Rust servers share the "
@@ -50,12 +51,12 @@ def trials(data,entry):
             at=e["readback_position"]
             block="Block1" if at=="before" else "Q-Block1"
             yield entry(PROTECTED,"POST /upload","pair",p["client"],server,"IPv4 OSCORE · "+block,
-                        "PARTIAL",f'2.05 with 2:3 {at} the refusal attempt. Client timeout error. '
+                        "PARTIAL",f'2.05 with 2:3 {at} the wrong-key POST. Client timeout error. '
                         f'Host call {e["wrong_key"]["host_total_ns"]:,} ns.',r["linked"],suite=b["build"],
                         refs="Local fixture · RFC 8613 §4.1.3.4 · "+("RFC 7959 §2.5" if at=="before" else "RFC 9177 §4"),
                         obligation="Windows loopback application workflow",
-                        expected="Two successful uploads, a corrupt-body refusal and no effect from the negative control. "
-                                 "Read 2:3 both before and after the control.",
+                        expected="Two successful uploads and a corrupt-body refusal. The wrong-key POST should time out. "
+                                 "Read 2:3 both before and after the wrong-key POST.",
                         oracle="process_summaries.protected",limits=CAUTION,**context)
 
 
@@ -64,4 +65,4 @@ def render():
 
 
 def markdown():
-    return ["",INTRO,"",ORDER,"",CAUTION,"",REMAINDER,""]
+    return ["","### Scope of retained fields","",INTRO,"",ORDER,"",CAUTION,"",REMAINDER,""]
