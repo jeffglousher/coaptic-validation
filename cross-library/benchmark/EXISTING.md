@@ -427,7 +427,7 @@ via `--directories DIRECTORY` (directory-1 and search-1), the
 [native controls](NATIVE-Q.md) via `--native DIRECTORY`,
 [Echo trials](ECHO.md) via `--echo DIRECTORY`, [No-Response](NO-RESPONSE.md)
 via `--response MASKS_DIRECTORY`, and the earlier upload
-and common attempts. It replays all forty-six views from
+and common attempts. It replays all forty-seven views from
 the saved matrix.json. Earlier exported views retain their original
 reader. Use the HTML trial index or trials.csv for individual directions
 and their JSON pointers. The related_tests field names possible overlaps
@@ -456,6 +456,11 @@ Use dtls.csv for 956 ordered attempts. A source array, zero-based
 first_index and packet count identify the trace slice behind each
 digest. Offsets and spans refer to relay events. Only the 22 negative
 controls carry host times. Successful application receipts are absent.
+Use protected.csv for 60 OSCORE observations. Host totals are ordered
+as listed in host_call_order. A missing request duration on a timed-out
+transfer is unknown. A zero checked packet count in the counter controls
+means only receipts and trace metadata were reviewed. See the
+[OSCORE evidence limits](PROCESS.md#oscore-transfers-and-state).
 The process-uploads.csv file gives two retained receipts for each partial
 upload. Its two request counts describe the workflow and repeat on both
 rows. They are not counts for the individual receipts.

@@ -605,6 +605,7 @@ def render(doc, events=None, diagnostics=None, memory=None):
              process_view.cap_view.render(doc["process"],table) if "process" in doc else "",
              process_view.q_view.render(doc["process"],table) if "process" in doc else "",
              process_view.dtls_view.render(doc["process"],table) if "process" in doc else "",
+             process_view.protected_view.render(doc["process"],table) if "process" in doc else "",
              process_view.inv.uploads.render(doc["process"],table) if "process" in doc else "",
              process_view.inv.relay.render(doc["process"]["reliability"],table) if "process" in doc else "",
              local_view.render(doc,table) if "local_jobs" in doc else "",
@@ -712,7 +713,9 @@ def exports(saved):
         process_view.inv.check(process,saved["methods"],response,saved["historical"])
         need(response_view.ev.digest(saved["profiles"])==response_view.ev.digest(independent_view.collect()),
              "different independent profile history")
-        need(set(process_view.inv.relay.MARKERS+process_view.inv.uploads.MARKERS+process_view.separate.MARKERS+process_view.cap_view.MARKERS+process_view.q_view.MARKERS+process_view.dtls_view.MARKERS+process_view.dtls_view.CONTROL+["7641-597-1","7252-2662-1"])<=saved["language"]["readings"].keys()
+        need(set(process_view.inv.relay.MARKERS+process_view.inv.uploads.MARKERS+process_view.separate.MARKERS+process_view.cap_view.MARKERS+process_view.q_view.MARKERS+process_view.dtls_view.MARKERS+process_view.dtls_view.CONTROL
+                 +process_view.protected_view.REFS[1:]+process_view.protected_view.INNER+process_view.protected_view.QREFS
+                 +process_view.protected_view.ADDITIONAL+["8613-2030-1","7959-745-1","7959-656-1"]+["7641-597-1","7252-2662-1"])<=saved["language"]["readings"].keys()
              and any(p["section"]=="7959/3.4" and p["first"]==1527 for p in saved["language"]["context"]),
              "missing process or selector requirements")
         extra["process.csv"] = ledger.csv_text(list(process_view.inventory(process)))
@@ -721,6 +724,7 @@ def exports(saved):
         extra["cap.csv"] = ledger.csv_text(list(process_view.cap_view.export(process)))
         extra["qloss.csv"] = ledger.csv_text(list(process_view.q_view.export(process)))
         extra["dtls.csv"] = ledger.csv_text(list(process_view.dtls_view.export(process)))
+        extra["protected.csv"] = ledger.csv_text(list(process_view.protected_view.export(process)))
         extra["serial.csv"] = ledger.csv_text(list(process_view.samples(process)))
         extra["process-gaps.csv"] = ledger.csv_text(list(process_view.gaps(process)))
         extra["relay.csv"] = ledger.csv_text(list(process_view.inv.relay.export(process["reliability"])))

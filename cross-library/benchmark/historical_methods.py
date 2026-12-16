@@ -62,14 +62,14 @@ def process_clock(timing,client):
     require(old.digest(timing)==old.digest(expected),"unexpected client clock")
 
 
-def receipt_metadata(event,client):
+def receipt_metadata(event,client,*,echo_retries=0):
     process_clock(event.get("clock"),client)
     if client=="libcoap":
         valid="echo_retries" not in event
     elif client=="coap-rs":
         valid="echo_retries" in event and event["echo_retries"] is None
     else:
-        valid=client=="coaptic" and type(event.get("echo_retries")) is int and event["echo_retries"]==0
+        valid=client=="coaptic" and type(event.get("echo_retries")) is int and event["echo_retries"]==echo_retries
     require(valid and type(event["elapsed_us"]) in (int,float) and event["elapsed_us"]==event["elapsed_ns"]/1000
             and type(event["host_total_us"]) in (int,float) and event["host_total_us"]==event["host_total_ns"]/1000,
             "inconsistent retry counter or duration units")

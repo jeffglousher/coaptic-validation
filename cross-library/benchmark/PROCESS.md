@@ -20,10 +20,13 @@ numbers start at 1. The two campaigns recorded 362 original passes.
 | --- | ---: | --- |
 | Application model | 40 | [Method histories](METHODS.md), 29 responses per workflow |
 | Relay and result | 30 | Loss and repeat cases described below |
-| State trace | 4 | Two OSCORE state directions per campaign |
+| OSCORE state | 6 | Three directions per run with five protected traces and one unprotected receipt |
+| OSCORE transfer | 12 | Inner Block1 and Block2, three schedules each |
+| OSCORE counter | 6 | Two client receipts per workflow. Attribution remains open |
+| Protected Q-Block1 | 2 | Six upload schedules per run, including two distinct timeout controls |
 | Counter trace | 1 | Candidate Observe counter |
 | Separate trace | 18 | 22 separate-response traces, including six IPv6 schedules with client receipts |
-| Summary only | 117 | Selected fields. The breakdown and missing evidence are below |
+| Summary only | 121 | Selected fields. The breakdown and missing evidence are below |
 | Server startup | 20 | Stack, transport, peer and readiness message. No retained application response |
 | IPv6 reference probe | 10 | Python GET with sender address, matching port, message ID, token and exact payload |
 | Protected receipts | 8 | Client timeout and one counter read. The position of that read depends on the profile |
@@ -31,7 +34,6 @@ numbers start at 1. The two campaigns recorded 362 original passes.
 | Datagram cap | 4 | 16 relay schedules, including four expected timeouts and four fresh-client recoveries |
 | Q-Block loss | 16 | 36 schedules. Six have packet evidence only |
 | DTLS records | 28 | PSK record framing and server selection. All partial |
-| Roster only | 26 | Matching named record. Independent outcome review remains open here |
 
 For 38 entries the two runner revisions use a Python reference socket.
 The 16 patch workflows use the declared client and additional Python
@@ -51,10 +53,11 @@ code 130 (4.02) and readback `0:0`. No payload can be decoded from those
 summaries. They give no independent wire credit for the problem fields
 or the [mixed-option rule](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.1).
 
-The inventory links 229 schedule entries to 265 trial rows.
-Entries 115, 156–160, 296 and 337–341 each group three trials. Entries 180, 181, 361
-and 362 each group four. In process.csv use linked_trial, second_trial,
-third_trial and fourth_trial. Every nonempty pointer
+The inventory links 255 schedule entries to 325 trial rows.
+Entries 79–81, 115, 156–160 and 177–179 group three trials each,
+as do the corresponding entries 181 positions later. Entries 180,
+181, 361 and 362 group four. Entries 108 and 289 each group six.
+Use linked_trial through sixth_trial in process.csv. Every nonempty pointer
 resolves to exactly one row in trials.csv. Three are earlier
 Observe summaries already shown as partial in the common history.
 A declared client image identifies the campaign build. Some stimuli
@@ -96,7 +99,7 @@ in all eight entries. Each has one client timeout error. None has
 both counters or a protected trace. These eight results stay partial.
 A client timeout cannot identify the server action.
 
-The 117 summary-only entries have these evidence limits.
+The 121 summary-only entries have these evidence limits.
 
 | Entries | Scope | Still missing from these summaries |
 | ---: | --- | --- |
@@ -108,10 +111,85 @@ The 117 summary-only entries have these evidence limits.
 | 4 | Concurrent POSTs | Two requests and a readback of 2 cannot establish timing overlap |
 | 4 | OSCORE Echo and restored replay state | Wire challenges, sequence transitions and independently verified effects |
 | 4 | Two discovery and two empty Request-Tag | The link text omits response headers. A final readback cannot prove which option was sent |
+| 4 | Two protected Q-Block1 and two concurrent OSCORE server summaries | Packet trains, application receipts and overlap. The two request-count summaries are identical |
 
-The remaining 26 roster-only entries are OSCORE workflows. Check each declaration, original attempt,
-prerequisites and evidence fields in process.csv. The record is open
-until its relevant steps can be verified or rerun.
+## OSCORE transfers and state
+
+The [offline checks](process_protected.py) bind the public
+[RFC 8613](https://www.rfc-editor.org/rfc/rfc8613.html) C.1 fixtures to
+the original runners and images. aiocoap 0.4.16 provides the independent
+decoder. All 26 detailed entries concern Windows IPv4 loopback.
+They appear once each in the inventory. The protected.csv export
+distinguishes 60 observations. It includes 365 checked datagrams across
+the state, classic and Q workflows. Neither the original pass flags nor
+these rechecks are additional independent runs.
+
+| Schedule | Observations | Checked packets | Limits |
+| --- | ---: | ---: | --- |
+| State writes and reads | 6 | 76 | Five protected traces per entry. No trace for the unprotected PUT |
+| Counter controls | 6 | 0 | Only timing, metadata, timeout and final counter receipt checked |
+| Inner Block1 or Block2 | 36 | 220 | Control and subsequent read have receipts only |
+| Protected Q-Block1 | 12 | 69 | Counter reads have client receipts but no trace |
+
+Each of six state histories contains readbacks of alpha after the
+wrong-key and unprotected writes. Both libcoap server histories include
+an Echo round on the initial GET. Both also have a visible unprotected
+4.00 on the wrong-key control even though the client reported a timeout.
+The other four have no captured response to that request. These records
+differ from the separate protected-1.json supplement in packets, clocks,
+readbacks and control receipts. Only the latter records a trace of the
+unprotected control. The counter histories end with value 2. Missing
+intermediate receipts prevent assigning either increment to a specific call.
+
+### Inner block schedules
+
+In 18 uploads and 18 downloads we can verify the protected operation,
+the exact 1,024 and 976 bytes, continuation identity, sender and receipt.
+A libcoap server uses separate responses. Its six final Created messages
+lack Block1. The other twelve include it. Retain this distinction without
+a failure verdict based only on [RFC 7959 §2.5](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.5).
+The libcoap client changed Token and kept a stable Inner Request-Tag.
+The Coaptic client used the same Token across the two sequential requests.
+Check the cryptographic request binding in each case under RFC 8613 §8.
+[RFC 9175 §4.2](https://www.rfc-editor.org/rfc/rfc9175.html#section-4.2)
+distinguishes protocols without such a binding.
+
+| Relay schedule | Coaptic server | libcoap server |
+| --- | --- | --- |
+| No change | Eight transfers | Four transfers |
+| Drop first reply | Eight protected responses lost, followed by identical request and response bytes | Four Empty ACKs lost. Separate protected response forwarded |
+| Duplicate first request | Eight repeated protected responses. Six after the next request and two before | Four extra unprotected 4.01 replies after the first protected response |
+
+The historical relay name dtls-reconnect means pass-through here.
+These were OSCORE exchanges over UDP. The optional diagnostic in RFC
+8613 §7.4 cannot establish the cause of the 4.01. All 36 transfer
+histories stay partial. Warm-up exchanges, wrong-key requests and the
+subsequent readbacks lack captures. The first upload readback is also
+missing. A later 1:1 receipt cannot prove when the effect occurred.
+
+### Protected Q-Block1
+
+The retained [six-step oracle](../../tools/interop/oscore_qblock1.py)
+rechecks both Coaptic to libcoap runs. Each uses a single server
+with eleven distinct request bindings in the relayed uploads. The
+readbacks show accepted bodies followed by handler calls. These twelve
+local passes apply to the specific outcomes in the table. They confer
+no additional protocol, storage, durability or throughput credit.
+
+| Condition in order | Client | Before → after |
+| --- | --- | --- |
+| Initial transfer | Created | 0:0 → 1:1 |
+| First upload request lost | Created after request retry | 1:1 → 2:2 |
+| First Created lost | Created after response retry | 2:2 → 3:3 |
+| All Created replies lost | Timeout. Three replies lost in the first run, two in the second | 3:3 → 4:4 |
+| Wrong key | Timeout with an unprotected refusal visible | 4:4 → 4:4 |
+| Fresh transfer | Created and final readback | 4:4 → 5:5 |
+
+The negative key fixture exposed only its initial 1,024 bytes to the
+offline decoder. It gives no successful body credit. Read times must
+fit between relay windows. The checks compare the earliest possible end
+of each process with the next observed packet. Host totals include setup.
+No timing here qualifies as a comparative performance sample.
 
 ## DTLS 1.2 records
 

@@ -11,6 +11,7 @@ import process_separate as separate
 import process_cap as cap
 import process_qloss as qloss
 import process_dtls as dtls
+import process_protected as protected
 import process_uploads as uploads
 import process_reliability as relay
 from historical_methods import ARCHIVES,old
@@ -20,9 +21,8 @@ OPEN = "Roster only"
 METHOD = "Method model"
 SUMMARY = "Summary only"
 RELAY = "Relay and result"
-STATE = "State trace"
 OBSERVE = "Counter trace"
-PIN = "2f9c4ac53ff30b46108115eb128dfef3a446e725e7610f56888d70d6edb15393"
+PIN = "8123f5943cd2e99ce1d8f3433eb07c39fd4456ec8dbae6e86536c391426762e4"
 
 
 def crosslinks(methods,response):
@@ -181,8 +181,6 @@ def project(records,methods,response,history):
                 require(set(e)=={"delayed","elapsed_ns"} and type(e["delayed"]) is int and e["delayed"]==1
                         and type(e["elapsed_ns"]) is int and e["elapsed_ns"]>=150_000_000,"changed delay summary")
                 review = SUMMARY
-            elif name in ("oscore-state:coaptic->libcoap","oscore-state:libcoap->coaptic"):
-                review = STATE
             elif key=="candidate_process" and name=="observe:coaptic":
                 review = OBSERVE
             groups[digest].append(len(rows))
@@ -210,6 +208,7 @@ def project(records,methods,response,history):
     result["dtls"]=dtls.review(result,records)
     for i,t in enumerate(result["dtls"]["workflows"]):
         rows[t["process"]].update(review=dtls.LABEL,linked=f"#/process/dtls/workflows/{i}")
+    result["protected"]=protected.review(result,records)
     return result
 
 

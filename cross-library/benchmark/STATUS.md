@@ -100,10 +100,16 @@ follows from silence. The 31 named local tests and six older process
 summaries have their own evidence and no share of those 400 exchanges.
 
 The [process inventory](PROCESS.md) lists both 181-case schedules. The
-113 model or trace checks are separate from 40 partial upload workflows,
+109 other model or trace checks are separate from 40 partial upload workflows,
 eight protected receipt pairs, ten IPv6 reference probes, 20 startup
-records, 28 partial DTLS workflows, 117 summary-only results and 26
-roster-only checks. In four loopback
+records, 28 partial DTLS workflows, 121 summary-only results and 26
+[OSCORE histories](PROCESS.md#oscore-transfers-and-state). Every position
+now has at least a summary review. The 60 OSCORE observations include
+12 scoped Q-Block1 passes and 48 partials. Four classic transfer losses
+dropped only an Empty ACK. Both permanent Q-Block1 reply losses left
+the client with a timeout and an observed upload effect.
+
+In four loopback
 campaigns a relay cap dropped nine oversize replies. All four large GETs
 timed out as expected and a fresh client succeeded after cap removal.
 Across 956 PSK attempts the two Rust fixtures shared one DTLS backend.

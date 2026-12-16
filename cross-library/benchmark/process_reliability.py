@@ -38,8 +38,8 @@ def process_time(event,budget_ms):
             and event["host_total_us"]==total/1000,"inconsistent process timing")
 
 
-def response(event,client,code,body,budget_ms=6000):
-    methods.receipt_metadata(event,client)
+def response(event,client,code,body,budget_ms=6000,*,echo_retries=0):
+    methods.receipt_metadata(event,client,echo_retries=echo_retries)
     process_time(event,budget_ms)
     fields = {"clock","code","elapsed_ns","elapsed_us","event","exit_code","host_total_ns",
               "host_total_us","payload_hex","schema"}

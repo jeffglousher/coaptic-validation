@@ -30,7 +30,7 @@ class Inventory(unittest.TestCase):
         self.assertEqual(len({r["sha256"] for r in data["rows"]}),290)
         self.assertEqual(len({r["pointer"] for r in data["rows"]}),362)
         self.assertTrue(all(r["schedule"]!=r["executed"] for r in data["rows"]))
-        self.assertEqual(sum(bool(r["linked"]) for r in data["rows"]),229)
+        self.assertEqual(sum(bool(r["linked"]) for r in data["rows"]),255)
         links = [r["linked"] for r in data["rows"] if r["linked"].startswith("#/historical/")]
         self.assertEqual(len(links),3)
         for r in data["rows"]:
@@ -272,6 +272,121 @@ class Inventory(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"repeated Q timing history"):
                 inv.qloss.campaign(p,raw,seen)
 
+    def test_oscore_process_schedules(self):
+        data=self.projection
+        view35=view.protected_view
+        trials=list(view35.trials(data,current_ledger.entry))
+        export=list(view35.export(data))
+        self.assertEqual(Counter(t["verdict"] for t in trials),{"PASS":12,"PARTIAL":48})
+        self.assertEqual({t["pointer"] for t in trials},{r["pointer"] for r in export})
+        self.assertEqual(len({r["source"] for r in export}),60)
+        self.assertEqual(sum(r["checked_packets"] for r in export),365)
+        self.assertEqual(sum(r["relay_drops"] for r in export),21)
+        self.assertEqual(sum(r["relay_duplicates"] for r in export),12)
+        self.assertEqual(sum(bool(r["body_sha256"]) for r in export),46)
+        self.assertEqual(sum("Empty ACK dropped" in r["actual"] for r in trials),4)
+        self.assertEqual(sum("Protected response dropped" in r["actual"] for r in trials),8)
+        self.assertEqual(sum("Additional unprotected 4.01" in r["actual"] for r in trials),4)
+        self.assertEqual(sum("Final Block1 option absent" in r["actual"] for r in trials),6)
+        self.assertEqual(sum("repeated after the next request" in r["actual"] for r in trials),6)
+        self.assertEqual(sum("repeated before the next request" in r["actual"] for r in trials),2)
+        self.assertEqual(sum("One authenticated Echo round" in r["actual"] for r in trials),2)
+        self.assertTrue(all("Counter" not in r["case"] or "Only receipt" in r["limits"] for r in trials))
+        html=view35.render(data,current_report.table)
+        self.assertEqual(html.count("<details>"),60)
+        for v in (html,"\n".join(view35.markdown())):
+            self.assertIn("Empty ACK",v)
+            self.assertIn("3:3 to 4:4",v)
+            self.assertIn("unchanged 4:4",v)
+        self.assertTrue(all(t["pointer"] in html for t in trials))
+        self.assertNotIn("payload_hex",html)
+        self.assertNotIn("pids",json.dumps(export))
+        for r,t in zip(export,trials,strict=True):
+            self.assertEqual((r["verdict"],r["observed"]),(t["verdict"],t["actual"]))
+            raw=self.source
+            for part in r["source"].split("/")[1:]:
+                raw=raw[int(part)] if type(raw) is list else raw[part]
+            traces=raw.get("traces",[])
+            if "trace" in raw:
+                traces=[raw["trace"]]
+            self.assertEqual(r["trace_sha256"].split(),[methods.old.digest(x) for x in traces])
+            self.assertEqual(r["checked_packets"],sum(map(len,traces)))
+            self.assertEqual(r["parent_sha256"],data["rows"][r["entry"]-1]["sha256"])
+
+    def test_protected_body_and_outcome_are_independent(self):
+        cases=[c for a in self.projection["protected"] if "qblock1-recovery" in a["name"] for c in a["cases"]]
+        self.assertEqual([c["drops"] for c in cases],[0,0,1,3,0,0,0,0,1,2,0,0])
+        self.assertEqual([(c["before"],c["after"]) for c in cases if c["result_ns"] is None],
+                         [(3,4),(4,4)]*2)
+        self.assertEqual(sum(c["request_repairs"] for c in cases),2)
+        self.assertEqual(sum(c["response_repairs"] for c in cases),5)
+        self.assertEqual(sum(bool(c.get("last_readback_ns")) for c in cases),2)
+        self.assertEqual([c["body"] for c in cases if c["mode"]=="wrong-key"],[1024,1024])
+        self.assertEqual(len({c["trace_sha256"] for c in cases}),12)
+
+    def test_oscore_unverifiable_receipts(self):
+        p=inv.protected
+        profiles=self.projection["manifest"]["cases"]
+        def same_trace(e):
+            e["transfers"][1]["trace"]=deepcopy(e["transfers"][0]["trace"])
+        def stale(e):
+            for r in e["schedules"][1]["trace"]:
+                r["time_ns"]-=e["schedules"][0]["trace"][0]["time_ns"]
+        def long_read(e):
+            e["schedules"][0]["after"].update(host_total_ns=2_000_000_000,host_total_us=2_000_000)
+        for i,change in (
+                (72,lambda e:e["server"].update(port=True)),
+                (72,lambda e:e["traces"][0].pop()),
+                (73,lambda e:e["results"][0].update(echo_retries=True)),
+                (74,lambda e:e["plaintext_refusal"].update(code=69)),
+                (74,lambda e:e["results"].__setitem__(4,e["results"][3])),
+                (75,lambda e:e["refused"].update(exit_code=False)),
+                (76,lambda e:e["final"].update(payload_hex="31")),
+                (77,lambda e:e["corrupted_trace"].pop()),
+                (78,same_trace),
+                (78,lambda e:e["transfers"][1]["trace"][1].update(action="forward")),
+                (79,lambda e:e["transfers"][1]["trace"][2].update(action="drop")),
+                (80,lambda e:e["transfers"][1]["result"].update(elapsed_ns=100,elapsed_us=0.1)),
+                (176,lambda e:e["transfers"][2].update(preserved=e["transfers"][0]["preserved"])),
+                (177,lambda e:e["transfers"][2]["trace"].pop(3)),
+                (178,lambda e:e.update(expected_length=2000.0))):
+            profile=profiles[i]
+            raw=deepcopy(self.originals[profile["id"]])
+            change(raw)
+            with self.subTest(i=i),self.assertRaises((ValueError,AssertionError)):
+                (p.state_readback if i<75 else p.counter if i<78 else p.classic)(profile,raw,set())
+        original=self.originals[profiles[107]["id"]]
+        for j,change in enumerate((stale,long_read,lambda e:e.update(complete=1),
+                       lambda e:e["schedules"][3].update(after=e["schedules"][2]["after"]),
+                       lambda e:e["schedules"][3]["result"].update(host_total_ns=400,host_total_us=0.4),
+                       lambda e:e["schedules"][0]["before"].update(echo_retries=0),
+                       lambda e:e["schedules"][4]["proof"].update(body_bytes_observed=2000),
+                       lambda e:e["schedules"][5].update(sequence_start=200),
+                       lambda e:e["proof"].update(distinct_request_pivs=10),
+                       lambda e:e.update(final_readback=e["schedules"][5]["after"]))):
+            raw=deepcopy(original)
+            change(raw)
+            with self.subTest(j=j),self.assertRaises((ValueError,AssertionError)):
+                p.q_transfer(raw,set())
+        seen=set()
+        p.q_transfer(original,seen)
+        with self.assertRaisesRegex(ValueError,"copied"):
+            p.q_transfer(original,seen)
+
+    def test_protected_summaries_are_not_trials(self):
+        for i in (108,137,289,318):
+            row=self.projection["rows"][i]
+            self.assertEqual(row["review"],inv.SUMMARY)
+            self.assertNotIn("pids",row["summary"])
+            self.assertFalse(row["linked"])
+        for i,modify in ((108,lambda e:e["transfers"][1].update(requests=3.0)),
+                         (137,lambda e:e.update(pids=[1,1])),(137,lambda e:e.update(ports=[True,30]))):
+            name=self.projection["rows"][i]["name"]
+            raw=deepcopy(self.originals[name])
+            modify(raw)
+            with self.assertRaises(ValueError):
+                inv.protected.summary(name,raw)
+
     def test_dtls_record_history(self):
         data=self.projection
         workflows=data["dtls"]["workflows"]
@@ -512,12 +627,15 @@ class Inventory(unittest.TestCase):
 
     def test_every_process_link_names_one_actual_trial(self):
         rows=list(view.inventory(self.projection))
-        keys=("linked_trial","second_trial","third_trial","fourth_trial")
+        keys=("linked_trial","second_trial","third_trial","fourth_trial","fifth_trial","sixth_trial")
         linked=[r[k] for r in rows for k in keys if r[k]]
-        self.assertEqual(len(linked),265)
+        self.assertEqual(len(linked),325)
         self.assertEqual([r["entry"] for r in rows if r["third_trial"]],
-                         [115,156,157,158,159,160,180,181,296,337,338,339,340,341,361,362])
-        self.assertEqual([r["entry"] for r in rows if r["fourth_trial"]],[180,181,361,362])
+                         [79,80,81,108,115,156,157,158,159,160,177,178,179,180,181,
+                          260,261,262,289,296,337,338,339,340,341,358,359,360,361,362])
+        self.assertEqual([r["entry"] for r in rows if r["fourth_trial"]],[108,180,181,289,361,362])
+        for key in ("fifth_trial","sixth_trial"):
+            self.assertEqual([r["entry"] for r in rows if r[key]],[108,289])
         sep=list(view.separate.trials(self.projection,current_ledger.entry))
         self.assertEqual({t["pointer"] for t in sep},{p for p in linked if p.startswith("#/process/separate/")})
         trials=[dict(pointer=k) for k in linked]
@@ -625,7 +743,7 @@ class Inventory(unittest.TestCase):
         self.assertEqual(sum("Content-Format 42" in r["actual"] for r in probes),2)
         self.assertEqual(Counter(data["manifest"]["cases"][r["schedule"]]["security"]
                                  for r in data["rows"] if r["review"]==inv.OPEN),
-                         {"oscore":26})
+                         {})
         startup=[r for r in data["rows"] if r["review"]==inv.fields.READY]
         self.assertEqual(len(startup),20)
         self.assertTrue(all(r["timing"] and not r["linked"] for r in startup))
