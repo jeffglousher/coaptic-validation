@@ -34,11 +34,19 @@ replies to unsupported critical NON requests violated the rejection
 rule. A reserved SZX in a coap-rs reply concealed a 2.05 response on the
 first reading. The additional sender findings stay separate.
 
-The original-language index has 150 scoped readings, 26 context entries
-and 2,655 unreviewed markers. These are search positions. They give no
-compliance credit. Twenty-three additional passages cover block completion,
-combined transfers, tag lists, concurrent operations, discovery and
-refusal semantics. The [extended token schedule](TOKEN-ROLES.md) keeps
+The [five-server discovery controls](DISCOVERY.md#five-server-controls)
+cover 480 transfers in 570 exchanges. In the Block2 comparison, 232
+passed and 68 complete transfers lacked an explicitly requested option.
+In the separate attribute controls, aiocoap returned every link for
+three empty prefixes in both orders. Keep the six failures separate
+from the original transfers. Coaptic, Go and coap-rs demonstrated
+unicast fallback only. Neither campaign qualifies native clients.
+
+The original-language index has 480 scoped readings, 75 context entries
+and 2,276 unreviewed markers. These are search positions. They give no
+compliance credit. The 105 additional passages cover areas including
+block completion, changed size estimates, tag lists, concurrent operations,
+discovery and refusal semantics. The [extended token schedule](TOKEN-ROLES.md) keeps
 stateful UDP, capability discovery and bounded service distinct.
 
 The [source register](standards.md#source-register-and-transport-review)

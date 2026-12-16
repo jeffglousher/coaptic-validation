@@ -218,6 +218,9 @@ class LanguageTests(unittest.TestCase):
     def test_blockwise_language(self):
         rows = {r["marker"]:r for r in language.records(language.current()) if r["document"]=="RFC7959"}
         self.assertFalse(any(r["review"] == "Unreviewed reference" for r in rows.values()))
+        passages = {r["first"]:r for r in language.current()["context"] if r["section"].startswith("7959/")}
+        self.assertIn("no specified size",passages[529]["expectation"])
+        self.assertIn("estimate",passages[1637]["expectation"])
         combined, = [r for r in language.current()["context"] if r["section"] == "7959/2.7"]
         self.assertIn("only for an atomic upload",combined["boundary"])
         self.assertEqual(sum(r["review"] == "Terminology" for r in rows.values()),11)

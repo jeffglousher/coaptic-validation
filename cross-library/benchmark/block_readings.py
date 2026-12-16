@@ -113,6 +113,9 @@ def populate(add):
 # include surrounding prose to identify an exception or the relevant actor.
 def context():
     entries = [
+        ("2.2", 529, 539, "Block option reader",
+         "An absent block option implies a single block with no specified size. Explicit zero selects 16 bytes.",
+         "Separate a complete short body without Block2 from positive evidence of negotiated SZX."),
         ("2.5", 762, 767, "Atomic Block1 server",
          "Apply the update at the final block. A successful intermediate block returns 2.31.",
          "Check the effect counter before the final block and after completion."),
@@ -134,6 +137,9 @@ def context():
         ("2.9.3", 959, 967, "Server returning 4.13",
          "Distinguish unavailable storage, a hint to start Block1 and a hint to use a smaller block.",
          "Require the triggering request and inspect response options before assigning a cause."),
+        ("4", 1637, 1639, "Block2 sender",
+         "A response with Block2 can include Size2 as a current estimate of the representation length.",
+         "Check signed error after assembly. A changed estimate alone does not establish a transfer failure."),
         ("4", 1687, 1688, "Reassembling endpoint",
          "Use the descriptive M bit for termination even when a size estimate has been exhausted.",
          "Exercise estimates below and above the actual final size.")

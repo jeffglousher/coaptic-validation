@@ -363,7 +363,7 @@ The original records remain unchanged.
 ### Inspect the combined record
 
 Run the documented create and verify commands with the same inputs and
-a new private output directory. Revision 20 requires the
+a new private output directory. Revision 21 requires the
 [reviewed clean rebuild](FRESH-HOST.md) via `--rebuild STAGE` alongside
 the paired receiver record, [Location response controls](LOCATION.md) via
 `--location DIRECTORY` (including forms-1), [timing controls](PACED.md)
@@ -374,8 +374,9 @@ via `--extensions DIRECTORY` (matched, pairs-1, reset-1, codec-1, adapter-2
 and recheck-1), [Observe controls and directions](OBSERVE-ROLES.md)
 via `--observe DIRECTORY`, [conditional captures](CONDITIONAL.md) via
 `--conditional DIRECTORY`, [discovery controls](DISCOVERY.md) via
-`--discovery DIRECTORY` (link-1 and link-2), earlier upload and common attempts.
-It replays all twenty views from
+`--discovery DIRECTORY` (link-1 and link-2), [five-server controls](DISCOVERY.md#five-server-controls)
+via **--directories DIRECTORY** (directory-1 and search-1), earlier upload and common attempts.
+It replays all twenty-two views from
 the saved matrix.json. Earlier exported views retain their original
 reader. Use the HTML trial index or trials.csv for individual directions
 and their JSON pointers. The related_tests field names possible overlaps

@@ -78,7 +78,36 @@ assert.equal(count({revision:"489c6e1a4faa947cdc32645e8c451800cd6833bf"}), 12);
 assert.equal(count({campaign:"Measurements", verdict:"UNRANKED"}), 40);
 assert.equal(count({campaign:"Measurements", verdict:"PASS"}), 0);
 const terminal = {campaign:"Terminal PUT"};
-assert.equal(rows.length,3591);
+assert.equal(rows.length,4071);
+const serverDirectory={campaign:"Clean discovery",role:"server"};
+const filtersByAttribute={campaign:"Attribute filters",role:"server"};
+assert.equal(count(serverDirectory),300);
+assert.equal(count({...serverDirectory,verdict:"PASS"}),232);
+assert.equal(count({...serverDirectory,verdict:"PARTIAL"}),68);
+assert.equal(count({...serverDirectory,search:"retrospective only"}),6);
+assert.equal(count({...serverDirectory,verdict:"PASS",search:"retrospective only"}),4);
+assert.equal(count(filtersByAttribute),180);
+assert.equal(count({...serverDirectory,search:"filter recheck failed"}),6);
+for (const id of ["7252-1846-1","7959-664-1","7959-684-1"]) {
+    for(const campaign of [serverDirectory,filtersByAttribute]) assert.equal(count({...campaign,search:id}),0);
+}
+assert.equal(count({...filtersByAttribute,search:"7959-"}),0);
+assert.equal(count({...serverDirectory,search:"7959-662-1"}),200);
+const dirSection = html.split('<section id="directories">')[1].split("</section>")[0];
+const detailNames = Array.from(dirSection.matchAll(/<summary><span class="sr">([^<]*)<\/span>/g), m=>m[1]);
+assert.equal(detailNames.length,480);
+assert.equal(new Set(detailNames).size,480);
+assert.equal(detailNames.filter(s=>s.includes("Filter recheck failed")).length,6);
+assert.equal(detailNames.filter(s=>s.includes("rt=*")).length,40);
+assert.equal(count({...filtersByAttribute,verdict:"FAIL"}),6);
+assert.equal(count({...filtersByAttribute,implementation:"aiocoap",verdict:"FAIL"}),6);
+assert.equal(count({...filtersByAttribute,search:"negative control only"}),50);
+for (const implementation of ["coaptic","libcoap","go-coap","coap-rs","aiocoap"]) {
+    assert.equal(count({...filtersByAttribute,implementation}),36);
+    assert.equal(count({...serverDirectory,implementation}),60);
+}
+assert.ok(html.includes('href="#directories"') && html.includes('id="directories"'));
+assert.ok(html.includes('href="directories.csv"') && html.includes('href="search.csv"'));
 const directory={profile:"LINK directory",role:"pair"};
 for(const [clientbuild,expected] of [["19239964240b680d0f2aacb4bf534a91d4a17179",28],
                                     ["20eb56815ccba74d7c5ca62495e8fa99cc1c5a2d",36]]) {

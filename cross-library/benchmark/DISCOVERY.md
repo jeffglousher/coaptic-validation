@@ -227,3 +227,92 @@ expected response slice or child body, and the actual body. Relative
 tap times are microseconds from the first request. Count application
 workflow outcomes once in trials.csv. Both detailed files can repeat
 a workflow verdict on several rows.
+
+## Five-server controls
+
+The compact discovery profiles run against all five [sealed server
+images](FRESH-HOST.md). Both use IPv4 UDP loopback, a reference client,
+unprotected CON GETs, new ephemeral ports and two opposite orders. A
+process owns one pass. Each transfer gets a separate socket, retained
+through the closing drain. These are application and endpoint observations.
+The Go and coap-rs servers supply application directories. The fixed
+profiles establish no default-port, multicast, parser or hardware claim.
+
+### Reproduce the searches
+
+Use the same Python environment and the clean source and package checks
+from the host build. Keep each attempt in a fresh private folder. For
+the matching collector commits, use the first command at
+`9a947649ea39c692c406f1d246da531738fecb70` and the second at
+`a5e3ea5d7cd7e34c58df67954421563a9eaa31fe`. Both drivers also accept
+`--verify SHA256` in place of `--stage STAGE` for raw replay.
+
+```text
+python -B directory_capture.py PRIVATE/directory-1 --stage STAGE
+python -B search_capture.py PRIVATE/search-1 --stage STAGE
+```
+
+Both schedules are saved before the first request. Each observer checks
+the build proof, owner, binding and monotonic chronology. It waits up to
+two seconds for a response, then observes 120 ms after the first arrival.
+The limit is four datagrams per request and four per socket at the final
+drain. This is a finite observation window. Each job has a 900-second,
+3 MiB budget. Preserve interrupted traces and use a new path on retry.
+New samples have fresh tokens, times and receipts. Only independently
+reviewed receipts belong in the [report reader](directory_view.py).
+
+The first schedule rotates the three initial Block2 choices and reverses
+the eight queries between unfiltered reads. It covers 300 transfers and
+390 exchanges. The second uses no Block2 proposal. For 180 single reads,
+it brackets 16 queries with a baseline and a recovery check. The named
+href is a positive control. A missing target tests the empty result.
+The supplemental probes check each attribute separately.
+
+| Server | First schedule PASS | First schedule PARTIAL | Second schedule PASS | Second schedule FAIL |
+|---|---:|---:|---:|---:|
+| Coaptic | 60 | 0 | 36 | 0 |
+| libcoap | 44 | 16 | 36 | 0 |
+| plgd/go-coap | 40 | 20 | 36 | 0 |
+| coap-rs | 60 | 0 | 36 | 0 |
+| aiocoap | 28 | 32 | 30 | 6 |
+
+All 68 partial transfers delivered complete bodies without a requested
+Block2 option. This leaves the explicit size unknown under
+[RFC 7959 §2.2](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.2).
+Use the M bit and offset to assemble blocks. Size2 is an estimate.
+The 142 older compact discovery reads had no Size2 and retain their grades.
+
+### Reproduce the aiocoap filter discrepancy
+
+On the pinned aiocoap 0.4.16 server, GET the unfiltered directory. None
+of four links advertise rt or if. Only the self-link advertises ct=40.
+Send one Uri-Query at a time. The last column gives counts per order.
+
+| Attribute | Empty-prefix request | Expected links when filtering | Observed | Other controls |
+|---|---|---:|---:|---|
+| rt | `rt=*` | 0 | 4 | `rt=x` and `rt=x*` both returned 0 |
+| if | `if=*` | 0 | 4 | `if=x` and `if=x*` both returned 0 |
+| ct | `ct=*` | 1 | 4 | `ct=40` and `ct=4*` both returned 1 |
+
+[RFC 6690 §4.1](https://www.rfc-editor.org/rfc/rfc6690.html#section-4.1)
+allows unicast fallback. Filtering on an empty prefix requires the
+attribute to exist. In the pinned package inspect resource.py lines
+257–286. The rt, if and ct path joins values then splits on a space.
+An absent attribute can produce one empty string, which starts with the
+empty prefix. The sz path iterates the values directly. This mechanism
+fits the observations. No other version inherits the finding.
+
+The first schedule has six matching aiocoap `rt=*` observations. Keep
+four original passes and two partials with a separate retrospective flag.
+The second schedule has 174 passes including 20 unfiltered controls,
+96 full responses consistent with fallback, 50 correct empty sets and
+eight nonempty selections. Only the last category demonstrates positive
+selection. Coaptic, Go and coap-rs returned complete directories for
+all queries. Their passes establish fallback only.
+
+Supply `--directories PRIVATE` to the private report. Each row of
+directories.csv or search.csv is a single exchange. Count transfers in
+trials.csv. The signed Size2 error is the estimate less the assembled
+length in bytes. The raw receipt hashes are
+`6b6f4437cb78bec8313ad7a206169aec3136be6c66dcf72ca4da647d3f2a5856` and
+`b8de12f5a76f56a668e6793bf2c7800c2e0099ef7cb3bf2758bcf639c9124134`.
