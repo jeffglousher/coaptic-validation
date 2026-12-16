@@ -10,6 +10,7 @@ import fresh_view as fresh
 import receiver_view as receivers
 import location_view as locations
 import forms_view as forms
+import pace_view as paced
 import source_view
 from server_workloads import cpu_readings
 from upload_matrix import role as upload_role
@@ -20,17 +21,17 @@ def joined(items):
 
 
 def entry(group, case, role, actor, other, profile, grade, actual, pointer, *,
-          suite="", core="", refs="", obligation="", expected="", oracle="", evidence="",
-          limits="", stimulus="", images=None, related=()):
+          suite="", collector="", core="", refs="", obligation="", expected="", oracle="", evidence="",
+          limits="", stimulus="", images=None, related=(), sample=""):
     client = actor if role in ("client", "pair") else ""
     server = other if role == "pair" else actor if role == "server" else ""
     participants = [name for name in dict.fromkeys([actor, other]) if name and name != "reference"]
     ids = joined(f"{k} {images[k]}" for k in participants if images and k in images)
     return dict(campaign=group, case=case, role=role, client=client, server=server,
                 subject=actor if not (client or server) else "", profile=profile,
-                verdict=grade, stimulus=stimulus, actual=actual, expected=expected,
+                verdict=grade, sample=sample, stimulus=stimulus, actual=actual, expected=expected,
                 applicability=obligation, references=joined(refs) if isinstance(refs, list) else refs or "",
-                related_tests=joined(related), oracle=oracle, limits=limits, suite=suite or "",
+                related_tests=joined(related), oracle=oracle, limits=limits, suite=suite or "", collector=collector,
                 coaptic_core=core if core and "coaptic" in participants else "",
                 identities=ids, evidence=evidence, pointer=pointer)
 
@@ -192,6 +193,8 @@ def rows(doc):
     if "location" in doc:
         events.extend(locations.trials(doc["location"], entry))
         events.extend(forms.trials(doc["forms"], entry))
+    if "paced" in doc:
+        events.extend(paced.trials(doc["paced"], entry))
     events.extend(non_rows(doc["non"]))
     events.extend(historical_rows(doc["historical"]))
     events.extend(measurements(doc["historical"]["servers"]))
@@ -237,6 +240,8 @@ def markdown(doc, events):
     if "location" in doc:
         lines.extend(locations.markdown(doc["location"]))
         lines.extend(forms.markdown(doc["forms"]))
+    if "paced" in doc:
+        lines.extend(paced.markdown(doc["paced"]))
     label = fresh.LABEL if fresh.LABEL in doc["common"] else "Five stacks"
     if label == fresh.LABEL:
         lines.extend(["", "## Block2 receiver", "", receivers.summary(doc["receiver"])])
@@ -262,7 +267,7 @@ def markdown(doc, events):
     for r in events:
         if r["campaign"] in doc["common"] and r["campaign"] != label:
             continue
-        if r["campaign"] in ("Historical", "Measurements") or r["verdict"] == "PASS":
+        if r["campaign"] in ("Historical", "Measurements", *paced.stats.LABELS) or r["verdict"] == "PASS":
             continue
         actual = r["actual"].splitlines()[0] if r["campaign"] in (locations.LABEL, forms.LABEL) else r["actual"]
         reason = escape(actual).replace("\n", " ")

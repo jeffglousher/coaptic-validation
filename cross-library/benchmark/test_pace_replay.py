@@ -90,6 +90,33 @@ class Independent(unittest.TestCase):
         with self.assertRaises(ValueError):
             r.traffic(dict(partial(), status="complete"), warm+measured)
 
+    def test_partial_cannot_issue_a_group_before_its_target(self):
+        for shifted in (False, True):
+            warm = b"".join(record(i, i*10, i*10+2, i*10+4, shifted) for i in range(64))
+            times = [r.release(i, 1, shifted) for i in range(4)]
+            times[1] = 400_000
+            measured = b"".join(record(i+64, t, t+1, t+2, shifted) for i, t in enumerate(times))
+            with self.assertRaisesRegex(ValueError, "early dispatch"):
+                r.traffic(partial(), warm+measured, shifted)
+
+    def test_guard_after_last_group_needs_terminal_sample(self):
+        def shot(t):
+            sample = dict(kernel=0, user=0, cycles=1, private=1, rss=1, peak=1)
+            return dict(at=t, end=t+1, server=sample, driver=sample)
+        offset = p.IDLE+10
+        elapsed = p.POLICY["window_limit_ns"]+1
+        end = offset+elapsed
+        row = dict(partial(), useful=p.COUNT, first=p.WARM+p.COUNT-1, server_pid=1, driver_pid=2,
+                   ready_ns=1, warm_ns=1, ports=[5684], idle_start=shot(1), idle_end=shot(p.IDLE+2),
+                   before=shot(offset-2), offset_ns=offset, elapsed_ns=elapsed, process_ns=end+2,
+                   samples=[shot(offset+p.target(i)) for i in range(p.RATE, p.COUNT, p.RATE)],
+                   after=shot(end), phase="measurement", reason="window time guard", error="ValueError")
+        r.validate_prefix(row, 1)
+        for changed in [dict(after=shot(end-1)), dict(elapsed_ns=elapsed+1),
+                        dict(last_ns=elapsed), dict(waiting=[]), dict(guard_after_probe=False)]:
+            with self.assertRaises(ValueError):
+                r.validate_prefix(dict(row, **changed), 1)
+
     def test_invalid_batch_barrier_and_group_timeout(self):
         warm = b"".join(record(i, (i//4)*20+i%4, (i//4)*20+4+2*(i%4), (i//4)*20+5+2*(i%4))
                         for i in range(64))

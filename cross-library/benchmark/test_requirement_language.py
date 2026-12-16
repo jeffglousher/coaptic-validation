@@ -1,0 +1,64 @@
+"""Adversarial checks for the source review queue."""
+from copy import deepcopy
+from hashlib import sha256
+import unittest
+from unittest.mock import patch
+
+import requirement_language as language
+import source_view
+
+
+class LanguageTests(unittest.TestCase):
+    def test_occurrences(self):
+        data = language.current()
+        rows = list(language.records(data))
+        keys = {r["marker"]:r for r in rows}
+        self.assertEqual(len(rows), len(keys))
+        self.assertEqual(len(keys), 2831)
+        self.assertEqual(sum(r["review"] == "Scoped interpretation" for r in rows), len(data["readings"]))
+        for key, text in [("7252-1249-1","Empty NON"), ("7252-1249-2","Never acknowledge")]:
+            self.assertEqual(keys[key]["literal"], "MUST")
+            self.assertIn(text,keys[key]["interpretation"])
+        self.assertLess(keys["7252-1249-1"]["column"], keys["7252-1249-2"]["column"])
+        self.assertTrue(all(not r["role"] and not r["interpretation"] and not r["verified_correction"]
+                            for r in rows if r["review"] == "Unreviewed reference"))
+        self.assertEqual("Non-proxy server", keys["7252-2053-1"]["role"])
+        self.assertEqual("4949", keys["7252-3180-1"]["verified_correction"])
+        self.assertEqual("5078", keys["7252-3597-1"]["verified_correction"])
+
+    def test_titles(self):
+        for line, section in [("1.1. Requirements Terminology", "1.1"), ("4.2.4.1. Timer Values", "4.2.4.1")]:
+            self.assertEqual(language.TITLE.match(line)[1], section)
+        self.assertIsNone(language.TITLE.match("1. Protect with         |      request #1      |"))
+        keys = {r["marker"]:r for r in language.records(language.current())}
+        self.assertEqual(keys["6347-233-1"]["section"], "1.1")
+        self.assertEqual(keys["6347-1332-1"]["section"], "4.2.4.1")
+
+    def test_rejects_wrong_position_and_erratum(self):
+        for change in [dict(section="7252/4.2"), dict(correction="5078"), dict(correction="999999")]:
+            readings=language.review()
+            readings["7252-3180-1"].update(change)
+            with patch.object(language, "review", return_value=readings), self.assertRaises(ValueError):
+                language.current()
+        readings=language.review()
+        readings["7252-3180-2"] = readings.pop("7252-3180-1")
+        with patch.object(language, "review", return_value=readings), self.assertRaises(ValueError):
+            language.current()
+
+    def test_no_replacement_register(self):
+        with patch.object(language, "PIN", sha256(b"").hexdigest()), self.assertRaises(ValueError):
+            language.current()
+        for part in ["markers","readings"]:
+            data=deepcopy(language.current())
+            data[part].pop(next(iter(data[part])))
+            with self.assertRaises(ValueError):
+                language.check(data)
+
+    def test_links_and_warning(self):
+        data=language.current()
+        html=source_view.language_table(data,lambda headings, rows, caption: str(rows))
+        self.assertIn('href="requirements.csv"', html)
+        self.assertIn('id="marker-7252-3180-1"', html)
+        self.assertIn('errata/eid4949', html)
+        self.assertIn(language.summary(data),html)
+        self.assertIn("without these words",html)

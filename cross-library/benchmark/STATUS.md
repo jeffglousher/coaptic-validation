@@ -1,4 +1,4 @@
-# CoAP validation checkpoint, 2026-12-13
+# CoAP validation checkpoint, 2026-12-16
 
 **Suite readiness is PARTIAL. Coaptic qualification remains open.** The goal is a
 reproducible common release matrix from constrained endpoints to cloud hosts,
@@ -7,6 +7,16 @@ stability against the strongest eligible peer per profile. See [the recorded
 matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
+
+Two [paced host controls](PACED.md) retained 200 process windows and
+100 identical-image pairs. Three one-socket Go windows stopped at the
+time guard. Of 50 four-socket server windows per campaign, 18 recorded
+zero active CPU ticks at fixed cadence and none did at shifted cadence.
+Clock resolution, the sequential runs and unequal capabilities preclude
+a ranking. Keep all deadlines and incomplete pairs visible.
+
+The original-language index has 53 scoped readings and 2,778 unreviewed
+markers. These are search positions. They give no compliance credit.
 
 The [source register](standards.md#source-register-and-transport-review)
 pins 34 originals, 184 section locations and 69 scoped errata. All 30

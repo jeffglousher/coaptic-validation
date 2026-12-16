@@ -120,7 +120,7 @@ def rehearsal(stage, comparison=None):
             if check.returncode:
                 raise ValueError("private replay failed: "+check.stderr[-1200:])
             views = json.loads(check.stdout)
-            if (set(views) != {"matrix.json", "matrix.md", "trials.csv", "windows.csv", "errata.csv", "index.html"}
+            if (set(views) != {"matrix.json", "matrix.md", "trials.csv", "windows.csv", "errata.csv", "requirements.csv", "paced.csv", "repeats.csv", "index.html"}
                     or views["matrix.json"] != digest
                     or any(not re.fullmatch("[0-9a-f]{64}", h) for h in views.values())):
                 raise ValueError("incomplete private replay")

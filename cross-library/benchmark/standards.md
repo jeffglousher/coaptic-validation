@@ -152,3 +152,22 @@ the retained full feed. The release includes only the hashes, locations,
 scoped errata metadata and interpretations. Run `python -B errata_review.py
 --live` to compare the live projection. A changed original or scoped record
 requires review before accepting new evidence.
+
+### Review queue
+
+The combined report includes [a line register](requirement_language.py).
+Run `python -B requirement_language.py ORIGINALS` with the exact RFC Editor
+text files named `rfcNUMBER.txt`. The reader checks all 34 original
+digests and compares the section, LF-based line, character position and
+literal for every reference. Multiple matches on a line have distinct
+one-based ordinals. The 2,831 entries include examples, conventions,
+quotations and words modified by a following NOT. They do not count
+independent obligations. A rule may also have no upper-case term.
+
+Read each full passage with its applicable updates. Review roles,
+conditions, force, counterexamples and exceptions. Keep both the original
+position and verified correction. For example EID 4949 replaces a
+disposition while EID 5078 adds a constraint. The queue exports scoped
+interpretations and still-open references to `requirements.csv`. A test
+name there identifies related evidence only. Check stimulus, direction,
+oracle and actual execution before drawing a compliance conclusion.

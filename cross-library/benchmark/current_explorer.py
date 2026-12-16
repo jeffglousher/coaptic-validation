@@ -22,7 +22,7 @@ def filters(events):
         options("campaign", "Campaign", (e["campaign"] for e in events)),
         options("implementation", "Implementation", (e[k] for e in events for k in ("client", "server", "subject"))),
         options("role", "Role", ["client", "server", "pair", "engine", "link"]),
-        options("revision", "Suite or core revision", (e[k] for e in events for k in ("suite", "coaptic_core"))),
+        options("revision", "Suite, collector or core revision", (e[k] for e in events for k in ("suite", "collector", "coaptic_core"))),
         options("profile", "Profile", (e["profile"] for e in events)),
         options("case", "Workload or case", (e["case"] for e in events)),
         options("verdict", "Verdict", (e["verdict"] for e in events)),
@@ -34,19 +34,20 @@ def filters(events):
 
 
 def observation(e):
-    fields = ("campaign", "case", "client", "server", "role", "subject", "profile", "suite", "verdict", "stimulus")
+    fields = ("campaign", "case", "client", "server", "role", "subject", "profile", "suite", "collector", "verdict", "stimulus")
     attrs = " ".join(f'data-{key}="{escape(e[key])}"' for key in fields)
     identity = direction(e)
-    context = joined([e["case"], identity, e["role"], e["profile"], e["campaign"]])
+    context = joined([e["case"], identity, e["role"], e["profile"], e["campaign"], e["sample"]])
     detail = "".join(f'<dt>{name}</dt><dd>{escape(e[k])}</dd>' for name, k in [
         ("Expected", "expected"), ("Observed or pending", "actual"), ("Applicability", "applicability"),
         ("References", "references"), ("Related tests without grade transfer", "related_tests"),
         ("Oracle", "oracle"), ("Limits", "limits"), ("Loss", "stimulus"),
-        ("Identities", "identities"), ("Suite revision", "suite"), ("Coaptic revision", "coaptic_core"),
+        ("Identities", "identities"), ("Suite revision", "suite"), ("Collector revision", "collector"),
+        ("Coaptic revision", "coaptic_core"),
         ("Evidence", "evidence"), ("Matrix JSON pointer", "pointer")] if e[k])
     grade = escape(e["verdict"])
     return (f'<tr {attrs} data-core="{escape(e["coaptic_core"])}"><th scope="row">{escape(e["case"])}'
-            f'<small>{escape(e["campaign"])}</small></th><td>{escape(identity)}<small>{escape(e["role"])}</small></td>'
+            f'<small>{escape(joined([e["campaign"], e["sample"]]))}</small></th><td>{escape(identity)}<small>{escape(e["role"])}</small></td>'
             f'<td>{escape(e["profile"])}<small>{escape(e["stimulus"])}</small></td>'
             f'<td><details><summary><strong data-grade="{grade}">{grade}</strong>'
             f'<span class="sr"> · {escape(context)}</span></summary><dl>{detail}</dl></details></td></tr>')

@@ -12,9 +12,11 @@ import fresh_view as fresh
 import receiver_view as receivers
 import location_view as locations
 import forms_view as forms
+import pace_view as paced
 import current_explorer as explorer
 import errata_review
 import case_sources
+import requirement_language as language
 import source_view
 import observe_non_receipt as non_receipt
 import current_cli_observe as cli
@@ -74,16 +76,17 @@ REVIEWED_FILES = {
     locations.LABEL: locations.RECEIPT,
     forms.LABEL: forms.PIN,
     "Location build": locations.BUILD,
+    **dict(zip(paced.stats.LABELS, paced.RECEIPTS, strict=True)),
 }
 
 
 def check_roster(plan, links):
     if (plan["suite"], plan["core"]) in common.REVIEWED:
         need({k: item["sha256"] for k, item in links.items()} == REVIEWED_FILES,
-             "missing or changed reviewed campaign, include all attempts, --uploads, --rebuild and --location")
+             "missing or changed reviewed campaign, include all attempts, --uploads, --rebuild, --location and --pace")
 
 
-def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, location=None):
+def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, location=None, pace=None):
     record, rows = plug.review(plug_dir)
     need((plug_dir/"matrix.md").read_bytes() == plug.render(record, rows).encode(), "changed Plugtest matrix")
     features.verify(folder/"features")
@@ -160,11 +163,20 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
         receiver = receivers.live.review(path, first["plan"], receivers.PIN)
         receivers.reviewed(receiver, first["plan"])
         files[receivers.LABEL] = path/"receiver/record.json"
+    if pace:
+        need(rebuild, "Paced windows require the clean server proof")
+        root = pace.resolve()
+        clean = json.loads((rebuild/"start.json").read_bytes())["before"]
+        windows = paced.load(root, clean)
+        for label, directory in zip(paced.stats.LABELS, (root, root/"shifted"), strict=True):
+            files[label] = directory/"finish.json"
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     check_roster(host["plan"], links)
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/11", **({"location": option_trials, "forms": additional} if location else {}),
-                **({"receiver": receiver} if rebuild else {}), errata=errata_review.expanded(), basis=case_sources.current(), non=non_receipt.reviewed(),
+    return dict(schema="private-coap-view/12", **({"paced": windows} if pace else {}),
+                 **({"location": option_trials, "forms": additional} if location else {}),
+                **({"receiver": receiver} if rebuild else {}), errata=errata_review.expanded(), basis=case_sources.current(),
+                language=language.current(), non=non_receipt.reviewed(),
                 **({"atomic": atomic} if atomic else {}), existing=more, related=related, common=campaigns, prior=prior,
                 token_source=token_source, readiness="PARTIAL", qualification="NOT TESTED",
                 historical=historical(), links=links, archive=(BASE/"index.html").as_uri(),
@@ -334,6 +346,7 @@ table{border-collapse:separate;border-spacing:0;width:100%;background:white;font
 .scroll{max-height:64vh;overflow:auto;border:1px solid #cbd6d8}th,td{padding:9px 12px;border-bottom:1px solid #dde6e8;text-align:left;vertical-align:top;min-width:106px}
 th{position:sticky;top:0;background:#e2eef0;z-index:2}td:first-child,th:first-child{position:sticky;left:0;background:#e9f2f3;max-width:30vw;font-weight:600}
 th:first-child{z-index:3}strong{font-size:13px}small{display:block;color:#536570}
+[data-grade="MISSED DEADLINE"]{color:#7c3700;background:#fff1cb}
 [data-grade="FAIL"]{color:#ad251e}[data-grade="PASS"]{color:#00694d}[data-grade="PARTIAL"]{color:#945000}
 summary{cursor:pointer}details[open]{white-space:pre-line;min-width:230px;overflow-wrap:anywhere}
 hr{border:0;border-top:1px solid #edf1f2}code{overflow-wrap:anywhere}section{scroll-margin-top:82px}
@@ -439,7 +452,7 @@ def render(doc, events=None):
              f'<p>Suite <b>{doc["readiness"]}</b> · Coaptic qualification <b>{doc["qualification"]}</b> · Private evidence</p>',
              '<nav aria-label="Report sections"><a href="#trials">Find a trial</a><a href="#gaps">Gaps</a>'
              '<a href="#plug">Plugtest</a><a href="#host">Host</a><a href="#live">Five stacks</a>'
-             +extra_link+'<a href="#five">History</a><a href="#timing">Benchmarks</a>'
+             +('<a href="#paced">Paced GET</a>' if "paced" in doc else "")+extra_link+'<a href="#five">History</a><a href="#timing">Benchmarks</a>'
              +('<a href="#location">Location CON</a><a href="#forms">ACK and NON</a>' if "location" in doc else "")+
              '<a href="#sources">Sources</a><a href="#standards">Errata</a></nav>',
              '<p><a href="matrix.md">Summary</a> · <a href="matrix.json">Canonical JSON</a> · '
@@ -447,6 +460,7 @@ def render(doc, events=None):
              f'<details><summary>Private source records</summary>{links} · '
              f'<a href="{txt(doc["archive"])}">Full historical evidence</a></details>',
              explorer.explorer(events), explorer.gaps(doc, table),
+             paced.render(doc["paced"], table) if "paced" in doc else "",
              locations.render(doc["location"], table, verdict) if "location" in doc else "",
              forms.render(doc["forms"], doc["basis"], table, verdict) if "forms" in doc else "",
              '<section id="plug"><h2>CoAP#4 · Windows loopback</h2>',
@@ -497,8 +511,15 @@ def render(doc, events=None):
 
 def exports(saved):
     source_view.check(saved)
+    language.check(saved["language"])
+    extra = {"requirements.csv": ledger.csv_text(list(language.records(saved["language"])))}
+    if "paced" in saved:
+        paced.check(saved["paced"])
+        for path, view in (("paced.csv", paced.stats.export), ("repeats.csv", paced.stats.pairs)):
+            extra[path] = ledger.csv_text([record for label, run in
+                zip(paced.stats.LABELS, saved["paced"], strict=True) for record in view(run, label)])
     events = ledger.rows(saved)
-    return {"index.html": render(saved, events), "matrix.md": ledger.markdown(saved, events),
+    return {**extra, "index.html": render(saved, events), "matrix.md": ledger.markdown(saved, events),
             "trials.csv": ledger.csv_text(events),
             "errata.csv": ledger.csv_text(saved["errata"]["items"]),
             "windows.csv": ledger.csv_text(ledger.windows(saved["historical"]["servers"]))}
@@ -521,6 +542,7 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=("create", "verify"))
     for key in ("folder", "plug", "core"):
         parser.add_argument("--"+key, type=Path, required=True)
+    parser.add_argument("--pace", type=Path, help="Fixed release folder with the shifted subdirectory")
     parser.add_argument("--location", type=Path, help="Reviewed Location build, separate CON trials and forms-1 ACK and NON trials")
     parser.add_argument("--rebuild", type=Path, help="Private reviewed five-peer build and run directory")
     parser.add_argument("--common-receipts", type=Path, help="Separately saved JSON of attempt names and SHA-256")
@@ -529,7 +551,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, help="New private report directory, default FOLDER/comparison")
     args = parser.parse_args()
     receipts = json.loads(args.common_receipts.read_bytes()) if args.common_receipts else None
-    doc = load(args.folder, args.plug, args.core, receipts, args.uploads, args.rebuild, args.location)
+    doc = load(args.folder, args.plug, args.core, receipts, args.uploads, args.rebuild, args.location, args.pace)
     output = args.output or args.folder/"comparison"
     report(output, doc, args.action == "create")
     print("Verified", output/"index.html")

@@ -138,6 +138,7 @@ def traffic(row, raw, shifted=False):
                 continue
             target = release(i, width, shifted)
             end = release(i+width, width, shifted)
+            require(min(dispatches) >= target, "early dispatch")
             if full or "samples" in row:
                 last_bound = row.get("elapsed_ns", row["process_ns"]-row["offset_ns"])
                 require(previous <= last_bound and max(dispatches) < rules.POLICY["window_limit_ns"],
@@ -152,7 +153,6 @@ def traffic(row, raw, shifted=False):
                 late_groups += previous >= end
                 metrics["group"].append(previous-target)
             for _, sent, received, verified, size, encoding in group:
-                early += sent < target
                 late += verified >= end
                 wire_bytes += size
                 formats[encoding] += 1
@@ -220,7 +220,8 @@ def costs(row, cpus):
             and integer(row["offset_ns"], 1) and row["first"] == rules.WARM+rules.COUNT-row["spec"]["width"]
             and integer(row["server_pid"], 1) and integer(row["driver_pid"], 1)
             and row["server_pid"] != row["driver_pid"] and not set(row).intersection(
-                {"diagnostic", "error", "limit_sample", "waiting", "failed_send", "mismatch", "trailing", "reason"}),
+                {"diagnostic", "error", "limit_sample", "waiting", "failed_send", "mismatch", "trailing",
+                 "reason", "guard_after_probe", "last_sequence", "last_ns"}),
             "inconsistent completion")
     ports = [row["server_port"], *row["ports"]]
     require(len(row["ports"]) == row["spec"]["width"] and len(set(ports)) == len(ports)
@@ -257,19 +258,22 @@ def validate_prefix(row, cpus):
     count = row["useful"]
     limit = rules.POLICY["window_limit_ns"]
     if row["reason"] == "window time guard":
-        require(row["process_ns"]-row["offset_ns"] >= limit, "guard ended before limit")
+        require(not {"last_ns", "last_sequence", "waiting"}.intersection(row)
+                and row["process_ns"]-row["offset_ns"] >= limit, "inconsistent window guard")
         if count < rules.COUNT:
             require(row["first"] == rules.WARM+count and "after" not in row and "elapsed_ns" not in row,
                     "inconsistent guard position")
         else:
-            require(row["first"] == rules.WARM+count-width and row["elapsed_ns"] > limit
-                    and "after" in row, "missing terminal overrun sample")
+            require(row["first"] == rules.WARM+count-width and integer(row.get("elapsed_ns"), limit+1)
+                    and "after" in row and row["after"]["at"] >= row["offset_ns"]+row["elapsed_ns"],
+                    "missing or premature terminal overrun sample")
     else:
         require(row["first"] == rules.WARM+count-width and integer(row["last_ns"], rules.GUARD)
                 and row["last_ns"] <= row["process_ns"]-row["offset_ns"], "wrong last group")
     expected_samples = max(0, (count-1)//rules.RATE)
-    if row.get("guard_after_probe"):
-        require(row["reason"] == "window time guard" and 0 < count < rules.COUNT and count % rules.RATE == 0
+    if "guard_after_probe" in row:
+        require(row["guard_after_probe"] is True and row["reason"] == "window time guard"
+                and 0 < count < rules.COUNT and count % rules.RATE == 0 and row["samples"]
                 and row["samples"][-1]["end"]-row["offset_ns"] >= limit, "incorrect delayed probe")
         expected_samples += 1
     require(len(row["samples"]) == expected_samples

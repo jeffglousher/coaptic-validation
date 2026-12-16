@@ -19,6 +19,27 @@ assert.equal(count({...location, case:"P-LOCATION-ACCEPT", verdict:"PASS"}), 45)
 assert.equal(count({...location, case:"P-OPTION-CRITICAL", verdict:"PASS"}), 2);
 assert.equal(count({...location, implementation:"coaptic", verdict:"FAIL"}), 12);
 assert.equal(count({...location, role:"server"}), 0);
+const forms = {campaign:"Location ACK and NON",role:"client"};
+assert.equal(count(forms), 220);
+assert.equal(count({...forms, verdict:"PARTIAL"}), 3);
+assert.equal(count({...forms, case:"P-LOCATION-ACCEPT", verdict:"PASS"}), 90);
+for (const campaign of ["Fixed cadence","Shifted cadence"]) {
+    const paced = {campaign, role:"server", case:"P-GET"};
+    assert.equal(count(paced), 100);
+    for (const [label, revision] of [
+        ["Fixed cadence","bc8bbf8e9ce88be9a1f80589a4f630de95d9a180"],
+        ["Shifted cadence","01eaf6f688dd1bdc28e268f85293c4a9223032c2"]]) {
+        assert.equal(count({...paced, revision}), label === campaign ? 100 : 0);
+        assert.ok(html.includes('value="' + revision + '"'));
+    }
+    assert.equal(count({...paced, verdict:"PASS"}), 0);
+    assert.equal(count({...paced, role:"client"}), 0);
+    for (const implementation of ["coaptic","libcoap","go-coap","coap-rs","aiocoap"]) {
+        assert.equal(count({...paced, implementation}), 20);
+        assert.equal(count({...paced, implementation, profile:"Windows UDP · 4 sockets"}), 10);
+    }
+}
+assert.equal(count({campaign:"Fixed cadence", implementation:"go-coap", verdict:"PARTIAL"}), 2);
 const clean = {campaign:"Clean rebuild"};
 assert.equal(count(clean), 370);
 assert.equal(count({...clean, role:"pair"}), 200);

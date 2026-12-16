@@ -78,7 +78,7 @@ The first fixed-cadence controls contained windows with no recorded
 CPU ticks despite nonzero process cycle deltas. The same image and
 socket count sometimes gave a different tick count in another window.
 This observation motivated a second, separately frozen experiment.
-Keep every result from the first, including the unfinished Go window.
+Keep every result from the first, including both unfinished Go windows.
 
 The [second schedule](pace_phase.py) keeps the five images, 100 process
 starts, rotation, useful request target, deadlines relative to the next
@@ -115,3 +115,40 @@ no release targets. All offsets and process time deltas are nanoseconds.
 Private bytes, working set and peak working set overlap. Do not add
 them. A sample above the memory guard is preserved even when it aborts
 the window.
+
+## Recorded host controls
+
+Both runs used the sealed clean images. The second followed the first.
+The receiver checked every reported completion against the scheduled
+transaction. Late replies are included in useful replies. Unsent requests
+were still on the schedule when a guard stopped a window. There were no pending
+requests at the three stops.
+
+| Cadence | Complete windows | Planned | Useful | Late | Groups late | Unsent |
+|---|---:|---:|---:|---:|---:|---:|
+| Fixed | 98/100 | 1,638,400 | 1,635,293 | 406,621 | 391,198 | 3,107 |
+| Shifted | 99/100 | 1,638,400 | 1,633,873 | 403,806 | 377,590 | 4,527 |
+
+The one-socket Go observations at fixed slots 38 and 86 and shifted slot
+49 reached the time guard. Keep each unfinished observation and leave its
+pair open. Each four-socket profile has ten server observations per image.
+
+| Four sockets | Fixed server windows with ≥20 ticks | Shifted server windows with ≥20 ticks | Fixed zero ticks | Shifted zero ticks |
+|---|---:|---:|---:|---:|
+| libcoap | 1 | 10 | 4 | 0 |
+| plgd/go-coap | 8 | 10 | 0 | 0 |
+| coap-rs | 2 | 9 | 7 | 0 |
+| aiocoap | 8 | 10 | 0 | 0 |
+| Coaptic | 2 | 8 | 7 | 0 |
+
+Zero recorded ticks accompanied nonzero process cycles. Do not infer
+cost from zero or infer that shifting the phase caused this difference.
+Inspect both process clocks, individual repeats and complete windows in
+`paced.csv` and `repeats.csv`. These observations give no comparative
+grade. Requests are nested in windows, and both arms use identical images.
+
+The first receipt is `5eeeccd8802a01dbc2a7fdd7c9f4f26c5cb9aabc03a1fbf5f6b15244a0d2a5c3`.
+The second is `cfccbc27f09bced9ddc339be5913e391777173a3b4fd731aa7af52bb8299d0ca`.
+Use the fixed directory for `--pace` with the second under `shifted/`.
+The reader replays the retained streams and checks the independent
+record and derived-data pins in [pace_view.py](pace_view.py).

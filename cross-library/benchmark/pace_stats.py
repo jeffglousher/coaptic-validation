@@ -76,7 +76,7 @@ def pairs(data, campaign):
                         if r["observation"]["spec"]["rotation"] == turn}
             a, b = selected["A"], selected["B"]
             x, y = measurements(a, resolved), measurements(b, resolved)
-            item = dict(campaign=campaign, width=width, actor=actor, rotation=turn,
+            item = dict(campaign=campaign, width=width, actor=actor, rotation=turn+1, rotation_index=turn,
                         A=a["observation"]["spec"]["index"], B=b["observation"]["spec"]["index"],
                         image=a["observation"]["image"], complete=bool(x and y),
                         late_a=a["traffic"]["late"], late_b=b["traffic"]["late"])
@@ -91,6 +91,14 @@ def pairs(data, campaign):
     return result
 
 
+def unsent(t):
+    # Only whole-group stops are admitted by the partial trace reader.
+    # Unexpected replies or an outstanding request require a new disposition.
+    if t["pending"] or t["mismatches"]:
+        raise ValueError("unresolved sends in traffic summary")
+    return t["planned"]-t["useful"]
+
+
 def export(data, campaign):
     output = []
     for (width, actor), rows in groups(data).items():
@@ -102,11 +110,13 @@ def export(data, campaign):
                           reason=obs.get("reason", ""), image=obs["image"], trace=obs["trace"],
                           metadata=data["receipt"]["windows"][obs["spec"]["index"]],
                           started=obs["started"], finished=obs["finished"], primed=t["primed"], planned=t["planned"],
-                          useful=t["useful"], left_open=t["planned"]-t["useful"], pending=t["pending"],
+                          useful=t["useful"], unsent=unsent(t), pending=t["pending"],
                           mismatches=t["mismatches"], response_bytes=t["bytes"], late=t["late"], early=t["early"],
                           groups=t["groups"], late_groups=t["late_groups"], formats=str(t["formats"]),
                           ready_ns=obs.get("ready_ns"), warm_ns=obs.get("warm_ns"), active_ns=obs.get("elapsed_ns"),
-                          useful_per_s=t.get("rate"))
+                          useful_per_s=t["rate"] if costs else None)
+            record["rotation_index"] = record["rotation"]
+            record["rotation"] += 1
             for role in replay.ROLES:
                 raw = costs[role] if costs else {}
                 for phase in ("active", "idle"):
@@ -119,7 +129,7 @@ def export(data, campaign):
                     record[role+"_"+key+"_bytes"] = raw.get(key)
             for k in replay.CLOCKS:
                 for stat in ("p50", "p95", "p99", "maximum", "jitter"):
-                    record[k+"_"+stat+"_ns"] = t.get("stats", {}).get(k, {}).get(stat)
+                    record[k+"_"+stat+"_ns"] = t["stats"][k][stat] if costs else None
             output.append(record)
     return sorted(output, key=lambda r: r["index"])
 
