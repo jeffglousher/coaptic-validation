@@ -457,7 +457,9 @@ first_index and packet count identify the trace slice behind each
 digest. Offsets and spans refer to relay events. Only the 22 negative
 controls carry host times. Successful application receipts are absent.
 Use protected.csv for 60 OSCORE observations. Host totals are ordered
-as listed in host_call_order. A missing request duration on a timed-out
+as listed in host_call_order with client_budgets_ms in the same order.
+The fourth duration for each fresh Q-Block1 recovery is the additional
+GET under additional_readback_source. A missing request duration on a timed-out
 transfer is unknown. A zero checked packet count in the counter controls
 means only receipts and trace metadata were reviewed. See the
 [OSCORE evidence limits](PROCESS.md#oscore-transfers-and-state).

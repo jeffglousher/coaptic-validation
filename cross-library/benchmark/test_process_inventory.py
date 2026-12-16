@@ -373,6 +373,65 @@ class Inventory(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"copied"):
             p.q_transfer(original,seen)
 
+    def test_protected_retry_and_settlement_review(self):
+        p=inv.protected
+        q=self.originals["oscore-qblock1-recovery:coaptic->libcoap"]
+        for gap in (100,3_950_000_000):
+            # The second synthetic gap fits the broad second window but
+            # disagrees with this capture's first interval.
+            raw=deepcopy(q)
+            t=raw["schedules"][3]["trace"]
+            t[-1]["time_ns"]=t[-2]["time_ns"]+gap
+            with self.subTest(gap=gap),self.assertRaisesRegex(ValueError,"backoff"):
+                p.q_transfer(raw,set())
+        raw=deepcopy(q)
+        t=raw["schedules"][0]["trace"]
+        t.append(dict(t[3],time_ns=t[-1]["time_ns"]+100))
+        with self.assertRaisesRegex(ValueError,"settlement"):
+            p.q_transfer(raw,set())
+        profile=self.projection["manifest"]["cases"][78]
+        raw=deepcopy(self.originals[profile["id"]])
+        trace=raw["transfers"][1]["trace"]
+        shift=trace[2]["time_ns"]-trace[1]["time_ns"]-100
+        for r in trace[2:]:
+            r["time_ns"]-=shift
+        with self.assertRaisesRegex(ValueError,"backoff"):
+            p.classic(profile,raw,set())
+        for start in (1_950_000_000,3_250_000_000):
+            self.assertEqual(p.check_backoff([0,start,3*start]),[start,2*start])
+        for gap in (1_949_999_999,3_250_000_001):
+            with self.assertRaisesRegex(ValueError,"backoff"):
+                p.check_backoff([0,gap])
+
+    def test_protected_budgets_and_extra_readback_source(self):
+        v=view.protected_view
+        data=self.projection
+        trials=list(v.trials(data,current_ledger.entry))
+        recipients=set()
+        totals=0
+        intervals=0
+        for x,t in zip(v.export(data),trials,strict=True):
+            self.assertEqual((x["transport"],x["security"],x["profile"]),("UDP","OSCORE",t["profile"]))
+            budgets=list(map(int,x["client_budgets_ms"].split()))
+            host=list(map(int,x["host_totals_ns"].split()))
+            self.assertEqual(len(budgets),len(host))
+            totals+=len(host)
+            intervals+=len(x["retry_gaps_ns"].split())
+            if x["workflow"]=="Q-Block1 POST":
+                self.assertEqual(budgets[1],700 if x["schedule"]==5 else 6500)
+                if x["schedule"] in (4,5):
+                    self.assertIn(f"{budgets[1]:,} ms budget",t["expected"])
+            if ptr:=x["additional_readback_source"]:
+                recipients.add((x["entry"],x["schedule"]))
+                self.assertIn(ptr,t["evidence"])
+                source=self.source
+                for k in ptr.split("/")[1:]:
+                    source=source[int(k)] if type(source) is list else source[k]
+                self.assertEqual(source["host_total_ns"],host[3])
+                self.assertEqual(source["payload_hex"],b"5:5".hex())
+        self.assertEqual(recipients,{(108,6),(289,6)})
+        self.assertEqual((totals,intervals),(194,15))
+
     def test_protected_summaries_are_not_trials(self):
         for i in (108,137,289,318):
             row=self.projection["rows"][i]

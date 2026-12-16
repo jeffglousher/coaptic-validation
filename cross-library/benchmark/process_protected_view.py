@@ -9,8 +9,9 @@ REFS=["RFC 8613 §§7.1, 8, C.1","8613-2148-1","8613-2251-1","8613-2277-1","8613
 INNER=["8613-1104-1","8613-1105-1","7959-555-1","9175-738-1","9175-1049-1"]
 QREFS=["9177-498-1","9177-804-1"]
 ADDITIONAL=["8613-2034-1","8613-2252-1"]
-SCOPE=("Two Windows IPv4 loopback runs used the public RFC 8613 C.1 fixture. The 60 observations cover "
+SCOPE=("Two Windows IPv4 UDP loopback runs used the public RFC 8613 C.1 fixture. The 60 observations cover "
        "26 schedule entries. They give no credit for durable state, proxy reassembly or routed operation. "
+       "The historical relay mode dtls-reconnect means pass-through with no DTLS in these OSCORE runs. "
        "Repeat fixture inputs are expected. These observations are unranked.")
 BLOCK=("All 18 Block1 uploads and 18 Block2 downloads have a complete authenticated 2,000-byte body at "
        "the relay. The first 1,024 bytes and final 976 bytes are checked against the fixture. "
@@ -22,7 +23,8 @@ DUP=("On each of eight request duplications with a Coaptic server, the relay saw
 Q=("In both permanent-loss schedules, every protected Created was dropped. Both clients timed out. "
    "The upload readbacks still advanced from 3:3 to 4:4. The next wrong-key controls also timed out, "
    "with unchanged 4:4 readbacks. Fresh valid requests then completed with 5:5. Each pair of counts "
-   "records accepted bodies first and handler calls second.")
+   "records accepted bodies first and handler calls second. The upload budgets were 6,500 ms for "
+   "permanent reply loss and 700 ms for the wrong-key control. Host time includes process startup.")
 STATE=("All six state histories have authenticated readbacks after both attempted writes. "
        "The unprotected control has a 4.01 receipt only. The six counter histories retain a final "
        "value of two without enough receipts to attribute each change.")
@@ -34,8 +36,8 @@ Q_LIMIT=("PASS means the specified relay sequence, client outcome and readbacks 
 Q_NAMES=["Initial transfer","First request dropped","First Created dropped","All Created replies dropped",
          "Wrong-key control","Fresh recovery"]
 Q_EXPECT=["One complete upload and Created.","Exact request retry, Created and one effect.",
-          "Exact separate response retry, client ACK and one effect.","No Created delivered, timeout and one effect.",
-          "Timeout with no count change.","A new upload, Created and final count 5:5."]
+          "Exact separate response retry, client ACK and one effect.","No Created delivered, timeout with a 6,500 ms budget and one effect.",
+          "Timeout with a 700 ms budget and no count change.","A new upload, Created and final count 5:5."]
 
 
 def parts(data):
@@ -90,7 +92,7 @@ def describe(row,p,j,c):
         if j==4:
             actual+=" Wrong-key fixture only. Unprotected refusal visible."
         if j==5:
-            actual+=" Final independent readback 5:5."
+            actual+=" Additional final readback 5:5."
         return "Q-Block1 POST",Q_NAMES[j],Q_EXPECT[j],actual,Q_LIMIT,REFS+QREFS+["8613-2252-1"]
     if review==oc.STATE:
         refusal="Unprotected 4.00 visible." if p["server"]=="libcoap" else "No reply in the trace."
@@ -121,19 +123,42 @@ def source(row,j):
     return base+(f"/{leaf}/{j}" if leaf else "")
 
 
+def final_source(row,j):
+    return row["pointer"]+"/evidence/final_readback" if row["review"]==oc.Q and j==5 else ""
+
+
+def budgets(row,c):
+    kind=row["review"]
+    if kind==oc.STATE:
+        return [6000,6000,1500,6000,6000,6000]
+    if kind==oc.FAULT:
+        return [500,6000]
+    if kind==oc.Q:
+        return [6000,700 if c["mode"]=="wrong-key" else 6500,6000]+([6000] if "last_readback_ns" in c else [])
+    return [6500,500,6000]
+
+
+def profile(label):
+    return "Windows IPv4 loopback · UDP · OSCORE C.1 · "+label
+
+
 def trials(data,entry):
     for i,row,p,b,j,c in parts(data):
         name,label,expected,actual,limit,refs=describe(row,p,j,c)
         client,server=p["client"],p["server"]
         fault=c["mode"] in ("drop-reply","duplicate-request","drop-request","drop-once","drop-permanent")
-        profile="Windows IPv4 loopback · OSCORE C.1 · "+label
+        evidence=source(row,j)
+        if last:=final_source(row,j):
+            evidence+=" · additional final readback "+last
+        if c.get("retry_ns"):
+            refs+=["7252-1167-1","7252-1196-1"]
         oracle={oc.Q:"q_transfer",oc.STATE:"state_readback",oc.BLOCK:"classic",oc.FAULT:"counter"}[row["review"]]
-        yield entry(GROUP,name,"pair",client,server,profile,verdict(row),actual,trial_pointer(row,j),
+        yield entry(GROUP,name,"pair",client,server,profile(label),verdict(row),actual,trial_pointer(row,j),
                     suite=b["build"],collector=b["suite"],core=b["core"],refs=refs,
                     obligation="Retained "+row["name"]+" · "+label,expected=expected,
                     oracle="process_protected."+oracle+(" · aiocoap 0.4.16" if row["review"]!=oc.FAULT else ""),
                     stimulus="injected" if fault else "",images=oc.cap.relay.peer_ids(b),
-                    limits=limit+" "+LIMIT,evidence=f'{source(row,j)} · parent evidence SHA-256 {row["sha256"]} · '
+                    limits=limit+" "+LIMIT,evidence=f'{evidence} · parent evidence SHA-256 {row["sha256"]} · '
                     f'archive {oc.cap.methods.old.ARCHIVE}',sample=f'Entry {i+1} · schedule {j+1} · {row["archive"]}')
 
 
@@ -161,6 +186,10 @@ def export(data):
         roles,times,steps=details(row,c)
         events=[ev for s in steps for ev in s["events"]]
         yield dict(entry=i+1,archive=row["archive"],client=p["client"],server=p["server"],workflow=name,
+                   transport="UDP",security="OSCORE",profile=profile(label),
+                   client_budgets_ms=" ".join(map(str,budgets(row,c))),
+                   retry_gaps_ns=" ".join(map(str,c.get("retry_ns",[]))),
+                   additional_readback_source=final_source(row,j),
                    schedule=j+1,original_mode=c["mode"],condition=label,verdict=verdict(row),
                    expected=expected,observed=actual,limitations=limit,host_call_order=roles,
                    host_totals_ns=" ".join(map(str,times)),
@@ -183,6 +212,11 @@ def render(data,table):
         detail=(f'<details><summary>Evidence<span class="sr"> {marker}</span></summary>'
                 f'<p>Expected · {escape(expected)}</p><p>{escape(limit)}</p>'
                 f'<p>Host calls · {roles}. Totals in ns · '+", ".join(map(str,times))+".</p>")
+        detail+="<p>Client budgets in ms, same order · "+", ".join(map(str,budgets(row,c)))+".</p>"
+        if c.get("retry_ns"):
+            detail+="<p>Retry gaps in ns · "+", ".join(map(str,c["retry_ns"]))+".</p>"
+        if last:=final_source(row,j):
+            detail+="<small>Additional final readback · "+escape(last)+"</small>"
         for n,step in enumerate(steps):
             title=("GET /test","PUT /methods","Wrong-key PUT","First read","Second read")[n] if row["review"]==oc.STATE else "Transfer"
             detail+="<p>"+title+" · relay offsets in ns</p><ol>"

@@ -237,6 +237,9 @@ assert.equal(count({...secureHistory,role:"server",implementation:"libcoap",sear
 assert.equal(count({...secureHistory,case:"Q-Block1 POST",search:"Readbacks 3:3 → 4:4"}),2);
 assert.equal(count({...secureHistory,case:"Q-Block1 POST",search:"Readbacks 4:4 → 4:4"}),2);
 assert.equal(count({...secureHistory,revision:"851533c3cf63d16984d370ce39d586ecb3694971"}),44);
+assert.equal(count({...secureHistory,search:"Additional final readback 5:5."}),2);
+assert.equal(count({...secureHistory,search:"6,500 ms budget"}),2);
+assert.equal(count({...secureHistory,search:"700 ms budget"}),2);
 assert.equal(rows.length,6857);
 const markdown=fs.readFileSync(path.join(process.argv[2],"matrix.md"),"utf8");
 for(const side of ["client","server"]) {

@@ -164,6 +164,43 @@ def wire_check(trace,c_client,c_server,post,mode,seen):
     return owner,events
 
 
+def check_backoff(times):
+    """Apply the protected Q-Block2 capture tolerances to this same UDP profile."""
+    gaps=[b-a for a,b in zip(times,times[1:])]
+    for i,gap in enumerate(gaps):
+        scale=1<<i
+        require(1_950_000_000*scale<=gap<=3_250_000_000*scale
+                and abs(gap-gaps[0]*scale)<=25_000_000*scale+100_000_000,
+                "protected retry outside observed backoff")
+    return gaps
+
+
+def q_layout(mode,trace):
+    # The original public-fixture oracle authenticates the blocks. The
+    # independent archive check also requires the exact scheduled flight.
+    request=("request","forward",2)
+    ack=("response","forward",0)
+    created=("response","forward",68)
+    lost=("response","drop",68)
+    finish=("request","forward",0)
+    base=[request,ack,request,ack]
+    if mode=="wrong-key":
+        expected=[request,("response","forward",128)]
+    elif mode=="drop-permanent":
+        require(len(trace) in (6,7),"unexpected Created retry count")
+        expected=base+[lost]*(len(trace)-4)
+    else:
+        expected=([("request","drop",2)] if mode=="drop-request" else [])+base
+        if mode=="drop-once":
+            expected.append(lost)
+        expected.extend((created,finish))
+    require([(r["direction"],r["action"],int(r["hex"][2:4],16)) for r in trace]==expected,
+            "different protected Q flight or extra packet after settlement")
+    if mode=="drop-request":
+        return check_backoff([r["time_ns"] for r in trace[:2]])
+    return check_backoff([r["time_ns"] for r in trace if r["direction"]=="response" and r["hex"][2:4]=="44"])
+
+
 def classic(p,e,seen):
     post=p["id"].startswith("oscore-upload-faults:")
     fn="oscore_upload_fault_workflow" if post else "oscore_block2_workflow"
@@ -182,6 +219,7 @@ def classic(p,e,seen):
                 "missing protected schedule")
         trace=t["trace"]
         owner,events=wire_check(trace,c_client,c_server,post,mode,seen)
+        retry_ns=check_backoff([ev["ns"] for ev in events if ev["step"] in ("request0","retry")])
         endpoints={s[1] for s in owner.values()}
         require(not endpoints.intersection(ports) and trace[0]["time_ns"]>=prior,
                 "non-fresh protected sockets or overlapping transfers")
@@ -191,7 +229,8 @@ def classic(p,e,seen):
         response(t[last],p["client"],69,b"1:1" if post else cap.LARGE,6000,seen)
         prior=max(trace[-1]["time_ns"],prior+t[first]["host_total_ns"])
         prior+=t["wrong_key_refusal"]["host_total_ns"]+t[last]["host_total_ns"]
-        cases.append(dict(mode=mode,events=events,trace_sha256=cap.methods.old.digest(trace),result_ns=t[first]["elapsed_ns"],
+        cases.append(dict(mode=mode,events=events,retry_ns=retry_ns,
+                          trace_sha256=cap.methods.old.digest(trace),result_ns=t[first]["elapsed_ns"],
                           host_ns=[t[k]["host_total_ns"] for k in (first,"wrong_key_refusal",last)]))
     return cases
 
@@ -307,6 +346,7 @@ def q_transfer(e,seen):
         owner,events=sequence(trace,server,ports,seen)
         require(cap.same(t["endpoints"],{k:owner[k] for k in ("front","back","server")}),
                 "wrong protected Q relay")
+        retry_ns=q_layout(mode,trace)
         before,after=((0,1),(1,2),(2,3),(3,4),(4,4),(4,5))[i]
         response(t["before"],"coaptic",69,f"{before}:{before}".encode(),6000,seen,echo=int(i==0))
         response(t["after"],"coaptic",69,f"{after}:{after}".encode(),6000,seen)
@@ -319,7 +359,7 @@ def q_transfer(e,seen):
         require(trace[0]["time_ns"]>=earliest,"protected readbacks overlap upload")
         earliest=max(earliest+r["host_total_ns"],trace[-1]["time_ns"])+t["after"]["host_total_ns"]
         proof=t["proof"]
-        cases.append(dict(mode=mode,events=events,trace_sha256=cap.methods.old.digest(trace),
+        cases.append(dict(mode=mode,events=events,retry_ns=retry_ns,trace_sha256=cap.methods.old.digest(trace),
                           result_ns=r.get("elapsed_ns"),host_ns=[t[k]["host_total_ns"] for k in ("before","result","after")],
                           before=before,after=after,body=proof["body_bytes_observed"],drops=proof["dropped_authenticated_created"],
                           request_repairs=proof["request_loss_retries"],response_repairs=proof["exact_response_retries"]))

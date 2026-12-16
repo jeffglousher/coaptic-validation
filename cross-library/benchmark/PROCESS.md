@@ -185,6 +185,24 @@ no additional protocol, storage, durability or throughput credit.
 | Wrong key | Timeout with an unprotected refusal visible | 4:4 → 4:4 |
 | Fresh transfer | Created and final readback | 4:4 → 5:5 |
 
+The original client budgets differ. The permanent loss schedule used
+6,500 ms and the wrong-key schedule used 700 ms. The last schedule
+also has a separate final GET after the immediate readback. Its source
+is the sibling final_readback field in the archived evidence. Both
+durations and their distinct source paths are in protected.csv.
+
+The suite applies an additional check to the dated decoder output.
+For classic and Q-Block1 transfers, measure each retry gap relative
+to the preceding transmission. Use the protected Q-Block2 capture
+bounds of 1.95 to 3.25 seconds for the first gap and scale by powers
+of two. Later intervals must also match the observed first gap times
+that factor within 100 ms plus 25 ms times the factor. These tolerances
+are archive consistency checks. They do not grade a general protocol
+deadline. Check the exact Q-Block1 flight through settlement, including
+the terminal ACK on a delivered Created and no ACK on permanent loss.
+All fifteen observed retry gaps fit. Duplicating a request at the relay
+is distinct from a sender retry.
+
 The negative key fixture exposed only its initial 1,024 bytes to the
 offline decoder. It gives no successful body credit. Read times must
 fit between relay windows. The checks compare the earliest possible end
