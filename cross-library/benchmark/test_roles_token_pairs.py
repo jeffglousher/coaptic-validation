@@ -164,6 +164,23 @@ class TestRelay(unittest.TestCase):
         with self.assertRaises(ValueError):
             p.verified(r)
 
+    def test_unsent_decoy_and_impossible_timeout(self):
+        from roles_token_evidence import diagnostics
+        row = sample("libcoap",8,"reference")
+        row["output"]["stdout"]="RESULT 69 77726f6e67\n"
+        diagnostics(row)
+        row["output"]["first"]=1
+        with self.assertRaises(ValueError):
+            diagnostics(row)
+        row["output"]["first"]=100_000_000
+        row["events"].pop()
+        with self.assertRaises(ValueError):
+            diagnostics(row)
+        row = sample("coap-rs",9,"challenge")
+        row["output"]["stdout"]="TIMEOUT\n"
+        with self.assertRaises(ValueError):
+            diagnostics(row)
+
     def test_copied_span(self):
         r = sample()
         duplicate = deepcopy(r)

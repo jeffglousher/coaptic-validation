@@ -26,6 +26,19 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual("4949", keys["7252-3180-1"]["verified_correction"])
         self.assertEqual("5078", keys["7252-3597-1"]["verified_correction"])
 
+    def test_binding_update_and_echo(self):
+        audit=language.current()
+        readings=audit["readings"]
+        self.assertIn("rejected",readings["7252-1915-1"]["boundary"])
+        self.assertIn("inconclusive",readings["7252-1956-1"]["boundary"])
+        self.assertEqual(readings["9175-1025-2"]["kind"],"Background")
+        self.assertIn("Unprotected UDP",readings["9175-1049-1"]["boundary"])
+        self.assertEqual(sum(r["section"]=="9175/5.1" for r in audit["context"]),3)
+        self.assertIn("rekeyed",readings["9175-1055-1"]["expectation"])
+        self.assertIn("separate",readings["7252-1958-1"]["expectation"])
+        self.assertTrue(all(r["review"]!="Unreviewed reference" for r in language.records(audit)
+                            if r["document"]=="RFC7252" and r["section"].startswith("5.3")))
+
     def test_extended_token_marker_scope(self):
         audit=language.current()
         markers={r["marker"]:r for r in language.records(audit) if r["document"]=="RFC8974"}
@@ -44,7 +57,7 @@ class LanguageTests(unittest.TestCase):
         self.assertTrue(all(r["review"]=="Scoped interpretation" for r in markers.values()))
         self.assertIn("Never put",markers["9175-834-1"]["interpretation"])
         self.assertIn("Empty ACK",markers["9175-863-1"]["limitations"])
-        passages=[r for r in audit["context"] if r["section"].startswith("9175/")]
+        passages=[r for r in audit["context"] if r["section"]=="9175/1.1" or r["section"].startswith("9175/3.")]
         self.assertEqual(len(passages),9)
         self.assertTrue(any("active matchable" in r["expectation"] for r in passages))
         self.assertTrue(any("different Request-Tag lists" in r["expectation"] for r in passages))
