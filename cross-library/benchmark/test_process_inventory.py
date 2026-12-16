@@ -30,7 +30,7 @@ class Inventory(unittest.TestCase):
         self.assertEqual(len({r["sha256"] for r in data["rows"]}),290)
         self.assertEqual(len({r["pointer"] for r in data["rows"]}),362)
         self.assertTrue(all(r["schedule"]!=r["executed"] for r in data["rows"]))
-        self.assertEqual(sum(bool(r["linked"]) for r in data["rows"]),181)
+        self.assertEqual(sum(bool(r["linked"]) for r in data["rows"]),185)
         links = [r["linked"] for r in data["rows"] if r["linked"].startswith("#/historical/")]
         self.assertEqual(len(links),3)
         for r in data["rows"]:
@@ -168,6 +168,63 @@ class Inventory(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"overlapping"):
             inv.separate.ipv6(e,set())
 
+    def test_cap_history(self):
+        data=self.projection
+        cases=list(view.cap_view.trials(data,current_ledger.entry))
+        self.assertEqual(Counter(r["verdict"] for r in cases),{"PASS":16})
+        self.assertEqual(sum("Client timed out" in r["actual"] for r in cases),4)
+        self.assertIn("removing the cap",view.cap_view.render(data,current_report.table))
+        events=list(view.cap_view.export(data))
+        self.assertEqual((len(events),sum(e["wire_bytes"] for e in events)),(58,26486))
+        self.assertEqual(len({e["source"] for e in events}),len(events))
+        self.assertEqual(len({e["pointer"] for e in events}),len(events))
+        drops=[e for e in events if e["action"]=="drop"]
+        self.assertEqual([e["reply_etag"] for e in drops],["02","03"]*4+["04"])
+        self.assertTrue(all(e["wire_bytes"]==1048 and e["forwarded_hex"]=="" for e in drops))
+        self.assertEqual(sum(e["forwarded_hex"]==e["packet_hex"] for e in events),49)
+        self.assertEqual([c["proof"]["requests"] for t in data["cap"] for c in t["cases"]
+                          if c["mode"]=="refusal"],[2,2,2,3])
+
+    def test_cap_evidence_challenges(self):
+        name="ipv6-relay-cap-256:coaptic->libcoap"
+        profile=next(p for p in self.projection["manifest"]["cases"] if p["id"]==name)
+        original=self.originals[name]
+        seen=set()
+        inv.cap.campaign(profile,original,seen)
+        with self.assertRaisesRegex(ValueError,"repeated cap timing"):
+            inv.cap.campaign(profile,original,seen)
+        def change(packet,index):
+            raw=bytearray.fromhex(packet["hex"])
+            raw[index]^=1
+            packet["hex"]=packet["forwarded_hex"]=raw.hex()
+        def early(run):
+            trace=run["trace"]
+            trace[2]["time_ns"]=trace[0]["time_ns"]+1_000_000_000
+            run["proof"]["first_retry_interval_ns"]=1_000_000_000
+        changes=[
+            ("baseline",lambda r:change(r["trace"][3],13)),
+            ("baseline",lambda r:change(r["trace"][1],-1)),
+            ("baseline",lambda r:r["result"].update(payload_hex="")),
+            ("control",lambda r:r["trace"][1].update(action="drop")),
+            ("control",lambda r:r["endpoints"]["front"].__setitem__(3,False)),
+            ("control",lambda r:r["trace"][0].update(forwarded_hex="")),
+            ("control",lambda r:r["trace"][0].update(hex="00",forwarded_hex="00")),
+            ("refusal",lambda r:change(r["trace"][2],2)),
+            ("refusal",lambda r:r["result"].update(host_total_ns=1000,host_total_us=1)),
+            ("refusal",lambda r:r["trace"][1].update(action="forward")),
+            ("refusal",lambda r:r["trace"].pop()),
+            ("refusal",lambda r:r["proof"].update(delivered_bytes=False)),
+            ("refusal",early),
+            ("recovery",lambda r:r.update(result=deepcopy(original["schedules"]["baseline"]["result"]))),
+            ("recovery",lambda r:r.update(deadline_ms=6500.0)),
+            ("recovery",lambda r:r["trace"][3].update(source=r["trace"][3]["relay"])),
+            ("recovery",lambda r:r.update(deepcopy(original["schedules"]["baseline"])))]
+        for j,(mode,modify) in enumerate(changes):
+            case=deepcopy(original)
+            modify(case["schedules"][mode])
+            with self.subTest(j=j,mode=mode),self.assertRaises(ValueError):
+                inv.cap.campaign(profile,case,set())
+
     def test_separate_history(self):
         from process_view import separate
         from current_explorer import library_revisions
@@ -198,10 +255,11 @@ class Inventory(unittest.TestCase):
 
     def test_every_process_link_names_one_actual_trial(self):
         rows=list(view.inventory(self.projection))
-        keys=("linked_trial","second_trial","third_trial")
+        keys=("linked_trial","second_trial","third_trial","fourth_trial")
         linked=[r[k] for r in rows for k in keys if r[k]]
-        self.assertEqual(len(linked),185)
-        self.assertEqual([r["entry"] for r in rows if r["third_trial"]],[115,296])
+        self.assertEqual(len(linked),201)
+        self.assertEqual([r["entry"] for r in rows if r["third_trial"]],[115,180,181,296,361,362])
+        self.assertEqual([r["entry"] for r in rows if r["fourth_trial"]],[180,181,361,362])
         sep=list(view.separate.trials(self.projection,current_ledger.entry))
         self.assertEqual({t["pointer"] for t in sep},{p for p in linked if p.startswith("#/process/separate/")})
         trials=[dict(pointer=k) for k in linked]
@@ -309,7 +367,7 @@ class Inventory(unittest.TestCase):
         self.assertEqual(sum("Content-Format 42" in r["actual"] for r in probes),2)
         self.assertEqual(Counter(data["manifest"]["cases"][r["schedule"]]["security"]
                                  for r in data["rows"] if r["review"]==inv.OPEN),
-                         {"none":20,"oscore":26,"psk-dtls":28})
+                         {"none":16,"oscore":26,"psk-dtls":28})
         startup=[r for r in data["rows"] if r["review"]==inv.fields.READY]
         self.assertEqual(len(startup),20)
         self.assertTrue(all(r["timing"] and not r["linked"] for r in startup))

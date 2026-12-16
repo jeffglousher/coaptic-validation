@@ -5,6 +5,7 @@ from html import escape
 import process_inventory as inv
 import separate_view as separate
 import process_summary_view as field_view
+import process_cap_view as cap_view
 from replay import require
 
 QUALIFY = ("The original runner marked each entry passed. The review column shows how much can be "
@@ -65,9 +66,9 @@ def summary(data):
     shared=sum(len(r["matches"])>1 for r in rows)
     common=sum(a["sha256"]==b["sha256"] for a,b in zip(rows[:181],rows[181:],strict=True))
     require(totals=={inv.METHOD:40,inv.SUMMARY:117,inv.RELAY:30,inv.STATE:4,inv.OBSERVE:1,inv.uploads.LABEL:40,inv.separate.LABEL:18,inv.fields.PROTECTED:8,
-                     inv.fields.READY:20,inv.fields.PROBE:10,inv.OPEN:74}
+                     inv.fields.READY:20,inv.fields.PROBE:10,inv.cap.LABEL:4,inv.OPEN:70}
             and shared==102 and common==50,"different historical review counts")
-    models=sum(totals[k] for k in (inv.METHOD,inv.RELAY,inv.STATE,inv.OBSERVE,inv.separate.LABEL))
+    models=sum(totals[k] for k in (inv.METHOD,inv.RELAY,inv.STATE,inv.OBSERVE,inv.separate.LABEL,inv.cap.LABEL))
     return (f'All {len(rows)} scheduled entries have a result, 181 per Windows run. '
             f'{totals[inv.OPEN]} have roster checks only here. {totals[inv.SUMMARY]} have summaries only. '
             f'{totals[inv.uploads.LABEL]} have partial upload receipts. '
@@ -81,10 +82,14 @@ def summary(data):
 
 def pointers(data,r):
     root=r["linked"]
-    if r["review"]==inv.separate.LABEL:
-        group=data["separate"][int(root.rsplit("/",1)[1])]
-        require(group["name"]==r["name"] and group["archive"]==r["archive"] and len(group["cases"]) in (1,3),
-                "mismatched separate-response trial group")
+    groups={inv.separate.LABEL:("separate",(1,3)),inv.cap.LABEL:("cap",(4,))}
+    if r["review"] in groups:
+        key,lengths=groups[r["review"]]
+        index=int(root.rsplit("/",1)[1])
+        require(0<=index<len(data[key]) and root==f"#/process/{key}/{index}","wrong process group pointer")
+        group=data[key][index]
+        require(group["name"]==r["name"] and group["archive"]==r["archive"] and len(group["cases"]) in lengths
+                and data["rows"][group["process"]]==r,"mismatched process trial group")
         return [root+f"/cases/{i}" for i in range(len(group["cases"]))]
     return [root] if root else []
 
@@ -92,7 +97,7 @@ def pointers(data,r):
 def check_links(data,events):
     counts=Counter(e["pointer"] for e in events)
     links=[ptr for r in data["rows"] for ptr in pointers(data,r)]
-    require(len(links)==len(set(links))==185 and all(counts[ptr]==1 for ptr in links),
+    require(len(links)==len(set(links))==201 and all(counts[ptr]==1 for ptr in links),
             "duplicate or unresolved process trial pointer")
 
 
@@ -102,7 +107,7 @@ def inventory(data):
         b=data["builds"][r["archive"]]
         def image(role):
             return b["executables"][p[role]]
-        links=pointers(data,r)+[""]*3
+        links=pointers(data,r)+[""]*4
         group = [str(j+1) for j in r["matches"] if i!=j]
         yield dict(entry=i+1,archive=r["archive"],declared_case=r["name"],schedule_index=r["schedule"],
              capture_index=r["executed"],declared_client=p["client"],declared_server=p["server"],
@@ -113,7 +118,7 @@ def inventory(data):
              retained_summary=str(r["summary"]) if r["summary"] else "",same_evidence_entries=" ".join(group),runner=b["suite"],coaptic_build_suite=b["build"],
              campaign_core=b["core"],declared_client_campaign_image=image("client"),declared_server_campaign_image=image("server"),
              evidence_sha256=r["sha256"],archive_sha256=inv.old.ARCHIVE,source=r["pointer"],
-             matrix=f"#/process/rows/{i}",linked_trial=links[0],second_trial=links[1],third_trial=links[2])
+             matrix=f"#/process/rows/{i}",linked_trial=links[0],second_trial=links[1],third_trial=links[2],fourth_trial=links[3])
 
 
 def samples(data):
@@ -172,7 +177,8 @@ def render(data,table):
             ("declared_client_campaign_image","Declared campaign client image"),("declared_server_campaign_image","Declared campaign server image"),("evidence_sha256","Evidence SHA-256"),
             ("schedule_index","Schedule index"),("capture_index","Capture index"),("source","Archive pointer"),
             ("matrix","Matrix pointer"),("linked_trial","Trial pointer"),
-            ("second_trial","Second trial pointer"),("third_trial","Third trial pointer")] if r[k]!="")
+            ("second_trial","Second trial pointer"),("third_trial","Third trial pointer"),
+            ("fourth_trial","Fourth trial pointer")] if r[k]!="")
         rows.append([f'<span class="history-entry" {attrs}>{r["entry"]} · {escape(r["declared_case"])}</span>'
                      f'<small>{r["archive"]}</small>',
                      escape(r["declared_client"]+" → "+r["declared_server"])+
@@ -195,4 +201,4 @@ def render(data,table):
 def markdown(data):
     return ["","## Historical process inventory","",summary(data),"",QUALIFY,"",SOURCE,"",SENDERS,"",OVERLAP,"",TIMING,"",
             "[All schedule positions](process.csv) · [Declared gaps](process-gaps.csv) · [Serial timings](serial.csv)","",
-            *inv.relay.markdown(data["reliability"]),*inv.uploads.markdown(),*separate.markdown(),*field_view.markdown()]
+            *inv.relay.markdown(data["reliability"]),*inv.uploads.markdown(),*separate.markdown(),*field_view.markdown(),*cap_view.markdown()]

@@ -28,7 +28,8 @@ numbers start at 1. The two campaigns recorded 362 original passes.
 | IPv6 reference probe | 10 | Python GET with sender address, matching port, message ID, token and exact payload |
 | Protected receipts | 8 | Client timeout and one counter read. The position of that read depends on the profile |
 | Upload receipts | 40 | Two retained client receipts per workflow. Each workflow is partial |
-| Roster only | 74 | Matching named record. Independent outcome review remains open here |
+| Datagram cap | 4 | 16 relay schedules, including four expected timeouts and four fresh-client recoveries |
+| Roster only | 70 | Matching named record. Independent outcome review remains open here |
 
 For 38 entries the two runner revisions use a Python reference socket.
 The 16 patch workflows use the declared client and additional Python
@@ -48,9 +49,10 @@ code 130 (4.02) and readback `0:0`. No payload can be decoded from those
 summaries. They give no independent wire credit for the problem fields
 or the [mixed-option rule](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.1).
 
-The inventory links 181 schedule entries to 185 trial rows.
-Entries 115 and 296 each group three trials. In process.csv use
-linked_trial, second_trial and third_trial. Every nonempty pointer
+The inventory links 185 schedule entries to 201 trial rows.
+Entries 115 and 296 each group three trials. Entries 180, 181, 361
+and 362 each group four. In process.csv use linked_trial, second_trial,
+third_trial and fourth_trial. Every nonempty pointer
 resolves to exactly one row in trials.csv. Three are earlier
 Observe summaries already shown as partial in the common history.
 A declared client image identifies the campaign build. Some stimuli
@@ -105,10 +107,42 @@ The 117 summary-only entries have these evidence limits.
 | 4 | OSCORE Echo and restored replay state | Wire challenges, sequence transitions and independently verified effects |
 | 4 | Two discovery and two empty Request-Tag | The link text omits response headers. A final readback cannot prove which option was sent |
 
-The remaining 74 roster-only entries include 28 DTLS, 26 OSCORE and
-20 unprotected entries. Check each declaration, original attempt,
+The remaining 70 roster-only entries include 28 DTLS, 26 OSCORE and
+16 unprotected Q-Block entries. Check each declaration, original attempt,
 prerequisites and evidence fields in process.csv. The record is open
 until its relevant steps can be verified or rerun.
+
+## Silent relay cap
+
+[The datagram oracle](process_cap.py) checks the two Windows runs on
+IPv4 and IPv6. Both runner revisions use the same
+[workflow](../../tools/interop/relay_cap.py) blob
+6d61dc910cfe45eed1cd0774994bbda1a5ccdf7b. Each schedule has four
+distinct loopback sockets. The server stays on the same port through
+all four schedules. The clients and relays change. In cap.csv the
+packet column gives the captured CoAP datagram before the relay acts.
+A blank forwarded_hex means it was dropped. Offsets start at the
+first GET in each schedule. Raw traces retain the socket addresses.
+
+| Coaptic → libcoap | Evidence in each of four runs |
+| --- | --- |
+| Uncapped GET /large | 2.05 delivered 1,024 and 976 body bytes with one ETag |
+| Capped GET /test | 2.05 delivered 17 bytes under the 256-byte datagram cap |
+| Capped GET /large | All first-block responses dropped. Repeated GET and client timeout |
+| Uncapped GET /large again | Fresh client received the same complete body |
+
+For the third step the relay dropped nine 1,048-byte replies. The
+second IPv6 run has three attempts. The others have two. Each initial
+retry interval falls inside the historical 1.95 to 4 second capture
+window. The 6.5 second client budget and host process durations are
+distinct. The timeout error lacks a client elapsed time.
+
+The repeated GETs are byte-identical. ETags on their dropped replies
+change from 02 to 03 and once to 04. RFC 7252 §4.5 permits relaxed
+duplicate handling for idempotent requests. No handler count is
+available. There is no mixed ETag within a delivered body. Removing the
+cap and starting a new client cannot establish path MTU discovery,
+resizing, sustained capacity or recovery on the original client.
 
 ## Upload receipts
 
