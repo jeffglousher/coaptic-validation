@@ -65,3 +65,34 @@ counter checks and application receipts. Use a fresh folder for an
 independent reproduction. Leave interrupted attempts intact. Passing
 replay checks the input against the retained hash and reproduces
 the individual grades. It does not certify the peers.
+
+## Post-completion and concurrent clients
+
+The atomic runs above stop at the final transaction checks. They do
+not measure quiet time after the client returns. The terminal campaign
+repeats all 30 directions. It watches every active fixture socket together
+for 120 ms, including packets already queued. At four extras it stops
+and fails that trial. The time observed by the stdout reader can lag
+the producer. A successful result observed before the final reply write
+cannot establish completion. A silent client gets no success credit.
+
+The six client slots use two rounds with A pending under an Empty ACK
+and B proceeding on the same socket. A separate CON Continue resumes A.
+Replay checks the ordered requests, tokens, Request-Tags, MIDs, bodies,
+responses and final digest callbacks. Keep Go's defaults separate from
+the two-request setting. Coaptic adds two refusal controls per round
+and reports occupancy. These profiles do not establish equal capacity.
+
+Set `$previous` to the independently retained earlier atomic upload
+directory. The reviewed campaign also requires the separately sealed
+clean `upload-1` under `$roles`. Compare clocks against both and the
+committed upload and tagged-client controls. Deterministic wire bytes
+can repeat. Copied intervals require investigation. These checks are
+not authentication. Keep each interrupted file with the campaign.
+
+```powershell
+$terminal = Join-Path $roles 'terminal-1'
+& $py -B roles_campaign.py $clean $roles $buildHash $terminal --previous $previous --preflight
+& $py -B roles_campaign.py $clean $roles $buildHash $terminal --previous $previous
+& $py -B roles_campaign.py $clean $roles $buildHash $terminal --previous $previous --verify $terminalHash
+```
