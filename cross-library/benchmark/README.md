@@ -263,6 +263,11 @@ same C sources and MSVC flags at a871a4f. The process peer uses coap-rs
 
 From a clean validation checkout with Coaptic under coaptic, follow the
 [process build](../../tools/interop/README.md) for the pinned libcoap source.
+The commands below show the historical acquisition. Use
+[the current runner](../../tools/interop/qualify.py) for new trials.
+[Native replay and the discovery reproducer](NATIVE-Q.md) document the
+limits of historical Q-Block grades.
+
 These are the Windows commands with CMake, Visual Studio 2022, mbedTLS 3.6.7
 and a fresh target directory. Adjust executable paths for a shared build lane.
 

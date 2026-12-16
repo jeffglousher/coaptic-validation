@@ -4,6 +4,7 @@ from html import escape
 from pathlib import Path
 
 from current_ledger import direction, joined
+import native_view
 
 FILTER = Path(__file__).with_name("current_filter.js").read_text(encoding="utf8")
 
@@ -16,13 +17,23 @@ def options(key, label, items):
     return f'<label>{label}<select name="{key}">'+"".join(body)+"</select></label>"
 
 
+def library_revisions(row):
+    if not row["pointer"].startswith("#/native/"):
+        return []
+    names = {row[k] for k in ("client", "server", "subject")}
+    return [v for k,v in (("go-coap",native_view.GO_REV),("libcoap",native_view.C_REV)) if k in names]
+
+
 def filters(events):
     return "".join([
         '<form id="query" hidden><fieldset><legend>Filter individual observations</legend><div class="fields">',
         options("campaign", "Campaign", (e["campaign"] for e in events)),
         options("implementation", "Implementation", (e[k] for e in events for k in ("client", "server", "subject"))),
         options("role", "Role", ["client", "server", "pair", "engine", "link"]),
-        options("revision", "Suite, client build, collector or core revision", (e.get(k,"") for e in events for k in ("suite", "collector", "coaptic_core", "base_suite", "client_build"))),
+        options("revision", "Suite, build, collector or peer revision",
+                (revision for e in events for revision in
+                 [e.get(k,"") for k in ("suite", "collector", "coaptic_core", "base_suite", "client_build")]
+                 +library_revisions(e))),
         options("profile", "Profile", (e["profile"] for e in events)),
         options("case", "Workload or case", (e["case"] for e in events)),
         options("verdict", "Verdict", (e["verdict"] for e in events)),
@@ -36,6 +47,8 @@ def filters(events):
 def observation(e):
     fields = ("campaign", "case", "client", "server", "role", "subject", "profile", "suite", "collector", "verdict", "stimulus")
     attrs = " ".join(f'data-{key}="{escape(e[key])}"' for key in fields)
+    if library_revisions(e):
+        attrs += ' data-libraries="'+" ".join(library_revisions(e))+'"'
     identity = direction(e)
     context = joined([e["case"], identity, e["role"], e["profile"], e["campaign"], e["sample"]])
     detail = "".join(f'<dt>{name}</dt><dd>{escape(e[k])}</dd>' for name, k in [

@@ -72,7 +72,7 @@ def grade(trace):
     q.require(size > 32 and set(full.options) <= {4, 12, 14, 28}
               and first.body + second.body == full.body[:32], "full GET mismatch")
     findings = [f"NUM {i} {note}" for i, part in enumerate((first, second)) for note in metadata(part, i, size)]
-    if first.options.get(4) != second.options.get(4):
+    if 4 in first.options and 4 in second.options and first.options[4] != second.options[4]:
         findings.append("changed ETag")
     return dict(status="FAIL" if findings else "PASS", findings=findings, length=size,
                 prefix=first.body.hex()+second.body.hex())

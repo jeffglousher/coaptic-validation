@@ -8,6 +8,19 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+The [native Q-Block supplement](NATIVE-Q.md) separates 19 scheduled outcomes
+from five checks on their discovery setup. An otherwise successful libcoap
+self-pair lacked ETag and Size2 on the setup payload. Six cold trials used
+two fragments and a full GET each. All three libcoap trials reproduced
+both omissions on both fragments. Coaptic supplied both options in all
+three. The revision is 1efed8b. Token reuse limits attribution on six
+Coaptic downloads. Timer qualification remains open.
+
+The 106 replayed Go 3.9.2 observations include a Coaptic exit with unknown
+upload effect and an unresolved missing ACK to libcoap. The package cases,
+protected ACK controls, Q-Block downloads and uploads retain their own
+scope. They leave the common Go 3.6.0 obligations unchanged.
+
 The [clean role fixtures](ROLES.md) use 32 native executables and the
 pinned Python package. All 40 repeat PUT and tag-isolation verdicts matched
 the earlier campaign. Of 30 additional PUTs with post-completion checks,

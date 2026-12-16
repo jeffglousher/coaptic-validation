@@ -138,3 +138,4 @@ test_location_forms
 test_pace_protocol
 test_pace_replay
 test_pace_view
+test_native_receipts
