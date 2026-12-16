@@ -141,3 +141,4 @@ test_pace_view
 test_native_receipts
 test_echo
 test_echo_modes
+test_echo_tagged
