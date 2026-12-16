@@ -12,6 +12,7 @@ import tag_readings
 import token_readings
 import token_matching
 import message_readings
+import observe_readings
 import errata_review
 from replay import require
 
@@ -174,17 +175,13 @@ def review():
     token_readings.populate(add)
     token_matching.populate(add)
     message_readings.populate(add)
+    observe_readings.populate(add)
     add("9175/3.8", "995", "Protected Block2 server",
         "Use ETag with Block2 for protection equivalent to RFC 9175 §3.5.1.",
         "Do not apply this stronger condition to an ordinary unprotected Block2 transfer.")
     add("9175/3.8", "996", "Protected Block2 server",
         "For that protection level, never reuse an ETag for different representations of the resource.",
         "Exercise version changes across messages. A fixed representation is insufficient.")
-    add("7641/4.5.1", "981", "Observe server", "Limit simultaneous outstanding notifications and responses to NSTART.",
-        "OBS_11 is related. Inspect outstanding exchanges per client, including the NON waiting interval.")
-    add("7641/4.5.1", "990 992 993", "Observe server",
-        "Prefer at most one NON notification per client RTT on average. Without an estimate prefer at most one per three seconds and slower when feasible.",
-        "The retained five-second diagnostic has no measured RTT. Do not promote the two-second pilot.")
     add("8974/2.2.2", "298 304", "UDP client", "Use a CON for trial support detection and avoid other possible format errors.",
         "P-EXT-TOKEN needs discovery evidence. A configured long-token success alone is insufficient.")
     add("8974/2.2.2", "331", "UDP client", "Avoid treating an address as proof of support indefinitely.",
@@ -217,7 +214,8 @@ def records(audit):
 
 
 def current():
-    audit = dict(markers=load(), readings=review(), context=block_readings.context()+tag_readings.context()+token_readings.context()+token_matching.context()+message_readings.context())
+    audit = dict(markers=load(), readings=review(), context=block_readings.context()+tag_readings.context()+token_readings.context()+token_matching.context()+message_readings.context()
+                 +observe_readings.context())
     list(records(audit))
     status = {r["errata_id"]: r for r in errata_review.expanded()["items"]}
     for item in audit["readings"].values():

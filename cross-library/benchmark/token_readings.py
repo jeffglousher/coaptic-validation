@@ -27,7 +27,7 @@ def populate(add):
         ("422","Prefer replay protection even with integrity protection."),
         ("425","Integrity protection is required when providing replay protection."),
         ("429","For time-sensitive state, prefer including freshness information and discarding stale responses."),
-        ("434","Prefer confidentiality for privacy-sensitive information otherwise unavailable to observers."),
+        ("434","Prefer encrypting serialized state carrying private information otherwise unavailable to an attacker."),
         ("438","Prefer preventing accidental acceptance across changes of serialized-state format.")
     ]:
         item("3.1",line,"Stateless client",rule,state)
@@ -58,8 +58,8 @@ def populate(add):
          "When encrypting, prefer a sender-accelerated alternative of comparable or greater strength when available.",
          "The recommendation is conditional on the available implementation. Raw token length establishes no protection.")
 
-    add("7641/3.1","526","Observe client","Aggregate requests for the same target resource.",
-        "Include cache-key options such as Accept. A single observer does not exercise aggregation.")
+    add("7641/3.1","526","Observe client","Aggregate observation and ordinary GET requests satisfiable from the same target's update stream.",
+        "Include cache-key options such as Accept. OBS_10 checks the server after a distinct-token GET. That does not establish client aggregation.")
     add("7641/3.1","526.2","Observe client","Do not register more than once for that target resource.",
         "Check the target identity and scope of the registration. Distinct clients can have independent registrations.")
     add("7252/5.7.1","2492","Proxy","Return 5.04 when a request to the destination times out.",

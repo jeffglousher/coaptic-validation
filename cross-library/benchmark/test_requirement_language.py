@@ -26,6 +26,23 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual("4949", keys["7252-3180-1"]["verified_correction"])
         self.assertEqual("5078", keys["7252-3597-1"]["verified_correction"])
 
+    def test_observe_scope(self):
+        data=language.current()
+        rows={r["marker"]:r for r in language.records(data) if r["document"]=="RFC7641"}
+        self.assertEqual(len(rows),81)
+        self.assertEqual(sum(r["review"]=="Terminology" for r in rows.values()),10)
+        self.assertTrue(all(r["review"]!="Unreviewed reference" for r in rows.values()))
+        self.assertNotEqual(rows["7641-1132-1"]["role"],rows["7641-1132-2"]["role"])
+        self.assertIn("unrecognized",rows["7641-687-1"]["interpretation"])
+        self.assertIn("128",rows["7641-634-1"]["limitations"])
+        self.assertIn("NSTART",rows["7641-981-1"]["interpretation"])
+        self.assertIn("epoch",rows["7641-1187-1"]["interpretation"])
+        self.assertIn("as lost",rows["7641-940-1"]["limitations"])
+        self.assertIn("unchanged",rows["7641-870-1"]["limitations"])
+        self.assertEqual({626,879,943,1171} - {r["first"] for r in data["context"]
+                         if r["section"].startswith("7641/")},set())
+        self.assertTrue(any(r["section"]=="7641/4.5.2" for r in data["context"]))
+
     def test_delivery_context(self):
         data = language.current()
         rows = [r for r in language.records(data) if r["document"]=="RFC7252" and r["section"] in ("4.4","4.5","4.6")]
