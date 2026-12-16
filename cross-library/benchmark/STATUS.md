@@ -8,6 +8,12 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+The [clean five-build host comparison](FRESH-HOST.md) separately confirms
+184 passes, ten Go client failures, four blocked derivations and 172 open
+slots at Coaptic 80d08de. The verdict and loss status matched for each
+obligation, including 12 directions without Coaptic. The original
+multi-revision schedule below retains its own results.
+
 [Combined matrix](evidence/windows-20261211/extended/index.html) · [Remaining work, findings and reproduction](BATCH.md). Rebuild from pinned local captures with `python -B release_progress.py --write` and recheck with `python -B audit_release.py --require-ready`. The new comparison retains the five-source control, interruption failures, OSCORE state, Observe modes, extension trials and scoped soaks. Evidence remains local pending security review.
 
 The updated schedule has 242 PASS, 27 FAIL, 9 PARTIAL, 90 NOT TESTED and two NOT IMPLEMENTED

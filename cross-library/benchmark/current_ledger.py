@@ -6,6 +6,7 @@ from io import StringIO
 import json
 
 from existing import PAIRS, need
+import fresh_view as fresh
 from server_workloads import cpu_readings
 from upload_matrix import role as upload_role
 
@@ -31,10 +32,12 @@ def entry(group, case, role, actor, other, profile, grade, actual, pointer, *,
 
 
 def common_rows(doc):
-    plan = doc["host"]["plan"]
     for label, run in doc["common"].items():
+        plan = run.get("plan", doc["host"]["plan"])
         images = {k: joined([v["version"], v["sha256"], v["configuration"]])
                   for k, v in run["images"].items()}
+        if label == fresh.LABEL:
+            images["aiocoap"] = joined([images["aiocoap"], "package "+plan["package"]])
         for i, r in enumerate(run["rows"]):
             rule = run["rules"][r["case"]]
             need(i == r["index"], "common source index drift")
@@ -111,7 +114,7 @@ def non_rows(record):
         yield entry("Observe NON", p["case"], role, b if role == "server" else a, b if role == "pair" else "",
                     "Five-second updates", r["result"]["status"], json.dumps(r["result"]),
                     f"#/non/rows/{i}", suite=ident["suite"], images=images, refs=p["rfc"],
-                    expected=p["expected"], obligation=joined([p["profile"], p["obligation"]]),
+                    expected=p["expected"], obligation=joined([p["profile"], p["obligation"], "Seed · "+str(p["seed"])]),
                     oracle=p["oracle"], evidence=record["source"]+f"#/rows/{i}", limits=p["limits"])
 
 
@@ -202,22 +205,31 @@ def markdown(doc, events):
     for group in dict.fromkeys(r["campaign"] for r in events):
         counts = Counter(r["verdict"] for r in events if r["campaign"] == group)
         lines.append(f"| {group} | {counts.total()} | "+joined(f"{n} {k}" for k, n in sorted(counts.items()))+" |")
+    label = fresh.LABEL if fresh.LABEL in doc["common"] else "Five stacks"
+    if label == fresh.LABEL:
+        run = doc["common"][label]
+        lines.extend(["", "## Clean rebuild", "", fresh.overview(run), "", run["limits"], "",
+                      f'Suite `{run["plan"]["suite"]}` · Coaptic `{run["plan"]["core"]}` · '
+                      f'Receipt `{run["receipt"]}`.', ""])
     lines.extend(["", "## Scheduled versus exercised", "",
-                  "Current common run only. A failed exchange counts as an observed outcome. "
+                  label+" only. A failed exchange counts as an observed outcome. "
                   "A failure before loss injection leaves the recovery question open.", "",
                   "| Case | Scheduled | PASS | FAIL | Blocked | Untested | Loss injected | Loss not reached |",
                   "|---|---:|---:|---:|---:|---:|---:|---:|"])
-    current = [r for r in events if r["campaign"] == "Five stacks"]
-    for case in doc["common"]["Five stacks"]["rules"]:
+    current = [r for r in events if r["campaign"] == label]
+    for case in doc["common"][label]["rules"]:
         selected = [r for r in current if r["case"] == case]
         grades = Counter(r["verdict"] for r in selected)
         loss = Counter(r["stimulus"] for r in selected)
         lines.append("| "+" | ".join(map(str, [case, len(selected), grades["PASS"], grades["FAIL"],
                      grades["BLOCKED"], grades["NOT TESTED"], loss["injected"], loss["not reached"]]))+" |")
     lines.extend(["", "## Current failures and gaps", "",
-                  "The trial export includes all directions, controls, evidence pointers and historical outcomes.", ""])
+                  "The trial CSV covers the common attempts, Plugtests, atomic controls, NON supplement, "
+                  "historical trials and measurements. Host jobs and supporting repeats appear in the HTML.", ""])
     for r in events:
-        if r["campaign"] in ("Initial attempt", "Historical", "Measurements") or r["verdict"] == "PASS":
+        if r["campaign"] in doc["common"] and r["campaign"] != label:
+            continue
+        if r["campaign"] in ("Historical", "Measurements") or r["verdict"] == "PASS":
             continue
         reason = escape(r["actual"]).replace("\n", " ")
         lines.append(f'- **{r["verdict"]}** · {r["campaign"]} · {r["case"]} · '

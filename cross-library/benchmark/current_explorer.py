@@ -67,7 +67,7 @@ def explorer(events):
 
 
 def gaps(doc, table):
-    trial = doc["common"]["Five stacks"]
+    trial = doc["common"].get("Clean rebuild", doc["common"]["Five stacks"])
     rows = []
     for case, rule in trial["rules"].items():
         selected = [r for r in trial["rows"] if r["case"] == case]
@@ -81,7 +81,7 @@ def gaps(doc, table):
                      loss["not reached"] if any(r["loss"] for r in selected) else "—", escape(pending or "—")])
     return "".join([
         '<section id="gaps"><h2>Scheduled versus exercised</h2>',
-        '<p>Five stacks on loopback. The loss columns describe the same trials. '
+        '<p>Latest listed five-stack run on loopback. The loss columns describe the same trials. '
         'A failed request can end a trial before its planned fault. No approved exclusions.</p>',
         table(["Case", "Planned", "Pass", "Fail", "Untested", "Blocked", "Loss injected",
                "Loss not reached", "Remaining prerequisite"], rows, "Current common schedule"),

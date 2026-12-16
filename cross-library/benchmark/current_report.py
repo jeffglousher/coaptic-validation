@@ -8,6 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import current_ledger as ledger
+import fresh_view as fresh
 import current_explorer as explorer
 import errata_review
 import observe_non_receipt as non_receipt
@@ -62,16 +63,18 @@ REVIEWED_FILES = {
     "Initial attempt": "0b5c37f10869898cbde0712577cbb3b406524dfae0170741c07a5fd674f31b91",
     "Existing jobs": "5a174ba87a96c186a76f0796dd4f456112af5061ea02c9f43333ba3b0d482702",
     "Atomic uploads": upload.REVIEWED_RECEIPT,
+    fresh.LABEL: fresh.RESULTS,
+    "Clean receipt": fresh.pins.RECEIPT,
 }
 
 
 def check_roster(plan, links):
     if (plan["suite"], plan["core"]) in common.REVIEWED:
         need({k: item["sha256"] for k, item in links.items()} == REVIEWED_FILES,
-             "missing or changed reviewed campaign, include all attempts and --uploads")
+             "missing or changed reviewed campaign, include all attempts, --uploads and --rebuild")
 
 
-def load(folder, plug_dir, core, receipts=None, uploads=None):
+def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None):
     record, rows = plug.review(plug_dir)
     need((plug_dir/"matrix.md").read_bytes() == plug.render(record, rows).encode(), "changed Plugtest matrix")
     features.verify(folder/"features")
@@ -131,10 +134,16 @@ def load(folder, plug_dir, core, receipts=None, uploads=None):
         need(atomic["core"] == (adapters["plan"]["core"] if adapters else revision),
              "different upload core")
         files["Atomic uploads"] = directory/"record.json"
+    if rebuild:
+        path = rebuild.resolve()
+        first = fresh.join(path, campaigns["Five stacks"], revision)
+        campaigns = {fresh.LABEL: first, **campaigns}
+        files[fresh.LABEL] = path/"common-native/results.json"
+        files["Clean receipt"] = path/"end.json"
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     check_roster(host["plan"], links)
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/6", errata=errata_review.current(), non=non_receipt.reviewed(),
+    return dict(schema="private-coap-view/7", errata=errata_review.current(), non=non_receipt.reviewed(),
                 **({"atomic": atomic} if atomic else {}), existing=more, related=related, common=campaigns, prior=prior,
                 token_source=token_source, readiness="PARTIAL", qualification="NOT TESTED",
                 historical=historical(), links=links, archive=(BASE/"index.html").as_uri(),
@@ -154,9 +163,10 @@ def txt(value):
     return escape(str(value))
 
 
-def verdict(status, detail=""):
+def verdict(status, detail="", *, context=""):
     body = f'<strong data-grade="{txt(status)}">{txt(status)}</strong>'
-    return f"<details><summary>{body}</summary>{txt(detail)}</details>" if detail else body
+    name = f'<span class="sr">{txt(context)} · </span>' if context else ""
+    return f"<details><summary>{name}{body}</summary>{txt(detail)}</details>" if detail else body
 
 
 def table(headers, rows, caption=None):
@@ -186,7 +196,9 @@ def common_table(trial, label="Common"):
             if actor:
                 image = trial["images"][actor]
                 info.append(ledger.joined([actor, image["version"], image.get("sha256"), image.get("configuration")]))
-        grid[key][r["actor"]] = verdict(r["status"], "\n".join([label, *info]))
+        participant = r["actor"]+(" client to "+r["server"]+" server" if r["server"] else " "+r["role"])
+        grid[key][r["actor"]] = verdict(r["status"], "\n".join([label, *info]),
+                                        context=" · ".join([label, r["case"], participant]))
     actors = list(trial["images"])
     heading = ["Case · role or destination"]+[txt(k)+" "+txt(trial["images"][k]["version"]) for k in actors]
     return table(heading, [[txt(case)+"<small>"+txt(("→ "+dest) if dest else role)+"</small>",
@@ -209,14 +221,14 @@ def related_tests(checks):
 
 def common_section(doc):
     output = ['<section id="live"><h2>Five stacks · current UDP loopback</h2>',
-              '<p>Columns identify the endpoint under test or the client in a pair. Arrows name the server. '
-              'A dash marks an unscheduled self-pair. Expand any grade for the requirement and packet index.</p>',
-              '<p>The four prebuilt peers are identified by version and executable hash. Only Coaptic also has '
+              '<p>The earlier attempts identify four prebuilt peers by version and hash. Only Coaptic also had '
               'a matching release build transcript. No performance ranking follows from these results.</p>']
+    if fresh.LABEL in doc["common"]:
+        output.append(fresh.directions(doc["common"][fresh.LABEL], table, verdict))
     for i, (label, trial) in enumerate(doc["common"].items()):
         counts = " · ".join(str(n)+" "+txt(k) for k,n in trial["counts"].items())
         if i:
-            output.append("<details><summary>Earlier attempt · "+counts+"</summary>")
+            output.append("<details><summary>Earlier attempt · "+txt(label)+" · "+counts+"</summary>")
         output.append("<h3>"+txt(label)+" · "+txt(trial["generated"])+"</h3>")
         if not i:
             output.append("<p>"+counts+"</p>")
@@ -224,8 +236,11 @@ def common_section(doc):
             output.append("<p>The Go client set M on its second Block2 request. "
                           "Those failures occurred before any scheduled loss. "
                           "They establish neither server failure nor recovery behavior.</p>")
-        plan = doc["host"]["plan"]
+        plan = trial.get("plan", doc["host"]["plan"])
         output.append(f'<p>Coaptic {txt(plan["core"])} · validation {txt(plan["suite"])}</p>')
+        output.append("<p>In this case table, the columns identify the endpoint under test or the client "
+                      "in a pair. Arrows in the row labels point to servers. A dash marks an unscheduled "
+                      "self-pair. Expand a grade for the requirement and packet index.</p>")
         output.append(common_table(trial, label))
         if i:
             output.append("</details>")
@@ -478,13 +493,14 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=("create", "verify"))
     for key in ("folder", "plug", "core"):
         parser.add_argument("--"+key, type=Path, required=True)
+    parser.add_argument("--rebuild", type=Path, help="Private reviewed five-peer build and run directory")
     parser.add_argument("--common-receipts", type=Path, help="Separately saved JSON of attempt names and SHA-256")
     parser.add_argument("--uploads", nargs=2, metavar=("DIRECTORY", "SHA256"),
                         help="Check a new current_upload capture against its separate receipt")
     parser.add_argument("--output", type=Path, help="New private report directory, default FOLDER/comparison")
     args = parser.parse_args()
     receipts = json.loads(args.common_receipts.read_bytes()) if args.common_receipts else None
-    doc = load(args.folder, args.plug, args.core, receipts, args.uploads)
+    doc = load(args.folder, args.plug, args.core, receipts, args.uploads, args.rebuild)
     output = args.output or args.folder/"comparison"
     report(output, doc, args.action == "create")
     print("Verified", output/"index.html")

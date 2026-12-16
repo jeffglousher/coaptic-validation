@@ -9,15 +9,23 @@ import sys
 import tarfile
 import tomllib
 
+import fresh_provenance as provenance
 import fresh_sources as src
 from fresh_sources import check_sources, digest, read, run, save
 from replay import require
 
 
+def source_hashes(raw):
+    lf = raw.replace(b"\r\n", b"\n")
+    return {sha256(data).hexdigest() for data in (lf, lf.replace(b"\n", b"\r\n"))}
+
+
 def plan(stage):
     p = read(stage/"plan.json")
+    # The dated writer seals its exact checkout bytes. Recognize just Git's two newline forms.
     require(p == dict(suite=p["suite"], core=src.CANDIDATE, libcoap=src.LIBCOAP, aiocoap=src.AIOCOAP,
-                      policy=src.POLICY, driver=digest(Path(src.__file__))), "different source plan")
+                      policy=src.POLICY, driver=p["driver"])
+            and p["driver"] in source_hashes(Path(src.__file__).read_bytes()), "different source plan")
     check_sources(stage, p["suite"])
     return p
 
@@ -122,6 +130,7 @@ def leased(stage, go):
     for key, build in (("rust", lambda: rust(stage, lane)), ("go", lambda: golang(stage, lane, go))):
         record = build()
         check_sources(stage, p["suite"])
+        record["builder"] = provenance.code_hash(Path(__file__))
         save(stage/(key+".json"), record)
         print(key, "verified", flush=True)
 
@@ -139,9 +148,13 @@ def python_peer(stage):
     wheel.mkdir()
     pip = [sys.executable, "-I", "-B", "-m", "pip", "--disable-pip-version-check", "--no-cache-dir"]
     env = dict(os.environ, SOURCE_DATE_EPOCH="1735689600")
-    build = ["wheel", "--no-deps", "--wheel-dir", str(wheel), str(checkout)]
+    constraint = wheel/"build.txt"
+    constraint.write_text("setuptools==84.2.1\n", encoding="ascii")
+    build = ["wheel", "--no-deps", "--build-constraint", str(constraint),
+             "--wheel-dir", str(wheel), str(checkout)]
     output = run(stage, *pip, *build, env=env)
     (image,) = wheel.glob("aiocoap-0.4.16-*.whl")
+    require(digest(image) == provenance.WHEEL, "wheel bytes changed")
     site = stage/"site"
     site.mkdir()
     run(stage, *pip, "install", "--no-compile", "--no-deps", "--no-index", "--target", site, image)
@@ -177,6 +190,7 @@ def other(stage, cmake):
     for key, build in (("aiocoap", lambda: python_peer(stage)), ("libcoap", lambda: c_peer(stage, cmake))):
         record = build()
         check_sources(stage, p["suite"])
+        record["builder"] = provenance.code_hash(Path(__file__))
         save(stage/(key+".json"), record)
         print(key, "verified", flush=True)
 

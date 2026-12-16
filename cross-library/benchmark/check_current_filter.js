@@ -10,6 +10,15 @@ const matches = vm.runInNewContext(script + "\nmatchesTrial", {});
 const rows = Array.from(html.matchAll(/<tr (data-campaign=.*?)>/g), ([_, text]) =>
     Object.fromEntries(Array.from(text.matchAll(/data-([a-z]+)="([^"]*)"/g), ([_, k, v]) => [k, v])));
 function count(fields) { return rows.filter(r => matches(r, fields)).length; }
+const clean = {campaign:"Clean rebuild"};
+assert.equal(count(clean), 370);
+assert.equal(count({...clean, role:"pair"}), 200);
+assert.equal(count({...clean, role:"pair", verdict:"PASS"}), 112);
+assert.equal(count({...clean, role:"pair", verdict:"FAIL"}), 8);
+assert.equal(count({...clean, stimulus:"not reached"}), 5);
+assert.equal(count({...clean, revision:"afbfb11f37e96f25e1073922bf5852e54d80cebd"}), 370);
+assert.equal(count({...clean, implementation:"coaptic", verdict:"FAIL", role:"client"}), 0);
+assert.equal(count({...clean, implementation:"go-coap", verdict:"FAIL", role:"client"}), 10);
 const fail = {campaign: "Five stacks", implementation: "coaptic", verdict: "FAIL"};
 assert.equal(count(fail), 2);
 assert.equal(count({...fail, role:"client"}), 0);

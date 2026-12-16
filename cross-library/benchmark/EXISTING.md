@@ -363,13 +363,15 @@ The original records remain unchanged.
 ### Inspect the combined record
 
 Run the documented create and verify commands with the same inputs and
-a new private output directory. Revision 6 replays all four views from
+a new private output directory. Revision 7 requires the
+[reviewed clean rebuild](FRESH-HOST.md) via `--rebuild STAGE` alongside
+the earlier upload and common attempts. It replays all four views from
 the saved matrix.json. Earlier exported views retain their original
 reader. Use the HTML trial index or trials.csv for individual directions
 and their JSON pointers. Use matrix.md for the case census and gaps.
 The 29 link scenarios have one entry each, regardless of the four empty
 transport columns. The historical register contains 483 assignments and
-733 individual trials. Keep these separate from the two 370-row runs.
+733 individual trials. Keep these separate from the three 370-row runs.
 A client failure before an injected loss leaves recovery untested.
 
 The window export preserves all 200 historical observations in acquisition

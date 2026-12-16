@@ -8,6 +8,7 @@ import sys
 from time import monotonic_ns
 
 import fresh_build as build
+import fresh_provenance as proof_reader
 import fresh_sources as src
 from fresh_sources import digest, read, run, save
 from replay import require
@@ -33,11 +34,15 @@ def artifacts(stage, exe):
     go = read(stage/"go.json")
     c = read(stage/"libcoap.json")
     aio = read(stage/"aiocoap.json")
+    proof_reader.rust_settings(stage, rust, [json.loads(s) for s in
+                               (stage/"cargo.jsonl").read_text(encoding="utf8").splitlines()])
+    proof_reader.go_settings(stage, go, read(stage/"plan.json")["suite"])
     require(digest(stage/"cargo.jsonl") == rust["log"] and digest(stage/"cmake.log") == c["log"]
             and digest(stage/"cbuild/libcoap/Release/coap-3.lib") == c["library"]
             and digest(stage/"cbuild/Release/common-libcoap.exe") == c["sha256"],
             "missing or changed build evidence")
     (wheel,) = (stage/"wheel").glob("aiocoap-0.4.16-*.whl")
+    proof_reader.other_settings(stage, c, aio, wheel)
     require(digest(wheel) == aio["sha256"] and build.package_hash(stage/"site/aiocoap")
             == build.package_hash(stage/"aiocoap/aiocoap") == aio["package"] == src.AIOSHA,
             "changed Python package")
@@ -72,6 +77,32 @@ def context(stage):
                                 suite=p["suite"], core=p["core"], package=src.AIOSHA)
 
 
+def command(stage, exe):
+    cmd = [str(exe), "-B", "benchmark.py", "--strict", "--bin-dir", str(stage/"bin"),
+           "--out", str(stage/"common-native"), "--adapters", str(stage/"common-adapters.json")]
+    for actor in VERSIONS:
+        cmd.extend(["--implementation", actor])
+    return cmd
+
+
+def checked_start(stage, exe, before, expected):
+    start = read(stage/"start.json")
+    if expected == proof_reader.RECEIPT:
+        require(before["suite"] == proof_reader.SOURCE, "changed reviewed suite revision")
+        launcher = proof_reader.ORIGINAL
+    else:
+        launcher = proof_reader.code_hash(Path(__file__))
+        check_builders(stage)
+    require(start == dict(command=command(stage, exe), before=before, launcher=launcher),
+            "changed inputs, launcher or command")
+
+
+def check_builders(stage):
+    builder = proof_reader.code_hash(Path(build.__file__))
+    for key in ("rust", "go", "libcoap", "aiocoap"):
+        require(read(stage/(key+".json")).get("builder") == builder, "changed build driver")
+
+
 def collect(stage):
     run(stage/"suite", "git", "sparse-checkout", "add", "/tools/**/*.py")
     root, exe, env, before = context(stage)
@@ -79,11 +110,9 @@ def collect(stage):
     require(not output.exists(), "prior evidence exists")
     adapters = stage/"common-adapters.json"
     save(adapters, overrides(stage))
-    cmd = [str(exe), "-B", "benchmark.py", "--strict", "--bin-dir", str(stage/"bin"),
-           "--out", str(output), "--adapters", str(adapters)]
-    for actor in VERSIONS:
-        cmd.extend(["--implementation", actor])
-    save(stage/"start.json", dict(command=cmd, before=before, launcher=digest(Path(__file__))))
+    check_builders(stage)
+    cmd = command(stage, exe)
+    save(stage/"start.json", dict(command=cmd, before=before, launcher=proof_reader.code_hash(Path(__file__))))
     start = monotonic_ns()
     proc = subprocess.run(cmd, cwd=root, env=env, timeout=src.POLICY["seconds"])
     elapsed = monotonic_ns() - start
@@ -102,7 +131,7 @@ def verify(stage, expected):
     require(digest(stage/"start.json") == end["start"] and read(stage/"common-adapters.json") == overrides(stage)
             and 0 < end["elapsed_ns"] <= src.POLICY["seconds"]*10**9, "changed run parameters")
     root, exe, env, proof = context(stage)
-    require(read(stage/"start.json")["before"] == proof, "changed campaign inputs")
+    checked_start(stage, exe, proof, expected)
     code = ("import current_common as c,json,sys; from pathlib import Path; "
             "d=Path(sys.argv[1]); p=json.loads((d/'plan.json').read_bytes()); "
             "print(json.dumps(c.review(d/'common-native',p,sys.argv[2],sys.argv[3])))")
