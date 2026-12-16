@@ -73,6 +73,21 @@ def capture(row,client,script,server=None):
             if kind=="tx":
                 value=arg
                 require(sock.sendto(arg,(b.LOOPBACK,peers[channel]))==len(arg),"short datagram write")
+            elif kind=="either":
+                # A separate CON can elicit a client ACK before or after the
+                # server's Empty ACK for registration. Forward the first ready.
+                while True:
+                    left=begin+at+budget-clock()
+                    names={sockets[k]:k for k in ("client","origin")}
+                    ready=select.select(list(names),[],[],max(0,left)/NS)[0]
+                    if ready:
+                        sock=ready[0]
+                        channel=names[sock]
+                        value,addr=sock.recvfrom(65535)
+                        require(addr==(b.LOOPBACK,peers[channel]),"wrong control source")
+                        break
+                    if left<=0:
+                        break
             elif kind in ("rx","quiet"):
                 value,addr=receive(sock,budget)
                 if addr:
@@ -108,7 +123,7 @@ def capture(row,client,script,server=None):
             row["events"].append(dict(kind=kind,channel=channel,at=at,end=end,port=sock.getsockname()[1],
                                       remote=peers[channel],produced=produced,
                                       value=value.hex() if isinstance(value,bytes) else value))
-            return value
+            return (channel,value) if kind=="either" else value
         try:
             row["observation"]=script(row,action)
         finally:
@@ -142,17 +157,21 @@ def replay(row,script,paired=False):
     stopped=False
     deadlines=[]
     sends=[]
+    requests={}
     peer=None
     def action(kind,arg=None,channel="client",budget=DEADLINE):
         nonlocal last,received,produced,stopped,peer
         e=next(steps,None)
+        if kind=="either":
+            require(paired and e and e["channel"] in ("client","origin"),"unexpected control direction")
+            channel=e["channel"]
         require(e and (e["kind"],e["channel"])==(kind,channel) and not stopped,"missing or reordered action")
         a,z=e["at"],e["end"]
         value=e["value"]
         require(type(a) is type(z) is int and last<=a<z<=row["ns"] and
                 a-last<=(2*NS if not last else 250_000_000) and z-a<=budget+NS,"invalid client event bounds")
         if value is None:
-            require(kind in ("rx","quiet","line","exit") and z-a>=budget,"early timeout")
+            require(kind in ("rx","quiet","either","line","exit") and z-a>=budget,"early timeout")
         elif z-a>budget:
             deadlines.append(kind)
         if kind=="rx" and channel=="client" and value is not None:
@@ -162,13 +181,21 @@ def replay(row,script,paired=False):
                 "changed socket identity")
         if kind!="line" or value is None:
             require(e["produced"] is None,"misplaced receipt timestamp")
-        if kind in ("rx","tx","quiet") and value is not None:
+        if kind in ("rx","tx","quiet","either") and value is not None:
             raw=bytes.fromhex(value)
             require(len(raw)<=65507 and raw.hex()==value,"noncanonical packet")
             if kind=="tx":
                 require(raw==arg and z-a<=250_000_000,"substituted or delayed packet")
                 if channel=="client":
                     sends.append((a,raw))
+                elif raw[0]>>4==4:
+                    requests[channel]=a
+            if paired and kind=="rx" and channel!="client":
+                if channel=="origin" and budget==5*NS:
+                    if z-requests["counter"]>5*NS:
+                        deadlines.append("notification after five seconds")
+                elif z-requests[channel]>3*NS:
+                    deadlines.append("response after three seconds")
             if kind=="rx" and channel=="client":
                 received=z
             value=raw
@@ -184,6 +211,8 @@ def replay(row,script,paired=False):
                         "application receipt before the associated response")
             produced=stamp
         elif kind=="command":
+            if paired:
+                require(a-last<=20_000_000,"unbounded read command after client queue check")
             if type(value) is int:
                 require(received and value==row["exit"] and not row["killed"],"unverified early exit")
                 stopped=True
@@ -193,7 +222,7 @@ def replay(row,script,paired=False):
             require(type(value) is int and value==row["exit"] and not row["killed"],"inconsistent exit")
             stopped=True
         last=z
-        return value
+        return (channel,value) if kind=="either" else value
     result=script(row,action)
     require(result==row["observation"] and next(steps,None) is None and row["ns"]-last<=5*NS,
             "changed client verdict or extra action")

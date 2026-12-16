@@ -72,16 +72,31 @@ def final_body(row):
 
 def repeat(row,step):
     tags=[]
+    registration=None
+    changed=False
     def observe(kind,arg=None,channel="client",budget=3*NS):
+        nonlocal registration,changed
         packet=step(kind,arg,channel=channel,budget=budget)
         if kind=="rx" and packet and packet[1:2]==b"\x01":
             packet,values=tagged(packet)
+            if registration is None:
+                registration=packet
+            elif len(tags)==1 and row["client"]!="aiocoap":
+                try:
+                    cancel(packet,get(registration,True),registration[2:4])
+                except CampaignMiss:
+                    # Let the underlying oracle report the failed identity.
+                    return packet
+                changed=tags[0]!=values
             tags.append(values)
         return packet
 
     result=attempt(row,observe,final_body(row))
-    if result["mode"]=="explicit" and len(tags)>=2 and tags[0]!=tags[1]:
-        result.update(status="FAIL",reason="Request-Tag list changed between registration and explicit cancellation")
+    if changed:
+        reason="Request-Tag list changed between registration and explicit cancellation"
+        if result["status"]=="FAIL":
+            reason=result["reason"]+" · "+reason
+        result.update(status="FAIL",reason=reason)
     return dict(result,tags=tags,immediate_resets=result["late"]==["RST","RST"] if len(result["late"])==2 else None)
 
 

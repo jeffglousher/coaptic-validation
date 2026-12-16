@@ -153,3 +153,24 @@ class TestWatch(unittest.TestCase):
         self.assertIn("Request-Tag list changed",result["reason"])
         self.assertTrue(result["final"])
         self.assertEqual(result["status"],"FAIL")
+
+    def test_invalid_cancellation_does_not_claim_tag_change(self):
+        for slot in p.SCHEDULE:
+            if slot[0]=="aiocoap":
+                continue
+            row=sample(*slot,repeat=True)
+            it=iter(row["events"])
+            def step(kind,arg=None,channel="client",budget=io.DEADLINE):
+                event=next(it)
+                self.assertEqual(event["kind"],kind)
+                value=event["value"]
+                if kind in ("tx","rx"):
+                    raw=bytes.fromhex(value)
+                    if raw[:4].hex()=="4101000a":
+                        return raw+bytes([255,1])
+                    return raw
+                return value
+            result=p.repeat(row,step)
+            self.assertEqual(result["status"],"FAIL")
+            self.assertIn("deregistration",result["reason"])
+            self.assertNotIn("Request-Tag",result["reason"])
