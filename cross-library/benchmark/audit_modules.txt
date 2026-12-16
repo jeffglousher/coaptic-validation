@@ -117,6 +117,7 @@ test_case_sources
 test_requirement_language
 test_origin_oracle
 test_origin_view
+test_origin_problems
 test_roles_build
 test_roles_upload
 test_roles_campaign

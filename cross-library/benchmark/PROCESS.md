@@ -22,8 +22,16 @@ numbers start at 1. The two campaigns recorded 362 original passes.
 | Relay and result | 30 | Loss and repeat cases described below |
 | State trace | 4 | Two OSCORE state directions per campaign |
 | Counter trace | 1 | Candidate Observe counter |
-| Summary only | 46 | Six No-Response, 16 patch, ten restart, eight Observe client and six delayed-response records |
-| Roster only | 241 | Matching named record. Independent outcome review remains open here |
+| Summary only | 48 | Six No-Response, 16 patch, ten restart, eight Observe client, six delayed-response records and two mixed Block1 checks |
+| Roster only | 239 | Matching named record. Independent outcome review remains open here |
+
+Both problem-details entries came from a reference Python client, despite
+the declared client label. Each mixed Q-Block1 and Block1 on an upload.
+The [runner](../../tools/interop/run.py) checked Content-Format 257 and a
+nonempty body. The retained summaries are identical and contain only
+code 130 (4.02) and readback `0:0`. No payload can be decoded from those
+summaries. They give no independent wire credit for the problem fields
+or the [mixed-option rule](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.1).
 
 The inventory links 105 existing trial positions. Three are earlier
 Observe summaries already shown as partial in the common history.

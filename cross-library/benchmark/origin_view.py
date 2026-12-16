@@ -6,13 +6,18 @@ import json
 
 import origin_capture as acquisition
 import origin_oracle as rules
+import origin_problems as problems
 from replay import require
 
 LABEL = "Origin controls"
 FINISH = "f4214abfb76ad2b5d23d213b7b964033ead34c32b93ce9c17b1854c7b1762252"
 OBSERVER = "fbb7cf3ac0774fa660c15665bbe0ca5021c4debf"
 SANITIZED = "2e486654debcd1d2f7d24f3afd465d34cd0db35de5c4781d935270cb22ce78c0"
-METHOD = "origin-envelope-1"
+METHOD = "origin-envelope-2"
+PROBLEM = ("The diagnostic review applies only to matching errors. Format 257 checks cover a definite CBOR "
+           "map with an optional plain title, response code and unprocessed option numbers. Match concerns "
+           "only the embedded code. Text classification reports observed wording. No format is required "
+           "by this review. The message verdict stands, including any failure to reject a NON request.")
 NOTE = ("Two passes per origin, with each sequence bookended by a valid GET. The second reverses the "
         "ten interior inputs and server order. One second of wire observation per input. A matching wire "
         "reply can establish a violation. Silence leaves receipt unresolved. Controls cover the selected "
@@ -78,7 +83,7 @@ def number(b):
     return f"{b//32}.{b%32:02}"
 
 
-def options(raw, offset):
+def split_payload(raw, offset):
     # Independent TLV framing only. Leave unsupported values intact for diagnosis.
     result = []
     current = 0
@@ -101,7 +106,11 @@ def options(raw, offset):
         require(current <= 65535 and offset+length <= len(raw), "invalid option")
         result.append((current,raw[offset:offset+length]))
         offset += length
-    return result
+    return result,raw[offset:]
+
+
+def options(raw, offset):
+    return split_payload(raw,offset)[0]
 
 
 def envelope(event, original):
@@ -112,13 +121,14 @@ def envelope(event, original):
     original_status = original["verdict"]
     status, reason = original_status, original["reason"]
     codes, findings, frames, sender = [], [], [], []
-    for arrival in event["rx"]:
+    diagnostics = []
+    for index,arrival in enumerate(event["rx"]):
         raw = bytes.fromhex(arrival["data"])
         require(len(raw) >= 4 and raw[0]>>6 == 1 and (raw[0]&15)<=8
                 and len(raw) >= 4+(raw[0]&15), "unreviewed envelope")
         msg_type = (raw[0]>>4)&3
         idx = 4+(raw[0]&15)
-        fields = options(raw, idx)
+        fields,body = split_payload(raw, idx)
         tag = ("CON","NON","ACK","RST")[msg_type]
         code = number(raw[1])
         frames.append(f"{tag} {code} · MID {raw[2:4].hex()} · {len(raw)} bytes")
@@ -127,6 +137,8 @@ def envelope(event, original):
                 and (msg_type in (0,1) or (msg_type==2 and raw[2:4]==request[2:4] and request[0]>>4==4))):
             continue
         codes.append(code)
+        if raw[1]>>5 in (4,5):
+            diagnostics.append(problems.inspect(index,raw[1],fields,body))
         for n,v in fields:
             if n in (65000,65001):
                 sender.append("7252-2039-1")
@@ -147,7 +159,7 @@ def envelope(event, original):
                 status, reason = "FAIL", duty+". Matching envelope survives an unsupported option value."
         else:
             duty = f"Required {expected} · no unique matching response"
-    return dict(verdict=status, reason=reason, framing=frames, codes=codes, duty=duty, findings=findings,
+    return dict(verdict=status, reason=reason, diagnostics=diagnostics, framing=frames, codes=codes, duty=duty, findings=findings,
                 sender_markers=sender, sender_verdict="FAIL" if sender else "NOT GRADED",
                 original=original_status, original_reason=original["reason"], changed=status!=original_status)
 
@@ -186,6 +198,7 @@ def detail(row):
     values = [row["reason"], "Original "+row["original"]+" · "+row["original_reason"],
               row["duty"], *row["framing"], *(f"Additional sender FAIL · {marker} · {finding}"
               for marker, finding in zip(row["sender_markers"],row["findings"],strict=True)),
+              *("Error body · "+problems.describe(item) for item in row["diagnostics"]),
               "Supplemental review · "+row["review_pointer"],
               "Controls · "+(", ".join(row["controls"]) or "Bookend"),
               "Request · "+row["tx"], "Reply offsets in ns · "+str(row["receive_ns"])]
@@ -202,7 +215,9 @@ def trials(data, entry):
         yield entry(LABEL, "O-"+case.upper(), "server", who, "", "Unprotected UDP · direct origin",
                     r["verdict"],detail(r),r["pointer"],suite=proof["suite"],collector=OBSERVER,core=proof["core"],
                     sample=f'Order {r["order"]} · input {r["position"]+1} · {case}', images={who:versions},
-                    refs=["RFC "+r["section"].replace("/"," §"),r["marker"],*r["sender_markers"],rules.POLICY["references"]],
+                    refs=["RFC "+r["section"].replace("/"," §"),r["marker"],*r["sender_markers"],
+                          *(d["marker"] for d in r["diagnostics"] if d["marker"]),
+                          *(["7252-2054-1"] if case=="critical-con" else []),rules.POLICY["references"]],
                     obligation=rules.POLICY["topology"]+" "+rules.POLICY["assumption"],
                     expected=r["expected"],oracle=METHOD+" · "+rules.POLICY["limit"],
                     evidence=f'{r["run"]:02}.json · {r["source"]} · seed {rules.POLICY["seed"]}',
@@ -222,6 +237,28 @@ def summary(data):
     counts=Counter(r["verdict"] for r in records(data))
     return (f'{counts.total()} scheduled and observed · {counts["PASS"]} pass · {counts["FAIL"]} fail · '
             f'{counts["PARTIAL"]} partial. Read each cell from the first order to the reversed order.')
+
+
+def errors(data):
+    for row in records(data):
+        for item in row["diagnostics"]:
+            yield row,item,row["pointer"]+f'/rx/{item["arrival"]}/data'
+
+
+def diagnostic_table(data,table):
+    rows=[]
+    for r,item,path in errors(data):
+        key=item["marker"]
+        reference=f'<a href="#marker-{key}">{key}</a>' if key else "Observation only"
+        rows.append([escape(r["actor"]),r["order"],escape(r["case"]),number(item["code"]),
+                     r["verdict"],reference,escape(problems.describe(item))+"<br>"+path])
+    if not rows:
+        return ""
+    return ('<h3>Matching error bodies</h3><p>'+PROBLEM+
+            ' See <a href="#marker-7252-2054-1">the CON recommendation</a> and '
+            '<a href="#marker-9290-340-1">the unprocessed-option entry</a>.</p>'+
+            table(["Server","Order","Input","Code","Message verdict","Body rule","Body observation and source"],
+                  rows,"Matching error bodies · existing origin messages only"))
 
 
 def render(data, table, verdict):
@@ -244,7 +281,7 @@ def render(data, table, verdict):
                   [[escape(r["actor"]), r["order"], escape(r["case"]),
                     f'<a href="#marker-{marker}">{marker}</a>', verdict(r["sender_verdict"]), escape(finding)]
                    for r in records(data) for marker, finding in zip(r["sender_markers"],r["findings"],strict=True)],
-                  "Retrospective sender findings · same inputs, no additional trial credit")+'</section>')
+                  "Retrospective sender findings · same inputs, no additional trial credit")+diagnostic_table(data,table)+'</section>')
 
 
 def markdown(data):
@@ -259,4 +296,10 @@ def markdown(data):
     for r in records(data):
         for marker, finding in zip(r["sender_markers"],r["findings"],strict=True):
             lines.append(f'- {r["actor"]} · order {r["order"]} · **FAIL** · [{marker}](index.html#marker-{marker}) · {finding}')
+    lines.extend(["","### Matching error bodies","",PROBLEM,"",
+                  "| Server | Order | Input | Code | Message verdict | Body observation |",
+                  "|---|---|---|---|---|---|"])
+    for r,item,path in errors(data):
+        lines.append(f'| {r["actor"]} | {r["order"]} | {r["case"]} | {number(item["code"])} | '
+                     f'{r["verdict"]} | {problems.describe(item)} · {path} |')
     return lines

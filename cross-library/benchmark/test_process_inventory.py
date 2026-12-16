@@ -48,6 +48,18 @@ class Inventory(unittest.TestCase):
         with self.assertRaises(ValueError):
             inv.times(dict(self.raw,host_clock=None),set())
 
+    def test_problem_details_cannot_be_recovered_from_summaries(self):
+        data=self.projection
+        rows=[r for r in data["rows"] if r["name"]=="problem-details:coaptic"]
+        self.assertEqual(len(rows),2)
+        for r in rows:
+            self.assertEqual((r["review"],r["linked"],r["matches"]),(inv.SUMMARY,"",[167,348]))
+            self.assertEqual(r["summary"],dict(code=130,readback="0:0"))
+        profile=data["manifest"]["cases"][rows[0]["schedule"]]
+        for change in [dict(code=130.0),dict(readback="1:1"),dict(body="invented")]:
+            with self.assertRaises(ValueError):
+                inv.mixed_summary(profile,dict(evidence=dict(rows[0]["summary"],**change)))
+
     def test_schedule_rejects_duplicate_and_reordered_labels(self):
         catalog = self.projection["manifest"]["cases"]
         for change in ("duplicate","missing","empty","status","order"):

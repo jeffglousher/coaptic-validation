@@ -748,6 +748,8 @@ def exports(saved):
         need(set(origins.MARKERS.values()) <= saved["language"]["readings"].keys(), "unmapped origin rule")
         need(all(m in saved["language"]["readings"] for row in origins.records(saved["origin"])
                  for m in row["sender_markers"]), "unmapped origin sender rule")
+        need(all(item["marker"] in saved["language"]["readings"] for _,item,_ in origins.errors(saved["origin"])
+                 if item["marker"]), "unmapped error-body rule")
         extra["origin.csv"] = ledger.csv_text(list(origins.export(saved["origin"])))
     diagnostics = memory = None
     if "paced" in saved:

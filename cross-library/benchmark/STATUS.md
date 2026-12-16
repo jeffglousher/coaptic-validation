@@ -80,8 +80,8 @@ follows from silence. The 31 named local tests and six older process
 summaries have their own evidence and no share of those 400 exchanges.
 
 The [process inventory](PROCESS.md) lists both 181-case schedules. The
-75 model or trace checks are separate from 46 summary-only results and
-241 roster-only checks. Ten GET timeout trials originally carried write
+75 model or trace checks are separate from 48 summary-only results and
+239 roster-only checks. Ten GET timeout trials originally carried write
 labels. No write effect is inferred. The ten restart summaries are partial.
 The separate independent inventory retains all 15 failed attempts
 alongside the 18 later or originally selected fixture passes.
@@ -95,6 +95,11 @@ Of those executions, 377 already appear under methods or No-Response.
 The eight historical selector lifecycles used a reference client. Pacing
 remains partial. The application DELETE fixture expects 4.04 where
 RFC 7252 recommends 2.02 for an absent target.
+
+The [ten origin error bodies](ORIGIN.md#reading-the-ten-matching-errors)
+include four matching format 257 response-code fields. Both Coaptic NON
+responses still fail the rejection requirement. Earlier mixed Block1
+checks retained a code and readback only.
 
 The original-language index has 739 scoped readings, 184 context entries
 and 1,908 unreviewed markers. These are search positions. They give no

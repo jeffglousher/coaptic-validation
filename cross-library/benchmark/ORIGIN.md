@@ -92,3 +92,30 @@ The one coap-rs SZX 7 response also violates the sender rule in
 These three sender findings do not add trials. Both Coaptic 4.02
 responses to a NON request with unknown critical option 65001 violated
 the NON rejection rule. Direction, code and supported options matter.
+
+### Reading the ten matching errors
+
+The [bounded body reader](origin_problems.py) decodes the payload after
+the options of a correlated error. The message verdict remains independent.
+An option value containing 0xff is data. A partial Block2 reply stays
+unassessed. Under [RFC 7252 §5.4.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.4.1)
+describing the option in a 4.02 body is recommended for the unknown critical
+CON request. This does not mandate Content-Format 257.
+
+| Server and stimulus | Matching error bodies over both orders | Scope |
+|---|---|---|
+| libcoap, critical CON | Two generic Bad Option strings without Content-Format | No option number in the body. The echoed option is a separate sender finding. |
+| go-coap, critical CON | Two format 0 text bodies naming 65001 | Explicit text/plain. The absent-format rule is separate. |
+| Coaptic, critical CON | Two format 257 maps | Both give response-code 130 and unprocessed option 65001. |
+| Coaptic, critical NON | Two format 257 maps | Both give the same fields. Sending those responses still fails the NON rejection test. |
+| Coaptic, reserved size | Two empty 4.00 bodies | No payload to decode. |
+
+The check accepts a limited definite CBOR map with plain title, optional
+numeric response-code and scalar or array unprocessed-option fields. It
+checks [the generator code rule](https://www.rfc-editor.org/rfc/rfc9290.html#section-2)
+and reports [the option numbers](https://www.rfc-editor.org/rfc/rfc9290.html#section-3.1.1).
+An omitted code is distinct from a matching one. Duplicate keys, trailing
+bytes and malformed text cannot produce a match. Other fields and
+representations need review. There is no general CBOR, extension, privacy
+or consumer verdict. Equal payload hashes are visible in origin.csv.
+The [two older mixed Block1 checks](PROCESS.md) lack retained payloads.

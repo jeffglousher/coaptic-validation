@@ -26,7 +26,7 @@ def summary(data):
     totals=Counter(r["review"] for r in rows)
     shared=sum(len(r["matches"])>1 for r in rows)
     common=sum(a["sha256"]==b["sha256"] for a,b in zip(rows[:181],rows[181:],strict=True))
-    require(totals=={inv.METHOD:40,inv.SUMMARY:46,inv.RELAY:30,inv.STATE:4,inv.OBSERVE:1,inv.OPEN:241}
+    require(totals=={inv.METHOD:40,inv.SUMMARY:48,inv.RELAY:30,inv.STATE:4,inv.OBSERVE:1,inv.OPEN:239}
             and shared==102 and common==50,"different historical review counts")
     return (f'All {len(rows)} scheduled entries have a result, 181 per Windows run. '
             f'{totals[inv.OPEN]} have roster checks only here. {totals[inv.SUMMARY]} have summaries only. '

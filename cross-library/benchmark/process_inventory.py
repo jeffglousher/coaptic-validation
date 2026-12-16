@@ -16,7 +16,7 @@ SUMMARY = "Summary only"
 RELAY = "Relay and result"
 STATE = "State trace"
 OBSERVE = "Counter trace"
-PIN = "a3cc37306f22e52640904a08a8f8e77212d63103b2a53edb5c4701877debe445"
+PIN = "67fc41ea7374af476f8292e762817b2e49f0374aeab5ca172b88eaa84d21a370"
 
 
 def crosslinks(methods,response):
@@ -89,6 +89,16 @@ def existing_summaries(history):
     return links
 
 
+def mixed_summary(profile, item):
+    """The runner checked a nonempty format-257 payload but retained no reply bytes."""
+    require(profile["server"]=="coaptic" and profile["features"]==["problem-details","q-block1","block1"]
+            and profile["executable"]=="tools/interop/run.py:problem_details_mix"
+            and (profile["transport"],profile["security"],profile["address_family"])==("udp","none","ipv4-loopback")
+            and old.digest(item["evidence"])==old.digest(dict(code=130,readback="0:0")),
+            "changed mixed Block1 summary")
+    return SUMMARY
+
+
 def project(records,methods,response,history):
     first = records["process_campaign"]
     manifest = first["manifest"]
@@ -122,6 +132,8 @@ def project(records,methods,response,history):
                 review = RELAY if mode!="restart" else SUMMARY
                 trial = f"#/process/reliability/{len(runs)}"
                 runs.append(relay.replay_case(key,name,item,slot,dict(proof[key],pointer=pointer),seen))
+            elif name=="problem-details:coaptic":
+                review = mixed_summary(profile,item)
             elif name.startswith("observe-client:"):
                 expected = dict(responses=4 if profile["client"]=="libcoap" else 3,bodies="0,1,2")
                 require(old.digest(item["evidence"])==old.digest(expected),"different Observe summary")
@@ -141,7 +153,7 @@ def project(records,methods,response,history):
             rows.append(dict(name=name,archive=key,schedule=i,executed=j,original=slot["status"],
                         review=review,linked=trial,pointer=pointer,sha256=digest,
                         keys=sorted(item["evidence"]),timing=samples.get(name),
-                        summary=item["evidence"] if name.startswith(("observe-client:","delay-reply:")) else None))
+                        summary=item["evidence"] if name.startswith(("observe-client:","delay-reply:","problem-details:")) else None))
     require(not links and not previous and len(runs)==40 and len(seen)==80,"missing host overlap or relay evidence")
     for r in rows:
         r["matches"] = groups[r["sha256"]]
