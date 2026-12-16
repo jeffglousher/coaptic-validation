@@ -15,6 +15,9 @@ import forms_view as forms
 import pace_view as paced
 import pace_diagnostics as controls
 import pace_memory
+import deadline_stages
+import retention_view
+import provider_examples
 import origin_view as origins
 import roles_view
 import roles_token_view as ext
@@ -108,6 +111,7 @@ REVIEWED_FILES = {
     forms.LABEL: forms.PIN,
     origins.LABEL: origins.FINISH,
     "Location build": locations.BUILD,
+    retention_view.LABEL: retention_view.RECEIPT,
     **dict(zip(paced.stats.LABELS, paced.RECEIPTS, strict=True)),
 }
 
@@ -115,10 +119,10 @@ REVIEWED_FILES = {
 def check_roster(plan, links):
     if (plan["suite"], plan["core"]) in common.REVIEWED:
         need({k: item["sha256"] for k, item in links.items()} == REVIEWED_FILES,
-             "missing or changed reviewed campaign, include all attempts, --uploads, --rebuild, --location, --origin, --roles, --extensions, --observe, --conditional, --discovery, --directories, --native, --echo, --response and --pace")
+             "missing or changed reviewed campaign, include all attempts, --uploads, --rebuild, --location, --origin, --roles, --extensions, --observe, --conditional, --discovery, --directories, --native, --echo, --response, --pace and --retention")
 
 
-def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, location=None, pace=None, origin=None, roles=None, extensions=None, watch_dir=None, conditional_dir=None, discovery_dir=None, matched_dir=None, native_dir=None, echo_dir=None, response_dir=None):
+def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, location=None, pace=None, origin=None, roles=None, extensions=None, watch_dir=None, conditional_dir=None, discovery_dir=None, matched_dir=None, native_dir=None, echo_dir=None, response_dir=None, retention_dir=None):
     record, rows = plug.review(plug_dir)
     need((plug_dir/"matrix.md").read_bytes() == plug.render(record, rows).encode(), "changed Plugtest matrix")
     features.verify(folder/"features")
@@ -246,8 +250,13 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
         root = pace.resolve()
         clean = json.loads((rebuild/"start.json").read_bytes())["before"]
         windows = paced.load(root, clean)
+        stages = deadline_stages.collect(root,windows)
         for label, directory in zip(paced.stats.LABELS, (root, root/"shifted"), strict=True):
             files[label] = directory/"finish.json"
+    if retention_dir:
+        need(pace and rebuild, "Retention follow-up requires paced controls and their clean build")
+        retention = retention_view.load(retention_dir.resolve(),clean)
+        files[retention_view.LABEL] = retention_dir/"finish.json"
     if response_dir:
         need(rebuild is not None,"No-Response requires original clean build")
         proof = json.loads((rebuild/"start.json").read_bytes())["before"]
@@ -275,12 +284,12 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     check_roster(host["plan"], links)
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/29", **(dict(response=response,methods=methods,
+    return dict(schema="private-coap-view/30", providers=provider_examples.collect(PIN), **({"retention":retention} if retention_dir else {}), **(dict(response=response,methods=methods,
                  local_jobs=local_view.inv.collect(folder,links),contracts=contracts,selectors=selector_history.collect(),process=process,profiles=independent_view.collect()) if response_dir else {}), **({"echo":echo} if echo_dir else {}), **({"native":native} if native_dir else {}), **(matched if matched_dir else {}), **({"discovery":directories} if discovery_dir else {}),
                 **({"conditional":workflows} if conditional_dir else {}),
                 **({"watch":watch,"counter":counter} if watch_dir else {}),
                 **({"extensions":lengths,"diagnostics":diagnostics} if extensions else {}),
-                 **({"roles":runs} if roles else {}), **({"origin": controls} if origin else {}), **({"paced": windows} if pace else {}),
+                 **({"roles":runs} if roles else {}), **({"origin": controls} if origin else {}), **({"paced": windows,"deadline_stages":stages} if pace else {}),
                  **({"location": option_trials, "forms": additional} if location else {}),
                 **({"receiver": receiver} if rebuild else {}), errata=errata_review.expanded(), basis=case_sources.current(),
                 language=language.current(), non=non_receipt.reviewed(),
@@ -324,7 +333,7 @@ def table(headers, rows, caption=None):
 def common_table(trial, label="Common", basis=None):
     grid = defaultdict(dict)
     for r in trial["rows"]:
-        key = (r["case"], r["role"], r["server"])
+        key = (r["case"], ledger.case_role(r["case"],r["role"]), r["server"])
         rule = trial["rules"][r["case"]]
         info = [rule["expect"], rule["level"], "Original · "+(rule["rfc"] or "Fixture control"),
                 *source_view.detail(basis, r["case"]), r["reason"]]
@@ -344,7 +353,7 @@ def common_table(trial, label="Common", basis=None):
     heading = ["Case · role or destination"]+[txt(k)+" "+txt(trial["images"][k]["version"]) for k in actors]
     return table(heading, [[txt(case)+"<small>"+txt(("→ "+dest) if dest else role)+"</small>",
                             *[cells.get(actor, "—") for actor in actors]]
-                           for (case, role, dest), cells in grid.items()], label+" · endpoint results")
+                           for (case, role, dest), cells in grid.items()], label+" · endpoints and local derivations")
 
 
 def related_tests(checks):
@@ -392,7 +401,7 @@ def common_section(doc):
 def history_table(data):
     grid = defaultdict(lambda: defaultdict(list))
     for row in data["rows"]:
-        key = row["scheduled"], row["case"], row["role"]
+        key = row["scheduled"], row["case"], ledger.case_role(row["case"],row["role"])
         target = " → "+row["server"] if row["server"] else ""
         rfc = row["rfc"] or "Fixture control"
         if isinstance(rfc, list):
@@ -578,7 +587,10 @@ def render(doc, events=None, diagnostics=None, memory=None):
              +('<a href="#extensions">Token lengths</a>' if "extensions" in doc else "")
              +('<a href="#roles">Clean PUT and tags</a>' if "roles" in doc else "")
              +('<a href="#origin">Origin controls</a>' if 'origin' in doc else '')
-             +('<a href="#controls">Repeat variation</a><a href="#paced">Paced GET</a><a href="#memory">Memory</a>' if "paced" in doc else "")+extra_link+'<a href="#five">History</a><a href="#timing">Benchmarks</a>'
+             +('<a href="#controls">Repeat variation</a><a href="#paced">Paced GET</a><a href="#memory">Memory</a>' if "paced" in doc else "")
+             +('<a href="#providers">Package examples</a>' if "providers" in doc else "")
+             +('<a href="#retention">Quiet interval</a>' if "retention" in doc else "")
+             +('<a href="#deadlines">Late replies</a>' if "deadline_stages" in doc else "")+extra_link+'<a href="#five">History</a><a href="#timing">Benchmarks</a>'
              +('<a href="#location">Location CON</a><a href="#forms">ACK and NON</a>' if "location" in doc else "")+
              '<a href="#sources">Sources</a><a href="#standards">Errata</a></nav>',
              '<p><a href="matrix.md">Summary</a> · <a href="matrix.json">Canonical JSON</a> · '
@@ -608,6 +620,9 @@ def render(doc, events=None, diagnostics=None, memory=None):
              controls.render(diagnostics or controls.analyze(doc["paced"]), table) if "paced" in doc else "",
              paced.render(doc["paced"], table) if "paced" in doc else "",
              pace_memory.render(memory or pace_memory.analyze(doc["paced"]), table) if "paced" in doc else "",
+             provider_examples.render(doc["providers"],table,verdict) if "providers" in doc else "",
+             retention_view.render(doc["retention"],table) if "retention" in doc else "",
+             deadline_stages.render(doc,table) if "deadline_stages" in doc else "",
              locations.render(doc["location"], table, verdict) if "location" in doc else "",
              forms.render(doc["forms"], doc["basis"], table, verdict) if "forms" in doc else "",
              '<section id="plug"><h2>CoAP#4 · Windows loopback</h2>',
@@ -760,6 +775,15 @@ def exports(saved):
                  if item["marker"]), "unmapped error-body rule")
         extra["origin.csv"] = ledger.csv_text(list(origins.export(saved["origin"])))
     diagnostics = memory = None
+    if "providers" in saved:
+        provider_examples.check(saved["providers"],PIN)
+        extra["providers.csv"] = ledger.csv_text(list(provider_examples.export(saved["providers"])))
+    if "retention" in saved:
+        retention_view.check(saved["retention"])
+        extra["retention.csv"] = ledger.csv_text(list(retention_view.windows(saved["retention"])))
+        extra["retention-probes.csv"] = ledger.csv_text(list(retention_view.probes(saved["retention"])), retention_view.PROBE_FIELDS)
+    if "deadline_stages" in saved:
+        extra["deadlines.csv"] = ledger.csv_text(list(deadline_stages.export(saved)))
     if "paced" in saved:
         paced.check(saved["paced"])
         memory = pace_memory.analyze(saved["paced"])
@@ -805,6 +829,7 @@ if __name__ == "__main__":
     parser.add_argument("--extensions", type=Path, help="Private matched token client, pairs and Reset controls")
     parser.add_argument("--roles", type=Path, help="Clean build with upload-1 and terminal-1")
     parser.add_argument("--origin", type=Path, help="Verified direct origin control folder")
+    parser.add_argument("--retention",type=Path,help="Private idle interval and resumption campaign")
     parser.add_argument("--pace", type=Path, help="Fixed release folder with the shifted subdirectory")
     parser.add_argument("--location", type=Path, help="Reviewed Location build, separate CON trials and forms-1 ACK and NON trials")
     parser.add_argument("--rebuild", type=Path, help="Private reviewed five-peer build and run directory")
@@ -814,7 +839,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, help="New private report directory, default FOLDER/comparison")
     args = parser.parse_args()
     receipts = json.loads(args.common_receipts.read_bytes()) if args.common_receipts else None
-    doc = load(args.folder, args.plug, args.core, receipts, args.uploads, args.rebuild, args.location, args.pace, args.origin, args.roles, args.extensions, args.observe, args.conditional, args.discovery, args.directories, args.native, args.echo, args.response)
+    doc = load(args.folder, args.plug, args.core, receipts, args.uploads, args.rebuild, args.location, args.pace, args.origin, args.roles, args.extensions, args.observe, args.conditional, args.discovery, args.directories, args.native, args.echo, args.response, args.retention)
     output = args.output or args.folder/"comparison"
     report(output, doc, args.action == "create")
     print("Verified", output/"index.html")

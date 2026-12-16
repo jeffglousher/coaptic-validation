@@ -11,6 +11,9 @@ import receiver_view as receivers
 import location_view as locations
 import forms_view as forms
 import pace_view as paced
+import retention_view
+import provider_examples
+import deadline_stages
 import pace_diagnostics as controls
 import pace_memory
 import origin_view as origins
@@ -40,9 +43,23 @@ def joined(items):
     return " · ".join(str(x) for x in items if x)
 
 
+KAT = "S-OSCORE-KAT"
+KAT_SCOPE = ("Client and server select the local key derivation inputs in RFC 8613 C.1. "
+             "This case exercises no endpoint traffic.")
+
+
+def case_role(case, role):
+    return role+" derivation inputs" if case == KAT else role
+
+
 def entry(group, case, role, actor, other, profile, grade, actual, pointer, *,
           suite="", base_suite="", collector="", core="", refs="", obligation="", expected="", oracle="", evidence="",
           limits="", stimulus="", images=None, related=(), sample=""):
+    if case == KAT:
+        need(role in ("client","server") and not other,"invalid derivation role")
+        sample = joined([case_role(case,role),sample])
+        limits = joined([KAT_SCOPE,limits])
+        role = "derivation"
     client = actor if role in ("client", "pair") else ""
     server = other if role == "pair" else actor if role == "server" else ""
     participants = [name for name in dict.fromkeys([actor, other]) if name and name != "reference"]
@@ -72,7 +89,9 @@ def common_rows(doc):
             if r["loss"] == "not reached":
                 note += " Recovery remains open."
             status = r["status"]
-            oracle = "RFC 8613 Appendix C.1 byte comparison" if r["case"] == "S-OSCORE-KAT" else "Common UDP fixture"
+            if r["case"] == KAT:
+                need(r["datagrams"] == 0,"unexpected traffic in local derivation")
+            oracle = "RFC 8613 Appendix C.1 byte comparison" if r["case"] == KAT else "Common UDP fixture"
             yield entry(label, r["case"], r["role"], r["actor"], r["server"],
                         "Common five-stack", status, r["reason"], f"#/common/{label}/rows/{i}",
                         suite=plan["suite"], core=plan["core"], images=images,
@@ -238,6 +257,10 @@ def rows(doc):
         events.extend(origins.trials(doc["origin"], entry))
     if "paced" in doc:
         events.extend(paced.trials(doc["paced"], entry))
+    if "retention" in doc:
+        events.extend(retention_view.trials(doc["retention"],entry))
+    if "providers" in doc:
+        events.extend(provider_examples.trials(doc["providers"],entry))
     events.extend(non_rows(doc["non"]))
     history = list(historical_rows(doc["historical"]))
     if "discovery" in doc:
@@ -264,9 +287,9 @@ def rows(doc):
     return events
 
 
-def csv_text(records):
+def csv_text(records,fields=None):
     out = StringIO(newline="")
-    writer = csv.DictWriter(out, fieldnames=records[0], lineterminator="\n")
+    writer = csv.DictWriter(out, fieldnames=fields or records[0], lineterminator="\n")
     writer.writeheader()
     for row in records:
         # Keep spreadsheet imports inert. JSON remains the exact source.
@@ -336,6 +359,12 @@ def markdown(doc, events, diagnostics=None, memory=None):
         lines.extend(controls.markdown(diagnostics or controls.analyze(doc["paced"])))
         lines.extend(paced.markdown(doc["paced"]))
         lines.extend(pace_memory.markdown(memory or pace_memory.analyze(doc["paced"])))
+    if "retention" in doc:
+        lines.extend(retention_view.markdown(doc["retention"]))
+    if "providers" in doc:
+        lines.extend(provider_examples.markdown(doc["providers"]))
+    if "deadline_stages" in doc:
+        lines.extend(deadline_stages.markdown(doc))
     label = fresh.LABEL if fresh.LABEL in doc["common"] else "Five stacks"
     if label == fresh.LABEL:
         lines.extend(["", "## Block2 receiver", "", receivers.summary(doc["receiver"])])
@@ -343,7 +372,7 @@ def markdown(doc, events, diagnostics=None, memory=None):
         lines.extend(["", "## Clean rebuild", "", fresh.overview(run), "", run["limits"], "",
                       f'Suite `{run["plan"]["suite"]}` · Coaptic `{run["plan"]["core"]}` · '
                       f'Receipt `{run["receipt"]}`.', ""])
-    lines.extend(["", "## Scheduled versus exercised", "",
+    lines.extend(["", "## Scheduled versus exercised", "", "S-OSCORE-KAT · "+KAT_SCOPE, "",
                   label+" only. A failed exchange counts as an observed outcome. "
                   "A failure before loss injection leaves the recovery question open.", "",
                   "| Case | Scheduled | PASS | FAIL | Blocked | Untested | Loss injected | Loss not reached |",
@@ -357,7 +386,7 @@ def markdown(doc, events, diagnostics=None, memory=None):
                      grades["BLOCKED"], grades["NOT TESTED"], loss["injected"], loss["not reached"]]))+" |")
     lines.extend(["", "## Failures and gaps by campaign", "",
                   "The trial CSV covers the common attempts, origin and discovery controls, paired receivers, native Q-Block and OSCORE, Echo, Location responses, token boundaries and directions, Plugtests, atomic and terminal PUTs, tag clients, Observe controls and directions, NON supplement, "
-                  "historical trials and measurements. Host jobs and supporting repeats appear in the HTML.", ""])
+                  "quiet intervals, historical trials and measurements. Host jobs and supporting repeats appear in the HTML.", ""])
     for r in events:
         if r["campaign"] in doc["common"] and r["campaign"] != label:
             continue

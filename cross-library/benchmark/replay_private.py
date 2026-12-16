@@ -12,7 +12,7 @@ def compare(folder, digest):
     raw = (folder/"matrix.json").read_bytes()
     need(sha256(raw).hexdigest() == digest, "different canonical matrix")
     doc = json.loads(raw)
-    need(doc["schema"] == "private-coap-view/29" and doc["historical"] == report.historical()
+    need(doc["schema"] == "private-coap-view/30" and doc["historical"] == report.historical()
          and doc["errata"] == report.errata_review.expanded() and doc["non"] == report.non_receipt.reviewed(),
          "inconsistent release inputs")
     report.check_roster(doc["host"]["plan"], doc["links"])
@@ -33,6 +33,9 @@ def compare(folder, digest):
     need("extensions" in doc and report.ext.ev.LINKS.keys() <= doc["links"].keys(), "missing token trials")
     need("roles" in doc and report.roles_view.LINKS.keys() <= doc["links"].keys(), "missing clean role trials")
     need("origin" in doc and report.origins.LABEL in doc["links"], "missing origin control evidence")
+    need("providers" in doc,"missing independent example results")
+    need("retention" in doc and "deadline_stages" in doc and report.retention_view.LABEL in doc["links"],
+         "missing quiet interval or deadline analysis")
     need("paced" in doc and all(label in doc["links"] for label in report.paced.stats.LABELS),
          "incomplete paced observation set")
     if report.locations.LABEL in doc["links"]:

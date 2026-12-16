@@ -10,6 +10,8 @@ import response_view
 import method_view
 import selector_history
 import independent_view
+import provider_examples
+import retention_sources
 
 FILTER = Path(__file__).with_name("current_filter.js").read_text(encoding="utf8")
 
@@ -23,6 +25,10 @@ def options(key, label, items):
 
 
 def library_revisions(row):
+    if row["pointer"].startswith("#/retention/runs/"):
+        return [retention_sources.REVISIONS[row["server"]]]
+    if row["pointer"].startswith("#/providers/rows/"):
+        return [provider_examples.upstream.VERSIONS[row["subject"].split("/")[-1]]]
     if row["pointer"].startswith("#/profiles/rows/"):
         return [independent_view.history.HOC if row["role"]=="fixture" else independent_view.history.C]
     if row["pointer"].startswith(("#/methods/cases/","#/process/reliability/")):
@@ -51,7 +57,7 @@ def filters(events):
         '<form id="query" hidden><fieldset><legend>Filter individual observations</legend><div class="fields">',
         options("campaign", "Campaign", (e["campaign"] for e in events)),
         options("implementation", "Implementation", (e.get(k,"") for e in events for k in ("client", "server", "subject","fixture_peer"))),
-        options("role", "Role", ["client", "server", "pair", "engine", "link", "local test","fixture"]),
+        options("role", "Role", ["client", "server", "pair", "engine", "link", "local test","fixture","provider","derivation"]),
         options("revision", "Suite, build, collector or peer revision / crate hash",
                 (revision for e in events for revision in
                  [e.get(k,"") for k in ("suite", "collector", "coaptic_core", "base_suite", "client_build")]
@@ -59,7 +65,7 @@ def filters(events):
         options("profile", "Profile", (e["profile"] for e in events)),
         options("case", "Workload or case", (e["case"] for e in events)),
         options("verdict", "Verdict", (e["verdict"] for e in events)),
-        options("stimulus", "Loss evidence", (e["stimulus"] for e in events)),
+        options("stimulus", "Stimulus or loss evidence", (e["stimulus"] for e in events)),
         '<label>Search details<input type="search" name="search"></label>',
         '<button type="reset">Clear filters</button></div></fieldset></form>',
         f'<p id="count" role="status">{len(events)} observations</p>',
@@ -78,7 +84,7 @@ def observation(e):
     detail = "".join(f'<dt>{name}</dt><dd>{escape(e[k])}</dd>' for name, k in [
         ("Expected", "expected"), ("Observed or pending", "actual"), ("Applicability", "applicability"),
         ("References", "references"), ("Related tests without grade transfer", "related_tests"),
-        ("Oracle", "oracle"), ("Limits", "limits"), ("Loss", "stimulus"),
+        ("Oracle", "oracle"), ("Limits", "limits"), ("Stimulus or loss evidence", "stimulus"),
         ("Identities", "identities"), ("Suite revision", "suite"), ("Base suite revision", "base_suite"), ("Collector revision", "collector"), ("Client build revision", "client_build"),
         ("Coaptic revision", "coaptic_core"),
         ("Evidence", "evidence"), ("Matrix JSON pointer", "pointer")] if e.get(k))

@@ -8,6 +8,12 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+The [independent example audit](PROVIDERS.md) matches 13 package examples
+to original case and event records. The **provider** role keeps them
+separate from 46 **derivation** positions. Those positions use the
+client or server inputs locally. Twenty-two passed, 12 were blocked
+and 12 remain untested. The package results add no endpoint credit.
+
 In [five-client Echo trials](ECHO.md) all 30 controls passed and all 50
 initial challenges reached application code without automatic retries.
 The managed libcoap configuration completed eight single challenges but
@@ -57,6 +63,20 @@ clock export includes idle measurements before interrupted windows.
 The [memory plots](PACED.md#process-snapshots) retain 2,195 snapshots
 of both processes and five missing positions. Short-window changes
 cannot establish long-term drift or separate runtime and library costs.
+
+An [exploratory audit](PACED.md#exploratory-audit-of-late-completions)
+accounts for all 810,427 late replies in the two paced controls.
+The first late timestamp was dispatch for 377,688, receive for 410,106
+and verification for 22,633. A further 7,634 scheduled positions are
+unobserved. These stages do not identify a cause.
+
+The [quiet interval follow-up](RETENTION.md) verified both timed
+windows for ten fresh processes. Of 327,680 useful replies, 19,934 were
+late. Coaptic missed 3,418 and 283 deadlines in its boundary-only trial
+and none in its other trial. Five server and six driver windows met the
+CPU clock floor. Both Go and aiocoap arms remained over 1 MiB above
+the first warm private baseline after 260 idle seconds. Profile differences
+and uncontrolled host activity prevent ranking or causal attribution.
 
 The [origin controls](ORIGIN.md) ran 120 scheduled inputs. Reviewed
 results are 70 passes, 18 failures and 32 partial outcomes. Both Coaptic

@@ -160,7 +160,64 @@ assert.equal(count({...independent,implementation:"libedhoc",role:"fixture"}),11
 assert.equal(count({...independent,implementation:"libedhoc",role:"client"}),0);
 assert.equal(count({...independent,implementation:"aiocoap"}),0);
 assert.equal(count({...independent,search:"selected after testing"}),18);
-assert.equal(rows.length,6614);
+assert.equal(rows.length,6637);
+const localVector = {case:"S-OSCORE-KAT"};
+assert.equal(count({...localVector,role:"derivation"}),46);
+for(const [verdict,expected] of [["PASS",22],["BLOCKED",12],["NOT TESTED",12]]) {
+    assert.equal(count({...localVector,verdict}),expected);
+}
+assert.equal(count({...localVector,role:"server"}),0);
+assert.equal(count({...localVector,role:"client"}),0);
+assert.equal(count({...localVector,campaign:"Historical"}),16);
+assert.equal(count({...localVector,campaign:"Clean rebuild",verdict:"PASS"}),4);
+assert.ok(html.includes('value="derivation"'));
+const providerRole = {role:"provider",campaign:"Independent package examples"};
+assert.equal(count(providerRole),13);
+assert.equal(count({...providerRole,verdict:"PASS"}),13);
+assert.equal(count({...providerRole,role:"server"}),0);
+assert.equal(count({...providerRole,role:"client"}),0);
+assert.equal(count({...providerRole,implementation:"go-coap"}),0);
+assert.equal(count({...providerRole,implementation:"aquilliam/oscore",revision:"275616a07cf56485de99268ec1a2614a3267b65f"}),11);
+assert.equal(count({...providerRole,implementation:"aquilliam/edhoc",revision:"18d559f35101492d3a2149c0e5e540610aff5caf"}),2);
+assert.ok(html.includes('value="provider"') && html.includes('href="providers.csv"'));
+const quietTrial = {role:"server",campaign:"Quiet interval and resumption",case:"P-GET"};
+assert.equal(count(quietTrial),10);
+assert.equal(count({...quietTrial,implementation:"go-coap",revision:"bbe2e6aa37a559784213f23fa212ef3ded17f7e5"}),2);
+assert.equal(count({...quietTrial,implementation:"aiocoap",revision:"bbe2e6aa37a559784213f23fa212ef3ded17f7e5"}),0);
+assert.equal(count({...quietTrial,role:"client"}),0);
+assert.equal(count({...quietTrial,verdict:"PASS"}),0);
+assert.equal(count({...quietTrial,verdict:"DIAGNOSTIC"}),10);
+assert.equal(count({...quietTrial,revision:"303364f06094c73ce7c5df62e0b77a97b7477519"}),10);
+for (const implementation of ["coaptic","libcoap","go-coap","coap-rs","aiocoap"]) {
+    for (const arm of ["Interior probes","Boundary probes only"]) {
+        assert.equal(count({...quietTrial,implementation,profile:"Windows UDP · 4 sockets · "+arm}),1);
+    }
+}
+const quietSection=html.split('<section id="retention">')[1].split('</section>')[0];
+assert.ok(quietSection.includes('href="retention.csv"') && quietSection.includes('href="retention-probes.csv"'));
+assert.equal((quietSection.match(/class="retention-time"/g)||[]).length,20);
+assert.equal((quietSection.match(/class="quiet-curve"/g)||[]).length,40);
+assert.equal((quietSection.match(/<circle /g)||[]).length,360);
+assert.equal(new Set(Array.from(quietSection.matchAll(/#\/retention\/runs\/\d+\/windows\/\d/g),m=>m[0])).size,20);
+for (const [,curve] of quietSection.matchAll(/<details class="quiet-curve">(.*?)<\/details>/g)) {
+    const samples = Array.from(curve.matchAll(/<li>([\d.]+) s · ([\d.,+-]+)\*? KiB<\/li>/g));
+    const points = Array.from(curve.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)"/g));
+    assert.equal(samples.length,9);
+    assert.equal(points.length,9);
+    for (let i=0; i<9; ++i) {
+        const x = Number(points[i][1]), y = Number(points[i][2]);
+        assert.ok(Math.abs(x-5-166*Number(samples[i][1])/262)<0.001);
+        assert.ok(y>=5 && y<=59);
+        assert.ok((y-32)*Number(samples[i][2].replaceAll(",",""))<=0);
+    }
+}
+assert.ok(html.includes('href="deadlines.csv"') && html.includes("By verification"));
+
+const timingBreakdown = html.split('<section id="deadlines">')[1].split('</section>')[0];
+assert.equal((timingBreakdown.match(/class="deadline-evidence"/g)||[]).length,25);
+assert.equal((timingBreakdown.match(/Trace SHA-256 [a-f0-9]{64}/g)||[]).length,220);
+assert.equal(new Set(Array.from(timingBreakdown.matchAll(/#\/paced\/\d+\/windows\/\d+/g),m=>m[0])).size,200);
+assert.equal(new Set(Array.from(timingBreakdown.matchAll(/#\/retention\/runs\/\d+\/windows\/\d+/g),m=>m[0])).size,20);
 const methodHistory = {campaign:"Method process history"};
 assert.equal(count({...methodHistory,role:"pair",verdict:"PASS"}),40);
 assert.equal(count({...methodHistory,implementation:"libcoap",role:"server"}),8);

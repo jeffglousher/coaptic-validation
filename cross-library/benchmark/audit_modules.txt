@@ -74,6 +74,7 @@ test_provider_build
 test_provider_handshake
 test_provider_oscore
 test_provider_vectors
+test_provider_examples
 test_py_agreement
 test_q1_server
 test_q1_small
@@ -153,3 +154,6 @@ test_historical_methods
 test_process_inventory
 test_host_inventory
 test_retention
+test_retention_replay
+test_retention_view
+test_deadline_stages

@@ -31,6 +31,17 @@ class TrialIndex(unittest.TestCase):
         self.assertEqual(Counter(r["stimulus"] for r in rows),
                          {"injected": 60, "not reached": 5, "": 668})
 
+    def test_local_vectors_do_not_imply_endpoint_traffic(self):
+        rows = [r for r in ledger.historical_rows(self.history) if r["case"] == "S-OSCORE-KAT"]
+        self.assertEqual(len(rows),16)
+        self.assertEqual(Counter(r["sample"] for r in rows),
+                         {"client derivation inputs":8,"server derivation inputs":8})
+        self.assertTrue(all(r["role"]=="derivation" and r["subject"] and not r["client"]
+                            and not r["server"] for r in rows))
+        self.assertIn("server derivation inputs",report.history_table(self.history))
+        with self.assertRaises(ValueError):
+            ledger.entry("KAT",ledger.KAT,"pair","a","b","x","PASS","unexpected pair","x")
+
     def test_csv_window_census_and_units(self):
         header = self.history["servers"]
         events = list(ledger.measurements(header))

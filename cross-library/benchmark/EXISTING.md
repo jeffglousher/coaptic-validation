@@ -352,9 +352,9 @@ Coaptic qualification is advanced by these supplemental counts alone.
 The [local test index](host_inventory.py) follows the full list and run
 checks in [current_features.py](current_features.py). It also replays
 the earlier adapter jobs. Search by Cargo target, name, profile, revision,
-attempt and outcome in **Named tests**. The profile, result and link filters
+attempt and outcome in **Named tests**. The profile, result and pointer filters
 apply together to one position. A missing name in one profile cannot
-borrow the outcome or trial link from another.
+borrow the outcome or trial pointer from another.
 
 | Attempt | Named executions | Outcomes |
 |---|---:|---|
@@ -410,11 +410,12 @@ The original records remain unchanged.
 ### Inspect the combined record
 
 Run the documented create and verify commands with the same inputs and
-a new private output directory. Revision 24 requires the
+a new private output directory. Revision 30 requires the
 [reviewed clean rebuild](FRESH-HOST.md) via `--rebuild STAGE` alongside
 the paired receiver record, [Location response controls](LOCATION.md) via
 `--location DIRECTORY` (including forms-1), [timing controls](PACED.md)
-via `--pace DIRECTORY` (including shifted), [origin-server control](ORIGIN.md)
+via `--pace DIRECTORY` (including shifted), [quiet intervals](RETENTION.md)
+via `--retention DIRECTORY`, [origin-server control](ORIGIN.md)
 evidence via `--origin DIRECTORY`, [the role fixtures](ROLES.md) via
 `--roles DIRECTORY` (including lengths-1), [token evidence](TOKEN-ROLES.md)
 via `--extensions DIRECTORY` (matched, pairs-1, reset-1, codec-1, adapter-2
@@ -426,13 +427,17 @@ via `--directories DIRECTORY` (directory-1 and search-1), the
 [native controls](NATIVE-Q.md) via `--native DIRECTORY`,
 [Echo trials](ECHO.md) via `--echo DIRECTORY`, [No-Response](NO-RESPONSE.md)
 via `--response MASKS_DIRECTORY`, and the earlier upload
-and common attempts. It replays all thirty-seven views from
+and common attempts. It replays all forty-one views from
 the saved matrix.json. Earlier exported views retain their original
 reader. Use the HTML trial index or trials.csv for individual directions
 and their JSON pointers. The related_tests field names possible overlaps
 without transferring verdicts. Use errata.csv for scoped RFC Editor records
 and requirements.csv for the original-language review queue. The file
 passages.csv covers additional statements outside the keyword index.
+The [provider examples](PROVIDERS.md) have a separate provider filter
+and a providers.csv export. The 13 event-level outcomes also appear in
+the historical provider table. Count each once. Neither a responder
+example nor an initiator example establishes endpoint interoperability.
 The [historical method projection](METHODS.md) uses the same verified
 feature record and the tracked process archive. Use methods.csv for
 step-level expectations and observations. The summary-only patch

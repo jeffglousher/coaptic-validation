@@ -240,3 +240,38 @@ windows, summed interior spans consumed 0.0081% to 0.0173% of elapsed time.
 The tables show the minimum and maximum changes for complete observations
 within each profile. Inspect the censored trajectories separately.
 Eight seconds cannot establish a leak, return to baseline or long-term drift.
+
+## Exploratory audit of late completions
+
+The earlier observations define the deadline as the next group's
+planned release. The [timing audit](deadline_stages.py) answers a
+follow-up question raised by delayed dispatch in the quiet-interval
+study. At which recorded timestamp was the deadline first met or
+exceeded? This partition was chosen after collection and changes no
+deadline, eligibility or verdict.
+
+| First timestamp at or past the deadline | Replies | What the timestamp covers |
+|---|---:|---|
+| Dispatch | 377,688 | Client timestamp just before sending. An earlier group can still have delayed this send. |
+| Receive | 410,106 | Client timestamp after the receive call. Includes client scheduling, both UDP paths and server work. |
+| Verification | 22,633 | The delay includes client processing up to external validation. |
+
+All 810,427 late completions are among the 3,269,166 verified replies.
+The 7,634 remaining positions are unobserved across three interrupted
+one-socket windows. Use deadlines.csv to inspect each window, including
+the number of runs of consecutive late groups and the longest such run.
+A run ends at an on-time group or the end of that window. Groups of one
+and four have different durations. Neither elapsed group counts nor these
+three timestamp classes isolate the cause of the delay. Do not compare
+totals to select a winner.
+
+The same checks apply to both schedules and to the separate
+[quiet intervals](RETENTION.md). The reader hashes ordered triples of
+send, receipt and verification times as little-endian unsigned 64-bit
+integers, in request order. The timing column includes warm-up. The
+active column excludes warm-up. Tokens, bodies and ports do not affect
+either fingerprint. Exact duplicates need review even if wire hashes
+differ. Separate checks flag identical process histories, zero-duration
+counter reads and stalled active cycle counts. All 2,195 earlier paired
+snapshots were available for this review. These controls cannot prove
+independent acquisition or distinguish all possible edits.

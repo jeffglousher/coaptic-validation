@@ -53,6 +53,30 @@ The [record](evidence/windows-20261211/extended/providers-1.json)
 includes its limitations and the complete ordered event stream used by
 the audit. A diagnostic record cannot substitute for a release record.
 
+### Inspect package examples in the private report
+
+The **derivation** filter is separate from **provider**. Across the three
+common campaigns, ten historical common slots and six historical vector
+trials, there are 46 local RFC 8613 C.1 positions. Client and server name
+the two input sets, 23 positions each. The index preserves 22 passes, 12
+blocked results and 12 untested positions. Search by the input name to
+distinguish directions. No UDP endpoint was exercised by a derivation.
+The original role labels remain in the acquisition documents.
+
+The [case index](provider_examples.py) verifies the original 13 leaf
+results against the pinned historical table. The event positions come
+from the observed test names. Trace 2 ran before trace 1. Use the
+provider role and the aquilliam package name in the trial finder, or
+inspect providers.csv for source and event references. Test binaries
+were not retained separately. Package source, toolchain, event digests
+and the runner revision identify the archived jobs.
+
+The [trace review](trace_readings.py) separates published examples
+from operational obligations. RFC 9529 §4 examples need separate
+applicability decisions. Nothing in the nominal traces qualifies those
+cases or the transport. Keep published example inputs isolated from
+real credentials under [§5](https://www.rfc-editor.org/rfc/rfc9529.html#section-5).
+
 ## Protected peer acquisition
 
 The [nine handshake trials](evidence/windows-20261211/extended/handshake-1.json)
