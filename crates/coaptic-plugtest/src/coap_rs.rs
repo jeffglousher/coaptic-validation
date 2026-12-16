@@ -986,14 +986,21 @@ fn handle_request(
                     .message
                     .get_option(CoapOption::Accept)
                     .and_then(|v| v.front());
-                if accept.is_some_and(|v| v.as_slice() == [41]) {
-                    resp.set_status(ResponseType::Content);
-                    resp.message.payload = site::XML_BODY.to_vec();
-                    resp.message.add_option(CoapOption::ContentFormat, vec![41]);
-                } else {
-                    resp.set_status(ResponseType::Content);
-                    resp.message.payload = site::TEST_BODY.to_vec();
-                    resp.message.set_content_format(LiteCf::TextPlain);
+                // Accept is a 0–2 byte uint. RFC 7252 §3.2 requires
+                // receivers to handle leading zeroes within that limit.
+                match accept.map(Vec::as_slice) {
+                    Some([41] | [0, 41]) => {
+                        resp.set_status(ResponseType::Content);
+                        resp.message.payload = site::XML_BODY.to_vec();
+                        resp.message.add_option(CoapOption::ContentFormat, vec![41]);
+                    }
+                    None | Some([] | [0] | [0, 0]) => {
+                        resp.set_status(ResponseType::Content);
+                        resp.message.payload = site::TEST_BODY.to_vec();
+                        resp.message.set_content_format(LiteCf::TextPlain);
+                    }
+                    Some(v) if v.len() > 2 => resp.set_status(ResponseType::BadOption),
+                    Some(_) => resp.set_status(ResponseType::NotAcceptable),
                 }
             }
             (RequestType::Put, "create1") => {
