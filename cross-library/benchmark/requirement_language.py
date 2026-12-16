@@ -8,6 +8,7 @@ import re
 
 import case_sources
 import block_readings
+import qblock_readings
 import tag_readings
 import token_readings
 import token_matching
@@ -177,6 +178,7 @@ def review():
     add("7252/5.8.1", "2609", "GET server", "Prefer 2.05 or 2.03 for a successful GET.",
         "The ordinary /test fixture selects 2.05 and an exact body. Conditional ETag validation needs a separate request.")
     block_readings.populate(add)
+    qblock_readings.populate(add)
     tag_readings.populate(add)
     token_readings.populate(add)
     token_matching.populate(add)
@@ -226,7 +228,7 @@ def records(audit):
 
 
 def current():
-    audit = dict(markers=load(), readings=review(), context=block_readings.context()+tag_readings.context()+token_readings.context()+token_matching.context()+message_readings.context()
+    audit = dict(markers=load(), readings=review(), context=block_readings.context()+qblock_readings.context()+tag_readings.context()+token_readings.context()+token_matching.context()+message_readings.context()
                  +observe_readings.context()+method_readings.context()+group_readings.context()
                  +security_readings.context()+proxy_readings.context()+discovery_readings.context())
     list(records(audit))

@@ -215,6 +215,29 @@ class LanguageTests(unittest.TestCase):
         self.assertTrue(any("active matchable" in r["expectation"] for r in passages))
         self.assertTrue(any("different Request-Tag lists" in r["expectation"] for r in passages))
 
+    def test_qblock_positions_and_roles(self):
+        doc = language.current()
+        rows = {r["marker"]:r for r in language.records(doc) if r["document"]=="RFC9177"}
+        self.assertEqual(len(rows),101)
+        self.assertEqual(sum(r["review"]=="Terminology" for r in rows.values()),11)
+        self.assertFalse(any(r["review"].startswith("Unreviewed") for r in rows.values()))
+        for key,phrase in [("385","both Q-Block"),("436","missing-block"),
+                           ("600","4.00"),("605","4.02"),("662-2","duplicate"),
+                           ("691","at most once"),("795","Omit Observe"),
+                           ("804","exact"),("810","Size2"),("821","multicast"),
+                           ("843","duplicate"),("862","CBOR Sequence"),("981","one second"),
+                           ("1060","Continue"),("1196","complete body"),("1725","NoSec")]:
+            marker = "9177-"+key+("" if "-" in key else "-1")
+            self.assertIn(phrase,rows[marker]["interpretation"])
+        extra = {r["first"]:r for r in doc["context"] if r["section"].startswith("9177/")}
+        self.assertEqual(len(extra),29)
+        self.assertIn("Content-Format",extra[372]["expectation"])
+        self.assertIn("247",extra[1013]["expectation"])
+        self.assertIn("fresh tag",extra[1180]["expectation"])
+        self.assertIn("272",extra[1803]["expectation"])
+        self.assertIn("suffix",extra[670]["expectation"])
+        self.assertIn("whole body",extra[1033]["expectation"])
+
     def test_blockwise_language(self):
         rows = {r["marker"]:r for r in language.records(language.current()) if r["document"]=="RFC7959"}
         self.assertFalse(any(r["review"] == "Unreviewed reference" for r in rows.values()))
