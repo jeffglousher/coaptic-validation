@@ -161,7 +161,7 @@ fn td_coap_core() {
 
 #[test]
 fn conditional_literal_workflows_refuse_incomplete_or_unowned_evidence() {
-    use coaptic::message::{Code, Message, decode, encode};
+    use coaptic::message::{Code, Message, Opt, OptionNumber, decode, encode};
     use coaptic_plugtest::pcap::Capture;
     let catalog = Catalog::load().unwrap();
     let mut pairs = runner::default_pairs();
@@ -194,11 +194,26 @@ fn conditional_literal_workflows_refuse_incomplete_or_unowned_evidence() {
             };
             let copies = if pair.client == "coaptic" { 2 } else { 1 };
             assert_eq!(packets.len(), expected * copies, "{id} {}", pair.label());
+            let refuse =
+                |packets| assert!(catalog.grade(id, &Capture::from_packets(packets)).is_err());
+            let mut changed = packets.clone();
+            changed[0].decrypted = true;
+            refuse(changed);
+            let mut changed = packets.clone();
+            changed[0].t_ns = changed[1].t_ns + 1;
+            refuse(changed);
+            if copies == 2 {
+                refuse(packets[..expected].to_vec());
+                refuse([&packets[..expected], &packets[..expected]].concat());
+                let mut changed = packets.clone();
+                changed[expected].t_ns = packets[0].t_ns - 1;
+                refuse(changed);
+            }
             if id == "TD_COAP_CORE_22" {
                 // Restore the YAML's repeated MID on both the stale PUT
                 // and its ACK. A new source port is a distinct endpoint.
                 for same in [false, true] {
-                    let changed = Capture::new();
+                    let mut changed = packets.clone();
                     let mut client = packets[6].src;
                     if !same {
                         let free = (1..=u16::MAX)
@@ -210,19 +225,14 @@ fn conditional_literal_workflows_refuse_incomplete_or_unowned_evidence() {
                             .unwrap();
                         client.set_port(free);
                     }
-                    for (index, p) in packets.iter().enumerate() {
-                        let (mut src, mut dst, mut bytes) = (p.src, p.dst, p.bytes.clone());
-                        match index % expected {
-                            8 => src = client,
-                            9 => dst = client,
-                            _ => {}
+                    for log in changed.chunks_exact_mut(expected) {
+                        log[8].src = client;
+                        log[9].dst = client;
+                        for p in &mut log[8..10] {
+                            p.bytes[2..4].copy_from_slice(&packets[6].bytes[2..4]);
                         }
-                        if matches!(index % expected, 8 | 9) {
-                            bytes[2..4].copy_from_slice(&packets[6].bytes[2..4]);
-                        }
-                        changed.push(src, dst, &bytes, p.decrypted);
                     }
-                    let grade = catalog.grade(id, &changed);
+                    let grade = catalog.grade(id, &Capture::from_packets(changed));
                     if same {
                         assert!(grade.unwrap_err().contains("reused request MID"));
                     } else {
@@ -248,6 +258,8 @@ fn conditional_literal_workflows_refuse_incomplete_or_unowned_evidence() {
                 "missing-last",
                 "endpoint",
                 "malformed",
+                "query",
+                "accept",
                 "payload",
                 "format",
                 "etag",
@@ -259,7 +271,7 @@ fn conditional_literal_workflows_refuse_incomplete_or_unowned_evidence() {
                 if fault == "condition" && matches!(id, "TD_COAP_CORE_20" | "TD_COAP_CORE_21") {
                     continue;
                 }
-                let changed = Capture::new();
+                let mut changed = Vec::new();
                 for packet in &packets {
                     if (fault == "missing-first" && packet.bytes == first)
                         || (fault == "missing-last" && packet.bytes == last)
@@ -284,11 +296,22 @@ fn conditional_literal_workflows_refuse_incomplete_or_unowned_evidence() {
                         "condition" => Some(5),
                         _ => None,
                     };
-                    if let Some(number) = remove {
-                        let options: Vec<_> = parsed
+                    let add = match fault {
+                        "query" if parsed.code().is_request() => {
+                            Some(Opt::new(OptionNumber::new(15), b"v=2"))
+                        }
+                        "accept" if parsed.code() == Code::GET => {
+                            Some(Opt::new(OptionNumber::new(17), &[41]))
+                        }
+                        _ => None,
+                    };
+                    if remove.is_some() || add.is_some() {
+                        let mut options: Vec<_> = parsed
                             .options()
-                            .filter(|option| option.number().get() != number)
+                            .filter(|option| Some(option.number().get()) != remove)
+                            .chain(add)
                             .collect();
+                        options.sort_by_key(|o| o.number().get());
                         let message = Message::new(parsed.ty(), parsed.code(), parsed.message_id())
                             .with_token(parsed.token())
                             .with_options(&options)
@@ -297,10 +320,14 @@ fn conditional_literal_workflows_refuse_incomplete_or_unowned_evidence() {
                         let length = encode(&message, &mut wire).unwrap();
                         bytes = wire[..length].to_vec();
                     }
-                    changed.push(src, packet.dst, &bytes, packet.decrypted);
+                    changed.push(coaptic_plugtest::pcap::Packet {
+                        src,
+                        bytes,
+                        ..packet.clone()
+                    });
                 }
                 assert!(
-                    catalog.grade(id, &changed).is_err(),
+                    catalog.grade(id, &Capture::from_packets(changed)).is_err(),
                     "{id} {} accepted {fault}",
                     pair.label()
                 );

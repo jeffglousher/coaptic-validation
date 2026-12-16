@@ -417,13 +417,34 @@ fn grade_conditional(td: &str, packets: &[Packet]) -> Result<(), String> {
         return Err(format!("{td}: missing or extra literal transaction"));
     }
     let (ordered, other) = packets.split_at(count);
-    if !other.is_empty()
-        && ordered
-            .iter()
-            .zip(other)
-            .any(|(a, b)| (a.src, a.dst, &a.bytes) != (b.src, b.dst, &b.bytes))
+    if packets.iter().any(|p| p.decrypted)
+        || packets
+            .chunks_exact(count)
+            .any(|tap| tap.windows(2).any(|p| p[0].t_ns > p[1].t_ns))
     {
-        return Err(format!("{td}: endpoint captures disagree"));
+        return Err(format!("{td}: expected ordered unprotected captures"));
+    }
+    // Coaptic clients use eight-byte tokens and record a client tap.
+    // The coap-rs fixture uses an empty token and only a server tap.
+    let token_len = if other.is_empty() { 0 } else { 8 };
+    if !other.is_empty() {
+        let mut distinct = false;
+        for (i, (client, server)) in ordered.iter().zip(other).enumerate() {
+            let (sent, received) = if i % 2 == 0 {
+                (client, server)
+            } else {
+                (server, client)
+            };
+            if (sent.src, sent.dst, &sent.bytes) != (received.src, received.dst, &received.bytes)
+                || sent.t_ns > received.t_ns
+            {
+                return Err(format!("{td}: endpoint captures disagree"));
+            }
+            distinct |= sent.t_ns != received.t_ns;
+        }
+        if !distinct {
+            return Err(format!("{td}: copied endpoint log"));
+        }
     }
     let messages = ordered
         .iter()
@@ -443,18 +464,39 @@ fn grade_conditional(td: &str, packets: &[Packet]) -> Result<(), String> {
         if !assigned.insert((owner.src, owner.dst, request.message_id().get())) {
             return Err(format!("{td}: reused request MID on the same endpoints"));
         }
-        let if_match = td == "TD_COAP_CORE_22" && matches!(i, 1 | 4);
-        let create = td == "TD_COAP_CORE_23" && i < 2;
-        if request.if_match().count() != usize::from(if_match)
-            || request.if_none_match() != create
-            || request.etag().count() != usize::from(td == "TD_COAP_CORE_21" && matches!(i, 1 | 3))
-            || response.etag().count() > 1
-        {
-            return Err(format!(
-                "{td}: transaction {i} unexpected conditions or tags"
-            ));
+        // These four fixture workflows use one literal path and no
+        // additional routing, representation or block options.
+        let expected_request: &[u16] = match (td, i) {
+            ("TD_COAP_CORE_20", _) => &[11, 17],
+            ("TD_COAP_CORE_21", 1 | 3) => &[4, 11],
+            ("TD_COAP_CORE_22", 1 | 4) => &[1, 11, 12],
+            ("TD_COAP_CORE_23", 0 | 1) => &[5, 11, 12],
+            _ if methods[i] == Code::PUT => &[11, 12],
+            _ => &[11],
+        };
+        let expected_response: &[u16] = match codes[i] {
+            Code::VALID => &[4],
+            Code::CONTENT if matches!(td, "TD_COAP_CORE_21" | "TD_COAP_CORE_22") => &[4, 12],
+            Code::CONTENT => &[12],
+            _ => &[],
+        };
+        for (message, numbers) in [(request, expected_request), (response, expected_response)] {
+            if !message
+                .options()
+                .map(|o| o.number().get())
+                .eq(numbers.iter().copied())
+                || message.options().any(|o| match o.number().get() {
+                    1 | 4 => !(1..=8).contains(&o.value().len()),
+                    5 => !o.value().is_empty(),
+                    12 | 17 => o.value().len() > 2,
+                    _ => false,
+                })
+            {
+                return Err(format!("{td}: transaction {i} unexpected options"));
+            }
         }
         if request.ty() != Type::Confirmable
+            || request.token().as_bytes().len() != token_len
             || request.code() != methods[i]
             || request.uri_path().collect::<Vec<_>>() != [Ok(path)]
             || response.ty() != Type::Acknowledgement
