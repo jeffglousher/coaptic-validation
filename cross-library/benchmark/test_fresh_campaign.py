@@ -9,6 +9,7 @@ import fresh_campaign as campaign
 import fresh_provenance as proof
 import fresh_view as view
 import scope_gate
+import receiver_view as receivers
 import current_ledger
 import current_report
 import observe_non_receipt
@@ -108,6 +109,26 @@ class Fresh(TestCase):
         with self.assertRaisesRegex(ValueError, "direction"):
             render()
 
+    def test_reject_copied_receiver_timings_even_after_small_edits(self):
+        first = tuple(range(1, 17))
+        seen = set()
+        receivers.live.record_intervals(seen, first)
+        for copied in (first, (7,)+first[1:], (17, 18, 19, 20)+first[4:], first[:8]):
+            with self.assertRaisesRegex(ValueError, "copied"):
+                receivers.live.record_intervals(seen, copied)
+        receivers.live.record_intervals(seen, (17, 18, 19, 20, 21)+first[5:])
+
+    def test_receiver_pair_must_change_only_second_request(self):
+        events = [dict(tx="42"+format(n*16+2, "02x"), rx="61") for n in range(16)]
+        row = dict(arms=[dict(events=events), dict(events=deepcopy(events))])
+        row["arms"][1]["events"][1]["tx"] = "421a"
+        receivers.paired(row)
+        for i, change in ((1, dict(tx="4212")), (1, dict(rx="62")), (2, dict(tx="422a"))):
+            bad = deepcopy(row)
+            bad["arms"][1]["events"][i].update(change)
+            with self.assertRaises(ValueError):
+                receivers.paired(bad)
+
     def test_seed_is_visible_in_every_non_trial(self):
         record = observe_non_receipt.reviewed()
         rows = list(current_ledger.non_rows(record))
@@ -118,6 +139,6 @@ class Fresh(TestCase):
         plan = dict(suite=next(iter(current_report.common.REVIEWED))[0], core=build.src.CANDIDATE)
         files = {k: dict(sha256=v) for k, v in current_report.REVIEWED_FILES.items()}
         current_report.check_roster(plan, files)
-        for key in (view.LABEL, "Clean receipt"):
+        for key in (view.LABEL, "Clean receipt", receivers.LABEL):
             with self.assertRaises(ValueError):
                 current_report.check_roster(plan, {k: v for k, v in files.items() if k != key})

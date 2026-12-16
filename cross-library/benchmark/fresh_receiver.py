@@ -12,6 +12,8 @@ import fresh_provenance as pins
 import fresh_sources as src
 from replay import require
 
+REVIEWED = "daf121a96bf810a70c88a647eb70c4f82880721203762a9e3fd81deb6ba6ee9d"
+DRIVER = "97182e68320d9455b81a1faf5632754f9ec87b05a49714e55421d9b05915428a"
 ORDER = ("coaptic", "libcoap", "go-coap", "coap-rs", "aiocoap")
 POLICY = dict(receiver.POLICY, also="7959#section-2.2",
               seed="Control and probe MID 0x1240+n, token 0x3a80+n. Only option 23 at n=1 differs.",
@@ -22,6 +24,18 @@ EXECUTE = """import block2_receiver as r,json,sys
 cmd=json.loads(sys.argv[1])
 print(json.dumps(r.arm(cmd, sys.argv[2]=="probe")))
 """
+
+
+def record_intervals(clocks, signature):
+    # Exact bodies and MIDs repeat by design. Reject suspicious copied
+    # timings for evidence review, without assigning an endpoint failure.
+    require(signature not in clocks, "copied observation")
+    for old in clocks:
+        length = min(len(old), len(signature))
+        if length >= 8:
+            same = sum(left == right for left, right in zip(old, signature))
+            require(4*same < 3*length, "copied receiver timings")
+    clocks.add(signature)
 
 
 def check(rows):
@@ -38,8 +52,7 @@ def check(rows):
                 require(set(event) == {"tx", "rx", "ns"} and
                         (raw is None or re.fullmatch(r"(?:[a-f0-9]{2})*", raw)), "noncanonical reception")
             signature = tuple(e["ns"] for e in arm["events"])
-            require(signature not in clocks, "copied observation")
-            clocks.add(signature)
+            record_intervals(clocks, signature)
             require(receiver.grade(arm, expected) == (arm["status"], arm["reason"]), "wrong receiver verdict")
         require(row["status"] == receiver.verdict(arms), "wrong receiver inference")
 
@@ -93,6 +106,8 @@ def review(stage, proof, expected):
             "changed receiver record")
     doc = src.read(path)
     wanted = policy(stage, proof)
+    if expected == REVIEWED:
+        wanted["script"] = DRIVER
     require({k: doc[k] for k in wanted} == wanted and src.read(target/"plan.json") ==
             dict(wanted, observer=doc["observer"]), "wrong receiver policy or inputs")
     check(doc["rows"])

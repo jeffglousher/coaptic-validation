@@ -98,3 +98,25 @@ and run check_current_filter.js against the same output. The canonical
 matrix distinguishes the clean rebuild, earlier attempts, historical
 profiles, measurements and supporting receipts. It contains private
 paths. Do not publish it.
+
+## Block2 receiver check
+
+With the separately retained clean run, execute
+`python -B fresh_receiver.py STAGE --capture` once and retain its
+SHA-256. Use `python -B fresh_receiver.py STAGE --verify SHA256`
+to replay the ten arm records and verify the five paired checks.
+Each new server sees a 16-block control or a 16-block probe, with the
+same MID and token sequences. Only the second probe request sets M.
+The original wire oracle checks offsets, metadata, response identity
+and each 64-byte payload. A failed control blocks the inference.
+A stop before the probe leaves the behavior unresolved.
+
+All five servers passed at the retained builds. The control and probe
+returned byte-identical datagrams at all 80 corresponding positions.
+Another valid build could choose a different ETag after restart.
+Do not treat this additional observation as a new protocol rule.
+Observer e89afc443fd0286809432f6aa3b7465327f6a406 produced receipt
+`daf121a96bf810a70c88a647eb70c4f82880721203762a9e3fd81deb6ba6ee9d`.
+The reader rejects timing sequences with at least eight common positions
+and at least 75 percent identical intervals. This flags possible copies
+for evidence review. It cannot authenticate arbitrary new data.

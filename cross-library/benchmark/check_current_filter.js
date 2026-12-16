@@ -10,6 +10,8 @@ const matches = vm.runInNewContext(script + "\nmatchesTrial", {});
 const rows = Array.from(html.matchAll(/<tr (data-campaign=.*?)>/g), ([_, text]) =>
     Object.fromEntries(Array.from(text.matchAll(/data-([a-z]+)="([^"]*)"/g), ([_, k, v]) => [k, v])));
 function count(fields) { return rows.filter(r => matches(r, fields)).length; }
+assert.equal(count({campaign:"Block2 receiver", role:"server", verdict:"PASS"}), 5);
+assert.equal(count({campaign:"Block2 receiver", role:"client"}), 0);
 const clean = {campaign:"Clean rebuild"};
 assert.equal(count(clean), 370);
 assert.equal(count({...clean, role:"pair"}), 200);

@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import current_ledger as ledger
 import fresh_view as fresh
+import receiver_view as receivers
 import current_explorer as explorer
 import errata_review
 import observe_non_receipt as non_receipt
@@ -65,6 +66,7 @@ REVIEWED_FILES = {
     "Atomic uploads": upload.REVIEWED_RECEIPT,
     fresh.LABEL: fresh.RESULTS,
     "Clean receipt": fresh.pins.RECEIPT,
+    receivers.LABEL: receivers.PIN,
 }
 
 
@@ -140,10 +142,13 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None):
         campaigns = {fresh.LABEL: first, **campaigns}
         files[fresh.LABEL] = path/"common-native/results.json"
         files["Clean receipt"] = path/"end.json"
+        receiver = receivers.live.review(path, first["plan"], receivers.PIN)
+        receivers.reviewed(receiver, first["plan"])
+        files[receivers.LABEL] = path/"receiver/record.json"
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     check_roster(host["plan"], links)
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/7", errata=errata_review.current(), non=non_receipt.reviewed(),
+    return dict(schema="private-coap-view/8", **({"receiver": receiver} if rebuild else {}), errata=errata_review.current(), non=non_receipt.reviewed(),
                 **({"atomic": atomic} if atomic else {}), existing=more, related=related, common=campaigns, prior=prior,
                 token_source=token_source, readiness="PARTIAL", qualification="NOT TESTED",
                 historical=historical(), links=links, archive=(BASE/"index.html").as_uri(),
@@ -225,6 +230,7 @@ def common_section(doc):
               'a matching release build transcript. No performance ranking follows from these results.</p>']
     if fresh.LABEL in doc["common"]:
         output.append(fresh.directions(doc["common"][fresh.LABEL], table, verdict))
+        output.append(receivers.render(doc["receiver"], table, verdict))
     for i, (label, trial) in enumerate(doc["common"].items()):
         counts = " · ".join(str(n)+" "+txt(k) for k,n in trial["counts"].items())
         if i:

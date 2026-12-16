@@ -7,6 +7,7 @@ import json
 
 from existing import PAIRS, need
 import fresh_view as fresh
+import receiver_view as receivers
 from server_workloads import cpu_readings
 from upload_matrix import role as upload_role
 
@@ -53,6 +54,23 @@ def common_rows(doc):
                         expected=rule["expect"], oracle=oracle, limits=note,
                         stimulus=r["loss"] or "", evidence=f"{label} · results.json#/results/{i} · "
                         f'{r["datagrams"]} datagrams')
+
+
+def receiver_rows(doc):
+    record = doc["receiver"]
+    plan, p = record["proof"], record["policy"]
+    for i, row in enumerate(record["rows"]):
+        actor = row["actor"]
+        origin = doc["common"][fresh.LABEL]["images"][actor]
+        observed = joined(f"{mode} · {arm['reason']}" for mode, arm in zip(
+            ("Control", "Probe"), row["arms"], strict=True))
+        identities = joined([origin["version"], origin["sha256"], origin["configuration"],
+                             plan["package"] if actor == "aiocoap" else "", "observer "+record["observer"]])
+        yield entry(receivers.LABEL, p["id"], "server", actor, "", "Block2 paired M-bit control",
+                    row["status"], observed, f"#/receiver/rows/{i}", suite=plan["suite"], core=plan["core"],
+                    refs=[p["also"], p["rfc"]], obligation=joined([p["obligation"], p["applicability"], p["seed"]]),
+                    expected=p["expected"], oracle=p["oracle"], limits=joined([p["limits"], p["attribution"]]),
+                    evidence=f"Block2 receiver · record.json#/rows/{i}", images={actor: identities})
 
 
 def plug_rows(plug):
@@ -163,6 +181,8 @@ def rows(doc):
     events = [*common_rows(doc), *plug_rows(doc["plug"])]
     if doc.get("atomic"):
         events.extend(atomic_rows(doc["atomic"]))
+    if "receiver" in doc:
+        events.extend(receiver_rows(doc))
     events.extend(non_rows(doc["non"]))
     events.extend(historical_rows(doc["historical"]))
     events.extend(measurements(doc["historical"]["servers"]))
@@ -207,6 +227,7 @@ def markdown(doc, events):
         lines.append(f"| {group} | {counts.total()} | "+joined(f"{n} {k}" for k, n in sorted(counts.items()))+" |")
     label = fresh.LABEL if fresh.LABEL in doc["common"] else "Five stacks"
     if label == fresh.LABEL:
+        lines.extend(["", "## Block2 receiver", "", receivers.summary(doc["receiver"])])
         run = doc["common"][label]
         lines.extend(["", "## Clean rebuild", "", fresh.overview(run), "", run["limits"], "",
                       f'Suite `{run["plan"]["suite"]}` · Coaptic `{run["plan"]["core"]}` · '
@@ -224,7 +245,7 @@ def markdown(doc, events):
         lines.append("| "+" | ".join(map(str, [case, len(selected), grades["PASS"], grades["FAIL"],
                      grades["BLOCKED"], grades["NOT TESTED"], loss["injected"], loss["not reached"]]))+" |")
     lines.extend(["", "## Current failures and gaps", "",
-                  "The trial CSV covers the common attempts, Plugtests, atomic controls, NON supplement, "
+                  "The trial CSV covers the common attempts, paired receivers, Plugtests, atomic controls, NON supplement, "
                   "historical trials and measurements. Host jobs and supporting repeats appear in the HTML.", ""])
     for r in events:
         if r["campaign"] in doc["common"] and r["campaign"] != label:
