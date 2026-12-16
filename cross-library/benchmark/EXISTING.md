@@ -363,9 +363,10 @@ The original records remain unchanged.
 ### Inspect the combined record
 
 Run the documented create and verify commands with the same inputs and
-a new private output directory. Revision 8 requires the
+a new private output directory. Revision 9 requires the
 [reviewed clean rebuild](FRESH-HOST.md) via `--rebuild STAGE` alongside
-the paired receiver record, earlier upload and common attempts. It replays all four views from
+the paired receiver record, [Location response controls](LOCATION.md) via
+`--location DIRECTORY`, earlier upload and common attempts. It replays all four views from
 the saved matrix.json. Earlier exported views retain their original
 reader. Use the HTML trial index or trials.csv for individual directions
 and their JSON pointers. Use matrix.md for the case census and gaps.

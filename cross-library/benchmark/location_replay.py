@@ -36,6 +36,7 @@ def fields(data):
 def verify_wire(row):
     sent = binary(row["request"])
     request = live.request(sent)
+    require(request.options == [(11, b"create")], "unexpected POST option")
     require(binary(row["empty"]) == b"\x60\x00"+sent[2:4], "wrong Empty ACK")
     response = binary(row["response"])
     token = request.token
@@ -54,15 +55,19 @@ def verify_wire(row):
         expected.append((row["option"], b""))
     require(options == expected and body == binary(row["challenge"]) and len(body) == 16,
             "wrong option or challenge")
-    require(type(row["elapsed_ns"]) is int and 0 < row["elapsed_ns"] <= 7*10**9
+    require(type(row["elapsed_ns"]) is int and 35_000_000 <= row["elapsed_ns"] <= 7*10**9
             and all(type(row[k]) is int and 0 < row[k] < 65536 for k in ("client_port", "reference_port"))
             and row["client_port"] != row["reference_port"] and type(row["exit"]) is int
             and re.fullmatch("[a-f0-9]{64}", row["stderr"]), "invalid capture metadata")
+    # Fewer than eight replies exit through the post-response receive
+    # timeout (or the longer harness deadline), following the 35 ms pause.
+    if len(row["rx"]) < 8:
+        require(row["elapsed_ns"] >= 75_000_000, "impossible Location observation interval")
     ack, reset = b"\x60\x00"+response[2:4], b"\x70\x00"+response[2:4]
     require(isinstance(row["rx"], list) and len(row["rx"]) <= 8, "receiver budget")
     packets = [binary(s) for s in row["rx"]]
     kind = ("ACK" if packets == [ack] else "RST" if packets == [reset] else
-            "silence" if not packets else "other")
+            "ACK with additional traffic" if ack in packets else "silence" if not packets else "other")
     result = row["stdout"]
     delivery = ("delivered" if result == "RESULT 65 "+body.hex() else
                 "no result" if result == "NO_RESULT" else "unknown")
@@ -83,7 +88,7 @@ def adjudicate(row, controls):
             status, reason = "FAIL", "Reset an acceptance control."
         else:
             status, reason = "PARTIAL", "Incomplete wire and delivery confirmation."
-    elif kind == "ACK" or delivery == "delivered":
+    elif kind.startswith("ACK") or delivery == "delivered":
         status, reason = "FAIL", "Acknowledged or delivered a response requiring rejection."
     elif kind == "RST" and delivery == "no result":
         status, reason = "PASS", "Matching Empty Reset with no delivered challenge."

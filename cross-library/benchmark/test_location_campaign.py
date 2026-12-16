@@ -14,7 +14,7 @@ def example(case):
     accept = case["group"] == "accept"
     disposition = (b"\x60\x00" if accept else b"\x70\x00")+reply[2:4]
     return dict(**case, request=raw.hex(), response=reply.hex(), empty=ack.hex(), challenge=body.hex(),
-                elapsed_ns=1_000_000, rx=[disposition.hex()], exit=0, client_port=32400, reference_port=32401,
+                elapsed_ns=90_000_000, rx=[disposition.hex()], exit=0, client_port=32400, reference_port=32401,
                 stdout="RESULT 65 "+body.hex() if accept else "NO_RESULT", stderr=sha256(b"").hexdigest())
 
 
@@ -37,6 +37,23 @@ class Location(unittest.TestCase):
                        and r["location"] == self.probe["location"] and r["option"] == 0)
         control["exit"] = 1
         self.assertEqual(replay.grades(self.rows)[self.probe["slot"]]["status"], "BLOCKED")
+
+    def test_reject_extra_query_and_impossible_delay(self):
+        for change in (dict(request=self.rows[25]["request"]+"43613d31"), dict(elapsed_ns=1),
+                       dict(elapsed_ns=35_000_000), dict(elapsed_ns=74_999_999)):
+            altered = deepcopy(self.rows)
+            altered[25].update(change)
+            with self.assertRaises(ValueError):
+                replay.grades(altered)
+
+    def test_ack_cannot_be_hidden_by_reset(self):
+        for packets in (["60009b19", "70009b19"], ["70009b19", "60009b19"]):
+            self.rows[25]["rx"] = packets
+            row = replay.grades(self.rows)[25]
+            self.assertEqual(row["status"], "FAIL")
+            self.assertIn("additional traffic", row["wire"])
+        self.rows[25]["rx"] = ["70009b19", "70009b19"]
+        self.assertEqual(replay.grades(self.rows)[25]["status"], "PARTIAL")
 
     def test_edited_evidence(self):
         for key in ("actor", "slot", "response", "challenge", "option", "location", "empty"):

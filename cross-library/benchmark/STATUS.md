@@ -8,6 +8,11 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+The [Location correction campaign](LOCATION.md) recorded 60 failures
+in 60 probes, including 12 on Coaptic. All 45 acceptance controls passed.
+Unrecognized critical option 65001 failed separately on Go, coap-rs
+and aiocoap. The ten Block2 receiver arms all passed.
+
 The [clean five-build host comparison](FRESH-HOST.md) separately confirms
 184 passes, ten Go client failures, four blocked derivations and 172 open
 slots at Coaptic 80d08de. The verdict and loss status matched for each

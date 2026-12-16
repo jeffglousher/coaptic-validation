@@ -12,6 +12,13 @@ const rows = Array.from(html.matchAll(/<tr (data-campaign=.*?)>/g), ([_, text]) 
 function count(fields) { return rows.filter(r => matches(r, fields)).length; }
 assert.equal(count({campaign:"Block2 receiver", role:"server", verdict:"PASS"}), 5);
 assert.equal(count({campaign:"Block2 receiver", role:"client"}), 0);
+const location = {campaign:"Location responses", role:"client"};
+assert.equal(count(location), 110);
+assert.equal(count({...location, case:"P-LOCATION-RESERVED", verdict:"FAIL"}), 60);
+assert.equal(count({...location, case:"P-LOCATION-ACCEPT", verdict:"PASS"}), 45);
+assert.equal(count({...location, case:"P-OPTION-CRITICAL", verdict:"PASS"}), 2);
+assert.equal(count({...location, implementation:"coaptic", verdict:"FAIL"}), 12);
+assert.equal(count({...location, role:"server"}), 0);
 const clean = {campaign:"Clean rebuild"};
 assert.equal(count(clean), 370);
 assert.equal(count({...clean, role:"pair"}), 200);

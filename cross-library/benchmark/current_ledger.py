@@ -8,6 +8,7 @@ import json
 from existing import PAIRS, need
 import fresh_view as fresh
 import receiver_view as receivers
+import location_view as locations
 from server_workloads import cpu_readings
 from upload_matrix import role as upload_role
 
@@ -183,6 +184,8 @@ def rows(doc):
         events.extend(atomic_rows(doc["atomic"]))
     if "receiver" in doc:
         events.extend(receiver_rows(doc))
+    if "location" in doc:
+        events.extend(locations.trials(doc["location"], entry))
     events.extend(non_rows(doc["non"]))
     events.extend(historical_rows(doc["historical"]))
     events.extend(measurements(doc["historical"]["servers"]))
@@ -225,6 +228,8 @@ def markdown(doc, events):
     for group in dict.fromkeys(r["campaign"] for r in events):
         counts = Counter(r["verdict"] for r in events if r["campaign"] == group)
         lines.append(f"| {group} | {counts.total()} | "+joined(f"{n} {k}" for k, n in sorted(counts.items()))+" |")
+    if "location" in doc:
+        lines.extend(locations.markdown(doc["location"]))
     label = fresh.LABEL if fresh.LABEL in doc["common"] else "Five stacks"
     if label == fresh.LABEL:
         lines.extend(["", "## Block2 receiver", "", receivers.summary(doc["receiver"])])
@@ -245,16 +250,18 @@ def markdown(doc, events):
         lines.append("| "+" | ".join(map(str, [case, len(selected), grades["PASS"], grades["FAIL"],
                      grades["BLOCKED"], grades["NOT TESTED"], loss["injected"], loss["not reached"]]))+" |")
     lines.extend(["", "## Current failures and gaps", "",
-                  "The trial CSV covers the common attempts, paired receivers, Plugtests, atomic controls, NON supplement, "
+                  "The trial CSV covers the common attempts, paired receivers, Location responses, Plugtests, atomic controls, NON supplement, "
                   "historical trials and measurements. Host jobs and supporting repeats appear in the HTML.", ""])
     for r in events:
         if r["campaign"] in doc["common"] and r["campaign"] != label:
             continue
         if r["campaign"] in ("Historical", "Measurements") or r["verdict"] == "PASS":
             continue
-        reason = escape(r["actual"]).replace("\n", " ")
+        actual = r["actual"].splitlines()[0] if r["campaign"] == locations.LABEL else r["actual"]
+        reason = escape(actual).replace("\n", " ")
+        limitations = "" if r["campaign"] == locations.LABEL else r["limits"]
         lines.append(f'- **{r["verdict"]}** · {r["campaign"]} · {r["case"]} · '
-                     f'{direction(r)} ({r["role"]}) · {reason} {r["limits"]} · `{r["pointer"]}`')
+                     f'{direction(r)} ({r["role"]}) · {reason} {limitations} · `{r["pointer"]}`')
     lines.extend(["", "## Earlier NON diagnostic", "", doc["non"]["pilot"]["limit"], "", "## Historical measurements", "", doc["historical"]["servers"]["policy"]["limits"],
                   "CPU requires at least 20 ticks in every window for each endpoint. "
                   "The CSV uses the original window order. Timing fields use microseconds, "

@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import current_ledger as ledger
 import fresh_view as fresh
 import receiver_view as receivers
+import location_view as locations
 import current_explorer as explorer
 import errata_review
 import observe_non_receipt as non_receipt
@@ -67,16 +68,18 @@ REVIEWED_FILES = {
     fresh.LABEL: fresh.RESULTS,
     "Clean receipt": fresh.pins.RECEIPT,
     receivers.LABEL: receivers.PIN,
+    locations.LABEL: locations.RECEIPT,
+    "Location build": locations.BUILD,
 }
 
 
 def check_roster(plan, links):
     if (plan["suite"], plan["core"]) in common.REVIEWED:
         need({k: item["sha256"] for k, item in links.items()} == REVIEWED_FILES,
-             "missing or changed reviewed campaign, include all attempts, --uploads and --rebuild")
+             "missing or changed reviewed campaign, include all attempts, --uploads, --rebuild and --location")
 
 
-def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None):
+def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, location=None):
     record, rows = plug.review(plug_dir)
     need((plug_dir/"matrix.md").read_bytes() == plug.render(record, rows).encode(), "changed Plugtest matrix")
     features.verify(folder/"features")
@@ -136,6 +139,12 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None):
         need(atomic["core"] == (adapters["plan"]["core"] if adapters else revision),
              "different upload core")
         files["Atomic uploads"] = directory/"record.json"
+    if location:
+        need(rebuild, "Location trials require the clean build")
+        directory = location.resolve()
+        option_trials = locations.load(rebuild.resolve(), directory)
+        files[locations.LABEL] = directory/"trials/record.json"
+        files["Location build"] = directory/"build.json"
     if rebuild:
         path = rebuild.resolve()
         first = fresh.join(path, campaigns["Five stacks"], revision)
@@ -148,7 +157,8 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None):
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     check_roster(host["plan"], links)
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/8", **({"receiver": receiver} if rebuild else {}), errata=errata_review.current(), non=non_receipt.reviewed(),
+    return dict(schema="private-coap-view/9", **({"location": option_trials} if location else {}),
+                **({"receiver": receiver} if rebuild else {}), errata=errata_review.current(), non=non_receipt.reviewed(),
                 **({"atomic": atomic} if atomic else {}), existing=more, related=related, common=campaigns, prior=prior,
                 token_source=token_source, readiness="PARTIAL", qualification="NOT TESTED",
                 historical=historical(), links=links, archive=(BASE/"index.html").as_uri(),
@@ -423,12 +433,14 @@ def render(doc, events=None):
              '<nav aria-label="Report sections"><a href="#trials">Find a trial</a><a href="#gaps">Gaps</a>'
              '<a href="#plug">Plugtest</a><a href="#host">Host</a><a href="#live">Five stacks</a>'
              +extra_link+'<a href="#five">History</a><a href="#timing">Benchmarks</a>'
+             +('<a href="#location">Location</a>' if "location" in doc else "")+
              '<a href="#standards">Errata</a></nav>',
              '<p><a href="matrix.md">Summary</a> · <a href="matrix.json">Canonical JSON</a> · '
              '<a href="trials.csv">Trials CSV</a> · <a href="windows.csv">Windows CSV</a></p>',
              f'<details><summary>Private source records</summary>{links} · '
              f'<a href="{txt(doc["archive"])}">Full historical evidence</a></details>',
              explorer.explorer(events), explorer.gaps(doc, table),
+             locations.render(doc["location"], table, verdict) if "location" in doc else "",
              '<section id="plug"><h2>CoAP#4 · Windows loopback</h2>',
              f'<p>Core {p["plan"]["core"][:12]} · validation {p["plan"]["suite"][:12]} · coap-rs 0.28.1. '
              'Engine assertions run in memory. Self-pairs are controls. DTLS uses the shared adapter.</p>']
@@ -499,6 +511,7 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=("create", "verify"))
     for key in ("folder", "plug", "core"):
         parser.add_argument("--"+key, type=Path, required=True)
+    parser.add_argument("--location", type=Path, help="Reviewed Location option build and separate POST trials")
     parser.add_argument("--rebuild", type=Path, help="Private reviewed five-peer build and run directory")
     parser.add_argument("--common-receipts", type=Path, help="Separately saved JSON of attempt names and SHA-256")
     parser.add_argument("--uploads", nargs=2, metavar=("DIRECTORY", "SHA256"),
@@ -506,7 +519,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, help="New private report directory, default FOLDER/comparison")
     args = parser.parse_args()
     receipts = json.loads(args.common_receipts.read_bytes()) if args.common_receipts else None
-    doc = load(args.folder, args.plug, args.core, receipts, args.uploads, args.rebuild)
+    doc = load(args.folder, args.plug, args.core, receipts, args.uploads, args.rebuild, args.location)
     output = args.output or args.folder/"comparison"
     report(output, doc, args.action == "create")
     print("Verified", output/"index.html")
