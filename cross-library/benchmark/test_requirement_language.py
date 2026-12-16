@@ -398,6 +398,26 @@ class LanguageTests(unittest.TestCase):
         self.assertIn("unspecified",context[2158]["expectation"])
         self.assertIn("inner option",refs["10020-3041-1"]["expectation"])
 
+    def test_oscore_inner_outer_and_freshness(self):
+        audit=language.current()
+        rows=[r for r in language.records(audit) if r["document"]=="RFC8613"]
+        self.assertEqual(sum(not r["role"] for r in rows),132)
+        refs=audit["readings"]
+        self.assertIn("before",refs["8613-1105-1"]["expectation"])
+        self.assertIn("discard",refs["8613-1137-1"]["expectation"])
+        self.assertIn("optional",refs["8613-2034-1"]["expectation"])
+        self.assertIn("atomic",refs["8613-2054-1"]["expectation"])
+        self.assertIn("active observation",refs["8613-2153-1"]["expectation"])
+        self.assertIn("timeout",refs["8613-2251-1"]["boundary"])
+        self.assertIn("held",refs["8613-2361-1"]["boundary"])
+        self.assertTrue(any("8229" in a["expectation"] and a["section"]=="8613/7.3" for a in audit["context"]))
+        for id in ("8229","8230"):
+            data=deepcopy(language.errata_review.expanded())
+            next(r for r in data["items"] if r["errata_id"]==id)["errata_status_code"]="Reported"
+            with self.subTest(erratum=id),patch.object(language.errata_review,"expanded",return_value=data):
+                with self.assertRaisesRegex(ValueError,"OSCORE"):
+                    language.current()
+
     def test_dtls12_and_ccm(self):
         audit=language.current()
         rows=[r for r in language.records(audit) if r["document"] in ("RFC6347","RFC6655")]

@@ -27,6 +27,7 @@ import group_readings
 import group_scope
 import security_readings
 import dtls_readings
+import oscore_readings
 import proxy_readings
 import discovery_readings
 import observe_readings
@@ -207,6 +208,7 @@ def review():
     group_scope.populate(add)
     security_readings.populate(add)
     dtls_readings.populate(add)
+    oscore_readings.populate(add)
     proxy_readings.populate(add)
     discovery_readings.populate(add)
     observe_readings.populate(add)
@@ -253,7 +255,7 @@ def current():
                  +security_readings.context()+proxy_readings.context()+discovery_readings.context()
                  +response_readings.context()+extension_readings.context()
                  +stream_readings.context()+problem_readings.context()+cbor_readings.context()+trace_readings.context()
-                 +combined_readings.context()+group_scope.context()+dtls_readings.context())
+                 +combined_readings.context()+group_scope.context()+dtls_readings.context()+oscore_readings.context())
     list(records(audit))
     status = {r["errata_id"]: r for r in errata_review.expanded()["items"]}
     require(status["8589"]["errata_status_code"] == "Verified"
@@ -265,6 +267,9 @@ def current():
         for k in held|reported:
             require(status[k]["doc-id"]==doc and status[k]["errata_status_code"]==
                     ("Reported" if k in reported else "Held for Document Update"),"revisit DTLS source rulings")
+    for k,section,ruling in (("8229","7.3","Verified"),("8230","8.4","Held for Document Update")):
+        require((status[k]["doc-id"],status[k]["section"],status[k]["errata_status_code"])==
+                ("RFC8613",section,ruling),"revisit OSCORE source rulings")
     for item in audit["readings"].values():
         if correction := item["correction"]:
             require(correction in status, "unknown correction")

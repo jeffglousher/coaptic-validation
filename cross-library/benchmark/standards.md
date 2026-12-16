@@ -134,6 +134,16 @@ reported, 16 held and 7 rejected. Keep status and text digests together.
 address derived from a 16-bit short address. For record numbering see
 [EID 3761](https://www.rfc-editor.org/errata/eid3761).
 
+The [OSCORE readings](oscore_readings.py) separate authenticated
+[Inner blocks](https://www.rfc-editor.org/rfc/rfc8613.html#section-4.1.3.4.1)
+from Outer reassembly. A body and its authenticated blocks give no
+evidence for the maximum unfragmented size, proxy behavior or atomic
+context updates. Interpret a 4.01 on duplicate delivery under
+[§7.4](https://www.rfc-editor.org/rfc/rfc8613.html#section-7.4).
+[Verified 8229](https://www.rfc-editor.org/errata/eid8229) limits
+liveness claims. [8230](https://www.rfc-editor.org/errata/eid8230)
+is held for a document update. Keep invalid-context handling open.
+
 The [DTLS 1.2 readings](dtls_readings.py) cover 98 indexed positions
 in [RFC 6347](https://www.rfc-editor.org/rfc/rfc6347.html) and 17 in
 [RFC 6655](https://www.rfc-editor.org/rfc/rfc6655.html). Account for
