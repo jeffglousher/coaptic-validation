@@ -36,7 +36,16 @@ class TestReset(unittest.TestCase):
         result = d.review(row(),(b"",log))
         self.assertIn("GET result",result["diagnostic"])
         self.assertNotIn("path/",str(result))
-        self.assertIn("response output",d.review(row(),(b"RESULT 69 ff",log))["observation"])
+        self.assertIn("response output",d.review(row(),(b"RESULT 69 ff",b""))["observation"])
+        with self.assertRaisesRegex(ValueError,"not attributable"):
+            d.review(row(),(b"RESULT 69 ff",log))
+        for fields in (dict(exit=0),dict(client="coap-rs"),dict(events=[])):
+            with self.assertRaisesRegex(ValueError,"not attributable"):
+                d.review(dict(row(),**fields),(b"",log))
+        with self.assertRaisesRegex(ValueError,"not attributable"):
+            d.review(row(),(b"",log.replace(b":107:",b":111:")))
+        with self.assertRaisesRegex(ValueError,"timer"):
+            d.review(dict(row(),client="coap-rs",exit=0),(b"TIMEOUT\n",b""))
         self.assertEqual(d.diagnosis(b"",log.replace(b"Reset",b"Arbitrary"))["diagnostic"],"panic")
 
     def test_early_stop_and_substituted_id(self):

@@ -104,7 +104,13 @@ fn fetch(endpoint: Endpoint, length: usize) -> ExitCode {
         app.poll(clock.elapsed().as_millis() as u64)
             .expect("client poll");
         if let Some(result) = app.take_response(call) {
-            let reply = result.expect("GET result");
+            let reply = match result {
+                Ok(reply) => reply,
+                Err(error) => {
+                    println!("ERROR {error:?}");
+                    return ExitCode::from(4);
+                }
+            };
             print!("RESULT {} ", reply.code().as_raw());
             for byte in reply.payload() {
                 print!("{byte:02x}");

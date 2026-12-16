@@ -18,6 +18,9 @@ src = runtime.rs.src
 BUILD = runtime.rs.pins
 PROBE = Path(__file__).with_name("token_decode.rs")
 INPUT = "token-codec-1"
+FIRST = "ddd9ebad07eb2e78d579e2c86c1a606ac305f732"
+FIRST_PIN = "05e53ce2d6d0303e18b144e6856e25ca6baa90f59f2c4a00f744e78b5f7324a3"
+FIRST_DRIVER = "b6ccba6b50fdf0ec50d294c8acf85b88d20228d82a7a385eebef9dd7d43ebe56"
 FLAGS = ["--edition=2021","--target",src.TARGET,"-Copt-level=3","-Cdebuginfo=0","--crate-name","token_decode"]
 POLICY = dict(id=INPUT,source=ev.DIRECTIONS,tool=ev.CLIENT_BUILD,
               census="Every client or native server datagram once per occurrence. Include the injected replies "
@@ -31,6 +34,7 @@ POLICY = dict(id=INPUT,source=ev.DIRECTIONS,tool=ev.CLIENT_BUILD,
 def oracle(raw):
     try:
         token,tail = pairs.srv.token(raw)
+        wire.check(raw[1]!=0 or len(raw)==4,"nonempty Empty message")
         if raw[0]>>4==4 and raw[1]==1 and tail==b"\x50":
             body = b""  # The original GET reader excludes this critical discovery option.
         else:
@@ -92,7 +96,7 @@ def inputs(stage,roles,more,previous,revision=None):
     require(re.fullmatch("[0-9a-f]{40}",rev),"observer revision")
     return dict(policy=POLICY,observer=rev,crate=proof["records"]["coap_lite"],compiler=proof["rustc"],
                 file=proof["dependencies"]["coap_lite"]["artifact"],probe=BUILD.code_hash(PROBE),
-                driver=BUILD.code_hash(Path(__file__)),reader=BUILD.code_hash(Path(wire.__file__)),
+                driver=FIRST_DRIVER if revision==FIRST else BUILD.code_hash(Path(__file__)),reader=BUILD.code_hash(Path(wire.__file__)),
                 input=sha256(wire_input(rows)).hexdigest(),rows=rows)
 
 
@@ -103,6 +107,8 @@ def invoke(exe,rows):
 
 
 def verify(out,plan,pin):
+    if plan["observer"]==FIRST:
+        require(pin==FIRST_PIN,"wrong original decoder receipt")
     require(digest(out/"record.json")==pin and read(out/"plan.json")==plan,"wrong codec input")
     record = read(out/"record.json")
     names = {"plan.json","record.json","token_decode.rs","token_decode.exe","samples.txt","observed.txt"}

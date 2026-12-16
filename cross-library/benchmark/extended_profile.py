@@ -36,6 +36,12 @@ FILES += ["cross-library/peers/"+p for p in ("extended-libcoap.c","extended-c/CM
 FILES += ["cross-library/Cargo.lock", "tools/benchmark/peers/libcoap/CMakeLists.txt"]
 
 
+CLIENT_SOURCE = "cross-library/peers/coaptic-udp/examples/coaptic-extended.rs"
+# The first two private controls used the panic-on-error client. Do
+# not retrospectively assign the revised error handling to those runs.
+ORIGINAL_CLIENT = "5b48b146a80c89445fbd71ac4d47555fd8c25f0b55ff09277c3f88a19fde0572"
+
+
 def sources():
     return {p: sha256((b.SUITE.parent/p).read_bytes().replace(b"\r\n",b"\n")).hexdigest() for p in FILES}
 
@@ -155,6 +161,7 @@ def transaction(key, other, n, commands):
 def verify(data):
     expected = sources()
     if data["suite"] == "2481db450d65932d72e2b5e6338a5312cb4acac9":
+        expected[CLIENT_SOURCE] = ORIGINAL_CLIENT
         # Re-evaluate that specific collector with the corrected discovery oracle.
         expected[FILES[0]] = "4db56a2fd8ed79975aa428bde579a119b532779016f81ef1ef3c63e7c8e11944"
     require(data["policy"] == POLICY and data["sources"] == expected, "profile inputs")

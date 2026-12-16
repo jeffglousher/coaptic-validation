@@ -14,6 +14,9 @@ import roles_token_evidence as evidence
 from roles_token_evidence import runtime, pairs, base
 from roles_window import observe, verify_window
 
+FIRST = "ddd9ebad07eb2e78d579e2c86c1a606ac305f732"
+FIRST_PIN = "6496f6835cb67f1f728ea2fe309c69367c4f9e9cc64a35a36c6895b1740bb1f6"
+FIRST_DRIVER = "d91be2fa445d2bd0bc5acdcd28fabb925b0d798109568de450920b31ce87b862"
 SLOTS = [(client,n) for client,options in pairs.LENGTHS.items() for n in options]
 POLICY = dict(id="token-reset-1",schedule=[list(x) for x in SLOTS],watchdog_ns=5*pairs.NS,limit=8,
               max_ns=120*pairs.NS,max_bytes=2*1024**2,
@@ -40,6 +43,9 @@ def inputs(stage,roles,more,previous,revision=None):
                 core=plan["proof"]["core"],role_build=evidence.BUILD,client_build=evidence.CLIENT_BUILD,
                 readers={Path(m).name:runtime.rs.pins.code_hash(Path(m)) for m in
                          (__file__,runtime.__file__,pairs.__file__,evidence.__file__,base.server.window.__file__)})
+    if revision==FIRST:
+        meta["readers"]["roles_reset.py"] = FIRST_DRIVER
+        meta["readers"]["roles_token_directions.py"] = runtime.FIRST_DRIVER
     return meta,clients,controls
 
 
@@ -132,6 +138,13 @@ def review(row,streams):
     extra = verify_window(row["window"],["client"],missing_client=not events)
     details = diagnosis(*streams)
     resets = kinds.count("get")
+    if details["diagnostic"].startswith("GET result"):
+        require(client=="coaptic" and resets and not row["killed"] and row["exit"]==101
+                and not streams[0] and details["diagnostic"]=="GET result · Reset at coaptic-extended.rs line 107",
+                "diagnostic not attributable to this client and stimulus")
+    if details["output"]=="timeout" and client=="coap-rs":
+        require(row["ns"]>=3*pairs.NS-15_625_000 and not row["killed"] and row["exit"]==0,
+                "incompatible Rust timer and exit")
     pending = "no valid GET" if not resets else "indeterminate"
     if resets and details["output"]=="result":
         pending = "response output after Reset stimulus"
@@ -151,6 +164,8 @@ def reference(controls,client,length):
 
 
 def verify(out,plan,pin,controls):
+    if plan["observer"]==FIRST:
+        require(pin==FIRST_PIN,"changed first Reset campaign")
     require(digest(out/"record.json")==pin and read(out/"plan.json")==plan,"wrong reset receipt")
     data = read(out/"record.json")
     rows = data["rows"]
@@ -158,6 +173,7 @@ def verify(out,plan,pin,controls):
             [(r["client"],r["length"]) for r in rows]==SLOTS,"diagnostic schedule")
     names = {"record.json","plan.json"}
     seen = set()
+    panic_logs = set()
     end = 0
     for i,row in enumerate(rows):
         key = f"reset-{i:02}"
@@ -166,6 +182,10 @@ def verify(out,plan,pin,controls):
         require(expected and row["controls"]==expected and row["binary"]==plan["images"][row["client"]]
                 and row["result"]==review(row,files(out,key)) and read(out/(key+".json"))==row
                 and digest(out/(key+".json"))==runtime.fingerprint(row),"wrong control, client or diagnostic")
+        result = row["result"]
+        if result["diagnostic"].startswith("GET result"):
+            require(result["stderr"] not in panic_logs,"duplicate panic log")
+            panic_logs.add(result["stderr"])
         times = (row["ns"],row["window"]["ns"],tuple(e["at"] for e in row["events"]))
         require(times not in seen,"copied timing")
         seen.add(times)

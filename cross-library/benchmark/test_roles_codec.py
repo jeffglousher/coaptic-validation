@@ -35,6 +35,11 @@ class TestCodec(unittest.TestCase):
             with self.assertRaises(ValueError):
                 d.interpret([row],line.encode())
 
+    def test_empty_has_no_token(self):
+        for raw in ("6100000111","79000001010203040506070809","6000000100"):
+            self.assertIsNone(d.oracle(bytes.fromhex(raw))["value"])
+        self.assertEqual(d.oracle(bytes.fromhex("70000001"))["length"],0)
+
     def test_multiplicity(self):
         r = dict(client="libcoap",server="reference",profile="fixture",window=dict(extra=[]))
         tx = msg(9)

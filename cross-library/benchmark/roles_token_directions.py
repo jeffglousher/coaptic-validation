@@ -16,6 +16,10 @@ import rs_length_build as rs
 
 READERS = (pairs,base,base.server,base.server.window,pairs.prior,pairs.wire,pairs.b,rs)
 FIELDS = ("client","server","profile","length")
+FIRST = "b0890611c4669a74373c89ad6bb9522b33b9347d"
+FIRST_PIN = "502bceab4514523073bde621c69a59ba5f7545234dfe393bf7449e2c385650d8"
+FIRST_DRIVER = "efb6e698230ce7c9a87cbafa758b476de079282f1eed39f4c27d7f6388d8331a"
+FIRST_READER = "1638084d871ba49820eecc122424d409e45f9ab7f8024ad11493ad9b7e78e695"
 
 
 def inputs(stage,roles,receipt,more,build,previous,revision=None):
@@ -26,7 +30,12 @@ def inputs(stage,roles,receipt,more,build,previous,revision=None):
     clients["coap-rs"] = [str(more/"matched/rs-lengths.exe")]
     observer = revision or rs.run(rs.src.SUITE,"git","rev-parse","HEAD")
     require(re.fullmatch("[a-f0-9]{40}",observer) and int(observer,16)>0,"invalid revision")
-    for f,value in pairs.prior.sources().items():
+    # Images in this stage are from the original clean role build, even
+    # after the working suite client learned to report GET errors.
+    frozen_files = pairs.prior.sources()
+    frozen_files[pairs.prior.CLIENT_SOURCE] = pairs.prior.ORIGINAL_CLIENT
+    frozen_files[pairs.prior.FILES[0]] = FIRST_READER
+    for f,value in frozen_files.items():
         require(rs.pins.code_hash(stage/"suite"/f)==value,"retained source mismatch "+f)
     plan = dict(policy=pairs.POLICY,observer=observer,driver=rs.pins.code_hash(Path(__file__)),
                 readers={m.__name__:rs.pins.code_hash(Path(m.__file__)) for m in READERS},
@@ -34,6 +43,9 @@ def inputs(stage,roles,receipt,more,build,previous,revision=None):
                 client={**original["hashes"],"coap-rs":record["image"]},
                 common=original["proof"]["images"],wide={k:original["hashes"][k] for k in pairs.WIDE},
                 client_build=build,client_source=record["revision"],client_files=record["files"])
+    if revision==FIRST:
+        plan["driver"] = FIRST_DRIVER
+        plan["readers"]["extended_profile"] = FIRST_READER
     require(len(set(plan["client"].values()))==5 and record["image"]!=original["hashes"]["coap-rs"],
             "client alias")
     return plan,clients,dict(common=common,wide=wide,fixture={}),prior
@@ -117,6 +129,8 @@ def check(data,history,*,redacted=False):
 
 
 def verify(out,plan,receipt,prior):
+    if plan["observer"]==FIRST:
+        require(receipt==FIRST_PIN,"changed frozen direction record")
     require(digest(out/"record.json")==receipt and read(out/"plan.json")==plan,"wrong receipt or plan")
     data = read(out/"record.json")
     require(data["plan"]==plan,"changed sources")

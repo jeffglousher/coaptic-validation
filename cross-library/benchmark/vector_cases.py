@@ -88,6 +88,7 @@ def verify(data, base):
     case = next(c for c in base["candidate_common"]["cases"] if c["id"] == "S-OSCORE-KAT")
     expected = sources()
     if data["suite"] == "fa27c7d7310f7ca19dbede10b5859955966aea93":
+        expected[wide.CLIENT_SOURCE] = wide.ORIGINAL_CLIENT
         # The sealed acquisition predates the discovery-only echo correction.
         expected["cross-library/benchmark/extended_profile.py"] = (
             "4db56a2fd8ed79975aa428bde579a119b532779016f81ef1ef3c63e7c8e11944")
