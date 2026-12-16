@@ -402,7 +402,38 @@ fn td_coap_block() {
 
 #[test]
 fn td_coap_link() {
-    assert_suite("LINK", catalog::LINK, &runner::default_pairs());
+    let Some(folder) = std::env::var_os("COAPTIC_LINK_CAPTURE_DIR") else {
+        assert_suite("LINK", catalog::LINK, &runner::default_pairs());
+        return;
+    };
+    let mut pairs = runner::default_pairs();
+    pairs.push(Pair {
+        client: "coap-rs",
+        server: "coap-rs",
+    });
+    let mut failures = vec![];
+    for &id in catalog::LINK
+        .iter()
+        .chain(runner::SIZE_CONTROLS.iter().map(|(id, _)| id))
+    {
+        for &pair in &pairs {
+            let result = runner::run_td(id, pair);
+            let file = format!("{id}-{}-{}.pcap", pair.client, pair.server);
+            let target = std::path::PathBuf::from(&folder).join(file);
+            result
+                .capture
+                .write_pcap(std::fs::File::create_new(target).unwrap())
+                .unwrap();
+            let outcome = if let Some(error) = result.error {
+                failures.push(format!("{id} {}: {error}", pair.label()));
+                "failed"
+            } else {
+                "checked"
+            };
+            eprintln!("discovery {outcome} {id} {} {}", pair.client, pair.server);
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[test]

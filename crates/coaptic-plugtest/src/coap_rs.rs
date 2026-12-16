@@ -257,7 +257,7 @@ impl CoapRsPeer {
         }
     }
 
-    pub(crate) fn conditional_server() -> Self {
+    pub(crate) fn logged_server() -> Self {
         let mut server = Self::new();
         server.log_server = true;
         server

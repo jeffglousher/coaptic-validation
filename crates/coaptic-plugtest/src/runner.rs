@@ -80,7 +80,16 @@ pub(crate) fn harness_lock() -> std::sync::MutexGuard<'static, ()> {
     LOCK.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Run `id` on `pair` and grade against the golden catalog.
+/// Supplemental size filters. These are suite controls outside the TD catalog.
+pub const SIZE_CONTROLS: &[(&str, &str)] = &[
+    ("SIZE_SHORT", "sz=12"),
+    ("SIZE_PREFIX", "sz=12*"),
+    ("SIZE_EXACT", "sz=123"),
+    ("SIZE_1024", "sz=1024"),
+    ("SIZE_2000", "sz=2000"),
+];
+
+/// Run the named TD against the golden catalog, or a size control against exact membership.
 pub fn run_td(id: &str, pair: Pair) -> TdResult {
     let _guard = harness_lock();
     if let Some(reason) = catalog::skip_reason(id) {
@@ -100,8 +109,13 @@ pub fn run_td(id: &str, pair: Pair) -> TdResult {
         let run = server.stock_observe_server(&mut client, id == "TD_COAP_OBS_10");
         return grade_td(id, pair, run, client.take_capture());
     }
-    let server = if pair.server == "coap-rs" && catalog::CONDITIONAL.contains(&id) {
-        Ok(Box::new(crate::coap_rs::CoapRsPeer::conditional_server()) as Box<dyn Peer>)
+    let size_control = SIZE_CONTROLS.iter().find(|(name, _)| *name == id);
+    // The stock coap-rs client has no wire tap. Capture at least one side for every pair.
+    let discovery = catalog::LINK.contains(&id) || size_control.is_some();
+    let server = if pair.server == "coap-rs"
+        && (catalog::CONDITIONAL.contains(&id) || (discovery && pair.client == "coap-rs"))
+    {
+        Ok(Box::new(crate::coap_rs::CoapRsPeer::logged_server()) as Box<dyn Peer>)
     } else {
         peer_by_name(pair.server)
     };
@@ -138,7 +152,10 @@ pub fn run_td(id: &str, pair: Pair) -> TdResult {
             };
         }
     };
-    let run = drive_td(id, addr, client.as_mut(), server.as_mut());
+    let run = match size_control {
+        Some((_, query)) => link(client.as_mut(), addr, &[*query]),
+        None => drive_td(id, addr, client.as_mut(), server.as_mut()),
+    };
     // coap-rs ACKs a separate CON before `send` returns, on its own socket.
     // The coaptic server records that ACK on a later poll. Wait until the
     // empty ACK is in the server log so the snapshot is the whole exchange.
@@ -162,6 +179,14 @@ pub fn run_td(id: &str, pair: Pair) -> TdResult {
     }
     capture.extend_from(&server.take_capture());
     server.stop_server();
+    if size_control.is_some() {
+        return TdResult {
+            id: id.to_owned(),
+            pair,
+            error: run.err().map(|e| e.0),
+            capture,
+        };
+    }
     grade_td(id, pair, run, capture)
 }
 
@@ -565,6 +590,9 @@ fn link(client: &mut dyn Peer, dest: SocketAddr, query: &[&str]) -> Result<(), P
         ["rt=Type2"] => &[0, 1],
         ["if=If*"] => &[0, 1],
         ["sz=*"] => &[0, 5],
+        ["sz=12" | "sz=2000"] => &[],
+        ["sz=12*" | "sz=123"] => &[0],
+        ["sz=1024"] => &[5],
         ["href=/link1"] => &[1],
         ["href=/link*"] => &[1, 2, 3],
         _ => return Err(PeerError("link: unknown expected query".into())),
@@ -603,6 +631,10 @@ fn check_link_payload(
     payload: &[u8],
     indices: &[usize],
 ) -> Result<(), PeerError> {
+    // A filter that matches nothing yields a zero-length representation.
+    if indices.is_empty() && payload.is_empty() && matches!(format, None | Some(40)) {
+        return Ok(());
+    }
     if format != Some(40) {
         return Err(PeerError(
             "link: missing or incorrect application/link-format".into(),
