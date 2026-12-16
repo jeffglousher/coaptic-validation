@@ -102,7 +102,7 @@ def trials(data,entry):
                     pending(run) if "open" in run else "32,768 timed replies verified · "+describe(run)+" · server private change at 260 s "+
                     change(server["idle"][-1]["private"])+" KiB · second warm minus first "+
                     change(server["warm"]["private"])+" KiB",pointer(run),suite=proof["suite"],core=proof["core"],
-                    sample=f'Process {i:02} · pass {spec["turn"]} · {arm(run)}',images={actor:image},
+                    sample=f'Trial {i:02} · pass {spec["turn"]} · {arm(run)}',images={actor:image},
                     collector=info["observer"],refs="RFC 7252 §§4.2, 4.4, 4.8.2, 5.2.1, 5.3.2 and 5.8.1",
                     obligation=CONTEXT,stimulus=f'Unprotected CON GET /test · seed {plan["seed"]} · '+arm(run),
                     expected=plan["policy"]["success"],oracle="Independent header and body replay, group clocks and "

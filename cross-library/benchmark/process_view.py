@@ -8,7 +8,7 @@ from replay import require
 QUALIFY = ("The original runner marked each entry passed. The review column shows how much can be "
            "checked independently here. Roster only means the declaration, execution record and original "
            "status match. It gives no independent outcome. Summary only means the saved fields lack the "
-           "step evidence needed to replay the workflow. Other reviews cover just the indicated model or trace.")
+           "step evidence needed to replay the workflow. Other reviews cover just the indicated receipts, model or trace.")
 SOURCE = ("The roles, protocols and proof requirements below come from the historical manifest. A named role "
           "can include a reference driver or shared application code. It cannot establish native capability. "
           "Declared images are campaign metadata, including where the Python driver sent the request. The case ID and indices point into the source archive.")
@@ -53,11 +53,12 @@ def summary(data):
     totals=Counter(r["review"] for r in rows)
     shared=sum(len(r["matches"])>1 for r in rows)
     common=sum(a["sha256"]==b["sha256"] for a,b in zip(rows[:181],rows[181:],strict=True))
-    require(totals=={inv.METHOD:40,inv.SUMMARY:48,inv.RELAY:30,inv.STATE:4,inv.OBSERVE:1,inv.OPEN:239}
+    require(totals=={inv.METHOD:40,inv.SUMMARY:48,inv.RELAY:30,inv.STATE:4,inv.OBSERVE:1,inv.uploads.LABEL:40,inv.OPEN:199}
             and shared==102 and common==50,"different historical review counts")
     return (f'All {len(rows)} scheduled entries have a result, 181 per Windows run. '
             f'{totals[inv.OPEN]} have roster checks only here. {totals[inv.SUMMARY]} have summaries only. '
-            f'{len(rows)-totals[inv.OPEN]-totals[inv.SUMMARY]} have model or trace checks. '
+            f'{totals[inv.uploads.LABEL]} have partial upload receipts. '
+            f'{len(rows)-totals[inv.OPEN]-totals[inv.SUMMARY]-totals[inv.uploads.LABEL]} have model or trace checks. '
             f'{shared} entries share their evidence with another entry. '
             f'{common} case IDs have identical evidence in the two runs.')
 
@@ -147,7 +148,7 @@ def render(data,table):
     return ('<section id="process"><h2>Historical process inventory</h2><p>'+summary(data)+'</p><p>'+QUALIFY+
         '</p><p>'+SOURCE+'</p><p>'+SENDERS+'</p><p>'+OVERLAP+'</p><p>'+TIMING+
         '</p><p><a href="process.csv">Inventory</a> · <a href="serial.csv">Serial timings</a> · '
-        '<a href="#process-gaps">Declared gaps</a> · <a href="#relay">Loss and repeats</a></p>'+
+        '<a href="#process-gaps">Declared gaps</a> · <a href="#relay">Loss and repeats</a> · <a href="#process-uploads">Upload receipts</a></p>'+
         controls(data)+table(["Entry · ID","Declared direction","Review scope","Same evidence","Details"],
             rows,"Historical schedule · filter separately from trials · entries start at 1 and source indices at 0")+
         '<h3 id="process-gaps">Declared gaps</h3><p>These are historical prerequisites. Later evidence needs its own '
@@ -159,4 +160,4 @@ def render(data,table):
 def markdown(data):
     return ["","## Historical process inventory","",summary(data),"",QUALIFY,"",SOURCE,"",SENDERS,"",OVERLAP,"",TIMING,"",
             "[All schedule positions](process.csv) · [Declared gaps](process-gaps.csv) · [Serial timings](serial.csv)","",
-            *inv.relay.markdown(data["reliability"])]
+            *inv.relay.markdown(data["reliability"]),*inv.uploads.markdown()]

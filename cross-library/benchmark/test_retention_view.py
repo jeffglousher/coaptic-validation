@@ -44,6 +44,8 @@ class RetentionView(unittest.TestCase):
             self.assertTrue(all(len(f["lf_sha256"])==64 for f in source["files"]))
 
     def test_export_and_trial_units(self):
+        for i,trial in enumerate(view.trials(self.data,ledger.entry)):
+            self.assertTrue(trial["sample"].startswith(f"Trial {i:02} · "))
         rows = list(view.windows(self.data))
         self.assertEqual(len(rows),20)
         self.assertEqual(len({r["wire_sha256"] for r in rows}),20)

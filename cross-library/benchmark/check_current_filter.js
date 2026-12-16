@@ -121,7 +121,7 @@ assert.equal(historyCount({run:"candidate_process"}),181);
 assert.equal(historyCount({client:"libcoap",server:"coap-rs"}),2);
 assert.equal(historyCount({client:"coap-rs",server:"libcoap"}),0);
 assert.equal(historyCount({repeat:"shared"}),102);
-assert.equal(historyCount({review:"Roster only"}),239);
+assert.equal(historyCount({review:"Roster only"}),199);
 assert.equal((html.match(/Python reference sender · Code 130 and readback 0:0 cannot verify problem body/g)||[]).length,4);
 assert.ok(html.includes("Trial pointer<select") && !html.includes("Individual trial link<select"));
 assert.equal(historyCount({review:"Summary only"}),48);
@@ -160,7 +160,17 @@ assert.equal(count({...independent,implementation:"libedhoc",role:"fixture"}),11
 assert.equal(count({...independent,implementation:"libedhoc",role:"client"}),0);
 assert.equal(count({...independent,implementation:"aiocoap"}),0);
 assert.equal(count({...independent,search:"selected after testing"}),18);
-assert.equal(rows.length,6637);
+assert.equal(historyCount({review:"Upload receipts"}),40);
+const historicalUpload={campaign:"Process upload history"};
+assert.equal(count(historicalUpload),40);
+assert.equal(count({...historicalUpload,role:"pair",verdict:"PARTIAL"}),40);
+assert.equal(count({...historicalUpload,profile:"IPv6 PSK-DTLS"}),10);
+assert.equal(count({...historicalUpload,revision:"a871a4fd927a44be0e6d6b596989a6997457da1e"}),16);
+assert.equal(rows.length,6677);
+const markdown=fs.readFileSync(path.join(process.argv[2],"matrix.md"),"utf8");
+for(const side of ["client","server"]) {
+    assert.equal(markdown.split(side+" derivation inputs · S-OSCORE-KAT").length-1,3);
+}
 const localVector = {case:"S-OSCORE-KAT"};
 assert.equal(count({...localVector,role:"derivation"}),46);
 for(const [verdict,expected] of [["PASS",22],["BLOCKED",12],["NOT TESTED",12]]) {
@@ -182,6 +192,7 @@ assert.equal(count({...providerRole,implementation:"aquilliam/edhoc",revision:"1
 assert.ok(html.includes('value="provider"') && html.includes('href="providers.csv"'));
 const quietTrial = {role:"server",campaign:"Quiet interval and resumption",case:"P-GET"};
 assert.equal(count(quietTrial),10);
+for(let i=0;i<10;i++) assert.equal(count({...quietTrial,search:"Trial 0"+i}),1);
 assert.equal(count({...quietTrial,implementation:"go-coap",revision:"bbe2e6aa37a559784213f23fa212ef3ded17f7e5"}),2);
 assert.equal(count({...quietTrial,implementation:"aiocoap",revision:"bbe2e6aa37a559784213f23fa212ef3ded17f7e5"}),0);
 assert.equal(count({...quietTrial,role:"client"}),0);

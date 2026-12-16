@@ -6,6 +6,7 @@ from pathlib import Path
 
 import check_candidate
 import process_audit
+import process_uploads as uploads
 import process_reliability as relay
 from historical_methods import ARCHIVES,old
 from replay import require
@@ -16,7 +17,7 @@ SUMMARY = "Summary only"
 RELAY = "Relay and result"
 STATE = "State trace"
 OBSERVE = "Counter trace"
-PIN = "67fc41ea7374af476f8292e762817b2e49f0374aeab5ca172b88eaa84d21a370"
+PIN = "26308a1b713b6176ec9c90b5cbb384de036d2cec2ebc4087d05f0fb3a3eddbc5"
 
 
 def crosslinks(methods,response):
@@ -99,7 +100,29 @@ def mixed_summary(profile, item):
     return SUMMARY
 
 
+def check_receipt_clocks(records):
+    # A collision is a cue to review an archive, not proof of copying.
+    seen=set()
+    def scan(node):
+        if isinstance(node,dict):
+            if "elapsed_ns" in node and "host_total_ns" in node:
+                key=node["elapsed_ns"],node["host_total_ns"]
+                require(all(type(v) is int and v>0 for v in key) and key[0]<=key[1]
+                        and key not in seen,"invalid or repeated process receipt durations")
+                seen.add(key)
+            for v in node.values():
+                scan(v)
+        elif isinstance(node,list):
+            for v in node:
+                scan(v)
+    for archive in ARCHIVES:
+        for item in records[archive]["capture"]["cases"]:
+            scan(item["evidence"])
+    require(len(seen)==1490,"unmatched process receipt durations")
+
+
 def project(records,methods,response,history):
+    check_receipt_clocks(records)
     first = records["process_campaign"]
     manifest = first["manifest"]
     cases = manifest["cases"]
@@ -157,7 +180,11 @@ def project(records,methods,response,history):
     require(not links and not previous and len(runs)==40 and len(seen)==80,"missing host overlap or relay evidence")
     for r in rows:
         r["matches"] = groups[r["sha256"]]
-    return dict(manifest=manifest,builds=proof,rows=rows,reliability=runs)
+    result = dict(manifest=manifest,builds=proof,rows=rows,reliability=runs)
+    result["uploads"] = uploads.review(result,records)
+    for check in result["uploads"]:
+        rows[check["process"]].update(review=uploads.LABEL,linked=f'#/process/uploads/{check["index"]}')
+    return result
 
 
 def collect(methods,response,history):

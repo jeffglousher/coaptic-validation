@@ -100,8 +100,9 @@ follows from silence. The 31 named local tests and six older process
 summaries have their own evidence and no share of those 400 exchanges.
 
 The [process inventory](PROCESS.md) lists both 181-case schedules. The
-75 model or trace checks are separate from 48 summary-only results and
-239 roster-only checks. Ten GET timeout trials originally carried write
+75 model or trace checks are separate from 40 partial upload workflows,
+48 summary-only results and 199 roster-only checks. The 80 upload receipts
+cover only a rejected request and final readback per workflow. Ten GET timeout trials originally carried write
 labels. No write effect is inferred. The ten restart summaries are partial.
 The separate independent inventory retains all 15 failed attempts
 alongside the 18 later or originally selected fixture passes.

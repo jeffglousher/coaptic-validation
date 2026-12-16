@@ -23,7 +23,8 @@ numbers start at 1. The two campaigns recorded 362 original passes.
 | State trace | 4 | Two OSCORE state directions per campaign |
 | Counter trace | 1 | Candidate Observe counter |
 | Summary only | 48 | Six No-Response, 16 patch, ten restart, eight Observe client, six delayed-response records and two mixed Block1 checks |
-| Roster only | 239 | Matching named record. Independent outcome review remains open here |
+| Upload receipts | 40 | Two retained client receipts per workflow. Each workflow is partial |
+| Roster only | 199 | Matching named record. Independent outcome review remains open here |
 
 For 38 entries the two runner revisions use a Python reference socket.
 The 16 patch workflows use the declared client and additional Python
@@ -40,7 +41,7 @@ code 130 (4.02) and readback `0:0`. No payload can be decoded from those
 summaries. They give no independent wire credit for the problem fields
 or the [mixed-option rule](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.1).
 
-The inventory links 105 existing trial positions. Three are earlier
+The inventory links 145 trial positions. Three are earlier
 Observe summaries already shown as partial in the common history.
 A declared client image identifies the campaign build. Some stimuli
 come from a Python driver. Do not infer a native client result from the
@@ -53,6 +54,27 @@ entries with matching evidence. Fifty case IDs have the same evidence
 in both campaigns. Equal summaries can be expected for deterministic
 fixtures. The equality check neither proves copying nor certifies
 independence. Nonmatching hashes can reflect only different timestamps.
+Across both schedules 1,490 events have paired elapsed and total host
+durations. No exact pair recurs. A repeat would require inspection.
+
+## Upload receipts
+
+[The receipt check](process_uploads.py) joins the five archived directions
+for IPv4 and IPv6 with unprotected UDP and PSK-DTLS in both runs. It
+reconstructs the intended input hashes from byte positions modulo 251.
+Each wrong-byte receipt carries 4.00 with an empty body. Each final
+readback carries 2.05 with `2:3` for accepted bodies and handler calls.
+There are 80 distinct duration pairs. None is a performance comparison.
+
+The runner expected two 2.01 responses and intermediate counts of
+`1:1` and `1:2`. The archive omits those receipts and the actual blocks.
+The request datagram counts for 2000 and 4096 bytes are 2 and 4 over UDP
+and 6 and 8 with DTLS. Handshake traffic can contribute. Counts alone
+cannot verify [Block1 ordering](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.5),
+content, Content-Format, duplicate suppression or the effect of each
+request. Both entries in process-uploads.csv repeat the workflow counts.
+Use the entry number to join them to process.csv. All 40 original passes
+remain partial here. This adds no credit to other upload campaigns.
 
 ## Relay evidence
 

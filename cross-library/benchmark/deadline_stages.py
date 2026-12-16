@@ -16,7 +16,7 @@ DETAIL = ("This follow-up asks where the next planned group boundary first fell 
           "remaining late replies. These stages include scheduling and client work. They cannot identify a server, "
           "network or host cause.")
 LIMITS = ("Groups wait for all outstanding replies, so an earlier delay can affect later dispatches. "
-          "The table includes replayed paced prefixes. Retention interruptions remain unverified. Missing scheduled replies stay separate. "
+          "The table includes replayed paced prefixes. If a quiet-interval window is interrupted, its prefix stays unverified. Missing scheduled replies stay separate. "
           "Counts describe the recorded runs. Different exposure, order and service guarantees rule out a ranking.")
 
 

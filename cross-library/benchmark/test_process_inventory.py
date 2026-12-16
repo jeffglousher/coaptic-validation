@@ -30,7 +30,7 @@ class Inventory(unittest.TestCase):
         self.assertEqual(len({r["sha256"] for r in data["rows"]}),290)
         self.assertEqual(len({r["pointer"] for r in data["rows"]}),362)
         self.assertTrue(all(r["schedule"]!=r["executed"] for r in data["rows"]))
-        self.assertEqual(sum(bool(r["linked"]) for r in data["rows"]),105)
+        self.assertEqual(sum(bool(r["linked"]) for r in data["rows"]),145)
         links = [r["linked"] for r in data["rows"] if r["linked"].startswith("#/historical/")]
         self.assertEqual(len(links),3)
         for r in data["rows"]:
@@ -92,6 +92,57 @@ class Inventory(unittest.TestCase):
         repeated["benchmarks"][0] = repeated["benchmarks"][1]
         with self.assertRaises(ValueError):
             inv.times(repeated,set())
+
+    def test_archived_uploads_remain_partial(self):
+        data=self.projection
+        cases=list(inv.uploads.trials(data,current_ledger.entry))
+        receipts=list(inv.uploads.export(data))
+        self.assertEqual(len(cases),40)
+        self.assertEqual({r["verdict"] for r in cases},{"PARTIAL"})
+        self.assertEqual({r["role"] for r in cases},{"pair"})
+        self.assertEqual(len({r["pointer"] for r in cases}),40)
+        self.assertEqual(Counter(r["profile"] for r in cases),
+                         {f"{family} {mode}":10 for family in ("IPv4","IPv6")
+                          for mode in ("unprotected UDP","PSK-DTLS")})
+        self.assertEqual(len({r["source"] for r in receipts}),80)
+        self.assertEqual(len({r["case_evidence"] for r in receipts}),40)
+        self.assertEqual(Counter((r["requests_2000"],r["requests_4096"]) for r in receipts),
+                         {(2,4):40,(6,8):40})
+        for r in receipts:
+            self.assertEqual((r["expected_code"],r["expected_hex"]),(r["observed_code"],r["observed_hex"]))
+            self.assertEqual(r["eligible"],"UNRANKED")
+        self.assertIn("partial workflows",inv.uploads.render(data,current_report.table))
+        self.assertIn("All 40 workflows remain partial", "\n".join(view.markdown(data)))
+
+    def test_cloned_elapsed_and_host_durations_across_fixtures(self):
+        first=deepcopy(self.originals["upload-udp:coaptic->coaptic"]["readback"])
+        second=deepcopy(self.originals["reliability:coaptic->drop-reply"]["result"])
+        for k in ("elapsed_ns","host_total_ns"):
+            second[k]=first[k]
+        records={a:dict(capture=dict(cases=[dict(evidence=e)])) for a,e in zip(inv.ARCHIVES,[first,second])}
+        with self.assertRaisesRegex(ValueError,"repeated process receipt"):
+            inv.check_receipt_clocks(records)
+
+    def test_changed_uploads(self):
+        t,r,p,b=next(inv.uploads.parts(self.projection))
+        original=self.originals[t["name"]]
+        seen=set()
+        inv.uploads.assess(p,original,seen)
+        with self.assertRaisesRegex(ValueError,"repeated upload timing"):
+            inv.uploads.assess(p,original,seen)
+        for k,v in (("features",[]),("address_family","ipv6-loopback"),("security","psk-dtls"),
+                    ("client","libcoap"),("server","coap-rs")):
+            with self.subTest(field=k),self.assertRaises(ValueError):
+                inv.uploads.assess(dict(p,**{k:v}),original,set())
+        for key,val in (("lengths",[2000,4096.0]),("transport","dtls"),("family","ipv6"),
+                        ("sha256",{}),("request_datagrams",{"2000":2,"4096":True}),
+                        ("request_datagrams",{"2000":1,"4096":4}),("missing",False),
+                        ("wrong_byte",dict(original["wrong_byte"],code=65)),
+                        ("wrong_byte",dict(original["wrong_byte"],payload_hex="00")),
+                        ("readback",dict(original["readback"],payload_hex=b"1:2".hex())),
+                        ("readback",dict(original["readback"],elapsed_ns=0))):
+            with self.subTest(field=key),self.assertRaises(ValueError):
+                inv.uploads.assess(p,dict(original,**{key:val}),set())
 
     def test_roles(self):
         data = self.projection["reliability"]

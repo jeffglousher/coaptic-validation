@@ -281,6 +281,7 @@ def rows(doc):
         events.extend(selector_history.trials(doc["selectors"],entry))
         events.extend(independent_view.trials(doc["profiles"],entry))
         events.extend(process_view.inv.relay.trials(doc["process"]["reliability"],entry))
+        events.extend(process_view.inv.uploads.trials(doc["process"],entry))
     events.extend(history)
     events.extend(measurements(doc["historical"]["servers"]))
     need(len(events) == len({r["pointer"] for r in events}), "duplicate observation pointer")
@@ -395,8 +396,11 @@ def markdown(doc, events, diagnostics=None, memory=None):
         actual = r["actual"].splitlines()[0] if r["campaign"] in (echo_view.LABEL, echo_view.MODE, echo_view.PILOT, echo_view.stock.LABEL, locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS, *counter_view.FOLDERS, *conditional.ev.FOLDERS, *discovery.ev.RUNS, directories_view.LABEL, directories_view.SEARCH) else r["actual"]
         reason = escape(actual).replace("\n", " ")
         limitations = "" if r["campaign"] in (echo_view.LABEL, echo_view.MODE, echo_view.PILOT, echo_view.stock.LABEL, locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS, *counter_view.FOLDERS, *conditional.ev.FOLDERS, *discovery.ev.RUNS, directories_view.LABEL, directories_view.SEARCH) else r["limits"]
-        native_sample = (r["sample"]+" · ") if r["pointer"].startswith(("#/native/","#/echo/")) else ""
-        lines.append(f'- **{r["verdict"]}** · {r["campaign"]} · {native_sample}{r["case"]} · '
+        detail = r["case"]==KAT or r["pointer"].startswith(("#/native/","#/echo/","#/process/uploads/"))
+        sample = (escape(r["sample"])+" · ") if detail and r["sample"] else ""
+        if r["pointer"].startswith("#/process/uploads/"):
+            sample += r["profile"]+" · "
+        lines.append(f'- **{r["verdict"]}** · {r["campaign"]} · {sample}{r["case"]} · '
                      f'{direction(r)} ({r["role"]}) · {reason} {limitations} · `{r["pointer"]}`')
     lines.extend(source_view.markdown(doc))
     lines.extend(["", "## Earlier NON diagnostic", "", doc["non"]["pilot"]["limit"], "", "## Historical measurements", "", doc["historical"]["servers"]["policy"]["limits"],

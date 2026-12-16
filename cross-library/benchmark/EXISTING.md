@@ -427,7 +427,7 @@ via `--directories DIRECTORY` (directory-1 and search-1), the
 [native controls](NATIVE-Q.md) via `--native DIRECTORY`,
 [Echo trials](ECHO.md) via `--echo DIRECTORY`, [No-Response](NO-RESPONSE.md)
 via `--response MASKS_DIRECTORY`, and the earlier upload
-and common attempts. It replays all forty-one views from
+and common attempts. It replays all forty-two views from
 the saved matrix.json. Earlier exported views retain their original
 reader. Use the HTML trial index or trials.csv for individual directions
 and their JSON pointers. The related_tests field names possible overlaps
@@ -448,6 +448,9 @@ earlier Python sender and recorded UDP datagrams.
 The [process inventory](PROCESS.md) links the two earlier campaigns
 in process.csv. Use process-gaps.csv for unqualified profiles, serial.csv
 for paired diagnostic samples and relay.csv for individual relay events.
+The process-uploads.csv file gives two retained receipts for each partial
+upload. Its two request counts describe the workflow and repeat on both
+rows. They are not counts for the individual receipts.
 Use counter.csv for message IDs and observer admission. Use observe.csv for counter cancellation, late traffic, callbacks, readbacks
 and the superseded fixture attempts. Use roles.csv for counter readings, client receipts, closing windows and
 tagged-client results. Empty fields identify measurements outside that
