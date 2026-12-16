@@ -119,6 +119,8 @@ test_roles_campaign
 test_roles_token
 test_roles_token_pairs
 test_roles_token_view
+test_roles_reset
+test_roles_codec
 test_rs_length_audit
 test_location_forms
 test_pace_protocol
