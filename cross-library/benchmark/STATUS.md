@@ -8,6 +8,15 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+In [five-client Echo trials](ECHO.md) all 30 controls passed and all 50
+initial challenges reached application code without automatic retries.
+The managed libcoap configuration completed eight single challenges but
+sent two Echo options together on both second challenges. The reference
+then withheld the final response. The original pilot rejected tagged
+requests, blocking all 16 managed slots. The corrected comparison repeats
+both modes in the same executable. Each attempt and the original fixture
+verdict remain visible. No other implementation inherits this finding.
+
 The [native Q-Block supplement](NATIVE-Q.md) separates 19 scheduled outcomes
 from five checks on their discovery setup. An otherwise successful libcoap
 self-pair lacked ETag and Size2 on the setup payload. Six cold trials used

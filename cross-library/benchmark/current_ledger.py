@@ -21,6 +21,7 @@ import conditional_view as conditional
 import link_view as discovery
 import directory_view as directories_view
 import native_view
+import echo_view
 import source_view
 from server_workloads import cpu_readings
 from upload_matrix import role as upload_role
@@ -238,6 +239,8 @@ def rows(doc):
     if "native" in doc:
         native_view.ev.q_refusal.enrich(history,doc["native"]["reviews"])
         events.extend(native_view.trials(doc["native"],entry))
+    if "echo" in doc:
+        events.extend(echo_view.trials(doc["echo"],entry))
     events.extend(history)
     events.extend(measurements(doc["historical"]["servers"]))
     need(len(events) == len({r["pointer"] for r in events}), "duplicate observation pointer")
@@ -294,6 +297,8 @@ def markdown(doc, events):
         lines.extend(discovery.markdown(doc["discovery"]))
     if "native" in doc:
         lines.extend(native_view.markdown(doc["native"]))
+    if "echo" in doc:
+        lines.extend(echo_view.markdown(doc["echo"]))
     if "directories" in doc:
         lines.extend(directories_view.markdown(doc["directories"],doc["search"]))
     if "counter" in doc:
@@ -324,17 +329,17 @@ def markdown(doc, events):
         lines.append("| "+" | ".join(map(str, [case, len(selected), grades["PASS"], grades["FAIL"],
                      grades["BLOCKED"], grades["NOT TESTED"], loss["injected"], loss["not reached"]]))+" |")
     lines.extend(["", "## Failures and gaps by campaign", "",
-                  "The trial CSV covers the common attempts, origin and discovery controls, paired receivers, native Q-Block and OSCORE, Location responses, token boundaries and directions, Plugtests, atomic and terminal PUTs, tag clients, Observe controls and directions, NON supplement, "
+                  "The trial CSV covers the common attempts, origin and discovery controls, paired receivers, native Q-Block and OSCORE, Echo, Location responses, token boundaries and directions, Plugtests, atomic and terminal PUTs, tag clients, Observe controls and directions, NON supplement, "
                   "historical trials and measurements. Host jobs and supporting repeats appear in the HTML.", ""])
     for r in events:
         if r["campaign"] in doc["common"] and r["campaign"] != label:
             continue
         if r["campaign"] in ("Historical", "Measurements", *paced.stats.LABELS) or r["verdict"] in ("PASS","DIAGNOSTIC"):
             continue
-        actual = r["actual"].splitlines()[0] if r["campaign"] in (locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS, *counter_view.FOLDERS, *conditional.ev.FOLDERS, *discovery.ev.RUNS, directories_view.LABEL, directories_view.SEARCH) else r["actual"]
+        actual = r["actual"].splitlines()[0] if r["campaign"] in (echo_view.LABEL, echo_view.MODE, echo_view.PILOT, locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS, *counter_view.FOLDERS, *conditional.ev.FOLDERS, *discovery.ev.RUNS, directories_view.LABEL, directories_view.SEARCH) else r["actual"]
         reason = escape(actual).replace("\n", " ")
-        limitations = "" if r["campaign"] in (locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS, *counter_view.FOLDERS, *conditional.ev.FOLDERS, *discovery.ev.RUNS, directories_view.LABEL, directories_view.SEARCH) else r["limits"]
-        native_sample = (r["sample"]+" · ") if r["pointer"].startswith("#/native/") else ""
+        limitations = "" if r["campaign"] in (echo_view.LABEL, echo_view.MODE, echo_view.PILOT, locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS, *counter_view.FOLDERS, *conditional.ev.FOLDERS, *discovery.ev.RUNS, directories_view.LABEL, directories_view.SEARCH) else r["limits"]
+        native_sample = (r["sample"]+" · ") if r["pointer"].startswith(("#/native/","#/echo/")) else ""
         lines.append(f'- **{r["verdict"]}** · {r["campaign"]} · {native_sample}{r["case"]} · '
                      f'{direction(r)} ({r["role"]}) · {reason} {limitations} · `{r["pointer"]}`')
     lines.extend(source_view.markdown(doc))

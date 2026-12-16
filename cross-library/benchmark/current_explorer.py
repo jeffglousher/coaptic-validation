@@ -5,6 +5,7 @@ from pathlib import Path
 
 from current_ledger import direction, joined
 import native_view
+import fresh_sources
 
 FILTER = Path(__file__).with_name("current_filter.js").read_text(encoding="utf8")
 
@@ -18,6 +19,11 @@ def options(key, label, items):
 
 
 def library_revisions(row):
+    if row["pointer"].startswith("#/echo/"):
+        if row["client"] == "aiocoap":
+            return [fresh_sources.AIOCOAP]
+        if row["client"] == "libcoap":
+            return [fresh_sources.LIBCOAP]
     if not row["pointer"].startswith("#/native/"):
         return []
     names = {row[k] for k in ("client", "server", "subject")}

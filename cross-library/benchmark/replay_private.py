@@ -12,10 +12,11 @@ def compare(folder, digest):
     raw = (folder/"matrix.json").read_bytes()
     need(sha256(raw).hexdigest() == digest, "different canonical matrix")
     doc = json.loads(raw)
-    need(doc["schema"] == "private-coap-view/22" and doc["historical"] == report.historical()
+    need(doc["schema"] == "private-coap-view/23" and doc["historical"] == report.historical()
          and doc["errata"] == report.errata_review.expanded() and doc["non"] == report.non_receipt.reviewed(),
          "inconsistent release inputs")
     report.check_roster(doc["host"]["plan"], doc["links"])
+    need("echo" in doc and report.echo_view.LINKS.keys() <= doc["links"].keys(),"missing Echo trials")
     need("native" in doc and report.native_view.ev.LINKS.keys() <= doc["links"].keys(),
          "missing native trials")
     need(doc["native"]["rows"][:106] == list(report.native_view.ev.go_trials()), "different native archive")

@@ -23,6 +23,7 @@ import conditional_view as conditional
 import link_view as discovery
 import directory_view as directories_view
 import native_view
+import echo_view
 import current_explorer as explorer
 import errata_review
 import case_sources
@@ -89,6 +90,7 @@ REVIEWED_FILES = {
     **discovery.ev.LINKS,
     **directories_view.LINKS,
     **native_view.ev.LINKS,
+    **echo_view.LINKS,
     fresh.LABEL: fresh.RESULTS,
     "Clean receipt": fresh.pins.RECEIPT,
     receivers.LABEL: receivers.PIN,
@@ -103,10 +105,10 @@ REVIEWED_FILES = {
 def check_roster(plan, links):
     if (plan["suite"], plan["core"]) in common.REVIEWED:
         need({k: item["sha256"] for k, item in links.items()} == REVIEWED_FILES,
-             "missing or changed reviewed campaign, include all attempts, --uploads, --rebuild, --location, --origin, --roles, --extensions, --observe, --conditional, --discovery, --directories, --native and --pace")
+             "missing or changed reviewed campaign, include all attempts, --uploads, --rebuild, --location, --origin, --roles, --extensions, --observe, --conditional, --discovery, --directories, --native, --echo and --pace")
 
 
-def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, location=None, pace=None, origin=None, roles=None, extensions=None, watch_dir=None, conditional_dir=None, discovery_dir=None, matched_dir=None, native_dir=None):
+def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, location=None, pace=None, origin=None, roles=None, extensions=None, watch_dir=None, conditional_dir=None, discovery_dir=None, matched_dir=None, native_dir=None, echo_dir=None):
     record, rows = plug.review(plug_dir)
     need((plug_dir/"matrix.md").read_bytes() == plug.render(record, rows).encode(), "changed Plugtest matrix")
     features.verify(folder/"features")
@@ -236,6 +238,14 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
         windows = paced.load(root, clean)
         for label, directory in zip(paced.stats.LABELS, (root, root/"shifted"), strict=True):
             files[label] = directory/"finish.json"
+    if echo_dir:
+        need(rebuild is not None and location is not None and
+             location.resolve() == (rebuild/"location-1").resolve(), "Echo requires the original POST build")
+        echo = echo_view.load(rebuild.resolve(),echo_dir.resolve())
+        for group,path in (("Echo",echo_dir/"trials"),(echo_view.PILOT,echo_dir/"mode-1/trials"),
+                           (echo_view.MODE,echo_dir/"mode-2")):
+            for kind in ("plan","record"):
+                files[group+" "+kind] = path/(kind+".json")
     if native_dir:
         native = native_view.ev.load(native_dir)
         for key in native_view.ev.ORDER:
@@ -244,7 +254,7 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     check_roster(host["plan"], links)
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/22", **({"native":native} if native_dir else {}), **(matched if matched_dir else {}), **({"discovery":directories} if discovery_dir else {}),
+    return dict(schema="private-coap-view/23", **({"echo":echo} if echo_dir else {}), **({"native":native} if native_dir else {}), **(matched if matched_dir else {}), **({"discovery":directories} if discovery_dir else {}),
                 **({"conditional":workflows} if conditional_dir else {}),
                 **({"watch":watch,"counter":counter} if watch_dir else {}),
                 **({"extensions":lengths,"diagnostics":diagnostics} if extensions else {}),
@@ -527,6 +537,7 @@ def render(doc, events=None):
              f'<p>Suite <b>{doc["readiness"]}</b> · Coaptic qualification <b>{doc["qualification"]}</b> · Private evidence</p>',
              '<nav aria-label="Report sections"><a href="#trials">Find a trial</a><a href="#gaps">Gaps</a>'
              '<a href="#plug">Plugtest</a><a href="#host">Host</a><a href="#live">Five stacks</a>'
+             +('<a href="#echo">Echo clients</a>' if 'echo' in doc else '')
              +('<a href="#native">Native Q-Block and OSCORE</a>' if 'native' in doc else '')
              +('<a href="#directories">Discovery by server</a>' if "directories" in doc else "")
              +('<a href="#discovery">Discovery</a>' if "discovery" in doc else "")
@@ -546,6 +557,7 @@ def render(doc, events=None):
              f'<a href="{txt(doc["archive"])}">Full historical evidence</a></details>',
              explorer.explorer(events), explorer.gaps(doc, table),
              ext.render(doc["extensions"], table, verdict) if "extensions" in doc else "",
+             echo_view.render(doc["echo"],table,verdict) if "echo" in doc else "",
              native_view.render(doc["native"],table,verdict) if "native" in doc else "",
              directories_view.render(doc["directories"],doc["search"],table,verdict) if "directories" in doc else "",
              discovery.render(doc["discovery"],table,verdict) if "discovery" in doc else "",
@@ -619,6 +631,10 @@ def exports(saved):
              "missing token requirements")
         extra["tokens.csv"]=ledger.csv_text(list(ext.export(data)))
         extra["token-coverage.csv"]=ledger.csv_text(list(ext.coverage(data)))
+    if "echo" in saved:
+        echo_view.check(saved["echo"])
+        need(set(echo_view.MARKERS + echo_view.MODE_REFS[1:3]) <= saved["language"]["readings"].keys(),"missing Echo readings")
+        extra["echo.csv"] = ledger.csv_text(list(echo_view.export(saved["echo"])))
     if "native" in saved:
         native_view.ev.check(saved["native"])
         need(set(native_view.MARKERS+["9177-605-1","9177-846-1","9177-862-1"]) <= saved["language"]["readings"].keys(), "missing RFC 9177 metadata requirements")
@@ -699,6 +715,7 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=("create", "verify"))
     for key in ("folder", "plug", "core"):
         parser.add_argument("--"+key, type=Path, required=True)
+    parser.add_argument("--echo",type=Path,help="Private Echo trials and paired libcoap mode fixture")
     parser.add_argument("--native",type=Path,help="Private q-1 and probe-1 parent")
     parser.add_argument("--directories",type=Path,help="Private directory-1 and search-1 parent")
     parser.add_argument("--discovery",type=Path,help="Private LINK fixtures, original and comparison")
@@ -716,7 +733,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, help="New private report directory, default FOLDER/comparison")
     args = parser.parse_args()
     receipts = json.loads(args.common_receipts.read_bytes()) if args.common_receipts else None
-    doc = load(args.folder, args.plug, args.core, receipts, args.uploads, args.rebuild, args.location, args.pace, args.origin, args.roles, args.extensions, args.observe, args.conditional, args.discovery, args.directories, args.native)
+    doc = load(args.folder, args.plug, args.core, receipts, args.uploads, args.rebuild, args.location, args.pace, args.origin, args.roles, args.extensions, args.observe, args.conditional, args.discovery, args.directories, args.native, args.echo)
     output = args.output or args.folder/"comparison"
     report(output, doc, args.action == "create")
     print("Verified", output/"index.html")
