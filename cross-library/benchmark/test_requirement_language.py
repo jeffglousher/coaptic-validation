@@ -401,7 +401,9 @@ class LanguageTests(unittest.TestCase):
     def test_oscore_inner_outer_and_freshness(self):
         audit=language.current()
         rows=[r for r in language.records(audit) if r["document"]=="RFC8613"]
-        self.assertEqual(sum(not r["role"] for r in rows),132)
+        self.assertEqual(len(rows),188)
+        self.assertTrue(all(r["role"] and r["limitations"] for r in rows))
+        self.assertEqual(sum(r["review"]=="Terminology" for r in rows),11)
         refs=audit["readings"]
         self.assertIn("before",refs["8613-1105-1"]["expectation"])
         self.assertIn("discard",refs["8613-1137-1"]["expectation"])
@@ -417,6 +419,22 @@ class LanguageTests(unittest.TestCase):
             with self.subTest(erratum=id),patch.object(language.errata_review,"expanded",return_value=data):
                 with self.assertRaisesRegex(ValueError,"OSCORE"):
                     language.current()
+
+    def test_oscore_roles_and_limits(self):
+        data=language.current()
+        for key,part in (("360-2","proxy role"),("426-1","zero-length"),("641-1","SHA-256"),
+                         ("961-2","instance order"),("1189-1","FETCH"),("1260-1","empty Inner"),
+                         ("1368-1","POST"),("1397-1","CSM"),("1452-1","zero byte"),
+                         ("1661-1","version 1"),("2063-1","oldest"),("2107-1","after recovery"),
+                         ("2458-1","Ignore"),("2458-2","once"),("2516-1","Do not originate"),
+                         ("3216-1","10001"),("3841-2","challenge"),("4082-1","rejection"),
+                         ("5138-1","unprotected"),("5166-1","TLS")):
+            with self.subTest(position=key):
+                self.assertIn(part,data["readings"]["8613-"+key]["expectation"])
+        extras={r["first"]:r for r in data["context"] if r["section"].startswith("8613/")}
+        self.assertIn("nil",extras[681]["expectation"])
+        self.assertIn("new sender sequence",extras[737]["expectation"])
+        self.assertIn("lower bound",extras[3835]["expectation"])
 
     def test_dtls12_and_ccm(self):
         audit=language.current()

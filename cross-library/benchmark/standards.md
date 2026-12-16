@@ -134,6 +134,13 @@ reported, 16 held and 7 rejected. Keep status and text digests together.
 address derived from a 16-bit short address. For record numbering see
 [EID 3761](https://www.rfc-editor.org/errata/eid3761).
 
+All 188 uppercase positions in [RFC 8613](https://www.rfc-editor.org/rfc/rfc8613.html)
+have an interpretation or terminology classification. The
+[role review](oscore_roles.py) covers optional roles, derivation,
+field placement, Observe, signaling, discovery and recovery procedures.
+A classification does not establish that a test exercises the rule.
+Retain missing procedures and device evidence as open work.
+
 The [OSCORE readings](oscore_readings.py) separate authenticated
 [Inner blocks](https://www.rfc-editor.org/rfc/rfc8613.html#section-4.1.3.4.1)
 from Outer reassembly. A body and its authenticated blocks give no
