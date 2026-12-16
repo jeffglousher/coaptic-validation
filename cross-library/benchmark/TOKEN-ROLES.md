@@ -54,3 +54,24 @@ A CoAP intermediary terminates one hop and establishes another.
 An unmodified datagram relay does not test this. CSM limits, stateless
 request handling, Observe aggregation, caching of support and protected
 token reuse all require different evidence. See [the source readings](token_readings.py).
+
+The first sealed run, revision 3962dc2, uses the checksum in
+[the replay reader](roles_token_run.py). Replay also requires one
+sweep within the default exchange lifetime. A separate CON or NON
+response cannot reuse a server MID for another exchange. Do not
+confuse echoed request MIDs with server allocations. All observed
+responses in this run were ACKs or Resets. There was no separate
+response coverage from these servers.
+
+- Server 04, index 3, carries a 13-byte token in the request. The
+  aiocoap response has nibble 13 and extension 0 but only twelve
+  subsequent bytes. The independent full parser classifies a truncated
+  token. The first reader called it unmatched.
+- Client 01, coap-rs, sent the nine-byte request twice. Two correct
+  challenge replies left the fixture. The client printed TIMEOUT and
+  exited zero. No successful application receipt followed.
+- Client indices 04 through 07 record typed local refusals by Go. No
+  packet was observed. These are client results only.
+- coap-rs at 12 bytes is an open adapter gap. Lengths 13 and 32 have
+  distinct encoding prerequisites. One ordinary aiocoap receipt cannot
+  establish its ability to select an extended token.

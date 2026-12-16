@@ -182,8 +182,21 @@ def review(row):
                  if v["outcome"]!=original]
     # Discovery applies to this socket and process only. A prior full
     # extension echo changes the interpretation of a subsequent Reset.
+    require(type(row["ns"]) is int and 0<row["ns"]<247_000_000_000,
+            "outside the default exchange lifetime")
     confirmed=False
-    for v in results:
+    generated={}
+    for v,event in zip(results,events,strict=True):
+        # Only the server's CON/NON responses allocate sender MIDs.
+        # An ACK or Reset echoes the other direction's MID. A duplicate
+        # in one exchange is different from reuse for another token.
+        for e in event["series"]:
+            raw=bytes.fromhex(e["packet"])
+            if len(raw)<4 or raw[0]>>4 not in (4,5) or classify(packet(v["index"]),raw)[1] is None:
+                continue
+            first=generated.setdefault(raw[2:4],v["index"])
+            if first!=v["index"]:
+                v.update(verdict="FAIL",reason="Separate response MID reused across exchanges")
         if confirmed and v["outcome"]=="reset" and v["length"]>8:
             v.update(verdict="FAIL",reason="Reset after earlier extended-token recognition on the same endpoint")
         confirmed |= (v["length"]>8 and v["code"] is not None and not events[v["index"]]["window"]["extra"]

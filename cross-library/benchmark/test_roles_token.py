@@ -75,7 +75,7 @@ class ServerTokens(unittest.TestCase):
                 bad["events"][5]["window"]=deepcopy(bad["events"][2]["window"])
             if defect=="oversize":
                 tx=s.packet(9)
-                bad["events"][9]["rx"]=(bytes([tx[0]+32,128])+tx[2:-5]+b"\\xff"+b"x"*66000).hex()
+                bad["events"][9]["rx"]=(bytes([tx[0]+32,128])+tx[2:-5]+b"\xff"+b"x"*66000).hex()
                 bad["events"][9]["series"][0]["packet"]=bad["events"][9]["rx"]
             if defect=="window":
                 bad["events"][4]["window"]["ns"]=1
@@ -136,3 +136,23 @@ class ServerTokens(unittest.TestCase):
                 bad["series"][0]["action"]="6000ffff"
                 with self.assertRaisesRegex(ValueError,"acknowledgement"):
                     grade(bad)
+
+    def test_distinct_separate_mid_namespace(self):
+        events=[]
+        for i in range(len(s.LENGTHS)):
+            tx=s.packet(i)
+            mid=b"\x13\x00"  # same as the first request, in the independent sender space
+            reply=bytes([tx[0]+16*(i%2),69])+mid+tx[4:-len(s.token(tx)[1])]+b"\xffqualification"
+            empty="6000"+tx[2:4].hex()
+            frames=[dict(packet=empty,action=None,at=1,end=2),
+                    dict(packet=reply.hex(),action="60001300" if not i%2 else None,at=3,end=4)]
+            events.append(dict(tx=tx.hex(),rx=empty,ns=1,span_ns=5,series=frames,
+                               window=dict(ns=s.window.SPAN+i,ports={"server":[1,2]},extra=[])))
+        row=dict(events=events,actor="libcoap",profile="common",ns=3_000_000_000)
+        results=s.review(row)["results"]
+        self.assertEqual(results[0]["verdict"],"PASS")
+        for result in results[1:]:
+            self.assertEqual(result["verdict"],"FAIL")
+            self.assertIn("MID reused",result["reason"])
+        with self.assertRaisesRegex(ValueError,"exchange lifetime"):
+            s.review(dict(row,ns=247_000_000_000))

@@ -16,6 +16,10 @@ import roles_upload
 from roles_upload import check_time
 import token_clients as boundary
 
+ACQUIRED="3962dc276eb94fc3a50001e2a491a1e791b482ea"
+SEALED="b3e1368d12a7298f59aa2e95564ce284708bc4afd7ed8b66c7b59f2e140b49ad"
+ACQUIRED_DRIVER="760f411765b91dda2d4962c1a00a71429b41784ad16ce3259e9f4a7564206124"
+ACQUIRED_READER="23a9a38d1c8979f9ae7bcba2c9aff39258311a6d89c4431930f185abff000529"
 IMAGES={"coaptic":"coaptic-extended","libcoap":"extended-libcoap","go-coap":"extended-client","coap-rs":"rs-extended"}
 CLIENTS=[(k,n) for k,lengths in boundary.PLAN.items() for n in lengths]
 CONTROL="c1ce591e53e21e2495dce055f6b049908540c97ac3616c0704f93f1987f83d15"
@@ -57,6 +61,9 @@ def inputs(stage,folder,receipt,revision=None):
     meta=dict(policy=POLICY,observer=observer,build=receipt,builder=plan["builder"],proof=proof,
               hashes=hashes,python=digest(script),driver=build.pins.code_hash(Path(__file__)),
               readers={m.__name__:build.pins.code_hash(Path(m.__file__)) for m in READERS})
+    if revision==ACQUIRED:
+        meta.update(driver=ACQUIRED_DRIVER)
+        meta["readers"]["roles_token_server"]=ACQUIRED_READER
     return meta,base,roles
 
 
@@ -157,6 +164,8 @@ def check(data,prior):
 
 
 def verify(out,plan,receipt,prior):
+    if plan["observer"]==ACQUIRED:
+        require(receipt==SEALED,"changed frozen token receipt")
     require(digest(out/"record.json")==receipt and read(out/"plan.json")==plan,"changed plan or digest")
     data=read(out/"record.json")
     require(data["plan"]==plan,"wrong sources")
