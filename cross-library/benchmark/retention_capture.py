@@ -64,6 +64,13 @@ def quiet(sockets,record):
         raise ValueError("queued UDP traffic")
 
 
+def check_owner(first,marker,expected):
+    require(marker["image"]==expected and
+            all(marker[k]==first[k] for k in ("owner","image","port")) and
+            marker["binding"]==custody.binding("server",marker),
+            "changed server custody")
+
+
 def measure(command,spec,seed,record,traces,cycles):
     start=record["origin_ns"]=clock()
     def timing():
@@ -73,6 +80,7 @@ def measure(command,spec,seed,record,traces,cycles):
             return custody.owner(pid,port,command+["benchmark-serve"],"server")
         record.update(server_pid=pid,driver_pid=os.getpid())
         record["server"]=owner()
+        check_owner(record["server"],record["server"],record["image"])
         processes=dict(server=psutil.Process(pid),driver=psutil.Process())
         peer=(benchmark.LOOPBACK,port)
         sockets=[stack.enter_context(benchmark.datagram_socket()) for _ in range(WIDTH)]
@@ -125,7 +133,9 @@ def measure(command,spec,seed,record,traces,cycles):
                     record["idle"].append(sample)
                     require(sample["at"]-target<=policy.POLICY["max_idle_lag_ns"],"idle sampling lag")
                 record["resumed"]=owner()
+                check_owner(record["server"],record["resumed"],record["image"])
         record["final"]=owner()
+        check_owner(record["server"],record["final"],record["image"])
         quiet(sockets,record)
         timing()
     record["duration_ns"]=clock()-start
@@ -156,11 +166,18 @@ def collect(stage,folder,preflight=False):
     for spec in plan["schedule"]:
         name=f'{spec["index"]:02}'
         traces=[Trace(),Trace()]
-        record=dict(spec=spec,started=utc(),status="incomplete",waves=[],idle=[])
+        record=dict(spec=spec,started=utc(),status="incomplete",waves=[],idle=[],
+                    image=plan["inputs"]["proof"]["images"][spec["actor"]])
         print(name,spec["actor"],"sampled" if spec["sampled"] else "boundaries",record["started"],flush=True)
         try:
             measure(commands[spec["actor"]],spec,plan["seed"],record,traces,cycles)
-        except (ValueError,OSError,psutil.Error,benchmark.Blocked,wire.Mismatch) as exc:
+        except (OSError,psutil.Error) as exc:
+            record.update(error=type(exc).__name__,reason="process or socket fault")
+            # A launch or cleanup fault can occur before the server context
+            # returns a PID. Never infer termination from missing identity.
+            if "server_pid" not in record or psutil.pid_exists(record["server_pid"]):
+                raise
+        except (ValueError,benchmark.Blocked,wire.Mismatch) as exc:
             record.update(error=type(exc).__name__,reason=str(exc) if type(exc) is ValueError else "review required")
         finally:
             record["stopped_ns"]=clock()
@@ -177,7 +194,10 @@ def collect(stage,folder,preflight=False):
         del t,traces
         digests.append(src.digest(folder/(name+".json")))
         print(name,record["status"],[w["useful"] for w in record["waves"]],record.get("reason",""),flush=True)
-        require("server_pid" not in record or not psutil.pid_exists(record["server_pid"]),"verify server stop")
+        if "server_pid" in record:
+            require(not psutil.pid_exists(record["server_pid"]),"verify server stop")
+        else:
+            require(record.get("error")==benchmark.Blocked.__name__,"unconfirmed server supervision")
         require(sum(path.stat().st_size for path in folder.iterdir())<=policy.POLICY["max_output_bytes"]-4096,
                 "output guard")
     # The observer revision is frozen before starting. Validate every input

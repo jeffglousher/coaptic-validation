@@ -31,6 +31,17 @@ class Sampling(unittest.TestCase):
             with self.assertRaises(ValueError):
                 rules.request(*args)
 
+    def test_server_identity_is_fixed_across_idle(self):
+        first=dict(owner="server",port=5683,at=4,image="binary")
+        def seal(mark):
+            return dict(mark,binding=live.custody.binding("server",mark))
+        live.check_owner(first,seal(dict(first,at=69)),"binary")
+        for change in [dict(owner="replacement"),dict(image="other"),dict(port=1234)]:
+            with self.assertRaises(ValueError):
+                live.check_owner(first,seal(dict(first,**change)),"binary")
+        with self.assertRaises(ValueError):
+            live.check_owner(first,seal(first),"other")
+
     def test_trailing_evidence_survives_refusal(self):
         from unittest.mock import Mock,patch
         sock=Mock()
