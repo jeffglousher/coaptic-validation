@@ -112,3 +112,4 @@ test_location_campaign
 test_case_sources
 test_location_forms
 test_pace_protocol
+test_pace_replay

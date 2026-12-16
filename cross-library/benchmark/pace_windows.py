@@ -18,6 +18,7 @@ import benchmark
 import five
 import fresh_sources as src
 import pace_protocol as rules
+import pace_phase
 from replay import require
 import wire
 
@@ -28,7 +29,7 @@ def inputs(stage):
     for key in ("PYTHONPATH", "PYTHONNOUSERSITE", "PYTHONDONTWRITEBYTECODE", "PYTHONUTF8"):
         os.environ[key] = env[key]
     files = [Path(__file__), *(Path(m.__file__) for m in
-             (rules, benchmark, five, wire, sys.modules["native_diagnostic"]))]
+             (rules, pace_phase, benchmark, five, wire, sys.modules["native_diagnostic"]))]
     return commands, dict(proof=proof, observer=src.run(src.SUITE, "git", "rev-parse", "HEAD"),
                           receipt=rules.pins.RECEIPT, sources={p.name: rules.pins.code_hash(p) for p in files},
                           python=sys.version, launcher=src.digest(Path(sys.executable)), psutil=psutil.__version__,
@@ -50,7 +51,7 @@ def snapshot(processes, cycles, origin, row):
     return stamp
 
 
-def exchange(slot, first, base, sockets, peer, trace, state):
+def exchange(slot, first, base, sockets, peer, trace, state, packet=rules.packet):
     state["first"] = first
     deadline = clock()+rules.GUARD
     waiting = {}
@@ -58,7 +59,7 @@ def exchange(slot, first, base, sockets, peer, trace, state):
     try:
         for offset, sock in enumerate(sockets):
             lane = first+offset
-            sent = rules.packet(slot, lane)
+            sent = packet(slot, lane)
             stamp = clock()-base
             attempt = (lane, stamp, sent)
             require(sock.sendto(sent, peer) == len(sent), "short UDP send")
@@ -95,8 +96,9 @@ def exchange(slot, first, base, sockets, peer, trace, state):
         raise
 
 
-def measure(command, spec, row, trace, cycles):
+def measure(command, spec, row, trace, cycles, shifted=False):
     width = spec["width"]
+    request = pace_phase.packet if shifted else rules.packet
     start = clock()
     with benchmark.server(command, row, include_pid=True) as (port, pid), ExitStack() as stack:
         row.update(ready_ns=clock()-start, server_pid=pid, driver_pid=os.getpid(), server_port=port)
@@ -112,7 +114,7 @@ def measure(command, spec, row, trace, cycles):
         row["phase"] = "warm"
         warm = clock()
         for i in range(0, rules.WARM, width):
-            exchange(spec["index"], i, warm, sockets, peer, trace, row)
+            exchange(spec["index"], i, warm, sockets, peer, trace, row, request)
         row["warm_ns"] = clock()-warm
         row["phase"] = "measurement"
         row["first"] = rules.WARM
@@ -121,13 +123,17 @@ def measure(command, spec, row, trace, cycles):
         row.update(offset_ns=base-start, samples=[])
         for i in range(0, rules.COUNT, width):
             row["first"] = rules.WARM+i
-            delay = base+rules.target(i)-clock()
+            target = pace_phase.target(i, width) if shifted else rules.target(i)
+            delay = base+target-clock()
             if delay > 0:
                 sleep(delay/rules.SECOND)
             require(clock()-base < rules.POLICY["window_limit_ns"], "window time guard")
             if i and i % rules.RATE == 0:
                 row["samples"].append(snapshot(processes, cycles, start, row))
-            exchange(spec["index"], rules.WARM+i, base, sockets, peer, trace, row)
+                if clock()-base >= rules.POLICY["window_limit_ns"]:
+                    row["guard_after_probe"] = True
+                    raise ValueError("window time guard")
+            exchange(spec["index"], rules.WARM+i, base, sockets, peer, trace, row, request)
         remaining = base+rules.target(rules.COUNT)-clock()
         if remaining > 0:
             sleep(remaining/rules.SECOND)
@@ -146,13 +152,13 @@ def measure(command, spec, row, trace, cycles):
     row.update(status="complete", phase="finished")
 
 
-def collect(stage, out):
+def collect(stage, out, shifted=False):
     require(sys.platform == "win32", "Windows collector only")
     src.clean(src.SUITE, src.run(src.SUITE, "git", "rev-parse", "HEAD"))
     commands, before = inputs(stage)
     cycles = five.windows_cycle_reader()
     out.mkdir()
-    plan = dict(policy=rules.POLICY, schedule=rules.schedule(), inputs=before)
+    plan = dict(policy=pace_phase.POLICY if shifted else rules.POLICY, schedule=rules.schedule(), inputs=before)
     src.save(out/"plan.json", plan)
     manifest = []
     for spec in plan["schedule"]:
@@ -162,7 +168,7 @@ def collect(stage, out):
         trace = bytearray()
         opened = clock()
         try:
-            measure(commands[actor], spec, row, trace, cycles)
+            measure(commands[actor], spec, row, trace, cycles, shifted)
         except (ValueError, wire.Mismatch, OSError, benchmark.Blocked, psutil.Error, subprocess.TimeoutExpired) as exc:
             row.update(status="incomplete", error=type(exc).__name__,
                        reason=str(exc) if type(exc) is ValueError else "needs review")
@@ -192,6 +198,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--shifted", action="store_true", help="gradually shift the phase within each 1,024 groups")
     parser.add_argument("--preflight", action="store_true")
     args = parser.parse_args()
     if args.preflight:
@@ -200,4 +207,4 @@ if __name__ == "__main__":
         check = snapshot(dict(driver=psutil.Process()), five.windows_cycle_reader(), clock(), {})
         print(sorted(check["driver"]))
     else:
-        collect(args.stage.resolve(), args.output.resolve())
+        collect(args.stage.resolve(), args.output.resolve(), args.shifted)

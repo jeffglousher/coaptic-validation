@@ -19,7 +19,7 @@ deadline makes the two miss rates specific to their respective profiles.
 A and B launch the same binary twice. Each of five rotations contains both
 widths and two mirrored passes through all five servers. Each server occupies
 each of the ten positions once per width. Alternating the first arm limits
-order bias. Each rotation ends with the same server that started it. The
+order bias. Within each width the second pass ends with the server that started the first pass. The
 middle server runs twice in succession, rotating that effect across the
 five servers. Each observation starts a new server process. The external
 driver persists, so its peak working set spans earlier windows. The server
@@ -71,3 +71,47 @@ Retain the printed digest separately. A sealed record confirms acquisition
 ended and identities matched. It does not certify performance. The
 per-window compressed trace and metadata files, plan and manifest are
 required inputs for independent replay.
+
+## Follow-up on clock sensitivity
+
+The first fixed-cadence controls contained windows with no recorded
+CPU ticks despite nonzero process cycle deltas. The same image and
+socket count sometimes gave a different tick count in another window.
+This observation motivated a second, separately frozen experiment.
+Keep every result from the first, including the unfinished Go window.
+
+The [second schedule](pace_phase.py) keeps the five images, 100 process
+starts, rotation, useful request target, deadlines relative to the next
+group, warm-up and eight-second duration. For each 1,024 groups the
+release time moves gradually one group period later, then back to the
+original phase. Successive intervals differ from nominal by about
+0.195%, plus nanosecond rounding. Both widths end on an exact cycle.
+Request tokens use a different prefix so a copied response cannot stand
+in for a second observation. No service capacity or output was changed.
+Compare zero-tick counts, the number reaching 20 ticks and repeat
+differences across all actors and both roles. The runs occur in sequence.
+Host activity, slight spacing differences and the changed token values
+remain possible explanations. This is a sensitivity check only.
+
+After verifying the original receipt, run the same capture command
+with a new output directory and `--shifted`. Preserve both separately
+printed hashes. For each directory verify raw events with
+`python -B pace_replay.py DIRECTORY FINISH_SHA256`. Replay checks the
+manifest, unique responses, release and receipt clocks, legal group
+barriers, active and idle observations, and the last verified entry of
+an interrupted window. The preflight and manifest use the same clean
+five-image proof. An unfamiliar exit path requires review.
+
+### Raw trace
+
+Each window has metadata JSON and a zlib stream. Decode a stream as
+a sequence of little-endian records. The fixed 29-byte header is three
+64-bit unsigned clock offsets (before send, after receive, after
+verification), a 16-bit request index, a 16-bit responding port and
+an 8-bit byte count. The original reply follows immediately. The
+clock origin resets after warm-up. The index includes the 64 warm-ups,
+and its remainder modulo socket count selects the socket. Warm-up has
+no release targets. All offsets and process time deltas are nanoseconds.
+Private bytes, working set and peak working set overlap. Do not add
+them. A sample above the memory guard is preserved even when it aborts
+the window.
