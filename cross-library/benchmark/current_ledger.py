@@ -32,6 +32,7 @@ import method_view
 import selector_history
 import process_view
 import independent_view
+import edhoc_archive
 import host_contracts
 import host_inventory_view as local_view
 import source_view
@@ -285,6 +286,7 @@ def rows(doc):
         events.extend(response_view.trials(doc["response"],doc["host"],entry))
         events.extend(host_contracts.trials(doc["contracts"],doc["host"],entry,events))
         events.extend(selector_history.trials(doc["selectors"],entry))
+        events.extend(edhoc_archive.trials(doc["agreement"],entry))
         events.extend(independent_view.trials(doc["profiles"],entry))
         events.extend(process_view.inv.relay.trials(doc["process"]["reliability"],entry))
         events.extend(process_view.inv.uploads.trials(doc["process"],entry))
@@ -320,6 +322,8 @@ def windows(servers):
 
 
 def direction(r):
+    if r["pointer"].startswith("#/agreement/"):
+        return r["subject"]+" with "+r["fixture_peer"]
     if r["role"]=="fixture" and r["pointer"].startswith("#/process/separate/"):
         return r["subject"]+" → "+r["fixture_peer"]+" fixture"
     return " → ".join(x for x in [r["client"], r["server"], r["subject"]] if x) or "No endpoint"
@@ -355,6 +359,7 @@ def markdown(doc, events, diagnostics=None, memory=None):
     if "echo" in doc:
         lines.extend(echo_view.markdown(doc["echo"]))
     if "response" in doc:
+        lines.extend(edhoc_archive.markdown(doc["agreement"]))
         lines.extend(independent_view.markdown(doc["profiles"]))
         lines.extend(process_view.markdown(doc["process"]))
         lines.extend(host_contracts.markdown(doc))
@@ -405,12 +410,14 @@ def markdown(doc, events, diagnostics=None, memory=None):
     for r in events:
         if r["campaign"] in doc["common"] and r["campaign"] != label:
             continue
+        if r["campaign"] == edhoc_archive.LABEL and r["verdict"] != "FAIL":
+            continue  # The archive table summarizes all 160 partials and 94 diagnostic rows.
         if r["campaign"] in ("Historical", "Measurements", *paced.stats.LABELS) or r["verdict"] in ("PASS","DIAGNOSTIC"):
             continue
         actual = r["actual"].splitlines()[0] if r["campaign"] in (echo_view.LABEL, echo_view.MODE, echo_view.PILOT, echo_view.stock.LABEL, locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS, *counter_view.FOLDERS, *conditional.ev.FOLDERS, *discovery.ev.RUNS, directories_view.LABEL, directories_view.SEARCH) else r["actual"]
         reason = escape(actual).replace("\n", " ")
         limitations = "" if r["campaign"] in (echo_view.LABEL, echo_view.MODE, echo_view.PILOT, echo_view.stock.LABEL, locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS, *counter_view.FOLDERS, *conditional.ev.FOLDERS, *discovery.ev.RUNS, directories_view.LABEL, directories_view.SEARCH) else r["limits"]
-        detail = r["case"]==KAT or r["pointer"].startswith(("#/native/","#/echo/","#/process/uploads/","#/process/separate/","#/process/rows/","#/process/cap/","#/process/qloss/","#/process/dtls/","#/process/protected/"))
+        detail = r["case"]==KAT or r["pointer"].startswith(("#/agreement/","#/native/","#/echo/","#/process/uploads/","#/process/separate/","#/process/rows/","#/process/cap/","#/process/qloss/","#/process/dtls/","#/process/protected/"))
         sample = (escape(r["sample"])+" · ") if detail and r["sample"] else ""
         if r["pointer"].startswith("#/process/uploads/"):
             sample += r["profile"]+" · "

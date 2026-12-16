@@ -240,7 +240,22 @@ assert.equal(count({...secureHistory,revision:"851533c3cf63d16984d370ce39d586ecb
 assert.equal(count({...secureHistory,search:"Additional final readback 5:5."}),2);
 assert.equal(count({...secureHistory,search:"6,500 ms budget"}),2);
 assert.equal(count({...secureHistory,search:"700 ms budget"}),2);
-assert.equal(rows.length,6857);
+const archive={campaign:"EDHOC fixture archive"};
+assert.equal(count(archive),258);
+assert.equal(count({...archive,role:"fixture",implementation:"libedhoc"}),258);
+assert.equal(count({...archive,implementation:"aiocoap"}),0);
+assert.equal(count({...archive,role:"client"})+count({...archive,role:"server"}),0);
+assert.equal(count({...archive,verdict:"FAIL"}),4);
+assert.equal(count({...archive,verdict:"PARTIAL"}),160);
+assert.equal(count({...archive,verdict:"DIAGNOSTIC"}),94);
+assert.equal(count({...archive,verdict:"PASS"}),0);
+assert.equal(count({...archive,search:"Coaptic initiator"}),86);
+assert.equal(count({...archive,search:"Coaptic responder"}),74);
+assert.equal(count({...archive,search:"campaign recovery image"}),2);
+assert.equal(count({...archive,search:"progress.json#/libedhoc/159"}),1);
+assert.equal(count({...archive,revision:"0363bd3af02265e919e888b60ccffb4606b68f16"}),258);
+assert.equal(count({...archive,revision:"e07fcaddd5ba6526990d974eeef7570d9b73759a"}),80);
+assert.equal(rows.length,7115);
 const markdown=fs.readFileSync(path.join(process.argv[2],"matrix.md"),"utf8");
 for(const side of ["client","server"]) {
     assert.equal(markdown.split(side+" derivation inputs · S-OSCORE-KAT").length-1,3);

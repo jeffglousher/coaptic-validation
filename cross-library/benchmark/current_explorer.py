@@ -10,6 +10,7 @@ import response_view
 import method_view
 import selector_history
 import independent_view
+import edhoc_archive
 import provider_examples
 import retention_sources
 import process_dtls
@@ -30,6 +31,8 @@ def library_revisions(row):
         return [retention_sources.REVISIONS[row["server"]]]
     if row["pointer"].startswith("#/providers/rows/"):
         return [provider_examples.upstream.VERSIONS[row["subject"].split("/")[-1]]]
+    if row["pointer"].startswith("#/agreement/rows/"):
+        return [edhoc_archive.candidate.PEER]
     if row["pointer"].startswith("#/profiles/rows/"):
         return [independent_view.history.HOC if row["role"]=="fixture" else independent_view.history.C]
     if row["pointer"].startswith(("#/methods/cases/","#/process/reliability/","#/process/uploads/","#/process/separate/","#/process/rows/","#/process/cap/","#/process/qloss/","#/process/dtls/","#/process/protected/")):
