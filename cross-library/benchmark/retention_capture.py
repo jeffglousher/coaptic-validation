@@ -53,19 +53,26 @@ def pause(until):
         sleep(remaining/p.SECOND)
 
 
-def quiet(sockets):
+def quiet(sockets,record):
     ready=select.select(sockets,[],[],0)[0]
-    require(not ready,"queued UDP traffic")
+    if ready:
+        record["trailing"]=[]
+        for sock in ready:
+            body,addr=sock.recvfrom(2048)
+            record["trailing"].append(dict(socket=sockets.index(sock),at=clock(),data=body.hex(),
+                        source_match=addr==(benchmark.LOOPBACK,record["server"]["port"])))
+        raise ValueError("queued UDP traffic")
 
 
 def measure(command,spec,seed,record,traces,cycles):
-    start=clock()
+    start=record["origin_ns"]=clock()
     def timing():
         require(clock()-start<policy.POLICY["max_trial_ns"],"trial time guard")
     with benchmark.server(command,record,include_pid=True) as (port,pid),ExitStack() as stack:
         def owner():
             return custody.owner(pid,port,command+["benchmark-serve"],"server")
-        record.update(server_pid=pid,driver_pid=os.getpid(),server=owner())
+        record.update(server_pid=pid,driver_pid=os.getpid())
+        record["server"]=owner()
         processes=dict(server=psutil.Process(pid),driver=psutil.Process())
         peer=(benchmark.LOOPBACK,port)
         sockets=[stack.enter_context(benchmark.datagram_socket()) for _ in range(WIDTH)]
@@ -80,7 +87,7 @@ def measure(command,spec,seed,record,traces,cycles):
         record["idle_end"]=snapshot()
         for n,trace in enumerate(traces):
             timing()
-            quiet(sockets)
+            quiet(sockets,record)
             wave=dict(index=n,primed=0,useful=0,samples=[])
             record["waves"].append(wave)
 
@@ -108,18 +115,18 @@ def measure(command,spec,seed,record,traces,cycles):
             wave["elapsed_ns"]=clock()-base
             wave["after"]=snapshot()
             require(wave["elapsed_ns"]<=policy.POLICY["window_guard_ns"],"window time guard")
-            quiet(sockets)
+            quiet(sockets,record)
             if not n:
                 for seconds in policy.IDLE_SECONDS:
                     target=wave["after"]["end"]+seconds*p.SECOND
                     pause(start+target)
-                    quiet(sockets)
+                    quiet(sockets,record)
                     sample=snapshot()
                     record["idle"].append(sample)
                     require(sample["at"]-target<=policy.POLICY["max_idle_lag_ns"],"idle sampling lag")
                 record["resumed"]=owner()
         record["final"]=owner()
-        quiet(sockets)
+        quiet(sockets,record)
         timing()
     record["duration_ns"]=clock()-start
     record["status"]="complete"
@@ -156,6 +163,7 @@ def collect(stage,folder,preflight=False):
         except (ValueError,OSError,psutil.Error,benchmark.Blocked,wire.Mismatch) as exc:
             record.update(error=type(exc).__name__,reason=str(exc) if type(exc) is ValueError else "review required")
         finally:
+            record["stopped_ns"]=clock()
             record["finished"]=utc()
             if "server_stderr" in record:
                 record["stderr_sha256"]=sha256(record.pop("server_stderr").encode()).hexdigest()
@@ -165,6 +173,8 @@ def collect(stage,folder,preflight=False):
                 t.save(path)
                 record["traces"].append(dict(size=t.size,sha256=src.digest(path)))
             src.save(folder/(name+".json"),record)
+        # The final iteration variable also keeps a buffer alive in Python.
+        del t,traces
         digests.append(src.digest(folder/(name+".json")))
         print(name,record["status"],[w["useful"] for w in record["waves"]],record.get("reason",""),flush=True)
         require("server_pid" not in record or not psutil.pid_exists(record["server_pid"]),"verify server stop")

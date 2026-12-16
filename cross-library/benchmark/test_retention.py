@@ -31,6 +31,17 @@ class Sampling(unittest.TestCase):
             with self.assertRaises(ValueError):
                 rules.request(*args)
 
+    def test_trailing_evidence_survives_refusal(self):
+        from unittest.mock import Mock,patch
+        sock=Mock()
+        sock.recvfrom.return_value=b"queued",(live.benchmark.LOOPBACK,5683)
+        observed=dict(server=dict(port=5683))
+        with patch.object(live.select,"select",return_value=([sock],[],[])):
+            with self.assertRaisesRegex(ValueError,"queued"):
+                live.quiet([sock],observed)
+        self.assertTrue(observed["trailing"][0]["source_match"])
+        self.assertEqual(observed["trailing"][0]["data"],b"queued".hex())
+
     def test_no_growth_or_replacement_beyond_trace_budget(self):
         trace=live.Trace()
         trace.extend(b"test")
