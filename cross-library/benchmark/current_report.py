@@ -28,6 +28,8 @@ import echo_view
 import response_view
 import method_view
 import selector_history
+import process_view
+import independent_view
 import host_contracts
 import current_explorer as explorer
 import errata_review
@@ -250,6 +252,7 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
         response = response_view.ev.load(response_dir,proof,host)
         methods = method_view.ev.collect(host,response)
         contracts = host_contracts.collect(host,methods,response)
+        process = process_view.inv.collect(methods,response,historical())
         files[response_view.ev.LABEL] = response_dir/"record.json"
         files[response_view.ev.LABEL+" plan"] = response_dir/"plan.json"
     if echo_dir:
@@ -270,8 +273,8 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     check_roster(host["plan"], links)
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/26", **(dict(response=response,methods=methods,
-                 contracts=contracts,selectors=selector_history.collect()) if response_dir else {}), **({"echo":echo} if echo_dir else {}), **({"native":native} if native_dir else {}), **(matched if matched_dir else {}), **({"discovery":directories} if discovery_dir else {}),
+    return dict(schema="private-coap-view/27", **(dict(response=response,methods=methods,
+                 contracts=contracts,selectors=selector_history.collect(),process=process,profiles=independent_view.collect()) if response_dir else {}), **({"echo":echo} if echo_dir else {}), **({"native":native} if native_dir else {}), **(matched if matched_dir else {}), **({"discovery":directories} if discovery_dir else {}),
                 **({"conditional":workflows} if conditional_dir else {}),
                 **({"watch":watch,"counter":counter} if watch_dir else {}),
                 **({"extensions":lengths,"diagnostics":diagnostics} if extensions else {}),
@@ -554,6 +557,7 @@ def render(doc, events=None, diagnostics=None):
              f'<p>Suite <b>{doc["readiness"]}</b> · Coaptic qualification <b>{doc["qualification"]}</b> · Private evidence</p>',
              '<nav aria-label="Report sections"><a href="#trials">Find a trial</a><a href="#gaps">Gaps</a>'
              '<a href="#plug">Plugtest</a><a href="#host">Host</a><a href="#live">Five stacks</a>'
+             +('<a href="#profiles">Earlier fixtures</a><a href="#process">Process inventory</a><a href="#relay">Loss and repeats</a>' if "process" in doc else "")
              +('<a href="#contracts">Contracts</a><a href="#selectors">Observe selectors</a>' if "contracts" in doc else "")
              +('<a href="#methods">Methods</a>' if "methods" in doc else "")
              +('<a href="#response">No-Response</a>' if 'response' in doc else '')
@@ -577,6 +581,9 @@ def render(doc, events=None, diagnostics=None):
              f'<a href="{txt(doc["archive"])}">Full historical evidence</a></details>',
              explorer.explorer(events), explorer.gaps(doc, table),
              ext.render(doc["extensions"], table, verdict) if "extensions" in doc else "",
+             independent_view.render(doc["profiles"],table) if "profiles" in doc else "",
+             process_view.render(doc["process"],table) if "process" in doc else "",
+             process_view.inv.relay.render(doc["process"]["reliability"],table) if "process" in doc else "",
              host_contracts.render(doc,table) if "contracts" in doc else "",
              selector_history.render(doc["selectors"],table) if "selectors" in doc else "",
              method_view.render(doc["methods"],table) if "methods" in doc else "",
@@ -670,6 +677,17 @@ def exports(saved):
         host_contracts.check(saved["contracts"],saved["methods"],response)
         need(response_view.ev.digest(saved["selectors"])==response_view.ev.digest(selector_history.collect()),
              "different Observe selection history")
+        process = saved["process"]
+        process_view.inv.check(process,saved["methods"],response,saved["historical"])
+        need(response_view.ev.digest(saved["profiles"])==response_view.ev.digest(independent_view.collect()),
+             "different independent profile history")
+        need(set(process_view.inv.relay.MARKERS+["7641-597-1","7252-2662-1"])<=saved["language"]["readings"].keys()
+             and any(p["section"]=="7959/3.4" and p["first"]==1527 for p in saved["language"]["context"]),
+             "missing process or selector requirements")
+        extra["process.csv"] = ledger.csv_text(list(process_view.inventory(process)))
+        extra["serial.csv"] = ledger.csv_text(list(process_view.samples(process)))
+        extra["process-gaps.csv"] = ledger.csv_text(list(process_view.gaps(process)))
+        extra["relay.csv"] = ledger.csv_text(list(process_view.inv.relay.export(process["reliability"])))
         extra["contracts.csv"] = ledger.csv_text(list(host_contracts.export(saved)))
         extra["methods.csv"] = ledger.csv_text(list(method_view.export(saved["methods"])))
         extra["responses.csv"] = ledger.csv_text(list(response_view.export(response)))

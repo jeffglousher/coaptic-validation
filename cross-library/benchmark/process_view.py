@@ -1,0 +1,135 @@
+"""Export the historical catalog separately from independently graded trials."""
+from collections import Counter
+from html import escape
+
+import process_inventory as inv
+from replay import require
+
+QUALIFY = ("The original runner marked each entry passed. The review column shows how much can be "
+           "checked independently here. Roster only means the declaration, execution record and original "
+           "status match. It gives no independent outcome. Summary only means the saved fields lack the "
+           "step evidence needed to replay the workflow. Other reviews cover just the indicated model or trace.")
+SOURCE = ("The roles, protocols and proof requirements below come from the historical manifest. A named role "
+          "can include a reference driver or shared application code. It cannot establish native capability. "
+          "Declared images are campaign metadata, including where the Python driver sent the request. The case ID and indices point into the source archive.")
+OVERLAP = ("Identical evidence means equal canonical JSON for the evidence object alone. Deterministic summaries "
+           "can coincide across independent runs. Equal values do not prove copying. A different digest "
+           "also cannot establish independent execution. Each linked trial already appears in Find a trial.")
+TIMING = ("The two campaigns retain 60 paired request and process durations for ten directions per run. "
+          "The request excludes process startup and the host total includes it. The host clock has a recorded "
+          "100 ns resolution. A blank Rust request resolution means unknown. These are three serial samples "
+          "per direction per run, with no matched endpoint CPU or uncertainty budget. They are unranked.")
+
+
+def summary(data):
+    rows=data["rows"]
+    totals=Counter(r["review"] for r in rows)
+    shared=sum(len(r["matches"])>1 for r in rows)
+    common=sum(a["sha256"]==b["sha256"] for a,b in zip(rows[:181],rows[181:],strict=True))
+    require(totals=={inv.METHOD:40,inv.SUMMARY:46,inv.RELAY:30,inv.STATE:4,inv.OBSERVE:1,inv.OPEN:241}
+            and shared==102 and common==50,"different historical review counts")
+    return (f'All {len(rows)} scheduled entries have a result, 181 per Windows run. '
+            f'{totals[inv.OPEN]} have roster checks only here. {totals[inv.SUMMARY]} have summaries only. '
+            f'{len(rows)-totals[inv.OPEN]-totals[inv.SUMMARY]} have model or trace checks. '
+            f'{shared} entries share their evidence with another entry. '
+            f'{common} case IDs have identical evidence in the two runs.')
+
+
+def inventory(data):
+    for i,r in enumerate(data["rows"]):
+        p=data["manifest"]["cases"][r["schedule"]]
+        b=data["builds"][r["archive"]]
+        def image(role):
+            return b["executables"][p[role]]
+        group = [str(j+1) for j in r["matches"] if i!=j]
+        yield dict(entry=i+1,archive=r["archive"],declared_case=r["name"],schedule_index=r["schedule"],
+             capture_index=r["executed"],declared_client=p["client"],declared_server=p["server"],
+             transport=p["transport"],protection=p["security"],family=p["address_family"],
+             capabilities=" · ".join(p["requires"]),features=" · ".join(p["features"]),
+             positive=" · ".join(p["positive_proof"]),negative=" · ".join(p["failure_proof"]),
+             original=r["original"],review=r["review"],evidence_fields=" · ".join(r["keys"]),
+             retained_summary=str(r["summary"]) if r["summary"] else "",same_evidence_entries=" ".join(group),runner=b["suite"],coaptic_build_suite=b["build"],
+             campaign_core=b["core"],declared_client_campaign_image=image("client"),declared_server_campaign_image=image("server"),
+             evidence_sha256=r["sha256"],archive_sha256=inv.old.ARCHIVE,source=r["pointer"],
+             matrix=f"#/process/rows/{i}",linked_trial=r["linked"])
+
+
+def samples(data):
+    for i,r in enumerate(data["rows"]):
+        clock=r["timing"]
+        if not clock:
+            continue
+        values=clock["samples"]
+        profile=data["manifest"]["cases"][r["schedule"]]
+        b=data["builds"][r["archive"]]
+        for j,(request,host) in enumerate(zip(values["request"],values["host_total"],strict=True)):
+            yield dict(entry=i+1,archive=r["archive"],case=r["name"],sample=j+1,request_ns=request,
+                       host_total_ns=host,request_clock=clock["request_clock"]["name"],
+                       request_resolution_ns=clock["request_clock"]["resolution_ns"],
+                       host_clock=clock["host_clock"]["name"],host_resolution_ns=clock["host_clock"]["resolution_ns"],
+                       eligible="UNRANKED",runner=b["suite"],coaptic=b["core"],
+                       client_image=b["executables"][profile["client"]],server_image=b["executables"][profile["server"]],
+                       matrix=f"#/process/rows/{i}/timing/samples",source=f'#/{r["archive"]}/capture/benchmarks/{clock["position"]}/samples_ns')
+
+
+def gaps(data):
+    for gap in data["manifest"]["gaps"]:
+        yield dict(feature=gap["feature"],original_status=gap["status"],role=gap["role"],
+                   security=gap["transport_security"],peers=gap["peers"],platforms=" · ".join(gap["platforms"]),
+                   rationale=gap["reason"],historical_issue=gap["issue"],approved_exclusion="no")
+
+
+def controls(data):
+    def select(key,label,values):
+        return (f'<label>{label}<select name="{key}"><option value="">All</option>'+
+                "".join(f'<option>{escape(v)}</option>' for v in sorted(set(values)))+'</select></label>')
+    profiles=data["manifest"]["cases"]
+    return ('<form id="history-query" hidden><fieldset><legend>Filter the process inventory</legend><div class="fields">'+
+        select("run","Run",data["builds"])+select("client","Declared client",(p["client"] for p in profiles))+
+        select("server","Declared server",(p["server"] for p in profiles))+
+        select("security","Declared protection",(p["security"] for p in profiles))+
+        select("review","Review scope",(r["review"] for r in data["rows"]))+
+        select("repeat","Same evidence",["shared","unique"])+
+        '<label>Search cases, fields or revisions<input type="search" name="search"></label>'
+        '<button type="reset">Clear inventory filters</button></div></fieldset></form>'
+        '<p id="history-count" role="status">362 schedule entries</p>')
+
+
+def render(data,table):
+    rows=[]
+    for r in inventory(data):
+        repeat = r["same_evidence_entries"]
+        keys = {"run":r["archive"],"client":r["declared_client"],"server":r["declared_server"],
+                "security":r["protection"],"review":r["review"],"repeat":"shared" if repeat else "unique"}
+        attrs = " ".join(f'data-{k}="{escape(v)}"' for k,v in keys.items())
+        desc = f'Entry {r["entry"]} · {r["archive"]} · {r["declared_case"]}'
+        detail="".join(f'<dt>{label}</dt><dd>{escape(str(r[k]))}</dd>' for k,label in [
+            ("features","Declared features"),("positive","Positive checks"),("negative","Failure checks"),
+            ("capabilities","Build prerequisites"),("evidence_fields","Evidence fields"),("retained_summary","Selected summary fields"),("original","Original result"),
+            ("runner","Runner"),("coaptic_build_suite","Campaign Coaptic build suite"),("campaign_core","Campaign core"),
+            ("declared_client_campaign_image","Declared campaign client image"),("declared_server_campaign_image","Declared campaign server image"),("evidence_sha256","Evidence SHA-256"),
+            ("schedule_index","Schedule index"),("capture_index","Capture index"),("source","Archive pointer"),
+            ("matrix","Matrix pointer"),("linked_trial","Trial pointer")] if r[k]!="")
+        rows.append([f'<span class="history-entry" {attrs}>{r["entry"]} · {escape(r["declared_case"])}</span>'
+                     f'<small>{r["archive"]}</small>',
+                     escape(r["declared_client"]+" → "+r["declared_server"])+
+                     '<small>'+escape(" · ".join([r["transport"],r["protection"],r["family"]]))+'</small>',
+                     escape(r["review"]),("Also "+repeat if repeat else "Unique"),
+                     '<details><summary>Review<span class="sr"> '+escape(desc)+'</span></summary><dl>'+detail+'</dl></details>'])
+    missing=[[escape(r["feature"]),escape(r["original_status"]),escape(r["role"]),escape(r["rationale"])] for r in gaps(data)]
+    return ('<section id="process"><h2>Historical process inventory</h2><p>'+summary(data)+'</p><p>'+QUALIFY+
+        '</p><p>'+SOURCE+'</p><p>'+OVERLAP+'</p><p>'+TIMING+
+        '</p><p><a href="process.csv">Inventory</a> · <a href="serial.csv">Serial timings</a> · '
+        '<a href="#process-gaps">Declared gaps</a> · <a href="#relay">Loss and repeats</a></p>'+
+        controls(data)+table(["Entry · ID","Declared direction","Review scope","Same evidence","Details"],
+            rows,"Historical schedule · filter separately from trials · entries start at 1 and source indices at 0")+
+        '<h3 id="process-gaps">Declared gaps</h3><p>These are historical prerequisites. Later evidence needs its own '
+        'assessment. None is an approved exclusion. <a href="process-gaps.csv">Export gaps</a></p>'+
+        table(["Feature","Original status","Role","Historical reason"],missing,"Unqualified or unsupported in the process schedule")+
+        '</section>')
+
+
+def markdown(data):
+    return ["","## Historical process inventory","",summary(data),"",QUALIFY,"",SOURCE,"",OVERLAP,"",TIMING,"",
+            "[All schedule positions](process.csv) · [Declared gaps](process-gaps.csv) · [Serial timings](serial.csv)","",
+            *inv.relay.markdown(data["reliability"])]

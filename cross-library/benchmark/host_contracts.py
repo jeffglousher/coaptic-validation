@@ -126,7 +126,7 @@ def render(doc,table):
                      *[str(sum((name,p) in observed for name in c["tests"])) for p in COUNTS]])
     return ('<section id="contracts"><h2>Host contracts and test listings</h2><p>'+summary(doc)+'</p><p>'+SCOPE+
             '</p><p><a href="contracts.csv">All names by feature profile</a> · Search a test name in '
-            '<a href="#trials">Find a trial</a> for its logs. The columns count listed tests per contract. '
+            '<a href="#trials">Find a trial</a> for its log digests. The columns count listed tests per contract. '
             'One test belongs to two contracts, so row totals overlap.</p>'+
             table(["Contract and names","Catalog citation","Named",*COUNTS],rows,"Listed and passed by Coaptic feature profile")+
             '</section>')

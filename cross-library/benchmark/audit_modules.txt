@@ -148,3 +148,4 @@ test_pace_diagnostics
 test_response_rules
 test_response_view
 test_historical_methods
+test_process_inventory

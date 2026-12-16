@@ -9,6 +9,7 @@ import fresh_sources
 import response_view
 import method_view
 import selector_history
+import independent_view
 
 FILTER = Path(__file__).with_name("current_filter.js").read_text(encoding="utf8")
 
@@ -22,7 +23,9 @@ def options(key, label, items):
 
 
 def library_revisions(row):
-    if row["pointer"].startswith("#/methods/cases/"):
+    if row["pointer"].startswith("#/profiles/rows/"):
+        return [independent_view.history.HOC if row["role"]=="fixture" else independent_view.history.C]
+    if row["pointer"].startswith(("#/methods/cases/","#/process/reliability/")):
         if "coap-rs" in (row["client"],row["server"]):
             return [method_view.ev.RUST_CRATE,"03403bb63f8d9ba563e955c634c0b77ecec79781"]
         if "libcoap" in (row["client"],row["server"]):
@@ -47,8 +50,8 @@ def filters(events):
     return "".join([
         '<form id="query" hidden><fieldset><legend>Filter individual observations</legend><div class="fields">',
         options("campaign", "Campaign", (e["campaign"] for e in events)),
-        options("implementation", "Implementation", (e[k] for e in events for k in ("client", "server", "subject"))),
-        options("role", "Role", ["client", "server", "pair", "engine", "link", "local test"]),
+        options("implementation", "Implementation", (e.get(k,"") for e in events for k in ("client", "server", "subject","fixture_peer"))),
+        options("role", "Role", ["client", "server", "pair", "engine", "link", "local test","fixture"]),
         options("revision", "Suite, build, collector or peer revision / crate hash",
                 (revision for e in events for revision in
                  [e.get(k,"") for k in ("suite", "collector", "coaptic_core", "base_suite", "client_build")]
@@ -66,6 +69,8 @@ def filters(events):
 def observation(e):
     fields = ("campaign", "case", "client", "server", "role", "subject", "profile", "suite", "collector", "verdict", "stimulus")
     attrs = " ".join(f'data-{key}="{escape(e[key])}"' for key in fields)
+    if e.get("fixture_peer"):
+        attrs += ' data-fixture="'+escape(e["fixture_peer"])+'"'
     if library_revisions(e):
         attrs += ' data-libraries="'+" ".join(library_revisions(e))+'"'
     identity = direction(e)

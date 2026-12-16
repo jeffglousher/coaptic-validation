@@ -1,0 +1,150 @@
+"""Checks for archive joins, dropped GETs and distinct write semantics."""
+from collections import Counter
+from copy import deepcopy
+import json
+from pathlib import Path
+import unittest
+
+import current_report
+import current_ledger
+import historical_methods as methods
+import process_inventory as inv
+import process_view as view
+from process_inventory import relay
+import independent_view as alt
+
+
+class Inventory(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source = json.loads((Path(__file__).parent/"evidence/windows-20261211/results.json").read_bytes())
+        cls.raw = cls.source["process_campaign"]["capture"]
+        cls.originals = {x["name"]:x["evidence"] for x in cls.raw["cases"]}
+        cls.history = current_report.historical()
+        cls.projection = inv.collect(dict(cases=methods.archive()),dict(past=methods.old.past()),cls.history)
+
+    def test_inventory(self):
+        data = self.projection
+        self.assertEqual(methods.old.digest(data),inv.PIN)
+        self.assertEqual(len(data["rows"]),362)
+        self.assertEqual(len({r["sha256"] for r in data["rows"]}),290)
+        self.assertEqual(len({r["pointer"] for r in data["rows"]}),362)
+        self.assertTrue(all(r["schedule"]!=r["executed"] for r in data["rows"]))
+        self.assertEqual(sum(bool(r["linked"]) for r in data["rows"]),105)
+        links = [r["linked"] for r in data["rows"] if r["linked"].startswith("#/historical/")]
+        self.assertEqual(len(links),3)
+        for r in data["rows"]:
+            self.assertEqual(r["matches"],[i for i,s in enumerate(data["rows"]) if s["sha256"]==r["sha256"]])
+        self.assertIn("102 entries",view.summary(data))
+        self.assertEqual(len(list(view.inventory(data))),362)
+        self.assertTrue(all(r["approved_exclusion"]=="no" for r in view.gaps(data)))
+        self.assertEqual(len(list(view.gaps(data))),11)
+        timings = list(view.samples(data))
+        self.assertEqual(len({(s["request_ns"],s["host_total_ns"]) for s in timings}),60)
+        self.assertTrue(all(s["eligible"]=="UNRANKED" for s in timings))
+        self.assertEqual(Counter(s["request_resolution_ns"] for s in timings),{100:12,None:48})
+        self.assertTrue(all(s["host_clock"]=="QueryPerformanceCounter()" and s["host_resolution_ns"]==100
+                            for s in timings))
+        with self.assertRaises(ValueError):
+            inv.times(dict(self.raw,host_clock=None),set())
+
+    def test_schedule_rejects_duplicate_and_reordered_labels(self):
+        catalog = self.projection["manifest"]["cases"]
+        for change in ("duplicate","missing","empty","status","order"):
+            c = dict(self.raw,cases=list(self.raw["cases"]),coverage=deepcopy(self.raw["coverage"]))
+            c["cases"][0] = dict(c["cases"][0])
+            if change=="duplicate":
+                c["cases"][0] = c["cases"][1]
+            elif change=="missing":
+                c["cases"].pop()
+            elif change=="empty":
+                c["cases"][0]["evidence"] = {}
+            elif change=="status":
+                c["cases"][0]["passed"] = 1
+            else:
+                c["coverage"]["cases"].reverse()
+            with self.subTest(change=change),self.assertRaises(ValueError):
+                inv.scheduled(catalog,c)
+        repeated = dict(self.raw,benchmarks=list(self.raw["benchmarks"]))
+        repeated["benchmarks"][0] = repeated["benchmarks"][1]
+        with self.assertRaises(ValueError):
+            inv.times(repeated,set())
+
+    def test_roles(self):
+        data = self.projection["reliability"]
+        rows = list(relay.trials(data,current_ledger.entry))
+        self.assertEqual(len(rows),40)
+        self.assertEqual(len({r["pointer"] for r in rows}),40)
+        self.assertEqual(Counter((r["role"],r["verdict"]) for r in rows),
+                         {("client","PASS"):10,("pair","PASS"):20,("pair","PARTIAL"):10})
+        for r in rows:
+            if r["case"]=="blackhole":
+                self.assertEqual(r["server"],"")
+                self.assertEqual(r["profile"],"IPv4 UDP · GET")
+                self.assertEqual(bool(r["coaptic_core"]),r["client"]=="coaptic")
+                self.assertNotIn("single POST effect",r["actual"])
+            if r["case"]=="restart":
+                self.assertEqual(r["verdict"],"PARTIAL")
+                self.assertEqual(r["stimulus"],"")
+        self.assertEqual(sum(r["stimulus"]=="injected" for r in rows),20)
+        self.assertTrue(all(not r["stimulus"] for r in rows if r["case"]=="duplicate-request"))
+        self.assertEqual(len(list(relay.export(data))),80)
+        self.assertIn("Execution count unknown",relay.render(data,current_report.table))
+        self.assertEqual(sum(r["mode"]=="duplicate-request" and r["received"]==68
+                             and r["operation"]=="PUT" for r in data),1)
+
+    def test_timeout_shape_and_duration(self):
+        for change in (dict(exit_code=True),dict(code=69),dict(payload_hex=""),dict(message="optional timeout"),
+                       dict(host_total_ns=99_000_000_000,host_total_us=99_000_000),
+                       dict(host_total_ns=2,host_total_us=.002),dict(host_total_us=10)):
+            r = deepcopy(self.originals["reliability:coaptic->blackhole"])
+            r["result"].update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                relay.audit(r,"coaptic","coaptic","blackhole")
+
+    def test_relay_changes(self):
+        for change in ("before","mid","route","repeat","drop","readback","code","timestamp","label"):
+            r = deepcopy(self.originals["reliability:coaptic->drop-reply"])
+            t = r["trace"]
+            if change=="before":
+                r["result"].update(host_total_ns=2,host_total_us=.002,elapsed_ns=1,elapsed_us=.001)
+            elif change=="mid":
+                raw = bytearray.fromhex(t[3]["hex"])
+                raw[2] ^= 1
+                t[3]["forwarded_hex"] = t[3]["hex"] = raw.hex()
+            elif change=="route":
+                t[1]["destination"] = t[0]["relay"]
+            elif change=="repeat":
+                t[2]["hex"] = t[2]["forwarded_hex"] = t[2]["hex"][:-2]+"73"
+            elif change=="drop":
+                t[1]["action"]="forward"
+            elif change=="readback":
+                r["readback"]["payload_hex"]="32"
+            elif change=="code":
+                r["result"]["code"]=65
+            elif change=="timestamp":
+                t[1]["time_ns"]=t[0]["time_ns"]
+            else:
+                r["effect_oracle"]="idempotent PUT state"
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                relay.audit(r,"coaptic","coaptic","drop-reply")
+
+    def test_reply_metadata(self):
+        for peer,change in (("coaptic",dict(clock=None)),("coaptic",dict(echo_retries=55)),
+                            ("coap-rs",dict(echo_retries=0)),("libcoap",dict(echo_retries=None)),
+                            ("libcoap",dict(clock=dict(name="QueryPerformanceCounter",resolution_ns=None)))):
+            for side in ("readback","result"):
+                item=deepcopy(self.originals[f"reliability:{peer}->drop-reply"])
+                item[side].update(change)
+                with self.subTest(peer=peer,side=side,change=change),self.assertRaises(ValueError):
+                    relay.audit(item,peer,"coaptic","drop-reply")
+
+    def test_fixture_roles_and_losses(self):
+        d=alt.collect()
+        rows=list(alt.trials(d,current_ledger.entry))
+        self.assertEqual(Counter(r["verdict"] for r in rows),{"PASS":18,"FAIL":15})
+        self.assertEqual(sum(r["role"]=="fixture" and not r["server"] and not r["client"]
+                             and r["fixture_peer"]=="libedhoc" for r in rows),11)
+        self.assertEqual(len({(r["receipt"],r["case_index"]) for r in d["rows"]}),33)
+        self.assertIn("cancelled run",alt.summary(d))
+        self.assertFalse(any("aiocoap" in (r["client"],r["server"]) for r in rows))

@@ -76,6 +76,13 @@ alone and 56 were silent. No application effect or option adoption
 follows from silence. The 31 named local tests and six older process
 summaries have their own evidence and no share of those 400 exchanges.
 
+The [process inventory](PROCESS.md) lists both 181-case schedules. The
+75 model or trace checks are separate from 46 summary-only results and
+241 roster-only checks. Ten GET timeout trials originally carried write
+labels. No write effect is inferred. The ten restart summaries are partial.
+The separate independent inventory retains all 15 failed attempts
+alongside the 18 later or originally selected fixture passes.
+
 The [method archive](METHODS.md) has 40 workflows with 1,160 checked
 process responses and 16 partial patch summaries. The checks apply to
 application fixtures. Wire encoding and concurrent atomicity stay open.
@@ -88,7 +95,7 @@ RFC 7252 recommends 2.02 for an absent target.
 
 The original-language index has 686 scoped readings, 144 context entries
 and 2,001 unreviewed markers. These are search positions. They give no
-compliance credit. The 195 additional passages cover areas including
+compliance credit. The 196 additional passages cover areas including
 block completion, changed size estimates, tag lists, concurrent operations,
 discovery, Echo authority, No-Response, FETCH, patch methods, 4.29 and Hop-Limit. The [extended token schedule](TOKEN-ROLES.md) keeps
 stateful UDP, capability discovery and bounded service distinct.

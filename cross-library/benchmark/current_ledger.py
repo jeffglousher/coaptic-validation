@@ -26,6 +26,8 @@ import echo_view
 import response_view
 import method_view
 import selector_history
+import process_view
+import independent_view
 import host_contracts
 import source_view
 from server_workloads import cpu_readings
@@ -45,6 +47,7 @@ def entry(group, case, role, actor, other, profile, grade, actual, pointer, *,
     ids = joined(f"{k} {images[k]}" for k in participants if images and k in images)
     return dict(campaign=group, case=case, role=role, client=client, server=server,
                 subject=actor if not (client or server) else "", profile=profile,
+                fixture_peer=other if role=="fixture" else "",
                 verdict=grade, sample=sample, stimulus=stimulus, actual=actual, expected=expected,
                 applicability=obligation, references=joined(refs) if isinstance(refs, list) else refs or "",
                 related_tests=joined(related), oracle=oracle, limits=limits, suite=suite or "", collector=collector,
@@ -251,6 +254,8 @@ def rows(doc):
         events.extend(response_view.trials(doc["response"],doc["host"],entry))
         events.extend(host_contracts.trials(doc["contracts"],doc["host"],entry,events))
         events.extend(selector_history.trials(doc["selectors"],entry))
+        events.extend(independent_view.trials(doc["profiles"],entry))
+        events.extend(process_view.inv.relay.trials(doc["process"]["reliability"],entry))
     events.extend(history)
     events.extend(measurements(doc["historical"]["servers"]))
     need(len(events) == len({r["pointer"] for r in events}), "duplicate observation pointer")
@@ -310,6 +315,8 @@ def markdown(doc, events, diagnostics=None):
     if "echo" in doc:
         lines.extend(echo_view.markdown(doc["echo"]))
     if "response" in doc:
+        lines.extend(independent_view.markdown(doc["profiles"]))
+        lines.extend(process_view.markdown(doc["process"]))
         lines.extend(host_contracts.markdown(doc))
         lines.extend(selector_history.markdown(doc["selectors"]))
         lines.extend(method_view.markdown(doc["methods"]))

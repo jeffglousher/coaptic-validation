@@ -65,7 +65,7 @@ class TestHistory(unittest.TestCase):
             else:
                 steps[0]["response"]["exit_code"] = False
             with self.subTest(scenario=scenario), self.assertRaises(ValueError):
-                ev.replay(steps,set())
+                ev.replay(steps,set(),"coaptic")
 
     def test_no_missing_controls(self):
         for change in ("opaque","forwarded","probe","error","summary","status","roster","duplicate"):

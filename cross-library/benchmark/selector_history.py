@@ -14,7 +14,11 @@ SCOPE = ("Four FETCH trials with Content-Format 42 and four GET query trials use
          "Each lifecycle registered two selections on one socket, changed the resource, cancelled one "
          "selection and checked the other. The final fresh registration read back the current state. "
          "The selection and notification checks apply to these server fixtures only.")
-LIMIT = ("One trial per cell. The same libcoap executable served as a control in both runs. "
+LIMIT = ("The changed Block2 request was a stress probe. It reused a live observation token with "
+         "a different selection. RFC 7959 §3.4 calls for a different token on additional blocks. "
+         "The invalid GET registration also changed Uri-Query on the same token. It does not meet "
+         "the refresh rule in RFC 7641 §3.3.1. Neither response is a conformance grade. "
+         "One trial per cell. The same libcoap executable served as a control in both runs. "
          "Receipt gaps are between notifications at the client. They do not measure a server timer. "
          "Pacing remains PARTIAL and no native client, throughput or comparative grade follows.")
 C_FIXTURE = "a871a4fd927a44be0e6d6b596989a6997457da1e"
@@ -47,7 +51,7 @@ def collect():
 
 
 def mode_name(r):
-    return "FETCH /obs-selected" if r["mode"]=="fetch" else "GET /obs-selected?pick"
+    return "FETCH /obs-selected" if r["mode"]=="fetch" else "GET /obs-selected · pick=left, right or invalid"
 
 
 def actual(r):
@@ -59,7 +63,7 @@ def actual(r):
 def trials(data,entry):
     for i,r in enumerate(data["rows"]):
         peer = r["peer"]
-        refs = ["RFC 7641 §§3–4","RFC 7959 §2.4"]
+        refs = ["RFC 7641 §§3–4","RFC 7959 §§2.4, 3.4","7641-597-1"]
         if r["mode"]=="fetch":
             refs += ["RFC 8132 §§2.3–2.5","8132-379-1"]
         desc = r["stack"]+" · image "+r["image"]

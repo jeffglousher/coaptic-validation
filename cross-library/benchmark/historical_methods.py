@@ -56,7 +56,26 @@ def transition(before,method,payload):
     return 68,b"",candidate
 
 
-def replay(steps,seen):
+def process_clock(timing,client):
+    expected = (dict(name="QueryPerformanceCounter",resolution_ns=100) if client=="libcoap"
+                else dict(name="std::time::Duration",resolution_ns=None))
+    require(old.digest(timing)==old.digest(expected),"unexpected client clock")
+
+
+def receipt_metadata(event,client):
+    process_clock(event.get("clock"),client)
+    if client=="libcoap":
+        valid="echo_retries" not in event
+    elif client=="coap-rs":
+        valid="echo_retries" in event and event["echo_retries"] is None
+    else:
+        valid=client=="coaptic" and type(event.get("echo_retries")) is int and event["echo_retries"]==0
+    require(valid and type(event["elapsed_us"]) in (int,float) and event["elapsed_us"]==event["elapsed_ns"]/1000
+            and type(event["host_total_us"]) in (int,float) and event["host_total_us"]==event["host_total_ns"]/1000,
+            "inconsistent retry counter or duration units")
+
+
+def replay(steps,seen,client):
     state = None
     verified = []
     require(len(steps)==len(COMMANDS)==29,"method step count")
@@ -72,13 +91,12 @@ def replay(steps,seen):
                 step["expected_payload_hex"]==(body.hex() if body is not None else None),
                 "changed schedule or historical expectation")
         answer = step["response"]
+        receipt_metadata(answer,client)
         fingerprint = old.digest(answer)
         require(fingerprint not in seen,"reused process receipt")
         seen.add(fingerprint)
         require(answer["schema"]=="coaptic-peer/2" and answer["event"]=="response"
                 and type(answer["exit_code"]) is int and answer["exit_code"]==0
-                and (answer.get("echo_retries") is None or (type(answer["echo_retries"]) is int
-                                                      and answer["echo_retries"]==0))
                 and type(answer["code"]) is int and answer["code"]==expected
                 and type(answer["elapsed_ns"]) is type(answer["host_total_ns"]) is int
                 and 0<answer["elapsed_ns"]<=answer["host_total_ns"],"different process outcome")
@@ -150,7 +168,7 @@ def project(key,source,seen):
         e = row["evidence"]
         if group in TYPES:
             facts = transport(group,server,e)
-            steps = replay(e["steps"],seen)
+            steps = replay(e["steps"],seen,client)
         else:
             summary = {"merge-patch":dict(replaced="1",deleted=True,refused_format=42),
                        "json-patch":dict(replaced="3",removed=True)}[group]
