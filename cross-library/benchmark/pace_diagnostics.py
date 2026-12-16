@@ -60,6 +60,19 @@ def value(row, name, resolved):
     return row["traffic"]["stats"][name]["p99"]
 
 
+def sensitivity(x,y):
+    """Extrema of 100(B/A - 1) over the existing one-tick CPU intervals."""
+    tick=rules.TICK_NS
+    require(all(type(z) is int and z%tick==0 and z>=rules.MIN_TICKS*tick for z in (x,y)),
+            "unresolved tick inputs")
+    # The complete A and B windows have identical completion counts. Compute
+    # both signs using integers before rounding any displayed percentage.
+    low,high=y-x-2*tick,y-x+2*tick
+    beyond=100*low>5*(x+tick) or 100*high< -5*(x-tick)
+    return dict(tick_low_pct=100*low/(x+tick),tick_high_pct=100*high/(x-tick),
+                entire_tick_range_beyond_five=beyond)
+
+
 def contrast(a,b,name,resolved):
     x,y = (value(row,name,resolved) for row in (a,b))
     scale = (rules.COUNT*1000 if name.endswith("_cpu") else 2**20 if name.endswith("_private") else 1000)
@@ -77,7 +90,10 @@ def contrast(a,b,name,resolved):
             separate = abs(y-x) > 2*rules.TICK_NS
         status = ("within margin" if not above else "tick intervals touch or overlap"
                   if separate is False else "higher" if y > x else "lower")
-    return dict(metric=name,quantity=METRICS[name],A_value=x/scale if x is not None else None,
+    band=dict(tick_low_pct=None,tick_high_pct=None,entire_tick_range_beyond_five=None)
+    if name.endswith("_cpu") and difference is not None:
+        band=sensitivity(x,y)
+    return dict(metric=name,quantity=METRICS[name],**band,A_value=x/scale if x is not None else None,
                 B_value=y/scale if y is not None else None,change_pct=difference,above_five_pct=above,
                 disjoint_tick_intervals=separate,classification=status)
 
@@ -173,12 +189,51 @@ TOTAL = ("Every metric starts with 25 pairs per row, five per server. Counts sho
          "tick intervals. No pairs contribute to an unresolved cell. Each metric reuses the same runs.")
 
 
+BAND_HEADER=["Schedule","Sockets","Process","Scheduled pairs","Incomplete","Clock unresolved",
+             "Defined","Original screen","Entire range beyond 5%","Screen only"]
+BAND_SCOPE=("CPU sensitivity check on identical binaries. The original screen requires a change over 5% and "
+            "disjoint one-tick intervals. Move each active process delta one tick in either direction. "
+            "Divide the low B value by the high A value for the lowest ratio, and the high B value by the "
+            "low A value for the highest. Subtract one and express as a percentage. Both windows have "
+            "16,384 useful replies. Screen only counts pairs that pass the original screen but can reach "
+            "or cross the 5% boundary under that adjustment. Use unrounded values. "
+            "These retrospective bounds describe clock sensitivity only. They give no confidence level, "
+            "change no grades and cannot establish which implementation is faster.")
+
+
+def band_lines(paired):
+    for label in stats.LABELS:
+        for width in (1,4):
+            for role in replay.ROLES:
+                group=cohort(paired,label,width,metric=role+"_cpu")
+                original,defined=exposure(group)
+                beyond=sum(r["entire_tick_range_beyond_five"] is True for r in group)
+                incomplete=sum(r["classification"]=="incomplete" for r in group)
+                unresolved=sum(r["classification"]=="clock unresolved" for r in group)
+                require(len(group)==25==len({(r["actor"],r["rotation"]) for r in group}) and
+                        defined+incomplete+unresolved==25 and
+                        all((r["entire_tick_range_beyond_five"] is None)==(r["change_pct"] is None)
+                            and (not r["entire_tick_range_beyond_five"] or r["classification"] in ("higher","lower"))
+                            for r in group),"inconsistent control counts")
+                yield [label,str(width),role,"25",str(incomplete),str(unresolved),str(defined),
+                       *(str(n) if defined else "Unresolved" for n in (original,beyond,original-beyond))]
+
+
+def band_note(r):
+    if r["entire_tick_range_beyond_five"] is None:
+        return ""
+    status=("entire range beyond 5%" if r["entire_tick_range_beyond_five"] else
+            "screen only" if r["classification"] in ("higher","lower") else "does not clear the original screen")
+    return (f'Clock sensitivity {r["tick_low_pct"]:+.5g}% to {r["tick_high_pct"]:+.5g}% · {status}. ')
+
+
 def markdown(data):
     clocks_observed,paired = data
     out = ["","### Clock limits and identical-binary variation","",WINDOW,"",idle_note(clocks_observed),"",
            "[Clock readings](clocks.csv) · [All paired contrasts](contrasts.csv) · [Rotation chart](index.html#controls)",""]
     for names,rows,caption in ((HEADER,clock_lines(clocks_observed),"Active measurements across five servers"),
-            (["Schedule","Sockets",*METRICS.values()],signals(paired),RULE+" "+TOTAL+" "+LIMITS)):
+            (["Schedule","Sockets",*METRICS.values()],signals(paired),RULE+" "+TOTAL+" "+LIMITS),
+            (BAND_HEADER,band_lines(paired),BAND_SCOPE)):
         out += [caption,"","| "+" | ".join(names)+" |","|"+"---|"*len(names)]
         out.extend("| "+" | ".join(r)+" |" for r in rows)
         out.append("")
@@ -208,7 +263,7 @@ def point(r):
     change = f"{delta:+.5g}%" if delta is not None else "unresolved"
     return (f'Rotation {r["rotation"]} · {r["first"]} first · A{r["A"]} {fmt(r["A_value"])} · '
             f'B{r["B"]} {fmt(r["B_value"])} · {change} · {direction}. '
-            f'Late / verified replies · A {r["A_late"]:,}/{r["A_useful"]:,} and B {r["B_late"]:,}/{r["B_useful"]:,}. '
+            f'{band_note(r)}Late / verified replies · A {r["A_late"]:,}/{r["A_useful"]:,} and B {r["B_late"]:,}/{r["B_useful"]:,}. '
             f'matrix.json pointers · {r["A_pointer"]} · {r["B_pointer"]}')
 
 
@@ -236,6 +291,10 @@ def render(data,table):
             '<h3>Changes outside the practical margin</h3><p>',escape(TOTAL),'</p>',
             table(["Schedule","Sockets",*METRICS.values()],list(signals(paired)),
                   "Same-image pairs · outside margin / defined ratios, by metric"),
+            '<h3>How sensitive are the CPU changes to clock resolution?</h3><p>',escape(BAND_SCOPE),'</p>',
+            table(BAND_HEADER,list(band_lines(paired)),"Identical-image CPU controls · pair counts by process"),
+            '<p>Open any CPU pair strip below to see the unadjusted result and the percentage range '
+            'for each defined pair. The strip symbols retain the original screen.</p>',
             '<p>Read each strip left to right from rotation 1 to 5. Each tile represents one pair. '
             '<b>+</b> and <b>−</b> mark B higher and lower than A outside the margin. '
             '<b>=</b> means within 5%. <b>≈</b> means beyond 5% with overlapping or touching CPU intervals. '

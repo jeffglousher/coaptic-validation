@@ -182,6 +182,29 @@ Every missing pair stays unresolved. These counts
 describe control variability across several workloads. They establish
 no performance order. Inspect the individual cells and all misses.
 
+### How much depends on tick resolution?
+
+The retrospective check in contrasts.csv uses the same one-tick
+bounds on both active process deltas. For positive tick counts A and B
+the lowest ratio is (B − 1) / (A + 1) and the highest is
+(B + 1) / (A − 1). Both windows have 16,384 verified replies. Use
+integer products to check for a ratio strictly outside 0.95 to 1.05.
+This tests sensitivity to the clock adjustment alone. It leaves the
+original acceptance rule and the missing observations intact.
+
+| Process | Scheduled pairs | Incomplete | Unresolved clock | Defined | Original screen | Entire range beyond 5% |
+|---|---:|---:|---:|---:|---:|---:|
+| Server | 100 | 3 | 52 | 45 | 33 | 28 |
+| Reference driver | 100 | 3 | 32 | 65 | 55 | 52 |
+
+For example, in shifted cadence, one socket, rotation three on
+libcoap, the server change was −9.30%. Adjusting both clocks gave
+−13.64% to −4.76%. Five server and three driver differences that
+cleared the original screen could reach the margin. The report keeps
+both numbers, every rotation and the original execution order.
+These are controls on the same executable. There is no competitive
+or causal inference from these ranges.
+
 All 200 idle intervals on each side recorded zero CPU ticks. The reference
 driver accumulated cycles in all 200. Sampling itself contributes to
 driver activity. In the four-socket fixed schedule,

@@ -1,5 +1,6 @@
 """Independent controls on the same executable never establish a product lead."""
 from copy import deepcopy
+from fractions import Fraction
 import unittest
 
 import current_report
@@ -31,11 +32,55 @@ class Controls(unittest.TestCase):
             for v,r in ((x,a),(y,b)):
                 r["traffic"]["stats"]["service"]["p99"] = v
             self.assertEqual(checks.contrast(a,b,"service",{})["classification"],status)
-        for ticks,expected in [(23,"tick intervals touch or overlap"),(24,"higher"),(18,"lower")]:
+        for x,ticks,expected in [(21,23,"tick intervals touch or overlap"),(21,24,"higher"),(24,21,"lower")]:
+            a["costs"]["server"]["active"]["ns"] = x*rules.TICK_NS
             b["costs"]["server"]["active"]["ns"] = ticks*rules.TICK_NS
             r = checks.contrast(a,b,"server_cpu",dict(server=True))
             self.assertEqual(r["classification"],expected)
         self.assertIsNone(checks.contrast(a,b,"server_cpu",dict(server=False))["change_pct"])
+
+    def test_sensitivity_extrema_and_exact_margin(self):
+        tick=rules.TICK_NS
+        for x in (20,21,39,41,60,61,101,1_000_000):
+            for y in (20,21,24,37,43,66,105,x):
+                band=checks.sensitivity(x*tick,y*tick)
+                moves=[100*(Fraction(b,a)-1) for a in range(x-1,x+2) for b in range(y-1,y+2)]
+                self.assertEqual(band["tick_low_pct"],float(min(moves)))
+                self.assertEqual(band["tick_high_pct"],float(max(moves)))
+                self.assertEqual(band["entire_tick_range_beyond_five"],min(moves)>5 or max(moves)<-5)
+        # The endpoint ratios are exactly +5% and -5% after widening.
+        for x,y,key,cut in ((39,43,"tick_low_pct",5),(41,37,"tick_high_pct",-5)):
+            band=checks.sensitivity(x*tick,y*tick)
+            self.assertEqual(band[key],cut)
+            self.assertFalse(band["entire_tick_range_beyond_five"])
+        for value in (19*tick,20*tick+1,20.0*tick,True):
+            with self.assertRaisesRegex(ValueError,"unresolved tick"):
+                checks.sensitivity(value,20*tick)
+
+    def test_sensitivity_exposure_and_denominators(self):
+        data=checks.analyze([controls(),controls()])
+        rows=data[1]
+        for r in rows:
+            defined=r["metric"].endswith("_cpu") and r["change_pct"] is not None
+            for k in ("tick_low_pct","tick_high_pct","entire_tick_range_beyond_five"):
+                self.assertEqual(r[k] is not None,defined)
+            if defined:
+                self.assertLess(r["tick_low_pct"],r["change_pct"])
+                self.assertGreater(r["tick_high_pct"],r["change_pct"])
+        results=list(checks.band_lines(rows))
+        self.assertEqual(len(results),8)
+        for row in results:
+            self.assertEqual(sum(map(int,row[4:7])),25)
+            if row[6]!="0":
+                self.assertEqual(int(row[7]),int(row[8])+int(row[9]))
+        broken=deepcopy(rows)
+        broken.remove(next(r for r in broken if r["metric"]=="driver_cpu"))
+        with self.assertRaisesRegex(ValueError,"control counts"):
+            list(checks.band_lines(broken))
+        line=next(r for r in rows if r["metric"]=="driver_cpu" and r["change_pct"] is not None)
+        line["entire_tick_range_beyond_five"]=None
+        with self.assertRaisesRegex(ValueError,"control counts"):
+            list(checks.band_lines(rows))
 
     def test_keep_all_slots_and_gate_by_role(self):
         run = controls()

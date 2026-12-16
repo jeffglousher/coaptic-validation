@@ -411,6 +411,9 @@ for (const [,context,tiles,summary] of strips) {
     assert.equal(summary,available ? outside+"/"+available+" outside margin" : "Unresolved",context);
 }
 assert.ok(controlsSection.includes('href="contrasts.csv"') && controlsSection.includes('href="clocks.csv"'));
+assert.equal((controlsSection.match(/Clock sensitivity /g)||[]).length,110);
+assert.equal((controlsSection.match(/screen only\./g)||[]).length,8);
+assert.ok(controlsSection.includes("Entire range beyond 5%"));
 assert.equal((controlsSection.match(/#\/paced\/[01]\/windows\/\d+/g)||[]).length,1600);
 const echoSection = html.split('<section id="echo">')[1].split('</section>')[0];
 const echoDetails = Array.from(echoSection.matchAll(/<summary><span class="sr">([^<]*)<\/span>/g), m=>m[1]);
