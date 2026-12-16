@@ -134,6 +134,18 @@ reported, 16 held and 7 rejected. Keep status and text digests together.
 address derived from a 16-bit short address. For record numbering see
 [EID 3761](https://www.rfc-editor.org/errata/eid3761).
 
+The [directory review](rd_readings.py) covers 106 indexed positions and
+21 additional passages in [RFC 9176](https://www.rfc-editor.org/rfc/rfc9176.html).
+Direct origin discovery does not exercise directory registration. Full
+registration replaces links for the same endpoint and sector. Expiry
+can leave its maintenance location usable for a refresh.
+[Simple registration](https://www.rfc-editor.org/rfc/rfc9176.html#section-5.1)
+uses an empty POST followed by directory retrieval of the endpoint's
+discovery resource or reuse of a fresh response. It has no returned
+maintenance URI and the directory must delete the registration after
+expiry. Keep both role directions open. Check the selected policy before
+applying the First Come First Remembered example from §7.5.
+
 The keyword export preserves the positive search term in literal.
 Use phrase and not_line to recover adjacent uppercase negations.
 There are 495 such positions. Twenty-one have NOT on the adjacent

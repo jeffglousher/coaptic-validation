@@ -187,7 +187,7 @@ no performance order. Inspect the individual cells and all misses.
 The retrospective check in contrasts.csv uses the same one-tick
 bounds on both active process deltas. For positive tick counts A and B
 the lowest ratio is (B − 1) / (A + 1) and the highest is
-(B + 1) / (A − 1). Both windows have 16,384 verified replies. Use
+(B + 1) / (A − 1). For defined ratios, both windows have 16,384 verified replies. Use
 integer products to check for a ratio strictly outside 0.95 to 1.05.
 This tests sensitivity to the clock adjustment alone. It leaves the
 original acceptance rule and the missing observations intact.

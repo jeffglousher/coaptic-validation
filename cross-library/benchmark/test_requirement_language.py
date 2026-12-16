@@ -454,6 +454,31 @@ class LanguageTests(unittest.TestCase):
         self.assertIn("new sender sequence",extras[737]["expectation"])
         self.assertIn("lower bound",extras[3835]["expectation"])
 
+    def test_resource_directory_roles_and_lifetimes(self):
+        audit=language.current()
+        rows={r["marker"]:r for r in language.records(audit) if r["document"]=="RFC9176"}
+        self.assertEqual(len(rows),106)
+        self.assertEqual(sum(r["review"]=="Terminology" for r in rows.values()),11)
+        self.assertTrue(all(r["role"] and r["limitations"] for r in rows.values()))
+        self.assertEqual(rows["9176-1066-1"]["phrase"],"SHOULD NOT")
+        self.assertEqual(rows["9176-1128-1"]["phrase"],"MUST NOT")
+        self.assertIn("Delete simple",rows["9176-1297-1"]["interpretation"])
+        self.assertIn("retaining",rows["9176-1337-1"]["interpretation"])
+        self.assertEqual(rows["9176-1571-2"]["phrase"],"MUST")
+        self.assertIn("no other method",rows["9176-1571-2"]["interpretation"])
+        self.assertIn("opaque",rows["9176-1939-1"]["interpretation"])
+        self.assertIn("First Come",rows["9176-2134-1"]["limitations"])
+        extra={r["first"]:r for r in audit["context"] if r["section"].startswith("9176/")}
+        self.assertEqual(len(extra),21)
+        for start,term in [(989,"replace"),(1254,"2.04"),(1273,"2.05"),
+                           (1368,"expiry"),(1787,"page"),(1805,"empty"),(3262,"path-absolute")]:
+            self.assertIn(term,extra[start]["expectation"])
+        data=deepcopy(language.errata_review.expanded())
+        data["items"].append({"errata_id":"900000","doc-id":"RFC9176"})
+        with patch.object(language.errata_review,"expanded",return_value=data):
+            with self.assertRaisesRegex(ValueError,"Resource Directory errata"):
+                language.current()
+
     def test_lowpan_compression_and_fragmentation(self):
         audit=language.current()
         rows=[r for r in language.records(audit) if r["document"] in ("RFC4944","RFC6282")]

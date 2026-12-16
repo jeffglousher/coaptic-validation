@@ -194,7 +194,7 @@ BAND_HEADER=["Schedule","Sockets","Process","Scheduled pairs","Incomplete","Cloc
 BAND_SCOPE=("CPU sensitivity check on identical binaries. The original screen requires a change over 5% and "
             "disjoint one-tick intervals. Move each active process delta one tick in either direction. "
             "Divide the low B value by the high A value for the lowest ratio, and the high B value by the "
-            "low A value for the highest. Subtract one and express as a percentage. Both windows have "
+            "low A value for the highest. Subtract one and express as a percentage. For defined ratios, both windows have "
             "16,384 useful replies. Screen only counts pairs that pass the original screen but can reach "
             "or cross the 5% boundary under that adjustment. Use unrounded values. "
             "These retrospective bounds describe clock sensitivity only. They give no confidence level, "

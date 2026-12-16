@@ -29,6 +29,7 @@ import security_readings
 import dtls_readings
 import raw_key_readings
 import lowpan_readings
+import rd_readings
 import oscore_readings
 import oscore_roles
 import proxy_readings
@@ -256,6 +257,7 @@ def review():
     dtls_readings.populate(add)
     raw_key_readings.populate(add)
     lowpan_readings.populate(add)
+    rd_readings.populate(add)
     oscore_readings.populate(add)
     oscore_roles.populate(add)
     proxy_readings.populate(add)
@@ -307,7 +309,7 @@ def current():
                  +response_readings.context()+extension_readings.context()
                  +stream_readings.context()+problem_readings.context()+cbor_readings.context()+trace_readings.context()
                  +combined_readings.context()+group_scope.context()+dtls_readings.context()+oscore_readings.context()+oscore_roles.context()+raw_key_readings.context()
-                 +lowpan_readings.context())
+                 +lowpan_readings.context()+rd_readings.context())
     list(records(audit))
     status = {r["errata_id"]: r for r in errata_review.expanded()["items"]}
     require(status["8589"]["errata_status_code"] == "Verified"
@@ -329,6 +331,7 @@ def current():
              if v["doc-id"] in ("RFC4944","RFC6282")} == {
                  "4359":("RFC4944","5.1","Verified"), "6194":("RFC4944","6","Verified"),
                  "4814":("RFC6282","1","Rejected")},"revisit link-layer errata")
+    require(not any(r["doc-id"]=="RFC9176" for r in status.values()),"revisit Resource Directory errata")
     for item in audit["readings"].values():
         if correction := item["correction"]:
             require(correction in status, "unknown correction")
