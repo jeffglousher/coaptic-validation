@@ -113,6 +113,11 @@ assert.equal(count({campaign:"Observe selector history",search:"stress probe"}),
 assert.ok(html.includes("log digests") && html.includes("pick=left"));
 const independent = {campaign:"Independent fixture history"};
 assert.equal(count(independent),33);
+assert.equal(count({...independent,revision:"da96572c4c506195b023ecfbc5f2ffbb1f97316c"}),5);
+assert.equal(count({...independent,revision:"208cb149fd9ceda8b27d99592db1c0572ff49977"}),3);
+assert.equal(count({...independent,search:"50f2ce10e92f49dae0fa41422b6939549392802492fbb32fd797c943bf03f7ad"}),1);
+assert.equal(count({...independent,search:"6bbaf23d"}),10);
+assert.equal(count({...independent,case:"edhoc-options:critical-initial:ACK",search:"recovery fixture"}),1);
 assert.equal(count({...independent,verdict:"FAIL"}),15);
 assert.equal(count({...independent,implementation:"libcoap",role:"pair"}),22);
 assert.equal(count({...independent,implementation:"libedhoc",role:"fixture"}),11);
@@ -197,6 +202,25 @@ assert.equal(count({...stock,case:"ECHO-TWICE",verdict:"FAIL",search:"repeat of 
 assert.equal(count({...stock,verdict:"PASS"}),20);
 assert.equal(count({...stock,verdict:"PARTIAL",search:"stock-1/new/trials/"}),10);
 assert.equal(count({...stock,role:"server"}),0);
+const memorySection = html.split('<section id="memory">')[1].split('</section>')[0];
+const trajectories = Array.from(memorySection.matchAll(/<details class="memory-series"><summary><span class="sr">([^<]*)<\/span>Window (\d+) · ([^<]*)<br>(.*?)<\/summary>(.*?)<\/details>/g));
+assert.equal(trajectories.length,400);
+assert.equal(new Set(trajectories.map(x=>x[1]+x[2])).size,400);
+assert.ok(memorySection.includes('href="memory.csv"') && memorySection.includes('href="probes.csv"'));
+assert.equal((memorySection.match(/No observation/g)||[]).length,10);
+assert.equal(trajectories.filter(x=>x[3]==="Incomplete").length,6);
+for (const [,context,num,change,chart,detail] of trajectories) {
+    const positions=Array.from(chart.matchAll(/<circle cx="(\d+)" cy="([\d.]+)"/g));
+    const missing=(detail.match(/No observation/g)||[]).length;
+    assert.equal(positions.length,9-missing,context);
+    assert.equal((detail.match(/<li>/g)||[]).length,11);
+    assert.equal(change==="Incomplete",missing>0,context);
+    assert.ok(detail.includes("#/paced/"+(context.startsWith("Fixed")?0:1)+"/windows/"+num+"/observation"));
+    for (const [i,[,x,y]] of positions.entries()) {
+        assert.equal(Number(x),5+20*i);
+        assert.ok(Number(y)>=5 && Number(y)<=55);
+    }
+}
 const controlsSection = html.split('<section id="controls">')[1].split('</section>')[0];
 const strips = Array.from(controlsSection.matchAll(/<summary><span class="sr">([^<]*)<\/span><span class="tiles" aria-hidden="true">(.*?)<\/span><small>([^<]*)<\/small>/g));
 assert.equal(strips.length,160);

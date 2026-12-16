@@ -282,26 +282,6 @@ def repeat_table(run, label, width, table):
                   f'{label} · {width} socket(s) · repeat envelope')+"</details>")
 
 
-def trajectories(run, label, width, table):
-    def cell(item, spec):
-        obs = item["observation"]
-        shots = [obs["before"], *obs["samples"], obs["after"]]
-        values = [s["server"]["private"] for s in shots]
-        growth = (values[-1]-values[0])/1024
-        lines = [f'{i*2048:,} replies · {number((s["at"]-obs["offset_ns"])/1e6)} ms · '
-                 f'{number(v/2**20)} MiB' for i, (v, s) in enumerate(zip(values, shots, strict=True))]
-        identity = scope(label, width)+context(spec["actor"], "change in private memory",
-                                                f'rotation {spec["rotation"]+1} arm {spec["arm"]}')
-        return (f'<details><summary>{identity}Window {spec["index"]} · {growth:+,.1f} KiB</summary>'+
-                "<br>".join(lines)+"</details>")
-    return ('<details><summary>'+scope(label, width)+'Server private memory over each window</summary>'
-            '<p>Change from the pre-window sample to the final sample. Expand a window for the nine '
-            'readings in completion order, relative to the first release. Sampling is discrete. '
-            'Eight seconds cannot establish long-term drift or explain allocation ownership.</p>'+
-            table(["Rotation and arm", *map(actor_label, rules.PEERS)], aligned(run, width, cell),
-                  f"{label} · {width} socket(s) · sampled growth")+"</details>")
-
-
 def markdown(runs):
     lines = ["", "## Paced GET controls", "", NOTE, "", TIMING, "", RESOLUTION, "", PHASE, "", NOISE, "",
              "[Per-window data](paced.csv) · [Paired controls](repeats.csv) · [Timing distributions](index.html#paced)"]
@@ -320,7 +300,7 @@ def markdown(runs):
 def render(runs, table):
     html = ['<section id="paced"><h2>Paced GET controls</h2>',
             '<p>'+NOTE+'</p><p>'+TIMING+'</p><p>'+RESOLUTION+'</p>',
-            '<p><a href="paced.csv">Per-window data</a> · <a href="repeats.csv">All control pairs</a>. '
+            '<p><a href="#memory">Process memory samples</a> · <a href="paced.csv">Per-window data</a> · <a href="repeats.csv">All control pairs</a>. '
             'Filter individual windows in <a href="#trials">Find a trial</a>. '
             'Every reported time includes the units in its row label.</p>',
             '<h3>Clock resolution under two release schedules</h3><p>'+PHASE+'</p>']
@@ -344,6 +324,5 @@ def render(runs, table):
                          'Ticks and cycles are separate diagnostics.</p>',
                          table(["Measure", *map(actor_label, rules.PEERS)], comparisons(run, width),
                                f'{label} · {width} socket(s) · accounting and service'),
-                         histograms(run, label, width, table), repeat_table(run, label, width, table),
-                         trajectories(run, label, width, table)])
+                         histograms(run, label, width, table), repeat_table(run, label, width, table)])
     return "".join(html)+"</section>"

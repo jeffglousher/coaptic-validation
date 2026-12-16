@@ -12,6 +12,7 @@ import location_view as locations
 import forms_view as forms
 import pace_view as paced
 import pace_diagnostics as controls
+import pace_memory
 import origin_view as origins
 import roles_view
 import roles_token_view as ext
@@ -285,7 +286,7 @@ def direction(r):
     return " → ".join(x for x in [r["client"], r["server"], r["subject"]] if x) or "No endpoint"
 
 
-def markdown(doc, events, diagnostics=None):
+def markdown(doc, events, diagnostics=None, memory=None):
     lines = ["# Private CoAP comparison", "", f'Suite **{doc["readiness"]}** · Coaptic qualification '
              f'**{doc["qualification"]}**. No approved exclusions or ranking.', "",
              "[Interactive comparison](index.html) · [Canonical data](matrix.json) · "
@@ -332,6 +333,7 @@ def markdown(doc, events, diagnostics=None):
     if "paced" in doc:
         lines.extend(controls.markdown(diagnostics or controls.analyze(doc["paced"])))
         lines.extend(paced.markdown(doc["paced"]))
+        lines.extend(pace_memory.markdown(memory or pace_memory.analyze(doc["paced"])))
     label = fresh.LABEL if fresh.LABEL in doc["common"] else "Five stacks"
     if label == fresh.LABEL:
         lines.extend(["", "## Block2 receiver", "", receivers.summary(doc["receiver"])])

@@ -145,6 +145,7 @@ test_echo_tagged
 test_echo_projection
 test_echo_stock
 test_pace_diagnostics
+test_pace_memory
 test_response_rules
 test_response_view
 test_historical_methods

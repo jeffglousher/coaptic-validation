@@ -54,6 +54,9 @@ Clock resolution, the sequential runs and unequal capabilities preclude
 a ranking. In 59 of 97 complete pairs, service p99 changed by over 5%.
 The rotation charts retain both orders and every unresolved pair. The
 clock export includes idle measurements before interrupted windows.
+The [memory plots](PACED.md#process-snapshots) retain 2,195 snapshots
+of both processes and five missing positions. Short-window changes
+cannot establish long-term drift or separate runtime and library costs.
 
 The [origin controls](ORIGIN.md) ran 120 scheduled inputs. Reviewed
 results are 70 passes, 18 failures and 32 partial outcomes. Both Coaptic

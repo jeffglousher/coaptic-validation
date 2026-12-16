@@ -1,6 +1,8 @@
 """Keep every historical independent profile attempt, including the superseded failures."""
 from collections import Counter
+from hashlib import sha256
 from html import escape
+import json
 
 from replay import require
 import profile_history as history
@@ -17,6 +19,46 @@ EXPECTED = {"selected-observe":"Three 96-byte selections in three blocks each, f
             "bootstrap-options":"One handled PUT and an independently observed 2.04 after the option fixture."}
 
 
+def used_images(doc,row):
+    fixture = doc["fixtures"]
+    role = row["coaptic_role"]
+    expect = "recovery" if row["group"]=="critical-initial" else "coaptic"
+    require(role in ("initiator","responder") and len(row["processes"])==2 and
+            len({v["path"] for v in fixture.values()})==len(fixture),"ambiguous option fixture")
+    images={}
+    for process in row["processes"]:
+        party = process["implementation"]
+        match = expect if party=="coaptic" else "libedhoc"
+        other = "initiator" if role=="responder" else "responder"
+        require(party in ("coaptic","libedhoc") and party not in images and
+                process["role"]==(role if party=="coaptic" else other)
+                and type(process["exit_code"]) is int and process["exit_code"]==0
+                and process["command"][0]==fixture[match]["path"],"different option peer or executable")
+        images[party]=fixture[match]["sha256"]
+    return images,expect
+
+
+def recorded_images(doc,row):
+    # Some receipts only include the campaign binaries. Check every
+    # invocation present and keep absence of command evidence visible.
+    parties=("coaptic","libcoap")
+    lookup={doc["executables"][p]["path"]:p for p in parties}
+    require(len(lookup)==2,"aliased companion images")
+    observed=[]
+    def inspect(obj):
+        if isinstance(obj,list):
+            for item in obj:
+                inspect(item)
+        elif isinstance(obj,dict):
+            if "argv" in obj:
+                require(obj["argv"] and obj["argv"][0] in lookup,"unidentified process command")
+                observed.append(lookup[obj["argv"][0]])
+            for v in obj.values():
+                inspect(v)
+    inspect(row)
+    return {p:doc["executables"][p]["sha256"] for p in parties},sorted(set(observed))
+
+
 def collect():
     spec=history.read(history.ROOT/history.SPEC,history.PIN)
     docs={k:history.read(history.ROOT/r["path"],r["sha256"],k.startswith("windows-"))
@@ -26,15 +68,30 @@ def collect():
     for trial in index["rows"]:
         k=trial["receipt"]
         doc=docs[k]
+        item=doc["cases"][trial["case_index"]]
         if k==history.OPTIONS:
-            images={p:v["sha256"] for p,v in doc["fixtures"].items()}
-            role=doc["cases"][trial["case_index"]]["coaptic_role"]
+            images,fixture=used_images(doc,item)
+            recorded=["coaptic","libedhoc"]
+            role=item["coaptic_role"]
             require(role in ("initiator","responder"),"unknown option role")
         else:
-            images={p:doc["executables"][p]["sha256"] for p in ("libcoap","coaptic")}
-            role="pair"
+            images,recorded=recorded_images(doc,item)
+            role,fixture="pair","native"
+        build=trial["suite"]
+        reuse=doc.get("build_record",{}).get("reused_build")
+        if reuse:
+            base=spec["receipts"]["windows-q-first"]
+            # The reuse receipt hashes the Windows build record, not the enclosing result file.
+            first=docs["windows-q-first"]["build_record"]
+            raw=(json.dumps(first,indent=2)+"\n").replace("\n","\r\n").encode()
+            require(reuse["core"]==trial["core"]==base["core"] and reuse["companion"]==base["companion"]
+                    and reuse["receipt_sha256"]==sha256(raw).hexdigest()
+                    and doc["build_record"]==dict(first,suite_source=trial["suite"],reused_build=reuse)
+                    and images=={p:docs["windows-q-first"]["executables"][p]["sha256"] for p in images},
+                    "unverified profile rebuild provenance")
+            build=reuse["companion"]
         path=spec["receipts"][k]["path"]
-        rows.append(dict(trial,images=images,role=role,evidence=f'{path}#/cases/{trial["case_index"]}'))
+        rows.append(dict(trial,build=build,images=images,role=role,fixture=fixture,recorded=recorded,evidence=f'{path}#/cases/{trial["case_index"]}'))
     return dict(rows=rows,inventory=history.SPEC,digest=history.PIN,cancelled=index["cancelled"],
                 limits=index["limits"],selectors=index["selectors"])
 
@@ -45,14 +102,15 @@ def trials(data,entry):
         client,server=("coaptic","libedhoc") if option else r["id"].partition(":")[2].split("->")
         selected="Selected after testing" if r["selected"] else "Earlier or diagnostic"
         if option:
-            desc=f'Coaptic {r["role"]} · libedhoc {history.HOC} · custom envelope'
+            desc=f'Coaptic {r["role"]} · {r["fixture"]} fixture · libedhoc {history.HOC} · custom envelope'
         else:
             desc=r["peer"]+" · upstream "+history.C
         yield entry(LABEL,r["id"],"fixture" if option else "pair",client,server,r["security"]+" · "+r["peer"],
-             r["status"],r["actual"],f"#/profiles/rows/{i}",core=r["core"],suite=r["suite"],
+             r["status"],r["actual"],f"#/profiles/rows/{i}",core=r["core"],suite=r["build"],collector=r["suite"],
              refs="Catalog RFC "+r["rfc"],expected=EXPECTED[r["group"]],oracle="profile_history.outcome",
              obligation=desc,evidence=f'{r["evidence"]} · {r["sha256"]} · catalog {data["digest"]}',
-             images=r["images"],limits=LIMIT+" "+(OPTIONS if option else data["limits"]),
+             images={p:("matching recorded command · " if p in r["recorded"] else "campaign image only · ")+h
+                     for p,h in r["images"].items()},limits=LIMIT+" "+(OPTIONS if option else data["limits"]),
              sample=selected+" · "+r["receipt"])
 
 

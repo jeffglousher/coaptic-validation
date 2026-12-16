@@ -202,3 +202,41 @@ for CPU. An unresolved cell cannot establish equality. No time estimate
 can be derived from process cycles. Process memory includes allocator,
 runtime and instrumentation effects. The driver process survives server
 restarts and its memory is not an independent sample for each stack.
+
+## Process snapshots
+
+This exploratory projection uses the original [measurement code](pace_windows.py)
+and the same [independent trace replay](pace_replay.py). The sampling design
+predates the captures. Inspection of the trajectories and time inside probes
+came later. No threshold, exclusion or verdict changes as a result.
+
+Each of 200 windows has 11 planned positions. The two idle samples precede
+64 warm requests. The baseline comes after warm-up. Seven interior samples
+precede sending the next group at multiples of 2,048 verified replies. The
+last sample follows the timed workload. An interrupted attempt retains every
+recorded sample and leaves each unobserved position blank. In memory.csv,
+each position has two rows, one per process. The shared interval runs from
+the start to the end of reading both processes on the driver. Times are
+relative to the first scheduled release. The two reads are sequential.
+Use probes.csv to count each interior interval once. The elapsed fraction
+can include scheduling delays and excludes idle and boundary probes. A
+separate instrumented versus uninstrumented control is still needed.
+
+The plots use [ordered sequences](https://www.itl.nist.gov/div898/handbook/eda/section3/runseqpl.htm)
+of change from the baseline. Equal horizontal steps denote equal numbers
+of replies. Inspect the times for scheduling delays. All plots for a given
+role share a scale across peers, widths and schedules. The
+[text equivalent](https://www.w3.org/WAI/tutorials/images/complex/)
+lists every reading, including smaller changes and missing positions.
+Windows reports [private commit](https://learn.microsoft.com/en-us/windows/win32/api/psapi/ns-psapi-process_memory_counters_ex)
+and [resident working set](https://learn.microsoft.com/en-us/windows/win32/memory/working-set).
+They overlap. The lifetime peak covers earlier activity too. A change in the
+driver can include storing the trace. Changes in process totals cannot isolate
+protocol storage, runtime allocation or the cause of retained memory.
+
+Across both schedules, 2,195 of 2,200 planned snapshots were recorded.
+Five are missing from the three interrupted attempts. Among 197 complete
+windows, summed interior spans consumed 0.0081% to 0.0173% of elapsed time.
+The tables show the minimum and maximum changes for complete observations
+within each profile. Inspect the censored trajectories separately.
+Eight seconds cannot establish a leak, return to baseline or long-term drift.

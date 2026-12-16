@@ -139,12 +139,40 @@ class Inventory(unittest.TestCase):
                 with self.subTest(peer=peer,side=side,change=change),self.assertRaises(ValueError):
                     relay.audit(item,peer,"coaptic","drop-reply")
 
+    def test_recovery_identity(self):
+        index=alt.history
+        spec=index.read(index.ROOT/index.SPEC,index.PIN)
+        meta=spec["receipts"][index.OPTIONS]
+        doc=index.read(index.ROOT/meta["path"],meta["sha256"])
+        self.assertEqual(len(doc["cases"]),11)
+        for i,r in enumerate(doc["cases"]):
+            key="recovery" if i==1 else "coaptic"
+            digest=doc["fixtures"][key]["sha256"]
+            chosen,label=alt.used_images(doc,r)
+            self.assertEqual(label,key)
+            self.assertEqual(chosen["coaptic"],digest)
+            for mutation in ("image","role","exit","duplicate"):
+                sample=deepcopy(r)
+                first=sample["processes"][0]
+                if mutation=="image":
+                    first["command"][0]=doc["fixtures"]["coaptic" if i==1 else "recovery"]["path"]
+                elif mutation=="role":
+                    first["role"]=sample["processes"][1]["role"]
+                elif mutation=="exit":
+                    first["exit_code"]=False
+                else:
+                    sample["processes"][1]=first
+                with self.subTest(case=i,mutation=mutation),self.assertRaises(ValueError):
+                    alt.used_images(doc,sample)
+
     def test_fixture_roles_and_losses(self):
         d=alt.collect()
         rows=list(alt.trials(d,current_ledger.entry))
         self.assertEqual(Counter(r["verdict"] for r in rows),{"PASS":18,"FAIL":15})
         self.assertEqual(sum(r["role"]=="fixture" and not r["server"] and not r["client"]
                              and r["fixture_peer"]=="libedhoc" for r in rows),11)
+        self.assertEqual(sum(r["suite"]!=r["collector"] for r in rows),3)
+        self.assertEqual(sum(r["suite"].startswith("da96572") for r in rows),5)
         self.assertEqual(len({(r["receipt"],r["case_index"]) for r in d["rows"]}),33)
         self.assertIn("cancelled run",alt.summary(d))
         self.assertFalse(any("aiocoap" in (r["client"],r["server"]) for r in rows))

@@ -14,6 +14,7 @@ import location_view as locations
 import forms_view as forms
 import pace_view as paced
 import pace_diagnostics as controls
+import pace_memory
 import origin_view as origins
 import roles_view
 import roles_token_view as ext
@@ -273,7 +274,7 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     check_roster(host["plan"], links)
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/27", **(dict(response=response,methods=methods,
+    return dict(schema="private-coap-view/28", **(dict(response=response,methods=methods,
                  contracts=contracts,selectors=selector_history.collect(),process=process,profiles=independent_view.collect()) if response_dir else {}), **({"echo":echo} if echo_dir else {}), **({"native":native} if native_dir else {}), **(matched if matched_dir else {}), **({"discovery":directories} if discovery_dir else {}),
                 **({"conditional":workflows} if conditional_dir else {}),
                 **({"watch":watch,"counter":counter} if watch_dir else {}),
@@ -453,6 +454,7 @@ th{position:sticky;top:0;background:#e2eef0;z-index:2}td:first-child,th:first-ch
 th:first-child{z-index:3}strong{font-size:13px}small{display:block;color:#536570}
 [data-grade="MISSED DEADLINE"]{color:#7c3700;background:#fff1cb}
 [data-grade="FAIL"]{color:#ad251e}[data-grade="PASS"]{color:#00694d}[data-grade="PARTIAL"]{color:#945000}
+.memory-series svg{display:block;max-width:100%;height:auto}.memory-series ol{padding-left:1.5rem}.memory-series li{margin-bottom:.55rem}
 summary{cursor:pointer}details[open]{white-space:pre-line;min-width:230px;overflow-wrap:anywhere}
 hr{border:0;border-top:1px solid #edf1f2}code{overflow-wrap:anywhere}section{scroll-margin-top:82px}
 @media(max-width:650px){body{padding:8px}nav{position:static}td,th{padding:6px}td:first-child{overflow-wrap:anywhere}}
@@ -539,7 +541,7 @@ def non_table(record):
             f'{txt(pilot["limit"])}\nSHA-256 {pilot["sha256"]}</details>')
 
 
-def render(doc, events=None, diagnostics=None):
+def render(doc, events=None, diagnostics=None, memory=None):
     if events is None:
         events = ledger.rows(doc)
     atomic = doc.get("atomic")
@@ -572,7 +574,7 @@ def render(doc, events=None, diagnostics=None):
              +('<a href="#extensions">Token lengths</a>' if "extensions" in doc else "")
              +('<a href="#roles">Clean PUT and tags</a>' if "roles" in doc else "")
              +('<a href="#origin">Origin controls</a>' if 'origin' in doc else '')
-             +('<a href="#controls">Repeat variation</a><a href="#paced">Paced GET</a>' if "paced" in doc else "")+extra_link+'<a href="#five">History</a><a href="#timing">Benchmarks</a>'
+             +('<a href="#controls">Repeat variation</a><a href="#paced">Paced GET</a><a href="#memory">Memory</a>' if "paced" in doc else "")+extra_link+'<a href="#five">History</a><a href="#timing">Benchmarks</a>'
              +('<a href="#location">Location CON</a><a href="#forms">ACK and NON</a>' if "location" in doc else "")+
              '<a href="#sources">Sources</a><a href="#standards">Errata</a></nav>',
              '<p><a href="matrix.md">Summary</a> · <a href="matrix.json">Canonical JSON</a> · '
@@ -600,6 +602,7 @@ def render(doc, events=None, diagnostics=None):
              origins.render(doc["origin"], table, verdict) if "origin" in doc else "",
              controls.render(diagnostics or controls.analyze(doc["paced"]), table) if "paced" in doc else "",
              paced.render(doc["paced"], table) if "paced" in doc else "",
+             pace_memory.render(memory or pace_memory.analyze(doc["paced"]), table) if "paced" in doc else "",
              locations.render(doc["location"], table, verdict) if "location" in doc else "",
              forms.render(doc["forms"], doc["basis"], table, verdict) if "forms" in doc else "",
              '<section id="plug"><h2>CoAP#4 · Windows loopback</h2>',
@@ -746,9 +749,12 @@ def exports(saved):
         need(all(m in saved["language"]["readings"] for row in origins.records(saved["origin"])
                  for m in row["sender_markers"]), "unmapped origin sender rule")
         extra["origin.csv"] = ledger.csv_text(list(origins.export(saved["origin"])))
-    diagnostics = None
+    diagnostics = memory = None
     if "paced" in saved:
         paced.check(saved["paced"])
+        memory = pace_memory.analyze(saved["paced"])
+        extra["memory.csv"] = ledger.csv_text(list(pace_memory.export(memory)))
+        extra["probes.csv"] = ledger.csv_text(list(pace_memory.overhead(memory)))
         diagnostics = controls.analyze(saved["paced"])
         extra["clocks.csv"] = ledger.csv_text(diagnostics[0])
         extra["contrasts.csv"] = ledger.csv_text(diagnostics[1])
@@ -756,7 +762,7 @@ def exports(saved):
             extra[path] = ledger.csv_text([record for label, run in
                 zip(paced.stats.LABELS, saved["paced"], strict=True) for record in view(run, label)])
     events = ledger.rows(saved)
-    return {**extra, "index.html": render(saved, events, diagnostics), "matrix.md": ledger.markdown(saved, events, diagnostics),
+    return {**extra, "index.html": render(saved, events, diagnostics, memory), "matrix.md": ledger.markdown(saved, events, diagnostics, memory),
             "trials.csv": ledger.csv_text(events),
             "errata.csv": ledger.csv_text(saved["errata"]["items"]),
             "windows.csv": ledger.csv_text(ledger.windows(saved["historical"]["servers"]))}

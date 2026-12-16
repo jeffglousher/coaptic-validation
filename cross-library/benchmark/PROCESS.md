@@ -79,7 +79,15 @@ The [separate inventory](../../tools/interop/independent-profiles.json)
 maps 18 selected cases to seven receipts. The original 15 failed attempts
 remain with the selected 18 passes, including failed controls and a server
 exit with unresolved cause. One cancelled run has no result. Historical
-option fixtures use libedhoc and a custom envelope. Their application
+option fixtures use libedhoc and a custom envelope. The critical
+initial option used the recovery executable. The other ten used the
+ordinary UDP peer. The projection matches each recorded command against
+the full fixture path before discarding local paths. A campaign image
+alone cannot confirm an invocation. Their application
 results overlap later campaigns and cannot count as more native peers.
+Three Q-Observe attempts ran with a later Python grader at 208cb149
+and unchanged binaries from da96572c. The build digest covers the
+original Windows build object. The separate result digest covers the
+complete receipt. Both source revisions are searchable.
 Original profile outcomes, common trials and process schedule entries
 must never be summed into a total compliance rate.
