@@ -100,7 +100,12 @@ pub fn run_td(id: &str, pair: Pair) -> TdResult {
         let run = server.stock_observe_server(&mut client, id == "TD_COAP_OBS_10");
         return grade_td(id, pair, run, client.take_capture());
     }
-    let mut server = match peer_by_name(pair.server) {
+    let server = if pair.server == "coap-rs" && catalog::CONDITIONAL.contains(&id) {
+        Ok(Box::new(crate::coap_rs::CoapRsPeer::conditional_server()) as Box<dyn Peer>)
+    } else {
+        peer_by_name(pair.server)
+    };
+    let mut server = match server {
         Ok(p) => p,
         Err(e) => {
             return TdResult {

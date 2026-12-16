@@ -209,10 +209,7 @@ pub fn grade_td(td: &str, expect: &ExpectTd, capture: &Capture) -> Result<(), St
     {
         grade_direct_ownership(&packets)?;
     }
-    if matches!(
-        td,
-        "TD_COAP_CORE_20" | "TD_COAP_CORE_21" | "TD_COAP_CORE_22" | "TD_COAP_CORE_23"
-    ) {
+    if crate::catalog::CONDITIONAL.contains(&td) {
         return grade_conditional(td, &packets);
     }
     if td == "TD_COAP_OBS_05" {
@@ -385,16 +382,8 @@ fn grade_direct_ownership(packets: &[Packet]) -> Result<(), String> {
     Ok(())
 }
 
-/// Full literal conditional workflows, including application-state readback.
+/// Short conditional workflows, including application-state readback.
 fn grade_conditional(td: &str, packets: &[Packet]) -> Result<(), String> {
-    let mut ordered = packets.to_vec();
-    ordered.sort_by_key(|p| p.t_ns);
-    let mut seen = HashSet::new();
-    ordered.retain(|p| seen.insert((p.src, p.dst, p.bytes.clone())));
-    let messages = ordered
-        .iter()
-        .map(|p| decode(&p.bytes).map_err(|e| format!("conditional capture: {e:?}")))
-        .collect::<Result<Vec<_>, _>>()?;
     let methods: &[Code] = match td {
         "TD_COAP_CORE_20" => &[Code::GET, Code::GET],
         "TD_COAP_CORE_21" => &[Code::GET, Code::GET, Code::PUT, Code::GET],
@@ -421,16 +410,50 @@ fn grade_conditional(td: &str, packets: &[Packet]) -> Result<(), String> {
         ],
         _ => &[Code::CREATED, Code::PRECONDITION_FAILED, Code::CONTENT],
     };
-    if messages.len() != methods.len() * 2 {
+    // The runner concatenates whole endpoint logs. Never globally
+    // deduplicate datagrams, which could hide a missing or extra step.
+    let count = methods.len() * 2;
+    if ![count, count * 2].contains(&packets.len()) {
         return Err(format!("{td}: missing or extra literal transaction"));
     }
+    let (ordered, other) = packets.split_at(count);
+    if !other.is_empty()
+        && ordered
+            .iter()
+            .zip(other)
+            .any(|(a, b)| (a.src, a.dst, &a.bytes) != (b.src, b.dst, &b.bytes))
+    {
+        return Err(format!("{td}: endpoint captures disagree"));
+    }
+    let messages = ordered
+        .iter()
+        .map(|p| decode(&p.bytes).map_err(|e| format!("conditional capture: {e:?}")))
+        .collect::<Result<Vec<_>, _>>()?;
     let path = match td {
         "TD_COAP_CORE_20" => "multi-format",
         "TD_COAP_CORE_23" => "create1",
         _ => "validate",
     };
+    let mut assigned = HashSet::new();
     for (i, pair) in messages.chunks_exact(2).enumerate() {
         let (request, response) = (&pair[0], &pair[1]);
+        // Each step is a new exchange well inside EXCHANGE_LIFETIME.
+        // CORE_22 names CMID4 twice. Apply RFC 7252 §4.4 per endpoint pair.
+        let owner = &ordered[i * 2];
+        if !assigned.insert((owner.src, owner.dst, request.message_id().get())) {
+            return Err(format!("{td}: reused request MID on the same endpoints"));
+        }
+        let if_match = td == "TD_COAP_CORE_22" && matches!(i, 1 | 4);
+        let create = td == "TD_COAP_CORE_23" && i < 2;
+        if request.if_match().count() != usize::from(if_match)
+            || request.if_none_match() != create
+            || request.etag().count() != usize::from(td == "TD_COAP_CORE_21" && matches!(i, 1 | 3))
+            || response.etag().count() > 1
+        {
+            return Err(format!(
+                "{td}: transaction {i} unexpected conditions or tags"
+            ));
+        }
         if request.ty() != Type::Confirmable
             || request.code() != methods[i]
             || request.uri_path().collect::<Vec<_>>() != [Ok(path)]
@@ -454,8 +477,11 @@ fn grade_conditional(td: &str, packets: &[Packet]) -> Result<(), String> {
         if response.code() != Code::CONTENT && !response.payload().is_empty() {
             return Err("unexpected conditional response body".into());
         }
-        if response.code() == Code::CONTENT && !matches!(response.content_format(), Some(Ok(_))) {
-            return Err("conditional representation lacks Content-Format".into());
+        if response.code() == Code::CONTENT
+            && td != "TD_COAP_CORE_20"
+            && response.content_format() != Some(Ok(coaptic::message::ContentFormat::TEXT_PLAIN))
+        {
+            return Err("expected text/plain conditional representation".into());
         }
     }
     let tags = |i: usize| messages[i].etag().map(|v| v.to_vec()).collect::<Vec<_>>();
@@ -514,6 +540,7 @@ fn grade_conditional(td: &str, packets: &[Packet]) -> Result<(), String> {
                 || matches(8) != tags(5)
                 || tags(11).len() != 1
                 || tags(11) == tags(5)
+                || tags(11) == tags(1)
             {
                 return Err("CORE22 conditional ETag lifecycle".into());
             }

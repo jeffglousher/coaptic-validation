@@ -164,21 +164,72 @@ fn conditional_literal_workflows_refuse_incomplete_or_unowned_evidence() {
     use coaptic::message::{Code, Message, decode, encode};
     use coaptic_plugtest::pcap::Capture;
     let catalog = Catalog::load().unwrap();
-    for id in [
-        "TD_COAP_CORE_20",
-        "TD_COAP_CORE_21",
-        "TD_COAP_CORE_22",
-        "TD_COAP_CORE_23",
-    ] {
-        for pair in runner::default_pairs() {
+    let mut pairs = runner::default_pairs();
+    pairs.push(Pair {
+        client: "coap-rs",
+        server: "coap-rs",
+    });
+    let mut failures = vec![];
+    for &id in catalog::CONDITIONAL {
+        for &pair in &pairs {
             let result = runner::run_td(id, pair);
-            assert!(
-                result.error.is_none(),
-                "{id} {}: {:?}",
-                pair.label(),
-                result.error
-            );
+            if let Some(folder) = std::env::var_os("COAPTIC_CONDITIONAL_CAPTURE_DIR") {
+                let file = format!("{id}-{}-{}.pcap", pair.client, pair.server);
+                let target = std::path::PathBuf::from(folder).join(file);
+                result
+                    .capture
+                    .write_pcap(std::fs::File::create_new(target).unwrap())
+                    .unwrap();
+            }
+            if let Some(error) = result.error {
+                failures.push(format!("{id} {}: {error}", pair.label()));
+                continue;
+            }
             let packets = result.capture.snapshot();
+            let expected = match id {
+                "TD_COAP_CORE_20" => 4,
+                "TD_COAP_CORE_21" => 8,
+                "TD_COAP_CORE_22" => 12,
+                _ => 6,
+            };
+            let copies = if pair.client == "coaptic" { 2 } else { 1 };
+            assert_eq!(packets.len(), expected * copies, "{id} {}", pair.label());
+            if id == "TD_COAP_CORE_22" {
+                // Restore the YAML's repeated MID on both the stale PUT
+                // and its ACK. A new source port is a distinct endpoint.
+                for same in [false, true] {
+                    let changed = Capture::new();
+                    let mut client = packets[6].src;
+                    if !same {
+                        let free = (1..=u16::MAX)
+                            .find(|&port| {
+                                packets
+                                    .iter()
+                                    .all(|p| p.src.port() != port && p.dst.port() != port)
+                            })
+                            .unwrap();
+                        client.set_port(free);
+                    }
+                    for (index, p) in packets.iter().enumerate() {
+                        let (mut src, mut dst, mut bytes) = (p.src, p.dst, p.bytes.clone());
+                        match index % expected {
+                            8 => src = client,
+                            9 => dst = client,
+                            _ => {}
+                        }
+                        if matches!(index % expected, 8 | 9) {
+                            bytes[2..4].copy_from_slice(&packets[6].bytes[2..4]);
+                        }
+                        changed.push(src, dst, &bytes, p.decrypted);
+                    }
+                    let grade = catalog.grade(id, &changed);
+                    if same {
+                        assert!(grade.unwrap_err().contains("reused request MID"));
+                    } else {
+                        grade.unwrap();
+                    }
+                }
+            }
             let first = packets
                 .iter()
                 .find(|p| decode(&p.bytes).unwrap().code() == Code::CONTENT)
@@ -254,8 +305,10 @@ fn conditional_literal_workflows_refuse_incomplete_or_unowned_evidence() {
                     pair.label()
                 );
             }
+            eprintln!("conditional checked {id} {} {}", pair.client, pair.server);
         }
     }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[test]

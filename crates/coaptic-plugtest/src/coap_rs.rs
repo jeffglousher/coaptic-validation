@@ -28,6 +28,7 @@ use coaptic::message::{Code, Type};
 pub struct CoapRsPeer {
     rt: Runtime,
     capture: Capture,
+    log_server: bool,
     stop: Option<oneshot::Sender<()>>,
     addr: Option<SocketAddr>,
     notify: crate::peer::NotifyMailbox,
@@ -246,6 +247,7 @@ impl CoapRsPeer {
         Self {
             rt,
             capture: Capture::new(),
+            log_server: false,
             stop: None,
             addr: None,
             notify: Arc::new(Mutex::new(None)),
@@ -253,6 +255,12 @@ impl CoapRsPeer {
             off: None,
             restarted: None,
         }
+    }
+
+    pub(crate) fn conditional_server() -> Self {
+        let mut server = Self::new();
+        server.log_server = true;
+        server
     }
 
     /// Native Observe handles registration, notification and ACKs. The
@@ -547,8 +555,9 @@ impl Peer for CoapRsPeer {
         let (tx, rx) = oneshot::channel();
         let (addr_tx, addr_rx) = std::sync::mpsc::channel();
         let notify = Arc::clone(&self.notify);
+        let log = self.log_server.then(|| self.capture.clone());
         self.rt.spawn(async move {
-            let listener = match SeparateListener::bind("127.0.0.1:0").await {
+            let listener = match SeparateListener::bind("127.0.0.1:0", log).await {
                 Ok(listener) => listener,
                 Err(e) => {
                     eprintln!("coap-rs bind: {e}");
@@ -1292,16 +1301,18 @@ fn separate_con_mid(bytes: &[u8]) -> Option<u16> {
 }
 
 struct SeparateListener {
+    log: Option<Capture>,
     socket: tokio::net::UdpSocket,
     response_rx: tokio::sync::mpsc::UnboundedReceiver<(Vec<u8>, SocketAddr)>,
     response_tx: tokio::sync::mpsc::UnboundedSender<(Vec<u8>, SocketAddr)>,
 }
 
 impl SeparateListener {
-    async fn bind(addr: &str) -> std::io::Result<Self> {
+    async fn bind(addr: &str, log: Option<Capture>) -> std::io::Result<Self> {
         let socket = tokio::net::UdpSocket::bind(addr).await?;
         let (response_tx, response_rx) = tokio::sync::mpsc::unbounded_channel();
         Ok(Self {
+            log,
             socket,
             response_rx,
             response_tx,
@@ -1341,14 +1352,22 @@ impl Listener for SeparateListener {
 
 impl SeparateListener {
     async fn receive_loop(&mut self, sender: TransportRequestSender) -> std::io::Result<()> {
+        let local = self.local_addr()?;
         let mut buf = vec![0u8; 2048];
         loop {
             tokio::select! {
                 message = self.socket.recv_from(&mut buf) => {
                     let (n, from) = message?;
                     let bytes = buf[..n].to_vec();
+                    if let Some(log) = &self.log {
+                        log.push(from, local, &bytes, false);
+                    }
                     if let Some(mid) = separate_con_mid(&bytes) {
-                        self.socket.send_to(&empty_ack_wire(mid), from).await?;
+                        let ack = empty_ack_wire(mid);
+                        if let Some(log) = &self.log {
+                            log.push(local, from, &ack, false);
+                        }
+                        self.socket.send_to(&ack, from).await?;
                     }
                     sender
                         .send((
@@ -1364,6 +1383,11 @@ impl SeparateListener {
                     let Some((bytes, to)) = response else {
                         return Ok(());
                     };
+                    // Like CapturingIo, record before send so a fast peer
+                    // cannot finish and snapshot the log ahead of us.
+                    if let Some(log) = &self.log {
+                        log.push(local, to, &bytes, false);
+                    }
                     self.socket.send_to(&bytes, to).await?;
                 }
             }
