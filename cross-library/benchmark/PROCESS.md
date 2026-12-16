@@ -23,13 +23,19 @@ numbers start at 1. The two campaigns recorded 362 original passes.
 | State trace | 4 | Two OSCORE state directions per campaign |
 | Counter trace | 1 | Candidate Observe counter |
 | Separate trace | 18 | 22 separate-response traces, including six IPv6 schedules with client receipts |
-| Summary only | 52 | Six No-Response, 16 patch, ten restart, eight Observe client, six delayed-response records, four separate-response summaries and two mixed Block1 checks |
+| Summary only | 117 | Selected fields. The breakdown and missing evidence are below |
+| Server startup | 20 | Stack, transport, peer and readiness message. No retained application response |
+| IPv6 reference probe | 10 | Python GET with sender address, matching port, message ID, token and exact payload |
+| Protected receipts | 8 | Client timeout and one counter read. The position of that read depends on the profile |
 | Upload receipts | 40 | Two retained client receipts per workflow. Each workflow is partial |
-| Roster only | 177 | Matching named record. Independent outcome review remains open here |
+| Roster only | 74 | Matching named record. Independent outcome review remains open here |
 
 For 38 entries the two runner revisions use a Python reference socket.
 The 16 patch workflows use the declared client and additional Python
-requests. The sender note in process.csv identifies those fixtures.
+requests. Another 30 entries use a Python IPv6 probe as well as a
+named client. In 20 Observe workflows a Coaptic writer drives the
+updates. Four concurrent counter entries use both Coaptic and coap-rs
+clients. The sender note in process.csv identifies those fixtures.
 Use the function and runner revision to inspect each binding. A blank
 note carries no independent sender assessment. The original client
 and server filters keep the declared labels.
@@ -42,7 +48,8 @@ code 130 (4.02) and readback `0:0`. No payload can be decoded from those
 summaries. They give no independent wire credit for the problem fields
 or the [mixed-option rule](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.1).
 
-The inventory links 163 schedule entries to trial evidence. Entries 115 and 296 each group three trials. In process.csv use
+The inventory links 181 schedule entries to 185 trial rows.
+Entries 115 and 296 each group three trials. In process.csv use
 linked_trial, second_trial and third_trial. Every nonempty pointer
 resolves to exactly one row in trials.csv. Three are earlier
 Observe summaries already shown as partial in the common history.
@@ -61,6 +68,46 @@ Across both schedules 1,490 events have paired elapsed and total host
 durations. Another 128 error events have host durations only.
 The paired readings are unique. The 128 host-only values are also
 distinct. A repeat would require inspection.
+
+## What the retained fields can establish
+
+[The field audit](process_summaries.py) checks both original runner
+blobs against their source commits. Keep the local Git history for
+03403bb and fd13ceb available when reproducing these projections.
+
+The original IPv4 GET workflows saved readiness events. The separate
+serial timing samples cannot recover the missing responses. The IPv6
+server diagnostics use the ten retained Python GETs on loopback.
+All returned 2.05 with the exact body. Both libcoap replies included
+Content-Format 42 and Max-Age 60. The other eight had neither option.
+A server probe does not identify the address family used by the named
+client. Block2 assembly, refusal and recovery require their own receipts.
+
+For six protected Block1 workflows the retained counter is from
+**before** the negative control. The original runner checked a later
+read but returned the earlier one. Both protected Q-Block1 workflows
+retained the counter from **after** the control. The counter is 2:3
+in all eight entries. Each has one client timeout error. None has
+both counters or a protected trace. These eight results stay partial.
+A client timeout cannot identify the server action.
+
+The 117 summary-only entries have these evidence limits.
+
+| Entries | Scope | Still missing from these summaries |
+| ---: | --- | --- |
+| 52 | Six No-Response, 16 patch, ten restart, eight Observe client, six delayed-response, four separate-response and two mixed Block1 | Step receipts, application state or message bytes as applicable |
+| 10 | Block1 faults and size transitions | Block options, ordered exchanges and individual effects |
+| 26 | Twelve Q-Block1 and 14 Q-Block2 | Packet trains, loss or reorder evidence, validators and exact delivered bytes |
+| 13 | Original counter observation and twelve protected observations | Registration, notification order, cancellation and protection evidence. Protected response counts include all server traffic through the relay |
+| 4 | Conditional operations | The seven returned status codes match the expected sequence. Bodies and ETags before and after a refusal are absent |
+| 4 | Concurrent POSTs | Two requests and a readback of 2 cannot establish timing overlap |
+| 4 | OSCORE Echo and restored replay state | Wire challenges, sequence transitions and independently verified effects |
+| 4 | Two discovery and two empty Request-Tag | The link text omits response headers. A final readback cannot prove which option was sent |
+
+The remaining 74 roster-only entries include 28 DTLS, 26 OSCORE and
+20 unprotected entries. Check each declaration, original attempt,
+prerequisites and evidence fields in process.csv. The record is open
+until its relevant steps can be verified or rerun.
 
 ## Upload receipts
 

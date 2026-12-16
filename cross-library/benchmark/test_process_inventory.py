@@ -30,7 +30,7 @@ class Inventory(unittest.TestCase):
         self.assertEqual(len({r["sha256"] for r in data["rows"]}),290)
         self.assertEqual(len({r["pointer"] for r in data["rows"]}),362)
         self.assertTrue(all(r["schedule"]!=r["executed"] for r in data["rows"]))
-        self.assertEqual(sum(bool(r["linked"]) for r in data["rows"]),163)
+        self.assertEqual(sum(bool(r["linked"]) for r in data["rows"]),181)
         links = [r["linked"] for r in data["rows"] if r["linked"].startswith("#/historical/")]
         self.assertEqual(len(links),3)
         for r in data["rows"]:
@@ -200,7 +200,7 @@ class Inventory(unittest.TestCase):
         rows=list(view.inventory(self.projection))
         keys=("linked_trial","second_trial","third_trial")
         linked=[r[k] for r in rows for k in keys if r[k]]
-        self.assertEqual(len(linked),167)
+        self.assertEqual(len(linked),185)
         self.assertEqual([r["entry"] for r in rows if r["third_trial"]],[115,296])
         sep=list(view.separate.trials(self.projection,current_ledger.entry))
         self.assertEqual({t["pointer"] for t in sep},{p for p in linked if p.startswith("#/process/separate/")})
@@ -298,6 +298,56 @@ class Inventory(unittest.TestCase):
                 runs["fresh"]=loss
             with self.subTest(change=change),self.assertRaises(ValueError):
                 sep.ipv6(e,set())
+
+    def test_probes_are_distinct_from_named_clients(self):
+        data=self.projection
+        trials=list(view.field_view.trials(data,current_ledger.entry))
+        probes=[r for r in trials if r["campaign"]==view.field_view.GROUP]
+        self.assertEqual(len(probes),10)
+        self.assertEqual(Counter(r["server"] for r in probes),{"libcoap":2,"coaptic":6,"coap-rs":2})
+        self.assertTrue(all(not r["client"] and r["verdict"]=="DIAGNOSTIC" for r in probes))
+        self.assertEqual(sum("Content-Format 42" in r["actual"] for r in probes),2)
+        self.assertEqual(Counter(data["manifest"]["cases"][r["schedule"]]["security"]
+                                 for r in data["rows"] if r["review"]==inv.OPEN),
+                         {"none":20,"oscore":26,"psk-dtls":28})
+        startup=[r for r in data["rows"] if r["review"]==inv.fields.READY]
+        self.assertEqual(len(startup),20)
+        self.assertTrue(all(r["timing"] and not r["linked"] for r in startup))
+        items=list(view.inventory(data))
+        self.assertEqual(sum("IPv6 GET probe" in r["sender_note"] for r in items),30)
+        self.assertEqual(sum("both POST" in r["sender_note"] for r in items),4)
+        self.assertEqual(sum("Coaptic writer" in r["sender_note"] for r in items),20)
+
+    def test_receipt_chronology(self):
+        trials=[r for r in view.field_view.trials(self.projection,current_ledger.entry)
+                if r["campaign"]==view.field_view.PROTECTED]
+        self.assertEqual(len(trials),8)
+        self.assertEqual(Counter(r["profile"] for r in trials),{"IPv4 OSCORE · Block1":6,"IPv4 OSCORE · Q-Block1":2})
+        for t in trials:
+            self.assertEqual(t["verdict"],"PARTIAL")
+            timing="after" if "Q-Block1" in t["profile"] else "before"
+            self.assertIn("2:3 "+timing+" the refusal attempt",t["actual"])
+
+    def test_summary_evidence_counterexamples(self):
+        cases=self.projection["manifest"]["cases"]
+        changes=[(0,("server","transport"),"dtls"),(0,("server","port"),True),
+                 (5,("server","stack"),"coaptic UDP"),(34,("ipv6_socket_probe","sender"),["::1",1,0,0]),
+                 (34,("ipv6_socket_probe","request_hex"),"410176608db464617461"),
+                 (37,("ipv6_socket_probe","response_hex"),"614576608dc12a213bff636f72652d746573742d7061796c6f6164"),
+                 (101,("body_limit",),4096.0),(104,("missing",),True),(111,("links",),"</test>"),
+                 (129,("bodies",),"0,2,1"),(132,("transport",),"oscore"),(138,("steps",0,1),68),
+                 (148,("post_datagrams",),1),(163,("blocks",),17),(168,("posts",),True),
+                 (106,("wrong_key","exit_code"),True),(173,("sha256","2000"),"x"*64),
+                 (174,("readback","payload_hex"),"31"),(175,("wrong_key","message"),"other")]
+        for i,keys,v in changes:
+            profile=cases[i]
+            e=deepcopy(self.originals[profile["id"]])
+            parent=e
+            for k in keys[:-1]:
+                parent=parent[k]
+            parent[keys[-1]]=v
+            with self.subTest(i=i,keys=keys),self.assertRaises(ValueError):
+                inv.fields.assess(profile,e)
 
     def test_roles(self):
         data = self.projection["reliability"]

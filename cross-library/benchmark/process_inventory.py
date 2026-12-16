@@ -6,6 +6,7 @@ from pathlib import Path
 
 import check_candidate
 import process_audit
+import process_summaries as fields
 import process_separate as separate
 import process_uploads as uploads
 import process_reliability as relay
@@ -18,7 +19,7 @@ SUMMARY = "Summary only"
 RELAY = "Relay and result"
 STATE = "State trace"
 OBSERVE = "Counter trace"
-PIN = "944739dd01f9544d9597304394b6d71f254f6e21435b862bb08a9d81cb03cfac"
+PIN = "04c72ef0a47110f4fbe54bee813eaa5bcca0ff62a1954e9926b77c42602193ff"
 
 
 def crosslinks(methods,response):
@@ -196,6 +197,7 @@ def project(records,methods,response,history):
     result["separate"] = separate.review(result,records)
     for i,check in enumerate(result["separate"]):
         rows[check["process"]].update(review=separate.LABEL,linked=f'#/process/separate/{i}')
+    fields.review(result,records)
     return result
 
 

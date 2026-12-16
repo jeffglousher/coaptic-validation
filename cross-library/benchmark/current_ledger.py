@@ -283,6 +283,7 @@ def rows(doc):
         events.extend(process_view.inv.relay.trials(doc["process"]["reliability"],entry))
         events.extend(process_view.inv.uploads.trials(doc["process"],entry))
         events.extend(process_view.separate.trials(doc["process"],entry))
+        events.extend(process_view.field_view.trials(doc["process"],entry))
     events.extend(history)
     events.extend(measurements(doc["historical"]["servers"]))
     need(len(events) == len({r["pointer"] for r in events}), "duplicate observation pointer")
@@ -399,7 +400,7 @@ def markdown(doc, events, diagnostics=None, memory=None):
         actual = r["actual"].splitlines()[0] if r["campaign"] in (echo_view.LABEL, echo_view.MODE, echo_view.PILOT, echo_view.stock.LABEL, locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS, *counter_view.FOLDERS, *conditional.ev.FOLDERS, *discovery.ev.RUNS, directories_view.LABEL, directories_view.SEARCH) else r["actual"]
         reason = escape(actual).replace("\n", " ")
         limitations = "" if r["campaign"] in (echo_view.LABEL, echo_view.MODE, echo_view.PILOT, echo_view.stock.LABEL, locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS, *counter_view.FOLDERS, *conditional.ev.FOLDERS, *discovery.ev.RUNS, directories_view.LABEL, directories_view.SEARCH) else r["limits"]
-        detail = r["case"]==KAT or r["pointer"].startswith(("#/native/","#/echo/","#/process/uploads/","#/process/separate/"))
+        detail = r["case"]==KAT or r["pointer"].startswith(("#/native/","#/echo/","#/process/uploads/","#/process/separate/","#/process/rows/"))
         sample = (escape(r["sample"])+" · ") if detail and r["sample"] else ""
         if r["pointer"].startswith("#/process/uploads/"):
             sample += r["profile"]+" · "
