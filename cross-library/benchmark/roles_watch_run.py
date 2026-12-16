@@ -16,6 +16,11 @@ from fresh_sources import digest,read,save
 from replay import require
 
 WATCH = "db4574a6dcd48a27c2b2b51b05f024466f8bb0834574af71be7a76675ae1870d"
+FIRST="9501c6a9009ef0db0857218ce7d00c14bf48e3e4"
+FIRST_PIN="0a5b004c4fb0cc7ef12db33e3e99ef9db1a624a8cf38b115a469356fe0f29500"
+FIRST_DRIVER="66cbd82615ef707955971f2b32797f8947639874afc0146330e5981e7605a7d0"
+FIRST_READERS={"roles_watch_io":"a37a997eeb6a9f1ebb8f1a1babc8373e2dcf5ceb75bd8b88009d1cfd0b719b40",
+               "roles_watch_profile":"254b0189d67c5a47f1fa2e742f6fc3f1e278e4eec681d4552343e25c1e0c5f4f"}
 CLIENTS={"coaptic":"coaptic-watch","coap-rs":"rs-watch","go-coap":"observe-coap"}
 READERS=(io,profile,watcher,servers,servers.o,servers.o.counter,servers.interop,
          servers.wire,servers.b,servers.window,build,roles_upload)
@@ -44,6 +49,9 @@ def inputs(stage,roles,folder,observer=None):
                 readers={m.__name__:build.pins.code_hash(Path(m.__file__)) for m in READERS},
                 hashes=hashes,watch=WATCH,libcoap=cplan,role_build=BUILD,builder=plan["builder"],script=meta["script"],
                 proof=meta["proof"],catalog=meta["catalog"])
+    if observer==FIRST:
+        config["driver"]=FIRST_DRIVER
+        config["readers"].update(FIRST_READERS)
     return config,commands,server_cmd
 
 
@@ -79,6 +87,8 @@ def check(data,out,schedule,script):
 
 
 def verify(out,plan,pin,schedule=profile.SCHEDULE,script=profile.exercise):
+    if plan["observer"]==FIRST:
+        require(pin==FIRST_PIN,"incorrect initial client receipt")
     require(digest(out/"record.json")==pin and read(out/"plan.json")==plan,"different client receipt")
     data=read(out/"record.json")
     require(data["plan"]==plan,"wrong plan")

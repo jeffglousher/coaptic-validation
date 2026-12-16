@@ -1,5 +1,5 @@
 """Recorded client I/O for the paired and fixture Observe profiles."""
-from contextlib import ExitStack
+from contextlib import ExitStack,suppress
 from hashlib import sha256
 import queue
 import select
@@ -87,9 +87,16 @@ def capture(row,client,script,server=None):
                     except queue.Empty:
                         continue
             elif kind=="command":
-                require(proc.stdin.write(READ)==len(READ),"short READ")
-                proc.stdin.flush()
-                value="READ"
+                try:
+                    require(proc.stdin.write(READ)==len(READ),"short READ")
+                    proc.stdin.flush()
+                    value="READ"
+                except OSError:
+                    # A process that already quit missed the service step.
+                    # An unrelated pipe failure remains a collection error.
+                    value=proc.wait(timeout=1)
+                    with suppress(BrokenPipeError):
+                        proc.stdin.close()
             elif kind=="exit":
                 try:
                     value=proc.wait(timeout=budget/NS)
@@ -170,12 +177,18 @@ def replay(row,script,paired=False):
             require(type(stamp) is int and 0<stamp<=z and stamp>=produced and isinstance(value,str)
                     and value.isascii() and len(value)<=512 and "\r" not in value and "\n" not in value,
                     "invalid output receipt")
-            if arg is not None:
-                require(any(t<=stamp and packet==arg for t,packet in sends),
+            # Bind a matching application result to its stimulus. A queued
+            # unexpected callback is service evidence, not a forged FINAL.
+            if arg is not None and value==arg[1]:
+                require(any(t<=stamp and packet==arg[0] for t,packet in sends),
                         "application receipt before the associated response")
             produced=stamp
         elif kind=="command":
-            require(value=="READ" and received and z-a<=250_000_000,"changed readback command")
+            if type(value) is int:
+                require(received and value==row["exit"] and not row["killed"],"unverified early exit")
+                stopped=True
+            else:
+                require(value=="READ" and received and z-a<=250_000_000,"changed readback command")
         elif kind=="exit" and value is not None:
             require(type(value) is int and value==row["exit"] and not row["killed"],"inconsistent exit")
             stopped=True

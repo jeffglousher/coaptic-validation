@@ -7,7 +7,7 @@ import roles_watch_profile as p
 from roles_observe_server import o
 
 
-def sample(client="coaptic",mode="stale",leak=False):
+def sample(client="coaptic",mode="stale",leak=False,*,repeat=False,different=False):
     events=[]
     token=b"\x12"
     row=dict(client=client,mode=mode,nonce="0001"+"02"*14,events=events,exit=0,killed=False,
@@ -23,10 +23,12 @@ def sample(client="coaptic",mode="stale",leak=False):
 
     def req(mid,observed,tok=token):
         opts=[] if observed is None else [(6,observed)]
-        add("rx",o.counter.coap_message(1,mid,tok,opts+o.counter.PATH))
+        tags=[(292,b"r" if not different or mid!=10 else b"s")] if repeat else []
+        add("rx",o.counter.coap_message(1,mid,tok,opts+o.counter.PATH+tags))
 
     def write(n,serial,mid=None,tok=token):
-        msg=o.response(mid or 1+n,tok,p.body(row,n),serial,ack=mid is not None)
+        body=p.final_body(row) if mid==11 and repeat else p.body(row,n)
+        msg=o.response(mid or 1+n,tok,body,serial,ack=mid is not None)
         add("tx",msg)
         return msg
     req(9,b"")
@@ -65,7 +67,7 @@ def sample(client="coaptic",mode="stale",leak=False):
         assert event["kind"]==kind
         value=event["value"]
         return bytes.fromhex(value) if kind in ("tx","rx") else value
-    row["observation"]=p.exercise(row,fixture)
+    row["observation"]=(p.repeat if repeat else p.exercise)(row,fixture)
     return row
 
 
@@ -104,3 +106,50 @@ class TestWatch(unittest.TestCase):
         row["events"].pop()
         with self.assertRaises(ValueError):
             io.replay(row,p.exercise)
+
+    def test_challenge(self):
+        row=sample("libcoap")
+        self.assertNotEqual(p.body(row,4),p.final_body(row))
+        req=bytes.fromhex("4101c6d3016057636f756e746572e4000c129384d5")
+        packet,tags=p.tagged(req)
+        self.assertEqual(tags,["129384d5"])
+        self.assertEqual(p.get(packet,True),b"\x01")
+        self.assertEqual(p.tagged(req+b"\x00")[1],["129384d5",""])
+        self.assertEqual(p.tagged(req+b"\xffa")[1],[])
+
+    def test_queued_update_is_a_service_miss(self):
+        for slot in p.SCHEDULE:
+            row=sample(*slot)
+            steps=row["events"]
+            i=next(i for i,e in enumerate(steps) if e["kind"]=="line" and str(e["value"]).startswith("FINAL"))
+            j=max(j for j,e in enumerate(steps[:i-1]) if e["kind"]=="tx")
+            steps[i].update(produced=steps[j]["end"]+1,value=p.callback("UPDATE",bytes.fromhex(steps[j]["value"])))
+            row["events"]=steps[:i+1]
+            row["observation"].update(final=False,status="FAIL",reason="Extra callback or wrong final receipt")
+            row["killed"]=True
+            self.assertEqual(io.replay(row,p.exercise)["status"],"FAIL")
+
+    def test_early_exit(self):
+        row=sample()
+        steps=row["events"]
+        i=next(i for i,e in enumerate(steps) if e["kind"]=="command")
+        steps[i]["value"]=row["exit"]=4
+        row["events"]=steps[:i+1]
+        row["ns"]=steps[i]["end"]+10
+        row["observation"].update(final=False,status="FAIL",reason="Client exited before readback command")
+        self.assertEqual(io.replay(row,p.exercise)["status"],"FAIL")
+        row["exit"]=0
+        with self.assertRaisesRegex(ValueError,"early exit"):
+            io.replay(row,p.exercise)
+
+    def test_repeated_profile(self):
+        for slot in p.SCHEDULE:
+            row=sample(*slot,repeat=True)
+            result=io.replay(row,p.repeat)
+            self.assertEqual(result["status"],"PASS")
+            self.assertEqual(result["tags"],[["72"]]*(2 if slot[0]=="aiocoap" else 3))
+        row=sample("libcoap",repeat=True,different=True)
+        result=io.replay(row,p.repeat)
+        self.assertIn("Request-Tag list changed",result["reason"])
+        self.assertTrue(result["final"])
+        self.assertEqual(result["status"],"FAIL")

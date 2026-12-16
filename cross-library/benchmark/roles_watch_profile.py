@@ -51,7 +51,45 @@ def cancel(packet,token,mid):
     return packet[2:4]
 
 
+def tagged(packet):
+    """Project the expected GET after recording its complete Request-Tag list."""
+    if not packet:
+        return packet,[]
+    try:
+        msg=wire.decode(packet)
+    except wire.Mismatch:
+        return packet,[]
+    tags=[value.hex() for k,value in msg.options if k==292]
+    if not tags or msg.code!=1 or msg.type!=wire.CON or msg.body or not msg.token:
+        return packet,[]
+    opts=[(k,v) for k,v in msg.options if k!=292]
+    return o.counter.coap_message(1,int.from_bytes(msg.mid,"big"),msg.token,opts),tags
+
+
+def final_body(row):
+    return b"4"+sha256(bytes.fromhex(row["nonce"])+b"readback").digest()[:6]
+
+
+def repeat(row,step):
+    tags=[]
+    def observe(kind,arg=None,channel="client",budget=3*NS):
+        packet=step(kind,arg,channel=channel,budget=budget)
+        if kind=="rx" and packet and packet[1:2]==b"\x01":
+            packet,values=tagged(packet)
+            tags.append(values)
+        return packet
+
+    result=attempt(row,observe,final_body(row))
+    if result["mode"]=="explicit" and len(tags)>=2 and tags[0]!=tags[1]:
+        result.update(status="FAIL",reason="Request-Tag list changed between registration and explicit cancellation")
+    return dict(result,tags=tags,immediate_resets=result["late"]==["RST","RST"] if len(result["late"])==2 else None)
+
+
 def exercise(row,step):
+    return attempt(row,step,body(row,4))
+
+
+def attempt(row,step,read_body):
     client,mode=row["client"],row["mode"]
     require((client,mode) in SCHEDULE and re.fullmatch("[0-9a-f]{32}",row["nonce"]),"unscheduled client")
     explicit=client!="aiocoap"
@@ -63,7 +101,7 @@ def exercise(row,step):
         return dict(data,status="FAIL",reason=message)
 
     def app(label,packet,value):
-        actual=step("line",packet)
+        actual=step("line",(packet,callback(label,packet)))
         expect(actual==callback(label,packet),"Missing or incorrect "+label+" receipt")
         delivered.append(value)
 
@@ -90,7 +128,7 @@ def exercise(row,step):
             expect(reply==b"\x60\x00"+packet[2:4],"Missed matching notification ACK")
             controls.append(n)
             if n==9:
-                line=step("line",packet,budget=GUARD)
+                line=step("line",(packet,callback("UPDATE",packet)),budget=GUARD)
                 if line is None and not cancel_mid:
                     continue
                 expect(line==callback("UPDATE",packet),"Unexpected callback during stale guard")
@@ -104,8 +142,8 @@ def exercise(row,step):
                 cancel_mid=cancel(step("rx"),token,req[2:4])
             packet=respond(1 if delivered[-1]==9 else 2,ack=cancel_mid)
             if client=="libcoap":
-                expect(step("line",packet)==callback("DEREG",packet),"Missing cancellation response callback")
-        expect(step("line",last_notification if client=="coap-rs" else packet)=="CANCEL 2","No cancellation receipt")
+                expect(step("line",(packet,callback("DEREG",packet)))==callback("DEREG",packet),"Missing cancellation response callback")
+        expect(step("line",(last_notification if client=="coap-rs" else packet,"CANCEL 2"))=="CANCEL 2","No cancellation receipt")
         data["cancelled"]=True
         expect(step("quiet",budget=GUARD) is None,"Unexpected pre-probe traffic")
         for n in (3,4):
@@ -114,15 +152,15 @@ def exercise(row,step):
             expect(reply in (b"\x60\x00"+packet[2:4],b"\x70\x00"+packet[2:4]),"Unmatched late reply")
             late.append("ACK" if reply[0]==0x60 else "RST")
         expect(step("quiet",budget=5*NS) is None,"Unexpected wire after probes")
-        step("command")
+        expect(step("command")=="READ","Client exited before readback command")
         final=step("rx")
         read_token=get(final,False)
         expect(read_token!=token and final[2:4] not in (req[2:4],cancel_mid),"Reused final identity")
-        packet=o.response(int.from_bytes(final[2:4],"big"),read_token,body(row,4),ack=True)
+        packet=o.response(int.from_bytes(final[2:4],"big"),read_token,read_body,ack=True)
         step("tx",packet)
-        expect(step("line",packet)==callback("FINAL",packet),"Extra callback or wrong final receipt")
+        expect(step("line",(packet,callback("FINAL",packet)))==callback("FINAL",packet),"Extra callback or wrong final receipt")
         data["final"]=True
-        expect(step("line",packet)=="COUNT 2","Extra updates or missing count")
+        expect(step("line",(packet,"COUNT 2"))=="COUNT 2","Extra updates or missing count")
         expect(step("exit")==0,"Unsuccessful client exit")
         if delivered!=[0,1,2]:
             return miss("Stale representation delivered to application")
