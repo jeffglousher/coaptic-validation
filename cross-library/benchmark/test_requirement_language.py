@@ -84,7 +84,7 @@ class LanguageTests(unittest.TestCase):
             doc=row["document"]
             section=row["section"].split(".")
             if (doc=="RFC7252" and section[0] in {"6","7","8"} or
-                    doc=="RFC10020" and section[:2] in (["3","1"],["3","2"],["3","6"])):
+                    doc=="RFC10020" and section[:2] in (["3","1"],["3","2"],["3","6"],["3","7"])):
                 self.assertNotEqual(row["review"],"Unreviewed reference",row["marker"])
         readings=audit["readings"]
         self.assertEqual(readings["7252-3731-1"]["kind"],"Updated rule")
@@ -98,6 +98,58 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual(len(passages),len(audit["context"]))
         self.assertIn("6.5 seconds",passages["10020",1948]["expectation"])
         self.assertIn("before decoding",passages["7252",3442]["expectation"])
+
+    def test_strict_group_token_bounds(self):
+        from group_readings import token_reuse_allowed as allowed
+        for delay in (0,6500,10000,250000):
+            for elapsed in (245000,247000,250000):
+                self.assertFalse(allowed(elapsed+delay,delay))
+            self.assertTrue(allowed(250001+delay,delay))
+            self.assertFalse(allowed(247000+delay,delay,timers=(145000,100000)))
+            self.assertFalse(allowed(400000+delay,delay,timers=(300000,100000)))
+            self.assertTrue(allowed(400001+delay,delay,timers=(300000,100000)))
+        for wrong in (None,-1,True,2.3):
+            with self.assertRaises(ValueError):
+                allowed(300000,wrong)
+        audit=language.current()
+        self.assertIn("Proxy freshness",audit["readings"]["10020-1490-1"]["boundary"])
+        self.assertIn("later notifications",audit["readings"]["10020-2055-1"]["expectation"])
+        self.assertIn("configured",next(r["expectation"] for r in audit["context"]
+            if r["section"]=="10020/3.6.1" and r["first"]==1948))
+
+    def test_base_security_proxy_and_registration_scopes(self):
+        audit=language.current()
+        for row in language.records(audit):
+            if row["document"] in ("RFC7252","RFC9876"):
+                self.assertNotEqual(row["review"],"Unreviewed reference",row["marker"])
+        readings=audit["readings"]
+        for line,phrase in [("3938-1","session"),("3938-2","epoch"),("3959-1","PSK_WITH"),
+                            ("3991-1","ECDHE_ECDSA"),("4046-1","sha-256-120"),("4115-1","absent"),
+                            ("4229-1","freshness"),("4340-1","freshness"),("4511-1","equivalent")]:
+            self.assertIn(phrase,readings["7252-"+line]["expectation"])
+        self.assertIsNone(readings["7252-5135-1"]["correction"])
+        self.assertEqual(readings["7252-5135-1"]["kind"],"Replaced registry")
+        self.assertIn("9876-245-1",readings["7252-5135-1"]["boundary"])
+        self.assertIn("4.01 with Echo",readings["9175-667-1"]["expectation"])
+        self.assertIn("9175-667-1",readings["7252-4557-1"]["boundary"])
+        for line in (4227,4228,4338,4339):
+            scope=readings[f"7252-{line}-1"]["boundary"]
+            self.assertIn("2.03",scope)
+            self.assertIn("OSCORE",scope)
+        for line in (4229,4340):
+            scope=readings[f"7252-{line}-1"]["boundary"]
+            self.assertNotIn("transfer only",scope)
+            self.assertIn("validation",scope)
+        self.assertIn("Include payloadless 2.03",readings["7252-4229-1"]["boundary"])
+        self.assertIn("60 s",readings["7252-4229-1"]["boundary"])
+        self.assertIn("Omit CoAP Content-Format",readings["8613-2656-1"]["expectation"])
+        for section,term in [("8613/11.2","AA"),("8613/11.3","AA"),("7252/9.1.1","mutual"),
+                             ("7252/9.1.3.2","SHA-256/ECDSA"),("7252/11.2","access controls"),
+                             ("7252/12.3","4954")]:
+            self.assertTrue(any(r["section"]==section and term in r["expectation"] for r in audit["context"]))
+        self.assertIn("65000",readings["9876-245-1"]["expectation"])
+        self.assertTrue(any(r["section"]=="9876/4.3" and "64998" in r["expectation"] for r in audit["context"]))
+        self.assertTrue(any(r["section"]=="7252/9" and "RawPublicKey" in r["expectation"] for r in audit["context"]))
 
     def test_delivery_context(self):
         data = language.current()

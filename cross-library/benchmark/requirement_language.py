@@ -15,6 +15,8 @@ import message_readings
 import base_readings
 import method_readings
 import group_readings
+import security_readings
+import proxy_readings
 import observe_readings
 import errata_review
 from replay import require
@@ -181,6 +183,8 @@ def review():
     base_readings.populate(add)
     method_readings.populate(add)
     group_readings.populate(add)
+    security_readings.populate(add)
+    proxy_readings.populate(add)
     observe_readings.populate(add)
     add("9175/3.8", "995", "Protected Block2 server",
         "Use ETag with Block2 for protection equivalent to RFC 9175 §3.5.1.",
@@ -221,7 +225,8 @@ def records(audit):
 
 def current():
     audit = dict(markers=load(), readings=review(), context=block_readings.context()+tag_readings.context()+token_readings.context()+token_matching.context()+message_readings.context()
-                 +observe_readings.context()+method_readings.context()+group_readings.context())
+                 +observe_readings.context()+method_readings.context()+group_readings.context()
+                 +security_readings.context()+proxy_readings.context())
     list(records(audit))
     status = {r["errata_id"]: r for r in errata_review.expanded()["items"]}
     for item in audit["readings"].values():

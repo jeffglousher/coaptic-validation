@@ -1,6 +1,25 @@
 """RFC 7252 URI, discovery and group rules alongside their RFC 10020 updates."""
 
 
+def token_reuse_allowed(elapsed_ms,server_delay_ms,*,timers=None):
+    """Only the timing gate for two different group requests from one client.
+
+    The pinned default profile is subject to both of RFC 10020 §3.1.5's
+    strict bounds. A configured pair gives NON_LIFETIME and MAX_LATENCY
+    in milliseconds. Caller must establish delay including Leisure and
+    account separately for active requests and secure binding.
+    """
+    if timers is None:
+        timers = (145_000,100_000)
+    non,latency = timers
+    if any(type(v) is not int or v<0 for v in (elapsed_ms,server_delay_ms,non,latency)) or not non or not latency:
+        raise ValueError("expected measured intervals and positive timers in milliseconds")
+    minimum = non+latency
+    if (non,latency)==(145_000,100_000):
+        minimum = max(minimum,250_000)
+    return elapsed_ms>minimum+server_delay_ms
+
+
 def populate(add):
     def base(section,at,role,rule,scope):
         add("7252/"+section,at,role,rule,scope)
@@ -72,7 +91,8 @@ def populate(add):
     update("1.5","1362","Group client","Wait strictly longer than NON_LIFETIME plus MAX_LATENCY plus "
            "MAX_SERVER_RESPONSE_DELAY before token reuse.",reuse)
     update("1.5","1374","Group client","With default parameters wait over 250 seconds plus MAX_SERVER_RESPONSE_DELAY.",
-           "Include the longest Leisure. An unknown server delay has a suggested estimate, not a fixed bound.")
+           "RFC 7252 Table 3 gives 145 + 100 = 245 seconds. Both bounds apply, so 247 seconds plus the "
+           "delay fails. Include the longest Leisure in the server delay.")
     update("1.5","1391","Group client","Follow RFC 9175 token handling when an alternative protection protocol "
            "does not bind responses to requests securely.",reuse)
     update("2","1439","Group member","May cache group replies using RFC 7252 §5.6 and its cache key.",
@@ -81,8 +101,8 @@ def populate(add):
     update("2","1452","GET or FETCH client","May reuse a group reply for a matching unicast request by replacing "
            "the group URI host with the server's source address.","Distinguish the origin from a proxy. Check the actual URI.")
     update("2","1459","Group cache","May revalidate by GET or FETCH on the related unicast URI.",cache)
-    update("2.1","1490","Group cache","May omit a new group request only with known complete current membership "
-           "and a fresh response for every member.","Test new or unknown members, expiration and missing entries separately.")
+    update("2.1","1490","Group client cache","May omit a new group request only with known complete current membership "
+           "and a fresh response for every member.","Test new or unknown members, expiry and missing entries. Proxy freshness is separate.")
     add("10020/3.2.2","1513","Quotation","This quotes the original multicast GET ETag prohibition being replaced.",
         "Use §3.2.2.1 for current behavior.",kind="Quoted earlier rule")
     validation="CORE_21 uses unicast. Check group origin identity, including identical tags from different members."
@@ -107,6 +127,31 @@ def populate(add):
     update("6","1905","Group client","Prefer the smallest multicast scope meeting the application need.",group)
     update("6.1","1927","Group server","May use the default if no better predefined or computed Leisure is known.",
            "Use estimated average reply size across the group, including the applicable protection overhead.")
+
+    observer="Requires group Observe evidence across servers. Unicast observations and link filters are separate."
+    def obs(at,role,rule,scope=observer):
+        update("7",at,role,rule,scope)
+    obs("1987","Observe client","May repeat a group GET or FETCH with the original token and Observe value.")
+    obs("1992","Observe client","May use the original MID on this group repeat.",
+        "Keep the same request. A deduplicating server can suppress a response lost on the return path.")
+    obs("2005","Observe client","May follow up by unicast CON to an individual server using the same token and Observe value.")
+    obs("2010","Observe client","Use a different MID from the group request for the unicast CON follow-up.")
+    obs("2014","Observe client","Prefer accepting notifications that begin long after the initial NON request.",
+        "Withhold the first notification in a controlled fixture. Distinguish client cancellation from delay.")
+    obs("2030","Observe client","May refresh the group interest by GET or FETCH with the same token and Observe value.",
+        "Respect RFC 7641 §3.3.1 and verify no duplicate registration.")
+    obs("2040","Observe client","Before repeating, prefer waiting at least the expected round trip plus Leisure.")
+    exception="Apply any applicable No-Response override. Record suppression policy per resource."
+    obs("2046","Observe server","Prefer responding to a successful Observe GET or FETCH.",exception)
+    obs("2049","Observe server","Prefer responding on adding a new observer.",exception)
+    obs("2050","Observe server","Avoid suppressing the response on adding that observer.",exception)
+    obs("2055","Observe server","Prefer Leisure for initial replies and later notifications.",
+        "Use separate non-overlapping periods for the same membership. Retransmitting a CON needs no new period.")
+    obs("2072","Observe server","Check client liveness and continued interest throughout the observation.",
+        "Occasional CON notifications take precedence over the usual NON preference. Check each observer.")
+    obs("2089","Observe client","May cancel all with a group GET or FETCH carrying the observation token and Observe 1.")
+    obs("2096","Observe client","May repeat group deregistration on a further notification after a missed cancellation.",
+        "Unicast cancellation remains possible. Confirm termination independently for every member.")
 
 
 def context():
@@ -137,10 +182,14 @@ def context():
             "Check NON and CON responses from separate servers."),
         row("10020/3.1.6",1418,1429,"Group client","Deduplication and handling multiple replies depend on "
             "implementation and application context.","Record application delivery separately from packet receipt."),
+        row("7252/4.8.2",1664,1675,"Timer profile",
+            "Table 3 defaults are 145 seconds for NON_LIFETIME, 100 for MAX_LATENCY and 247 for EXCHANGE_LIFETIME.",
+            "Keep the unicast MID lifetime separate from group token reuse under RFC 10020 §3.1.5."),
         row("10020/3.6",1853,1861,"Group client","Apply NSTART per group address and port with default one.",
             "Record active exchanges and the actual configuration."),
         row("10020/3.6",1863,1876,"Group client","When no server in the group responds, keep the average sending "
             "rate within PROBING_RATE, one byte per second by default.","Identify any configured replacement rate."),
         row("10020/3.6.1",1948,1958,"Group OSCORE server","Use a default Leisure of 10 seconds if group mode "
-            "is available and 6.5 seconds for pairwise-only groups. Insert Leisure for the first send only.",
+            "is configured and 6.5 seconds for pairwise-only groups. Apply Leisure to each new response "
+            "including later notifications. Only retransmissions of that CON skip a new period.",
             "Separate CON response retransmissions from new responses. Ordinary pairwise OSCORE is a different case.")]
