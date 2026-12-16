@@ -69,6 +69,14 @@ class LanguageTests(unittest.TestCase):
         self.assertIn("4.12",readings["7252-3209-1"]["expectation"])
         self.assertIn("4.06",readings["7252-3062-1"]["expectation"])
         self.assertIn("CORE_23",readings["7252-3234-1"]["boundary"])
+        for line,phrase in [(2629,"deletion by POST"),(3016,"timeout"),(3062,"supported text"),
+                            (3213,"CMID4")]:
+            self.assertIn(phrase,readings[f"7252-{line}-1"]["boundary"])
+        extra={r["first"]:r["expectation"] for r in audit["context"] if r["section"].startswith("7252/5.")}
+        for line,phrase in [(2377,"invalidates"),(2701,"2.01"),(2711,"2.02"),(2737,"2.04"),
+                            (2759,"2.05"),(2772,"cannot be validated"),(2847,"cannot be validated"),
+                            (3127,"echo"),(3204,"normally"),(3244,"never")]:
+            self.assertIn(phrase,extra[line])
 
     def test_delivery_context(self):
         data = language.current()

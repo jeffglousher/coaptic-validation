@@ -46,7 +46,8 @@ def populate(add):
     mark("8.2","2623.2","POST server","Prefer to specify the new URI with Location-Path or Location-Query options.",
          "CORE_18 and CORE_19 cover multiple components. Check URI resolution and actual creation separately.")
     mark("8.2","2627","POST server","Prefer 2.04 for successful noncreating POSTs, subject to the deletion case.",post)
-    mark("8.2","2629","POST server","Prefer 2.02 for a successful POST deleting the target.",post)
+    mark("8.2","2629","POST server","Prefer 2.02 for a successful POST deleting the target.",
+         "CORE_04 and CORE_08 allow creation or change only. Test deletion by POST separately.")
     put="CORE_03 and CORE_07 exercise PUT. Inspect the initial state and the resulting representation."
     mark("8.3","2647","PUT server","Prefer to treat the supplied representation as a modification of an existing target.",put)
     mark("8.3","2648","PUT server","Prefer 2.04 on successful modification.",put)
@@ -77,13 +78,13 @@ def populate(add):
     mark("10.2","3009","Forward proxy","May forward to another proxy or directly to the destination.",hop)
     mark("10.2","3011","Proxy","Recognize every local name, including aliases, local forms and numeric IPs.",
          "Test local authority handling and prevention of forwarding loops without using an external proxy.")
-    mark("10.2","3016","Proxy-Uri recipient","When unable or unwilling to forward that request, cause a 5.05 response.",
-         "Compare local-authority routing under §5.7.2 and a refusal to act as an intermediary.")
+    mark("10.2","3016","Proxy-Uri recipient","When unable or unwilling to act as a forward proxy for this request, return 5.05.",
+         "Distinguish a refusal to proxy from a cache hit, a local authority under §5.7.2 or a gateway timeout.")
     mark("10.2","3019","Proxy-Uri recipient","Give Proxy-Uri priority over the four split URI options.",hop)
     mark("10.2","3020","Proxy-Uri sender","Do not include Uri-Host, Uri-Port, Uri-Path or Uri-Query with Proxy-Uri.",
          "Proxy-Scheme is an alternative request form. Inspect the actual sender options.")
     mark("10.4","3062","Server","When the accepted format is unavailable, return 4.06 unless another error takes precedence.",
-         "CORE_20 covers Accept. Include an unavailable representation and a competing error.")
+         "CORE_20 requests supported text and XML only. Check unavailability and competing errors separately.")
     mark("10.5","3077","Server with strict Max-Age tolerances","Prefer updating Max-Age before every retransmission.",
          "Inspect repeated responses over time. A single fresh response is insufficient.")
     mark("10.6","3094","ETag recipient","Treat entity-tags as opaque byte strings.",
@@ -99,13 +100,39 @@ def populate(add):
     mark("10.8","3209","Conditional request recipient","May ignore conditions when the unconditional result would "
          "be neither a success nor 4.12.",cond)
     mark("10.8.1","3213","Conditional client","May condition on an existing representation or one of its ETags.",
-         "CORE_22 exercises If-Match. Compare empty, exact, absent, wrong and multiple alternatives.")
+         "CORE_22 exercises If-Match. The YAML uses CMID4 twice for different PUTs. Require a fresh MID "
+         "on the same endpoints within EXCHANGE_LIFETIME (§4.4). Check empty and multiple alternatives separately.")
     mark("10.8.2","3234","Conditional client","May condition on an absent target using an empty If-None-Match.",
          "CORE_23 exercises create-if-absent with PUT. Check repeated creation attempts against the resulting state.")
 
 
 def context():
-    return [dict(section="7252/5.6",first=2341,last=2345,role="Cache",
+    def rule(section, first, last, role, expectation, boundary):
+        return dict(section="7252/5."+section, first=first, last=last, role=role,
+                    expectation=expectation,boundary=boundary)
+    cache = "Check actual storage and reuse. Marking older entries stale is a separate requirement."
+    errors = "Under the base rule an error can be cached using Max-Age but cannot be validated."
+    scope = "Check the specific response code and any applicable extension before reusing the error."
+    return [rule("6.1",2377,2379,"Client cache",
+                 "A new response to a matching request invalidates the previous fresh entry.",
+                 "Test within freshness lifetime. Keep a nonmatching entry as a control."),
+            rule("9.1.1",2701,2701,"Cache","Do not cache 2.01 Created.",cache),
+            rule("9.1.2",2711,2712,"Cache","Do not cache 2.02 Deleted.",cache),
+            rule("9.1.4",2737,2738,"Cache","Do not cache 2.04 Changed.",cache),
+            rule("9.1.5",2759,2761,"Cache","2.05 Content permits caching with freshness by Max-Age "
+                 "and validation by ETag when available.","Compare reuse before and after expiry with and without a tag."),
+            rule("9.2",2772,2774,"Cache of a client error",errors,scope),
+            rule("9.3",2847,2849,"Cache of a server error",errors,scope),
+            rule("10.6.2",3127,3130,"Validating server","If an offered ETag identifies the current "
+                 "representation, the server can substitute 2.03 for 2.05 and must echo that matching tag.",
+                 "Offer several candidates. A correct single-tag CORE_21 result covers only one choice."),
+            rule("10.8",3204,3205,"Conditional server",
+                 "On a true precondition, process the method normally.",
+                 "Compare with the same unconditional method and initial state."),
+            rule("10.8.2",3244,3245,"Conditional server",
+                 "If-Match combined with If-None-Match can never be satisfied.",
+                 "Test existing and absent resources where the method would otherwise succeed. Check for no effect."),
+            dict(section="7252/5.6",first=2341,last=2345,role="Cache",
                  expectation="Include the request payload where applicable in the cache key alongside matching options.",
                  boundary="EID 4948 corrects the original definition. Different payloads can produce different errors."),
             dict(section="7252/5.10.8.1",first=3220,last=3230,role="Conditional server",

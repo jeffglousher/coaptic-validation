@@ -113,7 +113,7 @@ def capture(core,out):
         need(build.returncode==0,"build failed, see cargo.log")
         tree,runner,units = artifacts((out/"cargo.log").read_bytes())
         exe = Path(runner)
-        need(Path(tree).samefile(root) and exe.resolve().is_relative_to(lane/"debug/deps"),"foreign executable")
+        need(Path(tree).samefile(root) and exe.resolve(strict=True).parent.samefile(lane/"debug/deps"),"foreign executable")
         env["COAPTIC_CONDITIONAL_CAPTURE_DIR"] = str(out/"captures")
         binary = digest(exe)
         start = time.time_ns()
