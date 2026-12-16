@@ -107,11 +107,11 @@ include four matching format 257 response-code fields. Both Coaptic NON
 responses still fail the rejection requirement. Earlier mixed Block1
 checks retained a code and readback only.
 
-The original-language index has 739 scoped readings, 184 context entries
-and 1,908 unreviewed markers. These are search positions. They give no
-compliance credit. The 218 additional passages cover areas including
+The original-language index has 768 scoped readings, 200 context entries
+and 1,863 unreviewed markers. These are search positions. They give no
+compliance credit. The 227 additional passages cover areas including
 block completion, changed size estimates, tag lists, concurrent operations,
-discovery, Echo authority, No-Response, FETCH, patch methods, 4.29, Hop-Limit, reliable transports, problem details and registry scope.
+discovery, Echo authority, No-Response, FETCH, patch methods, 4.29, Hop-Limit, reliable transports, problem details, registry scope and CBOR encoding profiles.
 The [extended token schedule](TOKEN-ROLES.md) keeps
 stateful UDP, capability discovery and bounded service distinct.
 

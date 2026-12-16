@@ -339,6 +339,20 @@ class LanguageTests(unittest.TestCase):
         self.assertIn("at least two",passages["9290/3.1.1",316])
         self.assertIn("lowercase",passages["9423/2.2",152])
 
+    def test_cbor_profiles_and_corrections(self):
+        audit=language.current()
+        rows=[r for r in language.records(audit) if r["document"]=="RFC8949"]
+        self.assertEqual(len(rows),45)
+        self.assertFalse(any(r["review"]=="Unreviewed reference" for r in rows))
+        for line,phrase in ((431,"floating zero"),(869,"below 32"),(1098,"leading zero"),
+                            (1145,"exponent"),(1398,"65535"),(1416,"lexicographic"),
+                            (1540,"lengths first"),(1669,"unchanged"),(1878,"permutations")):
+            self.assertIn(phrase,audit["readings"][f"8949-{line}-1"]["expectation"])
+        refs={r["first"]:r for r in audit["context"] if r["section"].startswith("8949/")}
+        self.assertIn("equal sign bits",refs[1906]["expectation"])
+        self.assertIn("Reported 9408",refs[333]["boundary"])
+        self.assertIn("9409",refs[1081]["boundary"])
+
     def test_titles(self):
         for line, section in [("1.1. Requirements Terminology", "1.1"), ("4.2.4.1. Timer Values", "4.2.4.1")]:
             self.assertEqual(language.TITLE.match(line)[1], section)

@@ -188,6 +188,18 @@ numbers, advisory codes, references and registration syntax. An A-flagged
 Resource Directory parameter also needs a target attribute registration.
 A registry obligation gives no discovery endpoint credit.
 
+The [CBOR readings](cbor_readings.py) cover the 45 capitalized keyword
+positions in [RFC 8949](https://www.rfc-editor.org/rfc/rfc8949.html) and
+nine additional passages. Select the data model and encoding rules before
+evaluating any vector. Generic decoding, a protocol's accepted subset and
+byte-for-byte deterministic output are different claims. Keep core map
+ordering separate from length-first ordering. Apply [verified correction
+8589](https://www.rfc-editor.org/errata/eid8589) only for profiles allowing
+NaN keys. [Report 9408](https://www.rfc-editor.org/errata/eid9408) on
+extension models and [report 9409](https://www.rfc-editor.org/errata/eid9409)
+on bignums remain unresolved. No CoAP endpoint earns credit from a codec
+interpretation alone.
+
 The [RFC 7959 readings](block_readings.py) classify all 62 literal positions
 in this document and separately record eight passages without keyword
 credit. This does not establish complete section coverage. In particular,
