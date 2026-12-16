@@ -189,6 +189,17 @@ class ExistingTests(unittest.TestCase):
         self.record["jobs"]["python-benchmark"]["command"].append("test_udp_readiness")
         self.reject()
 
+    def test_interop_inventory_is_bound_to_acquisition(self):
+        archived = self.record["jobs"]["python-interop"]["command"]
+        current = dict((k,args) for k,_,args in run_existing.plan(g.SUITE))["python-interop"]
+        self.assertNotIn("test_qblock_verified", archived)
+        self.assertIn("test_qblock_verified", current)
+        self.assertEqual(g.interop_command(archived, current), archived)
+        with self.assertRaises(ValueError):
+            g.interop_command(archived, [k for k in current if k!="test_qblock_con"])
+        archived.append("test_qblock_verified")
+        self.reject()
+
     def test_full_host_plan(self):
         jobs = {name: argv for name, _, argv in run_existing.plan(g.SUITE)}
         self.assertIn("test_macro_lock_selection", jobs["python-preparation"])

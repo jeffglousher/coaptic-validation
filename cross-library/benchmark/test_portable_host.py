@@ -11,6 +11,8 @@ class PortableHost(unittest.TestCase):
         for name,_,modules,tests in host.batches():
             n,t=expected.pop(name)
             self.assertGreaterEqual(len(modules),n)
+            if name == "python-interop":
+                self.assertIn("test_qblock_verified",modules)
             self.assertEqual(len(tests),t)
         self.assertEqual(expected,{})
 

@@ -19,7 +19,7 @@ LIMIT = 184*1024*1024
 
 # Lower bounds on the strict run. The inner verifier also requires the
 # individual methods and rejects skips or contradictory results.
-MINIMUM = {"python-interop": (23,265), "python-benchmark": (21,402),
+MINIMUM = {"python-interop": (24,276), "python-benchmark": (21,402),
            "python-esphome": (1,7), "python-qualification": (12,46),
            "python-security-profile": (1,1)}
 BENCHMARK_MINIMUM = 690

@@ -390,6 +390,22 @@ def fixture_hashes():
             for p in sorted(FIXTURES.glob("*.yml"))}
 
 
+# Both immutable captures ran these same 23 modules. Compare the recorded
+# command with its original digest and require that every module still exists.
+# Fresh plans and the portable audit discover the full current inventory.
+INTEROP_SOURCES = {"d4388149d4742fb9ddf45ceb1d31a680a62d05d7",
+                   "893cde4e460d78a56877b32be5e095f3bea44602"}
+INTEROP_COMMAND = "4ba6732f3dedbf2d871766d3293c2e18702b952980f6b1cb720ea836ebd06b85"
+
+
+def interop_command(archived, current):
+    need(sha256(json.dumps(archived,separators=(",",":")).encode()).hexdigest() == INTEROP_COMMAND,
+         "python-interop command changed")
+    need(archived[:5] == current[:5] and set(archived[5:]) <= set(current[5:]),
+         "missing historical interop modules")
+    return archived
+
+
 def verify(section):
     source = section["source"]
     for side in ("core", "suite"):
@@ -421,6 +437,8 @@ def verify(section):
             # This fixed d438814 command predates the readiness tests.
             # Fresh runs always use every discovered module.
             argv = [arg for arg in argv if arg != "test_udp_readiness"]
+        if name == "python-interop" and source["suite"]["revision"] in INTEROP_SOURCES:
+            argv = interop_command(jobs[name]["command"], argv)
         validate_job(name, jobs[name], folder, argv)
     if "durable_recheck" in section:
         retry = section["durable_recheck"]
