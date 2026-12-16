@@ -114,6 +114,7 @@ test_requirement_language
 test_origin_oracle
 test_origin_view
 test_roles_build
+test_roles_upload
 test_location_forms
 test_pace_protocol
 test_pace_replay

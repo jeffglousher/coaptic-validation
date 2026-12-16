@@ -1,0 +1,67 @@
+# Clean host role fixtures
+
+Start with the [retained clean host inputs](FRESH-HOST.md). The adapters
+for Block1, concurrent tags, limits, discovery, Observe, extended tokens
+and sustained work already exist in that checkout. Use the actual source
+tree and verified candidate, lockfile, headers and common library. Leave
+the input checkout unchanged. Use one new private sibling directory
+for the combined build and separate output directories for observations.
+
+[The builder](roles_build.py) uses a single Cargo invocation for 16 examples.
+A reused library must match the clean evidence by package and bytes. The
+examples must rebuild. Recheck the registry contents for coap and coap-lite.
+The eight Go commands use the pinned offline module cache. Seven use Go
+VCS metadata. The single-file discovery adapter uses the exact Git blob
+and checked module graph. Eight C adapters link the verified static
+unprotected libcoap archive and generated headers. This shared build step
+creates no independent library or endpoint result. The Python adapters
+use the clean aiocoap package and verified interpreter.
+
+Use the [host environment](EXISTING.md) with a new private `$roles` path.
+Set `$clean` to the original clean stage. Retain each printed digest
+separately and check the build before starting trials.
+
+```powershell
+& $py -B roles_build.py $clean $roles --preflight
+if ($LASTEXITCODE) { throw "source check" }
+agent-resources run --id coaptic-core-reusable --directory "$PWD" -- $py -B roles_build.py $clean $roles --leased $go $cmake
+if ($LASTEXITCODE) { throw "role build" }
+& $py -B roles_build.py $clean $roles --verify $buildHash
+```
+
+The release has role-build digest
+`c7ac3e8b7fc1c69f9eab523d4d4c608a6c79656949844af7a87095fd1c1c762d`.
+An independently rebuilt set must use its own receipt. Timing or
+functional evidence never carries across images by version alone.
+
+## Atomic PUT and isolation
+
+[The role driver](roles_upload.py) repeats the existing [upload matrix](upload_matrix.py)
+and [tag isolation](upload_campaign.py) requirements without changing
+body bytes, size, method, identity, timing, capacity or success criteria.
+Each of five clients sends to the reference receiver. The reference
+client exercises all five servers. Run all 20 directed pairs including
+the 12 that exclude Coaptic. For each of the five servers, check both
+stable and rotating tokens on mismatched-tag attempts. This yields
+40 scheduled observations. Treat all 40 separately from the original
+campaign. The fresh client and server controls do not grade their peer.
+
+The atomic fixture selects a 1,024-byte PUT, 64-byte blocks, one final
+effect, intermediate Continue replies and a final 2.04. A server can
+legitimately implement another application profile. Distinguish the
+selected contract from a general obligation. The counter must be read
+before the transfer, before the final block and after completion. Keep
+atomic signaling diagnostics separate from cross-tag assembly.
+Isolation controls do not test a native client's concurrent sends.
+
+```powershell
+& $py -B roles_upload.py $clean $roles $buildHash $uploadFolder --preflight
+& $py -B roles_upload.py $clean $roles $buildHash $uploadFolder
+& $py -B roles_upload.py $clean $roles $buildHash $uploadFolder --verify $uploadHash
+```
+
+All sends are bound to the local host. Retain the per-trial datagrams,
+counter checks and application receipts. Use a fresh folder for an
+independent reproduction. Leave interrupted attempts intact. Passing
+replay checks the input against the retained hash and reproduces
+the individual grades. It does not certify the peers.
