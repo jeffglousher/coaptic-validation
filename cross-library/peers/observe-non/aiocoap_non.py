@@ -51,7 +51,7 @@ async def serve():
         print("READY", address[1], flush=True)
         await counter.registered.wait()
         for _ in range(2):
-            await asyncio.sleep(2)
+            await asyncio.sleep(5)
             counter.value += 1
             counter.updated_state()
         await asyncio.sleep(1)
@@ -70,7 +70,7 @@ async def watch(port):
                       observe=0, transport_tuning=Unreliable())
         exchange = ctx.request(req)
         received(await exchange.response)
-        deadline = asyncio.timeout(5)
+        deadline = asyncio.timeout(11)
         try:
             async with deadline:
                 async for msg in exchange.observation:
@@ -90,9 +90,9 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["version"]:
         print("aiocoap 0.4.16", before)
     elif sys.argv[1:] == ["serve"]:
-        asyncio.run(asyncio.wait_for(serve(), 10))
+        asyncio.run(asyncio.wait_for(serve(), 16))
     elif len(sys.argv) == 3 and sys.argv[1] == "watch":
-        asyncio.run(asyncio.wait_for(watch(int(sys.argv[2])), 10))
+        asyncio.run(asyncio.wait_for(watch(int(sys.argv[2])), 16))
     else:
         raise SystemExit("version | serve | watch PORT")
     if identity() != before:

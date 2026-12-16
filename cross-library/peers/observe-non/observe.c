@@ -44,12 +44,12 @@ static int serve(coap_context_t *ctx, coap_address_t *addr) {
         if (coap_io_process(ctx, 20) < 0) return 2;
         coap_ticks(&now);
         if (!registered) continue;
-        if (value < 2 && now - started >= 2 * (value + 1) * COAP_TICKS_PER_SECOND) {
+        if (value < 2 && now - started >= 5 * (value + 1) * COAP_TICKS_PER_SECOND) {
             ++value;
             if (!coap_resource_notify_observers(r, NULL)) return 1;
         }
-        if (now - started >= 5 * COAP_TICKS_PER_SECOND) return 0;
-    } while (now - init < 10 * COAP_TICKS_PER_SECOND);
+        if (now - started >= 11 * COAP_TICKS_PER_SECOND) return 0;
+    } while (now - init < 16 * COAP_TICKS_PER_SECOND);
     return 1;
 }
 
@@ -91,7 +91,7 @@ static int watch(coap_context_t *ctx, coap_address_t *address) {
     do {
         if (coap_io_process(ctx, 20) < 0) goto done;
         coap_ticks(&now);
-    } while (now - init < 5 * COAP_TICKS_PER_SECOND);
+    } while (now - init < 11 * COAP_TICKS_PER_SECOND);
     result = deliveries == 3 ? 0 : 1;
 done:
     coap_session_release(session);

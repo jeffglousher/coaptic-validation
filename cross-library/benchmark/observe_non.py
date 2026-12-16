@@ -26,13 +26,14 @@ NS = 1_000_000_000
 HOST = "127.0.0.1"
 POLICY = dict(
     case="TD_COAP_OBS_02", catalog="tests/plugtest/td-coap4/block.yml", line=405,
-    rfc=["7641#section-3.1", "7641#section-3.4", "7641#section-4.1", "7641#section-4.5",
+    rfc=["7641#section-3.1", "7641#section-3.4", "7641#section-4.1", "7641#section-4.2",
+         "7641#section-4.4", "7641#section-4.5", "7641#section-4.5.1", "7252#section-4.4", "7252#section-5.2.3",
          "7252#section-4.3", "7252#section-5.3.2", "7252#section-5.10.3"],
     profile="Unprotected IPv4 UDP loopback, one observer. Separate fresh processes, relay unchanged.",
     expected="NON GET /obs-non with empty Observe. Three NON 2.05 replies, text/plain, same token, "
              "distinct server MIDs, fresh 24-bit serials and exact application values 0, 1, 2.",
-    obligation="Conditional Observe fixture. Two updates two seconds apart, allow 1–3 seconds per step. "
-               "At most three seconds to register, then listen through 4.6 seconds from registration.",
+    obligation="Conditional Observe fixture. Two updates five seconds apart, allow 3–6 seconds per step. "
+               "At most three seconds to register, then listen through 10.6 seconds from registration.",
     seed="Native tokens and MIDs. Wire client token 31af, MID 5500. Wire serials 16777215, 0, 1.",
     oracle="observe_non.judge compares packets, socket directions, elapsed times and native delivery receipts.",
     limits="Short NON profile only. No 24-hour liveness, cancellation, loss, timing rank or coap-rs closure. "
@@ -40,7 +41,8 @@ POLICY = dict(
            "A wire fixture is not an independent endpoint. A pair failure does not assign fault.")
 FILES = [Path(__file__), WORKER/"aiocoap_non.py", WORKER/"observe.c", WORKER/"CMakeLists.txt",
          ROOT/"tools/benchmark/peers/libcoap/CMakeLists.txt", ROOT/"tools/benchmark/peers/libcoap/win32_compat.h",
-         ROOT/POLICY["catalog"], ROOT/"tools/interop/run.py", HERE/"observe_peer.py", HERE/"replay.py"]
+         ROOT/POLICY["catalog"], ROOT/"tools/interop/run.py", ROOT/"tools/interop/observe_counter.py",
+         HERE/"observe_peer.py", HERE/"replay.py"]
 
 
 def sources():
@@ -90,21 +92,22 @@ def reply(mid, token, serial, value):
 def judge(row):
     client, server = row["client"], row["server"]
     packets = row["packets"]
-    require(type(row["end_ns"]) is int and 0 < row["end_ns"] <= 12*NS, "trial interval")
+    require(type(row["end_ns"]) is int and 0 < row["end_ns"] <= 15*NS, "trial interval")
     require(set(row["processes"]) == {k for k in (client, server) if k != REF}, "missing process")
     for who, result in row["processes"].items():
-        require(type(result["exit"]) is int and result["exit"] in (0, 1)
-                and not result["stderr"] and (who == client or not result["lines"]), "inspect process")
-    require(0 < row["relay"] <= 65535 and all(type(x["ns"]) is int for x in packets)
+        require(set(result) == {"exit", "lines", "stderr"} and type(result["exit"]) is int and result["exit"] in (0, 1)
+                and result["stderr"] == "" and (who == client or result["lines"] == []), "inspect process")
+    require(type(row["relay"]) is int and 0 < row["relay"] <= 65535 and all(all(type(x[k]) is int for k in ("ns", "src", "dst")) for x in packets)
             and all(a["ns"] <= b["ns"] for a,b in zip(packets, packets[1:]))
             and all(set(x) == {"ns", "src", "dst", "hex"} for x in packets), "capture shape")
     ports = (row["client_port"], row["server_port"])
     require(all(type(p) is int and 0 < p <= 65535 for p in ports)
             and len(set((*ports, row["relay"]))) == 3, "ambiguous loopback sockets")
-    require(all(0 <= x["ns"] <= row["end_ns"] <= 12*NS for x in packets), "invalid capture times")
+    require(all(0 <= x["ns"] <= row["end_ns"] <= 15*NS for x in packets), "invalid capture times")
     if len(packets) != 4:
         return dict(status="FAIL", reason=f"Expected four datagrams, saw {len(packets)}")
     req, *responses = packets
+    require(req["ns"] <= 3*NS, "late registration request")
     require((req["src"], req["dst"]) == ports and all((x["dst"], x["src"]) == ports for x in responses),
             "wrong endpoint direction")
     require(all(re.fullmatch("(?:[0-9a-f]{2}){4,1472}", x["hex"]) for x in packets),
@@ -116,7 +119,7 @@ def judge(row):
         return dict(status="FAIL", reason="Registration outside NON fixture")
     if client == REF:
         require((mid, token) == (0x5500, b"\x31\xaf"), "changed reference request")
-    require(responses[0]["ns"] - req["ns"] <= 3*NS and row["end_ns"] - req["ns"] >= 4_600_000_000,
+    require(responses[0]["ns"] - req["ns"] <= 3*NS and row["end_ns"] - req["ns"] >= 10_600_000_000,
             "registration or observation interval outside budget")
     serials, mids, receipts = [], set(), []
     for i, x in enumerate(responses):
@@ -135,7 +138,7 @@ def judge(row):
             return dict(status="FAIL", reason=f"Wrong NON response, MID, token, options or body at {i}")
         if i and not peer.counter.newer(serials[-1], serial):
             return dict(status="FAIL", reason=f"Stale Observe sequence at {i}")
-        if i and not NS <= x["ns"] - responses[i-1]["ns"] <= 3*NS:
+        if i and not 3*NS <= x["ns"] - responses[i-1]["ns"] <= 6*NS:
             return dict(status="FAIL", reason=f"Fixture update interval outside bounds at {i}")
         serials.append(serial)
         mids.add(mid)
@@ -148,16 +151,52 @@ def judge(row):
                 deliveries=3 if client != REF else None)
 
 
+def encoded(record):
+    return (json.dumps(record, indent=2, allow_nan=False)+"\n").encode()
+
+
 def validate(record):
-    require(record["policy"] == POLICY and record["identity"]["sources"] == sources()
-            and record["identity"]["stock"] == REV, "different Observe profile or source")
+    ident = record["identity"]
+    expected = sources()
+    require(set(record) == {"policy", "identity", "started", "finished", "rows"}
+            and set(ident) == {"suite", "sources", "versions", "stock", "binaries", "archive",
+                              "build", "python", "os", "machine"}, "missing campaign provenance")
+    require(all(ident[k] for k in ("python", "os", "machine")) and re.fullmatch("[a-f0-9]{40}", ident["suite"])
+            and ident["versions"] == {C: "libcoap 4.3.5", PY: "aiocoap 0.4.16 "+peer.PACKAGE_SHA256}
+            and set(ident["binaries"]) == {C, PY} and set(ident["build"]) ==
+            {"configure.log", "build.log", "build/CMakeCache.txt"}, "wrong peer or build profile")
+    hashes = [*ident["binaries"].values(), ident["archive"], *ident["build"].values()]
+    require(len(set(hashes)) == len(hashes) and all(re.fullmatch("[a-f0-9]{64}", h) for h in hashes),
+            "ambiguous or absent build artifacts")
+    require(record["policy"] == POLICY and ident["sources"] == expected and ident["stock"] == REV,
+            "different Observe profile or source")
     require([(r["client"], r["server"]) for r in record["rows"]] == PLAN, "wrong Observe direction roster")
     seen = set()
     for row in record["rows"]:
         trace = tuple(e["hex"] for e in row["packets"])
         require(trace and trace not in seen, "empty or copied Observe trace")
         seen.add(trace)
-        require(row["result"] == judge(row), "incorrect Observe grade")
+        require(encoded(row["result"]) == encoded(judge(row)), "incorrect Observe grade")
+    start, end = (datetime.fromisoformat(record[k]) for k in ("started", "finished"))
+    require(start.tzinfo == end.tzinfo == timezone.utc and
+            sum(r["end_ns"] for r in record["rows"])/NS - 0.05 <= (end-start).total_seconds() <= 180,
+            "impossible acquisition duration")
+
+
+def retained(directory, digest):
+    """Compare independent trial sidecars and the saved plan against the receipt."""
+    raw = (directory/"record.json").read_bytes()
+    require(sha256(raw).hexdigest() == digest, "wrong retained capture")
+    data = json.loads(raw)
+    validate(data)
+    plan = {k: data[k] for k in ("policy", "identity", "started")}
+    require(encoded(dict(plan, rows=[])) == encoded(json.loads((directory/"plan.json").read_bytes())),
+            "different acquisition plan")
+    for i, r in enumerate(data["rows"]):
+        observed = json.loads((directory/f"trial-{i}.json").read_bytes())
+        require(encoded(observed) == encoded({k: v for k, v in r.items() if k != "result"}),
+                "different raw Observe trial")
+    return data
 
 
 def endpoint():
@@ -185,7 +224,7 @@ def live(client, server, commands):
         procs = {}
         if server != REF:
             proc = procs[server] = launch(stack, [*commands[server], "serve"])
-            # Both server adapters have a ten-second watchdog, including setup.
+            # Both server adapters have a sixteen-second watchdog, including setup.
             line = proc.stdout.readline().strip()
             require(re.fullmatch(r"READY [1-9]\d{0,4}", line), "server startup")
             dest = (HOST, int(line[6:]))
@@ -208,9 +247,9 @@ def live(client, server, commands):
             responder.settimeout(1)
             require(responder.recvfrom(1473) == (req, (HOST, port)), "reference registration delivery")
         issued = 0
-        deadline = start + 4_750_000_000
+        deadline = start + 10_750_000_000
         while (now := monotonic_ns()) < deadline:
-            next_update = start + issued*2*NS if server == REF and issued < 3 else deadline
+            next_update = start + issued*5*NS if server == REF and issued < 3 else deadline
             if now >= next_update:
                 raw = reply(0x6100+issued, packet_token(req), (issued-1) % (1 << 24), issued)
                 responder.sendto(raw, (HOST, port))
@@ -254,7 +293,7 @@ def capture(stage, path):
     require(meta == identities(stage, commands), "changed inputs")
     record["finished"] = datetime.now(timezone.utc).isoformat()
     validate(record)
-    raw = (json.dumps(record, indent=2)+"\n").encode()
+    raw = encoded(record)
     (path/"record.json").write_bytes(raw)
     print("SHA256", sha256(raw).hexdigest())
     return record
@@ -270,9 +309,6 @@ if __name__ == "__main__":
     if args.capture:
         data = capture(args.capture.resolve(), args.path)
     else:
-        raw = args.path.read_bytes()
-        require(sha256(raw).hexdigest() == args.verify, "wrong retained capture")
-        data = json.loads(raw)
-        validate(data)
+        data = retained(args.path, args.verify)
         print("Verified", len(data["rows"]), "Observe controls")
     sys.exit(any(r["result"]["status"] != "PASS" for r in data["rows"]))
