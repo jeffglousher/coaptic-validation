@@ -1,0 +1,350 @@
+{
+  "documents": [
+    "RFC4861",
+    "RFC4944",
+    "RFC6282",
+    "RFC6347",
+    "RFC6655",
+    "RFC6775",
+    "RFC7250",
+    "RFC7251",
+    "RFC8505"
+  ],
+  "index": "1c3c53210a0709c0515580d9958e8803e4503f40dfb55d8dcf921fdef4d5e89b",
+  "base": "069c6264b5e00b8cc304762eedb271fd2b2b37e021499a424c1c456ff55fe884",
+  "items": [
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "1317",
+      "errata_status_code": "Held for Document Update",
+      "section": "In Appendix F, it says:",
+      "errata_type_code": "Editorial",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "8153458f22aef2f82b3c83b660683d266fe163a6f6e11707a2b8b046aef04c7d"
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "1595",
+      "errata_status_code": "Verified",
+      "section": "2.2",
+      "errata_type_code": "Technical",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "1cae137e3899540f327915b0774e5c073711811cfaff429a25ccc5df6e5e0635"
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "2709",
+      "errata_status_code": "Verified",
+      "section": "Appendix C",
+      "errata_type_code": "Technical",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "e98455afe60ca802776051f4ba3a47f1828e27297b41d6cc8b546b9cd8ad74d7"
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "2797",
+      "errata_status_code": "Held for Document Update",
+      "section": "Appendix C",
+      "errata_type_code": "Technical",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "0405268c767d965c9999bf17d5d7ee35b7d36f4f9b4d492d3f4465a93a2e0647"
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "3154",
+      "errata_status_code": "Verified",
+      "section": "6.2.1",
+      "errata_type_code": "Technical",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "dcb229e1d85aa09c34656c308a31486670c8f944a0e0200bd6f6bc3eb3958d22"
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "3367",
+      "errata_status_code": "Rejected",
+      "section": "4.2",
+      "errata_type_code": "Technical",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "46a7305f364c1dec3f52348e6f266d293a91dd62b147fb2539796504b09d4d16"
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "3440",
+      "errata_status_code": "Held for Document Update",
+      "section": "3.1",
+      "errata_type_code": "Technical",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "a19ca2e5f4181fe286c8a3f727f00f6d48cb32b63a0a912395c76f91fed16298"
+    },
+    {
+      "doc-id": "RFC6655",
+      "errata_id": "3760",
+      "errata_status_code": "Held for Document Update",
+      "section": "3",
+      "errata_type_code": "Editorial",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "bf4802a9729348c84289d041783ab7da4fb0085bcf277a60d3738cc077aed8a0"
+    },
+    {
+      "doc-id": "RFC6655",
+      "errata_id": "3761",
+      "errata_status_code": "Verified",
+      "section": "3",
+      "errata_type_code": "Editorial",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "d62332b65d02cb12185867cde5b7ba96af42b78b487bac70b27f64eeae5a8666"
+    },
+    {
+      "doc-id": "RFC6347",
+      "errata_id": "3917",
+      "errata_status_code": "Reported",
+      "section": "4.2.1",
+      "errata_type_code": "Technical",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "bd8a387c9d25062b22a3047e3c0516d86471de9e138bdec9e90a3bb6060525ae"
+    },
+    {
+      "doc-id": "RFC6655",
+      "errata_id": "3987",
+      "errata_status_code": "Reported",
+      "section": "4",
+      "errata_type_code": "Editorial",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "2932fa4a7e1e899237cc7d7aba953e20ace95854a5dc525329497f5dc0f35f32"
+    },
+    {
+      "doc-id": "RFC6655",
+      "errata_id": "3990",
+      "errata_status_code": "Reported",
+      "section": "6.2",
+      "errata_type_code": "Editorial",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "4b0611dc5131f967b9957247229fcad7cd67b23eac952114e00485f41b351c87"
+    },
+    {
+      "doc-id": "RFC6347",
+      "errata_id": "4103",
+      "errata_status_code": "Reported",
+      "section": "4.2.1",
+      "errata_type_code": "Technical",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "cee7fd50f7cdaf7dcef8320b5a40c6c922f7585947a202434b951649648c333b"
+    },
+    {
+      "doc-id": "RFC6347",
+      "errata_id": "4104",
+      "errata_status_code": "Reported",
+      "section": "4.1",
+      "errata_type_code": "Editorial",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "e0271ad03debdcd8c292d4922ab9fd35d2e5ced2544c157ee9cca00048dee86d"
+    },
+    {
+      "doc-id": "RFC6347",
+      "errata_id": "4105",
+      "errata_status_code": "Reported",
+      "section": "4.1.2.1",
+      "errata_type_code": "Editorial",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "4b28ff9213eea9689865bb3bd8d4496bc9623ade22b26dd462be5072f8d39a8a"
+    },
+    {
+      "doc-id": "RFC4944",
+      "errata_id": "4359",
+      "errata_status_code": "Verified",
+      "section": "5.1",
+      "errata_type_code": "Technical",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "5a80a9e7184991ac3ee2ec26a00725b9b6b74335286f13dfb7e5dde610ff9996"
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "4461",
+      "errata_status_code": "Verified",
+      "section": "6.2.3",
+      "errata_type_code": "Editorial",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "242109f7330440f521e8524d8f2cddd307cc2fd247f9af6755dd9bb514c2e586"
+    },
+    {
+      "doc-id": "RFC6347",
+      "errata_id": "4642",
+      "errata_status_code": "Reported",
+      "section": "4.1",
+      "errata_type_code": "Editorial",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "1f4f4252078458d1e1fb7c52a2b4df2601e141ad95aac7b8f1bcafb07938c77d"
+    },
+    {
+      "doc-id": "RFC6282",
+      "errata_id": "4814",
+      "errata_status_code": "Rejected",
+      "section": "1",
+      "errata_type_code": "Technical",
+      "update_date": "2024-04-23 13:21:13",
+      "content_sha256": "f85dba55c520a7d7e2c66012df4cb76b9fc4701e38052f733d74f076e7ed28a3"
+    },
+    {
+      "doc-id": "RFC7250",
+      "errata_id": "5013",
+      "errata_status_code": "Held for Document Update",
+      "section": "7",
+      "errata_type_code": "Editorial",
+      "update_date": "2025-11-11 18:54:11",
+      "content_sha256": "804d64521ecb9ce18596f93631030effc3066a5fc5d927e3945924600cedc132"
+    },
+    {
+      "doc-id": "RFC6347",
+      "errata_id": "5026",
+      "errata_status_code": "Reported",
+      "section": "4.1",
+      "errata_type_code": "Editorial",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "662e78ff8d0b9eb1b692985a8fe13817696747011a2de3235190f142ac1fc744"
+    },
+    {
+      "doc-id": "RFC6347",
+      "errata_id": "5186",
+      "errata_status_code": "Reported",
+      "section": "4.2.4",
+      "errata_type_code": "Technical",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "7044137d86745497f9d9fdc3fb88674b1cae2f80cafdec60bceb91add6d4fad2"
+    },
+    {
+      "doc-id": "RFC8505",
+      "errata_id": "5557",
+      "errata_status_code": "Held for Document Update",
+      "section": "Abstract",
+      "errata_type_code": "Editorial",
+      "update_date": "2021-04-29 21:01:43",
+      "content_sha256": "de266c50eac04323ee88c8ce82de6731364b3148b83bfe7047328deaf3b7cea6"
+    },
+    {
+      "doc-id": "RFC8505",
+      "errata_id": "5574",
+      "errata_status_code": "Verified",
+      "section": "9.1.",
+      "errata_type_code": "Editorial",
+      "update_date": "2021-04-29 20:54:37",
+      "content_sha256": "c2c63a47e16eb8bd5931db384fe7caa38d5085df7d8ba4d2b276380c2ad6fe07"
+    },
+    {
+      "doc-id": "RFC6347",
+      "errata_id": "5903",
+      "errata_status_code": "Reported",
+      "section": "1",
+      "errata_type_code": "Editorial",
+      "update_date": null,
+      "content_sha256": "342203e57e858be7f8ebecf8a3cfa89c02fb1ed543d9d818efccc7bb25daf32c"
+    },
+    {
+      "doc-id": "RFC4944",
+      "errata_id": "6194",
+      "errata_status_code": "Verified",
+      "section": "6",
+      "errata_type_code": "Technical",
+      "update_date": "2025-06-27 08:05:37",
+      "content_sha256": "48cdfeb15da0975389589fbaad312743472d20c744f845f7d5fd089c971efe12"
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "6983",
+      "errata_status_code": "Verified",
+      "section": "11.1",
+      "errata_type_code": "Technical",
+      "update_date": "2023-08-03 12:46:25",
+      "content_sha256": "ee07c28ec080029673239e613cfca1c8338e4010bdc56b10633a65694b623815"
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "7939",
+      "errata_status_code": "Held for Document Update",
+      "section": "7.1.1",
+      "errata_type_code": "Editorial",
+      "update_date": "2025-11-06 14:16:29",
+      "content_sha256": "16dec43fd196519f9c8f640eef97916c787085c37fb333576ef9043d28b7c700"
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "7940",
+      "errata_status_code": "Held for Document Update",
+      "section": "7.1.2",
+      "errata_type_code": "Editorial",
+      "update_date": "2025-11-06 14:18:31",
+      "content_sha256": "cf15ca725fff138fc9a76c4c763ce0f0e4c65a1e2737030302b00fd06ef59746"
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "7941",
+      "errata_status_code": "Held for Document Update",
+      "section": "6.1.1",
+      "errata_type_code": "Editorial",
+      "update_date": "2025-11-06 16:49:15",
+      "content_sha256": "a14316a721c89999bb2fd6853e4ff201779db22d9406679d77ce59c7c9b09bdc"
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "7942",
+      "errata_status_code": "Held for Document Update",
+      "section": "6.1.2",
+      "errata_type_code": "Editorial",
+      "update_date": "2025-11-06 16:46:24",
+      "content_sha256": "ae4426c4166261aae877a75f5b593d76c9e43f9799fb2ae9a6542774e632a0e7"
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "7943",
+      "errata_status_code": "Held for Document Update",
+      "section": "8.1",
+      "errata_type_code": "Editorial",
+      "update_date": "2025-11-06 14:21:21",
+      "content_sha256": "564fd7a1ec2559f5be18dc41afbfc4318d176bc61e1760d84600f7683f0a82a8"
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "8055",
+      "errata_status_code": "Held for Document Update",
+      "section": "4.2",
+      "errata_type_code": "Technical",
+      "update_date": "2025-05-13 06:05:51",
+      "content_sha256": "a9af1fe2d67a525f941abdd3feea65414953de45558cb9f8427874c862fe3164"
+    },
+    {
+      "doc-id": "RFC6347",
+      "errata_id": "8089",
+      "errata_status_code": "Reported",
+      "section": "4.2.2",
+      "errata_type_code": "Technical",
+      "update_date": "2024-10-30 22:13:05",
+      "content_sha256": "310b7893ee8c4a3f505dc1feed74c073278ffbed7ab83c504fe2b69bc1bad848"
+    },
+    {
+      "doc-id": "RFC6775",
+      "errata_id": "8338",
+      "errata_status_code": "Verified",
+      "section": "4.3",
+      "errata_type_code": "Editorial",
+      "update_date": "2025-03-21 20:38:49",
+      "content_sha256": "048362e45be3c899cbf3a4ab63945d1ea5cb53d3785210f9a7ee563891a75c85"
+    },
+    {
+      "doc-id": "RFC8505",
+      "errata_id": "8433",
+      "errata_status_code": "Verified",
+      "section": "5.5",
+      "errata_type_code": "Technical",
+      "update_date": "2025-07-01 12:14:00",
+      "content_sha256": "ccb06268406e6eea50d2066f11953c9ba31b4d79f8e409e67c11216fe4a5d20d"
+    },
+    {
+      "doc-id": "RFC8505",
+      "errata_id": "8484",
+      "errata_status_code": "Verified",
+      "section": "9.1",
+      "errata_type_code": "Technical",
+      "update_date": "2025-06-27 06:22:49",
+      "content_sha256": "d35c75d491357612202f7db13c990e368c1f477b568d84372d1756517de627cd"
+    }
+  ]
+}

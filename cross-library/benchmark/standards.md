@@ -114,3 +114,41 @@ The existing OSCORE and EDHOC vectors compare specified bytes. They establish
 no general model for extension or bignum handling. Both reports leave these
 oracles unchanged for every peer. Live checks use the supplement. Archived
 replays retain the earlier projection and its original grades.
+
+### Source register and transport review
+
+The [originals register](fixtures/rfc-sources-20261216.json) pins 34
+plain-text RFCs and 184 section locations. The [case mapping](case_sources.py)
+retains the 30 fixture definitions, supplements their role-specific citations
+and links related CoAP#4 descriptions. Each of the 88 descriptions retains its
+original reference alongside published sections. The 14 additional topics
+describe prerequisites. Section anchors and related tests provide no coverage
+credit. A complete audit of individual normative clauses is still open.
+
+The [transport supplement](fixtures/errata-transport-20261216.json) adds
+the DTLS 1.2, cipher, raw-key and link references. The same 8,290-entry
+[RFC Editor index](https://www.rfc-editor.org/api/v1/errata.json) yielded
+69 scoped records across all 34 documents. Of these, 20 are verified, 26
+reported, 16 held and 7 rejected. Keep status and text digests together.
+[EID 6194](https://www.rfc-editor.org/errata/eid6194) concerns the pseudo-48-bit
+address derived from a 16-bit short address. For record numbering see
+[EID 3761](https://www.rfc-editor.org/errata/eid3761).
+
+The [original DTLS descriptions](../../tests/plugtest/td-coap4/dtls.yml)
+use both /secure and /test for DTLS_01, 03, 04 and 07. Preserve the discrepancy
+and identify the actual URI. The raw-key setup in DTLS_04 through 07 gives
+historical extension values 122 and 123. The [IANA registry](https://www.iana.org/assignments/tls-extensiontype-values)
+assigns 19 and 20, with raw key type 2 in [RFC 7250 §7](https://www.rfc-editor.org/rfc/rfc7250.html#section-7).
+The historical cipher 0xC0AC selects CCM. CCM_8 is 0xC0AE for this profile
+under [RFC 7251 §2](https://www.rfc-editor.org/rfc/rfc7251.html#section-2).
+A missing named alert in DTLS_02, 05 or 06 needs a separate protocol
+review. [RFC 6347 §4.1.2.7](https://www.rfc-editor.org/rfc/rfc6347.html#section-4.1.2.7)
+generally recommends discarding invalid records silently.
+
+Run `python -B case_sources.py NEW_DIRECTORY --fetch` to retrieve and
+verify the originals. For offline verification run `python -B case_sources.py
+EXISTING_DIRECTORY` and `python -B errata_review.py --index INDEX_FILE` with
+the retained full feed. The release includes only the hashes, locations,
+scoped errata metadata and interpretations. Run `python -B errata_review.py
+--live` to compare the live projection. A changed original or scoped record
+requires review before accepting new evidence.

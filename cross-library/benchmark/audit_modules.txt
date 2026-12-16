@@ -109,3 +109,4 @@ test_current_ledger
 test_observe_non
 test_fresh_campaign
 test_location_campaign
+test_case_sources

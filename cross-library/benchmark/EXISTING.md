@@ -363,13 +363,15 @@ The original records remain unchanged.
 ### Inspect the combined record
 
 Run the documented create and verify commands with the same inputs and
-a new private output directory. Revision 9 requires the
+a new private output directory. Revision 10 requires the
 [reviewed clean rebuild](FRESH-HOST.md) via `--rebuild STAGE` alongside
 the paired receiver record, [Location response controls](LOCATION.md) via
-`--location DIRECTORY`, earlier upload and common attempts. It replays all four views from
+`--location DIRECTORY`, earlier upload and common attempts. It replays all five views from
 the saved matrix.json. Earlier exported views retain their original
 reader. Use the HTML trial index or trials.csv for individual directions
-and their JSON pointers. Use matrix.md for the case census and gaps.
+and their JSON pointers. The related_tests field names possible overlaps
+without transferring verdicts. Use errata.csv for scoped RFC Editor records
+and matrix.md for the case census and gaps.
 The 29 link scenarios have one entry each, regardless of the four empty
 transport columns. The historical register contains 483 assignments and
 733 individual trials. Keep these separate from the three 370-row runs.

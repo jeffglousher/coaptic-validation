@@ -8,6 +8,12 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+The [source register](standards.md#source-register-and-transport-review)
+pins 34 originals, 184 section locations and 69 scoped errata. All 30
+common rules and 88 CoAP#4 descriptions have mappings or explicit suite
+policies. Clause review, literal DTLS conflicts and all 29 link scenarios
+remain open. No grades changed from source review.
+
 The [Location correction campaign](LOCATION.md) recorded 60 failures
 in 60 probes, including 12 on Coaptic. All 45 acceptance controls passed.
 Unrecognized critical option 65001 failed separately on Go, coap-rs

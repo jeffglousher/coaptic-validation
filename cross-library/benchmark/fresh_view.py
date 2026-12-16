@@ -49,7 +49,8 @@ def overview(trial):
             'Agreement includes failures and unresolved cases.')
 
 
-def directions(trial, table, grade):
+def directions(trial, table, grade, basis=None):
+    import source_view
     actors = list(trial["images"])
     pairs = {(a, b): [] for a, b in permutations(actors, 2)}
     rules = {k for k, rule in trial["rules"].items() if rule["role"] == "pair"}
@@ -70,7 +71,8 @@ def directions(trial, table, grade):
         detail = []
         for r in items:
             rule = trial["rules"][r["case"]]
-            info = [r["case"], rule["level"], rule["rfc"], rule["expect"], r["reason"],
+            info = [r["case"], rule["level"], "Original · "+rule["rfc"],
+                    *source_view.detail(basis, r["case"]), rule["expect"], r["reason"],
                     "Loss "+r["loss"] if r["loss"] else "", f'results.json#/results/{r["index"]}']
             if r["status"] == "FAIL":
                 info.append("Invalid client request. Server ungraded.")

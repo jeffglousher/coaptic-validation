@@ -590,7 +590,7 @@ class Protocol(unittest.TestCase):
                 index.load(root)
         row={k:record["items"][0][k] for k in index.KEYS}
         row.update(orig_text="old",correct_text="corrected",notes="fixture")
-        sample={"items":index.project([row])}
+        sample={"items":index.project([row]), "scope":index.scope()}
         index.check([row,dict(row,**{"doc-id":"RFC1234"})],sample)
         for rows in ([row,row],[dict(row,errata_status_code="Verified")],
                      [dict(row,errata_id="10001")],[dict(row,notes="amended")],

@@ -13,6 +13,8 @@ import receiver_view as receivers
 import location_view as locations
 import current_explorer as explorer
 import errata_review
+import case_sources
+import source_view
 import observe_non_receipt as non_receipt
 import current_cli_observe as cli
 import current_common as common
@@ -157,8 +159,8 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     check_roster(host["plan"], links)
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/9", **({"location": option_trials} if location else {}),
-                **({"receiver": receiver} if rebuild else {}), errata=errata_review.current(), non=non_receipt.reviewed(),
+    return dict(schema="private-coap-view/10", **({"location": option_trials} if location else {}),
+                **({"receiver": receiver} if rebuild else {}), errata=errata_review.expanded(), basis=case_sources.current(), non=non_receipt.reviewed(),
                 **({"atomic": atomic} if atomic else {}), existing=more, related=related, common=campaigns, prior=prior,
                 token_source=token_source, readiness="PARTIAL", qualification="NOT TESTED",
                 historical=historical(), links=links, archive=(BASE/"index.html").as_uri(),
@@ -196,12 +198,13 @@ def table(headers, rows, caption=None):
             +"</tr></thead><tbody>"+"".join(body)+"</tbody></table></div>")
 
 
-def common_table(trial, label="Common"):
+def common_table(trial, label="Common", basis=None):
     grid = defaultdict(dict)
     for r in trial["rows"]:
         key = (r["case"], r["role"], r["server"])
         rule = trial["rules"][r["case"]]
-        info = [rule["expect"], rule["level"], rule["rfc"] or "Fixture control", r["reason"]]
+        info = [rule["expect"], rule["level"], "Original · "+(rule["rfc"] or "Fixture control"),
+                *source_view.detail(basis, r["case"]), r["reason"]]
         if r["status"] == "FAIL":
             info += ["Client sent Block2 M=1. Server behavior is ungraded."]
         if r["loss"]:
@@ -239,7 +242,7 @@ def common_section(doc):
               '<p>The earlier attempts identify four prebuilt peers by version and hash. Only Coaptic also had '
               'a matching release build transcript. No performance ranking follows from these results.</p>']
     if fresh.LABEL in doc["common"]:
-        output.append(fresh.directions(doc["common"][fresh.LABEL], table, verdict))
+        output.append(fresh.directions(doc["common"][fresh.LABEL], table, verdict, doc["basis"]))
         output.append(receivers.render(doc["receiver"], table, verdict))
     for i, (label, trial) in enumerate(doc["common"].items()):
         counts = " · ".join(str(n)+" "+txt(k) for k,n in trial["counts"].items())
@@ -257,7 +260,7 @@ def common_section(doc):
         output.append("<p>In this case table, the columns identify the endpoint under test or the client "
                       "in a pair. Arrows in the row labels point to servers. A dash marks an unscheduled "
                       "self-pair. Expand a grade for the requirement and packet index.</p>")
-        output.append(common_table(trial, label))
+        output.append(common_table(trial, label, doc["basis"]))
         if i:
             output.append("</details>")
     return "".join(output)+"</section>"
@@ -434,9 +437,9 @@ def render(doc, events=None):
              '<a href="#plug">Plugtest</a><a href="#host">Host</a><a href="#live">Five stacks</a>'
              +extra_link+'<a href="#five">History</a><a href="#timing">Benchmarks</a>'
              +('<a href="#location">Location</a>' if "location" in doc else "")+
-             '<a href="#standards">Errata</a></nav>',
+             '<a href="#sources">Sources</a><a href="#standards">Errata</a></nav>',
              '<p><a href="matrix.md">Summary</a> · <a href="matrix.json">Canonical JSON</a> · '
-             '<a href="trials.csv">Trials CSV</a> · <a href="windows.csv">Windows CSV</a></p>',
+             '<a href="trials.csv">Trials CSV</a> · <a href="windows.csv">Windows CSV</a> · <a href="errata.csv">Errata CSV</a></p>',
              f'<details><summary>Private source records</summary>{links} · '
              f'<a href="{txt(doc["archive"])}">Full historical evidence</a></details>',
              explorer.explorer(events), explorer.gaps(doc, table),
@@ -482,15 +485,17 @@ def render(doc, events=None):
               'Service guarantees differ, so these measurements do not establish a ranking.</p>',
               '<p>Each CPU window needs at least 20 ticks. Expand a reading for its five samples in '
               'window order. A recorded zero can conceal real work.</p>',
-              performance(h), '</section>', explorer.standards(doc["errata"], table),
+              performance(h), '</section>', source_view.render(doc, table), explorer.standards(doc["errata"], table, "location" in doc),
               '<script>'+explorer.FILTER+'</script></body></html>']
     return "\n".join(parts)+"\n"
 
 
 def exports(saved):
+    source_view.check(saved)
     events = ledger.rows(saved)
     return {"index.html": render(saved, events), "matrix.md": ledger.markdown(saved, events),
             "trials.csv": ledger.csv_text(events),
+            "errata.csv": ledger.csv_text(saved["errata"]["items"]),
             "windows.csv": ledger.csv_text(ledger.windows(saved["historical"]["servers"]))}
 
 

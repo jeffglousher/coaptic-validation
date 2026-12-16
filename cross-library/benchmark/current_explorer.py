@@ -93,11 +93,13 @@ def gaps(doc, table):
     ])
 
 
-def standards(record, table):
+def standards(record, table, location=False):
     return ('<section id="standards"><h2>RFC Editor review</h2>'
-            f'<p>{len(record["scope"])} scoped documents checked {escape(record["checked"][:10])}. '
+            f'<p>{len(record["scope"])} documents checked for errata on {escape(record["checked"][:10])}. '
             'These are source interpretations. No endpoint receives a grade from this table.</p>'+
             table(["RFC", "Section", "Erratum", "Status", "Scope"], [
                 [escape(i["doc-id"]), escape(i["section"]), f'<a href="{escape(i["url"])}">{i["errata_id"]}</a>',
-                 escape(i["errata_status_code"]), escape(i["effect"])] for i in record["items"]],
+                 escape(i["errata_status_code"]), escape(i["effect"])+
+                 (' <a href="#location">Location trials</a>' if location and i["errata_id"] == "4949" else "")]
+                for i in record["items"]],
                  "Scoped errata and fixture impact")+"</section>")

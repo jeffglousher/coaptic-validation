@@ -42,11 +42,11 @@ def scope():
     return sorted(set(ids) | {"RFC7390", "RFC9147", "RFC9423", "RFC9529", "RFC9876"})
 
 
-def project(data):
+def project(data, documents=None):
     require(isinstance(data, list) and data, "missing RFC Editor index")
     items = []
     ids = set()
-    standards = set(scope())
+    standards = set(scope() if documents is None else documents)
     for row in data:
         require(isinstance(row, dict) and re.fullmatch(r"RFC\d+", row["doc-id"]),
                 "invalid RFC index row")
@@ -105,9 +105,72 @@ def current():
                 counts=dict(Counter(r["errata_status_code"] for r in items)))
 
 
+TRANSPORT = "fixtures/errata-transport-20261216.json"
+TRANSPORT_SEAL = "a4dcff26df8dcb1bb487d09a579bbf549fb92dc95c68132719e50bd8b4d82b70"
+TRANSPORT_REVIEW = {
+    "1595": "Terminology for asymmetric reachability. No inference from host loopback.",
+    "2709": "Check neighbor state transitions with and without a target link-layer address.",
+    "3154": "Router advertisement defaults depend on the maximum interval.",
+    "3761": "In DTLS concatenate the 16-bit epoch and 48-bit sequence number in wire order.",
+    "4359": "Use the corrected non-escape dispatch width when classifying captured frames.",
+    "4461": "Match the router advertisement hop limit to the sending interface configuration.",
+    "5574": "The first column describes bits. Also consult EID 8484 for the flags field.",
+    "6194": "Check the universal/local bit for the pseudo-48-bit address derived from a 16-bit short address.",
+    "6983": "Address the neighbor cache when reviewing neighbor advertisements.",
+    "8338": "Do not invent reserved bits in the authoritative border router option.",
+    "8433": "Identify the registering node and source link address separately with extended registration.",
+    "8484": "Use the corrected flags field and two-bit I-field when testing extended registration.",
+}
+DTLS_REPORTS = {
+    "5903": "Version terminology. Distinguish the negotiated wire version from a name.",
+    "3987": "DHE-PSK report. The PSK fixture selects the non-DHE suite.",
+    "3990": "AES-256 length report. The selected AES-128 profile gains no coverage.",
+    "3917": "ClientHello extensions need explicit trace coverage.",
+    "4103": "Record the HelloVerifyRequest version independently of the final negotiation.",
+    "4104": "Epoch wrap remains outside the host handshake evidence.",
+    "4105": "Check invalid-record behavior separately from successful handshake flights.",
+    "4642": "Version representation. Keep raw packet fields in the evidence.",
+    "5026": "Record size boundaries require dedicated tests.",
+    "5186": "Track handshake message sequence and record sequence independently during cookie retries.",
+    "8089": "Case ordering in the handshake description supplies no new wire verdict.",
+}
+
+
+def expanded():
+    base = current()
+    raw = (HERE/TRANSPORT).read_bytes().replace(b"\r\n", b"\n")
+    require(sha256(raw).hexdigest() == TRANSPORT_SEAL, "changed transport errata projection")
+    more = json.loads(raw)
+    extra = more["items"]
+    require(more["base"] == base["evidence_sha256"] and more["index"] == base["sha256"]
+            and set(more["documents"]).isdisjoint(base["scope"])
+            and {r["errata_id"] for r in extra if r["errata_status_code"] == "Verified"} == set(TRANSPORT_REVIEW)
+            and {r["errata_id"] for r in extra if r["errata_status_code"] == "Reported"} == set(DTLS_REPORTS),
+            "incomplete transport review")
+    held = {
+        "5013": "Held. Check the registered extension types 19 and 20 against the IANA TLS registry.",
+        "3760": "Held. Check explicit nonce uniqueness against the published text.",
+    }
+    for row in extra:
+        key = row["errata_id"]
+        row.update(url="https://www.rfc-editor.org/errata/eid"+key,
+                   effect=TRANSPORT_REVIEW.get(key, DTLS_REPORTS.get(key, held.get(key,
+                       "No normative change adopted from this disposition."))))
+    for item in base["items"]:
+        if item["errata_id"] == "4949":
+            item["effect"] = ("Reject unsupported reserved response options when Location is present. "
+                              "See the independent Location campaign for separate CON responses.")
+    items = sorted(base["items"]+extra, key=lambda r: int(r["errata_id"]))
+    docs = sorted(base["scope"]+more["documents"])
+    require(len(items) == len({r["errata_id"] for r in items}) == 69 and len(docs) == 34,
+            "wrong standards and errata coverage")
+    return dict(base, items=items, scope=docs, transport=TRANSPORT, transport_sha256=TRANSPORT_SEAL,
+                counts=dict(Counter(r["errata_status_code"] for r in items)))
+
+
 def check(data, doc):
     expected = {x["errata_id"]: {k:x[k] for k in (*KEYS, "content_sha256")} for x in doc["items"]}
-    observed = {x["errata_id"]: x for x in project(data)}
+    observed = {x["errata_id"]: x for x in project(data, doc["scope"])}
     changed = [k for k in expected.keys() | observed.keys() if expected.get(k) != observed.get(k)]
     require(not changed, "review changed errata "+", ".join(sorted(changed)))
 
@@ -118,7 +181,7 @@ def main():
     group.add_argument("--live", action="store_true", help="compare the current RFC Editor feed")
     group.add_argument("--index", type=Path, help="verify the exact retained full-index preimage")
     args = parser.parse_args()
-    doc = current()
+    doc = expanded()
     if args.live:
         with urllib.request.urlopen(URL, timeout=25) as resp:
             require(resp.status == 200 and resp.geturl() == URL, "changed index endpoint")

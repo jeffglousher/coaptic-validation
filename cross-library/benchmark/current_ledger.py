@@ -9,6 +9,7 @@ from existing import PAIRS, need
 import fresh_view as fresh
 import receiver_view as receivers
 import location_view as locations
+import source_view
 from server_workloads import cpu_readings
 from upload_matrix import role as upload_role
 
@@ -19,7 +20,7 @@ def joined(items):
 
 def entry(group, case, role, actor, other, profile, grade, actual, pointer, *,
           suite="", core="", refs="", obligation="", expected="", oracle="", evidence="",
-          limits="", stimulus="", images=None):
+          limits="", stimulus="", images=None, related=()):
     client = actor if role in ("client", "pair") else ""
     server = other if role == "pair" else actor if role == "server" else ""
     participants = [name for name in dict.fromkeys([actor, other]) if name and name != "reference"]
@@ -28,7 +29,7 @@ def entry(group, case, role, actor, other, profile, grade, actual, pointer, *,
                 subject=actor if not (client or server) else "", profile=profile,
                 verdict=grade, stimulus=stimulus, actual=actual, expected=expected,
                 applicability=obligation, references=joined(refs) if isinstance(refs, list) else refs or "",
-                oracle=oracle, limits=limits, suite=suite or "",
+                related_tests=joined(related), oracle=oracle, limits=limits, suite=suite or "",
                 coaptic_core=core if core and "coaptic" in participants else "",
                 identities=ids, evidence=evidence, pointer=pointer)
 
@@ -42,6 +43,7 @@ def common_rows(doc):
             images["aiocoap"] = joined([images["aiocoap"], "package "+plan["package"]])
         for i, r in enumerate(run["rows"]):
             rule = run["rules"][r["case"]]
+            basis = doc["basis"]["cases"][r["case"]]
             need(i == r["index"], "common source index drift")
             note = "Server ungraded. Invalid client follow-up." if r["status"] == "FAIL" else ""
             if r["loss"] == "not reached":
@@ -51,8 +53,9 @@ def common_rows(doc):
             yield entry(label, r["case"], r["role"], r["actor"], r["server"],
                         "Common five-stack", status, r["reason"], f"#/common/{label}/rows/{i}",
                         suite=plan["suite"], core=plan["core"], images=images,
-                        refs=[rule["rfc"], *rule.get("also", [])], obligation=rule["level"],
-                        expected=rule["expect"], oracle=oracle, limits=note,
+                        refs=[source_view.cite(k) for k in basis["refs"]] or "Suite policy", obligation=rule["level"],
+                        related=basis["related"],
+                        expected=rule["expect"], oracle=oracle, limits=joined([note, basis["limit"]]),
                         stimulus=r["loss"] or "", evidence=f"{label} · results.json#/results/{i} · "
                         f'{r["datagrams"]} datagrams')
 
@@ -74,7 +77,7 @@ def receiver_rows(doc):
                     evidence=f"Block2 receiver · record.json#/rows/{i}", images={actor: identities})
 
 
-def plug_rows(plug):
+def plug_rows(plug, sections):
     plan = plug["plan"]
     for i, r in enumerate(plug["rows"]):
         link = r["group"] == "6LoWPAN"
@@ -91,7 +94,8 @@ def plug_rows(plug):
                 group, role, actor, profile = "Plugtest Engine", "engine", "coaptic", "In memory"
             yield entry(group, r["id"], role, actor, server, profile, status, reason,
                         f"#/plug/rows/{i}/cells/{j}", suite=plan["suite"], core=plan["core"],
-                        refs=r["reference"], expected=r["objective"], obligation=r["group"],
+                        refs=["Original · "+r["reference"], *[source_view.cite(k) for k in sections[r["id"]]]],
+                        expected=r["objective"], obligation=r["group"],
                         oracle="CoAP#4 "+r["path"]+" line "+str(r["line"]),
                         evidence="Plugtest · "+r["id"], images={"coap-rs": plan["peers"]["coap"],
                         "coaptic": plan["peers"]["coaptic"]},
@@ -179,7 +183,7 @@ def measurements(servers):
 
 
 def rows(doc):
-    events = [*common_rows(doc), *plug_rows(doc["plug"])]
+    events = [*common_rows(doc), *plug_rows(doc["plug"], doc["basis"]["plug"])]
     if doc.get("atomic"):
         events.extend(atomic_rows(doc["atomic"]))
     if "receiver" in doc:
@@ -220,7 +224,7 @@ def markdown(doc, events):
     lines = ["# Private CoAP comparison", "", f'Suite **{doc["readiness"]}** · Coaptic qualification '
              f'**{doc["qualification"]}**. No approved exclusions or ranking.', "",
              "[Interactive comparison](index.html) · [Canonical data](matrix.json) · "
-             "[Individual trials](trials.csv) · [Historical windows](windows.csv)", "",
+             "[Individual trials](trials.csv) · [Historical windows](windows.csv) · [Errata](errata.csv)", "",
              "## Recorded observations", "",
              "Each campaign has its own population. Repeats, in-memory checks and self-pairs overlap. "
              "Historical counts here are individual trials across revisions. Do not sum the campaigns.", "",
@@ -262,6 +266,7 @@ def markdown(doc, events):
         limitations = "" if r["campaign"] == locations.LABEL else r["limits"]
         lines.append(f'- **{r["verdict"]}** · {r["campaign"]} · {r["case"]} · '
                      f'{direction(r)} ({r["role"]}) · {reason} {limitations} · `{r["pointer"]}`')
+    lines.extend(source_view.markdown(doc))
     lines.extend(["", "## Earlier NON diagnostic", "", doc["non"]["pilot"]["limit"], "", "## Historical measurements", "", doc["historical"]["servers"]["policy"]["limits"],
                   "CPU requires at least 20 ticks in every window for each endpoint. "
                   "The CSV uses the original window order. Timing fields use microseconds, "

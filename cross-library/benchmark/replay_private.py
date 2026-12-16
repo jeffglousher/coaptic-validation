@@ -12,8 +12,8 @@ def compare(folder, digest):
     raw = (folder/"matrix.json").read_bytes()
     need(sha256(raw).hexdigest() == digest, "different canonical matrix")
     doc = json.loads(raw)
-    need(doc["schema"] == "private-coap-view/9" and doc["historical"] == report.historical()
-         and doc["errata"] == report.errata_review.current() and doc["non"] == report.non_receipt.reviewed(),
+    need(doc["schema"] == "private-coap-view/10" and doc["historical"] == report.historical()
+         and doc["errata"] == report.errata_review.expanded() and doc["non"] == report.non_receipt.reviewed(),
          "inconsistent release inputs")
     report.check_roster(doc["host"]["plan"], doc["links"])
     if report.locations.LABEL in doc["links"]:

@@ -1,0 +1,101 @@
+"""Present scoped sources and overlaps separately from scored observations."""
+from html import escape
+
+import case_sources
+from replay import require
+
+NOTE = ("The section register checks source identity and traceability. It does not certify every "
+        "normative clause. Related descriptions can share a method or an option while using different "
+        "roles, resources or faults. They do not close a common case.")
+DRAFT = ("The suite preserves the source descriptions and their historical references. "
+         "For example, CORE_18 and CORE_19 exercise normal Location options. Use RFC 7252 "
+         "section 5.10.7 for their semantics. They do not exercise EID 4949. "
+         "For ND_06 and ND_07, RFC 4861 section 3.1 is background. Check multiple prefixes "
+         "against host router advertisement processing. FORMAT_05 and FORMAT_06 use all-nodes "
+         "multicast under RFC 4944 section 9. Section 8 describes unicast. "
+         "The 29 link descriptions require link evidence.")
+DTLS = ("DTLS_01, 03, 04 and 07 name /secure but specify GET /test. Record the selected URI "
+        "and the conflict for each reproduction. DTLS_04 through 07 share historical extension "
+        "values 122 and 123. Use registered client and server certificate extensions 19 and 20 "
+        "with certificate type 2 for raw public keys. The ECDHE-ECDSA AES-128 CCM_8 code is "
+        "0xC0AE. Historical 0xC0AC selects CCM with a different tag length. "
+        "These differences require trace review before an exact-match claim. "
+        "DTLS_02 names decrypt_error. RFC 6347 section 4.1.2.7 generally recommends silent "
+        "discard of invalid records. DTLS_05 and DTLS_06 specify certificate_unknown. "
+        "Check server and client authentication separately. A missing named alert alone does "
+        "not establish an RFC violation.")
+REGISTRY = "https://www.iana.org/assignments/tls-extensiontype-values"
+
+
+def check(doc):
+    source = doc["basis"]
+    require(source == case_sources.current(), "different requirement register")
+    require({r["id"] for r in doc["plug"]["rows"]} == source["plug"].keys()
+            and len(doc["plug"]["rows"]) == len(source["plug"]) == 88, "missing or duplicate test description")
+    require(doc["common"], "missing common register")
+    for trial in doc["common"].values():
+        require(trial["rules"].keys() == source["cases"].keys() and
+                all(trial["rules"][k]["role"] == v["role"] for k, v in source["cases"].items()),
+                "changed case register or role")
+
+
+def cite(key):
+    number, section = key.split("/")
+    return f"RFC {number} §{section}"
+
+
+def detail(basis, case):
+    if not basis:
+        return []
+    rule = basis["cases"][case]
+    return ["Reviewed sections · "+(", ".join(map(cite, rule["refs"])) or "Suite policy"),
+            rule["limit"], "Related tests without grade transfer · "+(", ".join(rule["related"]) or "None")]
+
+
+def links(basis, refs):
+    return " · ".join(f'<a href="{case_sources.url(key)}">{cite(key)}</a> '
+                      f'<small>Text line {basis["headings"][key]}</small>' for key in refs) or "Suite policy"
+
+
+def render(doc, table):
+    basis = doc["basis"]
+    out = ['<section id="sources"><h2>Requirements and related tests</h2>',
+           '<p>'+NOTE+'</p>',
+           table(["Common case", "Role", "Published sections", "Related CoAP#4 tests", "Coverage limit"],
+                 [[escape(k), escape(v["role"]), links(basis, v["refs"]),
+                   escape(", ".join(v["related"]) or "No direct mapping"), escape(v["limit"])]
+                  for k, v in basis["cases"].items()], "Common cases · protocol and suite requirements"),
+           '<details><summary>Original Plugtest references and published sections</summary><p>'+DRAFT+'</p>',
+           f'<p>{DTLS} <a href="{REGISTRY}">IANA extension assignments</a></p>',
+           table(["Description", "Original reference", "Reviewed sections", "Suite source"],
+                 [[escape(r["id"]), escape(r["reference"]), links(basis, basis["plug"][r["id"]]),
+                   escape(r["path"])+" · "+str(r["line"])] for r in doc["plug"]["rows"]],
+                 "CoAP#4 descriptions · no transfer of grades"), "</details>",
+           '<details><summary>Additional profiles and prerequisites</summary>',
+           table(["Topic", "Sections", "Required context"],
+                 [[escape(k), links(basis, v["refs"]), escape(v["prerequisite"])]
+                  for k, v in basis["profiles"].items()], "Additional references · no test credit"), "</details>",
+           '<details><summary>Source files and original hashes</summary>',
+           table(["Document", "Bytes", "SHA-256"], [
+               [f'<a href="https://www.rfc-editor.org/rfc/{name.lower()}.txt">{name}</a>', item["bytes"], item["sha256"]]
+               for name, item in basis["originals"].items()], "Original RFC text files"), "</details></section>"]
+    return "".join(out)
+
+
+def markdown(doc):
+    basis = doc["basis"]
+    lines = ["", "## Requirements and related tests", "", NOTE, "", DRAFT, "", DTLS, "",
+             f"[IANA extension assignments]({REGISTRY})", "",
+             f'{len(basis["originals"])} original texts · {len(basis["headings"])} section locations · '
+             f'{len(basis["plug"])} CoAP#4 descriptions · {len(doc["errata"]["items"])} scoped errata.', "",
+             "[Original references](index.html#sources) · [Errata and dispositions](index.html#standards)", "",
+             "| Case | Role | Sections | Related tests | Scope |", "|---|---|---|---|---|"]
+    for key, v in basis["cases"].items():
+        refs = " · ".join(f"[{cite(s)}]({case_sources.url(s)})" for s in v["refs"]) or "Suite policy"
+        lines.append("| "+" | ".join([key, v["role"], refs, ", ".join(v["related"]) or "—", v["limit"]])+" |")
+    lines.extend(["", "### Additional references without test credit", "",
+                  "| Topic | Sections | Required context |", "|---|---|---|"])
+    for key, v in basis["profiles"].items():
+        refs = " · ".join(f"[{cite(s)}]({case_sources.url(s)})" for s in v["refs"])
+        lines.append(f"| {key} | {refs} | {v['prerequisite']} |")
+    return lines
