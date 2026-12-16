@@ -168,6 +168,36 @@ def expected(kind, args):
             "lost-M4":"Recover after loss of message 4 and continue protected traffic."}[args["name"]]
 
 
+def positions(kind, args):
+    positions = ["2205","2219"]
+    if kind == "profiles":
+        positions.extend(["1049","1050"] if args["critical_stage"] else ["1407","2212","3559","3589"])
+        positions.extend(["1065","2217"] if args["ead"] else [])
+    elif kind == "wire" and args["direction"]:
+        positions = ["1940","3800","3801","3802","3806"]
+        positions.extend({1:["1990","2215"],2:["2000","2006","2011","2215"],3:["2139","2140"]}[args["code"]])
+    else:
+        positions.extend(["3559","3589","3602","3639","3643","3651"])
+        if kind == "recovery" or args.get("name") in ("lost-M4","duplicate-M3","restart"):
+            positions.extend(["1476","2165","2166","2168","2190"])
+        if args.get("name") == "wrong-static-pin-same-kid" or args.get("fault") == "wrong-pin":
+            positions.append("857")
+    return ["9528-"+p+"-1" for p in positions]
+
+
+def requirements(kind, args):
+    if args is None:
+        return "EDHOC campaign only · inputs unavailable"
+    ref = "RFC 9528 · related positions in requirements.csv · " + ", ".join(positions(kind,args))
+    if kind == "options":
+        ref += " · RFC 7252 §5.4.1"
+    return ref
+
+
+def provenance(run):
+    return ("native manifest and image" if "native" in run else "native image match only")
+
+
 def assessment(row):
     if row["original"] == "FAIL":
         return "FAIL"
@@ -202,23 +232,21 @@ def trials(data, entry):
         profile = "Method 3 · " + ("raw API" if kind == "profiles" else "loopback UDP bridge")
         if args is None:
             profile = "Prior " + kind + " · unlabeled cases"
-        refs = "RFC 9528 §§3.2, 3.8, 4, 5"
         limits = LIMIT
         if args is None:
             limits += " No case-level inputs or roles. " + run["origin"] + " identifies source revisions."
         elif kind == "profiles" and args["suite"] == 3:
             limits += " Suite 3 uses a fixture descriptor and backend."
         elif kind != "profiles":
-            refs = "RFC 9528 §§5, 6, A.1–A.2 · RFC 7252 §5.4.1" if kind == "options" else "RFC 9528 §§5, 6, A.1–A.2"
             limits += " Custom aiocoap envelope. No combined request or device recovery."
         sample = r["run"] + " · position " + str(r["ordinal"])
         if r["schedule"] is not None:
             sample += f' · progress.json#/libedhoc/{r["schedule"]}'
         images = {"coaptic": "campaign " + r["image"] + " image " + run["binaries"][r["image"]],
-                  "libedhoc": "campaign image " + run["binaries"]["libedhoc"]}
+                  "libedhoc": provenance(run)+" "+run["binaries"]["libedhoc"]}
         yield entry(LABEL, r["id"], "fixture", "coaptic", "libedhoc", profile, assessment(r),
                     describe(r, run), f"#/agreement/rows/{i}", core=run["core"], suite=run["suite"],
-                    refs=refs if args is not None else "EDHOC campaign only", sample=sample,
+                    refs=requirements(kind,args), sample=sample,
                     obligation=f'libedhoc {data["peer"]} · {sample} · no stock pair credit',
                     expected=expected(kind, args), oracle=oracle, images=images, limits=limits,
                     evidence=f'{r["evidence"]} · file {run["seal"]} · capture {run["raw_sha256"]} · '
@@ -235,7 +263,8 @@ def export(data):
                    checks=packed(row["checks"]), counts=packed(row["counts"]), source_origin=run["origin"],
                    note=run["observation"], core=run["core"], suite=run["suite"], libedhoc=data["peer"],
                    fixture=row["image"], image_sha256=run["binaries"][row["image"]],
-                   peer_sha256=run["binaries"]["libedhoc"], capture_sha256=run["raw_sha256"],
+                   peer_sha256=run["binaries"]["libedhoc"], peer_link=provenance(run),
+                   native_manifest=run.get("native",{}).get("sha256",""), capture_sha256=run["raw_sha256"],
                    case_sha256=row["case_sha256"], trace_sha256=row["trace_sha256"],
                    evidence=row["evidence"], source_sha256=run["seal"])
 
@@ -251,6 +280,10 @@ def overview(data):
                ("Raw handshake · no datagrams" if run["kind"] == "profiles" else "Sequential bridge")]
 
 
+REUSE = ("All 258 cases match the final October libedhoc image. For 128 cases the archive also "
+         "matches its build manifest, source revisions, Python packages and all 19 projected configuration "
+         "fields. The 32 recovery cases and 98 prior positions have only an image link. The two 80-case "
+         "sets therefore do not provide independent native builds.")
 SUMMARY = ("All 160 indexed positions match their receipts. The original fixture reported 160 passes. "
            "Each remains partial here. Another 98 positions come from six earlier attempts outside that index.")
 HEADERS = ["Archive set", "Coaptic", "Suite", "Original pass", "Original fail", "Failed position", "Datagrams", "Run scope or note"]
@@ -258,7 +291,7 @@ HEADERS = ["Archive set", "Coaptic", "Suite", "Original pass", "Original fail", 
 
 def render(data, table):
     return ('<section id="agreement"><h2>EDHOC fixture archive</h2><p>'+SUMMARY+'</p><p>'+SCOPE+
-            '</p><p>'+PRIOR+' '+LIMIT+'</p><p>Candidate identifies e07fcaddd5 in this archive. '
+            '</p><p>'+REUSE+'</p><p>'+PRIOR+' '+LIMIT+'</p><p>Candidate identifies e07fcaddd5 in this archive. '
             'Select EDHOC fixture archive in <a href="#trials">Find a trial</a> for individual evidence '
             'or download <a href="agreement.csv">the EDHOC index</a>.</p>'+
             table(HEADERS, [list(map(escape, row)) for row in overview(data)],
@@ -266,7 +299,7 @@ def render(data, table):
 
 
 def markdown(data):
-    return ["", "## EDHOC fixture archive", "", SUMMARY, "", SCOPE, "", PRIOR, "", LIMIT,
+    return ["", "## EDHOC fixture archive", "", SUMMARY, "", SCOPE, "", REUSE, "", PRIOR, "", LIMIT,
             "", "Candidate identifies e07fcaddd5 in this archive. See [individual trials](agreement.csv).",
             "", "| "+" | ".join(HEADERS)+" |", "|"+"---|"*len(HEADERS),
             *("| "+" | ".join(row)+" |" for row in overview(data))]

@@ -726,6 +726,12 @@ def exports(saved):
              and any(p["section"]=="7959/3.4" and p["first"]==1527 for p in saved["language"]["context"]),
              "missing process or selector requirements")
         edhoc_archive.check(saved["agreement"],BASE,PIN)
+        for data in (saved["agreement"], saved["october"]):
+            for row in data["rows"]:
+                if row["inputs"] is not None:
+                    refs = edhoc_archive.positions(data["runs"][row["run"]]["kind"],row["inputs"])
+                    need(set(refs) <= saved["language"]["readings"].keys(),
+                         "missing EDHOC readings")
         edhoc_origins.check(saved["october"],saved["agreement"],saved["profiles"])
         extra["october.csv"] = ledger.csv_text(list(edhoc_origins.export(saved["october"])))
         extra["october-builds.csv"] = ledger.csv_text(list(edhoc_origins.manifest(saved["october"])))

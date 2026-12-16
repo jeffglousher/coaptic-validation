@@ -81,7 +81,7 @@ def raw_handshake(raw, inputs, local, native, first):
                 proc["stdin"] == [m["hex"] for m in messages if m not in sent],
                 "October EDHOC input and output disagree")
     if stage:
-        require(local["exit_code"] == 1 and raw["refusal"] and "panicked" not in local["stderr"].lower()
+        require(local["exit_code"] == 1 and raw["refusal"] and local["stderr"] and "panicked" not in local["stderr"].lower()
                 and not any(r.get("complete") for r in local["records"]), "unverified critical EAD refusal")
         return ["critical EAD refusal"]
     require(all(p["exit_code"] == 0 and not p["stderr"] for p in (local,native)), "profile exit")
@@ -135,6 +135,42 @@ def error_case(doc, raw, inputs, local, packets, failed):
     return ["exact error envelope", "independent error codec", "no local completion"]
 
 
+# Frozen order of all 28 (label, direction, byte length) triples per
+# recovery control, including the probes and the final application pair.
+ORDER = {ed.I:"d98dab1b1edceeeabff2795894a47607ee74f76d51cddccd515b1825ead27c6c",
+         ed.R:"3c111b4c3070e017ecd813590c693255a4d6e351bcbec31739d118958c8bafab"}
+
+
+def bind_application(raw, role, handled, local):
+    packets = raw["datagrams"]
+    require(ed.checksum([[p["label"],p["direction"],p["length"]] for p in packets]) == ORDER[role],
+            "incomplete October datagram schedule")
+    require(type(raw["wall_ns"]) is int and raw["wall_ns"] >= packets[-1]["elapsed_ns"] and
+            all(x["elapsed_ns"] < y["elapsed_ns"] for x,y in zip(packets,packets[1:])) and
+            arc.packed(raw["handled_events"]) == arc.packed(handled), "different October event bounds")
+    data = [bytes.fromhex(p["hex"]) for p in packets]
+    repeats = ((4,5),(15,16)) if role == ed.I else ((3,4),(13,14),(6,24),(7,25))
+    require(all(len(b) == p["length"] for p,b in zip(packets,data,strict=True)) and
+            all(data[a] == data[b] for a,b in repeats), "changed October repeat")
+    # Inner response receipts carry the decoded body and options. Correlate
+    # the outer exchange by MID and token against the handler's own event.
+    for p, event in zip((10,16,26) if role == ed.I else (8,14,26),handled,strict=True):
+        request,response = data[p:p+2]
+        token = bytes.fromhex(event["token"])
+        suffix = event["mid"].to_bytes(2,"big")+token
+        require(request.startswith(bytes([0x40+len(token),2])+suffix) and
+                response.startswith(bytes([0x60+len(token),68])+suffix) and event["mtype"] == 0,
+                "uncorrelated October protected exchange")
+    if role == ed.I:
+        event, = [r for r in local["records"] if r.get("response")]
+        suffix = event["mid"].to_bytes(2,"big")+bytes.fromhex(event["token"])
+        require(event == raw["coaptic_response_event"] and event["code"] == 68 and
+                event["mtype"] == 2 and event["content_format"] == 42 and
+                event["payload"] == b"coaptic-edhoc-udp-response\xff\x00".hex() and
+                data[8].startswith(b"\x48\x02"+suffix) and data[9].startswith(b"\x68\x44"+suffix),
+                "uncorrelated return exchange")
+
+
 def protected(raw, role, local, native):
     from edhoc import validate_completion
 
@@ -155,13 +191,14 @@ def protected(raw, role, local, native):
             all(p["exit_code"] == 0 and not p["stderr"] for p in (local,native)) and
             stats["handled_count"] == len(handled) == len(replies) == 3 and
             stats["response_count"] == int(role == ed.I), "different October protected counts")
+    bind_application(raw,role,handled,local)
     for n, (event, reply) in enumerate(zip(handled, replies, strict=True),1):
         require(event["count"] == n and event["code"] == 3 and event["path"] == "provisioned" and
                 event["content_format"] == 42 and event["payload"] == b"coaptic-edhoc-udp-request\x00\xff".hex()
                 and reply["code"] == 68 and reply["options"] == [{"number":12,"hex":"2a"}] and
                 reply["payload"] == b"coaptic-edhoc-udp-response\xff\x00".hex(),
                 "different October application body or option")
-    return checked["checks"] + ["three decoded PUTs and three independent decoded responses"]
+    return checked["checks"] + ["28 packet positions", "MID and token correlation", "three decoded PUTs and three independent decoded responses"]
 
 
 def planned(name):
@@ -182,7 +219,7 @@ def collect():
     require(len(records) == len(source["records"]) == 9, "incomplete October archive")
     native = builds(records)
     runs, rows, traces = {}, [], []
-    for name in (*CASES, OPTIONS):
+    for name in (CASES[0], CASES[2], CASES[3], CASES[1], OPTIONS):
         record = records[name]
         doc, pin = retained(record)
         manifest = doc["native_build"]
@@ -220,6 +257,8 @@ def collect():
             item = dict(packets=packets, messages=[ed.digest(bytes.fromhex(m["hex"])) for m in raw.get("messages",[]) if not packets],
                         raw_sha256=ed.checksum(raw), checks=checks, refused_at=args.get("critical_stage") or None,
                         counts={k:raw["stats"][k] for k in ("handled_count","response_count") if "stats" in raw})
+            if "wall_ns" in raw:
+                item["wall_ns"] = raw["wall_ns"]
             rows.append(dict(run=key, id=f"EDHOC-{kind}-{position+1:02}", ordinal=i+1, role=role,
                              inputs=args, original="FAIL" if failed else "PASS", evidence=f"{PREFIX}{name}#/cases/{i}",
                              request=packets[-2]["sha256"] if args.get("direction") else "",
@@ -246,8 +285,21 @@ def check(data, agreement, profiles):
     require(len(options) == 11 and {r["case_index"] for r in options} == set(range(11))
             and all(r["sha256"] == data["overlap"]["sha256"] and r["images"]["libedhoc"] == image
                     for r in options), "missing October option overlap")
-    require(agreement["runs"]["Candidate profiles"]["binaries"]["libedhoc"] == image,
-            "unmatched archive image")
+    key = data["overlap"]["build"]
+    build = data["builds"][key]
+    doc = arc.sealed(ROOT/Path(build["file"]).name, build["file_sha256"])
+    links = Counter()
+    for row in agreement["rows"]:
+        run = agreement["runs"][row["run"]]
+        require(run["binaries"]["libedhoc"] == image, "unmatched archive image")
+        if "native" in run:
+            meta = run["native"]
+            require(meta["sha256"] == key and all(arc.packed(meta[k]) == arc.packed(doc[k])
+                    for k in ("source_revisions","python_packages")) and len(meta["configuration"]) == 19 and
+                    all(k in doc["configuration"] and arc.packed(v) == arc.packed(doc["configuration"][k])
+                        for k,v in meta["configuration"].items()), "unmatched October manifest")
+        links[arc.provenance(run)] += 1
+    require(links == {"native manifest and image":128,"native image match only":130}, "native reuse counts")
     return True
 
 
@@ -260,9 +312,10 @@ def trials(data, entry):
         run = data["runs"][r["run"]]
         kind = run["kind"]
         raw = kind == "profiles"
-        refs = "RFC 9528 §§3.8, 4, 5" if raw else "RFC 9528 §§5–6, A.1–A.2"
+        refs = arc.requirements(kind, r["inputs"])
         limits = EAD if raw else ("Custom sequential UDP bridge with independent error codec. "
-                                  "Fresh process restart for protected controls. No combined request coverage.")
+                                  "Fresh processes for protected controls. Compare decoded application receipts without "
+                                  "decrypting the captured application packets again. No combined request coverage.")
         if r["id"] == "EDHOC-wire-09":
             limits += " " + ERROR
         sample = f'{r["run"]} · position {r["ordinal"]}'
@@ -301,7 +354,11 @@ def manifest(data):
 
 
 def summary(data):
-    for k, run in sorted(data["runs"].items()):
+    # Build times order the manifests. Some runs have no clock, so
+    # within one build retain the order of the original catalog.
+    order = ("profiles-first","wire-errors-first","wire-error2-recovery","profiles-receipts")
+    for k in order:
+        run = data["runs"][k]
         subset = [r for r in data["rows"] if r["run"] == k]
         count = Counter(r["original"] for r in subset)
         yield [k, run["suite"][:10], run["binaries"]["libedhoc"][:12], str(count["PASS"]),
@@ -318,14 +375,14 @@ def render(data, table):
             '</p><p>Filter by EDHOC original controls in <a href="#trials">Find a trial</a>. '
             'Download the <a href="october.csv">trial index</a> or '
             '<a href="october-builds.csv">native build records</a>.</p>'+
-            table(HEADERS,list(summary(data)),"October fixture outcomes · repeat IDs retain earlier outcomes")+
-            table(["Build time (UTC)","Build","Exit","Image","Suite slots","EAD slots","Used by"],
+            table(HEADERS,list(summary(data)),"October outcomes grouped by native build · no within-build timing claim")+
+            table(["Build time (UTC)","Build","Exit","Image","Suite slots","EAD slots","October uses"],
                   builds,"Native builds · the first build stopped before trials")+'</section>')
 
 
 def markdown(data):
     return ["", "## Original EDHOC controls", "", SCOPE, "", EAD, "", ERROR,
-            "", "The first build failed. Three later builds produced distinct images. "
+            "", "Grouped by build, with no within-build timing claim. The first build failed. Three later builds produced distinct images. "
             "See [trial records](october.csv) and [native builds](october-builds.csv).",
             "", "| "+" | ".join(HEADERS)+" |", "|"+"---|"*len(HEADERS),
             *("| "+" | ".join(row)+" |" for row in summary(data))]

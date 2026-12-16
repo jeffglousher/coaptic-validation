@@ -454,6 +454,31 @@ class LanguageTests(unittest.TestCase):
         self.assertIn("new sender sequence",extras[737]["expectation"])
         self.assertIn("lower bound",extras[3835]["expectation"])
 
+    def test_edhoc_profiles_and_binding(self):
+        audit=language.current()
+        rows={r["marker"]:r for r in language.records(audit) if r["document"]=="RFC9528"}
+        self.assertEqual(len(rows),172)
+        self.assertEqual(sum(r["review"]=="Terminology" for r in rows.values()),11)
+        self.assertTrue(all(r["role"] and r["limitations"] for r in rows.values()))
+        self.assertTrue(all(not r["verified_correction"] for r in rows.values()))
+        for marker,term in (("1789","SHOULD NOT"),("2168","MUST NOT"),("1930","MUST"),("1844","MUST")):
+            self.assertEqual(rows["9528-"+marker+"-1"]["phrase"],term)
+        self.assertIn("EID 8272",rows["9528-1784-1"]["limitations"])
+        self.assertIn("EID 8258",rows["9528-2737-1"]["limitations"])
+        self.assertIn("Support and use",rows["9528-1844-2"]["interpretation"])
+        self.assertIn("Continuation",rows["9528-1933-1"]["interpretation"])
+        self.assertIn("both cipher suites",rows["9528-2219-1"]["interpretation"])
+        self.assertIn("Content-Format",rows["9528-3806-1"]["interpretation"])
+        extra={r["first"]:r for r in audit["context"] if r["section"].startswith("9528/")}
+        self.assertEqual(len(extra),25)
+        self.assertIn("empty POST",extra[3741]["expectation"])
+        self.assertIn("callback",extra[1674]["boundary"])
+        data=deepcopy(language.errata_review.expanded())
+        next(r for r in data["items"] if r["errata_id"]=="8258")["errata_status_code"]="Verified"
+        with patch.object(language.errata_review,"expanded",return_value=data):
+            with self.assertRaisesRegex(ValueError,"EDHOC errata"):
+                language.current()
+
     def test_resource_directory_roles_and_lifetimes(self):
         audit=language.current()
         rows={r["marker"]:r for r in language.records(audit) if r["document"]=="RFC9176"}
