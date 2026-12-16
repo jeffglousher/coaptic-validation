@@ -40,11 +40,54 @@ from replay import require
 INDEX = Path(__file__).parent/"fixtures/language-20261216.json"
 PIN = "ad554a3c0a176df3e277f1feebc8cb1ac2297021f263f47298810847fe9755ea"
 TERM = re.compile(r"\b(?:MUST|SHALL|SHOULD|REQUIRED|RECOMMENDED|MAY|OPTIONAL)\b")
+NEGATIVE = INDEX.with_name("negation-20261216.json")
+NEGATIVE_PIN = "9b5b8c28f00fa48c96209c1f1d52267fd198cb9bbbdff2c7680461cd409b3405"
 TITLE = re.compile(r"^(?:Appendix )?((?:[A-Z]|\d+)(?:\.\d+)*)\.(?:  |(?<=\d\.\d\.) )\S")
 NOTE = ("The index locates upper-case words in the pinned text. Conventions, quotations and examples "
-        "can contain these words. A search term like MUST can be followed by NOT. One sentence may impose several duties or none. Requirements can "
+        "can contain these words. The phrase includes adjacent NOT, including across one line break. "
+        "One sentence may impose several duties or none. Requirements can "
         "also appear without these words. Read each full section, updates and errata before grading. "
         "A related test can cover only part of a rule. No entry grants a pass or an exclusion.")
+
+
+def negation(lines, line, col, term):
+    """Locate an adjacent uppercase NOT token, including a single soft line break."""
+    text=lines[line-1]
+    end=col-1+len(term)
+    require(text[col-1:end]==term,"term shifted in source")
+    if term=="RECOMMENDED":
+        left=text[:col-1]
+        if re.search(r"\bNOT[ \t]+$",left):
+            return line
+        if line>1 and not left.strip() and re.search(r"\bNOT[ \t]*$",lines[line-2]):
+            return line-1
+    if term in ("MUST","SHALL","SHOULD"):
+        right=text[end:]
+        if re.match(r"^[ \t]+NOT\b",right):
+            return line
+        if line<len(lines) and not right.strip() and re.match(r"^[ \t]*NOT\b",lines[line]):
+            return line+1
+    return None
+
+
+def negative_lines(directory,markers):
+    result={}
+    for doc,pin in case_sources.current()["originals"].items():
+        raw=(directory/(doc.lower()+".txt")).read_bytes()
+        require(sha256(raw).hexdigest()==pin["sha256"],"changed original "+doc)
+        lines=raw.decode("utf-8-sig").split("\n")
+        counts=Counter()
+        for _,line,col,term in markers[doc]:
+            counts[line]+=1
+            if number:=negation(lines,line,col,term):
+                result[f"{doc[3:]}-{line}-{counts[line]}"]=number
+    return result
+
+
+def negatives():
+    raw=NEGATIVE.read_bytes().replace(b"\r\n",b"\n")
+    require(sha256(raw).hexdigest()==NEGATIVE_PIN,"changed negation index")
+    return json.loads(raw)
 
 
 def scan(directory):
@@ -243,11 +286,13 @@ def records(audit):
             counts[name, line] += 1
             key = f"{name[3:]}-{line}-{counts[name, line]}"
             item = audit["readings"].get(key)
+            negative = audit["negative_lines"].get(key)
+            phrase = term if negative is None else "NOT "+term if term=="RECOMMENDED" else term+" NOT"
             if item:
                 seen.add(key)
                 require(item["section"] == name[3:]+"/"+section, "misplaced reading "+key)
             yield dict(marker=key, document=name, section=section or "front matter", line=line, column=col,
-                       literal=term, review=item["kind"] if item else "Unreviewed reference",
+                       phrase=phrase, not_line=negative, literal=term, review=item["kind"] if item else "Unreviewed reference",
                        role=item["role"] if item else "", interpretation=item["expectation"] if item else "",
                        verified_correction=item["correction"] if item else None,
                        limitations=item["boundary"] if item else "",
@@ -256,7 +301,7 @@ def records(audit):
 
 
 def current():
-    audit = dict(markers=load(), readings=review(), context=block_readings.context()+qblock_readings.context()+tag_readings.context()+echo_readings.context()+token_readings.context()+token_matching.context()+message_readings.context()
+    audit = dict(markers=load(), negative_lines=negatives(), readings=review(), context=block_readings.context()+qblock_readings.context()+tag_readings.context()+echo_readings.context()+token_readings.context()+token_matching.context()+message_readings.context()
                  +observe_readings.context()+method_readings.context()+group_readings.context()
                  +security_readings.context()+proxy_readings.context()+discovery_readings.context()
                  +response_readings.context()+extension_readings.context()
@@ -312,4 +357,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     audit = current()
     require(scan(args.originals) == audit["markers"], "different source positions")
+    require(negative_lines(args.originals,audit["markers"])==audit["negative_lines"],"different negation positions")
     print(summary(audit))

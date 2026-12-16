@@ -56,7 +56,7 @@ def library_revisions(row):
 
 def filters(events):
     return "".join([
-        '<form id="query" hidden><fieldset><legend>Filter individual observations</legend><div class="fields">',
+        '<form id="query" hidden><fieldset><legend>Filter indexed rows</legend><div class="fields">',
         options("campaign", "Campaign", (e["campaign"] for e in events)),
         options("implementation", "Implementation", (e.get(k,"") for e in events for k in ("client", "server", "subject","fixture_peer"))),
         options("role", "Role", ["client", "server", "pair", "engine", "link", "local test","fixture","provider","derivation"]),
@@ -70,7 +70,8 @@ def filters(events):
         options("stimulus", "Stimulus or loss evidence", (e["stimulus"] for e in events)),
         '<label>Search details<input type="search" name="search"></label>',
         '<button type="reset">Clear filters</button></div></fieldset></form>',
-        f'<p id="count" role="status">{len(events)} observations</p>',
+        f'<p id="count" role="status">{len(events)} indexed rows · '
+        f'{sum(e["verdict"]=="NOT TESTED" for e in events)} marked NOT TESTED</p>',
     ])
 
 
@@ -101,12 +102,12 @@ def observation(e):
 def explorer(events):
     return "".join([
         '<section id="trials"><h2>Find a trial</h2>',
-        '<p>Filters apply only to this table. A client or server selection also matches that side of a pair. '
+        '<p>This index includes untested plans. Rows do not count executions. Filters apply only to this table. A client or server selection also matches that side of a pair. '
         'A pair failure does not assign fault to both endpoints. Select the verdict for evidence and limits. '
         'Host jobs and supporting repeats appear in the full tables below.</p>',
         filters(events),
-        '<div class="scroll" role="region" aria-label="Individual observations" tabindex="0">',
-        '<table><caption>Individual observations · overlapping attempts, no combined score</caption>',
+        '<div class="scroll" role="region" aria-label="Indexed rows" tabindex="0">',
+        '<table><caption>Indexed rows · overlapping attempts, no combined score</caption>',
         '<thead><tr><th scope="col">Workload</th><th scope="col">Endpoint or client → server</th>'
         '<th scope="col">Profile</th><th scope="col">Verdict and evidence</th></tr></thead><tbody>',
         "".join(map(observation, events)), '</tbody></table></div></section>',
@@ -146,10 +147,12 @@ def gaps(doc, table):
     ])
 
 
-def standards(record, table, location=False):
+def standards(record, table, location=False, process=False):
     return ('<section id="standards"><h2>RFC Editor review</h2>'
             f'<p>{len(record["scope"])} documents checked for errata on {escape(record["checked"][:10])}. '
             'These are source interpretations. No endpoint receives a grade from this table.</p>'+
+            ('<p>Also see the <a href="#tls-references">supplementary TLS texts and errata</a> and '
+             '<a href="#dtls-history">DTLS attempt history</a>.</p>' if process else '')+
             table(["RFC", "Section", "Erratum", "Status", "Scope"], [
                 [escape(i["doc-id"]), escape(i["section"]), f'<a href="{escape(i["url"])}">{i["errata_id"]}</a>',
                  escape(i["errata_status_code"]), escape(i["effect"])+

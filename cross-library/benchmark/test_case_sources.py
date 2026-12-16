@@ -26,7 +26,7 @@ def fixture():
 class Register(unittest.TestCase):
     def test_sections_and_historical_scope(self):
         basis = source.current()
-        self.assertEqual((34, 190, 30, 88), tuple(len(basis[k]) for k in ("originals", "headings", "cases", "plug")))
+        self.assertEqual((34, 191, 30, 88), tuple(len(basis[k]) for k in ("originals", "headings", "cases", "plug")))
         self.assertIn("#appendix-A.2", source.url("9528/A.2"))
         self.assertIn("#section-3.3.1", source.url("7641/3.3.1"))
         self.assertTrue(all(n > 0 for n in basis["headings"].values()))
@@ -68,6 +68,38 @@ class Register(unittest.TestCase):
         self.assertIn("CID set",rows["ND_HC_04"]["oracle"])
         self.assertIn("interruption",rows["ND_05"]["limits"])
         self.assertTrue(all(r["sha256_lf"]==lowpan_cases.PIN for r in rows.values()))
+
+    def test_link_procedures(self):
+        doc=fixture()
+        review=doc["basis"]["link"]
+        rows={r["case"].removeprefix("TD_6LoWPAN_"):r for r in source_view.link_rows(doc)}
+        for tag in ("FORMAT_05","FORMAT_06"):
+            for term in ("0xffff","0x41","both directions","receipt by EUT1","unchanged echo data"):
+                self.assertIn(term,rows[tag]["oracle"])
+        for tag in ("ND_01","ND_02","ND_06","ND_07"):
+            self.assertIn("compression enabled",rows[tag]["setup"])
+            self.assertIn("router sends a four-byte",rows[tag]["stimulus"])
+            for term in ("L clear","ARO and SLLAO","status zero","host-to-router","IPHC"):
+                self.assertIn(term,rows[tag]["oracle"])
+            for section in ("6775 §5.5","6282 §3.1.1"):
+                self.assertIn(section,rows[tag]["sections"])
+        for n in range(1,5):
+            case=f"ND_HC_{n:02}"
+            self.assertIn("6775 §5.4.2",rows[case]["sections"])
+            for term in ("decompression only","send permission","zero-lifetime"):
+                self.assertIn(term,rows[case]["limits"])
+            steps=review["steps"]["TD_6LoWPAN_"+case]
+            self.assertEqual([s["kind"] for s in steps if "CID" in s["text"]],
+                             ["Feature" if n<3 else "Check"]*2)
+        actual=list(source_view.link_steps(doc))
+        self.assertEqual(len(actual),390)
+        self.assertEqual(len({r["line"] for r in actual}),390)
+        self.assertEqual(len({r["group_line"] for r in actual}),306)
+        self.assertEqual(sum(r["alias_line"] is not None for r in actual),28)
+        self.assertEqual(sum("EUT1 correctly fragments the Echo Reply" in r["text"] for r in actual),2)
+        doc["basis"]["link"]["steps"]["TD_6LoWPAN_HC_08"][0]["text"]="substitution"
+        with self.assertRaisesRegex(ValueError,"different requirement"):
+            source_view.check(doc)
 
     def test_link_slots_and_source(self):
         for index in range(4):

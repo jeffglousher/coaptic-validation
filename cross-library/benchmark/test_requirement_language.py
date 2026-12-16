@@ -67,6 +67,24 @@ class LanguageTests(unittest.TestCase):
         self.assertIn("Silence",passages[362]["expectation"])
         self.assertIn("26",passages[343]["expectation"])
 
+    def test_full_phrases(self):
+        data=language.current()
+        rows={r["marker"]:r for r in language.records(data)}
+        self.assertEqual(sum(r["literal"]!=r["phrase"] for r in rows.values()),495)
+        self.assertEqual(sum(r["not_line"] not in (None,r["line"]) for r in rows.values()),21)
+        self.assertEqual(rows["6282-921-1"]["phrase"],"MUST NOT")
+        self.assertEqual(rows["7252-1160-1"]["not_line"],1161)
+        self.assertEqual(rows["9147-891-1"]["phrase"],"NOT RECOMMENDED")
+        self.assertEqual(rows["9147-891-1"]["not_line"],890)
+        self.assertEqual(language.negation(["SHALL", "  NOT"],1,1,"SHALL"),2)
+        self.assertIsNone(language.negation(["MUST NOTIFY"],1,1,"MUST"))
+        self.assertIsNone(language.negation(["CANNOT RECOMMENDED"],1,8,"RECOMMENDED"))
+        self.assertIsNone(language.negation(["MUST", "", "NOT"],1,1,"MUST"))
+        self.assertEqual(language.negation(["NOT RECOMMENDED"],1,5,"RECOMMENDED"),1)
+        data["negative_lines"].pop("6282-921-1")
+        with self.assertRaisesRegex(ValueError,"changed requirement review"):
+            language.check(data)
+
     def test_occurrences(self):
         data = language.current()
         rows = list(language.records(data))
@@ -449,6 +467,8 @@ class LanguageTests(unittest.TestCase):
         self.assertIn("different size or offset",refs["4944-663-1"]["expectation"])
         self.assertIn("authorization",refs["6282-981-1"]["expectation"])
         self.assertIn("Drop",refs["6282-1032-1"]["expectation"])
+        self.assertIn("Do not use LOWPAN_NHC",refs["6282-921-1"]["expectation"])
+        self.assertIn("Do not compress",refs["6775-1305-1"]["expectation"])
         self.assertIn("extension",next(r["expectation"] for r in audit["context"]
                                         if r["section"]=="4944/5.1" and r["first"]==499))
         data=deepcopy(language.errata_review.expanded())

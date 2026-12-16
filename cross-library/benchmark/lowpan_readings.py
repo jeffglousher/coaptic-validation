@@ -7,6 +7,8 @@ def populate(add):
         add(doc+"/1.1",terms,"Document convention","Interpret the listed terms under RFC 2119.",
             "The vocabulary does not measure link behavior.",kind="Terminology")
 
+    add("6775/5.4.2","1305","Host using a context","Do not compress outgoing packets with a context whose Compression bit is clear.",
+        "The context can still be used for decompression. Check both directions of ND_HC_01 through ND_HC_04.")
     def mac(section,lines,role,rule,scope):
         add("4944/"+section,lines,role,rule,scope)
 
@@ -115,7 +117,7 @@ def populate(add):
     ip("4.2","915","Extension compressor","May elide one trailing Pad1 or PadN of at most seven octets from an eight-octet-aligned header.",ext)
     ip("4.2","915.2","Extension decoder","Restore eight-octet alignment with Pad1 or PadN as needed.",ext)
     ip("4.2","918","Extension compressor","Carry interior padding in-line.",ext)
-    ip("4.2","921","Extension compressor","Avoid NHC when more than 255 compressed octets follow the Length field.",
+    ip("4.2","921","Extension compressor","Do not use LOWPAN_NHC when more than 255 octets follow the extension header Length field after compression.",
        "Test the boundary in octets, independently of the original header length units.")
     ip("4.2","926 927","Nested IPv6 compressor","For EID 7 clear NH and use IPHC for the inner header.",
        "Check the nested header independently of outer next-header compression.")
@@ -151,6 +153,8 @@ def populate(add):
 
 def context():
     items=[
+        ("6775/5.4.2",1308,1316,"Context recipient","Update by CID. Delete a matching entry immediately on zero lifetime and create a missing entry only for nonzero lifetime.",
+         "Reconstruction alone cannot establish permission to send with the advertised context."),
         ("4944/5.1",499,501,"Dispatch decoder","Apply EID 4359. The six-bit selector reaches 63 before extension.",
          "The original threshold was 127. Consult RFC 6282 §2 and RFC 8066 §3 for the ESC assignment."),
         ("4944/7",737,739,"Address constructor","Append the chosen IID to FE80::/64 for the link-local address.",

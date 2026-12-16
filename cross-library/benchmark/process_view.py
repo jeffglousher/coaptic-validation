@@ -199,6 +199,7 @@ def render(data,table):
     return ('<section id="process"><h2>Historical process inventory</h2><p>'+summary(data)+'</p><p>'+QUALIFY+
         '</p><p>'+SOURCE+'</p><p>'+SENDERS+'</p><p>'+OVERLAP+'</p><p>'+TIMING+
         '</p><p><a href="process.csv">Inventory</a> · <a href="serial.csv">Serial timings</a> · '
+        '<a href="#dtls-history">DTLS attempts</a> · <a href="#tls-references">TLS sources</a> · '
         '<a href="#process-gaps">Declared gaps</a> · <a href="#relay">Loss and repeats</a> · <a href="#separate-history">Separate responses</a> · <a href="#process-uploads">Upload receipts</a></p>'+
         field_view.render()+controls(data)+table(["Entry · ID","Declared direction","Review scope","Same evidence","Details"],
             rows,"Historical schedule · filter separately from trials · entries start at 1 and source indices at 0")+

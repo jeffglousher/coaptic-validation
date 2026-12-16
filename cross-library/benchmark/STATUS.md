@@ -149,22 +149,29 @@ include four matching format 257 response-code fields. Both Coaptic NON
 responses still fail the rejection requirement. Earlier mixed Block1
 checks retained a code and readback only.
 
-The original-language index has 1,221 scoped readings, 351 context entries
-and 1,259 unreviewed markers. These are search positions. They give no
-compliance credit. The 294 additional passages cover areas including
+The original-language index has 1,222 scoped readings, 351 context entries
+and 1,258 unreviewed markers. These are search positions. They give no
+compliance credit. The 295 additional passages cover areas including
 block completion, changed size estimates, tag lists, concurrent operations,
 discovery, Echo authority, No-Response, FETCH, patch methods, 4.29, Hop-Limit, reliable transports, problem details, registry scope, CBOR encoding profiles, EDHOC examples, combined requests group Block2 selection, DTLS 1.2, AES-CCM, raw public keys and OSCORE message processing.
 The [extended token schedule](TOKEN-ROLES.md) keeps
 stateful UDP, capability discovery and bounded service distinct.
 
 The [source register](standards.md#source-register-and-transport-review)
-pins 34 originals, 190 section locations and 69 scoped errata. An additional TLS
+pins 34 originals, 191 section locations and 69 scoped errata. An additional TLS
 review covers nine passages and 22 errata in the two source documents
 supporting the DTLS interpretation. All 30 common rules and 88 CoAP#4 descriptions have mappings or explicit suite
 policies. Clause review, literal DTLS conflicts and all 29 link scenarios
 remain open. The link register binds setup, direction and observation
 requirements to each original description. It rejects synthetic passes
-in all four transport placeholders. No grades changed from source review.
+in all four transport placeholders. The 390 source lines preserve the
+distinction between compression features and delivery checks. The term
+export identifies 495 adjacent negations. No grades changed from source review.
+
+In the [paired CPU sensitivity check](PACED.md#how-much-depends-on-tick-resolution),
+five server and three driver changes could reach the 5% margin under
+one-tick adjustments to both process deltas. These observations are on
+the same binaries. The original screen remains visible.
 
 The [Location correction campaigns](LOCATION.md) recorded 180 failures
 in 180 reserved-option probes across separate CON, piggybacked ACK and

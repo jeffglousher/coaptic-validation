@@ -329,8 +329,8 @@ def markdown(doc, events, diagnostics=None, memory=None):
     lines = ["# Private CoAP comparison", "", f'Suite **{doc["readiness"]}** · Coaptic qualification '
              f'**{doc["qualification"]}**. No approved exclusions or ranking.', "",
              "[Interactive comparison](index.html) · [Canonical data](matrix.json) · "
-             "[Individual trials](trials.csv) · [Historical windows](windows.csv) · [Errata](errata.csv)", "",
-             "## Recorded observations", "",
+             "[Trial index](trials.csv) · [Historical windows](windows.csv) · [Errata](errata.csv)", "",
+             "## Indexed rows, including untested plans", "",
              "Each campaign has its own population. Repeats, in-memory checks and self-pairs overlap. "
              "Historical counts here are individual trials across revisions. Do not sum the campaigns.", "",
              "| Campaign | Rows | Outcomes |", "|---|---:|---|"]

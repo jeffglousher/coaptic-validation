@@ -15,7 +15,7 @@ from replay import require
 
 HERE = Path(__file__).resolve().parent
 INDEX = HERE/"fixtures/rfc-sources-20261216.json"
-PIN = "a5ba7cbd2d4b06a6eda8f35b362d1ade85e2e8a2ef0affdb155ad222ebe2b7ea"
+PIN = "c516d5bc6175bfa71147dbd5104348eb5283ccbf7410ae01374b980d6e41cc1f"
 
 # Supplement the frozen capture's citation when it only names one role or
 # an overview. Keep its original reference and oracle in the raw record.
@@ -137,12 +137,12 @@ def plug_rules():
     add("FORMAT", [3, 4], "4944/2 4944/5 4944/5.1 4944/5.3 4944/7 6775/5.6")
     add("HC", [1, 2, 3, 4, 9, 10], "6282/3 6282/3.1.1 6282/3.2.2 6775/5.6")
     add("HC", [5, 6, 7, 8], "6282/4.3 6282/4.3.2 6282/4.3.3 7252/4.2 7252/4.3")
-    add("ND", [1, 2], "6775/10.2 6775/5.5 8505/5.5 8505/6")
+    add("ND", [1, 2], "6775/10.2 6775/5.4 6775/5.5 8505/5.5 8505/6 6282/3.1.1")
     add("ND", [4, 5], "6775/6 6775/6.5 6775/6.5.3 4861/7.3")
     add("ND", [3], "6775/5.5 4861/7.3")
-    add("ND", [6, 7], "4861/3.1 4861/6.3.4 6775/5.4")
-    add("ND_HC", [1, 2], "6775/5.4 6282/3.1.1 6282/3.2.2")
-    add("ND_HC", [3, 4], "6775/5.4 6282/3.1.1 6282/3.1.2 6282/3.2.2")
+    add("ND", [6, 7], "4861/3.1 4861/6.3.4 6775/5.4 6775/5.5 6775/10.2 8505/5.5 8505/6 6282/3.1.1")
+    add("ND_HC", [1, 2], "6775/5.4 6775/5.4.2 6282/3.1.1 6282/3.2.2")
+    add("ND_HC", [3, 4], "6775/5.4 6775/5.4.2 6282/3.1.1 6282/3.1.2 6282/3.2.2")
     return {("TD_6LoWPAN_" if k.startswith(("FORMAT_", "HC_", "ND_")) else "TD_COAP_")+k: v
             for k, v in result.items()}
 

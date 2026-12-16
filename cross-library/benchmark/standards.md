@@ -118,7 +118,7 @@ replays retain the earlier projection and its original grades.
 ### Source register and transport review
 
 The [originals register](fixtures/rfc-sources-20261216.json) pins 34
-plain-text RFCs and 190 section locations. The [case mapping](case_sources.py)
+plain-text RFCs and 191 section locations. The [case mapping](case_sources.py)
 retains the 30 fixture definitions, supplements their role-specific citations
 and links related CoAP#4 descriptions. Each of the 88 descriptions retains its
 original reference alongside published sections. The 14 additional topics
@@ -134,6 +134,12 @@ reported, 16 held and 7 rejected. Keep status and text digests together.
 address derived from a 16-bit short address. For record numbering see
 [EID 3761](https://www.rfc-editor.org/errata/eid3761).
 
+The keyword export preserves the positive search term in literal.
+Use phrase and not_line to recover adjacent uppercase negations.
+There are 495 such positions. Twenty-one have NOT on the adjacent
+line. These include terminology lists and quotations. The scanner
+does not infer the scope of a negative obligation from a keyword.
+
 The [link review](lowpan_readings.py) classifies all 100 positions in
 [RFC 4944](https://www.rfc-editor.org/rfc/rfc4944.html) and
 [RFC 6282](https://www.rfc-editor.org/rfc/rfc6282.html). The
@@ -146,6 +152,15 @@ a mesh. For HC_05 through HC_08, preserve the distinction between
 interoperability and the preferred compression. The CoAP Ping entry
 is in [Table 1](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.3).
 Keep a separate check on the UDP checksum treatment.
+
+For ND_HC_01 through ND_HC_04 verify permission to send using
+each context independently of reconstruction. Under
+[RFC 6775 §5.4.2](https://www.rfc-editor.org/rfc/rfc6775.html#section-5.4.2)
+a host may decompress with a receive-only entry. A zero lifetime
+removes that entry. Check the precise CID step in each source sequence.
+The nonzero context cases require the identifier. The default cases list
+omission as a feature. The sequences include EUT2 sending its reply
+but omit a final EUT1 receipt check. Keep separate evidence of delivery.
 
 [Correction 4359](https://www.rfc-editor.org/errata/eid4359) gives
 a six-bit selector. Apply the replacement ESC assignment with

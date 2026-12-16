@@ -12,6 +12,11 @@ function matchesTrial(row, f) {
     return !f.search || row.search.includes(f.search.trim().toLowerCase());
 }
 
+function trialCount(shown, total, untested) {
+    return shown ? shown + " of " + total + " indexed rows · " + untested + " marked NOT TESTED" :
+        "No matching rows. Clear filters to restore the full list.";
+}
+
 function installExplorer() {
     const form = document.getElementById("query");
     const rows = Array.from(document.querySelectorAll("#trials tbody tr"), node =>
@@ -19,14 +24,16 @@ function installExplorer() {
     const result = document.getElementById("count");
     function filter() {
         const fields = Object.fromEntries(new FormData(form));
-        let shown = 0;
+        let shown = 0, untested = 0;
         for (const {node, row} of rows) {
             const hit = matchesTrial(row, fields);
             node.hidden = !hit;
-            if (hit) shown++;
+            if (hit) {
+                shown++;
+                if (row.verdict === "NOT TESTED") untested++;
+            }
         }
-        result.textContent = shown ? shown + " of " + rows.length + " observations" :
-            "No matching observations. Clear filters to restore the full list.";
+        result.textContent = trialCount(shown, rows.length, untested);
         document.querySelector("#trials .scroll").scrollTop = 0;
     }
     form.addEventListener("input", filter);

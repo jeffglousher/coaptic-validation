@@ -284,7 +284,7 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     check_roster(host["plan"], links)
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/37", providers=provider_examples.collect(PIN), **({"retention":retention} if retention_dir else {}), **(dict(response=response,methods=methods,
+    return dict(schema="private-coap-view/38", providers=provider_examples.collect(PIN), **({"retention":retention} if retention_dir else {}), **(dict(response=response,methods=methods,
                  local_jobs=local_view.inv.collect(folder,links),contracts=contracts,selectors=selector_history.collect(),process=process,profiles=independent_view.collect()) if response_dir else {}), **({"echo":echo} if echo_dir else {}), **({"native":native} if native_dir else {}), **(matched if matched_dir else {}), **({"discovery":directories} if discovery_dir else {}),
                 **({"conditional":workflows} if conditional_dir else {}),
                 **({"watch":watch,"counter":counter} if watch_dir else {}),
@@ -675,7 +675,7 @@ def render(doc, events=None, diagnostics=None, memory=None):
               'Service guarantees differ, so these measurements do not establish a ranking.</p>',
               '<p>Each CPU window needs at least 20 ticks. Expand a reading for its five samples in '
               'window order. A recorded zero can conceal real work.</p>',
-              performance(h), '</section>', source_view.render(doc, table), explorer.standards(doc["errata"], table, "location" in doc),
+              performance(h), '</section>', source_view.render(doc, table), explorer.standards(doc["errata"], table, "location" in doc, "process" in doc),
               '<script>'+explorer.FILTER+'</script></body></html>']
     return "\n".join(parts)+"\n"
 
@@ -684,6 +684,7 @@ def exports(saved):
     source_view.check(saved)
     language.check(saved["language"])
     extra = {"requirements.csv": ledger.csv_text(list(language.records(saved["language"])))}
+    extra["lowpan-steps.csv"] = ledger.csv_text(list(source_view.link_steps(saved)))
     extra["lowpan.csv"] = ledger.csv_text(list(source_view.link_rows(saved)))
     extra["passages.csv"] = ledger.csv_text(saved["language"]["context"])
     if "extensions" in saved:

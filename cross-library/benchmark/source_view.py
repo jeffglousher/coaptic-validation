@@ -72,14 +72,14 @@ def language_table(audit, table):
         decision = (f'<a href="https://www.rfc-editor.org/errata/eid{correction}">EID {correction}</a>'
                     if correction else "Original")
         rows.append([f'<span id="marker-{marker}">{marker}</span>',
-                     section, decision, escape(r["review"]),
+                     section, decision, escape(r["phrase"]), escape(r["review"]),
                      escape(r["role"]), escape(r["interpretation"]), escape(r["limitations"])])
     return ('<details id="language"><summary>Requirement review queue</summary><p>'+
             language.summary(audit)+'</p><p>'+language.NOTE+'</p>'
             '<p><a href="requirements.csv">Keyword register</a> · <a href="passages.csv">Additional passages</a>. '
             'Each marker gives the RFC number, line in the original text and occurrence on that line. '
-            'The literal column in the export is a search term. Read the interpretation for negation.</p>'+
-            table(["Marker", "Section", "Basis", "Review", "Role", "Interpretation", "Related checks and limits"],
+            'The literal column is a search term. Use phrase and not_line for negation and check the interpretation.</p>'+
+            table(["Marker", "Section", "Basis", "Phrase", "Review", "Role", "Interpretation", "Related checks and limits"],
                   rows, "Reviewed passages · several markers may belong to one rule")+
             table(["Section", "Lines", "Role", "Interpretation", "Evidence needed"],
                   [[f'<a id="rfc{r["section"].split("/")[0]}-{r["first"]}" href="{case_sources.url(r["section"])}">{cite(r["section"])}</a>',
@@ -101,13 +101,34 @@ def link_rows(doc):
                        descriptor=f"#/plug/rows/{i}",rule="#/basis/link/cases/"+key)
 
 
+def link_steps(doc):
+    review=doc["basis"]["link"]
+    for case,steps in review["steps"].items():
+        for i,step in enumerate(steps):
+            yield dict(case=case,ordinal=i+1,**step,source="6lowpan.yml",sha256_lf=review["sha256_lf"],
+                       pointer=f"#/basis/link/steps/{case}/{i}")
+
+
+def procedure(review,case):
+    steps=review["steps"][case]
+    items=[]
+    for r in steps:
+        anchor=f' · alias at {r["alias_line"]}' if r["alias_line"] else ""
+        items.append(f'<li>{r["kind"]} · line {r["line"]}{anchor} · {escape(r["text"])}</li>')
+    return ('<details><summary>'+escape(case.removeprefix(lowpan_cases.PREFIX))+
+            f' · {len(steps)} source lines</summary><ol>'+"".join(items)+"</ol></details>")
+
+
 def link_table(doc,table):
     policy=doc["basis"]["link"]
-    data=[[r["case"].removeprefix(lowpan_cases.PREFIX),escape(r["setup"]),escape(r["stimulus"]),
+    data=[[procedure(policy,r["case"]),escape(r["setup"]),escape(r["stimulus"]),
            escape(r["oracle"]),escape(r["limits"])] for r in link_rows(doc)]
     return ('<details id="lowpan"><summary>29 open 6LoWPAN scenarios</summary><p>'+
             escape(policy["scope"]+" "+policy["requirements"])+
-            ' <a href="lowpan.csv">Case register and source locations</a></p>'+
+            ' Expand a scenario for the original sequence. The 306 instruction groups contain 390 source lines. '
+            'Grouped instructions can span multiple lines. These are source descriptions, including their historical '
+            'ambiguities. The adjacent columns explain the suite interpretation. '
+            '<a href="lowpan.csv">Case register</a> · <a href="lowpan-steps.csv">All original steps</a></p>'+
             table(["Scenario","Setup","Stimulus","Required observations","Scope"],data,
                   "CoAP#4 link descriptions · all untested")+'</details>')
 
@@ -159,7 +180,7 @@ def markdown(doc):
         lines.append(f"| {key} | {refs} | {v['prerequisite']} |")
     policy=basis["link"]
     lines.extend(["","### Open 6LoWPAN scenarios","",policy["scope"],"",policy["requirements"],"",
-                  "[29 descriptions with source locations](lowpan.csv)","",
+                  "[29 descriptions with source locations](lowpan.csv) · [306 instruction groups on 390 lines](lowpan-steps.csv)","",
                   "| Untested scenario | Setup | Stimulus | Required observations | Scope |","|---|---|---|---|---|"])
     for row in link_rows(doc):
         lines.append("| "+" | ".join(row[k] for k in ("case","setup","stimulus","oracle","limits"))+" |")

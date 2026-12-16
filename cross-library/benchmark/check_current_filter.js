@@ -507,6 +507,18 @@ assert.equal(count({...coap4,role:"client",implementation:"coap-rs"}),32);
 assert.equal(count({...coap4,role:"server",implementation:"coaptic"}),32);
 assert.equal(count({campaign:"Plugtest App",case:"TD_COAP_CORE_22",search:"cmid4"}),3);
 assert.equal(count({campaign:"Link",role:"link",verdict:"NOT TESTED"}),29);
+const trialCount = vm.runInNewContext(script + "\ntrialCount", {});
+const untestedTotal = count({verdict:"NOT TESTED"});
+assert.ok(html.includes('role="status">'+rows.length+' indexed rows · '+untestedTotal+' marked NOT TESTED'));
+assert.equal(trialCount(29,rows.length,29),"29 of "+rows.length+" indexed rows · 29 marked NOT TESTED");
+assert.equal(trialCount(0,rows.length,0),"No matching rows. Clear filters to restore the full list.");
+assert.ok(html.includes('href="lowpan-steps.csv"') && html.includes("306 instruction groups"));
+for (const id of ["dtls-history","tls-references"]) {
+    assert.ok(html.split('href="#'+id+'"').length >= 3);
+}
+assert.equal(count({campaign:"Link",search:"both directions, request receipt by eut2"}),2);
+assert.equal(count({campaign:"Link",search:"router-to-host request"}),4);
+assert.equal(count({campaign:"Link",search:"send permission"}),4);
 assert.equal(count({campaign:"Link",search:"1280 bytes"}),1);
 assert.equal(count({campaign:"Link",search:"reply assertion names"}),2);
 assert.equal(count({campaign:"Link",search:"61616"}),2);
@@ -623,4 +635,4 @@ assert.equal(count({...terminal,role:"pair",search:"required receipt",verdict:"F
 assert.equal(count({...terminal,role:"client",search:"first eight sha-256 bytes"}),5);
 assert.ok(html.includes('href="#rfc9175-759"') && html.includes('id="rfc9175-759"'));
 assert.equal(count({...clients, implementation:"coaptic", search:"refusal"}),1);
-console.log("Verified reviewed predicates on", rows.length, "observations");
+console.log("Verified reviewed predicates on", rows.length, "indexed rows");

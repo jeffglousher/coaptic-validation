@@ -457,7 +457,10 @@ first_index and packet count identify the trace slice behind each
 digest. Offsets and spans refer to relay events. Only the 22 negative
 controls carry host times. Successful application receipts are absent.
 The 29 6LoWPAN entries in lowpan.csv each identify one open scenario.
-The source digest uses LF line endings. Each row points to its description
+The source digest uses LF line endings. The companion lowpan-steps.csv
+covers 306 instruction groups and 390 source lines. Match group_line
+to the original sequence entry. When a step uses an alias, alias_line
+gives the definition. Feature steps keep their distinct label. Each row points to its description
 and the corresponding case review in the matrix. No placeholder is a
 device observation. No compression preference establishes delivery.
 The two supplementary TLS sources have separate tls-passages.csv
