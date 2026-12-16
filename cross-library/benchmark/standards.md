@@ -134,6 +134,27 @@ reported, 16 held and 7 rejected. Keep status and text digests together.
 address derived from a 16-bit short address. For record numbering see
 [EID 3761](https://www.rfc-editor.org/errata/eid3761).
 
+The [DTLS 1.2 readings](dtls_readings.py) cover 98 indexed positions
+in [RFC 6347](https://www.rfc-editor.org/rfc/rfc6347.html) and 17 in
+[RFC 6655](https://www.rfc-editor.org/rfc/rfc6655.html). Account for
+the record layer, handshake, upper protocol and registration rules
+separately. Version 1.2 traces cannot establish 1.3 behavior.
+[Erratum 4103](https://www.rfc-editor.org/errata/eid4103) is reported.
+Record both hello versions. The conflicting directions in §4.2.1
+leave version agreement unresolved. Keep the published record sequence
+field distinct from the handshake message number under reported
+[5186](https://www.rfc-editor.org/errata/eid5186).
+
+[Verified 3761](https://www.rfc-editor.org/errata/eid3761) clarifies
+the ordering of the DTLS epoch and sequence fields when using the
+record number as an explicit value. That construction is optional.
+[3760](https://www.rfc-editor.org/errata/eid3760) is held for an update.
+Read the counter requirement in §8.2 alongside §3.
+[PSK CCM-8](https://www.rfc-editor.org/rfc/rfc6655.html#section-4)
+and [PSK GCM](https://www.rfc-editor.org/rfc/rfc5487.html) are distinct.
+Capture the selected suite. Selecting an alternative cannot establish
+or disprove support for the suite required by the CoAP PSK profile.
+
 The [original DTLS descriptions](../../tests/plugtest/td-coap4/dtls.yml)
 use both /secure and /test for DTLS_01, 03, 04 and 07. Preserve the discrepancy
 and identify the actual URI. The raw-key setup in DTLS_04 through 07 gives

@@ -398,6 +398,33 @@ class LanguageTests(unittest.TestCase):
         self.assertIn("unspecified",context[2158]["expectation"])
         self.assertIn("inner option",refs["10020-3041-1"]["expectation"])
 
+    def test_dtls12_and_ccm(self):
+        audit=language.current()
+        rows=[r for r in language.records(audit) if r["document"] in ("RFC6347","RFC6655")]
+        self.assertEqual(len(rows),115)
+        self.assertTrue(all(r["role"] and r["limitations"] for r in rows))
+        self.assertEqual([(r["marker"],r["verified_correction"]) for r in rows if r["verified_correction"]],
+                         [("6655-187-1","3761")])
+        refs=audit["readings"]
+        self.assertIn("optional",refs["6655-187-1"]["boundary"])
+        self.assertIn("held",refs["6655-184-1"]["boundary"])
+        self.assertIn("Prefer",refs["6347-1396-1"]["expectation"])
+        self.assertIn("existing association",refs["6347-1396-2"]["expectation"])
+        for n in (887,889,892,907,910):
+            self.assertIn("4103",refs[f"6347-{n}-1"]["boundary"])
+        self.assertIn("multiple",refs["6347-974-1"]["boundary"])
+        self.assertIn("until",refs["6347-479-1"]["expectation"])
+        self.assertIn("permitted",refs["6347-1052-2"]["expectation"])
+        self.assertIn("one datagram",refs["6347-519-1"]["expectation"])
+        self.assertIn("association",refs["6347-1408-1"]["expectation"])
+        for id in ("4103","3760","3761"):
+            data=deepcopy(language.errata_review.expanded())
+            row=next(r for r in data["items"] if r["errata_id"]==id)
+            row["errata_status_code"]="Rejected"
+            with self.subTest(erratum=id),patch.object(language.errata_review,"expanded",return_value=data):
+                with self.assertRaises(ValueError):
+                    language.current()
+
     def test_titles(self):
         for line, section in [("1.1. Requirements Terminology", "1.1"), ("4.2.4.1. Timer Values", "4.2.4.1")]:
             self.assertEqual(language.TITLE.match(line)[1], section)

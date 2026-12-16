@@ -26,6 +26,7 @@ import method_readings
 import group_readings
 import group_scope
 import security_readings
+import dtls_readings
 import proxy_readings
 import discovery_readings
 import observe_readings
@@ -205,6 +206,7 @@ def review():
     group_readings.populate(add)
     group_scope.populate(add)
     security_readings.populate(add)
+    dtls_readings.populate(add)
     proxy_readings.populate(add)
     discovery_readings.populate(add)
     observe_readings.populate(add)
@@ -251,13 +253,18 @@ def current():
                  +security_readings.context()+proxy_readings.context()+discovery_readings.context()
                  +response_readings.context()+extension_readings.context()
                  +stream_readings.context()+problem_readings.context()+cbor_readings.context()+trace_readings.context()
-                 +combined_readings.context()+group_scope.context())
+                 +combined_readings.context()+group_scope.context()+dtls_readings.context())
     list(records(audit))
     status = {r["errata_id"]: r for r in errata_review.expanded()["items"]}
     require(status["8589"]["errata_status_code"] == "Verified"
             and (status["8589"]["doc-id"],status["8589"]["section"]) == ("RFC8949","5.6.1")
             and all(status[k]["errata_status_code"] == "Reported" for k in ("9408","9409")),
             "revisit CBOR key equivalence and extension scope")
+    for doc,held,reported in (("RFC6655",{"3760"},{"3987","3990"}),
+                              ("RFC6347",set(),{"3917","4103","4104","4105","4642","5026","5186","5903","8089"})):
+        for k in held|reported:
+            require(status[k]["doc-id"]==doc and status[k]["errata_status_code"]==
+                    ("Reported" if k in reported else "Held for Document Update"),"revisit DTLS source rulings")
     for item in audit["readings"].values():
         if correction := item["correction"]:
             require(correction in status, "unknown correction")
