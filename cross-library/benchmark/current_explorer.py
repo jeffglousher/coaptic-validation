@@ -87,6 +87,8 @@ def gaps(doc, table):
         'describe the same trials. A failed request can end a trial before its planned fault. No approved exclusions.</p>',
         ('<p><a href="#roles">Separate PUT and Request-Tag profiles</a> ran on dedicated adapters. '
          'They leave the common slots open.</p>' if "roles" in doc else ""),
+        ('<p><a href="#extensions">Separate token profiles</a> exercise client settings and server limits. '
+         'The common token slots retain their original status.</p>' if "extensions" in doc else ""),
         table(["Case", "Planned", "Pass", "Fail", "Untested", "Blocked", "Loss injected",
                "Loss not reached", "Remaining prerequisite"], rows, "Current common schedule"),
         '<h3>Historical gaps</h3><p>Earlier multi-revision schedule only. Its supplemental trials cannot '

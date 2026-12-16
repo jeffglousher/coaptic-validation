@@ -72,6 +72,71 @@ response coverage from these servers.
   exited zero. No successful application receipt followed.
 - Client indices 04 through 07 record typed local refusals by Go. No
   packet was observed. These are client results only.
-- coap-rs at 12 bytes is an open adapter gap. Lengths 13 and 32 have
-  distinct encoding prerequisites. One ordinary aiocoap receipt cannot
-  establish its ability to select an extended token.
+- That first client adapter left 12 and 13 bytes open for coap-rs.
+  The next fixture exercises both. Its 32-byte setting is still unavailable.
+  The aiocoap adapter only selects automatic mode.
+
+## Directed trials and the second coap-rs client
+
+Keep the ordinary and extended builds distinct. Start from a clean checkout
+with the original host stage and registered Cargo target described in
+[ROLES.md](ROLES.md). Use an empty private directory for the new build.
+The release build ran at 1f3e746. The first attempt with coap-rs alone
+had different Windows features and a different library hash. It supplied
+no trial evidence. Building both workspace targets restored the original
+coap 0.29.0 and coap-lite 0.13.3 library hashes. The adapter only adds
+12 and 13 to the accepted lengths. Its 32-byte input would exceed the
+underlying setter's range.
+
+```powershell
+$matched = Join-Path $extensions 'matched'
+$pairs = Join-Path $extensions 'pairs-1'
+agent-resources run --id coaptic-core-reusable --directory "$PWD" -- $py -B rs_length_build.py $clean $matched --leased
+& $py -B rs_length_build.py $clean $matched --verify $clientBuildHash
+$inputs = @($clean,$roles,$buildHash,$extensions,$clientBuildHash,$previousTokens,$pairs)
+& $py -B roles_token_directions.py @inputs --preflight
+& $py -B roles_token_directions.py @inputs
+& $py -B roles_token_directions.py @inputs --verify $directionHash
+```
+
+Use the printed, separately retained SHA-256 values. The sealed acquisition
+at b089061 uses the hashes in [roles_token_evidence.py](roles_token_evidence.py).
+A fresh run gets its own record and digest. It cannot replace the reviewed
+campaign by copying a directory or changing a command-line hash.
+
+Every slot starts new endpoint processes. The fixture and relay observe
+loopback UDP for up to five seconds, then watch the sockets for 120 ms.
+A clean completion needs a valid message, the exact application receipt
+and successful process exit within three seconds. The watchdog can expire
+before the native client's own deadline. The two-ACK fixture deliberately
+reuses the MID while changing the final token byte and body. A missing
+completion cannot establish acceptance of the first body. The single-ACK
+fixture uses a nonce-bound reply for each valid request, including retries.
+No response is fabricated on a native path.
+
+## Reproduction index
+
+Use the zero-based slot in the direction JSON, plus the token coverage
+CSV to distinguish a trial from an actual GET received by the relay.
+
+- Slots 010–014 and 045–049 separate the libcoap wrong-suffix and clean
+  controls. Slots 050 and 055 both complete an ordinary GET. Their
+  32-byte discovery responses differ, respectively a full echo in 4.00
+  and an Empty Reset.
+- Slots 026–029 and 031–034 show matching Resets followed by Coaptic
+  client exit 101. A hash alone cannot identify the cause.
+- In 075 and 076 the coap-rs client retries after a complete ACK and
+  times out despite a second matching ACK. Both ordinary controls, 074
+  and 078, complete. The same 9- and 12-byte behavior occurs against
+  aiocoap and both wide servers.
+- In 077, the intended 13-byte token starts with 01 where the zero
+  extension byte belongs. The packet declares 14 token bytes. The
+  remaining bytes do not form the intended URI path. Six native
+  destinations receive no application request in their corresponding
+  slots. No server fault follows from these client failures.
+
+Protocol references include [RFC 7252 §5.3](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.3),
+[rejected EID 5284](https://www.rfc-editor.org/errata/eid5284) and
+[the secure-client update](https://www.rfc-editor.org/rfc/rfc9175.html#section-4.2).
+CORE_10 checks a nonempty token, CORE_11 a separate response and CORE_12
+an empty token. None qualifies the extension or secure reuse.

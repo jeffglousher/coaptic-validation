@@ -13,6 +13,7 @@ import forms_view as forms
 import pace_view as paced
 import origin_view as origins
 import roles_view
+import roles_token_view as ext
 import source_view
 from server_workloads import cpu_readings
 from upload_matrix import role as upload_role
@@ -191,6 +192,8 @@ def rows(doc):
     events = [*common_rows(doc), *plug_rows(doc["plug"], doc["basis"]["plug"])]
     if doc.get("atomic"):
         events.extend(atomic_rows(doc["atomic"]))
+    if "extensions" in doc:
+        events.extend(ext.trials(doc["extensions"],entry))
     if "roles" in doc:
         events.extend(roles_view.trials(doc["roles"],entry))
     if "receiver" in doc:
@@ -247,6 +250,8 @@ def markdown(doc, events):
     if "location" in doc:
         lines.extend(locations.markdown(doc["location"]))
         lines.extend(forms.markdown(doc["forms"]))
+    if "extensions" in doc:
+        lines.extend(ext.markdown(doc["extensions"]))
     if "roles" in doc:
         lines.extend(roles_view.markdown(doc["roles"],doc["atomic"]))
     if "origin" in doc:
@@ -273,16 +278,16 @@ def markdown(doc, events):
         lines.append("| "+" | ".join(map(str, [case, len(selected), grades["PASS"], grades["FAIL"],
                      grades["BLOCKED"], grades["NOT TESTED"], loss["injected"], loss["not reached"]]))+" |")
     lines.extend(["", "## Current failures and gaps", "",
-                  "The trial CSV covers the common attempts, origin controls, paired receivers, Location responses, Plugtests, atomic and terminal PUTs, tag clients, NON supplement, "
+                  "The trial CSV covers the common attempts, origin controls, paired receivers, Location responses, token boundaries and directions, Plugtests, atomic and terminal PUTs, tag clients, NON supplement, "
                   "historical trials and measurements. Host jobs and supporting repeats appear in the HTML.", ""])
     for r in events:
         if r["campaign"] in doc["common"] and r["campaign"] != label:
             continue
         if r["campaign"] in ("Historical", "Measurements", *paced.stats.LABELS) or r["verdict"] == "PASS":
             continue
-        actual = r["actual"].splitlines()[0] if r["campaign"] in (locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS) else r["actual"]
+        actual = r["actual"].splitlines()[0] if r["campaign"] in (locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX) else r["actual"]
         reason = escape(actual).replace("\n", " ")
-        limitations = "" if r["campaign"] in (locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS) else r["limits"]
+        limitations = "" if r["campaign"] in (locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX) else r["limits"]
         lines.append(f'- **{r["verdict"]}** · {r["campaign"]} · {r["case"]} · '
                      f'{direction(r)} ({r["role"]}) · {reason} {limitations} · `{r["pointer"]}`')
     lines.extend(source_view.markdown(doc))

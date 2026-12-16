@@ -15,6 +15,7 @@ import forms_view as forms
 import pace_view as paced
 import origin_view as origins
 import roles_view
+import roles_token_view as ext
 import current_explorer as explorer
 import errata_review
 import case_sources
@@ -73,6 +74,7 @@ REVIEWED_FILES = {
     "Existing jobs": "5a174ba87a96c186a76f0796dd4f456112af5061ea02c9f43333ba3b0d482702",
     "Atomic uploads": upload.REVIEWED_RECEIPT,
     **roles_view.LINKS,
+    **ext.ev.LINKS,
     fresh.LABEL: fresh.RESULTS,
     "Clean receipt": fresh.pins.RECEIPT,
     receivers.LABEL: receivers.PIN,
@@ -87,10 +89,10 @@ REVIEWED_FILES = {
 def check_roster(plan, links):
     if (plan["suite"], plan["core"]) in common.REVIEWED:
         need({k: item["sha256"] for k, item in links.items()} == REVIEWED_FILES,
-             "missing or changed reviewed campaign, include all attempts, --uploads, --rebuild, --location, --origin, --roles and --pace")
+             "missing or changed reviewed campaign, include all attempts, --uploads, --rebuild, --location, --origin, --roles, --extensions and --pace")
 
 
-def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, location=None, pace=None, origin=None, roles=None):
+def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, location=None, pace=None, origin=None, roles=None, extensions=None):
     record, rows = plug.review(plug_dir)
     need((plug_dir/"matrix.md").read_bytes() == plug.render(record, rows).encode(), "changed Plugtest matrix")
     features.verify(folder/"features")
@@ -174,6 +176,13 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
         files[roles_view.BUILD_LABEL]=root/"build.json"
         files[roles_view.FIRST]=root/"upload-1/record.json"
         files[roles_view.SECOND]=root/"terminal-1/record.json"
+    if extensions:
+        need(roles and rebuild, "Token images require the original role and clean rebuild folders")
+        root=extensions.resolve()
+        lengths=ext.ev.load(rebuild.resolve(),roles.resolve(),root,folder/"tokens.json")
+        files[ext.ev.CLIENT]=root/"matched/build.json"
+        files[ext.BOUNDARY]=roles.resolve()/"lengths-1/record.json"
+        files[ext.MATRIX]=root/"pairs-1/record.json"
     if origin:
         need(rebuild, "Origin inputs require the clean host build")
         controls = origins.load(origin.resolve(), json.loads((rebuild/"start.json").read_bytes())["before"])
@@ -188,7 +197,8 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     check_roster(host["plan"], links)
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/14", **({"roles":runs} if roles else {}), **({"origin": controls} if origin else {}), **({"paced": windows} if pace else {}),
+    return dict(schema="private-coap-view/15", **({"extensions":lengths} if extensions else {}),
+                 **({"roles":runs} if roles else {}), **({"origin": controls} if origin else {}), **({"paced": windows} if pace else {}),
                  **({"location": option_trials, "forms": additional} if location else {}),
                 **({"receiver": receiver} if rebuild else {}), errata=errata_review.expanded(), basis=case_sources.current(),
                 language=language.current(), non=non_receipt.reviewed(),
@@ -467,6 +477,7 @@ def render(doc, events=None):
              f'<p>Suite <b>{doc["readiness"]}</b> · Coaptic qualification <b>{doc["qualification"]}</b> · Private evidence</p>',
              '<nav aria-label="Report sections"><a href="#trials">Find a trial</a><a href="#gaps">Gaps</a>'
              '<a href="#plug">Plugtest</a><a href="#host">Host</a><a href="#live">Five stacks</a>'
+             +('<a href="#extensions">Token lengths</a>' if "extensions" in doc else "")
              +('<a href="#roles">Clean PUT and tags</a>' if "roles" in doc else "")
              +('<a href="#origin">Origin controls</a>' if 'origin' in doc else '')
              +('<a href="#paced">Paced GET</a>' if "paced" in doc else "")+extra_link+'<a href="#five">History</a><a href="#timing">Benchmarks</a>'
@@ -477,6 +488,7 @@ def render(doc, events=None):
              f'<details><summary>Private source records</summary>{links} · '
              f'<a href="{txt(doc["archive"])}">Full historical evidence</a></details>',
              explorer.explorer(events), explorer.gaps(doc, table),
+             ext.render(doc["extensions"], table, verdict) if "extensions" in doc else "",
              roles_view.render(doc["roles"], doc["atomic"], table, verdict) if "roles" in doc else "",
              origins.render(doc["origin"], table, verdict) if "origin" in doc else "",
              paced.render(doc["paced"], table) if "paced" in doc else "",
@@ -533,6 +545,13 @@ def exports(saved):
     language.check(saved["language"])
     extra = {"requirements.csv": ledger.csv_text(list(language.records(saved["language"])))}
     extra["passages.csv"] = ledger.csv_text(saved["language"]["context"])
+    if "extensions" in saved:
+        data=saved["extensions"]
+        ext.ev.check(data)
+        need(set(ext.MARKERS+ext.PROBE+ext.REFUSAL+["7252-1958-1"]) <= saved["language"]["readings"].keys(),
+             "missing token requirements")
+        extra["tokens.csv"]=ledger.csv_text(list(ext.export(data)))
+        extra["token-coverage.csv"]=ledger.csv_text(list(ext.coverage(data)))
     if "roles" in saved:
         roles_view.check(saved["roles"],saved["atomic"])
         extra["roles.csv"]=ledger.csv_text(list(roles_view.export(saved["roles"])))
@@ -571,6 +590,7 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=("create", "verify"))
     for key in ("folder", "plug", "core"):
         parser.add_argument("--"+key, type=Path, required=True)
+    parser.add_argument("--extensions", type=Path, help="Private matched token client and pairs-1")
     parser.add_argument("--roles", type=Path, help="Clean build with upload-1 and terminal-1")
     parser.add_argument("--origin", type=Path, help="Verified direct origin control folder")
     parser.add_argument("--pace", type=Path, help="Fixed release folder with the shifted subdirectory")
@@ -582,7 +602,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, help="New private report directory, default FOLDER/comparison")
     args = parser.parse_args()
     receipts = json.loads(args.common_receipts.read_bytes()) if args.common_receipts else None
-    doc = load(args.folder, args.plug, args.core, receipts, args.uploads, args.rebuild, args.location, args.pace, args.origin, args.roles)
+    doc = load(args.folder, args.plug, args.core, receipts, args.uploads, args.rebuild, args.location, args.pace, args.origin, args.roles, args.extensions)
     output = args.output or args.folder/"comparison"
     report(output, doc, args.action == "create")
     print("Verified", output/"index.html")

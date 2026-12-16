@@ -363,14 +363,15 @@ The original records remain unchanged.
 ### Inspect the combined record
 
 Run the documented create and verify commands with the same inputs and
-a new private output directory. Revision 14 requires the
+a new private output directory. Revision 15 requires the
 [reviewed clean rebuild](FRESH-HOST.md) via `--rebuild STAGE` alongside
 the paired receiver record, [Location response controls](LOCATION.md) via
 `--location DIRECTORY` (including forms-1), [timing controls](PACED.md)
 via `--pace DIRECTORY` (including shifted), [origin-server control](ORIGIN.md)
 evidence via `--origin DIRECTORY`, [the role fixtures](ROLES.md) via
-`--roles DIRECTORY`, earlier upload and common attempts.
-It replays all eleven views from
+`--roles DIRECTORY` (including lengths-1), [token evidence](TOKEN-ROLES.md)
+via `--extensions DIRECTORY` (matched and pairs-1), earlier upload and common attempts.
+It replays all thirteen views from
 the saved matrix.json. Earlier exported views retain their original
 reader. Use the HTML trial index or trials.csv for individual directions
 and their JSON pointers. The related_tests field names possible overlaps
@@ -380,6 +381,9 @@ passages.csv covers additional statements outside the keyword index.
 Use roles.csv for counter readings, client receipts, closing windows and
 tagged-client results. Empty fields identify measurements outside that
 profile. Within-trial port aliases in the JSON preserve socket equality.
+Use tokens.csv for token trials. The token-coverage.csv file distinguishes
+explicit lengths from automatic controls and records whether a GET was
+forwarded. A blank wire length means that no matching GET was decoded.
 Use origin.csv for the server observations, including original and
 corrected grades and the retrospective sender findings. See
 matrix.md for the case census and gaps. The files paced.csv and repeats.csv
