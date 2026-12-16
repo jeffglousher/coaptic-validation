@@ -17,6 +17,7 @@ import roles_token_view as ext
 import token_diagnostic_view as diag_view
 import observe_view
 import counter_view
+import conditional_view as conditional
 import source_view
 from server_workloads import cpu_readings
 from upload_matrix import role as upload_role
@@ -100,6 +101,11 @@ def plug_rows(plug, sections):
                 profile = "Shared DTLS adapter" if r["group"] == "DTLS" else "UDP loopback"
             elif not link:
                 group, role, actor, profile = "Plugtest Engine", "engine", "coaptic", "In memory"
+            scope = []
+            if r["id"] in {"TD_COAP_CORE_"+n for n in conditional.CASES}:
+                scope.append(conditional.HISTORY)
+                if r["id"]=="TD_COAP_CORE_22":
+                    scope.append(conditional.YAML)
             yield entry(group, r["id"], role, actor, server, profile, status, reason,
                         f"#/plug/rows/{i}/cells/{j}", suite=plan["suite"], core=plan["core"],
                         refs=["Original · "+r["reference"], *[source_view.cite(k) for k in sections[r["id"]]]],
@@ -107,8 +113,8 @@ def plug_rows(plug, sections):
                         oracle="CoAP#4 "+r["path"]+" line "+str(r["line"]),
                         evidence="Plugtest · "+r["id"], images={"coap-rs": plan["peers"]["coap"],
                         "coaptic": plan["peers"]["coaptic"]},
-                        limits="No independent DTLS claim." if profile.startswith("Shared") else
-                        "Self-pair control." if actor and actor == server else "")
+                        limits=joined([*scope, "No independent DTLS claim." if profile.startswith("Shared") else
+                                       "Self-pair control." if actor and actor == server else ""]))
 
 
 def atomic_rows(a):
@@ -201,6 +207,8 @@ def rows(doc):
         events.extend(diag_view.trials(doc["diagnostics"],entry))
     if "watch" in doc:
         events.extend(observe_view.trials(doc["watch"],entry))
+    if "conditional" in doc:
+        events.extend(conditional.trials(doc["conditional"],entry))
     if "counter" in doc:
         events.extend(counter_view.trials(doc["counter"],entry))
     if "roles" in doc:
@@ -265,6 +273,8 @@ def markdown(doc, events):
         lines.extend(diag_view.markdown(doc["diagnostics"]))
     if "watch" in doc:
         lines.extend(observe_view.markdown(doc["watch"]))
+    if "conditional" in doc:
+        lines.extend(conditional.markdown(doc["conditional"]))
     if "counter" in doc:
         lines.extend(counter_view.markdown(doc["counter"]))
     if "roles" in doc:
@@ -292,7 +302,7 @@ def markdown(doc, events):
         loss = Counter(r["stimulus"] for r in selected)
         lines.append("| "+" | ".join(map(str, [case, len(selected), grades["PASS"], grades["FAIL"],
                      grades["BLOCKED"], grades["NOT TESTED"], loss["injected"], loss["not reached"]]))+" |")
-    lines.extend(["", "## Current failures and gaps", "",
+    lines.extend(["", "## Failures and gaps by campaign", "",
                   "The trial CSV covers the common attempts, origin controls, paired receivers, Location responses, token boundaries and directions, Plugtests, atomic and terminal PUTs, tag clients, Observe controls and directions, NON supplement, "
                   "historical trials and measurements. Host jobs and supporting repeats appear in the HTML.", ""])
     for r in events:
@@ -300,9 +310,9 @@ def markdown(doc, events):
             continue
         if r["campaign"] in ("Historical", "Measurements", *paced.stats.LABELS) or r["verdict"] in ("PASS","DIAGNOSTIC"):
             continue
-        actual = r["actual"].splitlines()[0] if r["campaign"] in (locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS, *counter_view.FOLDERS) else r["actual"]
+        actual = r["actual"].splitlines()[0] if r["campaign"] in (locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS, *counter_view.FOLDERS, *conditional.ev.FOLDERS) else r["actual"]
         reason = escape(actual).replace("\n", " ")
-        limitations = "" if r["campaign"] in (locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS, *counter_view.FOLDERS) else r["limits"]
+        limitations = "" if r["campaign"] in (locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS, *counter_view.FOLDERS, *conditional.ev.FOLDERS) else r["limits"]
         lines.append(f'- **{r["verdict"]}** · {r["campaign"]} · {r["case"]} · '
                      f'{direction(r)} ({r["role"]}) · {reason} {limitations} · `{r["pointer"]}`')
     lines.extend(source_view.markdown(doc))

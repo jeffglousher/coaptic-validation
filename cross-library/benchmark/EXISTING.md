@@ -372,8 +372,9 @@ evidence via `--origin DIRECTORY`, [the role fixtures](ROLES.md) via
 `--roles DIRECTORY` (including lengths-1), [token evidence](TOKEN-ROLES.md)
 via `--extensions DIRECTORY` (matched, pairs-1, reset-1, codec-1, adapter-2
 and recheck-1), [Observe controls and directions](OBSERVE-ROLES.md)
-via `--observe DIRECTORY`, earlier upload and common attempts.
-It replays all seventeen views from
+via `--observe DIRECTORY`, [conditional captures](CONDITIONAL.md) via
+`--conditional DIRECTORY`, earlier upload and common attempts.
+It replays all eighteen views from
 the saved matrix.json. Earlier exported views retain their original
 reader. Use the HTML trial index or trials.csv for individual directions
 and their JSON pointers. The related_tests field names possible overlaps

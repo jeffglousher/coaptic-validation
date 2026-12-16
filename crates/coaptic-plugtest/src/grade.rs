@@ -417,33 +417,35 @@ fn grade_conditional(td: &str, packets: &[Packet]) -> Result<(), String> {
         return Err(format!("{td}: missing or extra literal transaction"));
     }
     let (ordered, other) = packets.split_at(count);
-    if packets.iter().any(|p| p.decrypted)
-        || packets
-            .chunks_exact(count)
-            .any(|tap| tap.windows(2).any(|p| p[0].t_ns > p[1].t_ns))
+    // The saved PCAP has microsecond precision. Ties cannot establish
+    // event order or distinguish a second tap from a partial copy.
+    let time = |p: &Packet| p.t_ns / 1000;
+    if packets.iter().any(|p| p.decrypted) {
+        return Err(format!("{td}: expected unprotected captures"));
+    }
+    if packets
+        .chunks_exact(count)
+        .any(|tap| tap.windows(2).any(|p| time(&p[0]) >= time(&p[1])))
+        || time(&ordered[count - 1]).saturating_sub(time(&ordered[0])) >= 247_000_000
     {
-        return Err(format!("{td}: expected ordered unprotected captures"));
+        return Err(format!("{td}: inconclusive short workflow timing"));
     }
     // Coaptic clients use eight-byte tokens and record a client tap.
     // The coap-rs fixture uses an empty token and only a server tap.
     let token_len = if other.is_empty() { 0 } else { 8 };
     if !other.is_empty() {
-        let mut distinct = false;
         for (i, (client, server)) in ordered.iter().zip(other).enumerate() {
             let (sent, received) = if i % 2 == 0 {
                 (client, server)
             } else {
                 (server, client)
             };
-            if (sent.src, sent.dst, &sent.bytes) != (received.src, received.dst, &received.bytes)
-                || sent.t_ns > received.t_ns
-            {
+            if (sent.src, sent.dst, &sent.bytes) != (received.src, received.dst, &received.bytes) {
                 return Err(format!("{td}: endpoint captures disagree"));
             }
-            distinct |= sent.t_ns != received.t_ns;
-        }
-        if !distinct {
-            return Err(format!("{td}: copied endpoint log"));
+            if time(sent) >= time(received) {
+                return Err(format!("{td}: inconclusive endpoint timing"));
+            }
         }
     }
     let messages = ordered

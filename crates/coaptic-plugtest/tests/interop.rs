@@ -202,7 +202,15 @@ fn conditional_literal_workflows_refuse_incomplete_or_unowned_evidence() {
             let mut changed = packets.clone();
             changed[0].t_ns = changed[1].t_ns + 1;
             refuse(changed);
+            let mut frozen = packets.clone();
+            for p in &mut frozen {
+                p.t_ns = packets[0].t_ns;
+            }
+            refuse(frozen);
             if copies == 2 {
+                let mut copy = [&packets[..expected], &packets[..expected]].concat();
+                copy[expected].t_ns += 1000;
+                refuse(copy);
                 refuse(packets[..expected].to_vec());
                 refuse([&packets[..expected], &packets[..expected]].concat());
                 let mut changed = packets.clone();

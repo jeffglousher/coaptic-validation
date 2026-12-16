@@ -78,6 +78,27 @@ class LanguageTests(unittest.TestCase):
                             (3127,"echo"),(3204,"normally"),(3244,"never")]:
             self.assertIn(phrase,extra[line])
 
+    def test_updated_group_profile(self):
+        audit=language.current()
+        for row in language.records(audit):
+            doc=row["document"]
+            section=row["section"].split(".")
+            if (doc=="RFC7252" and section[0] in {"6","7","8"} or
+                    doc=="RFC10020" and section[:2] in (["3","1"],["3","2"],["3","6"])):
+                self.assertNotEqual(row["review"],"Unreviewed reference",row["marker"])
+        readings=audit["readings"]
+        self.assertEqual(readings["7252-3731-1"]["kind"],"Updated rule")
+        self.assertEqual(readings["10020-1513-1"]["kind"],"Quoted earlier rule")
+        self.assertIn("GET or FETCH",readings["10020-1522-1"]["expectation"])
+        self.assertIn("every member",readings["10020-1490-1"]["expectation"])
+        self.assertIn("strictly longer",readings["10020-1362-1"]["expectation"])
+        self.assertIn("random time",readings["7252-3670-2"]["expectation"])
+        self.assertIn("5683",readings["7252-3551-1"]["expectation"])
+        passages={(r["section"].split("/")[0],r["first"]):r for r in audit["context"]}
+        self.assertEqual(len(passages),len(audit["context"]))
+        self.assertIn("6.5 seconds",passages["10020",1948]["expectation"])
+        self.assertIn("before decoding",passages["7252",3442]["expectation"])
+
     def test_delivery_context(self):
         data = language.current()
         rows = [r for r in language.records(data) if r["document"]=="RFC7252" and r["section"] in ("4.4","4.5","4.6")]
