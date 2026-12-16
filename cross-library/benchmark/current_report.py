@@ -45,6 +45,28 @@ def first_adapters(directory, revision):
                 admission="BLOCKED", reason="Missing Plugtest YAML in the original source export.")
 
 
+# Do not silently regenerate a smaller report when a failed attempt disappears.
+# The original reviewed input list is independent of local absolute paths.
+REVIEWED_FILES = {
+    "Plugtest": "47e780bf26a85865b722a268b81b04112260a1c9e924ac7bbc4d36cd8a929f45",
+    "Features": "b99c3bcc5e3d82d981eaaacdeb85d920e3142b42fe9263b6e22d34cdf1099d83",
+    "Cancellation": "9563ae3d2c1fecc5175006489cee64c519402ddcb0a39509cc804bb8fe8a5b32",
+    "Token capacity": "c1ce591e53e21e2495dce055f6b049908540c97ac3616c0704f93f1987f83d15",
+    "Host adapters": "abda7a7f97817055a6676c750fb2cb7966cc11ecf29222ca7c10e27bdef53690",
+    "Earlier host attempt": "31ad8735f4195f6047cb81c4f0514cf8d3299fc9c57e6e1fdcba46f186e3643a",
+    "Five stacks": "1751f8f875e330a78e254ec21da7f6ac81f6e8a28ff691157c3f4c1b29e1a3d7",
+    "Initial attempt": "0b5c37f10869898cbde0712577cbb3b406524dfae0170741c07a5fd674f31b91",
+    "Existing jobs": "5a174ba87a96c186a76f0796dd4f456112af5061ea02c9f43333ba3b0d482702",
+    "Atomic uploads": upload.REVIEWED_RECEIPT,
+}
+
+
+def check_roster(plan, links):
+    if (plan["suite"], plan["core"]) in common.REVIEWED:
+        need({k: item["sha256"] for k, item in links.items()} == REVIEWED_FILES,
+             "missing or changed reviewed campaign, include all attempts and --uploads")
+
+
 def load(folder, plug_dir, core, receipts=None, uploads=None):
     record, rows = plug.review(plug_dir)
     need((plug_dir/"matrix.md").read_bytes() == plug.render(record, rows).encode(), "changed Plugtest matrix")
@@ -106,6 +128,7 @@ def load(folder, plug_dir, core, receipts=None, uploads=None):
              "different upload core")
         files["Atomic uploads"] = directory/"record.json"
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
+    check_roster(host["plan"], links)
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
     return dict(schema="private-coap-view/5" if atomic else "private-coap-view/4",
                 **({"atomic": atomic} if atomic else {}), existing=more, related=related, common=campaigns, prior=prior,

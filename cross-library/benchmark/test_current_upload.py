@@ -44,3 +44,21 @@ class CurrentUpload(unittest.TestCase):
             x.check_peers(record)
         with self.assertRaisesRegex(ValueError, "missing compiler"):
             x.build_proof(b'{"reason":"build-finished","success":true}\n', "C:/src", "D:/tmp")
+
+    def test_reviewed_capture_keeps_its_driver_and_external_seal(self):
+        suite, core = x.REVIEWED_SOURCE
+        data = dict(suite=suite, core=core)
+        self.assertEqual(x.acquisition_driver(data, x.REVIEWED_RECEIPT), x.REVIEWED_DRIVER)
+        with self.assertRaisesRegex(ValueError, "replaced reviewed"):
+            x.acquisition_driver(data, "0"*64)
+
+    def test_single_interval_edit_does_not_make_a_new_trial(self):
+        for src, dst in ((1, 7), (10, 12)):
+            record = deepcopy(self.base)
+            a, b = (record["uploads"][i] for i in (src, dst))
+            replacement = deepcopy(a)
+            replacement.update({k: b[k] for k in ("server", "client", "binaries")})
+            replacement["blocks"][0]["ns"] += 1
+            record["uploads"][dst] = replacement
+            with self.assertRaisesRegex(ValueError, "copied intervals"):
+                x.verify_wire(record)

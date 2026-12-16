@@ -65,3 +65,17 @@ class Combined(unittest.TestCase):
         self.assertIn("results.json#/results/369", view)
         self.assertIn("Fixture control", view)
         self.assertIn("&lt;no trial&gt;", view)
+
+    def test_missing_failures_and_replaced_attempts_stop_combined_replay(self):
+        suite, core = next(iter(r.common.REVIEWED))
+        plan = dict(suite=suite, core=core)
+        links = {k: dict(sha256=v) for k, v in r.REVIEWED_FILES.items()}
+        r.check_roster(plan, links)
+        for key in links:
+            partial = links.copy()
+            del partial[key]
+            with self.assertRaisesRegex(ValueError, "missing or changed"):
+                r.check_roster(plan, partial)
+            partial[key] = dict(sha256="0"*64)
+            with self.assertRaisesRegex(ValueError, "missing or changed"):
+                r.check_roster(plan, partial)

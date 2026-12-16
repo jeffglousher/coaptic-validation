@@ -346,3 +346,16 @@ those deployments. ESPHome configuration tests do not deploy an image.
 A transport failure in a diagnostic test remains a failure of that test
 even if every directed TD passes. Neither the suite readiness gate nor
 Coaptic qualification is advanced by these supplemental counts alone.
+
+### Replay integrity for the December 15 host capture
+
+Replaying the reviewed host requires all ten source records, including
+the initial attempt, failed adapters and the separately receipted uploads.
+The exact reviewed acquisition keeps its original driver digest. New
+captures use the current driver and require their own external receipts.
+The common reader requires five distinct executable hashes for this profile
+and canonical packet fields. Deterministic payloads may legitimately repeat.
+The atomic reader stops for review if two sequences of at least eight
+intervals differ at only one position. This screen catches a particular
+copying error. It cannot authenticate a collector or prove independence.
+The original records remain unchanged.

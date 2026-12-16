@@ -100,3 +100,17 @@ release archive pins only the small projection and the full index digest.
 It neither stores unrelated text nor needs network access to replay the
 review. A changed result needs a new review before updating the snapshot.
 Reported, held and rejected entries grant no additional pass or failure.
+
+### December 16 review
+
+The [supplement](fixtures/errata-20261216.json) binds the previous projection
+and the full RFC Editor feed digest. The 25 documents now have 32 entries.
+All 30 previous records matched, including their text hashes. Both additions
+are reported technical errata for RFC 8949. [Report 9408](https://www.rfc-editor.org/errata/eid9408)
+concerns the [data models in sections 2 and 2.1](https://www.rfc-editor.org/rfc/rfc8949.html#section-2).
+[Report 9409](https://www.rfc-editor.org/errata/eid9409) concerns
+[bignum equality in section 3.4.3](https://www.rfc-editor.org/rfc/rfc8949.html#section-3.4.3).
+The existing OSCORE and EDHOC vectors compare specified bytes. They establish
+no general model for extension or bignum handling. Both reports leave these
+oracles unchanged for every peer. Live checks use the supplement. Archived
+replays retain the earlier projection and its original grades.

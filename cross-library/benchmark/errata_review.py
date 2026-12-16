@@ -78,6 +78,33 @@ def load(folder):
     return dict(doc, evidence=FILE, evidence_sha256=SEAL, counts=COUNTS)
 
 
+DELTA = "fixtures/errata-20261216.json"
+DELTA_SEAL = "069c6264b5e00b8cc304762eedb271fd2b2b37e021499a424c1c456ff55fe884"
+CBOR_REPORTS = {
+    "9408": "Sections 2 and 2.1 discuss which extensions a data model uses. "
+            "The fixed OSCORE and EDHOC vectors do not test arbitrary CBOR extensions.",
+    "9409": "Section 3.4.3 discusses integer equivalence for tags 2 and 3. "
+            "Keep exact vector bytes. No bignum equivalence claim follows.",
+}
+
+
+def current():
+    """Overlay reported changes without rewriting the historical release or its verdicts."""
+    base = load(HERE/"evidence/windows-20261211/extended")
+    raw = (HERE/DELTA).read_bytes().replace(b"\r\n", b"\n")
+    require(sha256(raw).hexdigest() == DELTA_SEAL, "changed errata supplement")
+    delta = json.loads(raw)
+    added = delta.pop("added")
+    require(delta["base"] == base["evidence_sha256"] and delta["url"] == URL
+            and [r["errata_id"] for r in added] == list(CBOR_REPORTS), "wrong errata base or additions")
+    for r in added:
+        require(r["doc-id"] == "RFC8949" and r["errata_status_code"] == "Reported", "recheck CBOR reports")
+        r.update(url="https://www.rfc-editor.org/errata/eid"+r["errata_id"], effect=CBOR_REPORTS[r["errata_id"]])
+    items = base["items"] + added
+    return dict(delta, items=items, scope=base["scope"], evidence=DELTA, evidence_sha256=DELTA_SEAL,
+                counts=dict(Counter(r["errata_status_code"] for r in items)))
+
+
 def check(data, doc):
     expected = {x["errata_id"]: {k:x[k] for k in (*KEYS, "content_sha256")} for x in doc["items"]}
     observed = {x["errata_id"]: x for x in project(data)}
@@ -91,7 +118,7 @@ def main():
     group.add_argument("--live", action="store_true", help="compare the current RFC Editor feed")
     group.add_argument("--index", type=Path, help="verify the exact retained full-index preimage")
     args = parser.parse_args()
-    doc = load(HERE/"evidence/windows-20261211/extended")
+    doc = current()
     if args.live:
         with urllib.request.urlopen(URL, timeout=25) as resp:
             require(resp.status == 200 and resp.geturl() == URL, "changed index endpoint")
@@ -99,6 +126,8 @@ def main():
     else:
         with args.index.open("rb") as f:
             raw = f.read(MAXIMUM+1)
+        if sha256(raw).hexdigest() != doc["sha256"]:
+            doc = load(HERE/"evidence/windows-20261211/extended")
         require(sha256(raw).hexdigest() == doc["sha256"], "different full index")
     require(0 < len(raw) <= MAXIMUM, "oversize index")
     data = json.loads(raw)

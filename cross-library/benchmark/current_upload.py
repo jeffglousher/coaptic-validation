@@ -115,8 +115,37 @@ def shape(row):
         require(row.get("receipt") is None, "reference client receipt")
 
 
+REVIEWED_SOURCE = ("a3fbaf5efed83f683f9b5eae167b95a9249fbbf7", "489c6e1a4faa947cdc32645e8c451800cd6833bf")
+REVIEWED_DRIVER = "49b72a5b74deef673c6cfa9d89071e19edbce2c1e71812dd1997b594e2606755"
+REVIEWED_RECEIPT = "b159706c4c2a90c0e58da8eef73a202723e7d2d41aac62c8af0fc11877be1f0a"
+
+
+def acquisition_driver(data, digest):
+    if (data["suite"], data["core"]) == REVIEWED_SOURCE:
+        require(digest == REVIEWED_RECEIPT, "replaced reviewed upload")
+        return REVIEWED_DRIVER
+    return driver()
+
+
+def independent_intervals(record):
+    # Payloads can be deterministic. Screen long interval sequences for an
+    # edited copy. This cannot authenticate arbitrary new acquisitions.
+    seen = []
+    sequences = [r["blocks"] for r in record["uploads"]]
+    sequences.extend(t["events"] for modes in record["isolation"].values() for t in modes.values())
+    for events in sequences:
+        times = tuple(e["ns"] for e in events)
+        require(all(type(t) is int and t >= 0 for t in times), "invalid capture interval")
+        if len(times) >= 8:
+            for prior in seen:
+                if len(times) == len(prior):
+                    require(sum(a != b for a, b in zip(times, prior)) > 1, "suspected copied intervals")
+            seen.append(times)
+
+
 def verify_wire(record):
     old.verify(record)
+    independent_intervals(record)
     for row in record["uploads"]:
         shape(row)
     for trials in record["isolation"].values():
@@ -151,7 +180,7 @@ def verify(out, core, digest):
     plan = data["plan"]
     require(plan == json.loads((out/"plan.json").read_bytes()) and plan["profile"] == PROFILE
             and plan["hashes"] == data["hashes"] and plan["versions"] == data["versions"]
-            and plan["driver"] == driver(), "different frozen plan")
+            and plan["driver"] == acquisition_driver(data, digest), "different frozen plan")
     for key, root, paths in (("suite", SUITE, INPUTS), ("core", core, CORE)):
         rev = data[key]
         require(plan[key] == rev and sha256(inputs(root, rev, paths)).hexdigest() == plan[key+"_archive"],

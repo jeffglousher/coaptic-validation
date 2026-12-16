@@ -56,6 +56,12 @@ def distinct(doc):
     observations.extend(row.get("observed", {}) for row in doc["results"])
     for obs in observations:
         if obs.get("datagrams"):
+            for pkt in obs["datagrams"]:
+                require(set(pkt) == {"direction", "hex", "local_port", "peer_port"}
+                        and all(type(pkt[k]) is int and 0 < pkt[k] <= 65535
+                                for k in ("local_port", "peer_port"))
+                        and re.fullmatch(r"(?:[0-9a-f]{2})+", pkt["hex"]),
+                        "noncanonical common datagram")
             trace = sha256(json.dumps(obs["datagrams"], sort_keys=True, allow_nan=False).encode()).digest()
             require(trace not in seen, "reused common datagrams")
             seen.add(trace)
@@ -107,8 +113,17 @@ def check_row(row, rule):
                 loss=loss)
 
 
+def unique_images(inventory):
+    # In this profile exactly one endpoint runs under an interpreter. Other
+    # profiles with a shared interpreter need a distinct source identity rule.
+    require(len({i["executable_sha256"] for i in inventory.values()}) == len(inventory)
+            and all(("adapter_artifact_sha256" in i) == (actor not in SOURCES)
+                    for actor, i in inventory.items()), "duplicate or ambiguous executable")
+
+
 def identity(inventory, coaptic_sha):
     require(inventory.keys() == scope_gate.VERSIONS.keys(), "wrong five endpoints")
+    unique_images(inventory)
     hashes, challenges, images = set(), set(), {}
     names = {"coaptic": "coaptic-udp", "go-coap": "common-coap", "coap-rs": "coap-rs-peer",
              "libcoap": "common-libcoap"}

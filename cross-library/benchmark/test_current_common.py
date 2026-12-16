@@ -67,9 +67,10 @@ class CurrentCommon(unittest.TestCase):
     def test_moved_receipts_and_copied_datagrams(self):
         control = {"a": {"receipt_control": {"observed": {"challenge": "one"}}},
                    "b": {"receipt_control": {"observed": {"challenge": "two"}}}}
+        packet = dict(direction="client-to-reference", hex="0a", local_port=1000, peer_port=9)
         evidence = dict(implementations=control, results=[
-            {"observed": {"datagrams": [{"hex": "00", "peer_port": 9}]}},
-            {"observed": {"datagrams": [{"hex": "00", "peer_port": 8}]}}])
+            {"observed": {"datagrams": [packet]}},
+            {"observed": {"datagrams": [dict(packet, peer_port=8)]}}])
         raw = json.dumps(evidence).encode()
         digest = c.sha256(raw).hexdigest()
         self.assertEqual(c.retained(raw, digest), evidence)
@@ -77,7 +78,11 @@ class CurrentCommon(unittest.TestCase):
         control["a"], control["b"] = control["b"], control["a"]
         with self.assertRaisesRegex(ValueError, "changed common"):
             c.retained(json.dumps(evidence).encode(), digest)
-        evidence["results"][1]["observed"]["datagrams"] = [{"peer_port": 9, "hex": "00"}]
+        for alteration in (dict(ignored=True), dict(hex="0A"), dict(hex=" 0a"), dict(local_port=True)):
+            evidence["results"][1]["observed"]["datagrams"] = [dict(packet, **alteration)]
+            with self.assertRaisesRegex(ValueError, "noncanonical"):
+                c.distinct(evidence)
+        evidence["results"][1]["observed"]["datagrams"] = [dict(reversed(list(packet.items())))]
         with self.assertRaisesRegex(ValueError, "reused"):
             c.distinct(evidence)
 
@@ -99,3 +104,17 @@ class CurrentCommon(unittest.TestCase):
                           r"by another process: 'D:\\work\\coap-benchmark-12345678\\stdout'",
                    status="BLOCKED", observed=dict(fault=False, datagrams=[]))
         self.assertEqual(c.check_row(row, rule)["loss"], "unverified")
+
+    def test_optional_artifact_cannot_mask_duplicate_executable(self):
+        inventory = {k: {"executable_sha256": k} for k in c.SOURCES}
+        c.unique_images(inventory)
+        row = inventory["coap-rs"]
+        row["adapter_artifact_sha256"] = row["executable_sha256"]
+        with self.assertRaisesRegex(ValueError, "ambiguous"):
+            c.unique_images(inventory)
+        row["executable_sha256"] = inventory["coaptic"]["executable_sha256"]
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            c.unique_images(inventory)
+        del row["adapter_artifact_sha256"]
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            c.unique_images(inventory)

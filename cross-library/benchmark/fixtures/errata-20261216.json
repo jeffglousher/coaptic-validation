@@ -1,0 +1,28 @@
+{
+  "url": "https://www.rfc-editor.org/api/v1/errata.json",
+  "checked": "2026-12-16T06:28:20.474842+00:00",
+  "bytes": 12217198,
+  "sha256": "1c3c53210a0709c0515580d9958e8803e4503f40dfb55d8dcf921fdef4d5e89b",
+  "count": 8290,
+  "base": "f2ca053926ab40113b281a96e817c5097213636a21ae7c9113f79f26914d8e1b",
+  "added": [
+    {
+      "doc-id": "RFC8949",
+      "errata_id": "9408",
+      "errata_status_code": "Reported",
+      "section": "2",
+      "errata_type_code": "Technical",
+      "update_date": "2026-12-14 21:06:42",
+      "content_sha256": "168ee66cae98f3cfe141156e32b79abe5127116f5d574324ae54c60bcc475cbb"
+    },
+    {
+      "doc-id": "RFC8949",
+      "errata_id": "9409",
+      "errata_status_code": "Reported",
+      "section": "3.4.3",
+      "errata_type_code": "Technical",
+      "update_date": "2026-12-14 21:06:59",
+      "content_sha256": "6e97e0b9416deae707da22c65340ff98d463cab0c22539cea49763d883412839"
+    }
+  ]
+}

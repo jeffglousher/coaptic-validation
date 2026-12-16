@@ -565,6 +565,18 @@ class Protocol(unittest.TestCase):
         self.assertEqual(rendered.count("| FAIL |"),3)
         self.assertEqual(rendered.count("| BLOCKED |"),1)
 
+    def test_live_catalog_is_additive_and_reports_are_not_corrections(self):
+        import errata_review as e
+        base = e.load(progress.ROOT)
+        latest = e.current()
+        self.assertEqual(latest["items"][:-2], base["items"])
+        self.assertEqual(latest["counts"], dict(base["counts"], Reported=15))
+        self.assertEqual([(x["doc-id"], x["section"], x["errata_status_code"])
+                          for x in latest["items"][-2:]],
+                         [("RFC8949", k, "Reported") for k in ("2", "3.4.3")])
+        self.assertNotIn("9408", e.REVIEW)
+        self.assertNotIn("9409", e.REVIEW)
+
     def test_errata_preimage_and_status_drift(self):
         import errata_review as index
         import tempfile
