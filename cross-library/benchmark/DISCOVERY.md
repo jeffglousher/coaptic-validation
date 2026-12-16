@@ -98,3 +98,132 @@ logs and binary images before and after the run. The logs stay private.
 A different build must be recorded and reviewed under its own preparation
 digest. A diagnostic pilot is ineligible for the release report. Read the
 canonical evidence offline using the release replay without the build stages.
+
+## CoAP#4 LINK discovery on loopback
+
+The five-stack compact profile above and the two-stack LINK fixture answer
+different questions. The compact comparison exercises 102 historical workflows
+and 142 reads. All 20 distinct client and server pairs retrieved the directory
+and tried all three href controls. The first campaign adds 12 earlier Coaptic
+query trials. The original Coaptic CLI rejected the path before sending. All
+28 Coaptic client workflows use a dedicated discovery adapter. Retain that
+limitation and both campaigns. Two reference sequences per server establish
+whether the application filtered the queries or returned the full directory.
+
+The LINK comparison exercises Coaptic 0.0.10 and coap-rs 0.28.1 with
+coap-lite 0.13.3. The compact comparison uses coap-rs 0.29.0.
+Each LINK case runs in both mixed directions and both self-pairs. The
+coap-rs self-pair has no Coaptic endpoint, but its client adapter encodes
+Block2 with Coaptic's BlockValue. The servers share each directory and
+application filter. All transfers are unprotected UDP on IPv4 loopback.
+The fixtures are finite. A passing workflow says nothing about arbitrary
+Link Format parsing, live type extraction, user displays, authenticated
+discovery, default ports or multicast.
+
+| [CoAP#4 case](../../tests/plugtest/td-coap4/link.yml) | Independent check | Boundary |
+|---|---|---|
+| LINK_01 | All six advertised links after assembly | Applications select the advertised set |
+| LINK_02 | Exact type matches two links | Fixed query chosen from known types |
+| LINK_03 | Empty prefix selects four present rt attributes | Missing attributes stay excluded |
+| LINK_04 | A second type selects groups one and two | Typed profile replaces the fourth empty type with other |
+| LINK_05 | Interface prefix selects groups one and two | Typed profile uses lowercase if* |
+| LINK_06 | Both links with sz | Checks presence only |
+| LINK_07 and LINK_08 | One exact target and three prefix matches | One href query at a time |
+| LINK_09 | Read the directory, both child links and the selected /path/sub1 | Fixed entry point and acyclic tree |
+
+The named productions for rt and if in
+[RFC 6690 §2](https://www.rfc-editor.org/rfc/rfc6690.html#section-2)
+require a nonempty relation type or quoted list. A registered-form value
+uses lowercase letters, digits, periods and hyphens and begins with a letter.
+A URI is also possible. The historical fixture uses uppercase names and an
+empty fourth type. The generic extension alternative overlaps the named
+grammar. Retain the historical workflow verdict and leave the typed claim
+unmet. LINK_04 and LINK_05 in the typed profile are adapted tests.
+The synthetic /test size estimate 123 is distinct from its 17-byte body.
+The original /large estimate is 1024. The typed fixture uses its body size
+of 2000.
+
+### Reproduce the server-path finding
+
+Start with clean suite and product sources, Rust 1.99.1 stable on
+x86_64-pc-windows-msvc, Python 3.14.4 and the offline dependencies for the
+[prepared build](CONDITIONAL.md). Use Coaptic
+`80d08de0f3d9f64d9e2566e06165135d431de912`. Run the first command at suite
+`41e010c4ee7cb32f1db46cc0b263113ae173b5e5` and the second at
+`a6df3c49e8da5e6afc037fe82c61be8c4cd600ef`. Supply a new destination per
+command. Each command runs from cross-library/benchmark and needs at most
+24 MiB of temporary private source and log space besides the registered lane.
+
+```powershell
+agent-resources status --json
+agent-resources run --id coaptic-core-reusable --directory "$PWD" -- python -B link_capture.py "$core" "$private/link-1" --leased
+agent-resources run --id coaptic-core-reusable --directory "$PWD" -- python -B link_comparison.py "$core" "$private/link-2" --leased
+```
+
+The runners export pinned inputs, require new local Cargo artifacts, verify
+the lock and executable and keep all captures on a failed test. On the
+recorded inputs both commands exit 101. Keep the private record hashes
+separately. The second command runs three fresh processes on one executable.
+From the reviewing checkout run `python -B link_evidence.py FOLDER SHA256`
+once per folder using the saved record hashes. This checks the specified
+source archives, rebuild and actual outcomes independently. Success means
+the reader accounted for the results, including recorded failures. A changed
+shape or unrecognized discrepancy stops for review. The command grants no
+release credit and does not change the pins.
+
+| Profile | Scheduled and captured | GET exchanges | Workflow pass | Workflow fail |
+|---|---:|---:|---:|---:|
+| Original | 56 | 100 | 46 | 10 |
+| Historical repeat | 56 | 100 | 46 | 10 |
+| Typed | 56 | 104 | 52 | 4 |
+| Typed size controls without Block2 | 20 | 20 | 20 | 0 |
+
+Each 56-workflow schedule contains 36 LINK runs and 20 supplemental size
+controls. The historical matcher includes 123 for the complete string 12
+and misses the prefix 12*. Both behaviors disagree with
+[RFC 6690 §4.1](https://www.rfc-editor.org/rfc/rfc6690.html#section-4.1)
+for this filtering profile. A server without filtering may ignore the
+unicast query and must then return the entire directory.
+
+For each client, send a CON GET for `/.well-known/core` with Uri-Query
+`sz=12` or `sz=1024` on the typed profile. Request Block2 zero, M clear,
+SZX 2. Both searches should produce an empty 2.05. Instead the coap-rs
+server path returned 4.00, two Content-Format options (40 and 0), and
+`num=0, block_size=64`. Without the Block2 request all four controls
+returned empty 2.05. The pinned Coaptic server path returned empty 2.05 in
+both configurations. Under
+[RFC 7252 §5.4.5](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.4.5)
+a sender cannot repeat this option. The recipient handles an excess elective
+occurrence as unrecognized. This finding concerns the sender.
+
+A plausible explanation follows the locked sources. Inspect coap-lite
+0.13.3 src/block_handler/mod.rs lines 248–257, coap 0.28.1 src/server.rs
+lines 361–362, coap-lite src/request.rs lines 44–50 and src/packet.rs
+lines 481–486. A zero-byte body has no first chunk. The error path sets
+text/plain by appending a value to a response the application already
+marked as Link Format. Isolating a particular library or adapter needs
+a separate experiment. No other version inherits this finding.
+
+### Inspect the evidence
+
+Supply `--discovery DIRECTORY` with both reviewed folders for the
+[private report](EXISTING.md). The independent reader verifies the
+receipt, inputs, compiler artifacts, PCAP inventory, Rust log, execution
+order and complete reassembly. The PCAP files wrap socket payloads in
+synthetic IPv4/UDP headers. A Coaptic self-pair has both taps. Other
+directions have a client tap for the Coaptic client, otherwise a server tap.
+The logs and pins bind each direction. Single-tap bytes alone cannot do so.
+
+Treat reused request and response byte pairs, indistinguishable tap
+offsets or delays beyond the 1500 ms request budget as inconclusive.
+These checks apply to the conditional captures too. Equal offsets or
+identical datagrams do not by themselves show copying. New runs need
+their own receipts. Never replace an earlier pin with the hash of its
+current local file.
+
+The compact.csv export has one row per read. The discovery.csv export
+has one row per exchange, with the complete expected directory, the
+expected response slice or child body, and the actual body. Relative
+tap times are microseconds from the first request. Count application
+workflow outcomes once in trials.csv. Both detailed files can repeat
+a workflow verdict on several rows.

@@ -18,6 +18,7 @@ import token_diagnostic_view as diag_view
 import observe_view
 import counter_view
 import conditional_view as conditional
+import link_view as discovery
 import source_view
 from server_workloads import cpu_readings
 from upload_matrix import role as upload_role
@@ -40,7 +41,7 @@ def entry(group, case, role, actor, other, profile, grade, actual, pointer, *,
                 applicability=obligation, references=joined(refs) if isinstance(refs, list) else refs or "",
                 related_tests=joined(related), oracle=oracle, limits=limits, suite=suite or "", collector=collector,
                 coaptic_core=core if core and "coaptic" in participants else "",
-                identities=ids, evidence=evidence, pointer=pointer, base_suite=base_suite)
+                identities=ids, evidence=evidence, pointer=pointer, base_suite=base_suite, client_build="")
 
 
 def common_rows(doc):
@@ -102,6 +103,8 @@ def plug_rows(plug, sections):
             elif not link:
                 group, role, actor, profile = "Plugtest Engine", "engine", "coaptic", "In memory"
             scope = []
+            if r["id"] in discovery.ev.oracle.WORK:
+                scope.append(discovery.HISTORY)
             if r["id"] in {"TD_COAP_CORE_"+n for n in conditional.CASES}:
                 scope.append(conditional.HISTORY)
                 if r["id"]=="TD_COAP_CORE_22":
@@ -223,7 +226,11 @@ def rows(doc):
     if "paced" in doc:
         events.extend(paced.trials(doc["paced"], entry))
     events.extend(non_rows(doc["non"]))
-    events.extend(historical_rows(doc["historical"]))
+    history = list(historical_rows(doc["historical"]))
+    if "discovery" in doc:
+        discovery.enrich(history,doc["discovery"])
+        events.extend(discovery.trials(doc["discovery"],entry))
+    events.extend(history)
     events.extend(measurements(doc["historical"]["servers"]))
     need(len(events) == len({r["pointer"] for r in events}), "duplicate observation pointer")
     return events
@@ -275,6 +282,8 @@ def markdown(doc, events):
         lines.extend(observe_view.markdown(doc["watch"]))
     if "conditional" in doc:
         lines.extend(conditional.markdown(doc["conditional"]))
+    if "discovery" in doc:
+        lines.extend(discovery.markdown(doc["discovery"]))
     if "counter" in doc:
         lines.extend(counter_view.markdown(doc["counter"]))
     if "roles" in doc:
@@ -310,9 +319,9 @@ def markdown(doc, events):
             continue
         if r["campaign"] in ("Historical", "Measurements", *paced.stats.LABELS) or r["verdict"] in ("PASS","DIAGNOSTIC"):
             continue
-        actual = r["actual"].splitlines()[0] if r["campaign"] in (locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS, *counter_view.FOLDERS, *conditional.ev.FOLDERS) else r["actual"]
+        actual = r["actual"].splitlines()[0] if r["campaign"] in (locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS, *counter_view.FOLDERS, *conditional.ev.FOLDERS, *discovery.ev.RUNS) else r["actual"]
         reason = escape(actual).replace("\n", " ")
-        limitations = "" if r["campaign"] in (locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS, *counter_view.FOLDERS, *conditional.ev.FOLDERS) else r["limits"]
+        limitations = "" if r["campaign"] in (locations.LABEL, forms.LABEL, origins.LABEL, roles_view.FIRST, roles_view.SECOND, roles_view.TAGS, ext.BOUNDARY, ext.MATRIX, diag_view.REPEAT, *observe_view.ev.FOLDERS, *counter_view.FOLDERS, *conditional.ev.FOLDERS, *discovery.ev.RUNS) else r["limits"]
         lines.append(f'- **{r["verdict"]}** · {r["campaign"]} · {r["case"]} · '
                      f'{direction(r)} ({r["role"]}) · {reason} {limitations} · `{r["pointer"]}`')
     lines.extend(source_view.markdown(doc))

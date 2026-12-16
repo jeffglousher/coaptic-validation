@@ -22,7 +22,7 @@ def filters(events):
         options("campaign", "Campaign", (e["campaign"] for e in events)),
         options("implementation", "Implementation", (e[k] for e in events for k in ("client", "server", "subject"))),
         options("role", "Role", ["client", "server", "pair", "engine", "link"]),
-        options("revision", "Suite, collector or core revision", (e.get(k,"") for e in events for k in ("suite", "collector", "coaptic_core", "base_suite"))),
+        options("revision", "Suite, client build, collector or core revision", (e.get(k,"") for e in events for k in ("suite", "collector", "coaptic_core", "base_suite", "client_build"))),
         options("profile", "Profile", (e["profile"] for e in events)),
         options("case", "Workload or case", (e["case"] for e in events)),
         options("verdict", "Verdict", (e["verdict"] for e in events)),
@@ -42,11 +42,11 @@ def observation(e):
         ("Expected", "expected"), ("Observed or pending", "actual"), ("Applicability", "applicability"),
         ("References", "references"), ("Related tests without grade transfer", "related_tests"),
         ("Oracle", "oracle"), ("Limits", "limits"), ("Loss", "stimulus"),
-        ("Identities", "identities"), ("Suite revision", "suite"), ("Base suite revision", "base_suite"), ("Collector revision", "collector"),
+        ("Identities", "identities"), ("Suite revision", "suite"), ("Base suite revision", "base_suite"), ("Collector revision", "collector"), ("Client build revision", "client_build"),
         ("Coaptic revision", "coaptic_core"),
         ("Evidence", "evidence"), ("Matrix JSON pointer", "pointer")] if e.get(k))
     grade = escape(e["verdict"])
-    return (f'<tr {attrs} data-core="{escape(e["coaptic_core"])}" data-base="{escape(e.get("base_suite",""))}"><th scope="row">{escape(e["case"])}'
+    return (f'<tr {attrs} data-clientbuild="{escape(e.get("client_build",""))}" data-core="{escape(e["coaptic_core"])}" data-base="{escape(e.get("base_suite",""))}"><th scope="row">{escape(e["case"])}'
             f'<small>{escape(joined([e["campaign"], e["sample"]]))}</small></th><td>{escape(identity)}<small>{escape(e["role"])}</small></td>'
             f'<td>{escape(e["profile"])}<small>{escape(e["stimulus"])}</small></td>'
             f'<td><details><summary><strong data-grade="{grade}">{grade}</strong>'

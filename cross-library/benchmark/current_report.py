@@ -20,6 +20,7 @@ import token_diagnostic_view as diag_view
 import observe_view
 import counter_view
 import conditional_view as conditional
+import link_view as discovery
 import current_explorer as explorer
 import errata_review
 import case_sources
@@ -83,6 +84,7 @@ REVIEWED_FILES = {
     **observe_view.ev.LINKS,
     **counter_view.LINKS,
     **conditional.ev.LINKS,
+    **discovery.ev.LINKS,
     fresh.LABEL: fresh.RESULTS,
     "Clean receipt": fresh.pins.RECEIPT,
     receivers.LABEL: receivers.PIN,
@@ -97,10 +99,10 @@ REVIEWED_FILES = {
 def check_roster(plan, links):
     if (plan["suite"], plan["core"]) in common.REVIEWED:
         need({k: item["sha256"] for k, item in links.items()} == REVIEWED_FILES,
-             "missing or changed reviewed campaign, include all attempts, --uploads, --rebuild, --location, --origin, --roles, --extensions, --observe, --conditional and --pace")
+             "missing or changed reviewed campaign, include all attempts, --uploads, --rebuild, --location, --origin, --roles, --extensions, --observe, --conditional, --discovery and --pace")
 
 
-def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, location=None, pace=None, origin=None, roles=None, extensions=None, watch_dir=None, conditional_dir=None):
+def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, location=None, pace=None, origin=None, roles=None, extensions=None, watch_dir=None, conditional_dir=None, discovery_dir=None):
     record, rows = plug.review(plug_dir)
     need((plug_dir/"matrix.md").read_bytes() == plug.render(record, rows).encode(), "changed Plugtest matrix")
     features.verify(folder/"features")
@@ -184,6 +186,9 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
         files[roles_view.BUILD_LABEL]=root/"build.json"
         files[roles_view.FIRST]=root/"upload-1/record.json"
         files[roles_view.SECOND]=root/"terminal-1/record.json"
+    if discovery_dir:
+        directories=discovery.ev.load(discovery_dir.resolve())
+        files.update(discovery.ev.receipts(discovery_dir.resolve()))
     if conditional_dir:
         workflows=conditional.ev.load(conditional_dir.resolve())
         files.update(conditional.ev.receipts(conditional_dir.resolve()))
@@ -220,7 +225,8 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
     check_roster(host["plan"], links)
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
-    return dict(schema="private-coap-view/19", **({"conditional":workflows} if conditional_dir else {}),
+    return dict(schema="private-coap-view/20", **({"discovery":directories} if discovery_dir else {}),
+                **({"conditional":workflows} if conditional_dir else {}),
                 **({"watch":watch,"counter":counter} if watch_dir else {}),
                 **({"extensions":lengths,"diagnostics":diagnostics} if extensions else {}),
                  **({"roles":runs} if roles else {}), **({"origin": controls} if origin else {}), **({"paced": windows} if pace else {}),
@@ -502,6 +508,7 @@ def render(doc, events=None):
              f'<p>Suite <b>{doc["readiness"]}</b> · Coaptic qualification <b>{doc["qualification"]}</b> · Private evidence</p>',
              '<nav aria-label="Report sections"><a href="#trials">Find a trial</a><a href="#gaps">Gaps</a>'
              '<a href="#plug">Plugtest</a><a href="#host">Host</a><a href="#live">Five stacks</a>'
+             +('<a href="#discovery">Discovery</a>' if "discovery" in doc else "")
              +('<a href="#conditional">Conditional exchanges</a>' if "conditional" in doc else "")
              +('<a href="#counter">IDs and capacity</a>' if "counter" in doc else "")
              +('<a href="#observe">Observe pairs</a>' if "watch" in doc else "")
@@ -518,6 +525,7 @@ def render(doc, events=None):
              f'<a href="{txt(doc["archive"])}">Full historical evidence</a></details>',
              explorer.explorer(events), explorer.gaps(doc, table),
              ext.render(doc["extensions"], table, verdict) if "extensions" in doc else "",
+             discovery.render(doc["discovery"],table,verdict) if "discovery" in doc else "",
              conditional.render(doc["conditional"],table,verdict) if "conditional" in doc else "",
              counter_view.render(doc["counter"],table,verdict) if "counter" in doc else "",
              observe_view.render(doc["watch"],table,verdict) if "watch" in doc else "",
@@ -533,6 +541,7 @@ def render(doc, events=None):
     counts = Counter(s for r in p["rows"] if r["group"] != "6LoWPAN" for s,_ in r["cells"][1:])
     parts += ["<p>"+" · ".join(f"{v} {k}" for k,v in sorted(counts.items()))+
               " across 177 App directions. The 29 link-layer scenarios remain separate. Expand grades for details.</p>",
+              ('<p>'+txt(discovery.HISTORY)+' <a href="#discovery">Discovery profiles</a>.</p>' if "discovery" in doc else ""),
               ('<p>CORE_20–23 retain their archived verdicts. '+txt(conditional.HISTORY)+" "+
                txt(conditional.YAML)+' <a href="#conditional">See separate captures</a>.</p>' if "conditional" in doc else ""),
               table(["Case","Engine", *PAIRS],
@@ -587,6 +596,14 @@ def exports(saved):
              "missing token requirements")
         extra["tokens.csv"]=ledger.csv_text(list(ext.export(data)))
         extra["token-coverage.csv"]=ledger.csv_text(list(ext.coverage(data)))
+    if "discovery" in saved:
+        data=saved["discovery"]
+        discovery.ev.check(data)
+        need(set(discovery.MARKERS)<=saved["language"]["readings"].keys(),"missing discovery requirements")
+        need({374,630}<={p["first"] for p in saved["language"]["context"] if p["section"].startswith("6690/")},
+             "missing typed or search grammar")
+        extra["discovery.csv"]=ledger.csv_text(list(discovery.export(data)))
+        extra["compact.csv"]=ledger.csv_text(list(discovery.compact_export(data)))
     if "conditional" in saved:
         conditional.ev.check(saved["conditional"])
         need(all(set(conditional.positions(n)) <= saved["language"]["readings"].keys()
@@ -648,6 +665,7 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=("create", "verify"))
     for key in ("folder", "plug", "core"):
         parser.add_argument("--"+key, type=Path, required=True)
+    parser.add_argument("--discovery",type=Path,help="Private LINK fixtures, original and comparison")
     parser.add_argument("--conditional",type=Path,help="Private CoAP#4 conditional captures, original and rechecks")
     parser.add_argument("--observe",type=Path,help="Private server, client and directed Observe controls")
     parser.add_argument("--extensions", type=Path, help="Private matched token client, pairs and Reset controls")
@@ -662,7 +680,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, help="New private report directory, default FOLDER/comparison")
     args = parser.parse_args()
     receipts = json.loads(args.common_receipts.read_bytes()) if args.common_receipts else None
-    doc = load(args.folder, args.plug, args.core, receipts, args.uploads, args.rebuild, args.location, args.pace, args.origin, args.roles, args.extensions, args.observe, args.conditional)
+    doc = load(args.folder, args.plug, args.core, receipts, args.uploads, args.rebuild, args.location, args.pace, args.origin, args.roles, args.extensions, args.observe, args.conditional, args.discovery)
     output = args.output or args.folder/"comparison"
     report(output, doc, args.action == "create")
     print("Verified", output/"index.html")

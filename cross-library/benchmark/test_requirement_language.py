@@ -151,6 +151,23 @@ class LanguageTests(unittest.TestCase):
         self.assertTrue(any(r["section"]=="9876/4.3" and "64998" in r["expectation"] for r in audit["context"]))
         self.assertTrue(any(r["section"]=="7252/9" and "RawPublicKey" in r["expectation"] for r in audit["context"]))
 
+    def test_discovery_scope(self):
+        audit=language.current()
+        rows=[r for r in language.records(audit) if r["document"]=="RFC6690"]
+        self.assertEqual(len(rows),36)
+        self.assertFalse(any(r["review"]=="Unreviewed reference" for r in rows))
+        refs=audit["readings"]
+        self.assertEqual(refs["7252-3597-1"]["correction"],"5078")
+        self.assertEqual(refs["6690-922-1"]["kind"],"Repeated guidance")
+        self.assertIn("5683",refs["6690-571-1"]["boundary"])
+        self.assertIn("5684",refs["10020-1615-1"]["expectation"])
+        for line,term in [(571,"default port"),(652,"separate"),(656,"unicast"),(661,"multicast"),
+                          (546,"large"),(481,"automatically"),(483,"strings")]:
+            self.assertIn(term,refs[f"6690-{line}-1"]["expectation"])
+        for start,term in [(374,"nonempty"),(630,"existing"),(573,"zero-length"),(366,"commas")]:
+            self.assertTrue(any(p["section"].startswith("6690/") and p["first"]==start
+                                and term in p["expectation"] for p in audit["context"]))
+
     def test_delivery_context(self):
         data = language.current()
         rows = [r for r in language.records(data) if r["document"]=="RFC7252" and r["section"] in ("4.4","4.5","4.6")]

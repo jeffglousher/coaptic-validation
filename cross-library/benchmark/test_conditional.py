@@ -18,7 +18,7 @@ def sample(client="coap-rs",wrong=False):
         ack = bytes([96+len(token),69])+mid+token+content
         values.extend([(10*i,1,2,req),(10*i+6,2,1,ack)])
     if token:
-        values += [(t+(1 if a==1 else -1),a,b,w) for t,a,b,w in values]
+        values += [(t+(2 if a==1 else -1),a,b,w) for t,a,b,w in values]
     return values
 
 
@@ -54,6 +54,9 @@ class Conditional(unittest.TestCase):
 
     def test_tap_integrity(self):
         good=sample("coaptic")
+        shifted=good[:4]+[(t+(1 if a==1 else -1),a,b,w) for t,a,b,w in good[:4]]
+        with self.assertRaisesRegex(ValueError,"constant tap"):
+            wire.inspect(shifted,"20","coaptic","coap-rs")
         late=good.copy()
         late[4]=(7,*good[4][1:])
         reversed_time=good.copy()
@@ -89,7 +92,7 @@ class Conditional(unittest.TestCase):
                 data=data.replace(b"\x12\0\0\xff",b"\x10\xff")
             msg=bytes([data[0]+8])+data[1:4]+(i//2).to_bytes(8,"big")+data[4:]
             entries.append((t*5,a,b,msg))
-        dual=entries+[(t+(1 if a==1 else -1),a,b,msg) for t,a,b,msg in entries]
+        dual=entries+[(t+(2 if a==1 else -1),a,b,msg) for t,a,b,msg in entries]
         row=wire.inspect(dual,"22","coaptic","coap-rs")
         self.assertFalse(row["repeat_token_four"])
         self.assertFalse(row["repeat_four"])

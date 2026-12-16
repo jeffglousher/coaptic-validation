@@ -93,5 +93,8 @@ relative to the retained record. It cannot establish the authenticity
 of arbitrary replacement files. No new run automatically replaces a pin.
 In conditional.csv, request_us and response_us are relative microseconds
 from the start of each workflow, client then server when both exist.
+The reader flags identical absolute offsets across both taps of a workflow,
+repeated wire request and response pairs across observations and request spans
+at or beyond 1500 ms as inconclusive. Timing alone cannot authenticate a tap.
 Source aliases are local to each workflow. The workflow column records
 one verdict repeated for its steps. Count workflows in trials.csv.

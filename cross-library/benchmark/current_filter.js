@@ -5,7 +5,7 @@ function matchesTrial(row, f) {
     if (f.role && !placed && row.role !== f.role) return false;
     const parties = placed ? [row[f.role]] : [row.client, row.server, row.subject];
     if (f.implementation && !parties.includes(f.implementation)) return false;
-    if (f.revision && ![row.suite, row.collector, row.core, row.base].includes(f.revision)) return false;
+    if (f.revision && ![row.suite, row.collector, row.core, row.base, row.clientbuild].includes(f.revision)) return false;
     for (const name of ["campaign", "profile", "case", "verdict", "stimulus"]) {
         if (f[name] && f[name] !== row[name]) return false;
     }

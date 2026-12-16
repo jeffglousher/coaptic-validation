@@ -55,10 +55,26 @@ def taps(records,n,dual):
                 all(a[0]<b[0] for a,b in zip(log,log[1:])),"inconclusive timing or tap disagreement")
     if dual:
         require(primary!=records[n:],"copied tap")
+        # A rigid time shift can be synthesized from a single tap. Treat
+        # identical absolute offsets as inconclusive, never proof of copying.
+        require(len({abs(a[0]-b[0]) for a,b in zip(primary,records[n:],strict=True)})>1,
+                "inconclusive constant tap offset")
         for j,(a,b) in enumerate(zip(primary,records[n:],strict=True)):
             require(a[0]<b[0] if j%2==0 else b[0]<a[0],"inconclusive tap timing")
+    require(all(b[0]-a[0]<1_500_000 for a,b in zip(primary[::2],primary[1::2],strict=True)),
+            "inconclusive request budget")
     require(primary[-1][0]-primary[0][0]<247_000_000,"outside short workflow")
     return primary
+
+
+def distinct_exchanges(rows):
+    """Detect reused wire pairs even under changed timestamps, ports or tap counts."""
+    seen = set()
+    for row in rows:
+        for step in row["steps"]:
+            key = (step["request"],step["response"])
+            require(key not in seen,"inconclusive repeated request and response bytes")
+            seen.add(key)
 
 
 def request_options(case,i,put,padded,tags):

@@ -78,7 +78,30 @@ assert.equal(count({revision:"489c6e1a4faa947cdc32645e8c451800cd6833bf"}), 12);
 assert.equal(count({campaign:"Measurements", verdict:"UNRANKED"}), 40);
 assert.equal(count({campaign:"Measurements", verdict:"PASS"}), 0);
 const terminal = {campaign:"Terminal PUT"};
-assert.equal(rows.length,3403);
+assert.equal(rows.length,3591);
+const directory={profile:"LINK directory",role:"pair"};
+for(const [clientbuild,expected] of [["19239964240b680d0f2aacb4bf534a91d4a17179",28],
+                                    ["20eb56815ccba74d7c5ca62495e8fa99cc1c5a2d",36]]) {
+    const linked=rows.filter(r=>r.campaign==="Historical" && r.clientbuild===clientbuild);
+    assert.equal(linked.length,expected);
+    assert.ok(linked.every(r=>r.collector===r.suite && r.collector!==clientbuild &&
+        r.search.includes("client build revision") && matches(r,{revision:clientbuild})));
+    assert.ok(html.includes('value="'+clientbuild+'"'));
+}
+assert.equal(count(directory),188);
+assert.equal(count({campaign:"Historical",search:"original cli earns no delivery credit"}),28);
+assert.ok(html.includes("The original Coaptic CLI rejected /.well-known/core before sending."));
+assert.equal(count({...directory,verdict:"FAIL"}),24);
+assert.equal(count({...directory,campaign:"LINK typed",verdict:"FAIL"}),4);
+assert.equal(count({...directory,campaign:"LINK typed",verdict:"FAIL",role:"server",implementation:"coaptic"}),0);
+assert.equal(count({...directory,campaign:"LINK typed",verdict:"FAIL",role:"server",implementation:"coap-rs"}),4);
+assert.equal(count({...directory,campaign:"LINK without Block2",verdict:"PASS"}),20);
+assert.equal(count({...directory,campaign:"LINK repeat",search:"typed relation grammar unmet"}),56);
+assert.equal(count({...directory,case:"TD_COAP_LINK_09"}),12);
+assert.equal(count({campaign:"Historical",search:"compact directory ·"}),102);
+assert.equal(count({campaign:"Historical",case:"I-DISCOVERY-QUERY",role:"server",implementation:"aiocoap"}),15);
+assert.ok(html.includes('href="#discovery"') && html.includes('id="discovery"'));
+assert.ok(html.includes('href="compact.csv"') && html.includes('href="discovery.csv"'));
 const coap4={profile:"Conditional exchanges",role:"pair"};
 assert.equal(count(coap4),64);
 assert.equal(count({...coap4,case:"TD_COAP_CORE_22",search:"cmid4"}),16);

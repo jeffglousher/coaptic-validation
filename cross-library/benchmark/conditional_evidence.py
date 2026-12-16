@@ -93,6 +93,7 @@ def load_one(folder,label):
 
 def check(data):
     require(fingerprint(data)==CLEAN and list(data)==list(FOLDERS),"changed conditional controls")
+    wire.distinct_exchanges(r for run in data.values() for r in run["rows"])
     seen = set()
     previous = 0
     for label,run in data.items():
