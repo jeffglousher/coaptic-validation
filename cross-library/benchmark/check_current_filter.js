@@ -12,6 +12,23 @@ const rows = Array.from(html.matchAll(/<tr (data-campaign=.*?)>/g), ([_, text]) 
 function count(fields) { return rows.filter(r => matches(r, fields)).length; }
 assert.equal(count({campaign:"Block2 receiver", role:"server", verdict:"PASS"}), 5);
 assert.equal(count({campaign:"Block2 receiver", role:"client"}), 0);
+const origin = {campaign:"Origin controls",role:"server"};
+const texts = Array.from(html.matchAll(/<tr data-campaign=[^>]*>([\s\S]*?)<\/tr>/g),
+    ([_, body]) => body.replace(/<[^>]*>/g,"").toLowerCase());
+assert.equal(texts.length, rows.length);
+for (let i=0; i<rows.length; i++) rows[i].search = texts[i];
+assert.equal(count({...origin,search:"7252-2039-1"}),2);
+assert.equal(count({...origin,search:"7959-525-1"}),1);
+assert.equal(count(origin),120);
+assert.equal(count({...origin,role:"client"}),0);
+assert.equal(count({...origin,verdict:"PARTIAL"}),32);
+assert.equal(count({...origin,verdict:"FAIL"}),18);
+assert.equal(count({...origin,revision:"fbb7cf3ac0774fa660c15665bbe0ca5021c4debf"}),120);
+assert.equal(count({...origin,case:"O-CRITICAL-NON",implementation:"coaptic",verdict:"FAIL"}),2);
+assert.equal(count({...origin,case:"O-BLOCK-SEVEN",verdict:"FAIL"}),8);
+for (const implementation of ["libcoap","go-coap","coap-rs","aiocoap","coaptic"]) {
+    assert.equal(count({...origin,implementation}),24);
+}
 const location = {campaign:"Location responses", role:"client"};
 assert.equal(count(location), 110);
 assert.equal(count({...location, case:"P-LOCATION-RESERVED", verdict:"FAIL"}), 60);

@@ -15,8 +15,16 @@ zero active CPU ticks at fixed cadence and none did at shifted cadence.
 Clock resolution, the sequential runs and unequal capabilities preclude
 a ranking. Keep all deadlines and incomplete pairs visible.
 
-The original-language index has 53 scoped readings and 2,778 unreviewed
-markers. These are search positions. They give no compliance credit.
+The [origin controls](ORIGIN.md) ran 120 scheduled inputs. Reviewed
+results are 70 passes, 18 failures and 32 partial outcomes. Both Coaptic
+replies to unsupported critical NON requests violated the rejection
+rule. A reserved SZX in a coap-rs reply concealed a 2.05 response on the
+first reading. The additional sender findings stay separate.
+
+The original-language index has 116 scoped readings, 15 context entries
+and 2,700 unreviewed markers. These are search positions. They give no
+compliance credit. Eight additional passages include block completion,
+intermediate status, combined transfers, renewal and refusal semantics.
 
 The [source register](standards.md#source-register-and-transport-review)
 pins 34 originals, 184 section locations and 69 scoped errata. All 30

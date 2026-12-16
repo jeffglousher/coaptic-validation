@@ -65,18 +65,25 @@ def language_table(audit, table):
             continue
         marker, correction = r["marker"], r["verified_correction"]
         source = r["document"][3:]+"/"+r["section"]
+        section = (f'<a href="{r["source"]}">RFC 7959 acknowledgements</a>' if r["section"] == "Acknowledgements"
+                   else f'<a href="{case_sources.url(source)}">{cite(source)}</a>')
         decision = (f'<a href="https://www.rfc-editor.org/errata/eid{correction}">EID {correction}</a>'
                     if correction else "Original")
         rows.append([f'<span id="marker-{marker}">{marker}</span>',
-                     f'<a href="{case_sources.url(source)}">{cite(source)}</a>', decision,
+                     section, decision, escape(r["review"]),
                      escape(r["role"]), escape(r["interpretation"]), escape(r["limitations"])])
     return ('<details id="language"><summary>Requirement review queue</summary><p>'+
             language.summary(audit)+'</p><p>'+language.NOTE+'</p>'
-            '<p><a href="requirements.csv">All references and review status</a>. '
+            '<p><a href="requirements.csv">Keyword register</a> · <a href="passages.csv">Additional passages</a>. '
             'Each marker gives the RFC number, line in the original text and occurrence on that line. '
             'The literal column in the export is a search term. Read the interpretation for negation.</p>'+
-            table(["Marker", "Section", "Basis", "Role", "Interpretation", "Related checks and limits"],
-                  rows, "Reviewed passages · several markers may belong to one rule")+'</details>')
+            table(["Marker", "Section", "Basis", "Review", "Role", "Interpretation", "Related checks and limits"],
+                  rows, "Reviewed passages · several markers may belong to one rule")+
+            table(["Section", "Lines", "Role", "Interpretation", "Evidence needed"],
+                  [[f'<a href="{case_sources.url(r["section"])}">{cite(r["section"])}</a>',
+                    f'{r["first"]}–{r["last"]}', escape(r["role"]), escape(r["expectation"]),
+                    escape(r["boundary"])] for r in audit["context"]],
+                  "Additional passages outside the keyword index · no automatic grades")+'</details>')
 
 
 def render(doc, table):
@@ -113,7 +120,7 @@ def markdown(doc):
              f'{len(basis["plug"])} CoAP#4 descriptions · {len(doc["errata"]["items"])} scoped errata.', "",
              "[Original references](index.html#sources) · [Errata and dispositions](index.html#standards)", "",
              language.summary(doc["language"]), "", language.NOTE, "",
-             "[Review queue](requirements.csv) · [Reviewed passages](index.html#language)", "",
+             "[Review queue](requirements.csv) · [Reviewed passages](index.html#language) · [Additional passages](passages.csv)", "",
              "| Case | Role | Sections | Related tests | Scope |", "|---|---|---|---|---|"]
     for key, v in basis["cases"].items():
         refs = " · ".join(f"[{cite(s)}]({case_sources.url(s)})" for s in v["refs"]) or "Suite policy"

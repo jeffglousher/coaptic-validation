@@ -7,11 +7,12 @@ from pathlib import Path
 import re
 
 import case_sources
+import block_readings
 import errata_review
 from replay import require
 
 INDEX = Path(__file__).parent/"fixtures/language-20261216.json"
-PIN = "23ab87c2e84f015d093c98f72faabfa59de3c85fb68550f4a795f1ff134edf6c"
+PIN = "ad554a3c0a176df3e277f1feebc8cb1ac2297021f263f47298810847fe9755ea"
 TERM = re.compile(r"\b(?:MUST|SHALL|SHOULD|REQUIRED|RECOMMENDED|MAY|OPTIONAL)\b")
 TITLE = re.compile(r"^(?:Appendix )?((?:[A-Z]|\d+)(?:\.\d+)*)\.(?:  |(?<=\d\.\d\.) )\S")
 NOTE = ("The index locates upper-case words in the pinned text. Conventions, quotations and examples "
@@ -31,6 +32,8 @@ def scan(directory):
             title = TITLE.match(text)
             if title:
                 section = title[1]
+            elif text in ("Acknowledgements", "Acknowledgments", "Contributors", "Authors' Addresses", "Author's Address"):
+                section = text
             # Retain the literal positive word. A separate review identifies
             # negation, including wrapped prose, qualifications and exceptions.
             rows.extend([section, n, match.start()+1, match[0]] for match in TERM.finditer(text))
@@ -53,13 +56,13 @@ def load():
 def review():
     result = {}
 
-    def add(ref, positions, role, expectation, boundary, correction=None):
+    def add(ref, positions, role, expectation, boundary, correction=None, kind="Scoped interpretation"):
         for pos in positions.split():
             line, _, ordinal = pos.partition(".")
             key = ref.split("/")[0]+"-"+line+"-"+(ordinal or "1")
             require(key not in result, "duplicate reviewed position")
             result[key] = dict(section=ref, role=role, expectation=expectation,
-                               boundary=boundary, correction=correction)
+                               boundary=boundary, correction=correction, kind=kind)
 
     def con(pos, role, test, scope):
         add("7252/4.2", pos, role, test, scope)
@@ -70,7 +73,7 @@ def review():
     con("1155 1156", "Reset sender", "An Empty Reset echoes the CON message ID.",
         "Location separate CON and CORE_31 are related. Matching only the message type is insufficient.")
     con("1160", "ACK or Reset recipient", "Never answer an ACK or Reset with an ACK or Reset.",
-        "Piggybacked Location trials cover ACK recipients only. Add Reset inputs.")
+        "O-EMPTY-ACK and O-EMPTY-RST use unsolicited inputs. Silence alone cannot prove receipt.")
     con("1167", "CON sender", "Track both timeout and retransmission counter for each outstanding CON.",
         "R-FIRST-LOSS and I-FIRST-LOSS see one retry only. Inspect repeated backoff and terminal behavior.")
     con("1196", "CON sender", "Keep retransmissions inside MAX_TRANSMIT_SPAN and respect minimum spacing.",
@@ -110,11 +113,11 @@ def review():
         "Location controls include elective 65000 and each reserved option alone. EID 4949 adds a distinct condition.")
     add("7252/5.4.1", "2053 2054", "Non-proxy server",
         "For an unknown critical option in a CON request return 4.02. Diagnostic content is recommended.",
-        "Critical response option 65001 is the other direction. Require a server-side CON request test.")
+        "O-CRITICAL-CON checks server replies. Critical response option 65001 tests the opposite direction.")
     add("7252/5.4.1", "2058", "Non-proxy client", "Reject an unknown critical option in a separate CON or piggybacked response.",
         "Use critical 65001 in each form. Compare Empty Reset to silent rejection separately.")
     add("7252/5.4.1", "2062", "Non-proxy recipient of a NON message", "Reject a NON containing an unknown critical option.",
-        "The NON critical response probe does not cover a NON request.")
+        "O-CRITICAL-NON checks requests separately from the NON Location response trials.")
     add("7252/5.10.7", "3157", "Interpreting cache", "Mark stored responses for the identified Location stale.",
         "Requires matching cache entries and cache evidence. An origin client exchange is insufficient.")
     add("7252/5.10.7", "3164", "Location-Path producer", "Do not encode a dot or double-dot segment.",
@@ -127,12 +130,48 @@ def review():
     add("7252/7.2.1", "3597", "Discovery producer",
         "Multiple formats may share a quoted space-separated value. Use at most one ct attribute on the link.",
         "EID 5078 adds the uniqueness rule. Parser tolerance is distinct from link generation.", "5078")
-    add("7959/2.2", "516", "Block2 requester and responder",
-        "The requester clears M. The server ignores the received M bit.",
-        "P-BLOCK2, I-BLOCK2 and loss variants inspect the sender. Dedicated paired receiver controls test the other obligation.")
-    add("7959/2.2", "525 526", "UDP sender and request recipient",
-        "Do not send SZX 7. Reject a request carrying it with 4.00.",
-        "A 64-byte block trial gives no reserved-size credit. Separate reliable transports and BERT.")
+    add("7252/4.4", "1302", "ACK or Reset sender", "Echo the received message ID.",
+        "Match the message ID and source endpoint. The token identifies a different layer.")
+    add("7252/4.4", "1305", "CON or NON sender", "Never reuse a message ID to the same endpoint within EXCHANGE_LIFETIME.",
+        "Distinguish retransmissions, directional sender spaces and ACK or Reset echoes. Check the declared lifetime.")
+    add("7252/5.4", "2039", "Option sender", "Omit options undefined for this method or response code.",
+        "The 65001 negative requests are deliberate test inputs. The origin sender check inspects echoed options with 4.02.")
+    add("7252/5.4", "2040", "Option recipient", "Treat options undefined for this method or response code as unrecognized.",
+        "Determine whether an extension defines the option for this specific message before applying §5.4.1.")
+    add("7252/5.4.3", "2118", "Request recipient", "Treat an out-of-range option length in a request as unrecognized.",
+        "Test both critical and elective length limits. This clause is scoped to requests.")
+    add("7252/5.4.4", "2124", "Option sender", "Prefer omitting the option when the default is intended.",
+        "Requires a defined default and evidence of the intended value.")
+    add("7252/5.4.4", "2126", "Option recipient", "Assume a defined default when the option is absent.",
+        "Compare explicit and omitted values only when a default exists.")
+    add("7252/5.4.5", "2144", "Option sender", "A repeatable option can be included multiple times.",
+        "P-PATH and I-PATH use ordered segments. Check each option definition separately.")
+    add("7252/5.4.5", "2145", "Option sender", "Never repeat a non-repeatable option.",
+        "Check the occurrence limit of each option. Distinguish Block1 from Block2.")
+    add("7252/5.4.5", "2150", "Option recipient", "Treat every occurrence after the allowed count as unrecognized.",
+        "Exercise both critical and elective excess occurrences.")
+    add("7252/5.5", "2207", "Body sender", "Omit payloads when the method or response code does not define one.",
+        "Check the applicable method or response and its extensions. The fixture sends bodyless GET requests.")
+    add("7252/5.5", "2208", "Body recipient", "Ignore an undefined payload for the method or response code.",
+        "Require a paired input and observe the result outside the recipient.")
+    add("7252/5.5.1", "2219", "Representation consumer", "Only attempt payload sniffing in the absence of a content type.",
+        "Recommendation. Require application behavior evidence, including the declared type.")
+    add("7252/5.5.1", "2224", "Implementation note", "Providing a content format whenever possible is a quality expectation here.",
+        "The text expressly declines to make it a protocol SHOULD. Profiles can set their own requirements.",
+        kind="Contextual recommendation")
+    add("7252/5.5.2", "2252", "Error response sender", "Use UTF-8 Net-Unicode for diagnostics without a Content-Format.",
+        "A partial block cannot establish the complete encoding. Review RFC 5198 separately for non-ASCII or control text.")
+    add("7252/5.5.2", "2260", "Error response sender", "Prefer an empty payload when there is no additional diagnostic information.",
+        "Check the specific recommendation for an unknown critical option and the diagnostic meaning separately.")
+    add("7252/5.8.1", "2609", "GET server", "Prefer 2.05 or 2.03 for a successful GET.",
+        "The ordinary /test fixture selects 2.05 and an exact body. Conditional ETag validation needs a separate request.")
+    block_readings.populate(add)
+    add("9175/3.8", "995", "Protected Block2 server",
+        "Use ETag with Block2 for protection equivalent to RFC 9175 §3.5.1.",
+        "Do not apply this stronger condition to an ordinary unprotected Block2 transfer.")
+    add("9175/3.8", "996", "Protected Block2 server",
+        "For that protection level, never reuse an ETag for different representations of the resource.",
+        "Exercise version changes across messages. A fixed representation is insufficient.")
     add("7641/4.5.1", "981", "Observe server", "Limit simultaneous outstanding notifications and responses to NSTART.",
         "OBS_11 is related. Inspect outstanding exchanges per client, including the NON waiting interval.")
     add("7641/4.5.1", "990 992 993", "Observe server",
@@ -161,7 +200,7 @@ def records(audit):
                 seen.add(key)
                 require(item["section"] == name[3:]+"/"+section, "misplaced reading "+key)
             yield dict(marker=key, document=name, section=section or "front matter", line=line, column=col,
-                       literal=term, review="Scoped interpretation" if item else "Unreviewed reference",
+                       literal=term, review=item["kind"] if item else "Unreviewed reference",
                        role=item["role"] if item else "", interpretation=item["expectation"] if item else "",
                        verified_correction=item["correction"] if item else None,
                        limitations=item["boundary"] if item else "",
@@ -170,7 +209,7 @@ def records(audit):
 
 
 def current():
-    audit = dict(markers=load(), readings=review())
+    audit = dict(markers=load(), readings=review(), context=block_readings.context())
     list(records(audit))
     status = {r["errata_id"]: r for r in errata_review.expanded()["items"]}
     for item in audit["readings"].values():
@@ -189,8 +228,10 @@ def check(saved):
 def summary(audit):
     total = sum(map(len, audit["markers"].values()))
     reviews = len(audit["readings"])
+    duties = sum(r["kind"] == "Scoped interpretation" for r in audit["readings"].values())
     return (f"{total:,} markers in {len(audit['markers'])} original documents. "
-            f"{reviews:,} have scoped interpretations. {total-reviews:,} remain unreviewed.")
+            f"{duties:,} have scoped interpretations and {reviews-duties:,} are classified as context. "
+            f"{total-reviews:,} remain unreviewed. Also see {len(audit['context'])} separately reviewed passages outside the index.")
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ class LanguageTests(unittest.TestCase):
         keys = {r["marker"]:r for r in rows}
         self.assertEqual(len(rows), len(keys))
         self.assertEqual(len(keys), 2831)
-        self.assertEqual(sum(r["review"] == "Scoped interpretation" for r in rows), len(data["readings"]))
+        self.assertEqual(sum(r["review"] != "Unreviewed reference" for r in rows), len(data["readings"]))
         for key, text in [("7252-1249-1","Empty NON"), ("7252-1249-2","Never acknowledge")]:
             self.assertEqual(keys[key]["literal"], "MUST")
             self.assertIn(text,keys[key]["interpretation"])
@@ -25,6 +25,19 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual("Non-proxy server", keys["7252-2053-1"]["role"])
         self.assertEqual("4949", keys["7252-3180-1"]["verified_correction"])
         self.assertEqual("5078", keys["7252-3597-1"]["verified_correction"])
+
+    def test_blockwise_language(self):
+        rows = {r["marker"]:r for r in language.records(language.current()) if r["document"]=="RFC7959"}
+        self.assertFalse(any(r["review"] == "Unreviewed reference" for r in rows.values()))
+        combined, = [r for r in language.current()["context"] if r["section"] == "7959/2.7"]
+        self.assertIn("only for an atomic upload",combined["boundary"])
+        self.assertEqual(sum(r["review"] == "Terminology" for r in rows.values()),11)
+        self.assertEqual(rows["7959-1993-1"]["section"],"Acknowledgements")
+        self.assertEqual(rows["7959-1994-1"]["review"],"Editorial")
+        self.assertIn("final assembly",rows["7959-770-1"]["interpretation"])
+        self.assertIn("may",rows["7959-770-2"]["interpretation"])
+        self.assertIn("smaller",rows["7959-662-1"]["interpretation"])
+        self.assertNotEqual(rows["7959-656-1"]["role"],rows["7959-657-1"]["role"])
 
     def test_titles(self):
         for line, section in [("1.1. Requirements Terminology", "1.1"), ("4.2.4.1. Timer Values", "4.2.4.1")]:
@@ -48,6 +61,10 @@ class LanguageTests(unittest.TestCase):
     def test_no_replacement_register(self):
         with patch.object(language, "PIN", sha256(b"").hexdigest()), self.assertRaises(ValueError):
             language.current()
+        data = language.current()
+        data["context"].pop()
+        with self.assertRaises(ValueError):
+            language.check(data)
         for part in ["markers","readings"]:
             data=deepcopy(language.current())
             data[part].pop(next(iter(data[part])))
