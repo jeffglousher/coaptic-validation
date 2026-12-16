@@ -150,7 +150,7 @@ def grade(name, row, *, archived=False):
     for step, (wave, action, who, packet) in zip(row["steps"], plan()):
         start, end = step["start"], step["end"]
         require((step["who"], step["action"], step["request"]) == (who, action, packet.hex())
-                and type(start) is type(end) is int and last < start < end <= start + BUDGET + 250_000_000
+                and type(start) is type(end) is int and last < start < end
                 and len(step["events"]) <= 32, "changed schedule, deadline or request")
         report = reports[wave]
         writer_change = action in ("change", "quiet")
@@ -158,9 +158,12 @@ def grade(name, row, *, archived=False):
             require(end - start >= BUDGET, "truncated notification or cancellation guard")
         ack = reply = None
         last = start
+        # The sender must answer within the original request budget. A quiet
+        # POST starts a separate observation interval when its reply arrives.
+        deadline = start + BUDGET
         value = 2 * wave
         for event in step["events"]:
-            require(type(event["time"]) is int and last < event["time"] <= min(end, start + BUDGET),
+            require(type(event["time"]) is int and last < event["time"] <= min(end, deadline),
                     "late or unordered datagram")
             last = event["time"]
             msg, serial = decode(event, row, seen)
@@ -177,6 +180,7 @@ def grade(name, row, *, archived=False):
                         and o.counter.newer(old, serial), "wrong notification body, serial or token")
                 report["notified"].append(sender)
                 continue
+            require(event["time"] <= start + BUDGET, "late request response")
             if msg.type == wire.ACK:
                 require(ack is None and msg.mid == packet[2:4], "wrong request ACK")
                 ack = msg
@@ -185,6 +189,8 @@ def grade(name, row, *, archived=False):
             require(reply is None and msg.type in (wire.CON, wire.NON, wire.ACK)
                     and msg.token == o.counter.packet_token(packet), "wrong application reply")
             reply = msg
+            if action == "quiet":
+                deadline = event["time"] + BUDGET
             if action == "register":
                 if msg.code == 163 and serial is None:
                     report["declined"][who] = "5.03"
@@ -203,6 +209,7 @@ def grade(name, row, *, archived=False):
                     report["cancelled"].append(who)
                 if action == "read":
                     report["readback"] = msg.body.decode("ascii")
+        require(end <= deadline + 250_000_000, "unbounded receive interval")
         if ack is None or reply is None:
             require(end - start >= BUDGET, "premature receipt timeout")
             if ack is None:
@@ -212,13 +219,16 @@ def grade(name, row, *, archived=False):
         if action == "quiet":
             report["quiet_ns"] = end - start
             if reply is not None:
-                confirmed = next(e["time"] for e in step["events"] if e["who"] == WRITER
-                                 and bytes.fromhex(e["wire"])[1] != 0)
-                require(end - confirmed >= BUDGET, "short quiet interval after POST")
+                require(end >= deadline, "short quiet interval after POST")
                 if not archived:
-                    report["quiet_ns"] = end - confirmed
-                    report["no_op"] = [k for k in report["cancelled"] if k in report["declined"]]
-                    report["cancelled"] = [k for k in report["cancelled"] if k in report["admitted"]]
+                    report["quiet_ns"] = end - (deadline - BUDGET)
+            if not archived:
+                receipts = report["cancelled"]
+                report["no_op"] = [k for k in receipts if k in report["declined"]]
+                unknown = [k for k in receipts if k not in report["admitted"] and k not in report["declined"]]
+                if unknown:
+                    report["unconfirmed"] = unknown
+                report["cancelled"] = [k for k in receipts if k in report["admitted"]]
         last = end
     require(last - row["steps"][0]["start"] < 120 * o.NS, "excessive observation interval")
     # In the Go fixture the application owns the two slots, not the UDP stack.

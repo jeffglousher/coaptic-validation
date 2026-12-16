@@ -127,6 +127,7 @@ test_roles_watch
 test_roles_observe_pairs
 test_observe_view
 test_roles_observe_mid
+test_roles_observe_capacity
 test_token_diagnostics
 test_rs_length_audit
 test_location_forms

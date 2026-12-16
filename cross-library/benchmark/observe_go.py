@@ -179,6 +179,8 @@ def verify(doc,suite):
     files=sources()
     archived = suite=="e3372b4c7237d185bb53fbd8aef7f36dc5fdb380"
     if archived:
+        files["cross-library/benchmark/observe_capacity.py"]=(
+            "eba909750c090f7120a04235c14603ded26a1316e34a575bb0f4b2c8c630d9dd")
         files["cross-library/benchmark/observe_go.py"]=(
             "9c4cce1a53a1ea67f879305c3f9ad49a39a394f7e3dc9be2fdf15eeceb76eaed")
     require(doc["suite"]==suite and re.fullmatch("[0-9a-f]{40}",suite)
