@@ -63,7 +63,7 @@ def context():
     def extra(sec,first,last,actor,want,scope):
         return dict(section="6690/"+sec,first=first,last=last,role=actor,expectation=want,boundary=scope)
     return [
-        extra("2",366,368,"Link parser","Do not split at commas inside URIs or quoted strings.",
+        extra("2",366,372,"Link parser","Do not split at commas inside URIs or quoted strings.",
               "Direct byte checks on a finite catalog cannot demonstrate a general Link Format parser."),
         extra("2",374,417,"Typed profile","For rt and if, use a nonempty relation type or quoted list. Each value "
               "is a lowercase reg-rel-type or a URI. sz is zero or decimal digits beginning with a nonzero digit.",

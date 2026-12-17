@@ -283,7 +283,7 @@ conditions, force, counterexamples and exceptions. Keep both the original
 position and verified correction. For example EID 4949 replaces a
 disposition while EID 5078 adds a constraint. The register exports all 2,831 classified
 positions to `requirements.csv`. The 417 supplemental ranges in `passages.csv`
-include 30 that overlap indexed lines. The original-text check validates
+include 40 that overlap indexed lines. The original-text check validates
 both ends and section membership of each whole range. Count the underlying
 behavior once. Review outside this keyword set and match each applicable
 case to independent evidence before granting compliance credit. A test
@@ -316,9 +316,10 @@ group follow-up path requires agreement on the size returned by all
 responders. An omitted initial option allows an additional choice bounded
 by the smallest size received. Unicast retrieval from each responder is
 a separate strategy. Neither an IPv6 loopback probe nor an individual
-OSCORE exchange qualifies a multicast deployment. Group OSCORE in
-[RFC 10021](https://www.rfc-editor.org/rfc/rfc10021.html) still needs
-its own review and evidence.
+OSCORE exchange qualifies a multicast deployment. The [Group OSCORE register](group_oscore_readings.py)
+covers 247 positions and 21 supplemental ranges in
+[RFC 10021](https://www.rfc-editor.org/rfc/rfc10021.html). The full
+clause audit and separate endpoint evidence remain open.
 
 The [combined workflow](combined_readings.py) covers the 57 capitalized
 keywords and nine additional passages in [RFC 9668](https://www.rfc-editor.org/rfc/rfc9668.html).
@@ -343,7 +344,7 @@ on bignums remain unresolved. No CoAP endpoint earns credit from a codec
 interpretation alone.
 
 The [RFC 7959 readings](block_readings.py) classify all 62 literal positions
-in this document and separately record eight passages without keyword
+in this document and separately record 11 passages without keyword
 credit. This does not establish complete section coverage. In particular,
 keep the ordinary ETag recommendation separate from the stronger
 conditions for equivalent protection in [RFC 9175 §3.8](https://www.rfc-editor.org/rfc/rfc9175.html#section-3.8).

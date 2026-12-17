@@ -477,20 +477,36 @@ class LanguageTests(unittest.TestCase):
 
     def test_passage_locations_and_overlaps(self):
         audit=language.current()
-        self.assertIn("417 additional passages, 30 overlap",language.summary(audit))
+        self.assertIn("417 additional passages, 40 overlap",language.summary(audit))
         locations=language.passage_index(audit["context"],audit["markers"])
         self.assertEqual(locations["RFC4861"][854],(858,"3.1"))
         self.assertEqual(locations["RFC6775"][1689],(1695,"6.5.2"))
         self.assertEqual(locations["RFC7250"][737],(752,"7"))
         corpus=["1","1","2","2"]
-        language.check_ranges("RFC7252",{1:(2,"1"),3:(4,"2")},corpus)
+        language.check_ranges("RFC7252",{1:(2,"1"),3:(4,"2")},corpus,corpus)
         for spans in ({1:(3,"1")},{3:(5,"2")},{1:(2,"2")}):
             with self.assertRaisesRegex(ValueError,"wrong section"):
-                language.check_ranges("RFC7252",spans,corpus)
+                language.check_ranges("RFC7252",spans,corpus,corpus)
+        with self.assertRaisesRegex(ValueError,"no source text"):
+            language.check_ranges("RFC8613",{1:(4,"5.4")},["5.4"]*4,
+                                  ["Author   [Page 30]","\f","RFC 8613   OSCORE",""])
+        passages=deepcopy(language.extended_nd_readings.context())
+        next(r for r in passages if r["first"]==1113)["last"]=1125
+        with patch.object(language.extended_nd_readings,"context",return_value=passages):
+            with self.assertRaisesRegex(ValueError,"recheck supplemental source ranges"):
+                language.current()
         item=audit["context"][0]
-        for change in ({},{"first":0},{"last":0},{"section":"1/2"},{"first":True},{"boundary":""}):
+        for change in ({},{"first":0},{"last":0},{"section":"1/2"},{"first":True},{"boundary":""},{"role":"  "},{"expectation":"\t"}):
             with self.assertRaises(ValueError):
                 language.passage_index([item,dict(item,**change)],audit["markers"])
+
+    def test_blank_keyword_review(self):
+        for field in ("role","expectation","boundary","kind"):
+            readings=language.review()
+            readings["8505-1272-1"][field]="  "
+            with patch.object(language,"review",return_value=readings):
+                with self.assertRaisesRegex(ValueError,"missing marker review"):
+                    language.current()
 
     def test_complete_keyword_index_does_not_silently_shrink(self):
         for key in ("10021-2208-1","6775-1089-1","8505-2377-1"):
@@ -562,6 +578,9 @@ class LanguageTests(unittest.TestCase):
         extra={r["first"]:r for r in audit["context"] if r["section"].startswith("8505/")}
         self.assertEqual(len(extra),10)
         self.assertIn("8433",extra[1113]["boundary"])
+        self.assertEqual(extra[1113]["last"],1136)
+        self.assertEqual(extra[1407]["last"],1415)
+        self.assertIn("incremented TID",rows["8505-1272-1"]["interpretation"])
         self.assertIn("saturation (9)",extra[1241]["expectation"])
         self.assertIn("5574 and 8484",extra[1580]["boundary"])
         data=deepcopy(language.errata_review.expanded())
@@ -763,3 +782,5 @@ class LanguageTests(unittest.TestCase):
         self.assertIn('errata/eid4949', html)
         self.assertIn(language.summary(data),html)
         self.assertIn("without these words",html)
+        self.assertNotIn("#appendix-front matter",html)
+        self.assertIn("rfc7967.txt\">RFC 7967 Abstract</a>",html)

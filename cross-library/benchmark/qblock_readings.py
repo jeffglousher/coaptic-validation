@@ -191,7 +191,7 @@ def context():
          "Classic Block2 notification behavior cannot substitute for Q-Block2."),
         ("4.7",815,817,"Combined Q-Block transfer","Apply RFC 7959 §3.3 with Q-Block1 and Q-Block2.",
          "A separate upload and download are insufficient. Check the response to the final request fragment."),
-        ("5",837,841,"Missing-block report reader","Decode a nonempty CBOR Sequence of unsigned block numbers.",
+        ("5",837,844,"Missing-block report reader","Decode a nonempty CBOR Sequence of unsigned block numbers.",
          "Reject an empty sequence, negative or nested items and unfinished input."),
         ("6",897,899,"Q-Block peers","Apply token-reuse constraints to new requests. Correlate additional responses to the initiating request.",
          "An eight-byte token layout is advice. Check the applicable RFC 9175 §4 constraints."),

@@ -184,7 +184,7 @@ def context():
          "Seven bytes applies to the named default AEAD."),
         ("4.1.3.5.2",1268,1272,"Observe client","Without Inner Observe on an Observe reply, verify as an ordinary response. Stop if an ordinary request receives Inner Observe.",
          "Inspect the authenticated fields rather than relying on the forwarding value."),
-        ("5.4",1681,1685,"Both endpoints","Encode Class I deltas relative to preceding Class I fields.",
+        ("5.4",1687,1690,"Both endpoints","Encode Class I deltas relative to preceding Class I fields.",
          "Do not carry across deltas from the complete Outer list."),
         ("6.1",1777,1781,"Option processor","A zero length signals absent Partial IV. The six- and seven-byte length encodings are reserved.",
          "Do not equate a missing Partial IV with sender sequence zero."),

@@ -67,8 +67,11 @@ def language_table(audit, table):
             continue
         marker, correction = r["marker"], r["verified_correction"]
         source = r["document"][3:]+"/"+r["section"]
-        section = (f'<a href="{r["source"]}">RFC 7959 acknowledgements</a>' if r["section"] == "Acknowledgements"
-                   else f'<a href="{case_sources.url(source)}">{cite(source)}</a>')
+        if r["section"] in ("front matter","Acknowledgements"):
+            label="Abstract" if marker=="7967-35-1" else r["section"]
+            section=f'<a href="{r["source"]}">{r["document"][:3]} {r["document"][3:]} {label}</a>'
+        else:
+            section=f'<a href="{case_sources.url(source)}">{cite(source)}</a>'
         decision = (f'<a href="https://www.rfc-editor.org/errata/eid{correction}">EID {correction}</a>'
                     if correction else "Original")
         rows.append([f'<span id="marker-{marker}">{marker}</span>',
@@ -78,7 +81,7 @@ def language_table(audit, table):
             language.summary(audit)+'</p><p>'+language.NOTE+'</p>'
             '<p><a href="requirements.csv">Keyword register</a> · <a href="passages.csv">Additional passages</a>. '
             'Each marker gives the RFC number, line in the original text and occurrence on that line. '
-            'The literal column is a search term. Use phrase and not_line for negation and check the interpretation.</p>'+
+            'In requirements.csv, literal is a search term. Phrase includes negation and not_line gives its line. Check the interpretation.</p>'+
             table(["Marker", "Section", "Basis", "Phrase", "Review", "Role", "Interpretation", "Related checks and limits"],
                   rows, "Reviewed passages · several markers may belong to one rule")+
             table(["Section", "Lines", "Role", "Interpretation", "Evidence needed"],

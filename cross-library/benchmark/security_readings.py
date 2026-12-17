@@ -78,7 +78,7 @@ def context():
         dict(section="7252/9",first=3768,last=3769,role="Base implementation",
              expectation="The original specification requires implementation of both NoSec and RawPublicKey.",
              boundary="A PSK handshake does not cover the raw public key requirement. Report partial scopes explicitly."),
-        dict(section="7252/9.1.1",first=3909,last=3914,role="DTLS endpoint",
+        dict(section="7252/9.1.1",first=3909,last=3916,role="DTLS endpoint",
              expectation="Preserve the CoAP MID on a retry while using a new DTLS record sequence number.",
              boundary="Inspect the two layers separately, with session and epoch held constant."),
         dict(section="7252/9.1.1",first=3927,last=3933,role="Raw public key or certificate endpoint",
@@ -88,10 +88,10 @@ def context():
              expectation="Use SHA-256. Check Figure 14 for at least P-256, uncompressed point format and SHA-256/ECDSA "
                          "in the corresponding handshake extensions.",
              boundary="Original DTLS 1.2 suite. Check actual negotiation separately from supported values."),
-        dict(section="7252/11.2",first=4501,last=4505,role="Caching client or proxy",
+        dict(section="7252/11.2",first=4501,last=4508,role="Caching client or proxy",
              expectation="Apply the original request access controls to the cached value across clients or security domains.",
              boundary="Check multi-domain clients as well as shared proxies. Freshness alone cannot authorize reuse."),
-        dict(section="7252/9.1.3.3",first=4072,last=4077,role="Certificate endpoint",
+        dict(section="7252/9.1.3.3",first=4072,last=4084,role="Certificate endpoint",
              expectation="The original certificate profile specifies id-ecPublicKey, secp256r1, an uncompressed "
                          "point and SHA-256, with digitalSignature when Key Usage is included.",
              boundary="A valid path alone does not establish this profile.")]

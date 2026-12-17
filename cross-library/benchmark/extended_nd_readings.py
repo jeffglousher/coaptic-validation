@@ -74,7 +74,7 @@ def populate(add):
     nd("5.6","1216",router,"Follow RFC 6775 for non-link-local duplicate checks, relaying EARO information in extended formats.",version)
     nd("5.7","1258",router,"Report the renewed registration to the 6LBR.","Only where that address is registered with the 6LBR.")
     nd("5.7","1261",node,"Attempt withdrawal from every applicable 6LR when abandoning an address.",state)
-    nd("5.7","1272",node,"On movement try to withdraw all addresses from the former 6LR.",state)
+    nd("5.7","1272",node,"On movement try to withdraw all addresses from the former 6LR and register at the new 6LR with an incremented TID.",state)
     nd("5.7","1276",reg,"Use asynchronous Moved in NA(EARO) or EDAC to clear the old path.",order)
     nd("5.7","1281","Moved recipient","With matching state propagate the indication toward the registered node.",state)
     nd("5.7","1284","Moved recipient","Clear matching state even if propagation failed.",state)
@@ -121,21 +121,21 @@ def context():
     items=[
         ("4.1",575,581,"Registrar","Moved (3) signals rejection based on a newer registration with the same ROVR.",
          "The result alone cannot identify its cause."),
-        ("4.3",691,702,"6CIO observer","Read D as 6LBR extended support, L as 6LR, B as 6LBR and P as Routing Registrar capability.",
+        ("4.3",691,703,"6CIO observer","Read D as 6LBR extended support, L as 6LR, B as 6LBR and P as Routing Registrar capability.",
          "Collocated roles are possible."),
-        ("5.2.1",1013,1019,"Registrar","For incomparable values prefer the most recently incremented, else minimize changes.",
+        ("5.2.1",1015,1020,"Registrar","For incomparable values prefer the most recently incremented, else minimize changes.",
          "Keep this fallback distinct from numeric ordering."),
         ("5.5",1099,1104,"Registrar","An EARO in NS identifies registration only with SLLA.",
          "Registrar state queries can also carry EARO."),
-        ("5.5",1113,1125,"Registration proxy","In mesh-under use owner MAC. In route-over use registering MAC. The registered address is in Target for updated messages.",
+        ("5.5",1113,1136,"Registration proxy","In mesh-under use owner MAC. In route-over use registering MAC. The registered address is in Target for updated messages.",
          "Verified EID 8433 corrects the route-over NS to NS(EARO). The later SLLA obligation is unchanged."),
-        ("5.6",1169,1172,"6LR","Link-local addresses need no domain-wide EDAR/EDAC check.",
+        ("5.6",1168,1170,"6LR","Link-local addresses need no domain-wide EDAR/EDAC check.",
          "Distinguish absence of a required exchange from an allowed local decision."),
         ("5.7",1241,1255,"6LBR","Distinguish 6LBR saturation (9) from a full local cache (2).",
          "A change of 6LR cannot clear a domain-wide refusal."),
         ("5.7",1302,1307,"6LBR","For a current removal return Success and schedule deletion. For a stale one return Moved and retain state.",
          "Collect the prior registry entry and TID."),
-        ("6.3",1398,1407,"6LBR","Legacy DAR cannot by default update state from the newer protocol.",
+        ("6.3",1407,1415,"6LBR","Legacy DAR cannot by default update state from the newer protocol.",
          "Record any explicit transition policy separately."),
         ("9.1",1580,1604,"Registry reader","Interpret the flags by bit position. Bits 0 through 3 are unassigned here, 4 and 5 carry I, 6 carries R and 7 carries T.",
          "Verified EIDs 5574 and 8484 correct the heading and assignment. Held EID 5557 concerns the abstract."),

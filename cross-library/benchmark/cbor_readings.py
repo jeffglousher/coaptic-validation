@@ -77,7 +77,7 @@ def populate(add):
 
 def context():
     readings = [
-        ("2",333,358,"Profile selection","Identify the basic model, any extensions and the protocol's selected subset.",
+        ("2",333,360,"Profile selection","Identify the basic model, any extensions and the protocol's selected subset.",
          "Reported 9408 concerns extension combinations. Do not treat proposed wording as a verified amendment."),
         ("3.2.1",630,640,"Container decoder","Break terminates an applicable indefinite-length container. It is not a data item.",
          "Check its enclosing structure. The end of a definite item is implicit."),
@@ -93,7 +93,7 @@ def context():
          "A protocol can choose a more specific equivalence relation. Check the permitted key types first."),
         ("5.6.1",1906,1910,"Numeric key comparison","Signed floating zeros compare equal. Verified 8589 requires equal sign bits as well as matching right-zero-extended 64-bit significands for NaN keys.",
          "Apply only if NaN keys are admitted. Compare the original bits before any conversion that could canonicalize them."),
-        ("5.6.1",1912,1924,"Structured key comparison","Compare strings by bytes, arrays by position, maps by sets of pairs and tags by number and content.",
+        ("5.6.1",1912,1925,"Structured key comparison","Compare strings by bytes, arrays by position, maps by sets of pairs and tags by number and content.",
          "A decoder interpreting a tag can collapse previously distinct representations."),
     ]
     return [dict(section="8949/"+s,first=a,last=b,role=role,expectation=rule,boundary=scope)

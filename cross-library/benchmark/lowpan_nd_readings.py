@@ -126,13 +126,13 @@ def populate(add):
 
 def context():
     items=[
-        ("5.5.2",1387,1400,"Host","Ignore NA ARO for wrong Length or EUI-64. For a valid success retain lifetime for renewal.",
+        ("5.5.2",1388,1411,"Host","Ignore NA ARO for wrong Length or EUI-64. For a valid success retain lifetime for renewal.",
          "Validate the NA and option separately."),
-        ("5.6",1441,1468,"Host","Direct link-local traffic using the derived link address, resolve multicast on-link and send other prefixes and anycast through a default router.",
+        ("5.6",1441,1469,"Host","Direct link-local traffic using the derived link address, resolve multicast on-link and send other prefixes and anycast through a default router.",
          "No requirement for an address-resolution buffer per neighbor on this path."),
         ("5.7",1473,1478,"Host","Use registration and RA link-layer information to resolve addresses.",
          "No need for multicast address resolution between these neighbors."),
-        ("6.5",1657,1662,"Router","Ignore NS for wrong ARO Length or nonzero status. For unspecified source or absent SLLAO ignore ARO.",
+        ("6.5",1657,1664,"Router","Ignore NS for wrong ARO Length or nonzero status. For unspecified source or absent SLLAO ignore ARO.",
          "Distinguish dropping the entire message from ignoring an option."),
         ("6.5.1",1666,1679,"Router","Different EUI-64 for an existing source entry signals duplicate. Return status 1 without modifying cache.",
          "Use separate tentative-entry rules for multihop DAD."),
@@ -140,19 +140,19 @@ def context():
          "Do not assume delivery to the original source address."),
         ("6.5.3",1704,1711,"Router","For a new registration with full cache send unicast NA with status 2.",
          "Track new and renewed entries separately."),
-        ("8.1.1",1925,1930,"6LBR","Increment ABRO version on changed PIO or 6CO information and retain the set and version in stable storage.",
+        ("8.1.1",1925,1931,"6LBR","Increment ABRO version on changed PIO or 6CO information and retain the set and version in stable storage.",
          "Require restart evidence for persistence."),
         ("8.2.3",2148,2169,"6LR","Use global source and 6LBR destination, carry EUI-64, lifetime and host address, and forward withdrawal.",
          "Trace the matching NS and DAR."),
-        ("8.2.4",2176,2205,"6LBR","Return status 1 for different owner, otherwise update lifetime, add new nonzero or delete matching zero and reply Success.",
+        ("8.2.4",2176,2206,"6LBR","Return status 1 for different owner, otherwise update lifetime, add new nonzero or delete matching zero and reply Success.",
          "The DAD table is separate from the neighbor cache."),
         ("8.2.5",2210,2219,"6LR","Ignore unmatched DAC. For a match relay status and remove failed or promote successful tentative state.",
          "Validate DAC before applying the match."),
-        ("10.2",2385,2416,"Host example","Distinguish EUI-64 link-local bootstrap, multicast or directed RS and unicast RA with a possible tentative entry.",
+        ("10.2",2385,2417,"Host example","Distinguish EUI-64 link-local bootstrap, multicast or directed RS and unicast RA with a possible tentative entry.",
          "Example assumes link-layer access and M clear for a short address. This is no additional obligation."),
         ("10.2.1",2532,2547,"Host example","Success NA goes to the global short address in this example. Failure goes to the EUI-64-derived link-local destination.",
          "Compare Section 6.5.2 for the error rule. Verify version and address mode."),
-        ("9",2255,2283,"Timer oracle","Use 300 seconds minimum for context change, 20 seconds for a tentative entry and a multihop hop limit of 64.",
+        ("9",2255,2279,"Timer oracle","Use 300 seconds minimum for context change, 20 seconds for a tentative entry and a multihop hop limit of 64.",
          "Keep RS and RA timers distinct.")
     ]
     return [dict(section="6775/"+s,first=a,last=b,role=role,expectation=rule,boundary=scope)

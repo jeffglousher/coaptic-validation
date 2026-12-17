@@ -66,7 +66,7 @@ def context():
     return [
         mapping("1",4213,4219,"Use 5.05 for refusal, 5.04 for upstream timeout and 5.02 for an unintelligible result."),
         mapping("2",4319,4325,"Use HTTP 501 for refusal, 504 for upstream timeout and 502 for an unintelligible result."),
-        mapping("2.2",4349,4354,"Map the most preferred HTTP media type to Accept. Preserve HTTP acceptability "
+        mapping("2.2",4349,4356,"Map the most preferred HTTP media type to Accept. Preserve HTTP acceptability "
                 "constraints that cannot be expressed directly in that option."),
         mapping("2.2",4358,4362,"Conditional tag requests can map across protocols. Date-based conditions need local cache handling."),
         mapping("2.4",4403,4405,"Map CoAP Location options to an HTTP Location header when present."),

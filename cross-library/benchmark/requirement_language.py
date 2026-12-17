@@ -97,6 +97,10 @@ def negatives():
     return json.loads(raw)
 
 
+def populated(row,fields):
+    return all(isinstance(row[name],str) and row[name].strip() for name in fields)
+
+
 def passage_index(passages,documents):
     by_doc={name:{} for name in documents}
     for item in passages:
@@ -104,17 +108,21 @@ def passage_index(passages,documents):
         doc="RFC"+number
         first,last=item["first"],item["last"]
         require(doc in by_doc and section and type(first) is int and type(last) is int
-                and 1<=first<=last and item["role"] and item["expectation"] and item["boundary"],
+                and 1<=first<=last and populated(item,("role","expectation","boundary")),
                 "invalid supplementary reference")
         require(first not in by_doc[doc],"duplicate supplementary anchor")
         by_doc[doc][first]=(last,section)
     return by_doc
 
 
-def check_ranges(doc,spans,sections):
+def check_ranges(doc,spans,sections,lines):
+    def content(line):
+        return line.strip() and not re.search(r"^RFC [0-9]+ |\[Page +[0-9]+\]",line)
     for first,(last,expected) in spans.items():
         require(last<=len(sections) and set(sections[first-1:last])=={expected},
                 f"wrong section for {doc} lines {first}-{last}")
+        require(any(content(line) for line in lines[first-1:last]),
+                f"no source text for {doc} lines {first}-{last}")
 
 
 def scan(directory,passages=()):
@@ -127,7 +135,8 @@ def scan(directory,passages=()):
         section = ""
         sections = []
         rows = []
-        for n, text in enumerate(data.decode("utf-8-sig").split("\n"), 1):
+        lines=data.decode("utf-8-sig").split("\n")
+        for n, text in enumerate(lines, 1):
             title = TITLE.match(text)
             if title:
                 section = title[1]
@@ -137,7 +146,7 @@ def scan(directory,passages=()):
             # Retain the literal positive word. A separate review identifies
             # negation, including wrapped prose, qualifications and exceptions.
             rows.extend([section, n, match.start()+1, match[0]] for match in TERM.finditer(text))
-        check_ranges(name,spans[name],sections)
+        check_ranges(name,spans[name],sections,lines)
         result[name] = rows
     return result
 
@@ -350,8 +359,12 @@ def current():
                  +extended_nd_readings.context()+lowpan_nd_readings.context()+ipv6_nd_readings.context()
                  +group_oscore_readings.context())
     passage_index(audit["context"],audit["markers"])
+    # A same-section truncation can keep the heading but lose its condition after a page break.
+    spans="\n".join(sorted(f"{r['section']} {r['first']} {r['last']}" for r in audit["context"]))
+    require(sha256(spans.encode()).hexdigest()=="4767503a9cc99169fe1a4501ae7c3adea271de3aba3bf77f6d3aa101f3d70bb8",
+            "recheck supplemental source ranges")
     rows=list(records(audit))
-    require(all(r["role"] and r["interpretation"] and r["limitations"]
+    require(all(populated(r,("role","interpretation","limitations","review"))
                 and r["review"]!="Unreviewed reference" for r in rows),"missing marker review")
     status = {r["errata_id"]: r for r in errata_review.expanded()["items"]}
     require(status["8589"]["errata_status_code"] == "Verified"
@@ -422,7 +435,7 @@ def summary(audit):
     duties = sum(r["kind"] == "Scoped interpretation" for r in audit["readings"].values())
     return (f"{total:,} markers in {len(audit['markers'])} original documents. "
             f"{duties:,} have scoped interpretations and {reviews-duties:,} are classified as context. "
-            f"{total-reviews:,} remain unreviewed. Of {len(audit['context'])} additional passages, "
+            f"{total-reviews:,} keyword markers remain unclassified. Clause coverage outside the register remains open. Of {len(audit['context'])} additional passages, "
             f"{shared} overlap indexed lines. These counts describe source review only.")
 
 

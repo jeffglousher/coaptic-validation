@@ -10,7 +10,7 @@ MARKERS = ["7252-1054-1","7252-1060-1","7252-1302-1","7252-1305-1"]
 EXTRA = {"20":[],"21":["7252-3113-1","7252-3143-1"],
          "22":["7252-3200-1","7252-3201-1","7252-3213-1"],
          "23":["7252-3200-1","7252-3201-1","7252-3234-1"]}
-FORMATS = "CORE_20 checks available formats under RFC 7252 §5.10.4, lines 3054–3061. The 4.06 branch is untested."
+FORMATS = "CORE_20 checks available formats under RFC 7252 §5.10.4, lines 3054–3064. The 4.06 branch is untested."
 TRANSPORT = "Unprotected UDP. OSCORE and DTLS are build features only."
 SCOPE = ("Each verdict covers the fixture exchange and its application readback where scheduled. "
          "Both adapters use the suite’s resource state. The coap-rs pair has no Coaptic endpoint, "
@@ -85,7 +85,7 @@ def trials(data,entry):
                 limits.append(PADDING)
             yield entry(label,"TD_COAP_CORE_"+n,"pair",r["client"],r["server"],LABEL,
                         r["status"],actual(r)+"\n"+describe(r),pointer(label,i),
-                        suite=plan["suite"],core=CORE,refs=["RFC 7252 §5.10.4 lines 3054–3061" if n=="20" else "RFC 7252",*positions(n)],
+                        suite=plan["suite"],core=CORE,refs=["RFC 7252 §5.10.4 lines 3054–3064" if n=="20" else "RFC 7252",*positions(n)],
                         expected=RULE["expected"][n]+" "+RULE["wire"],
                         obligation=" ".join([TRANSPORT,RULE["topology"],RULE["seed"],taps+"."]),
                         oracle="conditional_wire.inspect and Plugtest App readback · base.yml CORE_"+n,

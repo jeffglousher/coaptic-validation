@@ -160,7 +160,7 @@ def context():
          "Preserve each responder's size. Do not extend this alternative to the explicit block-zero case."),
         ("3.8",2158,2169,"Block1 scope","This document and RFC 7959 leave multicast request-body fragmentation unspecified.",
          "Unicast Block1 does not establish a group transfer standard."),
-        ("3.9.1",2189,2192,"Discovery server","Support port 5683 on the IPv6 All CoAP Nodes addresses when offering discovery.",
+        ("3.9.1",2189,2196,"Discovery server","Support port 5683 on the IPv6 All CoAP Nodes addresses when offering discovery.",
          "Keep service port support distinct from scope recommendations."),
         ("5.2",2552,2566,"Group Manager","Admit new members and client-only participants to the security group. For backward security, renew existing members first.",
          "Establish the application's backward-security requirement."),

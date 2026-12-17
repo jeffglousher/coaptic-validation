@@ -779,7 +779,7 @@ def exports(saved):
         conditional.ev.check(saved["conditional"])
         need(all(set(conditional.positions(n)) <= saved["language"]["readings"].keys()
                  for n in conditional.CASES),"missing conditional requirements")
-        need(any(p["section"]=="7252/5.10.4" and (p["first"],p["last"])==(3054,3061)
+        need(any(p["section"]=="7252/5.10.4" and (p["first"],p["last"])==(3054,3064)
                  for p in saved["language"]["context"]),"missing available-format requirement")
         extra["conditional.csv"]=ledger.csv_text(list(conditional.export(saved["conditional"])))
     if "watch" in saved:

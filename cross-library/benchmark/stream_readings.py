@@ -125,7 +125,7 @@ def context():
         ("5.3",989,1003,"CSM recipient",
          "Keep previously advertised values across CSMs that omit them. An empty later CSM changes nothing.",
          "Apply option-specific replacement semantics when a new value is present."),
-        ("5.3.1",1017,1028,"Message capacity",
+        ("5.3.1",1017,1029,"Message capacity",
          "The advertised receive ceiling counts the whole message, including its header.",
          "A retained blockwise body can exceed this ceiling. Compare encoded sizes and body limits separately."),
         ("5.3.1",1035,1045,"Message capacity",

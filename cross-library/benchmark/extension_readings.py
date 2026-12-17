@@ -92,7 +92,7 @@ def context():
          "Test first use separately, including aggregation by a proxy. Silence cannot establish receipt of 4.29."),
         ("8516/5",196,206,"Client policy","Response trust depends on the underlying protection.",
          "Evaluate authenticated and unprotected signaling separately. Do not transfer an unprotected result to OSCORE."),
-        ("8768/3",114,131,"Encoder","Option 16 is an elective, nonrepeatable one-byte unsigned integer with initial default 16.",
+        ("8768/3",114,133,"Encoder","Option 16 is an elective, nonrepeatable one-byte unsigned integer with initial default 16.",
          "A 6LoWPAN test of IPv6 hop-limit compression does not exercise the CoAP option."),
         ("8768/3",141,149,"Unaware proxy","Hop-Limit is safe to forward and participates in the cache key.",
          "An unaware proxy can forward unchanged. Do not attribute loop handling to it."),

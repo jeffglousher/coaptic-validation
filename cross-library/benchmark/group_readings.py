@@ -159,7 +159,7 @@ def context():
         return dict(section=ref,first=first,last=last,role=role,expectation=expectation,boundary=boundary)
     uri="Compare URI strings and decoded options in both directions. A successful endpoint response can mask a wrong target."
     return [
-        row("7252/5.10.4",3054,3061,"Server","Return the preferred format when available. An absent Accept "
+        row("7252/5.10.4",3054,3064,"Server","Return the preferred format when available. An absent Accept "
             "expresses no preference.","CORE_20 requests text and XML. The 4.06 branch remains separate."),
         row("7252/6.1",3312,3314,"URI consumer","Use 5683 when the coap port is missing or empty.",
             "Treat omitted and empty ports separately from an explicitly supplied port."),
@@ -178,16 +178,16 @@ def context():
             "empty path. Escape ampersands inside query arguments.",uri),
         row("7252/8.2",3707,3711,"Group client","Resolve Location options and embedded links against a base with "
             "the responding address in place of the multicast host.","Exercise relative links from multiple sources."),
-        row("10020/3.1.1",1219,1224,"Group client","Be prepared for CON responses to NON multicast requests.",
+        row("10020/3.1.1",1219,1231,"Group client","Be prepared for CON responses to NON multicast requests.",
             "Check NON and CON responses from separate servers."),
-        row("10020/3.1.6",1418,1429,"Group client","Deduplication and handling multiple replies depend on "
+        row("10020/3.1.6",1418,1430,"Group client","Deduplication and handling multiple replies depend on "
             "implementation and application context.","Record application delivery separately from packet receipt."),
         row("7252/4.8.2",1664,1675,"Timer profile",
             "Table 3 defaults are 145 seconds for NON_LIFETIME, 100 for MAX_LATENCY and 247 for EXCHANGE_LIFETIME.",
             "Keep the unicast MID lifetime separate from group token reuse under RFC 10020 §3.1.5."),
         row("10020/3.6",1853,1861,"Group client","Apply NSTART per group address and port with default one.",
             "Record active exchanges and the actual configuration."),
-        row("10020/3.6",1863,1876,"Group client","When no server in the group responds, keep the average sending "
+        row("10020/3.6",1863,1877,"Group client","When no server in the group responds, keep the average sending "
             "rate within PROBING_RATE, one byte per second by default.","Identify any configured replacement rate."),
         row("10020/3.6.1",1948,1958,"Group OSCORE server","Use a default Leisure of 10 seconds if group mode "
             "is configured and 6.5 seconds for pairwise-only groups. Apply Leisure to each new response "

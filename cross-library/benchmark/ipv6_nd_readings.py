@@ -195,7 +195,7 @@ def populate(add):
 
 def context():
     items=[
-        ("2.2",460,468,"Link model","Separate one-way reachability from non-transitive reachability.",
+        ("2.2",460,469,"Link model","Separate one-way reachability from non-transitive reachability.",
          "Verified EID 1595 corrects the former term to uni-directional."),
         ("3.1",854,858,"Router preference","The base comparison to IPv4 describes no preference field.",
          "Held EID 3440 and rejected EID 3367 do not add a preference field to the base checklist."),
@@ -203,23 +203,23 @@ def context():
          "Verified EID 3154 updates the default. Keep the explicit three-second minimum visible at the rounding boundary."),
         ("6.2.3",2526,2531,"RA sender","Advertise configured AdvCurHopLimit in Cur Hop Limit.",
          "Verified EID 4461 corrects the configuration variable."),
-        ("6.2.4",2599,2609,"Router","Rearm multicast scheduling with a uniform interval between minimum and maximum on each interface.",
+        ("6.2.4",2599,2612,"Router","Rearm multicast scheduling with a uniform interval between minimum and maximum on each interface.",
          "Include initial caps and response rate limits."),
         ("7.2.5",3590,3603,"NA receiver","On accepted INCOMPLETE resolution record address and router role, select REACHABLE for solicited or STALE otherwise and release queued packets.",
          "Ignore Override for this entry state."),
-        ("7.3",3796,3822,"Reachability","Apply neighbor detection to unicast traffic, separating host paths from routers with an equivalent mechanism.",
+        ("7.3",3795,3829,"Reachability","Apply neighbor detection to unicast traffic, separating host paths from routers with an equivalent mechanism.",
          "Use the detailed confirmation and state rules in Sections 7.3.1 and 7.3.3."),
-        ("7.3.3",3968,3997,"State oracle","Upper-layer advice cannot resolve INCOMPLETE. After ReachableTime, STALE may be deferred to first use. Sending then starts DELAY before PROBE unless confirmed.",
+        ("7.3.3",3967,3997,"State oracle","Upper-layer advice cannot resolve INCOMPLETE. After ReachableTime, STALE may be deferred to first use. Sending then starts DELAY before PROBE unless confirmed.",
          "Require timing and actual traffic. A missing transition in an idle capture proves little."),
         ("7.3.3",3999,4009,"Probe oracle","In PROBE unicast NS and retry even without traffic until confirmation or retry exhaustion.",
          "Registered RFC 6775 neighbors have a different retention rule."),
         ("10",4337,4366,"Timer oracle","Base initial and final RA counts are three, initial cap 16 seconds, multicast gap three seconds and solicited maximum delay half a second. Base RS and probe counts are three.",
          "Record link overrides before comparison."),
-        ("10",4366,4393,"Timer oracle","Base reachability is 30000 ms with factors 0.5 through 1.5, retransmission 1000 ms and first probe delay five seconds.",
+        ("10",4366,4394,"Timer oracle","Base reachability is 30000 ms with factors 0.5 through 1.5, retransmission 1000 ms and first probe delay five seconds.",
          "Link specifications may override constants."),
         ("11.1",4450,4453,"Cache terminology","The NA example concerns the neighbor cache.",
          "Verified EID 6983 corrects the named data structure."),
-        ("C",4975,4984,"State table","Outside INCOMPLETE, absent TLLA still updates IsRouter. Solicited yields REACHABLE and unsolicited leaves state unchanged.",
+        ("C",4975,4982,"State table","Outside INCOMPLETE, absent TLLA still updates IsRouter. Solicited yields REACHABLE and unsolicited leaves state unchanged.",
          "Verified EID 2709 aligns the table with Section 7.2.5. Held EID 2797 adds no condition here."),
     ]
     return [dict(section="4861/"+s,first=a,last=b,role=role,expectation=rule,boundary=scope)

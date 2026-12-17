@@ -152,7 +152,7 @@ def context():
     rows=[
         ("6347/4.1",418,426,"Version field","Read FEFD as the DTLS 1.2 record version.",
          "Reported 4642 concerns the explanatory comparison. Keep the negotiated version separate."),
-        ("6347/4.1",434,446,"Record framing","Track fragment length and advance the explicit record number independently from zero for each epoch.",
+        ("6347/4.1",434,457,"Record framing","Track fragment length and advance the explicit record number independently from zero for each epoch.",
          "Reported 5026 concerns the plaintext length limit. Do not compare encrypted length to a plaintext bound."),
         ("6347/4.1.1",524,533,"Association mapping","Bind the transport endpoints and parse consecutive records beginning at the start of each datagram.",
          "Preserve the server-visible tuple when using a relay. No connection identifier extension is assumed."),

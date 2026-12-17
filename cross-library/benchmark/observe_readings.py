@@ -137,7 +137,7 @@ def context():
          "An omitted option has no default. A present empty option encodes zero."),
         ("2",470,484,"Server","Observe zero adds a relation and one removes it. Declining can yield an ordinary GET.",
          "An identifier alone cannot establish acceptance."),
-        ("2",486,488,"Cache","Exclude Observe from the Cache-Key. Responses may be reusable across ordinary and observation requests.",
+        ("2",486,490,"Cache","Exclude Observe from the Cache-Key. Responses may be reusable across ordinary and observation requests.",
          "Match the remaining key. Apply marker 7641-490-1 when serving ordinary GET."),
         ("2",498,500,"Codec","Represent Observe as a network-order unsigned integer.",
          "Apply the CoAP uint encoding rules independently of option multiplicity."),
