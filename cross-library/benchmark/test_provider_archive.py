@@ -81,16 +81,19 @@ class ProviderArchive(unittest.TestCase):
             for s in r["samples"]:
                 for digest in s["packets"]:
                     self.assertEqual(len(bytes.fromhex(digest)),32)
-        self.assertEqual([r["samples"][2]["wire_requests"] for r in rows[:6]],[[2]]*6)
-        self.assertEqual([r["samples"][2]["wire_responses"] for r in rows[:6]],[[]]+[[128]]*5)
+        self.assertEqual([r["samples"][2]["client_to_server_codes"] for r in rows[:6]],[[2]]*6)
+        self.assertEqual([r["samples"][2]["server_to_client_codes"] for r in rows[:6]],[[]]+[[128]]*5)
         self.assertEqual([r["samples"][2]["client_code"] for r in rows[:6]],[None]*3+[128,None,None])
         self.assertEqual([r["samples"][2]["callback_code"] for r in rows[:6]],[None,128]*3)
         self.assertEqual([r["samples"][5]["updates"] for r in rows[:6]],[None,1]*3)
         self.assertEqual([r[3] for r in archive.refusals(self.data)],
                          ["request timed out"]*3+["4.00","request timed out","NotAProtectedMessage"])
         self.assertEqual([s["callback_code"] for s in rows[6]["samples"]],[65,129,128,69,68,129,69])
-        self.assertEqual(rows[7]["samples"][0]["wire_responses"],[68,68])
+        self.assertEqual(rows[7]["samples"][0]["server_to_client_codes"],[68,68])
         self.assertEqual(rows[7]["samples"][0]["client_code"],69)
+        for key in ("client_to_server_codes","server_to_client_codes"):
+            self.assertEqual(sum(s[key].count(0) for r in rows for s in r["samples"]),4)
+        self.assertIn("code 0 marks an empty ACK",archive.CONTEXT)
         self.assertNotIn("payload_hex",json.dumps(self.data))
         self.assertNotIn("token_hex",json.dumps(self.data))
 

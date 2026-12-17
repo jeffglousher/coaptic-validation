@@ -103,7 +103,7 @@ def trials(data,entry):
                     suite=SUITE,collector=SUITE,refs=row["requirement"]+" · "+row["url"],obligation=SCOPE,
                     expected=row["expected"],oracle=ORACLE,limits=row["limitation"],
                     images={name:row["version"]+" · source "+row["revision"]+" · Go tool "+upstream.GO_SHA256},
-                    evidence=row["event_pointer"]+f' · indices {row["start_event"]} and {row["terminal_event"]} · '+
+                    evidence=f'providers-1.json#/cases/{i} · file {PIN} · '+row["event_pointer"]+f' · indices {row["start_event"]} and {row["terminal_event"]} · '+
                     row["events_sha256"]+" · go "+" ".join(job["args"]))
 
 

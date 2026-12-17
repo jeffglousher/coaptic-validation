@@ -125,8 +125,8 @@ def packet_digest(value):
 
 def operation(step,requests,responses,packets,*,client=None,callback=None):
     # CoAP's outer code, the client's receipt and a server callback can all differ.
-    return dict(step=step,wire_requests=[bytes.fromhex(v)[1] for v in requests],
-                wire_responses=[bytes.fromhex(v)[1] for v in responses],
+    return dict(step=step,client_to_server_codes=[bytes.fromhex(v)[1] for v in requests],
+                server_to_client_codes=[bytes.fromhex(v)[1] for v in responses],
                 client_event=client["event"] if client else None,
                 client_code=client.get("code") if client else None,
                 client_error=client.get("message") if client else None,
@@ -160,9 +160,9 @@ def code_text(code):
 
 def refusal(steps):
     step=steps[2]
-    require(step["step"]=="wrong-key PUT" and step["wire_requests"]==[2] and step["wire_responses"] in ([],[128])
+    require(step["step"]=="wrong-key PUT" and step["client_to_server_codes"]==[2] and step["server_to_client_codes"] in ([],[128])
             and all(steps[i]["client_code"]==69 for i in (3,5)),"unexpected OSCORE state sequence")
-    wire="unprotected 4.00" if step["wire_responses"] else "no response observed"
+    wire="unprotected 4.00" if step["server_to_client_codes"] else "no response observed"
     receipt=step["client_error"] or code_text(step["client_code"])
     return wire,receipt
 
@@ -330,7 +330,8 @@ def refusals(data):
 WH=["Index","Fixture direction","Wrong-key PUT · wire response","Client receipt","Protected readbacks"]
 CONTEXT=("An unprotected error may reach the observer without a numeric client receipt. "
          "The two protected readbacks check the value after the wrong-key and unprotected writes. "
-         "Operations use application method names. Wire codes can differ from client or callback codes.")
+         "Operations use application method names. Wire codes follow relay direction and can differ from client "
+         "or callback codes. In these traces, code 0 marks an empty ACK in either direction.")
 HEAD=["Archive","Case","Positions","Already indexed","Reviewed scope"]
 AH=["Coaptic","ACK","ACK sent (ms)","Retry (ms)","Window (ms)","Delivery","Index"]
 NOTE=("Indices start at zero in the provider table. Each sample is a message, an OSCORE operation or "

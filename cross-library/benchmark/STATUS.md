@@ -8,6 +8,24 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+The [earlier host inventory](earlier_host.py) links 51 pinned inputs
+to the trials that cite them. The 30-job campaign at 25207ace had one
+ESPHome import error, 30 skips and 9,381 passing names. A separate
+environment recheck passed 42 methods. Across 16 common profiles
+8,032 exact label occurrences match, including repetitions. Two
+examples moved unchanged. Q-Block2 refusal inputs changed. The
+[span verifier](host_labels.py) checks the original objects.
+The newer 80d08de0 Plugtest run exercised 12 additional Observe directions
+across eleven descriptions, with eight passes and four failures. Keep
+the 29 link scenarios open and count the three smoke controls separately.
+
+The [storage diagnostic](storage_view.py) compares two Coaptic builds
+on Windows loopback. Each of eight self-pair runs retained an assembled
+response after a short output refusal, completed pickup and transferred
+a second body. The measured layout was 32 bytes smaller per App in
+25207ace than in 72ef786a. Totals include the two Apps, one static
+backing array and one output. No peak RAM or peer ranking follows.
+
 The [provider archive](provider_archive.py) reconciles 48 positions from
 nine retained files. Two share the original bare-message trials in the
 historical ledger. Of 46 added positions, 32 are partial and eight have
