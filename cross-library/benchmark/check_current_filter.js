@@ -296,9 +296,9 @@ assert.ok(html.includes('href="#sequential"') && html.includes('id="sequential"'
 assert.ok(html.includes('href="#rfc9528-3682"') && html.includes('id="rfc9528-3682"'));
 const exchanges={campaign:"Supplemental provider fixtures"};
 assert.equal(count(exchanges),40);
-assert.equal(count({...exchanges,search:"on the wire · unprotected 4.00"}),5);
+assert.equal(count({...exchanges,search:"outer post) · wire response · unprotected 4.00"}),5);
 assert.equal(count({...exchanges,search:"client receipt · request timed out"}),4);
-assert.equal(count({...exchanges,search:"on the wire · no response observed"}),1);
+assert.equal(count({...exchanges,search:"outer post) · wire response · no response observed"}),1);
 assert.equal(count({...exchanges,role:"fixture",verdict:"PARTIAL"}),32);
 assert.equal(count({...exchanges,role:"fixture",verdict:"PASS"}),8);
 assert.equal(count({...exchanges,role:"client"})+count({...exchanges,role:"server"}),0);

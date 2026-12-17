@@ -81,6 +81,7 @@ class ProviderArchive(unittest.TestCase):
             for s in r["samples"]:
                 for digest in s["packets"]:
                     self.assertEqual(len(bytes.fromhex(digest)),32)
+        self.assertEqual([r["samples"][2]["wire_requests"] for r in rows[:6]],[[2]]*6)
         self.assertEqual([r["samples"][2]["wire_responses"] for r in rows[:6]],[[]]+[[128]]*5)
         self.assertEqual([r["samples"][2]["client_code"] for r in rows[:6]],[None]*3+[128,None,None])
         self.assertEqual([r["samples"][2]["callback_code"] for r in rows[:6]],[None,128]*3)

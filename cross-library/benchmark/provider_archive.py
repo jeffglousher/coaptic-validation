@@ -160,7 +160,7 @@ def code_text(code):
 
 def refusal(steps):
     step=steps[2]
-    require(step["step"]=="wrong-key PUT" and step["wire_responses"] in ([],[128])
+    require(step["step"]=="wrong-key PUT" and step["wire_requests"]==[2] and step["wire_responses"] in ([],[128])
             and all(steps[i]["client_code"]==69 for i in (3,5)),"unexpected OSCORE state sequence")
     wire="unprotected 4.00" if step["wire_responses"] else "no response observed"
     receipt=step["client_error"] or code_text(step["client_code"])
@@ -214,7 +214,7 @@ def reconcile(schedule,docs):
         if wire and "exchanges" in raw:
             response,receipt=refusal(observations)
             evidence["original_actual"]=evidence.pop("actual")
-            evidence["actual"]=(f"Wrong-key PUT on the wire · {response}. Client receipt · {receipt}. "
+            evidence["actual"]=(f"Wrong-key application PUT (outer POST) · wire response · {response}. Client receipt · {receipt}. "
                                 "Both protected readbacks matched the updated value. "
                                 f'{sum(len(s["packets"]) for s in observations)} datagrams.')
         if name=="ack-recheck-1":
