@@ -96,8 +96,8 @@ class LanguageTests(unittest.TestCase):
             self.assertEqual(keys[key]["literal"], "MUST")
             self.assertIn(text,keys[key]["interpretation"])
         self.assertLess(keys["7252-1249-1"]["column"], keys["7252-1249-2"]["column"])
-        self.assertTrue(all(not r["role"] and not r["interpretation"] and not r["verified_correction"]
-                            for r in rows if r["review"] == "Unreviewed reference"))
+        self.assertEqual(len(data["readings"]),len(rows))
+        self.assertTrue(all(r["role"] and r["interpretation"] and r["limitations"] for r in rows))
         self.assertEqual("Non-proxy server", keys["7252-2053-1"]["role"])
         self.assertEqual("4949", keys["7252-3180-1"]["verified_correction"])
         self.assertEqual("5078", keys["7252-3597-1"]["verified_correction"])
@@ -453,6 +453,35 @@ class LanguageTests(unittest.TestCase):
         self.assertIn("nil",extras[681]["expectation"])
         self.assertIn("new sender sequence",extras[737]["expectation"])
         self.assertIn("lower bound",extras[3835]["expectation"])
+
+    def test_group_oscore_modes_windows_and_generation(self):
+        audit=language.current()
+        rows={r["marker"]:r for r in language.records(audit) if r["document"]=="RFC10021"}
+        self.assertEqual(len(rows),247)
+        self.assertEqual(sum(r["review"]=="Scoped interpretation" for r in rows.values()),234)
+        for line,text in ((672,"Master Salt"),(1124,"all new"),(1837,"oldest"),(2208,"context changed"),
+                          (2373,"unexpected server"),(2777,"Partial IV"),(3228,"every peer"),(3337,"Birth Gid")):
+            self.assertIn(text,rows[f"10021-{line}-1"]["interpretation"])
+        self.assertEqual(rows["10021-3959-1"]["phrase"],"NOT RECOMMENDED")
+        self.assertEqual(rows["10021-2978-1"]["role"],"Link parser")
+        self.assertEqual(rows["10021-2978-2"]["role"],"Link publisher")
+        extra={r["first"]:r for r in audit["context"] if r["section"].startswith("10021/")}
+        self.assertEqual(len(extra),21)
+        for pos,text in ((523,"greatest"),(676,"smallest"),(2875,"A128CTR"),(2937,"ECDH-SS")):
+            self.assertIn(text,extra[pos]["expectation"])
+        data=deepcopy(language.errata_review.expanded())
+        data["items"].append({"doc-id":"RFC10021","errata_id":"new"})
+        with patch.object(language.errata_review,"expanded",return_value=data):
+            with self.assertRaisesRegex(ValueError,"Group OSCORE errata"):
+                language.current()
+
+    def test_complete_keyword_index_does_not_silently_shrink(self):
+        for key in ("10021-2208-1","6775-1089-1","8505-2377-1"):
+            readings=language.review()
+            del readings[key]
+            with patch.object(language,"review",return_value=readings):
+                with self.assertRaisesRegex(ValueError,"missing marker review"):
+                    language.current()
 
     def test_ipv6_nd_link_and_neighbor_states(self):
         audit=language.current()

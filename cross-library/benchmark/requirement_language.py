@@ -35,6 +35,7 @@ import dtls13_readings
 import extended_nd_readings
 import lowpan_nd_readings
 import ipv6_nd_readings
+import group_oscore_readings
 import oscore_readings
 import oscore_roles
 import proxy_readings
@@ -268,6 +269,7 @@ def review():
     extended_nd_readings.populate(add)
     lowpan_nd_readings.populate(add)
     ipv6_nd_readings.populate(add)
+    group_oscore_readings.populate(add)
     oscore_readings.populate(add)
     oscore_roles.populate(add)
     proxy_readings.populate(add)
@@ -320,8 +322,11 @@ def current():
                  +stream_readings.context()+problem_readings.context()+cbor_readings.context()+trace_readings.context()
                  +combined_readings.context()+group_scope.context()+dtls_readings.context()+oscore_readings.context()+oscore_roles.context()+raw_key_readings.context()
                  +lowpan_readings.context()+rd_readings.context()+edhoc_readings.context()+dtls13_readings.context()
-                 +extended_nd_readings.context()+lowpan_nd_readings.context()+ipv6_nd_readings.context())
-    list(records(audit))
+                 +extended_nd_readings.context()+lowpan_nd_readings.context()+ipv6_nd_readings.context()
+                 +group_oscore_readings.context())
+    rows=list(records(audit))
+    require(all(r["role"] and r["interpretation"] and r["limitations"]
+                and r["review"]!="Unreviewed reference" for r in rows),"missing marker review")
     status = {r["errata_id"]: r for r in errata_review.expanded()["items"]}
     require(status["8589"]["errata_status_code"] == "Verified"
             and (status["8589"]["doc-id"],status["8589"]["section"]) == ("RFC8949","5.6.1")
@@ -368,6 +373,7 @@ def current():
                  "7939":("7.1.1",held),"7940":("7.1.2",held),"7941":("6.1.1",held),
                  "7942":("6.1.2",held),"7943":("8.1",held),"8055":("4.2",held)},
             "revisit IPv6 ND errata")
+    require(not any(r["doc-id"]=="RFC10021" for r in status.values()),"revisit Group OSCORE errata")
     for item in audit["readings"].values():
         if correction := item["correction"]:
             require(correction in status, "unknown correction")
@@ -387,7 +393,7 @@ def summary(audit):
     duties = sum(r["kind"] == "Scoped interpretation" for r in audit["readings"].values())
     return (f"{total:,} markers in {len(audit['markers'])} original documents. "
             f"{duties:,} have scoped interpretations and {reviews-duties:,} are classified as context. "
-            f"{total-reviews:,} remain unreviewed. Also see {len(audit['context'])} separately reviewed passages outside the index.")
+            f"{total-reviews:,} remain unreviewed. Also see {len(audit['context'])} additional reviewed passages. These may overlap indexed lines.")
 
 
 if __name__ == "__main__":

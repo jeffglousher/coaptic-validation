@@ -8,6 +8,14 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+The [Group OSCORE review](https://www.rfc-editor.org/rfc/rfc10021.html)
+covers all 247 indexed positions and 21 additional passages, including
+mandatory algorithms in Section 10 without uppercase keywords. Distinguish
+group and pairwise processing, external signature checking, manager actions
+and ordinary OSCORE. Track each sender and context generation for responses
+within a long exchange. Compression examples alone cannot establish
+cryptographic success. All endpoint evidence requirements remain in force.
+
 The [RFC 4861](https://www.rfc-editor.org/rfc/rfc4861.html) audit includes
 all 246 positions and 13 further passages. The index now recognizes
 Appendix D and keeps numbered diagram steps distinct from headings.
@@ -192,9 +200,9 @@ include four matching format 257 response-code fields. Both Coaptic NON
 responses still fail the rejection requirement. Earlier mixed Block1
 checks retained a code and readback only.
 
-The original-language index has 2,075 scoped readings, 509 context entries
-and 247 unreviewed markers. These are search positions. They give no
-compliance credit. The 396 additional passages cover areas including
+The original-language index has 2,309 scoped readings and 522 context entries
+across all 2,831 positions. These are search positions. They give no
+compliance credit. The 417 additional passages cover areas including
 block completion, changed size estimates, tag lists, concurrent operations,
 discovery, Echo authority, No-Response, FETCH, patch methods, 4.29, Hop-Limit, reliable transports, problem details, registry scope, CBOR encoding profiles, EDHOC handshake and transport rules, examples, combined requests, Resource Directory registration and lookup, group Block2 selection, DTLS 1.2 and 1.3, AES-CCM, raw public keys and OSCORE message processing.
 The [extended token schedule](TOKEN-ROLES.md) keeps
