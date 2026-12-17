@@ -454,6 +454,28 @@ class LanguageTests(unittest.TestCase):
         self.assertIn("new sender sequence",extras[737]["expectation"])
         self.assertIn("lower bound",extras[3835]["expectation"])
 
+    def test_extended_nd_role_scope(self):
+        audit=language.current()
+        rows={r["marker"]:r for r in language.records(audit) if r["document"]=="RFC8505"}
+        self.assertEqual(len(rows),124)
+        self.assertEqual(sum(r["review"]=="Non-normative appendix" for r in rows.values()),32)
+        self.assertTrue(all(r["role"] and r["limitations"] and not r["verified_correction"]
+                            for r in rows.values()))
+        for pos,term in (("573-1","status 6"),("972-1","desynchronization"),("1139-1","own link"),
+                         ("1379-1","binding"),("1379-2","legacy DAR"),("1492-1","minimum")):
+            self.assertIn(term,rows["8505-"+pos]["interpretation"])
+        self.assertEqual(rows["8505-2377-1"]["review"],"Non-normative appendix")
+        extra={r["first"]:r for r in audit["context"] if r["section"].startswith("8505/")}
+        self.assertEqual(len(extra),10)
+        self.assertIn("8433",extra[1113]["boundary"])
+        self.assertIn("saturation (9)",extra[1241]["expectation"])
+        self.assertIn("5574 and 8484",extra[1580]["boundary"])
+        data=deepcopy(language.errata_review.expanded())
+        next(r for r in data["items"] if r["errata_id"]=="5557")["errata_status_code"]="Verified"
+        with patch.object(language.errata_review,"expanded",return_value=data):
+            with self.assertRaisesRegex(ValueError,"extended ND errata"):
+                language.current()
+
     def test_dtls13_version_epoch_and_flight(self):
         audit=language.current()
         rows={r["marker"]:r for r in language.records(audit) if r["document"]=="RFC9147"}
