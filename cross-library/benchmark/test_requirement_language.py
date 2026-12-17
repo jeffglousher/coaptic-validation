@@ -654,6 +654,10 @@ class LanguageTests(unittest.TestCase):
             self.assertEqual(language.TITLE.match(line)[1], section)
         self.assertIsNone(language.TITLE.match("1. Protect with         |      request #1      |"))
         keys = {r["marker"]:r for r in language.records(language.current())}
+        self.assertEqual(language.TITLE.match("Appendix D: Summary of IsRouter Rules")[1],"D")
+        self.assertIsNone(language.TITLE.match("D: message field"))
+        self.assertEqual(keys["4861-5118-1"]["section"],"D")
+        self.assertEqual(keys["8613-3997-1"]["section"],"B.2")
         self.assertEqual(keys["6347-233-1"]["section"], "1.1")
         self.assertEqual(keys["6347-1332-1"]["section"], "4.2.4.1")
 

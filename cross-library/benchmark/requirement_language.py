@@ -43,11 +43,11 @@ import errata_review
 from replay import require
 
 INDEX = Path(__file__).parent/"fixtures/language-20261216.json"
-PIN = "ad554a3c0a176df3e277f1feebc8cb1ac2297021f263f47298810847fe9755ea"
+PIN = "d4f5c5593bb97a1099a0d1f9f8758049a8be225e67058d7fae3e70a39f5ab98e"
 TERM = re.compile(r"\b(?:MUST|SHALL|SHOULD|REQUIRED|RECOMMENDED|MAY|OPTIONAL)\b")
 NEGATIVE = INDEX.with_name("negation-20261216.json")
 NEGATIVE_PIN = "9b5b8c28f00fa48c96209c1f1d52267fd198cb9bbbdff2c7680461cd409b3405"
-TITLE = re.compile(r"^(?:Appendix )?((?:[A-Z]|\d+)(?:\.\d+)*)\.(?:  |(?<=\d\.\d\.) )\S")
+TITLE = re.compile(r"^(?:Appendix )?((?:[A-Z]|\d+)(?:\.\d+)*)(?:\.(?:  |(?<=\d\.\d\.) )|(?<=^Appendix [A-Z]): )\S")
 NOTE = ("The index locates upper-case words in the pinned text. Conventions, quotations and examples "
         "can contain these words. The phrase includes adjacent NOT, including across one line break. "
         "One sentence may impose several duties or none. Requirements can "
