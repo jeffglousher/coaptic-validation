@@ -1,5 +1,6 @@
 """Check every scheduled retry, endpoint, body and timestamp against the frozen plan."""
 from collections import Counter
+from datetime import datetime,timezone
 from hashlib import sha256
 import json
 
@@ -35,16 +36,51 @@ def timing(row,target):
                 recovery_ns=times[2],gap_ns=gap,ready_retry_ns=ready_retry,band_s=fit)
 
 
+def interrupted(row,seed,start,stop,seen):
+    failure=row["interruption"]
+    require(type(failure["kind"]) is str and failure["kind"] and len(row["ops"])<=3,
+            "missing interruption reason")
+    audit.sequence(start,row["submitted"],row["launched"],failure["at"],stop)
+    # Preserve independently verified results before a truncated operation.
+    # An incomplete or malformed exchange is never a successful receipt.
+    verified=[]
+    missed=[]
+    mids={}
+    endpoint=None
+    prior=row["launched"]
+    for i,op in enumerate(row["ops"]):
+        if "result" not in op:
+            break
+        phase=("warm","drop","recovery")[i]
+        try:
+            if endpoint is None:
+                endpoint=op["rx"][0]["port"]
+            audit.sequence(prior,op["start"],op["end"],failure["at"])
+            gap=audit.exchange(op,phase,i+1,row["actor"],seed,endpoint,mids,row.get("loss"))
+        except (ValueError,KeyError,IndexError,TypeError,audit.wire.Mismatch):
+            break
+        require(op["reply"] not in seen,"copied ACK")
+        seen.add(op["reply"])
+        prior=op["end"]
+        elapsed=op["end"]-op["start"]
+        verified.append(dict(phase=phase,service_ns=elapsed))
+        limit=rules.PROFILE["budget_ns" if phase=="drop" else "normal_ns"]
+        if elapsed>limit:
+            missed.append(phase)
+        if phase=="drop" and gap<rules.PROFILE["minimum_ns"]:
+            missed.append("early retry")
+    return dict(status="FAIL" if missed else "PARTIAL",eligible=False,misses=missed,
+                reason=failure["kind"],verified_prefix=verified)
+
+
 def client(row,actor,seed,spec,info,start,stop,ports,seen):
     require(row["actor"]==actor,"client order changed")
     if "interruption" in row:
-        require(type(row["interruption"]["kind"]) is str and row["interruption"]["kind"],
-                "missing interruption reason")
-        return dict(status="PARTIAL",eligible=False,reason=row["interruption"]["kind"])
-    require(set(row)=={"actor","ops","launched","ready","reference_port","identity","before",
+        return interrupted(row,seed,start,stop,seen)
+    require(set(row)=={"actor","ops","submitted","launched","ready","handoff","reference_port","identity","before",
                        "loss","after","exit","output_end","trailing","closed"} and
-            type(row["exit"]) is int and row["exit"]==0 and row["output_end"] is True
-            and row["trailing"] is False,"missing clean exit")
+            type(row["exit"]) is int and type(row["output_end"]) is type(row["trailing"]) is bool,
+            "missing terminal evidence")
     worker=row["identity"]
     expected=info["worker"] if actor=="aiocoap" else info["info"]["binaries"][actor]
     require(worker["image"]==expected and all(type(worker[k]) is int and worker[k]>0 for k in ("launcher","worker"))
@@ -61,7 +97,8 @@ def client(row,actor,seed,spec,info,start,stop,ports,seen):
     sample(after,loss)
     target=row["ready"]+spec["offset_ms"]*rules.MS
     a,b,c=row["ops"]
-    audit.sequence(start,row["launched"],row["ready"],before["at"],a["start"],a["end"],
+    audit.sequence(start,row["submitted"],row["launched"],row["ready"],row["handoff"],
+                   before["at"],a["start"],a["end"],
                    checks[0]["at"],b["start"],b["end"],c["start"],c["end"],
                    after["at"],checks[-1]["at"],row["closed"],stop)
     audit.sequence(target,b["start"])
@@ -70,22 +107,32 @@ def client(row,actor,seed,spec,info,start,stop,ports,seen):
         audit.exchange(op,phase,i,actor,seed,endpoint,mids,loss)
         require(op["reply"] not in seen,"copied ACK")
         seen.add(op["reply"])
-    return timing(row,target)
+    result=dict(timing(row,target),handoff_ns=row["handoff"]-row["ready"],
+                launch_wait_ns=row["launched"]-row["submitted"],warm_wait_ns=a["start"]-row["ready"],
+                recovery_wait_ns=c["start"]-b["end"])
+    if row["exit"] or not row["output_end"] or row["trailing"]:
+        result.update(eligible=False,status="FAIL" if result["misses"] else "PARTIAL",
+                      reason="unclean exit or trailing observations")
+    return result
 
 
-def inspect(doc,digest,inputs,pilot):
+def inspect(doc,digest,inputs,pilot,plan_digest):
     plan,finish,rounds=doc["plan"],doc["finish"],doc["rounds"]
     require(receipt(finish)==digest and finish["inputs"]==inputs==plan["inputs"],"changed control identity")
+    started,ended=(datetime.fromisoformat(v) for v in (plan["started"],finish["finished"]))
+    require(started.tzinfo==ended.tzinfo==timezone.utc and ended>started,"wrong acquisition chronology")
     root=bytes.fromhex(finish["root"])
     require(len(root)==32 and sha256(root).hexdigest()==plan["commitment"],"changed challenge")
     schedule=list(rules.schedule(pilot))
     require(plan["pilot"] is pilot and seal(plan["profile"])==seal(rules.PROFILE) and
             seal(plan["schedule"])==seal(schedule),"different retry plan")
     pin=receipt(plan)
+    require(pin==plan_digest,"changed prelaunch commitment")
     hashes={"plan.json":pin}
     seen=set()
     results=[]
     previous=0
+    counters=None
     for i,(spec,r) in enumerate(zip(schedule,rounds,strict=True)):
         hashes[f"round-{i:02}.json"]=receipt(r)
         seed=rules.challenge(root,i)
@@ -93,10 +140,18 @@ def inspect(doc,digest,inputs,pilot):
                 "different round or evidence")
         audit.sequence(previous,r["origin"])
         a,b=r["before"],r["after"]
-        sample(a,None)
+        sample(a,counters)
         sample(b,a)
+        counters=b
         audit.sequence(a["at"],b["at"])
         previous=r["origin"]+b["at"]
+        audit.sequence(a["at"],*(row["submitted"] for row in r["clients"]),b["at"])
+        pids=set()
+        for row in r["clients"]:
+            if "identity" in row:
+                names={row["identity"][k] for k in ("worker","launcher")}
+                require(not pids&names,"shared client process")
+                pids.update(names)
         ports=set()
         for j,(actor,row) in enumerate(zip(spec["actors"],r["clients"],strict=True)):
             proof=client(row,actor,seed,spec,inputs,a["at"],b["at"],ports,seen)

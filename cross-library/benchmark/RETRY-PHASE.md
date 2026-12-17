@@ -12,13 +12,21 @@ binaries. It never changes the historical record.
 The frozen [plan](retry_phase.py) defines the population, rotation,
 challenge, budgets and analysis. Each round starts five separate client
 processes and runs a serial three-GET sequence on each. The reference
-records a warm-up, one deliberate first-request loss and an immediate
-recovery. Only dispatch offset varies across the three arms. Process
+records a warm-up, one deliberate first-request loss and a recovery
+read. The waits from READY to first dispatch and from successful retry
+to recovery dispatch are separate diagnostics. Only dispatch offset varies across the three arms. Process
 startup, native randomness and contention can differ. READY is the
-harness observation of the line emitted after initial client setup.
+reader thread’s timestamp of the line emitted after initial client setup.
 It is an approximation to the start of any internal timer.
 
-A 500 ms pilot on all five actors is separate. For the full run the six
+The first pilot discarded the reader timestamp and measured after
+handoff. Its original plan also assigned unequal submission positions
+across offsets. Keep its five observations separate. Revision 2 records
+both times, rotates submission order once per permutation, and holds it
+constant within that block. Actual launch order can differ. Neither
+pilot enters the full-run analysis. All timing thresholds stay the same.
+
+A new 500 ms pilot on all five actors is separate. For the full run the six
 permutations of 500, 1,750 and 2,500 ms are each used once. Each actor
 contributes six blocks. Midpoint failures remain in the record. For
 each block subtract the 500 ms drop service time from the 2,500 ms
@@ -45,7 +53,8 @@ source, package and image hashes before launching clients. No build,
 external endpoint or device is required for these observations.
 
 ```powershell
-& $py -B retry_phase_collect.py $clients "$output/pilot" --pilot
+New-Item -ItemType Directory -Path $output -ErrorAction Stop
+& $py -B retry_phase_collect.py $clients "$output/pilot-2" --pilot
 & $py -B retry_phase_collect.py $clients "$output/full"
 ```
 

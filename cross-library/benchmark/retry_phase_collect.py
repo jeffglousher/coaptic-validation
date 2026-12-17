@@ -5,9 +5,12 @@ from contextlib import ExitStack
 from datetime import datetime, timezone
 from hashlib import sha256
 from pathlib import Path
+import queue
 import secrets
 import select
+import subprocess
 import sys
+import threading
 
 import check_clients
 import client_soak as c
@@ -67,12 +70,29 @@ def owner(handle,worker,identity,origin):
     identity["checks"].append(dict(pid=worker.pid,at=c.clock()-origin,port=sockets[0].laddr.port))
 
 
-def client(actor,spec,command,info,seed,origin):
-    row=dict(actor=actor,ops=[],launched=c.clock()-origin)
+def start(stack,cmd,row,origin):
+    # The archived client launcher discards the reader timestamp. Keep both
+    # ends of that handoff without changing any source bound to the archive.
+    sock=stack.enter_context(c.b.datagram_socket())
+    proc=stack.enter_context(subprocess.Popen(
+        [*cmd,"read",str(sock.getsockname()[1])],stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,stderr=subprocess.STDOUT,bufsize=0))
+    stack.callback(c.b.stop,proc)
+    stream=queue.Queue(maxsize=32)
+    pump=threading.Thread(target=c.drain,args=(proc.stdout,stream),daemon=True)
+    pump.start()
+    received,line=stream.get(timeout=10)
+    row["handoff"]=c.clock()-origin
+    require(line=="READY","missing native readiness")
+    row["ready"]=received-origin
+    return sock,proc,stream,c.psutil.Process(proc.pid),pump
+
+
+def client(actor,spec,command,info,seed,origin,submitted):
+    row=dict(actor=actor,ops=[],submitted=submitted,launched=c.clock()-origin)
     try:
         with ExitStack() as stack:
-            handle=c.start(stack,command)
-            row["ready"]=c.clock()-origin
+            handle=start(stack,command,row,origin)
             sock,proc,stream,_,pump=handle
             row["reference_port"]=sock.getsockname()[1]
             worker,row["identity"]=worker_soak.identify(handle,actor,info)
@@ -122,7 +142,8 @@ def run(stage,output,pilot):
             seed=rules.challenge(root,i)
             origin=c.clock()
             before=snapshot(reference,origin)
-            tasks={k:pool.submit(client,k,spec,commands[k],images["info"],seed,origin) for k in spec["actors"]}
+            tasks={k:pool.submit(client,k,spec,commands[k],images["info"],seed,origin,c.clock()-origin)
+                   for k in spec["actors"]}
             rows=[task.result() for task in tasks.values()]
             result=dict(spec=spec,origin=origin,before=before,after=snapshot(reference,origin),
                         clients=rows,seed=seed.hex(),plan_sha256=anchor)
