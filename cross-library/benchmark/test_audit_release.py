@@ -29,7 +29,8 @@ class ReleaseSelection(unittest.TestCase):
 
     def test_exact_private_export_roster(self):
         files=export.PRIVATE_VIEWS
-        self.assertEqual(len(files),74)
+        self.assertEqual(len(files),77)
+        self.assertTrue({"obligations.csv","related-slots.csv","host-packets.csv"}<=files)
         self.assertTrue({"lan-reads.csv","lan-groups.csv","lan-monitor.csv","lan-reboots.csv",
                          "loopback-faults.csv","loopback-packets.csv","earlier-uploads.csv"}<=files)
         good=dict.fromkeys(files,"f"*64)
@@ -44,6 +45,23 @@ class ReleaseSelection(unittest.TestCase):
                 export.check_views(good|patch,"f"*64)
         with self.assertRaises(ValueError):
             export.receipt_pairs([("index.html","a"*64),("index.html","b"*64)])
+
+    def test_reopen_each_view_against_the_replay_receipt(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            hashes={}
+            for name in export.PRIVATE_VIEWS:
+                data=name.encode()
+                (root/name).write_bytes(data)
+                hashes[name]=export.sha256(data).hexdigest()
+            digest=hashes["matrix.json"]
+            export.check_directory(root,hashes,digest)
+            wrong=hashes|{"host-packets.csv":hashes["index.html"]}
+            with self.assertRaisesRegex(ValueError,"digest mismatch"):
+                export.check_directory(root,wrong,digest)
+            (root/"unreviewed.csv").write_bytes(b"not in the replay")
+            with self.assertRaisesRegex(ValueError,"directory roster"):
+                export.check_directory(root,hashes,digest)
 
     def test_export_binds_launcher_and_strict_result(self):
         with tempfile.TemporaryDirectory() as temp:

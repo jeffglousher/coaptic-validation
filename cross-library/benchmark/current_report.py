@@ -41,6 +41,8 @@ import provider_archive
 import earlier_host
 import lan_display
 import network_view
+import host_attempts
+import schedule_comparison
 import host_contracts
 import host_inventory_view as local_view
 import current_explorer as explorer
@@ -294,8 +296,9 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     if response_dir:
         local_jobs=local_view.inv.collect(folder,links)
         earlier=earlier_host.collect(BASE,PIN,local_jobs)
-    return dict(schema="private-coap-view/42", providers=provider_examples.collect(PIN), **({"retention":retention} if retention_dir else {}), **(dict(response=response,methods=methods,
-                 local_jobs=local_jobs,**earlier,contracts=contracts,selectors=selector_history.collect(),process=process,profiles=independent_view.collect(),
+    return dict(schema="private-coap-view/43", providers=provider_examples.collect(PIN), **({"retention":retention} if retention_dir else {}), **(dict(response=response,methods=methods,
+                 local_jobs=local_jobs,**earlier,host_packets=host_attempts.proof(files,links,campaigns),
+                 contracts=contracts,selectors=selector_history.collect(),process=process,profiles=independent_view.collect(),
                  sequential=sequential_view.collect(BASE,PIN),peer_archive=provider_archive.collect(BASE,PIN),
                  agreement=edhoc_archive.collect(BASE,PIN),october=edhoc_origins.collect()) if response_dir else {}), **({"echo":echo} if echo_dir else {}), **({"native":native} if native_dir else {}), **(matched if matched_dir else {}), **({"discovery":directories} if discovery_dir else {}),
                 **({"conditional":workflows} if conditional_dir else {}),
@@ -566,9 +569,11 @@ def non_table(record):
             f'{txt(pilot["limit"])}\nSHA-256 {pilot["sha256"]}</details>')
 
 
-def render(doc, events=None, diagnostics=None, memory=None):
+def render(doc, events=None, diagnostics=None, memory=None, compared=None):
     if events is None:
         events = ledger.rows(doc)
+    if compared is None and "host_packets" in doc:
+        compared=schedule_comparison.compare(doc,events)
     atomic = doc.get("atomic")
     extra_link = '<a href="#uploads">Uploads</a>' if atomic else ""
     h = doc["historical"]
@@ -584,7 +589,7 @@ def render(doc, events=None, diagnostics=None, memory=None):
              f'<p>Suite <b>{doc["readiness"]}</b> · Coaptic qualification <b>{doc["qualification"]}</b> · Private evidence</p>',
              '<nav aria-label="Report sections"><a href="#trials">Find a trial</a><a href="#gaps">Gaps</a>'
              '<a href="#plug">Plugtest</a><a href="#host">Host</a><a href="#live">Five stacks</a>'
-             +('<a href="#profiles">Earlier fixtures</a><a href="#agreement">EDHOC archive</a><a href="#sequential">Sequential EDHOC</a><a href="#provider-exchanges">Provider exchanges</a><a href="#earlier-host">Earlier host</a><a href="#storage">Block2 storage</a><a href="#lan">Physical LAN</a><a href="#fault-grid">Loopback faults</a><a href="#october">Original EDHOC controls</a><a href="#process">Process inventory</a><a href="#relay">Loss and repeats</a>' if "process" in doc else "")
+             +('<a href="#profiles">Earlier fixtures</a><a href="#agreement">EDHOC archive</a><a href="#sequential">Sequential EDHOC</a><a href="#provider-exchanges">Provider exchanges</a><a href="#earlier-host">Earlier host</a><a href="#storage">Block2 storage</a><a href="#lan">Physical LAN</a><a href="#fault-grid">Loopback faults</a><a href="#schedule">Attempts</a><a href="#october">Original EDHOC controls</a><a href="#process">Process inventory</a><a href="#relay">Loss and repeats</a>' if "process" in doc else "")
              +('<a href="#local">Named tests</a><a href="#contracts">Contracts</a><a href="#selectors">Observe selectors</a>' if "contracts" in doc else "")
              +('<a href="#methods">Methods</a>' if "methods" in doc else "")
              +('<a href="#response">No-Response</a>' if 'response' in doc else '')
@@ -610,6 +615,7 @@ def render(doc, events=None, diagnostics=None, memory=None):
              f'<details><summary>Private source records</summary>{links} · '
              f'<a href="{txt(doc["archive"])}">Full historical evidence</a></details>',
              explorer.explorer(events), explorer.gaps(doc, table),
+             schedule_comparison.render(doc,compared,table) if compared is not None else "",
              ext.render(doc["extensions"], table, verdict) if "extensions" in doc else "",
              edhoc_origins.render(doc["october"],table) if "october" in doc else "",
              earlier_host.render(doc,table) if "earlier_host" in doc else "",
@@ -858,11 +864,16 @@ def exports(saved):
             extra[path] = ledger.csv_text([record for label, run in
                 zip(paced.stats.LABELS, saved["paced"], strict=True) for record in view(run, label)])
     events = ledger.rows(saved)
+    compared=None
+    if "response" in saved:
+        compared=schedule_comparison.compare(saved,events)
+        extra.update(schedule_comparison.exports(saved,compared,ledger.csv_text))
     if "earlier_host" in saved:
         extra.update(earlier_host.exports(saved,events,ledger.csv_text,ledger.plug_notes))
     if "process" in saved:
         process_view.check_links(saved["process"],events)
-    return {**extra, "index.html": render(saved, events, diagnostics, memory), "matrix.md": ledger.markdown(saved, events, diagnostics, memory),
+    return {**extra, "index.html": render(saved, events, diagnostics, memory, compared),
+            "matrix.md": ledger.markdown(saved, events, diagnostics, memory, compared),
             "trials.csv": ledger.csv_text(events),
             "errata.csv": ledger.csv_text(saved["errata"]["items"]),
             "windows.csv": ledger.csv_text(ledger.windows(saved["historical"]["servers"]))}

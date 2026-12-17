@@ -382,6 +382,22 @@ assert.equal(count({...oldPost,implementation:"coaptic",verdict:"PASS"}),2);
 assert.equal(count({...oldPost,implementation:"coap-rs",search:"0.28.1"}),2);
 assert.ok(html.includes('href="#fault-grid"') && html.includes('id="fault-grid"'));
 assert.equal(rows.length,7659);
+assert.ok(html.includes('href="#schedule"') && html.includes('id="schedule"'));
+const schedule=html.split('<section id="schedule">')[1].split('</section>')[0];
+for(const CSV of ["obligations.csv","related-slots.csv","host-packets.csv"]) {
+    assert.ok(schedule.includes('href="'+CSV+'"'));
+}
+assert.equal(schedule.split(" untested or blocked · ").length-1,30);
+assert.equal(schedule.split("Separate evidence without grade transfer").length-1,45);
+const subjects=Array.from(schedule.matchAll(/<details><summary>(<span class="sr">.+?)<\/summary>/g),
+    m=>m[1].replace(/<span aria-hidden="true">→<\/span>/g,"").replace(/<[^>]+>/g,""));
+assert.equal(subjects.length,370);
+assert.equal(new Set(subjects).size,370);
+assert.equal(subjects.filter(x=>x.includes(" to server ")).length,200);
+assert.equal(schedule.split("Server behavior remains ungraded.").length-1,11);
+assert.equal(count({campaign:"Initial attempt",verdict:"BLOCKED",search:"[WinError 32]"}),25);
+assert.equal(count({campaign:"Initial attempt",verdict:"BLOCKED",stimulus:"unverified"}),7);
+assert.equal(count({campaign:"Clean rebuild",stimulus:"not reached",verdict:"FAIL"}),5);
 const markdown=fs.readFileSync(path.join(process.argv[2],"matrix.md"),"utf8");
 for(const side of ["client","server"]) {
     assert.equal(markdown.split(side+" derivation inputs · S-OSCORE-KAT").length-1,3);

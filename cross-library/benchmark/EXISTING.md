@@ -498,6 +498,22 @@ transport columns. The historical register contains 483 assignments and
 733 individual trials. Keep these separate from the three 370-row runs.
 A client failure before an injected loss leaves recovery untested.
 
+Open **Attempts** to compare each scheduled position with the original,
+the historical summary and the three later attempts. In obligations.csv,
+`role` matches the trial filter. For local derivations, `scheduled_role`
+names the input side. Build columns identify the campaign source even
+when Coaptic is absent from that position. Use related-slots.csv for
+individual links to other profiles. Resolve `common_pointer` and
+`pointer` in matrix.json. The 238 distinct links include diagnostics
+and unresolved work. Their outcomes cannot fill the clean positions.
+
+Use host-packets.csv to compare the 570 retained packet lists by source
+and position. The trace digest includes socket ports. The wire digest
+uses direction and bytes only. Equal payloads and millisecond durations
+can recur in fixed fixtures. Inspect the original receipts before treating
+any two runs as independent. The lock diagnostics preserve every original
+BLOCKED grade and distinguish missing receipts from reconstructed bytes.
+
 The window export preserves all 200 historical observations in acquisition
 order. An endpoint needs at least 20 ticks in each window for CPU resolution.
 Unequal service guarantees prevent a ranking even if resolution is sufficient.

@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import sys
 import tarfile
@@ -27,6 +28,7 @@ BENCHMARK_MINIMUM = 690
 
 # An independent allowlist catches missing generators as well as unexpected files.
 PRIVATE_VIEWS = frozenset("""
+obligations.csv related-slots.csv host-packets.csv
 agreement.csv cap.csv clocks.csv codec.csv compact.csv conditional.csv contracts.csv
 contrasts.csv counter.csv deadlines.csv directories.csv discovery.csv dtls.csv
 earlier-methods.csv earlier-plug.csv earlier-uploads.csv echo.csv errata.csv
@@ -50,6 +52,23 @@ def check_views(views,digest):
     if views["matrix.json"]!=digest or any(type(h) is not str or not re.fullmatch("[0-9a-f]{64}",h)
                                           for h in views.values()):
         raise ValueError("invalid private replay digest")
+
+
+def check_directory(folder,views,digest):
+    check_views(views,digest)
+    entries=list(folder.iterdir())
+    if {p.name for p in entries}!=PRIVATE_VIEWS:
+        raise ValueError("different output directory roster")
+    for p in entries:
+        attributes=getattr(p.lstat(),"st_file_attributes",0)
+        if not p.is_file() or p.is_symlink() or attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            raise ValueError("expected regular private output")
+        with p.open("rb") as stream:
+            h=sha256()
+            for part in iter(lambda:stream.read(1<<20),b""):
+                h.update(part)
+        if views[p.name]!=h.hexdigest():
+            raise ValueError("private output digest mismatch "+p.name)
 
 
 def receipt_pairs(pairs):
@@ -153,7 +172,7 @@ def rehearsal(stage, comparison=None):
             if check.returncode:
                 raise ValueError("private replay failed: "+check.stderr[-1200:])
             views = json.loads(check.stdout,object_pairs_hook=receipt_pairs)
-            check_views(views,digest)
+            check_directory(folder,views,digest)
         final_head = subprocess.check_output(["git","rev-parse","HEAD"],cwd=tree,text=True).strip()
         progress = json.loads((base/"evidence/windows-20261211/extended/progress.json").read_bytes())
         verified = (head == final_head and launcher == bound_launcher(base)

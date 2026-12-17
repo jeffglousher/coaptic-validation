@@ -4,7 +4,10 @@ For the current private comparison, follow [the combined record procedure](EXIST
 It includes the [clean host rebuild](FRESH-HOST.md), [server inputs](ORIGIN.md),
 [client response checks](LOCATION.md), [timing controls](PACED.md) and
 [standards review](standards.md). See [status](STATUS.md) for unresolved
-coverage. The archived December 11 links below retain their original populations.
+coverage. The **Attempts** section joins scheduled host cases to their
+individual receipts and keeps interrupted, repeated and supplemental
+trials separate. The archived December 11 links below retain their original
+populations.
 
 [Read the five-library table and repeat CoAP#4](FIVE-LIBRARIES.md).
 

@@ -8,6 +8,17 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+The [common schedule](schedule_comparison.py) joins the original 370
+positions to 1,110 later attempt rows by case, role and direction.
+[Packet replay](host_attempts.py) leaves all 25 interrupted aiocoap
+server positions blocked. Of those, 22 show complete exchanges, two
+show invalid Go client follow-ups and one yields the expected 1,024
+bytes without an original assembly receipt. The retry and clean runs
+both recorded 184 passes, ten Go client failures, 172 untested and four
+blocked. Five drop scenarios never reached injection. The 238 related
+trial links for 45 open positions retain their own profiles and grades.
+No server receives a failure for an invalid client request.
+
 The [historical loopback replay](network_archive.py) reconciles two
 three-case schedules across all 20 directed pairs. Each reached 56 of
 60 planned faults. The Go client failed four times on its second

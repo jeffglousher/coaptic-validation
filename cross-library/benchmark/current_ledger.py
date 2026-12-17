@@ -39,6 +39,7 @@ import provider_archive
 import earlier_host
 import lan_display
 import network_view
+import schedule_comparison
 import host_contracts
 import host_inventory_view as local_view
 import source_view
@@ -351,7 +352,7 @@ def direction(r):
     return " → ".join(x for x in [r["client"], r["server"], r["subject"]] if x) or "No endpoint"
 
 
-def markdown(doc, events, diagnostics=None, memory=None):
+def markdown(doc, events, diagnostics=None, memory=None, compared=None):
     lines = ["# Private CoAP comparison", "", f'Suite **{doc["readiness"]}** · Coaptic qualification '
              f'**{doc["qualification"]}**. No approved exclusions or ranking.', "",
              "[Interactive comparison](index.html) · [Canonical data](matrix.json) · "
@@ -363,6 +364,10 @@ def markdown(doc, events, diagnostics=None, memory=None):
     for group in dict.fromkeys(r["campaign"] for r in events):
         counts = Counter(r["verdict"] for r in events if r["campaign"] == group)
         lines.append(f"| {group} | {counts.total()} | "+joined(f"{n} {k}" for k, n in sorted(counts.items()))+" |")
+    if compared is None and "host_packets" in doc:
+        compared=schedule_comparison.compare(doc,events)
+    if compared is not None:
+        lines.extend(schedule_comparison.markdown(doc,compared))
     if "location" in doc:
         lines.extend(locations.markdown(doc["location"]))
         lines.extend(forms.markdown(doc["forms"]))
