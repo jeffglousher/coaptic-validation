@@ -8,6 +8,15 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+All 167 [RFC 6775](https://www.rfc-editor.org/rfc/rfc6775.html) positions
+are covered, including the previously indexed compression rule. Keep both
+columns of the informative checklists separate. [EID 8338](https://www.rfc-editor.org/errata/eid8338)
+removes two obligations for a nonexistent ABRO field. Sections 4.4 and
+8.2.1 disagree about nonzero Code on received DAR/DAC. Leave that outcome
+open. A successful registration after unanswered retries in Section 8.2.6
+does not establish confirmed uniqueness. Check the LAN and link-specific
+prerequisites separately for every Plugtests case.
+
 The extended Neighbor Discovery audit covers 124 positions and ten
 other passages in [RFC 8505](https://www.rfc-editor.org/rfc/rfc8505.html).
 Keep 32 Appendix B positions as design goals. In particular, the 80-octet
@@ -173,9 +182,9 @@ include four matching format 257 response-code fields. Both Coaptic NON
 responses still fail the rejection requirement. Earlier mixed Block1
 checks retained a code and readback only.
 
-The original-language index has 1,745 scoped readings, 427 context entries
-and 659 unreviewed markers. These are search positions. They give no
-compliance credit. The 369 additional passages cover areas including
+The original-language index has 1,840 scoped readings, 498 context entries
+and 493 unreviewed markers. These are search positions. They give no
+compliance credit. The 383 additional passages cover areas including
 block completion, changed size estimates, tag lists, concurrent operations,
 discovery, Echo authority, No-Response, FETCH, patch methods, 4.29, Hop-Limit, reliable transports, problem details, registry scope, CBOR encoding profiles, EDHOC handshake and transport rules, examples, combined requests, Resource Directory registration and lookup, group Block2 selection, DTLS 1.2 and 1.3, AES-CCM, raw public keys and OSCORE message processing.
 The [extended token schedule](TOKEN-ROLES.md) keeps

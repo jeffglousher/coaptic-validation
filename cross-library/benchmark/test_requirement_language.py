@@ -454,6 +454,30 @@ class LanguageTests(unittest.TestCase):
         self.assertIn("new sender sequence",extras[737]["expectation"])
         self.assertIn("lower bound",extras[3835]["expectation"])
 
+    def test_base_nd_checklists_removals_and_unresolved_code(self):
+        audit=language.current()
+        rows={r["marker"]:r for r in language.records(audit) if r["document"]=="RFC6775"}
+        self.assertEqual(len(rows),167)
+        self.assertEqual(sum(r["review"]=="Informative checklist" for r in rows.values()),58)
+        self.assertTrue(all(r["role"] and r["limitations"] for r in rows.values()))
+        self.assertEqual({k:r["verified_correction"] for k,r in rows.items() if r["verified_correction"]},
+                         {"6775-1087-1":"8338","6775-1089-1":"8338"})
+        for line in (1087,1089):
+            self.assertEqual(rows[f"6775-{line}-1"]["review"],"Removed by verified erratum")
+        for line in (1163,2102):
+            self.assertIn("Unresolved for nonzero Code",rows[f"6775-{line}-1"]["limitations"])
+        for pos,term in (("973-1","compression"),("974-1","decompression"),("1557-1","00"),
+                         ("1557-2","01"),("2059-1","tentative"),("2229-1","status zero")):
+            self.assertIn(term,rows["6775-"+pos]["interpretation"])
+        self.assertEqual([(rows["6775-2817-"+i]["role"],rows["6775-2817-"+i]["phrase"]) for i in "12"],
+                         [("6LR deployment","SHOULD"),("6LR implementation","MUST")])
+        self.assertEqual(sum(r["section"].startswith("6775/") for r in audit["context"]),15)
+        data=deepcopy(language.errata_review.expanded())
+        next(r for r in data["items"] if r["errata_id"]=="8338")["section"]="4.2"
+        with patch.object(language.errata_review,"expanded",return_value=data):
+            with self.assertRaisesRegex(ValueError,"base ND errata"):
+                language.current()
+
     def test_extended_nd_role_scope(self):
         audit=language.current()
         rows={r["marker"]:r for r in language.records(audit) if r["document"]=="RFC8505"}

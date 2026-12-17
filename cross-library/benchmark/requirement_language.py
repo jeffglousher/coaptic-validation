@@ -33,6 +33,7 @@ import rd_readings
 import edhoc_readings
 import dtls13_readings
 import extended_nd_readings
+import lowpan_nd_readings
 import oscore_readings
 import oscore_roles
 import proxy_readings
@@ -264,6 +265,7 @@ def review():
     edhoc_readings.populate(add)
     dtls13_readings.populate(add)
     extended_nd_readings.populate(add)
+    lowpan_nd_readings.populate(add)
     oscore_readings.populate(add)
     oscore_roles.populate(add)
     proxy_readings.populate(add)
@@ -316,7 +318,7 @@ def current():
                  +stream_readings.context()+problem_readings.context()+cbor_readings.context()+trace_readings.context()
                  +combined_readings.context()+group_scope.context()+dtls_readings.context()+oscore_readings.context()+oscore_roles.context()+raw_key_readings.context()
                  +lowpan_readings.context()+rd_readings.context()+edhoc_readings.context()+dtls13_readings.context()
-                 +extended_nd_readings.context())
+                 +extended_nd_readings.context()+lowpan_nd_readings.context())
     list(records(audit))
     status = {r["errata_id"]: r for r in errata_review.expanded()["items"]}
     require(status["8589"]["errata_status_code"] == "Verified"
@@ -352,6 +354,8 @@ def current():
              if r["doc-id"]=="RFC8505"} == {
                  "5557":("Abstract","Held for Document Update"), "5574":("9.1.","Verified"),
                  "8433":("5.5","Verified"), "8484":("9.1","Verified")}, "revisit extended ND errata")
+    require({key:(r["section"],r["errata_status_code"]) for key,r in status.items()
+             if r["doc-id"]=="RFC6775"} == {"8338":("4.3","Verified")}, "revisit base ND errata")
     for item in audit["readings"].values():
         if correction := item["correction"]:
             require(correction in status, "unknown correction")
