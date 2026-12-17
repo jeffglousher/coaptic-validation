@@ -12,6 +12,7 @@ import selector_history
 import independent_view
 import edhoc_archive
 import sequential_view
+import provider_archive
 import provider_examples
 import retention_sources
 import process_dtls
@@ -32,6 +33,8 @@ def library_revisions(row):
         return [retention_sources.REVISIONS[row["server"]]]
     if row["pointer"].startswith("#/providers/rows/"):
         return [provider_examples.upstream.VERSIONS[row["subject"].split("/")[-1]]]
+    if row["pointer"].startswith("#/peer_archive/") or "#/peer_archive/" in row.get("related_tests",""):
+        return provider_archive.revisions(row)
     if row["pointer"].startswith("#/sequential/first/"):
         return [sequential_view.first.run.NATIVE]
     if row["pointer"].startswith("#/sequential/direct/"):

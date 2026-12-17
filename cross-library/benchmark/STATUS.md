@@ -8,6 +8,15 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+The [provider archive](provider_archive.py) reconciles 48 positions from
+nine retained files. Two share the original bare-message trials in the
+historical ledger. Of 46 added positions, 32 are partial and eight have
+scoped OSCORE fixture passes. The six remaining observations cover
+delivery of a matched ACK. Both builds retried while the ACK was held.
+With prompt forwarding, e07fcadd retried twice across two attempts and
+25207ace had no retry in either observation window. That finding leaves
+mapping and authentication credit unchanged.
+
 The [sequential EDHOC evidence](sequential_view.py) adds 39 indexed
 positions and 216 distinct packet digests. All 32 first-PUT attempts
 passed at collection and remain partial in the new comparison. The four

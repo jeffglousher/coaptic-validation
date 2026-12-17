@@ -26,7 +26,7 @@ PUT_LIMIT = ("The original PASS is an acquisition result. The projections preser
 DIRECT_LIMIT = ("The explicit request 65 and response 64 format sequence is a selected profile. A missing option fails that "
                 "profile even if accepted. No general protocol violation or failure of both peers follows. "
                 "These optional endpoints share Lakers ancestry. The base coap-rs executable is separate.")
-DIRECT_SETUP = ("Fresh native processes. Each aiocoap role uses a fresh context in a continuing Python "
+DIRECT_SETUP = ("Public synthetic P-256 CCS by KID. Fresh native processes. Each aiocoap role uses a fresh context in a continuing Python "
                 "process. Its client PUT only triggers setup. The relay forwards no application traffic. "
                 "The profile requests ephemeral keys and compact IDs. No combined operation.")
 OBSERVERS = ("The repeat changed observation rules. Both Rust directions waited up to one second "

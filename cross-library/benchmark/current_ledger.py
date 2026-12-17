@@ -35,6 +35,7 @@ import independent_view
 import edhoc_archive
 import edhoc_origins
 import sequential_view
+import provider_archive
 import host_contracts
 import host_inventory_view as local_view
 import source_view
@@ -291,6 +292,7 @@ def rows(doc):
         events.extend(edhoc_origins.trials(doc["october"],entry))
         events.extend(edhoc_archive.trials(doc["agreement"],entry))
         events.extend(sequential_view.trials(doc["sequential"],entry))
+        events.extend(provider_archive.trials(doc["peer_archive"],history,entry))
         events.extend(independent_view.trials(doc["profiles"],entry))
         events.extend(process_view.inv.relay.trials(doc["process"]["reliability"],entry))
         events.extend(process_view.inv.uploads.trials(doc["process"],entry))
@@ -326,6 +328,8 @@ def windows(servers):
 
 
 def direction(r):
+    if r["campaign"]==provider_archive.LABEL:
+        return r["subject"]+" → "+r["fixture_peer"]
     if r["pointer"].startswith(("#/agreement/","#/october/","#/sequential/first/")):
         return r["subject"]+" with "+r["fixture_peer"]
     if r["role"]=="fixture" and r["pointer"].startswith("#/process/separate/"):
@@ -366,6 +370,7 @@ def markdown(doc, events, diagnostics=None, memory=None):
         lines.extend(edhoc_origins.markdown(doc["october"]))
         lines.extend(edhoc_archive.markdown(doc["agreement"]))
         lines.extend(sequential_view.markdown(doc["sequential"]))
+        lines.extend(provider_archive.markdown(doc["peer_archive"]))
         lines.extend(independent_view.markdown(doc["profiles"]))
         lines.extend(process_view.markdown(doc["process"]))
         lines.extend(host_contracts.markdown(doc))
@@ -416,6 +421,8 @@ def markdown(doc, events, diagnostics=None, memory=None):
     for r in events:
         if r["campaign"] in doc["common"] and r["campaign"] != label:
             continue
+        if r["campaign"] in (provider_archive.LABEL,provider_archive.ACK):
+            continue  # The archive section lists both losses and the full ACK roster.
         if r["campaign"] in sequential_view.LABELS:
             continue  # The sequential section retains each direct failure and the blocked attempt.
         if r["campaign"] in (edhoc_archive.LABEL, edhoc_origins.LABEL) and r["verdict"] != "FAIL":
