@@ -306,7 +306,7 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     if response_dir:
         local_jobs=local_view.inv.collect(folder,links)
         earlier=earlier_host.collect(BASE,PIN,local_jobs)
-    return dict(schema="private-coap-view/48", providers=provider_examples.collect(PIN), **({"phase":phase} if phase_dir else {}), **({"retention":retention} if retention_dir else {}), **(dict(response=response,methods=methods,
+    return dict(schema="private-coap-view/49", providers=provider_examples.collect(PIN), **({"phase":phase} if phase_dir else {}), **({"retention":retention} if retention_dir else {}), **(dict(response=response,methods=methods,
                  local_jobs=local_jobs,**earlier,host_packets=host_attempts.proof(files,links,campaigns),
                  contracts=contracts,selectors=selector_history.collect(),process=process,profiles=independent_view.collect(),
                  sequential=sequential_view.collect(BASE,PIN),peer_archive=provider_archive.collect(BASE,PIN),
@@ -623,7 +623,7 @@ def render(doc, events=None, diagnostics=None, memory=None, compared=None):
              +('<a href="#retention">Quiet interval</a>' if "retention" in doc else "")
              +('<a href="#deadlines">Late replies</a>' if "deadline_stages" in doc else "")+extra_link+'<a href="#five">History</a><a href="#timing">Benchmarks</a>'
              +('<a href="#location">Location CON</a><a href="#forms">ACK and NON</a>' if "location" in doc else "")+
-             '<a href="#sources">Sources</a><a href="#standards">Errata</a></nav>',
+             '<a href="#sources">Sources</a><a href="#source-blocks">Review links</a><a href="#standards">Errata</a></nav>',
              '<p><a href="matrix.md">Summary</a> · <a href="matrix.json">Canonical JSON</a> · '
              '<a href="trials.csv">Trials CSV</a> · <a href="windows.csv">Windows CSV</a> · <a href="errata.csv">Errata CSV</a></p>',
              f'<details><summary>Private source records</summary>{links} · '
@@ -732,6 +732,10 @@ def exports(saved):
     extra["lowpan-steps.csv"] = ledger.csv_text(list(source_view.link_steps(saved)))
     extra["lowpan.csv"] = ledger.csv_text(list(source_view.link_rows(saved)))
     extra["passages.csv"] = ledger.csv_text(saved["language"]["context"])
+    need(saved["basis"]["originals"]["RFC9668"]["sha256"]==saved["language"]["example"]["rfc_sha256"],
+         "different source for the combined request")
+    extra["combined-example.csv"] = ledger.csv_text([saved["language"]["example"]])
+    extra["source-blocks.csv"] = ledger.csv_text(list(language.source_blocks.rows(saved["language"])))
     if "extensions" in saved:
         data=saved["extensions"]
         ext.ev.check(data)

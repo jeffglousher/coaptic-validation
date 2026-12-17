@@ -42,6 +42,8 @@ import proxy_readings
 import discovery_readings
 import observe_readings
 import errata_review
+import source_blocks
+import combined_example
 from replay import require
 
 INDEX = Path(__file__).parent/"fixtures/language-20261216.json"
@@ -315,13 +317,16 @@ def review():
     add("9175/3.8", "996", "Protected Block2 server",
         "For that protection level, never reuse an ETag for different representations of the resource.",
         "Exercise version changes across messages. A fixed representation is insufficient.")
-    add("8974/2.2.2", "298 304", "UDP client", "Use a CON for trial support detection and avoid other possible format errors.",
+    add("8974/2.2.2", "298", "UDP client", "Use a CON when detecting support by trial.",
         "P-EXT-TOKEN needs discovery evidence. A configured long-token success alone is insufficient.")
+    add("8974/2.2.2", "304", "UDP client", "Prefer a probe with no other possible format error.",
+        "The example GET is one choice. A Reset does not say which field caused the format error.")
     add("8974/2.2.2", "331", "UDP client", "Avoid treating an address as proof of support indefinitely.",
         "Require cache lifetime and changed-address evidence. A one-shot request cannot test expiry.")
     limit = "Verify extension support and distinguish temporary pressure from permanent size limits."
     add("8974/2.2.2", "346", "UDP server",
-        "When supporting extended tokens, never reject a message because the token length cannot be handled.", limit)
+        "When supporting extended tokens, do not reject at the message layer for an unsupported length. "
+        "A correlated error with the full token differs from Reset.", limit)
     add("8974/2.2.2", "349", "UDP server", "Prefer 5.03 for a temporary inability to handle the token.", limit)
     add("8974/2.2.2", "351", "UDP server", "Prefer 4.00 for a permanent inability to handle the token.", limit)
     return result
@@ -349,7 +354,8 @@ def records(audit):
 
 
 def current():
-    audit = dict(markers=load(), negative_lines=negatives(), readings=review(), context=block_readings.context()+qblock_readings.context()+tag_readings.context()+echo_readings.context()+token_readings.context()+token_matching.context()+message_readings.context()
+    audit = dict(example=combined_example.inspect(combined_example.compose()),
+                 blocks=source_blocks.pinned(),markers=load(), negative_lines=negatives(), readings=review(), context=block_readings.context()+qblock_readings.context()+tag_readings.context()+echo_readings.context()+token_readings.context()+token_matching.context()+message_readings.context()
                  +observe_readings.context()+method_readings.context()+group_readings.context()
                  +security_readings.context()+proxy_readings.context()+discovery_readings.context()
                  +response_readings.context()+extension_readings.context()
@@ -361,12 +367,14 @@ def current():
     passage_index(audit["context"],audit["markers"])
     # A same-section truncation can keep the heading but lose its condition after a page break.
     spans="\n".join(sorted(f"{r['section']} {r['first']} {r['last']}" for r in audit["context"]))
-    require(sha256(spans.encode()).hexdigest()=="4767503a9cc99169fe1a4501ae7c3adea271de3aba3bf77f6d3aa101f3d70bb8",
+    require(sha256(spans.encode()).hexdigest()=="71975e12e007fd0ec4c0f69eb6455c4f3691b9f8e0aa1b06df33732ecb658a71",
             "recheck supplemental source ranges")
     rows=list(records(audit))
     require(all(populated(r,("role","interpretation","limitations","review"))
                 and r["review"]!="Unreviewed reference" for r in rows),"missing marker review")
     status = {r["errata_id"]: r for r in errata_review.expanded()["items"]}
+    require(not any(r["doc-id"]=="RFC9668" for r in status.values()),"revisit combined request errata")
+    require(not any(r["doc-id"]=="RFC8974" for r in status.values()),"revisit extended token errata")
     require(status["8589"]["errata_status_code"] == "Verified"
             and (status["8589"]["doc-id"],status["8589"]["section"]) == ("RFC8949","5.6.1")
             and all(status[k]["errata_status_code"] == "Reported" for k in ("9408","9409")),
@@ -423,7 +431,7 @@ def current():
 
 
 def check(saved):
-    require(saved == current(), "changed requirement review")
+    require(source_blocks.encoded(saved)==source_blocks.encoded(current()), "changed requirement review")
 
 
 def summary(audit):
@@ -444,6 +452,10 @@ if __name__ == "__main__":
     parser.add_argument("originals", type=Path)
     args = parser.parse_args()
     audit = current()
+    require(source_blocks.rebuild(args.originals,case_sources.current()["originals"],TITLE)==audit["blocks"],
+            "different original text blocks")
+    require(combined_example.verify_source(args.originals)==audit["example"],"published example mismatch")
+    list(source_blocks.rows(audit))
     require(scan(args.originals,audit["context"]) == audit["markers"], "different source positions")
     require(negative_lines(args.originals,audit["markers"])==audit["negative_lines"],"different negation positions")
     print(summary(audit))

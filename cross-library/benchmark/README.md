@@ -4,7 +4,9 @@ For the current private comparison, follow [the combined record procedure](EXIST
 It includes the [clean host rebuild](FRESH-HOST.md), [server inputs](ORIGIN.md),
 [client response checks](LOCATION.md), [timing controls](PACED.md) and
 [standards review](standards.md). See [status](STATUS.md) for unresolved
-coverage. The **Attempts** section joins scheduled host cases to their
+coverage. **Review links** lists unlinked source text by section.
+**Published combined request** shows the reference framing check separately
+from live EDHOC results. The **Attempts** section joins scheduled host cases to their
 individual receipts and keeps interrupted, repeated and supplemental
 trials separate. [Server and client lifetime profiles](EXISTING.md#inspect-the-historical-lifetime-profiles)
 retain both interrupted and overlapping runs with individual timing and

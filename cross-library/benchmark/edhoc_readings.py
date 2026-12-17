@@ -233,6 +233,9 @@ def populate(add):
 
 def context():
     items = [
+        ("F",4325,4337,"Application profile example",
+         "The example uses method 1 and a resource where Content-Format is unnecessary.",
+         "It illustrates a profile choice. Retain format checks selected before testing for other profiles."),
         ("1.4",276,281,"Codec","Use the deterministic encoding conventions of RFC 8949 §§4.2.1–4.2.2.",
          "Review receiver discretion separately under §9.8."),
         ("3.2",430,456,"Profile owner","Agree on the authentication method for both roles. Method 3 uses static DH authentication for each.",

@@ -382,6 +382,13 @@ assert.equal(count({...oldPost,implementation:"coaptic",verdict:"PASS"}),2);
 assert.equal(count({...oldPost,implementation:"coap-rs",search:"0.28.1"}),2);
 assert.ok(html.includes('href="#fault-grid"') && html.includes('id="fault-grid"'));
 assert.equal(rows.length,8058);
+const sourceBlocks=html.split('<section id="source-blocks">')[1].split("</section>")[0];
+assert.ok(sourceBlocks.includes('href="source-blocks.csv"'));
+assert.equal((sourceBlocks.match(/<th scope="row">RFC/g)||[]).length,34);
+assert.ok(sourceBlocks.includes("reading lead") && sourceBlocks.includes("10,916"));
+assert.ok(html.includes('href="combined-example.csv"') && html.includes('id="rfc9668-644"'));
+for (const label of ["rfc9528-4325","rfc9668-153","rfc9668-644","rfc9668-661"])
+    assert.ok(html.includes('href="#'+label+'"') && html.includes('id="'+label+'"'));
 const groupsFirst={campaign:"Grouped service",verdict:"UNRANKED"};
 const groupsSecond={campaign:"Grouped completions",verdict:"UNRANKED"};
 const groupBuild="f151f4079c41d4e2130b24fe928be875f6b90e51";

@@ -8,6 +8,19 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+The [source review queue](standards.md#review-queue) now shows each
+detected section in 34 original texts. Of 13,635 nonblank blocks,
+10,916 lack a link to a keyword or supplemental reading. These include
+references, artwork and page headers. A link locates text and gives no
+grade. Two restatements about Observe aggregation and proxy timeouts now
+point back to the original rules.
+
+The suite reproduced the public 46-byte combined EDHOC and OSCORE request
+in [RFC 9668 Figure 4](https://www.rfc-editor.org/rfc/rfc9668.html#section-3.4).
+This checks wire layout alone. All twenty combined directions remain
+untested. The earlier sequential format failures remain on their selected
+profile.
+
 [Concurrent reads](GROUPS.md) covers 128 windows on a Windows host
 across two client builds at one offered rate. The first 51,200 reads
 bound late finishes to 1–165. The later 51,200 have three measured
@@ -339,9 +352,9 @@ include four matching format 257 response-code fields. Both Coaptic NON
 responses still fail the rejection requirement. Earlier mixed Block1
 checks retained a code and readback only.
 
-The original-language index has 2,309 scoped readings and 522 context entries
+The original-language index has 2,307 scoped readings and 524 context entries
 across all 2,831 positions. These are search positions. They give no
-compliance credit. Of the 417 additional passages, 40 overlap indexed lines. The review covers
+compliance credit. Of the 487 additional passages, 41 overlap indexed lines. The review covers
 block completion, changed size estimates, tag lists, concurrent operations,
 discovery, Echo authority, No-Response, FETCH, patch methods, 4.29, Hop-Limit, reliable transports, problem details, registry scope, CBOR encoding profiles, EDHOC handshake and transport rules, examples, combined requests, Resource Directory registration and lookup, group Block2 selection, DTLS 1.2 and 1.3, AES-CCM, raw public keys and OSCORE message processing.
 The [extended token schedule](TOKEN-ROLES.md) keeps

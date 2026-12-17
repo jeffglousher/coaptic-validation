@@ -272,7 +272,20 @@ class LanguageTests(unittest.TestCase):
         audit=language.current()
         markers={r["marker"]:r for r in language.records(audit) if r["document"]=="RFC8974"}
         self.assertEqual(len(markers),39)
+        for line in (573,598):
+            self.assertEqual(markers[f"8974-{line}-1"]["review"],"Repeated guidance")
+        self.assertIn("If advertised",markers["8974-258-1"]["interpretation"])
+        self.assertIn("full token",markers["8974-346-1"]["interpretation"])
         self.assertEqual(sum(r["review"]=="Terminology" for r in markers.values()),11)
+        self.assertEqual(markers["8974-298-1"]["phrase"],"REQUIRED")
+        self.assertEqual(markers["8974-304-1"]["phrase"],"RECOMMENDED")
+        self.assertNotEqual(markers["8974-298-1"]["interpretation"],markers["8974-304-1"]["interpretation"])
+        ranges={r["first"]:r for r in audit["context"] if r["section"].startswith("8974/")}
+        self.assertEqual(len(ranges),47)
+        self.assertIn("1,800",ranges[333]["expectation"])
+        self.assertIn("example",ranges[325]["boundary"])
+        self.assertIn("Reset",ranges[354]["boundary"])
+        self.assertIn("WebSocket",ranges[903]["boundary"])
         self.assertTrue(all(r["review"]!="Unreviewed reference" for r in markers.values()))
         self.assertNotEqual(markers["8974-204-1"]["role"],markers["8974-204-2"]["role"])
         self.assertIn("reliable transports",markers["8974-269-1"]["limitations"])
@@ -384,6 +397,12 @@ class LanguageTests(unittest.TestCase):
         refs=audit["readings"]
         rows=[r for r in language.records(audit) if r["document"]=="RFC9668"]
         self.assertEqual(len(rows),57)
+        extra={r["first"]:r for r in audit["context"] if r["section"].startswith("9668/")}
+        self.assertEqual(len(extra),37)
+        self.assertIn("non-normative",extra[153]["expectation"])
+        self.assertIn("After message 2",extra[297]["expectation"])
+        self.assertIn("compose message 3 before",extra[297]["boundary"])
+        self.assertIn("46-byte",extra[661]["expectation"])
         self.assertFalse(any(r["review"]=="Unreviewed reference" for r in rows))
         for pos,phrase in (("389-1","empty"),("389-2","Ignore"),("514-1","non-first"),
                            ("523-1","exceeds"),("553-1","4.00"),("619-1","Do not install"),
@@ -477,7 +496,7 @@ class LanguageTests(unittest.TestCase):
 
     def test_passage_locations_and_overlaps(self):
         audit=language.current()
-        self.assertIn("417 additional passages, 40 overlap",language.summary(audit))
+        self.assertIn("487 additional passages, 41 overlap",language.summary(audit))
         locations=language.passage_index(audit["context"],audit["markers"])
         self.assertEqual(locations["RFC4861"][854],(858,"3.1"))
         self.assertEqual(locations["RFC6775"][1689],(1695,"6.5.2"))
@@ -631,8 +650,9 @@ class LanguageTests(unittest.TestCase):
         self.assertIn("both cipher suites",rows["9528-2219-1"]["interpretation"])
         self.assertIn("Content-Format",rows["9528-3806-1"]["interpretation"])
         extra={r["first"]:r for r in audit["context"] if r["section"].startswith("9528/")}
-        self.assertEqual(len(extra),25)
+        self.assertEqual(len(extra),26)
         self.assertIn("empty POST",extra[3741]["expectation"])
+        self.assertIn("Content-Format is unnecessary",extra[4325]["expectation"])
         self.assertIn("callback",extra[1674]["boundary"])
         data=deepcopy(language.errata_review.expanded())
         next(r for r in data["items"] if r["errata_id"]=="8258")["errata_status_code"]="Verified"
@@ -784,3 +804,47 @@ class LanguageTests(unittest.TestCase):
         self.assertIn("without these words",html)
         self.assertNotIn("#appendix-front matter",html)
         self.assertIn("rfc7967.txt\">RFC 7967 Abstract</a>",html)
+
+    def test_source_block_partition(self):
+        audit=language.current()
+        blocks=language.source_blocks
+        rows=list(blocks.rows(audit))
+        self.assertEqual(len(rows),1790)
+        self.assertEqual(len(list(blocks.totals(rows))),34)
+        self.assertEqual(len({r["section_key"] for r in rows}),1790)
+        self.assertEqual({(r["document"],r["heading_end"]) for r in rows if r["heading_end"]!=r["heading_line"]},
+                         {("RFC7967",831),("RFC8949",3237),("RFC9876",522)})
+        self.assertEqual(blocks.summary(audit)[0],["All documents","13,635","1,564","1,088","67","10,916"])
+        self.assertEqual([sum(row[k] for row in rows)
+                          for k in ("blocks","keyword_only","passage_only","both","unlinked")],
+                         [13635,1564,1088,67,10916])
+        self.assertEqual({r["section"] for r in rows if r["document"]=="RFC8974" and r["unlinked"]},
+                         {"front matter","7.1","7.2","Acknowledgements","Authors' Addresses"})
+        for row in rows:
+            self.assertEqual(row["keyword_only"]+row["passage_only"]+row["both"]+row["unlinked"],row["blocks"])
+            self.assertEqual(len(row["unlinked_lines"].split()),row["unlinked"])
+        for change in (False,0.0):
+            altered=deepcopy(audit)
+            altered["blocks"]["RFC8974"][0][1]=change
+            with self.assertRaises(ValueError):
+                language.check(altered)
+        broken=deepcopy(audit)
+        broken["blocks"]["RFC8974"][2][3]=""
+        with self.assertRaisesRegex(ValueError,"unlocated annotation"):
+            list(blocks.rows(broken))
+
+    def test_source_block_edges(self):
+        blocks=language.source_blocks
+        lines=["front","1.  Header","first","","second","third","2.  Next","2.1.  Last","body"]
+        result=list(blocks.locate(lines,language.TITLE))
+        self.assertEqual(result,[["front matter",0,1,"1"],["1",2,6,"3 5-6"],["2",7,7,""],["2.1",8,9,"9"]])
+        for bad in ("4-3","2-3","3-7","3-5 4","5 3","3-5 6"):
+            with self.assertRaises(ValueError):
+                list(blocks.unpack(bad,2,6))
+        audit=dict(blocks={"RFC1":result},markers={"RFC1":[["1",3,1,"MUST"],["1",5,1,"SHOULD"]]},
+                   context=[dict(section="1/1",first=2,last=3)])
+        row=list(blocks.rows(audit))[1]
+        self.assertEqual((row["both"],row["keyword_only"],row["unlinked"]),(1,1,0))
+        for key in ("blocks","markers"):
+            with self.assertRaises(ValueError):
+                list(blocks.rows(dict(audit,**{key:{}})))

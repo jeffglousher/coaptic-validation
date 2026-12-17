@@ -140,6 +140,9 @@ def render(doc, table):
     basis = doc["basis"]
     out = ['<section id="sources"><h2>Requirements and related tests</h2>',
            '<p>'+NOTE+'</p>',
+           language.source_blocks.render(doc["language"],table),
+           language.combined_example.render(doc["language"]["example"]),
+           '<h3>RFC interpretation and case links</h3>',
            language_table(doc["language"], table),
            link_table(doc,table),
            table(["Common case", "Role", "Published sections", "Related CoAP#4 tests", "Coverage limit"],
@@ -170,6 +173,9 @@ def markdown(doc):
              f'{len(basis["originals"])} original texts · {len(basis["headings"])} section locations · '
              f'{len(basis["plug"])} CoAP#4 descriptions · {len(doc["errata"]["items"])} scoped errata.', "",
              "[Original references](index.html#sources) · [Errata and dispositions](index.html#standards)", "",
+             *language.source_blocks.markdown(doc["language"]),
+             *language.combined_example.markdown(doc["language"]["example"]),
+             "### RFC interpretation and case links","",
              language.summary(doc["language"]), "", language.NOTE, "",
              "[Keyword register](requirements.csv) · [Reviewed passages](index.html#language) · [Additional passages](passages.csv)", "",
              "| Case | Role | Sections | Related tests | Scope |", "|---|---|---|---|---|"]

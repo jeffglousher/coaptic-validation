@@ -25,6 +25,8 @@ PUT_LIMIT = ("The original PASS is an acquisition result. The projections preser
              "a live repeat. This fixture gives no native aiocoap EDHOC or combined-request credit.")
 DIRECT_LIMIT = ("The explicit request 65 and response 64 format sequence is a selected profile. A missing option fails that "
                 "profile even if accepted. No general protocol violation or failure of both peers follows. "
+                "RFC 9668 §2 is informative. RFC 9528 Appendix F illustrates a different profile without that option for successful messages. "
+                "EDHOC error responses still require format 64 under RFC 9528 Appendix A.2.3. "
                 "These optional endpoints share Lakers ancestry. The base coap-rs executable is separate.")
 DIRECT_SETUP = ("Public synthetic P-256 CCS by KID. Fresh native processes. Each aiocoap role uses a fresh context in a continuing Python "
                 "process. Its client PUT only triggers setup. The relay forwards no application traffic. "
@@ -277,7 +279,8 @@ def render(data,table):
             '<p>'+PUT_SETUP+'</p><p>'+PUT_LIMIT+' '+ROSTER+'</p><p>'+TIME+'</p>'
             '<p><a href="optional-mapping.csv">Direct attempts</a> · <a href="first-put.csv">Individual times</a> · <a href="first-put-controls.csv">Matched repeats</a> · '
             '<a href="sequential-packets.csv">Packet metadata</a> · '
-            '<a href="#rfc9528-3682">Forward mapping</a></p>'+
+            '<a href="#rfc9528-3682">Forward mapping</a> · <a href="#rfc9668-153">Overview</a> · '
+            '<a href="#rfc9528-4325">Alternative format policy</a></p>'+
             table(HEADER,list(time_cells(data)),CAPTION)+'<h3>'+DIRECT+'</h3><p>'+DIRECT_LIMIT+' '+DIRECT_SETUP+'</p><p>'+OBSERVERS+'</p>'+
             table(DH,[[escape(c) for c in row] for row in direct_cells(data)],"Mapping, including setup failures")+
             '<p>'+PATHS+'</p></section>')
@@ -286,7 +289,8 @@ def render(data,table):
 def markdown(data):
     yield from ["","## Sequential EDHOC and first PUT","",RESULT,"",PUT_SETUP,"",PUT_LIMIT,"",ROSTER,"",TIME,"",CAPTION,"",
                 "[Direct attempts](optional-mapping.csv) · [Individual times](first-put.csv) · [Matched repeats](first-put-controls.csv) · "
-                "[Packet metadata](sequential-packets.csv) · [Forward mapping](index.html#rfc9528-3682)",""]
+                "[Packet metadata](sequential-packets.csv) · [Forward mapping](index.html#rfc9528-3682) · "
+                "[Overview](index.html#rfc9668-153) · [Alternative format policy](index.html#rfc9528-4325)",""]
     for headers,rows in [(HEADER,time_cells(data)),(DH,direct_cells(data))]:
         if headers==DH:
             yield from ["","### "+DIRECT,"",DIRECT_LIMIT,"",DIRECT_SETUP,"",OBSERVERS,""]

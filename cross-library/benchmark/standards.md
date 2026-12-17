@@ -278,12 +278,29 @@ one-based ordinals. The 2,831 entries include examples, conventions,
 quotations and words modified by a following NOT. They do not count
 independent obligations. A rule may also have no upper-case term.
 
+Open **Review links** in the private comparison. The [block inventory](source_blocks.py)
+uses consecutive nonblank lines in a section. After separating 1,759
+heading lines, including three wrapped titles, it accounts for 55,318
+nonblank lines in 13,635 blocks. See `source-blocks.csv` for the 1,790
+section and front matter records. Use `section_key` when importing to a
+spreadsheet to keep sections such as 5.1 and 5.10 distinct. Within a
+section, `unlinked_lines` gives inclusive LF-based ranges and single
+lines in the original text. An empty field means there are no blocks
+lacking both kinds of link. It cannot establish that a section is fully
+reviewed.
+
+The 10,916 unlinked blocks include references, diagrams and page headers.
+The 67 blocks marked **Both** have a keyword and at least one overlapping
+passage somewhere in the same block. They can occur on different lines.
+The smaller overlap count below measures passages containing a keyword
+on one of their own lines. Neither count is a new set of cases.
+
 Read each full passage with its applicable updates. Review roles,
 conditions, force, counterexamples and exceptions. Keep both the original
 position and verified correction. For example EID 4949 replaces a
 disposition while EID 5078 adds a constraint. The register exports all 2,831 classified
-positions to `requirements.csv`. The 417 supplemental ranges in `passages.csv`
-include 40 that overlap indexed lines. The original-text check validates
+positions to `requirements.csv`. The 487 supplemental ranges in `passages.csv`
+include 41 that overlap indexed lines. The original-text check validates
 both ends and section membership of each whole range. Count the underlying
 behavior once. Review outside this keyword set and match each applicable
 case to independent evidence before granting compliance credit. A test
@@ -322,7 +339,23 @@ covers 247 positions and 21 supplemental ranges in
 clause audit and separate endpoint evidence remain open.
 
 The [combined workflow](combined_readings.py) covers the 57 capitalized
-keywords and nine additional passages in [RFC 9668](https://www.rfc-editor.org/rfc/rfc9668.html).
+keywords and 37 additional passages in [RFC 9668](https://www.rfc-editor.org/rfc/rfc9668.html).
+Section 2 summarizes the sequential exchange and is explicitly
+non-normative. The selected profile checks request format 65 and response
+format 64. [RFC 9528 Appendix F](https://www.rfc-editor.org/rfc/rfc9528.html#appendix-F)
+gives a different example without that requirement. Keep the original
+two profile failures. Error responses have their own rule in Appendix A.2.3.
+
+The [framing control](combined_example.py) derives the header, options
+and payload boundaries from the public components. The originals command
+also parses lines 671–677 of RFC 9668 and checks the listed components
+and the complete digest. [Figure 4](https://www.rfc-editor.org/rfc/rfc9668.html#section-3.4)
+places encoded message 3 at offset 14 and the OSCORE ciphertext at offset
+33. `combined-example.csv` contains that example only. No cryptographic or
+endpoint result follows. Negative checks for every one-bit change, every
+strict prefix, an inserted connection identifier and swapped components
+enforce this exact example. Other conforming messages can differ.
+
 Check option emission and reception separately. Bind the declaration of
 combined support to its EDHOC resource. Keep the fourth-message profile,
 inner Block1, outer reassembly and subsequent OSCORE checks distinct.
@@ -363,8 +396,18 @@ retries even if it was invalid for the client to send it.
 
 The [RFC 8974 readings](token_readings.py) together with the six original
 UDP discovery entries classify all 39 search markers in that document.
-Eleven define terminology. Six more passages cover encoding, UDP length
-limits, the discovery response, intermediary hops, congestion state and
-blockwise forwarding. See RFC 7641 §3.1 and RFC 7252 §5.7.1 for the linked
+Eleven define terminology. Two repeat earlier guidance. The 47 supplemental
+readings include transport layout, the optional CSM signal, UDP support
+lifetime, intermediary state and distinct response handling. The 33
+unlinked blocks in RFC 8974 are in front matter, references, acknowledgements
+and author addresses. A match somewhere in each remaining block gives no
+guarantee of complete interpretation.
+
+For [UDP trial discovery](https://www.rfc-editor.org/rfc/rfc8974.html#section-2.2.2)
+the CON requirement is separate from the recommendation to avoid other
+format errors. The GET with only If-None-Match is an example. An error
+with a matching token can show recognition without proving service at
+that length. It differs from a message-layer Reset. The 1,800–86,400 s
+address guidance is conditional and cannot be tested by one short sweep. See RFC 7641 §3.1 and RFC 7252 §5.7.1 for the linked
 aggregation and timeout obligations. No stateless or intermediary result
 follows from a successful stateful exchange.
