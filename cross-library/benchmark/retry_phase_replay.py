@@ -36,7 +36,22 @@ def timing(row,target):
                 recovery_ns=times[2],gap_ns=gap,ready_retry_ns=ready_retry,band_s=fit)
 
 
-def interrupted(row,seed,start,stop,seen):
+def attribution(row,actor,info,ports,partial):
+    worker=row["identity"]
+    expected=info["worker"] if actor=="aiocoap" else info["info"]["binaries"][actor]
+    require(worker["image"]==expected and all(type(worker[k]) is int and worker[k]>0 for k in ("launcher","worker"))
+            and (worker["worker"]!=worker["launcher"])==(actor=="aiocoap"),"wrong image or process")
+    audit.port(ports,row["reference_port"])
+    checks=worker["checks"]
+    require(len(checks) in ((1,2) if partial else (2,)),"missing owner check")
+    endpoint=checks[0]["port"]
+    audit.port(ports,endpoint)
+    require(all(e["pid"]==worker["worker"] and e["port"]==endpoint for e in checks),
+            "socket attribution changed")
+    return endpoint,checks
+
+
+def interrupted(row,seed,start,stop,seen,spec,info,ports):
     failure=row["interruption"]
     require(type(failure["kind"]) is str and failure["kind"] and len(row["ops"])<=3,
             "missing interruption reason")
@@ -46,15 +61,26 @@ def interrupted(row,seed,start,stop,seen):
     verified=[]
     missed=[]
     mids={}
-    endpoint=None
-    prior=row["launched"]
+    # Keep unbound timings in the source for diagnosis, with no client attribution.
+    try:
+        claimed=set(ports)
+        endpoint,checks=attribution(row,row["actor"],info,claimed,True)
+        a=row["ops"][0]
+        audit.sequence(row["launched"],row["ready"],row["handoff"],row["before"]["at"],
+                       a["start"],a["end"],checks[0]["at"],failure["at"])
+        if len(row["ops"])>1 and "start" in row["ops"][1]:
+            target=row["ready"]+spec["offset_ms"]*rules.MS
+            audit.sequence(max(checks[0]["at"],target),row["ops"][1]["start"],failure["at"])
+        ports.update(claimed)
+    except (KeyError,ValueError,TypeError,IndexError):
+        return dict(status="PARTIAL",eligible=False,misses=[],reason="unbound interrupted receipt",
+                    verified_prefix=[])
+    prior=row["before"]["at"]
     for i,op in enumerate(row["ops"]):
         if "result" not in op:
             break
         phase=("warm","drop","recovery")[i]
         try:
-            if endpoint is None:
-                endpoint=op["rx"][0]["port"]
             audit.sequence(prior,op["start"],op["end"],failure["at"])
             gap=audit.exchange(op,phase,i+1,row["actor"],seed,endpoint,mids,row.get("loss"))
         except (ValueError,KeyError,IndexError,TypeError,audit.wire.Mismatch):
@@ -76,21 +102,12 @@ def interrupted(row,seed,start,stop,seen):
 def client(row,actor,seed,spec,info,start,stop,ports,seen):
     require(row["actor"]==actor,"client order changed")
     if "interruption" in row:
-        return interrupted(row,seed,start,stop,seen)
+        return interrupted(row,seed,start,stop,seen,spec,info,ports)
     require(set(row)=={"actor","ops","submitted","launched","ready","handoff","reference_port","identity","before",
                        "loss","after","exit","output_end","trailing","closed"} and
             type(row["exit"]) is int and type(row["output_end"]) is type(row["trailing"]) is bool,
             "missing terminal evidence")
-    worker=row["identity"]
-    expected=info["worker"] if actor=="aiocoap" else info["info"]["binaries"][actor]
-    require(worker["image"]==expected and all(type(worker[k]) is int and worker[k]>0 for k in ("launcher","worker"))
-            and (worker["worker"]!=worker["launcher"])==(actor=="aiocoap"),"wrong image or process")
-    audit.port(ports,row["reference_port"])
-    checks=worker["checks"]
-    endpoint=checks[0]["port"]
-    audit.port(ports,endpoint)
-    require(len(checks)==2 and all(e["pid"]==worker["worker"] and e["port"]==endpoint for e in checks),
-            "socket attribution changed")
+    endpoint,checks=attribution(row,actor,info,ports,False)
     before,loss,after=[row[k] for k in ("before","loss","after")]
     sample(before,None)
     sample(loss,before)

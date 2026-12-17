@@ -57,26 +57,42 @@ class Controls(unittest.TestCase):
         actor="coaptic"
         seed=bytes(32)
         ops=[]
-        row=dict(actor=actor,ops=ops,launched=3,submitted=2,loss=dict(at=103),
+        worker=dict(worker=45,launcher=45,image="a"*64,checks=[dict(pid=45,port=49155,at=15)])
+        row=dict(actor=actor,ops=ops,launched=3,submitted=2,loss=dict(at=500_000_103),
+                 ready=5,handoff=6,before=dict(at=7),reference_port=49156,identity=worker,
                  interruption=dict(kind="TimeoutError",at=8_000_000_000))
+        def inspect(record):
+            return replay.interrupted(record,seed,0,8_100_000_000,set(),dict(offset_ms=500),
+                                      dict(info=dict(binaries={actor:"a"*64})),set())
         for i,phase in enumerate(("warm","drop"),1):
-            t=1 if i==1 else 9
+            t=1 if i==1 else 50_000_009
             raw=wire.request("test",mid=bytes((0,i)),token=bytes((i,)))
             body=challenge(actor,i,raw,seed)
             ack=wire.response(wire.ACK,69,raw[2:4],raw[4:5],body).hex()
             op=dict(n=i,phase=phase,start=t*10,rx=[dict(at=t*10+1,port=49155,hex=raw.hex())],
                     reply=ack,send=t*10+2,end=t*10+3,result=f"RESULT {i} 69 {body.hex()}")
             if i==2:
-                op["rx"].append(dict(op["rx"][0],at=6_000_000_200))
-                op.update(send=6_000_000_201,end=6_000_000_202)
+                op["rx"].append(dict(op["rx"][0],at=6_500_000_200))
+                op.update(send=6_500_000_201,end=6_500_000_202)
             ops.append(op)
         row["ops"].append(dict(n=3,phase="recovery",rx=[]))
-        result=replay.interrupted(row,seed,0,8_100_000_000,set())
+        result=inspect(row)
         self.assertEqual(result["status"],"FAIL")
         self.assertEqual(result["misses"],["drop"])
         self.assertFalse(result["eligible"])
         self.assertEqual(len(result["verified_prefix"]),2)
+        for key in ("identity","ready","handoff","reference_port"):
+            bad=deepcopy(row)
+            del bad[key]
+            self.assertEqual(inspect(bad)["verified_prefix"],[])
+        for key,val in (("checks",[]),("image","b"*64),("worker",46)):
+            bad=deepcopy(row)
+            bad["identity"][key]=val
+            self.assertEqual(inspect(bad)["verified_prefix"],[])
+        bad=deepcopy(row)
+        bad["identity"]["checks"][0]["port"]=49159
+        self.assertEqual(inspect(bad)["verified_prefix"],[])
         ops[1]["result"]="wrong"
-        result=replay.interrupted(row,seed,0,8_100_000_000,set())
+        result=inspect(row)
         self.assertEqual(len(result["verified_prefix"]),1)
         self.assertEqual(result["status"],"PARTIAL")
