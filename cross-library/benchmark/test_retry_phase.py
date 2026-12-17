@@ -61,9 +61,9 @@ class Controls(unittest.TestCase):
         row=dict(actor=actor,ops=ops,launched=3,submitted=2,loss=dict(at=500_000_103),
                  ready=5,handoff=6,before=dict(at=7),reference_port=49156,identity=worker,
                  interruption=dict(kind="TimeoutError",at=8_000_000_000))
-        def inspect(record):
+        def inspect(record,ports=None):
             return replay.interrupted(record,seed,0,8_100_000_000,set(),dict(offset_ms=500),
-                                      dict(info=dict(binaries={actor:"a"*64})),set())
+                                      dict(info=dict(binaries={actor:"a"*64})),set() if ports is None else ports)
         for i,phase in enumerate(("warm","drop"),1):
             t=1 if i==1 else 50_000_009
             raw=wire.request("test",mid=bytes((0,i)),token=bytes((i,)))
@@ -91,8 +91,67 @@ class Controls(unittest.TestCase):
             self.assertEqual(inspect(bad)["verified_prefix"],[])
         bad=deepcopy(row)
         bad["identity"]["checks"][0]["port"]=49159
+        ports=set()
+        self.assertEqual(inspect(bad,ports)["verified_prefix"],[])
+        self.assertFalse(ports)
+        bad=deepcopy(row)
+        bad["identity"]["checks"].append(dict(pid=45,port=49155,at=8_000_000_001))
         self.assertEqual(inspect(bad)["verified_prefix"],[])
         ops[1]["result"]="wrong"
         result=inspect(row)
         self.assertEqual(len(result["verified_prefix"]),1)
         self.assertEqual(result["status"],"PARTIAL")
+
+    def test_bands_are_neither_deadlines_nor_eligibility_rules(self):
+        ms=rules.MS
+        for at,band in ((3849,None),(3850,4),(4150,4),(4151,None),
+                        (7849,None),(7850,8),(8150,8),(8151,None)):
+            op=dict(start=1750*ms,end=(at+1)*ms,rx=[dict(at=1750*ms),dict(at=at*ms)])
+            normal=dict(start=0,end=ms)
+            row=dict(ready=0,launched=-100,ops=[normal,op,normal])
+            result=replay.timing(row,1750*ms)
+            self.assertEqual(result["band_s"],band)
+            self.assertTrue(result["eligible"])
+            self.assertEqual(result["misses"],["drop"] if at>7750 else [])
+
+    def test_full_pairs_do_not_borrow_from_pilots(self):
+        import retry_phase_archive as ev
+        rows=[dict(x,actor=name,run="full",pointer=f'{name}/{x["index"]}',service_ns=rules.MS*x["offset_ms"],
+                   status="DIAGNOSTIC",eligible=True) for x in rules.schedule() for name in rules.ACTORS]
+        rows.append(dict(rows[0],run="pilot-2",service_ns=10))
+        pairs=list(ev.differences(rows))
+        self.assertEqual(len(pairs),30)
+        self.assertEqual({p["delta_ns"] for p in pairs},{2000*rules.MS})
+        with self.assertRaisesRegex(ValueError,"all positions"):
+            list(ev.differences(rows[1:]))
+        with self.assertRaisesRegex(ValueError,"different dispatch attempts"):
+            ev.checked({"full":{},"pilot":{}})
+
+    def test_tampered_round_and_surplus_file(self):
+        from hashlib import sha256
+        from pathlib import Path
+        import tempfile
+        from unittest.mock import patch
+        import json
+        import retry_phase_archive as ev
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            path=root/"full"
+            path.mkdir()
+            hashes={}
+            for filename in ["round-00.json","plan.json"]:
+                (path/filename).write_bytes(b"{}")
+                hashes[filename]=sha256(b"{}").hexdigest()
+            terminal=json.dumps(dict(sha256=hashes)).encode()
+            (path/"finish.json").write_bytes(terminal)
+            with patch.object(ev,"PINS",{"full":(hashes["plan.json"],sha256(terminal).hexdigest())}):
+                self.assertEqual(ev.gather(root)["full"]["rounds"],[{}])
+                (path/"round-00.json").write_bytes(b"{ }")
+                with self.assertRaisesRegex(ValueError,"different retry evidence"):
+                    ev.gather(root)
+                (path/"round-01.json").write_bytes(b"{}")
+                with self.assertRaisesRegex(ValueError,"different retry inputs"):
+                    ev.gather(root)
+                (path/"finish.json").write_bytes(terminal+b" ")
+                with self.assertRaisesRegex(ValueError,"unknown terminal receipt"):
+                    ev.gather(root)

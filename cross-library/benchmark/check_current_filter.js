@@ -381,7 +381,27 @@ assert.equal(count({...oldPost,implementation:"libcoap",verdict:"FAIL",search:"n
 assert.equal(count({...oldPost,implementation:"coaptic",verdict:"PASS"}),2);
 assert.equal(count({...oldPost,implementation:"coap-rs",search:"0.28.1"}),2);
 assert.ok(html.includes('href="#fault-grid"') && html.includes('id="fault-grid"'));
-assert.equal(rows.length,7679);
+assert.equal(rows.length,7779);
+const offsets={campaign:"Dispatch offset control",case:"R-RETRY-PHASE",role:"client",stimulus:"injected"};
+assert.equal(count(offsets),100);
+assert.equal(count({...offsets,verdict:"PARTIAL"}),5);
+assert.equal(count({...offsets,verdict:"DIAGNOSTIC"}),89);
+assert.equal(count({...offsets,verdict:"FAIL"}),6);
+assert.equal(count({...offsets,revision:"e786c2b595a2ff7e2c45e4b2d315a479320a8038"}),90);
+assert.equal(count({...offsets,revision:"c4d74784f8b8f10dc37ab493b093b6e22ce46f46"}),20);
+assert.equal(count({...offsets,implementation:"aiocoap",revision:"bf920ac18e26fc0a4353feb695839db0fea2574f6434fc497916668fccc205bc"}),20);
+assert.equal(count({...offsets,implementation:"go-coap",verdict:"FAIL",profile:"Full rotation · 1750 ms"}),6);
+for(const implementation of ["coaptic","libcoap","go-coap","coap-rs","aiocoap"]) {
+    assert.equal(count({...offsets,implementation}),20);
+    for(const ms of [500,1750,2500])
+        assert.equal(count({...offsets,implementation,profile:"Full rotation · "+ms+" ms"}),6);
+}
+assert.ok(html.includes('href="#retry-offset"'));
+const offsetView=html.split('<section id="retry-offset">')[1].split('</section>')[0];
+for(const file of ["offset-cells.csv","offset-ops.csv","offset-rounds.csv","offset-deltas.csv"])
+    assert.ok(offsetView.includes('href="'+file+'"'));
+assert.equal(new Set(Array.from(offsetView.matchAll(/#\/phase\/full\/rounds\/\d+\/clients\/\d/g),m=>m[0])).size,90);
+assert.ok(offsetView.includes("1,319.462") && offsetView.includes("1,989.772"));
 const life={campaign:"Server lifetime history"};
 assert.equal(count(life),20);
 assert.equal(count({...life,role:"client"}),0);

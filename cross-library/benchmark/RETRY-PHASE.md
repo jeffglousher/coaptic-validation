@@ -66,3 +66,51 @@ checks the worker, port, request and retry, generated challenge,
 application result, process exit and order. Read costs include harness
 IPC. The Python reference serves multiple clients concurrently and its
 counters cover the whole group. No per-client server cost or ranking.
+
+## Reviewed observations
+
+Keep all three original acquisition directories under the directory
+given to `current_report.py` with `--phase`. The [reader](retry_phase_archive.py)
+checks the plans, source identities and terminal digests before deriving
+the tables from the original packets and worker records. The original
+pilot used e63a7c5. The revised pilot used f82340b. The full run used
+e786c2b. A new collection has new commitments and results. Do not replace
+historical receipts with a rerun.
+
+The revised pilot met the timing conditions. Both pilots stay outside
+the 90 full positions. All 90 first requests in the loss phase arrived
+within the offset tolerance. All 270 results matched their challenges.
+Six services missed six seconds, all on Go at 1,750 ms. Even the gap
+between first and second arrivals exceeded six seconds in all six.
+Each of Go’s six 2,500 minus 500 ms differences exceeded one second
+(range +1,989.772 to +2,016.732 ms). No other client met that criterion.
+No significance, timer mechanism or library ranking follows.
+
+The frozen plan calls the driver timestamp an actual launch. The
+collector takes it at task entry, before creating a socket or process.
+The exact process creation time is missing. Setup includes that work.
+Task start order matched submission order in nine of 18 rounds.
+In round 6 aiocoap took 1,319.462 ms from task entry to READY. In round
+7 four clients dispatched the loss request before the last READY.
+These differences remain in the data. The offset test uses each
+reader’s READY time and does not require simultaneous startup.
+
+The **Retry offsets** section shows all five clients. Filter on
+**Dispatch offset control** for individual trials. The four CSV files
+use zero-based rounds and blocks, one-based submission positions
+and nanoseconds relative to the start of each round for timestamps.
+
+- `offset-cells.csv` separates valid timing from inclusion in the full
+  rotation. Only the outer offsets enter paired differences. A terminal
+  check follows the process wait, output drain and datagram check.
+- `offset-ops.csv` retains 300 operations, including both pilots. Dispatch
+  precedes the command write. Completion is the reader timestamp for
+  the result. The retry gap runs from first receipt to second receipt.
+- `offset-rounds.csv` retains all 20 submission and task orders, READY
+  spreads where recorded and whole-reference process samples.
+- `offset-deltas.csv` links both original cells for all 30 differences.
+
+Of 90 full client CPU deltas, 80 were zero and ten were one 15.625 ms
+tick. These counters cannot resolve CPU per operation. Peak working
+set is cumulative over the process lifetime. The reference outlived
+individual rounds. Its peak is not a round-local maximum.

@@ -17,6 +17,7 @@ import pace_diagnostics as controls
 import pace_memory
 import deadline_stages
 import retention_view
+import retry_phase_view as phase_view
 import provider_examples
 import origin_view as origins
 import roles_view
@@ -122,6 +123,7 @@ REVIEWED_FILES = {
     forms.LABEL: forms.PIN,
     origins.LABEL: origins.FINISH,
     "Location build": locations.BUILD,
+    **phase_view.ev.LINKS,
     retention_view.LABEL: retention_view.RECEIPT,
     **dict(zip(paced.stats.LABELS, paced.RECEIPTS, strict=True)),
 }
@@ -130,10 +132,10 @@ REVIEWED_FILES = {
 def check_roster(plan, links):
     if (plan["suite"], plan["core"]) in common.REVIEWED:
         need({k: item["sha256"] for k, item in links.items()} == REVIEWED_FILES,
-             "missing or changed reviewed campaign, include all attempts, --uploads, --rebuild, --location, --origin, --roles, --extensions, --observe, --conditional, --discovery, --directories, --native, --echo, --response, --pace and --retention")
+             "missing or changed reviewed campaign, include all attempts, --uploads, --rebuild, --location, --origin, --roles, --extensions, --observe, --conditional, --discovery, --directories, --native, --echo, --response, --pace, --retention and --phase")
 
 
-def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, location=None, pace=None, origin=None, roles=None, extensions=None, watch_dir=None, conditional_dir=None, discovery_dir=None, matched_dir=None, native_dir=None, echo_dir=None, response_dir=None, retention_dir=None):
+def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, location=None, pace=None, origin=None, roles=None, extensions=None, watch_dir=None, conditional_dir=None, discovery_dir=None, matched_dir=None, native_dir=None, echo_dir=None, response_dir=None, retention_dir=None, phase_dir=None):
     record, rows = plug.review(plug_dir)
     need((plug_dir/"matrix.md").read_bytes() == plug.render(record, rows).encode(), "changed Plugtest matrix")
     features.verify(folder/"features")
@@ -264,6 +266,9 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
         stages = deadline_stages.collect(root,windows)
         for label, directory in zip(paced.stats.LABELS, (root, root/"shifted"), strict=True):
             files[label] = directory/"finish.json"
+    if phase_dir:
+        phase = phase_view.ev.gather(phase_dir.resolve())
+        files.update(phase_view.ev.sources(phase_dir.resolve()))
     if retention_dir:
         need(pace and rebuild, "Retention follow-up requires paced controls and their clean build")
         retention = retention_view.load(retention_dir.resolve(),clean)
@@ -298,7 +303,7 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     if response_dir:
         local_jobs=local_view.inv.collect(folder,links)
         earlier=earlier_host.collect(BASE,PIN,local_jobs)
-    return dict(schema="private-coap-view/44", providers=provider_examples.collect(PIN), **({"retention":retention} if retention_dir else {}), **(dict(response=response,methods=methods,
+    return dict(schema="private-coap-view/45", providers=provider_examples.collect(PIN), **({"phase":phase} if phase_dir else {}), **({"retention":retention} if retention_dir else {}), **(dict(response=response,methods=methods,
                  local_jobs=local_jobs,**earlier,host_packets=host_attempts.proof(files,links,campaigns),
                  contracts=contracts,selectors=selector_history.collect(),process=process,profiles=independent_view.collect(),
                  sequential=sequential_view.collect(BASE,PIN),peer_archive=provider_archive.collect(BASE,PIN),
@@ -608,6 +613,7 @@ def render(doc, events=None, diagnostics=None, memory=None, compared=None):
              +('<a href="#origin">Origin controls</a>' if 'origin' in doc else '')
              +('<a href="#controls">Repeat variation</a><a href="#paced">Paced GET</a><a href="#memory">Memory</a>' if "paced" in doc else "")
              +('<a href="#providers">Package examples</a>' if "providers" in doc else "")
+             +('<a href="#retry-offset">Retry offsets</a>' if "phase" in doc else "")
              +('<a href="#retention">Quiet interval</a>' if "retention" in doc else "")
              +('<a href="#deadlines">Late replies</a>' if "deadline_stages" in doc else "")+extra_link+'<a href="#five">History</a><a href="#timing">Benchmarks</a>'
              +('<a href="#location">Location CON</a><a href="#forms">ACK and NON</a>' if "location" in doc else "")+
@@ -656,6 +662,7 @@ def render(doc, events=None, diagnostics=None, memory=None, compared=None):
              paced.render(doc["paced"], table) if "paced" in doc else "",
              pace_memory.render(memory or pace_memory.analyze(doc["paced"]), table) if "paced" in doc else "",
              provider_examples.render(doc["providers"],table,verdict) if "providers" in doc else "",
+             phase_view.render(doc["phase"],table) if "phase" in doc else "",
              retention_view.render(doc["retention"],table) if "retention" in doc else "",
              deadline_stages.render(doc,table) if "deadline_stages" in doc else "",
              locations.render(doc["location"], table, verdict) if "location" in doc else "",
@@ -852,6 +859,8 @@ def exports(saved):
     if "providers" in saved:
         provider_examples.check(saved["providers"],PIN)
         extra["providers.csv"] = ledger.csv_text(list(provider_examples.export(saved["providers"])))
+    if "phase" in saved:
+        extra.update(phase_view.exports(saved["phase"],ledger.csv_text))
     if "retention" in saved:
         retention_view.check(saved["retention"])
         extra["retention.csv"] = ledger.csv_text(list(retention_view.windows(saved["retention"])))
@@ -912,6 +921,7 @@ if __name__ == "__main__":
     parser.add_argument("--extensions", type=Path, help="Private matched token client, pairs and Reset controls")
     parser.add_argument("--roles", type=Path, help="Clean build with upload-1 and terminal-1")
     parser.add_argument("--origin", type=Path, help="Verified direct origin control folder")
+    parser.add_argument("--phase",type=Path,help="Private retry offset trials with both pilots")
     parser.add_argument("--retention",type=Path,help="Private idle interval and resumption campaign")
     parser.add_argument("--pace", type=Path, help="Fixed release folder with the shifted subdirectory")
     parser.add_argument("--location", type=Path, help="Reviewed Location build, separate CON trials and forms-1 ACK and NON trials")
@@ -922,7 +932,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, help="New private report directory, default FOLDER/comparison")
     args = parser.parse_args()
     receipts = json.loads(args.common_receipts.read_bytes()) if args.common_receipts else None
-    doc = load(args.folder, args.plug, args.core, receipts, args.uploads, args.rebuild, args.location, args.pace, args.origin, args.roles, args.extensions, args.observe, args.conditional, args.discovery, args.directories, args.native, args.echo, args.response, args.retention)
+    doc = load(args.folder, args.plug, args.core, receipts, args.uploads, args.rebuild, args.location, args.pace, args.origin, args.roles, args.extensions, args.observe, args.conditional, args.discovery, args.directories, args.native, args.echo, args.response, args.retention, args.phase)
     output = args.output or args.folder/"comparison"
     report(output, doc, args.action == "create")
     print("Verified", output/"index.html")

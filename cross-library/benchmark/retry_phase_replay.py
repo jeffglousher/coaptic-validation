@@ -71,7 +71,10 @@ def interrupted(row,seed,start,stop,seen,spec,info,ports):
         if len(row["ops"])>1 and "start" in row["ops"][1]:
             target=row["ready"]+spec["offset_ms"]*rules.MS
             audit.sequence(max(checks[0]["at"],target),row["ops"][1]["start"],failure["at"])
-        ports.update(claimed)
+        require(a["rx"][0]["port"]==endpoint,"unconfirmed interrupted worker port")
+        if len(checks)==2:
+            require(len(row["ops"])==3,"second check without recovery")
+            audit.sequence(row["ops"][2]["end"],row["after"]["at"],checks[1]["at"],failure["at"])
     except (KeyError,ValueError,TypeError,IndexError):
         return dict(status="PARTIAL",eligible=False,misses=[],reason="unbound interrupted receipt",
                     verified_prefix=[])
@@ -90,6 +93,8 @@ def interrupted(row,seed,start,stop,seen,spec,info,ports):
         prior=op["end"]
         elapsed=op["end"]-op["start"]
         verified.append(dict(phase=phase,service_ns=elapsed))
+        if i==0:
+            ports.update(claimed)
         limit=rules.PROFILE["budget_ns" if phase=="drop" else "normal_ns"]
         if elapsed>limit:
             missed.append(phase)

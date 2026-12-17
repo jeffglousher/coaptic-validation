@@ -410,12 +410,14 @@ The original records remain unchanged.
 ### Inspect the combined record
 
 Run the documented create and verify commands with the same inputs and
-a new private output directory. Revision 30 requires the
+a new private output directory. Revision 45 requires the
 [reviewed clean rebuild](FRESH-HOST.md) via `--rebuild STAGE` alongside
 the paired receiver record, [Location response controls](LOCATION.md) via
 `--location DIRECTORY` (including forms-1), [timing controls](PACED.md)
 via `--pace DIRECTORY` (including shifted), [quiet intervals](RETENTION.md)
-via `--retention DIRECTORY`, [origin-server control](ORIGIN.md)
+via `--retention DIRECTORY`, the original pilot, revised pilot and full
+[retry timing control](RETRY-PHASE.md) under `--phase DIRECTORY`,
+[origin-server control](ORIGIN.md)
 evidence via `--origin DIRECTORY`, [the role fixtures](ROLES.md) via
 `--roles DIRECTORY` (including lengths-1), [token evidence](TOKEN-ROLES.md)
 via `--extensions DIRECTORY` (matched, pairs-1, reset-1, codec-1, adapter-2
@@ -427,8 +429,8 @@ via `--directories DIRECTORY` (directory-1 and search-1), the
 [native controls](NATIVE-Q.md) via `--native DIRECTORY`,
 [Echo trials](ECHO.md) via `--echo DIRECTORY`, [No-Response](NO-RESPONSE.md)
 via `--response MASKS_DIRECTORY`, and the earlier upload
-and common attempts. It replays all forty-nine views from
-the saved matrix.json. Earlier exported views retain their original
+and common attempts. The 87-file inventory includes the canonical
+matrix.json and 86 derived files. The replay regenerates each derived file. Earlier exported views retain their original
 reader. Use the HTML trial index or trials.csv for individual directions
 and their JSON pointers. The related_tests field names possible overlaps
 without transferring verdicts. Use errata.csv for scoped RFC Editor records

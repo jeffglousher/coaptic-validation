@@ -12,6 +12,7 @@ import location_view as locations
 import forms_view as forms
 import pace_view as paced
 import retention_view
+import retry_phase_view as phase_view
 import provider_examples
 import deadline_stages
 import pace_diagnostics as controls
@@ -281,6 +282,8 @@ def rows(doc):
         events.extend(origins.trials(doc["origin"], entry))
     if "paced" in doc:
         events.extend(paced.trials(doc["paced"], entry))
+    if "phase" in doc:
+        events.extend(phase_view.trials(doc["phase"],entry))
     if "retention" in doc:
         events.extend(retention_view.trials(doc["retention"],entry))
     if "providers" in doc:
@@ -418,6 +421,8 @@ def markdown(doc, events, diagnostics=None, memory=None, compared=None):
         lines.extend(controls.markdown(diagnostics or controls.analyze(doc["paced"])))
         lines.extend(paced.markdown(doc["paced"]))
         lines.extend(pace_memory.markdown(memory or pace_memory.analyze(doc["paced"])))
+    if "phase" in doc:
+        lines.extend(phase_view.markdown(doc["phase"]))
     if "retention" in doc:
         lines.extend(retention_view.markdown(doc["retention"]))
     if "providers" in doc:

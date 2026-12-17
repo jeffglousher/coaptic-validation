@@ -8,7 +8,9 @@ coverage. The **Attempts** section joins scheduled host cases to their
 individual receipts and keeps interrupted, repeated and supplemental
 trials separate. [Server and client lifetime profiles](EXISTING.md#inspect-the-historical-lifetime-profiles)
 retain both interrupted and overlapping runs with individual timing and
-process samples. The archived December 11 links below retain their
+process samples. The [retry timing control](RETRY-PHASE.md) compares
+three dispatch offsets on all five archived client images. The
+archived December 11 links below retain their
 original populations.
 
 [Read the five-library table and repeat CoAP#4](FIVE-LIBRARIES.md).

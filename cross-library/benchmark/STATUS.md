@@ -1,4 +1,4 @@
-# CoAP validation checkpoint, 2026-12-16
+# CoAP validation checkpoint, 2026-12-17
 
 **Suite readiness is PARTIAL. Coaptic qualification remains open.** The goal is a
 reproducible common release matrix from constrained endpoints to cloud hosts,
@@ -7,6 +7,15 @@ stability against the strongest eligible peer per profile. See [the recorded
 matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
+
+The [retry offset control](RETRY-PHASE.md) varied dispatch relative
+to each client's READY signal. All 90 full positions met the offset
+window and returned verified bodies. Go missed the six-second service
+limit at all six 1,750 ms positions. The retries already arrived late.
+The other 84 met that limit. The delays depend on the offset in these
+observations. Internal timer state and process creation times remain
+unknown. Both pilots stay outside the comparison. No timing rank or
+change to the earlier grades.
 
 [Server reuse and soak](soak_history.py) reconciles 925 recorded
 server periods against 1,250 planned. Three complete screens across
