@@ -6,6 +6,13 @@ function matchesTrial(row, f) {
     const parties = placed ? [row[f.role]] : [row.client, row.server, row.subject, row.fixture];
     if (f.implementation && !parties.includes(f.implementation)) return false;
     if (f.revision && ![row.suite, row.collector, row.core, row.base, row.clientbuild, ...(row.libraries || "").split(" ")].includes(f.revision)) return false;
+    // A checkout can identify a campaign even when a reused endpoint came from a different build.
+    if (row.serverrevision && f.revision && (placed || f.implementation || f.revision !== row.suite)) {
+        const client = (!placed || f.role === "client") && (!f.implementation || f.implementation === row.client);
+        const server = (!placed || f.role === "server") && (!f.implementation || f.implementation === row.server);
+        if (!(client && [row.clientbuild, row.base].includes(f.revision)) &&
+            !(server && [row.serverrevision, row.serverbuild].includes(f.revision))) return false;
+    }
     for (const name of ["campaign", "profile", "case", "verdict", "stimulus"]) {
         if (f[name] && f[name] !== row[name]) return false;
     }

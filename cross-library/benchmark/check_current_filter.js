@@ -381,7 +381,53 @@ assert.equal(count({...oldPost,implementation:"libcoap",verdict:"FAIL",search:"n
 assert.equal(count({...oldPost,implementation:"coaptic",verdict:"PASS"}),2);
 assert.equal(count({...oldPost,implementation:"coap-rs",search:"0.28.1"}),2);
 assert.ok(html.includes('href="#fault-grid"') && html.includes('id="fault-grid"'));
-assert.equal(rows.length,7779);
+assert.equal(rows.length,7908);
+const hostRotation={campaign:"Host rotations",role:"pair",verdict:"UNRANKED"};
+const dispatchModes={...hostRotation,campaign:"Dispatch modes"};
+const localExperiment={...hostRotation,campaign:"Deadline experiment"};
+assert.equal(count(hostRotation),32);
+assert.equal(count(dispatchModes),32);
+assert.equal(count(localExperiment),64);
+assert.equal(count({...localExperiment,revision:"6fa4521d7aed3584159950c9f718c2030d7f7765"}),16);
+assert.equal(count({...localExperiment,role:"client",revision:"6fa4521d7aed3584159950c9f718c2030d7f7765"}),0);
+assert.equal(count({...localExperiment,role:"client",revision:"09e83572a908938a4053e76baca90761962c8c9f"}),64);
+assert.equal(count({...localExperiment,role:"server",revision:"09e83572a908938a4053e76baca90761962c8c9f"}),32);
+assert.equal(count({...localExperiment,role:"server",implementation:"libcoap",revision:"851533c3cf63d16984d370ce39d586ecb3694971"}),16);
+assert.equal(count({...localExperiment,role:"client",revision:"851533c3cf63d16984d370ce39d586ecb3694971"}),0);
+assert.equal(count({...localExperiment,role:"client",implementation:"libcoap"}),0);
+assert.equal(count({...localExperiment,case:"HOST-CON-64-oscore"}),16);
+assert.equal(count({...localExperiment,profile:"64 B · oscore · Original repeat"}),4);
+assert.equal(count({...localExperiment,implementation:"go-coap"}),0);
+assert.equal(count({campaign:"Deadline decision",case:"HOST-OBS-EMPTY",verdict:"FAIL",role:"engine"}),1);
+assert.ok(html.includes('href="#host-rotations"'));
+const rotationSection=html.split('<section id="host-rotations">')[1].split('</section>')[0];
+for (const file of ["rotation-controls.csv","rotation-windows.csv","rotation-preflights.csv","rotation-samples.csv","rotation-storage.csv"])
+    assert.ok(rotationSection.includes('href="'+file+'"'));
+assert.ok(rotationSection.includes("+10.14%") && rotationSection.includes("+7.26%") && rotationSection.includes("-2.62%"));
+const changeSuite="2fcbe3019a3151db61838eb90b2bb464b5501aa2";
+assert.equal(count({...localExperiment,revision:changeSuite}),64);
+assert.equal(count({...localExperiment,role:"client",revision:changeSuite}),0);
+assert.equal(count({...localExperiment,role:"server",revision:changeSuite}),16);
+assert.equal(count({...localExperiment,implementation:"coaptic",revision:changeSuite}),16);
+assert.equal(count({...localExperiment,implementation:"libcoap",revision:changeSuite}),0);
+for (const fields of [hostRotation,dispatchModes]) {
+    assert.equal(count({...fields,role:"server",revision:"f601feb24ad80bc8f131ea407909b6f3ab40e376"}),16);
+    assert.equal(count({...fields,role:"client",revision:"f601feb24ad80bc8f131ea407909b6f3ab40e376"}),32);
+}
+const rotatedCBuild="3bede4cdc40d337283825df0f2a71bf46526eaab";
+for (const fields of [hostRotation,dispatchModes,localExperiment]) {
+    assert.equal(count({...fields,role:"server",implementation:"libcoap",revision:rotatedCBuild}),16);
+    assert.equal(count({...fields,role:"client",revision:rotatedCBuild}),0);
+}
+assert.equal(count({...localExperiment,role:"server",revision:"f601feb24ad80bc8f131ea407909b6f3ab40e376"}),32);
+assert.equal(count({...localExperiment,role:"client",revision:"f601feb24ad80bc8f131ea407909b6f3ab40e376"}),64);
+const timingCounts=Array.from(rotationSection.matchAll(/<span>([0-9,]+)<\/span><meter min="0" max="1600" value="(\d+)"/g),
+    ([_,label,n]) => {assert.equal(Number(label.replaceAll(",","")),Number(n)); return Number(n);});
+assert.equal(timingCounts.length,128*8*2);
+for(let i=0;i<timingCounts.length;i+=8)
+    assert.equal(timingCounts.slice(i,i+8).reduce((a,b)=>a+b,0),1600);
+assert.equal(timingCounts.filter((_,i)=>i%8===7).reduce((a,b)=>a+b,0),26);
+assert.ok(rotationSection.includes("no separate preflight"));
 const offsets={campaign:"Dispatch offset control",case:"R-RETRY-PHASE",role:"client",stimulus:"injected"};
 assert.equal(count(offsets),100);
 assert.equal(count({...offsets,verdict:"PARTIAL"}),5);

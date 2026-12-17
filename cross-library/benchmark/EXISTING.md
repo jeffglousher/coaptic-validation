@@ -410,7 +410,7 @@ The original records remain unchanged.
 ### Inspect the combined record
 
 Run the documented create and verify commands with the same inputs and
-a new private output directory. Revision 45 requires the
+a new private output directory. Revision 46 requires the
 [reviewed clean rebuild](FRESH-HOST.md) via `--rebuild STAGE` alongside
 the paired receiver record, [Location response controls](LOCATION.md) via
 `--location DIRECTORY` (including forms-1), [timing controls](PACED.md)
@@ -429,9 +429,11 @@ via `--directories DIRECTORY` (directory-1 and search-1), the
 [native controls](NATIVE-Q.md) via `--native DIRECTORY`,
 [Echo trials](ECHO.md) via `--echo DIRECTORY`, [No-Response](NO-RESPONSE.md)
 via `--response MASKS_DIRECTORY`, and the earlier upload
-and common attempts. The 87-file inventory includes the canonical
-matrix.json and 86 derived files. The replay regenerates each derived file. Earlier exported views retain their original
-reader. Use the HTML trial index or trials.csv for individual directions
+and common attempts. The 92-file inventory includes the canonical
+matrix.json and 91 derived files. The replay regenerates each derived file.
+[Native timing](ROTATIONS.md) uses three original control groups and
+needs no new acquisition directory. Earlier exported views retain their
+original reader. Use the HTML trial index or trials.csv for individual directions
 and their JSON pointers. The related_tests field names possible overlaps
 without transferring verdicts. Use errata.csv for scoped RFC Editor records
 and requirements.csv for the original-language review queue. The file

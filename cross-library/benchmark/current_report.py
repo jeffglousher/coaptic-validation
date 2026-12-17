@@ -18,6 +18,7 @@ import pace_memory
 import deadline_stages
 import retention_view
 import retry_phase_view as phase_view
+import rotation_view as rotations
 import provider_examples
 import origin_view as origins
 import roles_view
@@ -303,7 +304,7 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     if response_dir:
         local_jobs=local_view.inv.collect(folder,links)
         earlier=earlier_host.collect(BASE,PIN,local_jobs)
-    return dict(schema="private-coap-view/45", providers=provider_examples.collect(PIN), **({"phase":phase} if phase_dir else {}), **({"retention":retention} if retention_dir else {}), **(dict(response=response,methods=methods,
+    return dict(schema="private-coap-view/46", providers=provider_examples.collect(PIN), **({"phase":phase} if phase_dir else {}), **({"retention":retention} if retention_dir else {}), **(dict(response=response,methods=methods,
                  local_jobs=local_jobs,**earlier,host_packets=host_attempts.proof(files,links,campaigns),
                  contracts=contracts,selectors=selector_history.collect(),process=process,profiles=independent_view.collect(),
                  sequential=sequential_view.collect(BASE,PIN),peer_archive=provider_archive.collect(BASE,PIN),
@@ -613,6 +614,7 @@ def render(doc, events=None, diagnostics=None, memory=None, compared=None):
              +('<a href="#origin">Origin controls</a>' if 'origin' in doc else '')
              +('<a href="#controls">Repeat variation</a><a href="#paced">Paced GET</a><a href="#memory">Memory</a>' if "paced" in doc else "")
              +('<a href="#providers">Package examples</a>' if "providers" in doc else "")
+             +('<a href="#host-rotations">Native timing</a>' if "rotations" in doc else "")
              +('<a href="#retry-offset">Retry offsets</a>' if "phase" in doc else "")
              +('<a href="#retention">Quiet interval</a>' if "retention" in doc else "")
              +('<a href="#deadlines">Late replies</a>' if "deadline_stages" in doc else "")+extra_link+'<a href="#five">History</a><a href="#timing">Benchmarks</a>'
@@ -662,6 +664,7 @@ def render(doc, events=None, diagnostics=None, memory=None, compared=None):
              paced.render(doc["paced"], table) if "paced" in doc else "",
              pace_memory.render(memory or pace_memory.analyze(doc["paced"]), table) if "paced" in doc else "",
              provider_examples.render(doc["providers"],table,verdict) if "providers" in doc else "",
+             rotations.render(doc["rotations"],table) if "rotations" in doc else "",
              phase_view.render(doc["phase"],table) if "phase" in doc else "",
              retention_view.render(doc["retention"],table) if "retention" in doc else "",
              deadline_stages.render(doc,table) if "deadline_stages" in doc else "",
@@ -859,6 +862,8 @@ def exports(saved):
     if "providers" in saved:
         provider_examples.check(saved["providers"],PIN)
         extra["providers.csv"] = ledger.csv_text(list(provider_examples.export(saved["providers"])))
+    if "rotations" in saved:
+        extra.update(rotations.exports(saved["rotations"],ledger.csv_text))
     if "phase" in saved:
         extra.update(phase_view.exports(saved["phase"],ledger.csv_text))
     if "retention" in saved:

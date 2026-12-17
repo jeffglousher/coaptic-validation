@@ -9,6 +9,7 @@ import host_labels
 import physical_lan
 import network_archive
 import soak_history
+import host_rotations
 import client_lifetime
 import edhoc_archive
 import release_progress as progress
@@ -102,6 +103,7 @@ def collect(base,pin,local_jobs):
     storage=storage_view.collect(records[storage_view.FILE],layout,files[storage_view.FILE]["sha256"])
     return dict(earlier_host=earlier,storage=storage,lan=physical_lan.collect(archive,scheduled["lan"]),
                 network=network_archive.collect(archive),lifetime=soak_history.collect(archive),
+                rotations=host_rotations.collect(archive),
                 client_lifetime=client_lifetime.collect(records,files))
 
 

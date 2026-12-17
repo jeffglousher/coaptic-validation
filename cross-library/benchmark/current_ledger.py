@@ -13,6 +13,7 @@ import forms_view as forms
 import pace_view as paced
 import retention_view
 import retry_phase_view as phase_view
+import rotation_view as rotations
 import provider_examples
 import deadline_stages
 import pace_diagnostics as controls
@@ -282,6 +283,8 @@ def rows(doc):
         events.extend(origins.trials(doc["origin"], entry))
     if "paced" in doc:
         events.extend(paced.trials(doc["paced"], entry))
+    if "rotations" in doc:
+        events.extend(rotations.trials(doc["rotations"],entry))
     if "phase" in doc:
         events.extend(phase_view.trials(doc["phase"],entry))
     if "retention" in doc:
@@ -421,6 +424,8 @@ def markdown(doc, events, diagnostics=None, memory=None, compared=None):
         lines.extend(controls.markdown(diagnostics or controls.analyze(doc["paced"])))
         lines.extend(paced.markdown(doc["paced"]))
         lines.extend(pace_memory.markdown(memory or pace_memory.analyze(doc["paced"])))
+    if "rotations" in doc:
+        lines.extend(rotations.markdown(doc["rotations"]))
     if "phase" in doc:
         lines.extend(phase_view.markdown(doc["phase"]))
     if "retention" in doc:
@@ -452,6 +457,8 @@ def markdown(doc, events, diagnostics=None, memory=None, compared=None):
                   "The trial CSV covers the common attempts, origin and discovery controls, paired receivers, native Q-Block and OSCORE, Echo, Location responses, token boundaries and directions, Plugtests, atomic and terminal PUTs, tag clients, Observe controls and directions, NON supplement, "
                   "quiet intervals, historical trials and measurements. Host jobs and supporting repeats appear in the HTML.", ""])
     for r in events:
+        if r["pointer"].startswith("#/rotations/windows/"):
+            continue  # The native timing tables retain each mode and its deadline misses.
         if r["campaign"] in doc["common"] and r["campaign"] != label:
             continue
         if r["campaign"] in (*earlier_host.LABELS,lan_display.lan.MONITOR,network_view.net.LABEL,network_view.net.ATOMIC,soak_view.ev.LABEL):

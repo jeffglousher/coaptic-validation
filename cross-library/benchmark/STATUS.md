@@ -8,6 +8,14 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+[Native host timings](ROTATIONS.md) cover 128 windows with a single
+Coaptic client on Windows loopback. Of 204,800 verified reads, 26
+finished at least one period after the scheduled start, including 15
+already a full period late at dispatch. The 64 B OSCORE median server
+cycle comparison changed sign when switching between two repeats of
+the same binary. The proposed change failed its separate 64 B
+unprotected adoption rule. Neither build receives a ranking.
+
 The [retry offset control](RETRY-PHASE.md) varied dispatch relative
 to each client's READY signal. All 90 full positions met the offset
 window and returned verified bodies. Go missed the six-second service

@@ -37,6 +37,7 @@ lan-groups.csv lan-monitor.csv lan-reads.csv lan-reboots.csv local-tests.csv loc
 client-periods.csv client-slots.csv client-samples.csv
 lifetime.csv lifetime-periods.csv lifetime-slots.csv
 offset-cells.csv offset-ops.csv offset-rounds.csv offset-deltas.csv
+rotation-windows.csv rotation-samples.csv rotation-controls.csv rotation-storage.csv rotation-preflights.csv
 loopback-faults.csv loopback-packets.csv lowpan-steps.csv lowpan.csv matrix.json matrix.md
 memory.csv methods.csv native.csv observe.csv october-builds.csv october.csv
 optional-mapping.csv origin.csv paced.csv passages.csv probes.csv process-gaps.csv
