@@ -202,7 +202,7 @@ checks retained a code and readback only.
 
 The original-language index has 2,309 scoped readings and 522 context entries
 across all 2,831 positions. These are search positions. They give no
-compliance credit. The 417 additional passages cover areas including
+compliance credit. Of the 417 additional passages, 30 overlap indexed lines. The review covers
 block completion, changed size estimates, tag lists, concurrent operations,
 discovery, Echo authority, No-Response, FETCH, patch methods, 4.29, Hop-Limit, reliable transports, problem details, registry scope, CBOR encoding profiles, EDHOC handshake and transport rules, examples, combined requests, Resource Directory registration and lookup, group Block2 selection, DTLS 1.2 and 1.3, AES-CCM, raw public keys and OSCORE message processing.
 The [extended token schedule](TOKEN-ROLES.md) keeps

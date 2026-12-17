@@ -97,12 +97,35 @@ def negatives():
     return json.loads(raw)
 
 
-def scan(directory):
+def passage_index(passages,documents):
+    by_doc={name:{} for name in documents}
+    for item in passages:
+        number,section=item["section"].split("/")
+        doc="RFC"+number
+        first,last=item["first"],item["last"]
+        require(doc in by_doc and section and type(first) is int and type(last) is int
+                and 1<=first<=last and item["role"] and item["expectation"] and item["boundary"],
+                "invalid supplementary reference")
+        require(first not in by_doc[doc],"duplicate supplementary anchor")
+        by_doc[doc][first]=(last,section)
+    return by_doc
+
+
+def check_ranges(doc,spans,sections):
+    for first,(last,expected) in spans.items():
+        require(last<=len(sections) and set(sections[first-1:last])=={expected},
+                f"wrong section for {doc} lines {first}-{last}")
+
+
+def scan(directory,passages=()):
     result = {}
-    for name, item in case_sources.current()["originals"].items():
+    originals=case_sources.current()["originals"]
+    spans=passage_index(passages,originals)
+    for name, item in originals.items():
         data = (directory/(name.lower()+".txt")).read_bytes()
         require(sha256(data).hexdigest() == item["sha256"], "changed original "+name)
         section = ""
+        sections = []
         rows = []
         for n, text in enumerate(data.decode("utf-8-sig").split("\n"), 1):
             title = TITLE.match(text)
@@ -110,9 +133,11 @@ def scan(directory):
                 section = title[1]
             elif text in ("Acknowledgements", "Acknowledgments", "Contributors", "Authors' Addresses", "Author's Address"):
                 section = text
+            sections.append(section)
             # Retain the literal positive word. A separate review identifies
             # negation, including wrapped prose, qualifications and exceptions.
             rows.extend([section, n, match.start()+1, match[0]] for match in TERM.finditer(text))
+        check_ranges(name,spans[name],sections)
         result[name] = rows
     return result
 
@@ -324,6 +349,7 @@ def current():
                  +lowpan_readings.context()+rd_readings.context()+edhoc_readings.context()+dtls13_readings.context()
                  +extended_nd_readings.context()+lowpan_nd_readings.context()+ipv6_nd_readings.context()
                  +group_oscore_readings.context())
+    passage_index(audit["context"],audit["markers"])
     rows=list(records(audit))
     require(all(r["role"] and r["interpretation"] and r["limitations"]
                 and r["review"]!="Unreviewed reference" for r in rows),"missing marker review")
@@ -389,11 +415,15 @@ def check(saved):
 
 def summary(audit):
     total = sum(map(len, audit["markers"].values()))
+    indexed={(k[3:],row[1]) for k,rows in audit["markers"].items() for row in rows}
+    shared=sum(any((p["section"].split("/")[0],line) in indexed for line in range(p["first"],p["last"]+1))
+               for p in audit["context"])
     reviews = len(audit["readings"])
     duties = sum(r["kind"] == "Scoped interpretation" for r in audit["readings"].values())
     return (f"{total:,} markers in {len(audit['markers'])} original documents. "
             f"{duties:,} have scoped interpretations and {reviews-duties:,} are classified as context. "
-            f"{total-reviews:,} remain unreviewed. Also see {len(audit['context'])} additional reviewed passages. These may overlap indexed lines.")
+            f"{total-reviews:,} remain unreviewed. Of {len(audit['context'])} additional passages, "
+            f"{shared} overlap indexed lines. These counts describe source review only.")
 
 
 if __name__ == "__main__":
@@ -401,6 +431,6 @@ if __name__ == "__main__":
     parser.add_argument("originals", type=Path)
     args = parser.parse_args()
     audit = current()
-    require(scan(args.originals) == audit["markers"], "different source positions")
+    require(scan(args.originals,audit["context"]) == audit["markers"], "different source positions")
     require(negative_lines(args.originals,audit["markers"])==audit["negative_lines"],"different negation positions")
     print(summary(audit))

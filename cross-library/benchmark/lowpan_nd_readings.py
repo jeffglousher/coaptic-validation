@@ -136,7 +136,7 @@ def context():
          "Distinguish dropping the entire message from ignoring an option."),
         ("6.5.1",1666,1679,"Router","Different EUI-64 for an existing source entry signals duplicate. Return status 1 without modifying cache.",
          "Use separate tentative-entry rules for multihop DAD."),
-        ("6.5.2",1681,1695,"Router","Send error NA to link-local address derived from ARO EUI-64 with universal/local bit inverted.",
+        ("6.5.2",1689,1695,"Router","Send error NA to link-local address derived from ARO EUI-64 with universal/local bit inverted.",
          "Do not assume delivery to the original source address."),
         ("6.5.3",1704,1711,"Router","For a new registration with full cache send unicast NA with status 2.",
          "Track new and renewed entries separately."),

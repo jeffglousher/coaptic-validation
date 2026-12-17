@@ -74,7 +74,7 @@ def language_table(audit, table):
         rows.append([f'<span id="marker-{marker}">{marker}</span>',
                      section, decision, escape(r["phrase"]), escape(r["review"]),
                      escape(r["role"]), escape(r["interpretation"]), escape(r["limitations"])])
-    return ('<details id="language"><summary>Requirement review queue</summary><p>'+
+    return ('<details id="language"><summary>RFC language and interpretation</summary><p>'+
             language.summary(audit)+'</p><p>'+language.NOTE+'</p>'
             '<p><a href="requirements.csv">Keyword register</a> · <a href="passages.csv">Additional passages</a>. '
             'Each marker gives the RFC number, line in the original text and occurrence on that line. '
@@ -85,7 +85,7 @@ def language_table(audit, table):
                   [[f'<a id="rfc{r["section"].split("/")[0]}-{r["first"]}" href="{case_sources.url(r["section"])}">{cite(r["section"])}</a>',
                     f'{r["first"]}–{r["last"]}', escape(r["role"]), escape(r["expectation"]),
                     escape(r["boundary"])] for r in audit["context"]],
-                  "Additional passages outside the keyword index · no automatic grades")+'</details>')
+                  "Additional passages and qualifications · no automatic grades")+'</details>')
 
 
 def link_rows(doc):
@@ -168,7 +168,7 @@ def markdown(doc):
              f'{len(basis["plug"])} CoAP#4 descriptions · {len(doc["errata"]["items"])} scoped errata.', "",
              "[Original references](index.html#sources) · [Errata and dispositions](index.html#standards)", "",
              language.summary(doc["language"]), "", language.NOTE, "",
-             "[Review queue](requirements.csv) · [Reviewed passages](index.html#language) · [Additional passages](passages.csv)", "",
+             "[Keyword register](requirements.csv) · [Reviewed passages](index.html#language) · [Additional passages](passages.csv)", "",
              "| Case | Role | Sections | Related tests | Scope |", "|---|---|---|---|---|"]
     for key, v in basis["cases"].items():
         refs = " · ".join(f"[{cite(s)}]({case_sources.url(s)})" for s in v["refs"]) or "Suite policy"

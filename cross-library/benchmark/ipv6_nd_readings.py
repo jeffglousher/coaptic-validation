@@ -197,7 +197,7 @@ def context():
     items=[
         ("2.2",460,468,"Link model","Separate one-way reachability from non-transitive reachability.",
          "Verified EID 1595 corrects the former term to uni-directional."),
-        ("3.1",594,611,"Discovery","Distinguish host RS from periodic and solicited router RA.",
+        ("3.1",854,858,"Router preference","The base comparison to IPv4 describes no preference field.",
          "Held EID 3440 and rejected EID 3367 do not add a preference field to the base checklist."),
         ("6.2.1",2280,2286,"Router configuration","Default minimum is 0.75 times maximum below nine seconds and 0.33 times maximum otherwise.",
          "Verified EID 3154 updates the default. Keep the explicit three-second minimum visible at the rounding boundary."),

@@ -281,8 +281,12 @@ independent obligations. A rule may also have no upper-case term.
 Read each full passage with its applicable updates. Review roles,
 conditions, force, counterexamples and exceptions. Keep both the original
 position and verified correction. For example EID 4949 replaces a
-disposition while EID 5078 adds a constraint. The queue exports scoped
-interpretations and still-open references to `requirements.csv`. A test
+disposition while EID 5078 adds a constraint. The register exports all 2,831 classified
+positions to `requirements.csv`. The 417 supplemental ranges in `passages.csv`
+include 30 that overlap indexed lines. The original-text check validates
+both ends and section membership of each whole range. Count the underlying
+behavior once. Review outside this keyword set and match each applicable
+case to independent evidence before granting compliance credit. A test
 name there identifies related evidence only. Check stimulus, direction,
 oracle and actual execution before drawing a compliance conclusion.
 

@@ -75,7 +75,7 @@ def context():
          "The example does not require DANE as the sole mechanism."),
         ("7250/6",689,698,"Both peers","Specify the external association of identifier and key and check the association's status.",
          "Negotiation cannot establish a correct identity binding."),
-        ("7250/7",730,753,"Profile owner","Use raw key type 2. The registry assigns client and server certificate-type extensions 19 and 20.",
+        ("7250/7",737,752,"Profile owner","Use raw key type 2. The registry assigns client and server certificate-type extensions 19 and 20.",
          "Erratum 5013 is held for update. CoAP#4 DTLS_04 through DTLS_07 list historical 122 and 123."),
         ("7251/2",162,169,"Profile owner","For ECDHE-ECDSA AES-128 use C0AC for CCM and C0AE for CCM with an eight-byte tag.",
          "The raw-key Plugtest name and number conflict. Record both before assessing a modern adaptation."),

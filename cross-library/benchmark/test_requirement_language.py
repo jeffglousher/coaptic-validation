@@ -475,6 +475,23 @@ class LanguageTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"Group OSCORE errata"):
                 language.current()
 
+    def test_passage_locations_and_overlaps(self):
+        audit=language.current()
+        self.assertIn("417 additional passages, 30 overlap",language.summary(audit))
+        locations=language.passage_index(audit["context"],audit["markers"])
+        self.assertEqual(locations["RFC4861"][854],(858,"3.1"))
+        self.assertEqual(locations["RFC6775"][1689],(1695,"6.5.2"))
+        self.assertEqual(locations["RFC7250"][737],(752,"7"))
+        corpus=["1","1","2","2"]
+        language.check_ranges("RFC7252",{1:(2,"1"),3:(4,"2")},corpus)
+        for spans in ({1:(3,"1")},{3:(5,"2")},{1:(2,"2")}):
+            with self.assertRaisesRegex(ValueError,"wrong section"):
+                language.check_ranges("RFC7252",spans,corpus)
+        item=audit["context"][0]
+        for change in ({},{"first":0},{"last":0},{"section":"1/2"},{"first":True},{"boundary":""}):
+            with self.assertRaises(ValueError):
+                language.passage_index([item,dict(item,**change)],audit["markers"])
+
     def test_complete_keyword_index_does_not_silently_shrink(self):
         for key in ("10021-2208-1","6775-1089-1","8505-2377-1"):
             readings=language.review()
