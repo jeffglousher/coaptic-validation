@@ -30,10 +30,12 @@ SCOPE = ("Windows IPv4 loopback and local subprocess pipes. Aquilliam 1.0.2 supp
          "implementations. Only the established OSCORE adapter uses the plgd/go-coap 3.6.0 codec. "
          "No native plgd security, performance, persistence or combined EDHOC credit.")
 ALIASES = ("48 source positions across nine archives. Two bare-message comparisons with shared Lakers "
-           "already appear in Historical as PARTIAL. Their evidence is linked there once. The other 46 "
+           "already appear in Historical as S-EDHOC, both PARTIAL. Their evidence is linked there once. The other 46 "
            "positions add 32 partial observations, eight scoped OSCORE fixture passes and six ACK "
            "delivery checks. No historical obligation changes grade.")
-ACK_SCOPE = ("The earlier build retried once in each of two prompt trials. The later build showed no retry "
+ACK_SCOPE = ("A prompt matching ACK must stop retries. Withholding it should expose a retry before "
+             "release. Application deliveries count protected PUTs accepted by the Python handler. "
+             "The earlier build retried once in each of two prompt trials. The later build showed no retry "
              "in either prompt trial. Both retried while the observer held the ACK. Each arm also has a "
              "separate clean Aquilliam setup check. Times below start at the observer’s first CON. "
              "ACK sent means the observer completed forwarding it. The observation window follows that send.")
@@ -114,29 +116,60 @@ def ack_detail(raw):
                 ack_seen_ns=ack["at"]-anchor,ack_sent_ns=raw["sent"]-anchor,
                 retry_ns=later[0]["at"]-anchor if later else None,
                 window_ns=raw["drained"]-raw["sent"],probes=len(raw["stats"]),
-                deliveries=raw["applications"],exit=raw["exit"])
+                application_deliveries=raw["applications"],exit=raw["exit"])
 
 
 def packet_digest(value):
     return sha256(bytes.fromhex(value)).hexdigest()
 
 
+def operation(step,requests,responses,packets,*,client=None,callback=None):
+    # CoAP's outer code, the client's receipt and a server callback can all differ.
+    return dict(step=step,wire_requests=[bytes.fromhex(v)[1] for v in requests],
+                wire_responses=[bytes.fromhex(v)[1] for v in responses],
+                client_event=client["event"] if client else None,
+                client_code=client.get("code") if client else None,
+                client_error=client.get("message") if client else None,
+                callback_code=callback["code"] if callback else None,
+                callback_outcome=callback["outcome"] if callback else None,
+                updates=callback["updates"] if callback else None,
+                packets=[packet_digest(v) for v in packets])
+
+
 def oscore_steps(raw):
     if "exchanges" in raw:
         names=["initial GET","PUT","wrong-key PUT","readback","unprotected PUT","final readback"]
-        for name,e in zip(names,raw["exchanges"],strict=True):
-            yield name,e["event"].get("code"),[packet_digest(t["hex"]) for t in e["trace"]]
+        callbacks=raw.get("callbacks",[None]*len(names))
+        for name,e,callback in zip(names,raw["exchanges"],callbacks,strict=True):
+            trace=e["trace"]
+            requests=[t["hex"] for t in trace if t["direction"]=="request"]
+            responses=[t["hex"] for t in trace if t["direction"]=="response"]
+            yield operation(name,requests,responses,[t["hex"] for t in trace],client=e["event"],callback=callback)
     elif "events" in raw:
         for e,c in zip(raw["events"],raw["callbacks"],strict=True):
-            yield c["outcome"],c["code"],[packet_digest(e[k]) for k in ("request","response")]
+            yield operation("server control",[e["request"]],[e["response"]],
+                            [e["request"],e["response"]],callback=c)
     else:
-        yield "client control",raw["event"]["code"],[packet_digest(h) for h in
-            (raw["request"],raw["flipped"]["packet"],raw["intact"]["packet"])]
+        replies=[raw["flipped"]["packet"],raw["intact"]["packet"]]
+        yield operation("client control",[raw["request"]],replies,[raw["request"],*replies],client=raw["event"])
+
+
+def code_text(code):
+    return f"{code//32}.{code%32:02}"
+
+
+def refusal(steps):
+    step=steps[2]
+    require(step["step"]=="wrong-key PUT" and step["wire_responses"] in ([],[128])
+            and all(steps[i]["client_code"]==69 for i in (3,5)),"unexpected OSCORE state sequence")
+    wire="unprotected 4.00" if step["wire_responses"] else "no response observed"
+    receipt=step["client_error"] or code_text(step["client_code"])
+    return wire,receipt
 
 
 def samples(name,raw):
     if name=="provider-oscore-1":
-        return [dict(step=k,code=v,packets=packets) for k,v,packets in oscore_steps(raw)]
+        return list(oscore_steps(raw))
     if name=="ack-recheck-1" and raw["mode"]!="clean":
         return [ack_detail(raw)]
     events=raw.get("control",raw)["events"]
@@ -176,8 +209,22 @@ def reconcile(schedule,docs):
         delivery=name=="ack-recheck-1" and raw["mode"]!="clean"
         wire=name=="provider-oscore-1"
         verdict=r["status"] if delivery or wire or r["status"]!="PASS" else "PARTIAL"
-        rows.append(dict(r,position=i,source=name,source_sha256=sequential.digest(raw),file_sha256=pin,
-                         peers=peers,images=identities(name,docs[name],raw,r),samples=samples(name,raw),
+        observations=samples(name,raw)
+        evidence=dict(r)
+        if wire and "exchanges" in raw:
+            response,receipt=refusal(observations)
+            evidence["original_actual"]=evidence.pop("actual")
+            evidence["actual"]=(f"Wrong-key PUT on the wire · {response}. Client receipt · {receipt}. "
+                                "Both protected readbacks matched the updated value. "
+                                f'{sum(len(s["packets"]) for s in observations)} datagrams.')
+        if name=="ack-recheck-1":
+            evidence["original_limits"]=evidence.pop("limits")
+            evidence["limits"]=docs[name]["policy"]["limits"] if delivery else "Clean Aquilliam setup only."
+            evidence["original_actual"]=evidence.pop("actual")
+            evidence["actual"]=evidence["original_actual"].replace("1 retries","1 retry").replace(
+                " deliveries"," application deliveries")
+        rows.append(dict(evidence,position=i,source=name,source_sha256=sequential.digest(raw),file_sha256=pin,
+                         peers=peers,images=identities(name,docs[name],raw,r),samples=observations,
                          alias=alias,delivery=delivery,related=related if delivery else [],
                          verdict=verdict,scope=ACK_LIMIT if delivery else WIRE if wire else PARTIAL))
     require(len(rows)==48 and all(len({r[k] for r in rows})==48 for k in ("id","evidence","source_sha256")),
@@ -217,13 +264,12 @@ def trials(data,history,entry):
             old.update(identities=" · ".join(k+" "+r["images"][k] for k in r["peers"]),
                        evidence=details(r),oracle=r["oracle"],sample=r["id"]+" · local pipes",
                        limits=old["limits"]+" "+r["scope"]+" "+r["limits"],
-                       related_tests="Same observation "+pointer(r))
+                       related_tests="Same observation "+pointer(r)+" · "+r["case"])
             continue
         delivery=r["delivery"]
         channel="Local pipes" if r["transport"]=="stdio" else "IPv4 UDP loopback"
-        result=r["actual"].replace("1 retries","1 retry")
-        limits=r["scope"]+" "+(r["limits"].split(" Both original retries")[0]
-                              if r["source"]=="ack-recheck-1" else r["limits"])
+        result=r["actual"]
+        limits=r["scope"]+" "+r["limits"]
         if delivery:
             result+=". Retry times measured from the first observed CON."
         elif r["source"]=="ack-recheck-1":
@@ -275,11 +321,22 @@ def groups(data):
                " · ".join(f"{v} {k}" for k,v in sorted(counts.items()))]
 
 
+def refusals(data):
+    for r in data["rows"]:
+        if r["case"]=="S-OSCORE-INTEROP":
+            yield [str(r["position"])," → ".join(r["peers"]),*refusal(r["samples"]),"both matched"]
+
+
+WH=["Index","Fixture direction","Wrong-key PUT · wire response","Client receipt","Protected readbacks"]
+CONTEXT=("An unprotected error may reach the observer without a numeric client receipt. "
+         "The two protected readbacks check the value after the wrong-key and unprotected writes. "
+         "Operations use application method names. Wire codes can differ from client or callback codes.")
 HEAD=["Archive","Case","Positions","Already indexed","Reviewed scope"]
 AH=["Coaptic","ACK","ACK sent (ms)","Retry (ms)","Window (ms)","Delivery","Index"]
 NOTE=("Indices start at zero in the provider table. Each sample is a message, an OSCORE operation or "
-      "one ACK timing record. Durations use nanoseconds in the export. Missing codes indicate the "
-      "absence of a numeric receipt. File hashes use LF and row hashes use compact sorted JSON with "
+      "one ACK timing record. Sample fields ending in _ns use nanoseconds. Retry text uses milliseconds. Numeric CoAP codes are "
+      "decimal octets. Empty wire response lists mean no observed reply. Null codes mean no numeric "
+      "receipt or callback in this record. File hashes use LF and row hashes use compact sorted JSON with "
       "a final LF. Source paths start at "+ROOT+".")
 
 
@@ -289,6 +346,8 @@ def render(data,table):
             '<p><a href="provider-exchanges.csv">Provider positions</a> · '
             '<a href="provider-samples.csv">Sanitized samples</a></p>'+
             table(HEAD,list(groups(data)),"Provider archive, including the two historical aliases")+
+            '<h3>OSCORE fixture readbacks</h3><p>'+CONTEXT+'</p>'+
+            table(WH,list(refusals(data)),"Refusal and state check by direction")+
             '<h3>'+ACK+'</h3><p>'+ACK_SCOPE+'</p><p>'+ACK_LIMIT+'</p>'+
             table(AH,list(ack_table(data)),"Missing Content-Format · six observations in capture order")+
             '<p>'+escape(NOTE)+'</p></section>')
@@ -297,7 +356,9 @@ def render(data,table):
 def markdown(data):
     yield from ["","## Provider exchanges and ACK delivery","",ALIASES,"",SCOPE,"",PARTIAL,"",WIRE,"",
                 "[Provider positions](provider-exchanges.csv) · [Sanitized samples](provider-samples.csv)",""]
-    for header,items in [(HEAD,groups(data)),(AH,ack_table(data))]:
+    for header,items in [(HEAD,groups(data)),(WH,refusals(data)),(AH,ack_table(data))]:
+        if header==WH:
+            yield from ["","### OSCORE fixture readbacks","",CONTEXT,""]
         if header==AH:
             yield from ["","### "+ACK,"",ACK_SCOPE,"",ACK_LIMIT,""]
         yield "| "+" | ".join(header)+" |"

@@ -56,10 +56,13 @@ class ProviderArchive(unittest.TestCase):
                          ["ACK/before/matched-1","ACK/before/matched-2"])
         for r,t in zip(observed,src[2:],strict=True):
             s=r["samples"][0]
+            self.assertIn("0 application deliveries",r["actual"])
+            self.assertNotIn("demonstrated",r["limits"])
+            self.assertIn("demonstrated",r["original_limits"])
             self.assertEqual(s["window_ns"],t["drained"]-t["sent"])
             self.assertGreaterEqual(s["window_ns"],3_500_000_000)
             self.assertEqual(s["ack_sent_ns"],t["sent"]-t["packets"][0]["at"])
-            self.assertEqual((s["probes"],s["deliveries"],s["exit"]),(4,0,0))
+            self.assertEqual((s["probes"],s["application_deliveries"],s["exit"]),(4,0,0))
             if s["mode"]=="held":
                 self.assertLess(s["retry_ns"],s["ack_sent_ns"])
             elif s["arm"]=="before":
@@ -78,6 +81,15 @@ class ProviderArchive(unittest.TestCase):
             for s in r["samples"]:
                 for digest in s["packets"]:
                     self.assertEqual(len(bytes.fromhex(digest)),32)
+        self.assertEqual([r["samples"][2]["wire_responses"] for r in rows[:6]],[[]]+[[128]]*5)
+        self.assertEqual([r["samples"][2]["client_code"] for r in rows[:6]],[None]*3+[128,None,None])
+        self.assertEqual([r["samples"][2]["callback_code"] for r in rows[:6]],[None,128]*3)
+        self.assertEqual([r["samples"][5]["updates"] for r in rows[:6]],[None,1]*3)
+        self.assertEqual([r[3] for r in archive.refusals(self.data)],
+                         ["request timed out"]*3+["4.00","request timed out","NotAProtectedMessage"])
+        self.assertEqual([s["callback_code"] for s in rows[6]["samples"]],[65,129,128,69,68,129,69])
+        self.assertEqual(rows[7]["samples"][0]["wire_responses"],[68,68])
+        self.assertEqual(rows[7]["samples"][0]["client_code"],69)
         self.assertNotIn("payload_hex",json.dumps(self.data))
         self.assertNotIn("token_hex",json.dumps(self.data))
 

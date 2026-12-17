@@ -296,6 +296,9 @@ assert.ok(html.includes('href="#sequential"') && html.includes('id="sequential"'
 assert.ok(html.includes('href="#rfc9528-3682"') && html.includes('id="rfc9528-3682"'));
 const exchanges={campaign:"Supplemental provider fixtures"};
 assert.equal(count(exchanges),40);
+assert.equal(count({...exchanges,search:"on the wire · unprotected 4.00"}),5);
+assert.equal(count({...exchanges,search:"client receipt · request timed out"}),4);
+assert.equal(count({...exchanges,search:"on the wire · no response observed"}),1);
 assert.equal(count({...exchanges,role:"fixture",verdict:"PARTIAL"}),32);
 assert.equal(count({...exchanges,role:"fixture",verdict:"PASS"}),8);
 assert.equal(count({...exchanges,role:"client"})+count({...exchanges,role:"server"}),0);
@@ -305,8 +308,11 @@ assert.equal(count({...exchanges,implementation:"aquilliam/edhoc",revision:"18d5
 assert.equal(count({...exchanges,implementation:"libedhoc",revision:"0363bd3af02265e919e888b60ccffb4606b68f16"}),16);
 assert.equal(count({...exchanges,implementation:"coap-rs",revision:"82214cbd9a86732aaab1698fd8b3d769707e983b17cf38a5d2d8543d947641c3"}),6);
 assert.equal(count({campaign:"Historical",verdict:"PARTIAL",search:"Same observation #/peer_archive/"}),2);
+assert.equal(count({campaign:"Historical",case:"S-EDHOC",search:"S-EDHOC-PY-AGREEMENT"}),2);
 const ackDelivery={campaign:"ACK delivery controls",implementation:"coaptic",role:"client"};
 assert.equal(count(ackDelivery),6);
+assert.equal(count({...ackDelivery,search:"0 application deliveries"}),6);
+assert.equal(count({...ackDelivery,search:"repair demonstrated"}),0);
 assert.equal(count({...ackDelivery,verdict:"FAIL",revision:"e07fcaddd5ba6526990d974eeef7570d9b73759a"}),2);
 assert.equal(count({...ackDelivery,verdict:"PASS",search:"held"}),2);
 assert.equal(count({...ackDelivery,verdict:"PASS",search:"matched-"}),2);
