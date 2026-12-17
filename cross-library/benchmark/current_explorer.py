@@ -11,6 +11,7 @@ import method_view
 import selector_history
 import independent_view
 import edhoc_archive
+import sequential_view
 import provider_examples
 import retention_sources
 import process_dtls
@@ -31,6 +32,14 @@ def library_revisions(row):
         return [retention_sources.REVISIONS[row["server"]]]
     if row["pointer"].startswith("#/providers/rows/"):
         return [provider_examples.upstream.VERSIONS[row["subject"].split("/")[-1]]]
+    if row["pointer"].startswith("#/sequential/first/"):
+        return [sequential_view.first.run.NATIVE]
+    if row["pointer"].startswith("#/sequential/direct/"):
+        direct=sequential_view.direct
+        builds=[direct.rs.RECEIPTS[direct.R]]
+        if "aiocoap" in (row["client"],row["server"]):
+            builds.append(direct.d.mapping.observe_peer.PACKAGE_SHA256)
+        return builds
     if row["pointer"].startswith(("#/agreement/rows/","#/october/rows/")):
         return [edhoc_archive.candidate.PEER]
     if row["pointer"].startswith("#/profiles/rows/"):

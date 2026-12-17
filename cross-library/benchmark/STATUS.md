@@ -8,6 +8,16 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+The [sequential EDHOC evidence](sequential_view.py) adds 39 indexed
+positions and 216 distinct packet digests. All 32 first-PUT attempts
+passed at collection and remain partial in the new comparison. The four
+rounds give 16 matched repeats across two builds and two roles. Both
+optional coap-rs directions involving aiocoap failed the selected
+explicit-format profile. One earlier setup remained blocked. The four
+Rust attempts remain partial given shared Lakers code and the limits
+of the retained receipts. These observations leave all eight related
+base handshake and sequential application cells open.
+
 The [Group OSCORE review](https://www.rfc-editor.org/rfc/rfc10021.html)
 covers all 247 indexed positions and 21 additional passages, including
 mandatory algorithms in Section 10 without uppercase keywords. Distinguish

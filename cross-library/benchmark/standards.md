@@ -344,8 +344,8 @@ on bignums remain unresolved. No CoAP endpoint earns credit from a codec
 interpretation alone.
 
 The [RFC 7959 readings](block_readings.py) classify all 62 literal positions
-in this document and separately record 11 passages without keyword
-credit. This does not establish complete section coverage. In particular,
+in this document and separately record 11 passages, one overlapping
+indexed lines. This does not establish complete section coverage. In particular,
 keep the ordinary ETag recommendation separate from the stronger
 conditions for equivalent protection in [RFC 9175 §3.8](https://www.rfc-editor.org/rfc/rfc9175.html#section-3.8).
 The two annotations in the acknowledgements describe editorial work.

@@ -36,6 +36,7 @@ import process_view
 import independent_view
 import edhoc_archive
 import edhoc_origins
+import sequential_view
 import host_contracts
 import host_inventory_view as local_view
 import current_explorer as explorer
@@ -288,6 +289,7 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
     return dict(schema="private-coap-view/40", providers=provider_examples.collect(PIN), **({"retention":retention} if retention_dir else {}), **(dict(response=response,methods=methods,
                  local_jobs=local_view.inv.collect(folder,links),contracts=contracts,selectors=selector_history.collect(),process=process,profiles=independent_view.collect(),
+                 sequential=sequential_view.collect(BASE,PIN),
                  agreement=edhoc_archive.collect(BASE,PIN),october=edhoc_origins.collect()) if response_dir else {}), **({"echo":echo} if echo_dir else {}), **({"native":native} if native_dir else {}), **(matched if matched_dir else {}), **({"discovery":directories} if discovery_dir else {}),
                 **({"conditional":workflows} if conditional_dir else {}),
                 **({"watch":watch,"counter":counter} if watch_dir else {}),
@@ -575,7 +577,7 @@ def render(doc, events=None, diagnostics=None, memory=None):
              f'<p>Suite <b>{doc["readiness"]}</b> · Coaptic qualification <b>{doc["qualification"]}</b> · Private evidence</p>',
              '<nav aria-label="Report sections"><a href="#trials">Find a trial</a><a href="#gaps">Gaps</a>'
              '<a href="#plug">Plugtest</a><a href="#host">Host</a><a href="#live">Five stacks</a>'
-             +('<a href="#profiles">Earlier fixtures</a><a href="#agreement">EDHOC archive</a><a href="#october">Original EDHOC controls</a><a href="#process">Process inventory</a><a href="#relay">Loss and repeats</a>' if "process" in doc else "")
+             +('<a href="#profiles">Earlier fixtures</a><a href="#agreement">EDHOC archive</a><a href="#sequential">Sequential EDHOC</a><a href="#october">Original EDHOC controls</a><a href="#process">Process inventory</a><a href="#relay">Loss and repeats</a>' if "process" in doc else "")
              +('<a href="#local">Named tests</a><a href="#contracts">Contracts</a><a href="#selectors">Observe selectors</a>' if "contracts" in doc else "")
              +('<a href="#methods">Methods</a>' if "methods" in doc else "")
              +('<a href="#response">No-Response</a>' if 'response' in doc else '')
@@ -603,6 +605,7 @@ def render(doc, events=None, diagnostics=None, memory=None):
              explorer.explorer(events), explorer.gaps(doc, table),
              ext.render(doc["extensions"], table, verdict) if "extensions" in doc else "",
              edhoc_origins.render(doc["october"],table) if "october" in doc else "",
+             sequential_view.render(doc["sequential"],table) if "sequential" in doc else "",
              edhoc_archive.render(doc["agreement"],table) if "agreement" in doc else "",
              independent_view.render(doc["profiles"],table) if "profiles" in doc else "",
              process_view.render(doc["process"],table) if "process" in doc else "",
@@ -725,6 +728,12 @@ def exports(saved):
                  +process_view.protected_view.ADDITIONAL+["8613-2030-1","7959-745-1","7959-656-1","7252-1167-1","7252-1196-1"]+["7641-597-1","7252-2662-1"])<=saved["language"]["readings"].keys()
              and any(p["section"]=="7959/3.4" and p["first"]==1527 for p in saved["language"]["context"]),
              "missing process or selector requirements")
+        sequential=saved["sequential"]
+        sequential_view.check(sequential,BASE,PIN,saved["language"])
+        extra["first-put.csv"]=ledger.csv_text(list(sequential_view.samples(sequential)))
+        extra["first-put-controls.csv"]=ledger.csv_text(sequential["controls"])
+        extra["optional-mapping.csv"]=ledger.csv_text(list(sequential_view.direct_rows(sequential)))
+        extra["sequential-packets.csv"]=ledger.csv_text(list(sequential_view.packets(sequential)))
         edhoc_archive.check(saved["agreement"],BASE,PIN)
         for data in (saved["agreement"], saved["october"]):
             for row in data["rows"]:
