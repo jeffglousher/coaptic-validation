@@ -7,6 +7,7 @@ import re
 import candidate_host as host
 import host_labels
 import physical_lan
+import network_archive
 import edhoc_archive
 import release_progress as progress
 import sequential_view
@@ -97,7 +98,8 @@ def collect(base,pin,local_jobs):
     earlier["labels"],earlier["changes"]=host_labels.compare(
         dict(earlier_host=earlier,local_jobs=local_jobs),names(earlier))
     storage=storage_view.collect(records[storage_view.FILE],layout,files[storage_view.FILE]["sha256"])
-    return dict(earlier_host=earlier,storage=storage,lan=physical_lan.collect(archive,scheduled['lan']))
+    return dict(earlier_host=earlier,storage=storage,lan=physical_lan.collect(archive,scheduled["lan"]),
+                network=network_archive.collect(archive))
 
 
 def verdict(job):

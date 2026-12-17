@@ -8,6 +8,28 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+The [historical loopback replay](network_archive.py) reconciles two
+three-case schedules across all 20 directed pairs. Each reached 56 of
+60 planned faults. The Go client failed four times on its second
+Block2 request before injection in each acquisition. Four coap-rs
+stops lacked full receipts in the first run. The repeat recorded four
+exits before the held ACK. All 120 new-client checks against the same
+server process passed. None restores the original client. The
+[directional view](network_view.py) keeps both grades and 2,656
+relay observations. Six separate process-server tests expose all
+90 atomic steps and 15 counter reads. The two libcoap timeouts followed
+Empty ACKs. The 22 coap-rs 2.31 responses matched NUM and SZX with M
+clear, outside this selected atomic profile.
+
+Run `python -B network_sources.py GO_MOD_CACHE` in this directory
+with the original suite Git objects and v3.6.0 module zip and tree.
+The [source verifier](network_sources.py) checks both acquisition
+drivers, the five original adapter hashes and four timer source files
+against the module checksum. The four-second Go expiration cadence is
+consistent with the 16 observed retries near four seconds. No scheduler
+trace establishes cause. Observations, source analysis and fresh-build
+claims remain separate.
+
 The [private Ethernet replay](physical_lan.py) reconciles 636 datagrams,
 168 verified reads and all 4,704 stable-phase management probes. It
 keeps 480 reboot probes separate. C timed out on attempts 5–8 during

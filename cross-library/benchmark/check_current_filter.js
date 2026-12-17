@@ -358,7 +358,30 @@ assert.equal(count({...storage,revision:"72ef786a9b5ef310c33806b33c8f20236cb6683
 assert.equal(count({...storage,profile:"SmallDevice/Constrained · oscore",search:"55297 B"}),2);
 assert.ok(html.includes('href="#storage"') && html.includes('id="storage"'));
 assert.ok(html.includes('href="#earlier-host"') && html.includes('id="earlier-host"'));
-assert.equal(rows.length,7533);
+const losses={campaign:"Loopback loss and recovery",role:"pair"};
+assert.equal(count(losses),120);
+assert.equal(count({...losses,stimulus:"injected"}),112);
+assert.equal(count({...losses,stimulus:"not reached",verdict:"FAIL",role:"client",implementation:"go-coap"}),8);
+assert.equal(count({...losses,verdict:"PASS"}),104);
+assert.equal(count({...losses,verdict:"FAIL",stimulus:"injected"}),4);
+assert.equal(count({...losses,case:"NET-PC-ACK-LOSS",verdict:"PASS"}),40);
+assert.equal(count({...losses,role:"client",implementation:"coap-rs",verdict:"PARTIAL"}),4);
+assert.equal(count({...losses,role:"client",implementation:"coap-rs",verdict:"FAIL",profile:"Repeat · IPv4 UDP loopback"}),4);
+assert.equal(count({...losses,revision:"75af47bc672efe7200c851cd189854da4699b8da"}),60);
+assert.equal(count({...losses,revision:"8f8b49e469a53f369eb6fb8cbd7281b1f2f71000"}),60);
+assert.equal(count({...losses,revision:"09e83572a908938a4053e76baca90761962c8c9f"}),48);
+for(const implementation of ["coaptic","coap-rs","aiocoap","libcoap","go-coap"]) {
+    assert.equal(count({...losses,role:"server",implementation}),24);
+    assert.equal(count({...losses,role:"client",implementation}),24);
+}
+const oldPost={campaign:"Earlier atomic uploads",role:"server"};
+assert.equal(count(oldPost),6);
+assert.equal(count({...oldPost,role:"client"}),0);
+assert.equal(count({...oldPost,implementation:"libcoap",verdict:"FAIL",search:"no separate reply"}),2);
+assert.equal(count({...oldPost,implementation:"coaptic",verdict:"PASS"}),2);
+assert.equal(count({...oldPost,implementation:"coap-rs",search:"0.28.1"}),2);
+assert.ok(html.includes('href="#fault-grid"') && html.includes('id="fault-grid"'));
+assert.equal(rows.length,7659);
 const markdown=fs.readFileSync(path.join(process.argv[2],"matrix.md"),"utf8");
 for(const side of ["client","server"]) {
     assert.equal(markdown.split(side+" derivation inputs · S-OSCORE-KAT").length-1,3);
