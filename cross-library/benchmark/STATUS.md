@@ -8,6 +8,26 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+[Server reuse and soak](soak_history.py) reconciles 925 recorded
+server periods against 1,250 planned. Three complete screens across
+five servers passed their respective limits. Two stopped attempts
+remain partial, with 8,775 missing positions. The 24,925 observed
+operations include 875 intentional abandonments. The two full
+30-minute runs matched direction and bytes in all 300 corresponding
+server periods. Their process CPU readings differ even on unchanged
+images. Keep both observations without a CPU ranking. One clean
+preflight reused matching Rust outputs from a dirty rebuild.
+
+The [client replay](client_lifetime.py) retains both overlapping
+30-minute schedules. All 16,200 GETs returned verified payloads.
+Go exceeded the six-second service budget on 15 and 14 retries.
+Both trials exceeded the absolute drift limit. Steady p95 decreased
+in the first and increased in the second. Run 1 aiocoap remains
+untested for resource attribution because the launcher did not
+own its socket. The second run checked the worker every period.
+These results keep the ten original Historical R-SOAK client
+grades and the five original candidate server grades in place.
+
 The [common schedule](schedule_comparison.py) joins the original 370
 positions to 1,110 later attempt rows by case, role and direction.
 [Packet replay](host_attempts.py) leaves all 25 interrupted aiocoap

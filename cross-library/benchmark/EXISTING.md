@@ -514,6 +514,47 @@ can recur in fixed fixtures. Inspect the original receipts before treating
 any two runs as independent. The lock diagnostics preserve every original
 BLOCKED grade and distinguish missing receipts from reconstructed bytes.
 
+### Inspect the historical lifetime profiles
+
+Use **Server reuse and soak** and **Long-running clients** in the private
+comparison. For the independent source check, run
+`python -B lifetime_sources.py GO_MOD_CACHE` in this directory with
+local Git history and the original Go module download and extracted
+tree. It verifies all five server collector digests in their captured
+line endings, the 17 normalized client inputs for each run, the later
+supervisor and the pinned Go timer sources. The archive replay itself
+uses the original whole-file and section digests without Git history.
+
+The server screens cover a shorter reuse schedule and two 30-minute
+campaigns with one interruption and one complete run each. Candidate
+full matches the five Historical R-SOAK server supplements. The other
+20 rows are under Server lifetime history. Use lifetime.csv for
+phase distributions, lifetime-periods.csv for process readings and
+lifetime-slots.csv for all 33,700 planned operations. Periods and slots
+start at zero. End and before readings are separate. Increases in
+private commit and resident working set answer different questions.
+The compressed server epoch digests cover the original gzip bytes.
+For Reuse, the period digest covers a sorted-key JSON object of all
+five original server rows. A missing slot has no invented sample.
+The timing pairs in the canonical server rows hold start and elapsed
+nanoseconds. A burst shares one planned start, so waiting for other
+reads can increase dispatch slip.
+
+The two client trials per library use the original Historical R-SOAK
+rows. They overlap on the same host. Use client-periods.csv to locate
+each packed epoch, client-slots.csv for all 16,200 service timings and
+client-samples.csv for the 1,629 retained process samples. Epochs and
+operation numbers start at one in the client exports. JSON array
+indices start at zero. The first run has a single ownership probe,
+repeated as context in the period file. The second has one check per
+worker per period. Initial aiocoap process readings remain excluded.
+Absolute timestamps in neither profile establish wall-clock duration.
+Both profiles use nearest-rank p95 and p99. MAD is the median absolute
+deviation from the median. The retrospective retry spacing, odd-period
+split and first 12 server periods add no pass conditions.
+
+### Read the five-server windows
+
 The window export preserves all 200 historical observations in acquisition
 order. An endpoint needs at least 20 ticks in each window for CPU resolution.
 Unequal service guarantees prevent a ranking even if resolution is sufficient.

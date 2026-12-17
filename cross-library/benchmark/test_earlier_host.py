@@ -9,6 +9,8 @@ import current_report as report
 import earlier_host as old
 import host_labels
 import storage_view
+import soak_view
+import client_lifetime_view as client_view
 
 
 class EarlierHost(unittest.TestCase):
@@ -169,3 +171,134 @@ class EarlierHost(unittest.TestCase):
         self.assertEqual(summary[0]["shared"],1)
         self.assertEqual(summary[0]["earlier_only"],1)
         self.assertEqual(summary[0]["later_only"],1)
+
+    def test_server_schedule_interruption_and_identity(self):
+        runs=self.record["lifetime"]["runs"]
+        self.assertEqual([len(r["periods_sha256"]) for r in runs],[10,12,60,43,60])
+        observed=Counter()
+        for op in soak_view.positions(self.record["lifetime"]):
+            observed[op["outcome"]]+=1
+            if op["outcome"]=="missing":
+                self.assertIsNone(op["start_ns"])
+                self.assertFalse(op["pointer"])
+            else:
+                self.assertEqual(op["start_ns"]-op["scheduled_start_ns"],op["dispatch_slip_ns"])
+                self.assertEqual(op["elapsed_ns"]+op["dispatch_slip_ns"],op["scheduled_latency_ns"])
+        self.assertEqual(observed,{"verified":24050,"abandoned":875,"missing":8775})
+        periods=list(soak_view.periods(self.record["lifetime"]))
+        self.assertEqual((len(periods),sum(p["observed"] for p in periods)),(1250,925))
+        earlier=runs[2]["servers"]
+        self.assertTrue(earlier["coaptic"]["rust_rebuild"]["dirty"])
+        self.assertTrue(earlier["coaptic"]["rust_rebuild"]["commit"].startswith("7b71bd3"))
+        self.assertIsNone(runs[1]["servers"]["aiocoap"]["adapter"])
+        self.assertTrue(all(not v["grade"] and v["summary"]["steady_drift_ns"] is None
+                            for i in (1,3) for v in runs[i]["servers"].values()))
+        plot=soak_view.render(self.record["lifetime"],report.table)
+        self.assertEqual(plot.count('role="img"'),75)
+        self.assertEqual(plot.count('stroke-dasharray='),30)
+        with self.assertRaises(ValueError):
+            soak_view.trend(runs[1],"go-coap",soak_view.AXES[0],[17])
+
+    def test_server_anomalies_and_repeated_evidence(self):
+        runs=self.record["lifetime"]["runs"]
+        for i,expected in ((2,[159,262,194,69,577]),(4,[15,44,24,3,73])):
+            self.assertEqual([runs[i]["servers"][k]["summary"]["cpu_units"] for k in soak_view.ev.PEERS],expected)
+        rs=runs[2]["servers"]["coap-rs"]["periods"]
+        self.assertEqual(max(p["after"]["private"] for p in rs),rs[0]["after"]["private"])
+        self.assertEqual(rs[10]["before"]["private"]-rs[0]["after"]["private"],4096)
+        go=runs[4]["servers"]["go-coap"]["periods"][0]
+        self.assertEqual(go["after"]["rss"]-go["before"]["rss"],39145472)
+        self.assertEqual(go["after"]["private"]-go["before"]["private"],991232)
+        s=runs[0]["servers"]["coaptic"]["summary"]
+        self.assertEqual([s["cpu_units"],s["between_units"],s["blocks"]["n"]],[99,2,50])
+        for key in ("timing","wire_sha256"):
+            copy=deepcopy(runs)
+            row=copy[1]["servers"]["go-coap"]["periods"][0]
+            row[key]=copy[2]["servers"]["go-coap"]["periods"][0][key] if key=="timing" else "0"*64
+            with self.assertRaises(ValueError):
+                soak_view.ev.crosscheck(copy)
+        original=runs[4]["servers"]["coaptic"]
+        copy=deepcopy(original)
+        copy["periods"][1]["after"]["cpu_seconds"]=0
+        copy["periods"][1]["units"]=99
+        with self.assertRaises(ValueError):
+            old.exact(copy,original,"counter substitution")
+
+    def test_lifetime_aliases_are_not_new_passes(self):
+        data=self.record["lifetime"]
+        history=report.historical()
+        events=list(current_ledger.historical_rows(history))
+        extras=list(soak_view.indexed(data,history,events,current_ledger.entry))
+        self.assertEqual(Counter(v["verdict"] for v in extras),{"PARTIAL":10,"PASS":10})
+        known=[e for e in events if "Same observation #/lifetime/" in e["evidence"]]
+        self.assertEqual({e["server"] for e in known},set(soak_view.ev.PEERS))
+        self.assertEqual(len(known),5)
+        events=list(current_ledger.historical_rows(history))
+        history["rows"][365]["trials"][1]["metrics"]["verified"]+=1
+        with self.assertRaises(ValueError):
+            list(soak_view.indexed(data,history,events,current_ledger.entry))
+
+    def test_native_client_owners_and_overlaps(self):
+        h=report.historical()
+        doc=dict(self.record,historical=h)
+        events=list(current_ledger.historical_rows(h))
+        client_view.life.link(doc,events)
+        linked=[r for r in events if "Same observation #/client_lifetime/" in r["evidence"]]
+        self.assertEqual(Counter(e["verdict"] for e in linked),{"PASS":7,"FAIL":2,"NOT TESTED":1})
+        self.assertEqual(len(list(client_view.periods(doc))),600)
+        samples=list(client_view.samples(doc))
+        self.assertEqual(len(samples),1629)
+        self.assertFalse(any(r["run"]==1 and r["client"]=="aiocoap" for r in samples))
+        self.assertEqual(sum(r["ownership"]=="every period" for r in samples),905)
+        first,second=doc["client_lifetime"]["runs"]
+        self.assertNotEqual(first["commitment"],second["commitment"])
+        self.assertEqual(first["source"]["binaries"],second["source"]["binaries"])
+        self.assertEqual(doc["client_lifetime"]["nominal_overlap_ns"],1417051011300)
+        for r in (first,second):
+            v=r["clients"]["aiocoap"]
+            self.assertNotEqual(v["image"],v["launch_image"])
+        self.assertIsNone(first["clients"]["aiocoap"]["final"])
+        self.assertTrue(all(p["samples"] is None for p in first["clients"]["aiocoap"]["periods"]))
+        h["rows"][360]["trials"][1]["status"]="FAIL"
+        with self.assertRaises(ValueError):
+            list(client_view.life.joined(doc))
+
+    def test_client_budget_before_retry_observation(self):
+        doc=dict(self.record,historical=report.historical())
+        rows=list(client_view.positions(doc))
+        self.assertEqual(len(rows),16200)
+        first=next(r for r in rows if r["phase"]=="drop")
+        interval=next(client_view.periods(doc))
+        self.assertEqual(interval["retry_service_ns"],first["end_ns"]-first["start_ns"])
+        self.assertEqual(first["retry_received_ns"]-first["received_ns"],interval["retry_gap_ns"])
+        self.assertNotIn("retry_ns",first)
+        self.assertNotIn("retry_ns",interval)
+        self.assertEqual(interval["run_probe_ns"],270982195500)
+        contrast=doc["client_lifetime"]["runs"][1]["clients"]["go-coap"]["contrast"]
+        self.assertEqual(contrast["late_outside_other_window"],6)
+        self.assertEqual(contrast["min_recovery_gap_ns"],765803200)
+        late=[r for r in rows if r["first_over_limit"]]
+        self.assertEqual(Counter(r["run"] for r in late),{1:15,2:14})
+        self.assertTrue(all(r["client"]=="go-coap" and r["phase"]=="drop" and r["epoch"]%2==1
+                            and r["retry_gap_ns"]>6_000_000_000 and
+                            r["first_over_limit"]=="before retry receipt" for r in late))
+        for run in (1,2):
+            spacing=[r["since_previous_retry_ns"] for r in rows if r["run"]==run
+                     and r["client"]=="go-coap" and r["since_previous_retry_ns"] is not None]
+            self.assertEqual(Counter(round(v/1e9) for v in spacing),{28:30,32:29})
+        limit=6_000_000_000
+        when=21_000_000_000
+        def check(end,retry):
+            return client_view.life.timing("coaptic",0,24,(21,"drop"),
+                [when,when+100,when+retry,when+limit-1,when+end])["first_over_limit"]
+        self.assertEqual(check(limit,limit-2),"")
+        self.assertEqual(check(limit+1,limit-2),"by application result")
+        with self.assertRaises(ValueError):
+            check(limit+1,limit+1)
+        with self.assertRaisesRegex(ValueError,"follow ACK"):
+            check(limit-1,limit-2)
+        for end in (99_999_999,100_000_000,100_000_001):
+            row=client_view.life.timing("coaptic",0,0,(0,"steady"),[0,100,None,end-1,end])
+            self.assertEqual(bool(row["first_over_limit"]),end>100_000_000)
+        with self.assertRaisesRegex(ValueError,"follow ACK"):
+            client_view.life.timing("coaptic",0,0,(0,"steady"),[0,100,None,101,101])

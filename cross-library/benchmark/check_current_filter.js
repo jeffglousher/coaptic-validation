@@ -381,7 +381,36 @@ assert.equal(count({...oldPost,implementation:"libcoap",verdict:"FAIL",search:"n
 assert.equal(count({...oldPost,implementation:"coaptic",verdict:"PASS"}),2);
 assert.equal(count({...oldPost,implementation:"coap-rs",search:"0.28.1"}),2);
 assert.ok(html.includes('href="#fault-grid"') && html.includes('id="fault-grid"'));
-assert.equal(rows.length,7659);
+assert.equal(rows.length,7679);
+const life={campaign:"Server lifetime history"};
+assert.equal(count(life),20);
+assert.equal(count({...life,role:"client"}),0);
+assert.equal(count({...life,role:"server",verdict:"PARTIAL"}),10);
+assert.equal(count({...life,case:"R-REUSE-300",verdict:"PASS"}),5);
+const knownSoak={campaign:"Historical",role:"server",case:"R-SOAK",search:"Candidate full",verdict:"PASS"};
+assert.equal(count(knownSoak),5);
+assert.equal(count({...life,profile:"Candidate full"}),0);
+assert.equal(count({...life,implementation:"coaptic",revision:"09e83572a908938a4053e76baca90761962c8c9f"}),1);
+assert.equal(count({...life,implementation:"aiocoap",revision:"09e83572a908938a4053e76baca90761962c8c9f"}),0);
+assert.equal(count({...knownSoak,implementation:"libcoap",revision:"51d74b30f9d97229b51622523e9fd1c60c2ab935"}),1);
+const longClients={campaign:"Historical",role:"client",case:"R-SOAK",search:"Same observation #/client_lifetime/"};
+assert.equal(count(longClients),10);
+assert.equal(count({...longClients,implementation:"go-coap",verdict:"FAIL"}),2);
+assert.equal(count({...longClients,implementation:"aiocoap",verdict:"NOT TESTED"}),1);
+assert.equal(count({...longClients,verdict:"PASS"}),7);
+assert.ok(html.includes('href="#long-clients"'));
+const longPanel=html.split('<section id="long-clients">')[1].split('</section>')[0];
+assert.equal(longPanel.split(' · late</strong>').length-1,29);
+for(const file of ["client-periods.csv","client-slots.csv","client-samples.csv"]) {
+    assert.ok(longPanel.includes('href="'+file+'"'));
+}
+assert.ok(html.includes('href="#lifetime"'));
+const lifeSection=html.split('<section id="lifetime">')[1].split('</section>')[0];
+assert.equal(lifeSection.split('<svg ').length-1,75);
+assert.equal(lifeSection.split('stroke-dasharray=').length-1,30);
+for(const file of ["lifetime.csv","lifetime-periods.csv","lifetime-slots.csv"]) {
+    assert.ok(lifeSection.includes('href="'+file+'"'));
+}
 assert.ok(html.includes('href="#schedule"') && html.includes('id="schedule"'));
 const schedule=html.split('<section id="schedule">')[1].split('</section>')[0];
 for(const CSV of ["obligations.csv","related-slots.csv","host-packets.csv"]) {

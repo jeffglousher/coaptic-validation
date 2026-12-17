@@ -8,6 +8,8 @@ import candidate_host as host
 import host_labels
 import physical_lan
 import network_archive
+import soak_history
+import client_lifetime
 import edhoc_archive
 import release_progress as progress
 import sequential_view
@@ -62,7 +64,7 @@ def collect(base,pin,local_jobs):
         name=file[:-5]
         require((stamp["sha256"],stamp["suite"])==progress.PINS[name],"detached release file")
         doc=progress.pinned(name,(base/file).read_bytes())
-        if file in (MAIN,RETRY,storage_view.FILE):
+        if file in (MAIN,RETRY,storage_view.FILE,"clients-1.json","clients-2.json"):
             records[file]=doc
     original,retry=records[MAIN],records[RETRY]
     # The original archive is the roster reference, never an alternative source of a grade.
@@ -99,7 +101,8 @@ def collect(base,pin,local_jobs):
         dict(earlier_host=earlier,local_jobs=local_jobs),names(earlier))
     storage=storage_view.collect(records[storage_view.FILE],layout,files[storage_view.FILE]["sha256"])
     return dict(earlier_host=earlier,storage=storage,lan=physical_lan.collect(archive,scheduled["lan"]),
-                network=network_archive.collect(archive))
+                network=network_archive.collect(archive),lifetime=soak_history.collect(archive),
+                client_lifetime=client_lifetime.collect(records,files))
 
 
 def verdict(job):

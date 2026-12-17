@@ -29,7 +29,9 @@ class ReleaseSelection(unittest.TestCase):
 
     def test_exact_private_export_roster(self):
         files=export.PRIVATE_VIEWS
-        self.assertEqual(len(files),77)
+        self.assertEqual(len(files),83)
+        self.assertTrue({"client-periods.csv","client-slots.csv","client-samples.csv"}<=files)
+        self.assertTrue({"lifetime.csv","lifetime-periods.csv","lifetime-slots.csv"}<=files)
         self.assertTrue({"obligations.csv","related-slots.csv","host-packets.csv"}<=files)
         self.assertTrue({"lan-reads.csv","lan-groups.csv","lan-monitor.csv","lan-reboots.csv",
                          "loopback-faults.csv","loopback-packets.csv","earlier-uploads.csv"}<=files)

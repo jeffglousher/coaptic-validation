@@ -34,6 +34,8 @@ contrasts.csv counter.csv deadlines.csv directories.csv discovery.csv dtls.csv
 earlier-methods.csv earlier-plug.csv earlier-uploads.csv echo.csv errata.csv
 first-put-controls.csv first-put.csv host-labels.csv host-profiles.csv index.html
 lan-groups.csv lan-monitor.csv lan-reads.csv lan-reboots.csv local-tests.csv local-units.csv
+client-periods.csv client-slots.csv client-samples.csv
+lifetime.csv lifetime-periods.csv lifetime-slots.csv
 loopback-faults.csv loopback-packets.csv lowpan-steps.csv lowpan.csv matrix.json matrix.md
 memory.csv methods.csv native.csv observe.csv october-builds.csv october.csv
 optional-mapping.csv origin.csv paced.csv passages.csv probes.csv process-gaps.csv
