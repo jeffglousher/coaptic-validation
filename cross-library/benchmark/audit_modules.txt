@@ -181,3 +181,4 @@ test_sequential_view
 test_grouped_replay
 test_combined_example
 test_wait_archive
+test_early_serial

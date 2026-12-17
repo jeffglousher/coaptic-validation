@@ -25,6 +25,7 @@ PRIVATE_VIEWS = frozenset("""
 boundary-trials.csv boundary-steps.csv boundary-packets.csv
 source-blocks.csv combined-example.csv
 wait-windows.csv wait-reads.csv wait-frames.csv wait-order.csv driver-inputs.csv
+early-windows.csv early-samples.csv early-storage.csv early-preflights.csv early-comparisons.csv
 group-windows.csv group-reads.csv group-order.csv group-storage.csv
 obligations.csv related-slots.csv host-packets.csv
 agreement.csv cap.csv clocks.csv codec.csv compact.csv conditional.csv contracts.csv

@@ -12,6 +12,7 @@ import soak_history
 import host_rotations
 import grouped_replay
 import wait_archive
+import early_serial
 import driver_sources
 import boundary_archive
 import client_lifetime
@@ -105,9 +106,10 @@ def collect(base,pin,local_jobs):
     earlier["labels"],earlier["changes"]=host_labels.compare(
         dict(earlier_host=earlier,local_jobs=local_jobs),names(earlier))
     storage=storage_view.collect(records[storage_view.FILE],layout,files[storage_view.FILE]["sha256"])
+    rotations=host_rotations.collect(archive)
     return dict(earlier_host=earlier,storage=storage,lan=physical_lan.collect(archive,scheduled["lan"]),
                 network=network_archive.collect(archive),lifetime=soak_history.collect(archive),
-                rotations=host_rotations.collect(archive),
+                rotations=rotations,early_serial=early_serial.collect(archive,rotations),
                 groups=grouped_replay.collect(archive),
                 adapter_wait=wait_archive.collect(archive),
                 driver_inputs=driver_sources.collect(archive),

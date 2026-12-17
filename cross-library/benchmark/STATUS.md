@@ -8,6 +8,15 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+[Earlier serial captures](EARLY-SERIAL.md) add 96 Windows loopback
+windows. Of 153,600 verified reads, the first 51,200 bound late
+finishes to 2–1,118. The other 102,400 recorded 18, ten already late
+at dispatch. Every one of the 24 earlier wire summaries has a later
+counter match on a different server image. Keep the receipts separate.
+Across 352 timing windows all 608 service and delay series differ.
+The eight early CPU comparisons remain PARTIAL.
+No C mode confirmation, CPU ranking or release grade follows.
+
 The [adapter wait control](WAIT.md) now has an independent byte check
 for 3,584 datagrams in eight historical windows. Idle counters do not establish
 CPU savings. All 66 [driver input hashes](WAIT.md#historical-driver-inputs)

@@ -22,7 +22,7 @@ SECOND=1_000_000_000
 LABELS={OLD:"Grouped service",NEW:"Grouped completions"}
 
 
-def counters(raw,side):
+def counters(raw,side,*,count=N):
     idle=raw["idle"]["before"][side]
     before,after=raw["before"][side],raw["after"][side]
     def elapsed(a,b):
@@ -43,14 +43,14 @@ def counters(raw,side):
         previous=m["peak_wset"]
         for k in ("private","rss","peak_wset"):
             memory[stage+"_"+k+"_bytes"]=m[k]
-    return dict(ticks=int(ticks),idle_ticks=int(idle_ticks),cpu_ns_per_read=cpu*SECOND/N if ticks>=host.RESOLUTION else None,
-                meets_tick_floor=ticks>=host.RESOLUTION,cycles=cycles,cycles_per_read=cycles/N,**memory)
+    return dict(ticks=int(ticks),idle_ticks=int(idle_ticks),cpu_ns_per_read=cpu*SECOND/count if ticks>=host.RESOLUTION else None,
+                meets_tick_floor=ticks>=host.RESOLUTION,cycles=cycles,cycles_per_read=cycles/count,**memory)
 
 
-def series(report,width,paired,seen):
+def series(report,width,paired,seen,*,count=N):
     period=REFERENCE*width
     service=report["latencies_ns"]
-    require(len(service)==N and all(type(t) is int and 0<t<SECOND for t in service),
+    require(len(service)==count and all(type(t) is int and 0<t<SECOND for t in service),
             "invalid verified services")
     fields={"dispatch_indices","start_delays_ns"}&report.keys()
     require(len(fields)==(2 if paired else 0),"unexpected dispatch detail")

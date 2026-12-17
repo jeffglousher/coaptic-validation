@@ -381,7 +381,37 @@ assert.equal(count({...oldPost,implementation:"libcoap",verdict:"FAIL",search:"n
 assert.equal(count({...oldPost,implementation:"coaptic",verdict:"PASS"}),2);
 assert.equal(count({...oldPost,implementation:"coap-rs",search:"0.28.1"}),2);
 assert.ok(html.includes('href="#fault-grid"') && html.includes('id="fault-grid"'));
-assert.equal(rows.length,8066);
+assert.equal(rows.length,8162);
+const earlyCase={case:"SERIAL-CON-GET",verdict:"UNRANKED"};
+assert.equal(count(earlyCase),96);
+const earlyFixture="bfa243bbf25edfaeb3de768701f49bea256f6dc8";
+const earlyC="851533c3cf63d16984d370ce39d586ecb3694971";
+for (const [campaign,runner,client,server] of [
+    ["Earlier serial service","e8392ef7154c2c634fa1c39678d598d9ff5f2e5a","e8392ef7154c2c634fa1c39678d598d9ff5f2e5a","e8392ef7154c2c634fa1c39678d598d9ff5f2e5a"],
+    ["Earlier serial completions","330e5f25dd834a05a0808b5e2d32d1c285c9cb76","ff4ca7b3941ef7bb01c4da429f1f16a18f47f835","f151f4079c41d4e2130b24fe928be875f6b90e51"],
+    ["Earlier dispatch","3c668e7af0b0015a7f45b59df5d6db2f668479b7","ff4ca7b3941ef7bb01c4da429f1f16a18f47f835","f151f4079c41d4e2130b24fe928be875f6b90e51"]
+]) {
+    const f={...earlyCase,campaign};
+    assert.equal(count(f),32);
+    assert.equal(count({...f,revision:runner}),32);
+    assert.equal(count({...f,role:"client",revision:client,implementation:"coaptic"}),32);
+    assert.equal(count({...f,role:"server",revision:server,implementation:"coaptic"}),16);
+    assert.equal(count({...f,role:"server",revision:client}),client===server ? 16 : 0);
+    assert.equal(count({...f,role:"client",revision:runner}),runner===client ? 32 : 0);
+    for (const revision of [earlyC,earlyFixture]) {
+        assert.equal(count({...f,role:"server",implementation:"libcoap",revision}),16);
+        assert.equal(count({...f,role:"client",revision}),0);
+        assert.equal(count({...f,implementation:"coaptic",revision}),0);
+    }
+}
+assert.equal(count({...earlyCase,revision:"330e5f25dd834a05a0808b5e2d32d1c285c9cb76"}),64);
+const serialPanel=html.split('<section id="early-serial">')[1].split("</section>")[0];
+assert.equal((serialPanel.match(/<details>/g)||[]).length,24);
+for (const file of ["early-windows","early-samples","early-storage","early-preflights","early-comparisons"])
+    assert.ok(serialPanel.includes('href="'+file+'.csv"'));
+assert.ok(serialPanel.includes("18 distinct") && serialPanel.includes("eight original CPU comparisons"));
+assert.equal((serialPanel.match(/<td>PARTIAL<\/td>/g)||[]).length,8);
+assert.ok(serialPanel.includes("2–1,118") && serialPanel.includes("687.3") && serialPanel.includes("22 distinct"));
 const adapterWait={campaign:"Adapter wait",case:"WAIT-UDP-BLOCK2",implementation:"coaptic"};
 assert.equal(count(adapterWait),8);
 assert.equal(count({...adapterWait,role:"client"}),0);

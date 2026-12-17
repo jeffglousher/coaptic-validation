@@ -15,6 +15,7 @@ three dispatch offsets on all five archived client images. The
 [native timing tables](ROTATIONS.md) show per-window latency distributions,
 both process counters and the repeated-server control. [Concurrent reads](GROUPS.md)
 keeps the original timing bounds separate from paired observations.
+[Earlier serial](EARLY-SERIAL.md) separates 96 historical windows from the wire controls.
 [Server wait](WAIT.md) examines the earlier debug adapter control.
 [Driver inputs](WAIT.md#historical-driver-inputs) links each recorded input to Git.
 [State and
