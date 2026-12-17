@@ -37,6 +37,7 @@ import edhoc_origins
 import sequential_view
 import provider_archive
 import earlier_host
+import lan_display
 import host_contracts
 import host_inventory_view as local_view
 import source_view
@@ -303,6 +304,7 @@ def rows(doc):
         events.extend(sequential_view.trials(doc["sequential"],entry))
         events.extend(provider_archive.trials(doc["peer_archive"],history,entry))
         events.extend(earlier_host.trials(doc,entry,plug_notes))
+        events.extend(lan_display.trials(doc["lan"],entry))
         events.extend(independent_view.trials(doc["profiles"],entry))
         events.extend(process_view.inv.relay.trials(doc["process"]["reliability"],entry))
         events.extend(process_view.inv.uploads.trials(doc["process"],entry))
@@ -382,6 +384,7 @@ def markdown(doc, events, diagnostics=None, memory=None):
         lines.extend(sequential_view.markdown(doc["sequential"]))
         lines.extend(provider_archive.markdown(doc["peer_archive"]))
         lines.extend(earlier_host.markdown(doc))
+        lines.extend(lan_display.markdown(doc["lan"]))
         lines.extend(independent_view.markdown(doc["profiles"]))
         lines.extend(process_view.markdown(doc["process"]))
         lines.extend(host_contracts.markdown(doc))
@@ -432,7 +435,7 @@ def markdown(doc, events, diagnostics=None, memory=None):
     for r in events:
         if r["campaign"] in doc["common"] and r["campaign"] != label:
             continue
-        if r["campaign"] in earlier_host.LABELS:
+        if r["campaign"] in (*earlier_host.LABELS,lan_display.lan.MONITOR):
             continue  # The earlier host section shows all job exceptions and changed directions.
         if r["campaign"] in (provider_archive.LABEL,provider_archive.ACK):
             continue  # The archive section lists both losses and the full ACK roster.

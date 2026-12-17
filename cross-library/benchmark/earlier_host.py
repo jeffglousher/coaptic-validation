@@ -6,6 +6,7 @@ import re
 
 import candidate_host as host
 import host_labels
+import physical_lan
 import edhoc_archive
 import release_progress as progress
 import sequential_view
@@ -64,7 +65,8 @@ def collect(base,pin,local_jobs):
             records[file]=doc
     original,retry=records[MAIN],records[RETRY]
     # The original archive is the roster reference, never an alternative source of a grade.
-    summary=host.view(original,progress.load_release())
+    archive=progress.load_release()
+    summary=host.view(original,archive)
     repeated=host.verify_retry(retry,original)
     layout=progress.body_layout(records[storage_view.FILE])
     for key,projection in (("candidate",summary),("recheck",repeated),("layout",layout)):
@@ -95,7 +97,7 @@ def collect(base,pin,local_jobs):
     earlier["labels"],earlier["changes"]=host_labels.compare(
         dict(earlier_host=earlier,local_jobs=local_jobs),names(earlier))
     storage=storage_view.collect(records[storage_view.FILE],layout,files[storage_view.FILE]["sha256"])
-    return dict(earlier_host=earlier,storage=storage)
+    return dict(earlier_host=earlier,storage=storage,lan=physical_lan.collect(archive,scheduled['lan']))
 
 
 def verdict(job):

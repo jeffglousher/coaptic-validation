@@ -5,6 +5,7 @@ from pathlib import Path
 
 from current_ledger import direction, joined
 import native_view
+import physical_lan
 import fresh_sources
 import response_view
 import method_view
@@ -29,6 +30,8 @@ def options(key, label, items):
 
 
 def library_revisions(row):
+    if row["pointer"].startswith("#/lan/") and row["role"]=="pair":
+        return [physical_lan.SERVER]
     if row["pointer"].startswith("#/retention/runs/"):
         return [retention_sources.REVISIONS[row["server"]]]
     if row["pointer"].startswith("#/providers/rows/"):
@@ -74,7 +77,7 @@ def filters(events):
         '<form id="query" hidden><fieldset><legend>Filter indexed rows</legend><div class="fields">',
         options("campaign", "Campaign", (e["campaign"] for e in events)),
         options("implementation", "Implementation", (e.get(k,"") for e in events for k in ("client", "server", "subject","fixture_peer"))),
-        options("role", "Role", ["client", "server", "pair", "engine", "link", "local test","fixture","provider","derivation"]),
+        options("role", "Role", ["client", "server", "pair", "engine", "link", "local test","fixture","provider","derivation","monitor"]),
         options("revision", "Suite, build, collector or peer revision / crate hash",
                 (revision for e in events for revision in
                  [e.get(k,"") for k in ("suite", "collector", "coaptic_core", "base_suite", "client_build")]

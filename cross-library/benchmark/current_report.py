@@ -39,6 +39,7 @@ import edhoc_origins
 import sequential_view
 import provider_archive
 import earlier_host
+import lan_display
 import host_contracts
 import host_inventory_view as local_view
 import current_explorer as explorer
@@ -292,7 +293,7 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     if response_dir:
         local_jobs=local_view.inv.collect(folder,links)
         earlier=earlier_host.collect(BASE,PIN,local_jobs)
-    return dict(schema="private-coap-view/41", providers=provider_examples.collect(PIN), **({"retention":retention} if retention_dir else {}), **(dict(response=response,methods=methods,
+    return dict(schema="private-coap-view/42", providers=provider_examples.collect(PIN), **({"retention":retention} if retention_dir else {}), **(dict(response=response,methods=methods,
                  local_jobs=local_jobs,**earlier,contracts=contracts,selectors=selector_history.collect(),process=process,profiles=independent_view.collect(),
                  sequential=sequential_view.collect(BASE,PIN),peer_archive=provider_archive.collect(BASE,PIN),
                  agreement=edhoc_archive.collect(BASE,PIN),october=edhoc_origins.collect()) if response_dir else {}), **({"echo":echo} if echo_dir else {}), **({"native":native} if native_dir else {}), **(matched if matched_dir else {}), **({"discovery":directories} if discovery_dir else {}),
@@ -582,7 +583,7 @@ def render(doc, events=None, diagnostics=None, memory=None):
              f'<p>Suite <b>{doc["readiness"]}</b> · Coaptic qualification <b>{doc["qualification"]}</b> · Private evidence</p>',
              '<nav aria-label="Report sections"><a href="#trials">Find a trial</a><a href="#gaps">Gaps</a>'
              '<a href="#plug">Plugtest</a><a href="#host">Host</a><a href="#live">Five stacks</a>'
-             +('<a href="#profiles">Earlier fixtures</a><a href="#agreement">EDHOC archive</a><a href="#sequential">Sequential EDHOC</a><a href="#provider-exchanges">Provider exchanges</a><a href="#earlier-host">Earlier host</a><a href="#storage">Block2 storage</a><a href="#october">Original EDHOC controls</a><a href="#process">Process inventory</a><a href="#relay">Loss and repeats</a>' if "process" in doc else "")
+             +('<a href="#profiles">Earlier fixtures</a><a href="#agreement">EDHOC archive</a><a href="#sequential">Sequential EDHOC</a><a href="#provider-exchanges">Provider exchanges</a><a href="#earlier-host">Earlier host</a><a href="#storage">Block2 storage</a><a href="#lan">Physical LAN</a><a href="#october">Original EDHOC controls</a><a href="#process">Process inventory</a><a href="#relay">Loss and repeats</a>' if "process" in doc else "")
              +('<a href="#local">Named tests</a><a href="#contracts">Contracts</a><a href="#selectors">Observe selectors</a>' if "contracts" in doc else "")
              +('<a href="#methods">Methods</a>' if "methods" in doc else "")
              +('<a href="#response">No-Response</a>' if 'response' in doc else '')
@@ -611,6 +612,7 @@ def render(doc, events=None, diagnostics=None, memory=None):
              ext.render(doc["extensions"], table, verdict) if "extensions" in doc else "",
              edhoc_origins.render(doc["october"],table) if "october" in doc else "",
              earlier_host.render(doc,table) if "earlier_host" in doc else "",
+             lan_display.render(doc["lan"],table) if "lan" in doc else "",
              provider_archive.render(doc["peer_archive"],table) if "peer_archive" in doc else "",
              sequential_view.render(doc["sequential"],table) if "sequential" in doc else "",
              edhoc_archive.render(doc["agreement"],table) if "agreement" in doc else "",
@@ -736,6 +738,7 @@ def exports(saved):
              and any(p["section"]=="7959/3.4" and p["first"]==1527 for p in saved["language"]["context"]),
              "missing process or selector requirements")
         earlier_host.check(saved,BASE,PIN)
+        extra.update(lan_display.lan.exports(saved["lan"],ledger.csv_text))
         peer_data=saved["peer_archive"]
         provider_archive.check(peer_data,BASE,PIN,saved["historical"])
         extra["provider-exchanges.csv"]=ledger.csv_text(list(provider_archive.exports(peer_data)))

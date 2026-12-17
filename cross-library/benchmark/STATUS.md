@@ -8,6 +8,18 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+The [private Ethernet replay](physical_lan.py) reconciles 636 datagrams,
+168 verified reads and all 4,704 stable-phase management probes. It
+keeps 480 reboot probes separate. C timed out on attempts 5–8 during
+all four transitions. Each relayed monitor has 474 whole probes in
+the original nominal 30 seconds. One of these began after the host
+received CLEANUP. Between readiness and cleanup receipts there were
+473 per monitor, six inside bursts and 467 elsewhere. This describes
+host observations. The two client paths, timing and metadata differ.
+The [report](lan_display.py) retains the direct codec attribution and
+the relay’s distinct client build and collector. Firmware identities
+and packet values stay in the [restricted archive](DEVICE_REVIEW.md).
+
 The [earlier host inventory](earlier_host.py) links 51 pinned inputs
 to the trials that cite them. The 30-job campaign at 25207ace had one
 ESPHome import error, 30 skips and 9,381 passing names. A separate
@@ -328,7 +340,7 @@ Retain q-ext captures within the 4 MiB budget until review and settlement.
 The LAN and Proxy monitoring tabs now replay both earlier physical
 records. Direct and relayed reads have different identities, ACK modes,
 metadata and timing. For each monitored proxy, six relayed probes fell
-inside bursts, 468 elsewhere within service, and 994 outside bursts across
+inside bursts, 468 elsewhere in the nominal 30 s, and 994 outside bursts across
 the longer monitoring interval. All stable snapshots showed scanner
 activity. Each reboot interrupted four of 40 C probes, separate from
 the deployment identity failure. No device action or new physical claim.
