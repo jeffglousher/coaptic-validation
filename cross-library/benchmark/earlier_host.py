@@ -1,6 +1,7 @@
 """Resolve older host job receipts and fixture slots against the current comparison."""
 from collections import Counter, defaultdict
 from html import escape
+import json
 import re
 
 import candidate_host as host
@@ -40,7 +41,9 @@ OBS=("Twelve formerly untested App directions now have a result across eleven Ob
      "Failures belong to the observed direction. Coap-rs here refers to the 0.28.1 fixture.")
 LINKS=("The release-file index checks all 51 pinned inputs against the original file manifest and links "
        "each to the trials citing its exact filename. A citation can point to supporting evidence. "
-       "These links count neither independent executions nor complete coverage of each file.")
+       "These links count neither independent executions nor complete coverage of each file. "
+       "The file_core column is a manifest field. For attribution use the Coaptic revision at each trial "
+       "pointer. The citing_cores array follows pointer order. Null means the trial supplies no revision.")
 ROOT="#/earlier_host"
 
 
@@ -91,8 +94,8 @@ def collect(base,pin,local_jobs):
                  diagnostics=summary["trials"],limits=summary["limits"])
     earlier["labels"],earlier["changes"]=host_labels.compare(
         dict(earlier_host=earlier,local_jobs=local_jobs),names(earlier))
-    return dict(earlier_host=earlier,storage=dict(record=records[storage_view.FILE],summary=layout,
-                                               pin=files[storage_view.FILE]["sha256"]))
+    storage=storage_view.collect(records[storage_view.FILE],layout,files[storage_view.FILE]["sha256"])
+    return dict(earlier_host=earlier,storage=storage)
 
 
 def verdict(job):
@@ -165,16 +168,19 @@ def check(doc,base,pin):
 
 def backlinks(data,events):
     refs=defaultdict(list)
+    cores=defaultdict(list)
     for event in events:
         for file in set(re.findall(r"(?<![\w.-])[\w-]+\.json(?![\w.-])",event["evidence"])):
             refs[file].append(event["pointer"])
+            cores[file].append(event.get("coaptic_core") or None)
     for file,stamp in sorted(data["files"].items()):
         require(refs[file],"missing trial citation for "+file)
         yield dict(file=file,sha256=stamp["sha256"],suite=stamp["suite"],file_core=stamp.get("core"),
-                   citing_rows=len(refs[file]),pointers=" ".join(refs[file]))
+                   citing_rows=len(refs[file]),pointers=" ".join(refs[file]),
+                   citing_cores=json.dumps(cores[file],separators=(",",":")))
 
 
-def trials(doc,entry):
+def trials(doc,entry,notes):
     data=doc["earlier_host"]
     suite,core=data["suite"],data["core"]
     checkpoint=data["source"]["suite"]["prepared_checkpoint"]
@@ -190,12 +196,15 @@ def trials(doc,entry):
         if again or original:
             result+=" "+RECHECK
         pointer=f"{ROOT}/jobs/{i}"
-        item=entry(JOBS,label,"local test","validation suite","",job["cwd"],verdict(job),result,
+        target="coaptic" if job["cwd"].split("/")[0]=="coaptic" else "validation suite"
+        if "vendor/webrtc-dtls/Cargo.toml" in job["command"]:
+            target="webrtc-dtls fixture"
+        item=entry(JOBS,label,"local test",target,"",label,verdict(job),result,
                    pointer,suite=suite,collector=suite,refs="Earlier host roster · "+pointer,
-                   obligation=job["command"],expected="Run the selected tests to completion without skips or errors.",
+                   obligation=job["cwd"]+" · "+job["command"],expected="Run the selected tests to completion without skips or errors.",
                    oracle="candidate_host.verify_retry" if again else "candidate_host.verify_jobs and existing.verify",
                    limits=SCOPE+" "+data["limits"],sample="Host job "+str(i),
-                   images={"validation suite":prepared+" · log "+job["log"]},
+                   images={target:prepared+" · log "+job["log"]},
                    evidence=job["origin"]+" · file "+data["files"][file]["sha256"]+" · earlier-methods.csv")
         item["coaptic_core"]=core  # The campaign input, including for validation runner jobs.
         yield item
@@ -203,14 +212,17 @@ def trials(doc,entry):
         if x["role"]=="6LoWPAN":
             continue  # The single original link placeholder stays under Link.
         row=data["rows"][x["description"]]
+        refs,limits=notes(row,doc["basis"])
         engine=x["column"]==0
         left,right=("coaptic","") if engine else x["role"].split("→")
         profile="In memory" if engine else "Shared DTLS adapter" if row["group"]=="DTLS" else "UDP loopback"
+        if left==right:
+            limits.append("Self-pair control.")
         yield entry(FIXTURE,x["case"],"engine" if engine else "pair",left,right,profile,x["original"],
                     x["prior_reason"],x["earlier"],suite=suite,collector=suite,core=core,
-                    refs=row["reference"],expected=row["objective"],obligation=row["group"]+" · "+profile,
+                    refs=refs,expected=row["objective"],obligation=row["group"]+" · "+profile,
                     oracle="Recorded CoAP#4 fixture · "+row["path"]+" line "+str(row["line"]),
-                    evidence=x["source"]+" · host file "+main,limits=COVER+" "+SCOPE,
+                    evidence=x["source"]+" · host file "+main,limits=" ".join([*limits,COVER,SCOPE]),
                     images={"coaptic":prepared,"coap-rs":"0.28.1 · harness peer"},
                     related=["Later "+x["current"]+" "+x["later"]])
     for i,(group,case,pair,status,reason) in enumerate(data["app"]):
@@ -218,10 +230,10 @@ def trials(doc,entry):
             continue
         yield entry(SMOKE,case,"pair",*pair.split("→"),"UDP loopback",status,
                     reason or "Smoke assertion accepted the loopback GET.",f"{ROOT}/app/{i}",
-                    suite=suite,collector=suite,core=core,refs=data["rows"][0]["reference"],
+                    suite=suite,collector=suite,core=core,refs=notes(data["rows"][0],doc["basis"])[0],
                     expected=data["rows"][0]["objective"],obligation="Separate GET smoke control",
                     oracle="existing.app_observations",evidence=f"{MAIN}#/receipt/jobs/app/pairs/{i} · file "+main,
-                    images={"coaptic":prepared,"coap-rs":"0.28.1 · harness peer"},limits=COVER+" "+SCOPE)
+                    images={"coaptic":prepared,"coap-rs":"0.28.1 · harness peer"},limits=COVER+" "+SCOPE+(" Self-pair control." if pair=="coaptic→coaptic" else ""))
     yield from storage_view.trials(doc["storage"],entry)
 
 def changes(data,plug):
@@ -276,10 +288,22 @@ def markdown(doc):
     yield from storage_view.markdown(doc["storage"])
 
 
-def exports(doc,events,csv_text):
+def schedule_export(doc,notes):
+    data=doc["earlier_host"]
+    for x in slots(data,doc["plug"]):
+        refs,limits=notes(data["rows"][x["description"]],doc["basis"])
+        if x["role"]=="6LoWPAN":
+            link=doc["basis"]["link"]
+            limits.extend([link["cases"][x["case"]]["limits"],link["requirements"]])
+        elif x["role"]=="coaptic→coaptic":
+            limits.append("Self-pair control.")
+        yield dict(x,references=" · ".join(refs),scope=" ".join(limits))
+
+
+def exports(doc,events,csv_text,notes):
     data=doc["earlier_host"]
     return {"earlier-methods.csv":csv_text(list(names(data))),
-            "earlier-plug.csv":csv_text(list(slots(data,doc["plug"]))),
+            "earlier-plug.csv":csv_text(list(schedule_export(doc,notes))),
             "host-profiles.csv":csv_text(data["labels"]),
             "host-labels.csv":csv_text(data["changes"]),
             "release-files.csv":csv_text(list(backlinks(data,events))),

@@ -853,7 +853,7 @@ def exports(saved):
                 zip(paced.stats.LABELS, saved["paced"], strict=True) for record in view(run, label)])
     events = ledger.rows(saved)
     if "earlier_host" in saved:
-        extra.update(earlier_host.exports(saved,events,ledger.csv_text))
+        extra.update(earlier_host.exports(saved,events,ledger.csv_text,ledger.plug_notes))
     if "process" in saved:
         process_view.check_links(saved["process"],events)
     return {**extra, "index.html": render(saved, events, diagnostics, memory), "matrix.md": ledger.markdown(saved, events, diagnostics, memory),

@@ -18,14 +18,21 @@ class EarlierHost(unittest.TestCase):
         with patch.object(host_labels,"compare",return_value=([],[])):
             cls.record=old.collect(report.BASE,report.PIN,[])
         cls.prior=cls.record["earlier_host"]
+        cls.record["basis"]=report.case_sources.current()
         cls.record["plug"]=dict(rows=cls.prior["rows"],plan=dict(suite="stub",core="stub"))
 
     def test_job_exception_and_repeat(self):
-        trials=list(old.trials(self.record,current_ledger.entry))
+        trials=list(old.trials(self.record,current_ledger.entry,current_ledger.plug_notes))
         self.assertEqual(len(trials),278)
         self.assertEqual(len({e["pointer"] for e in trials}),278)
         jobs=[e for e in trials if e["campaign"]==old.JOBS]
         self.assertEqual(Counter(e["verdict"] for e in jobs),{"PASS":22,"PARTIAL":8,"FAIL":1})
+        self.assertEqual(sum(j["subject"]=="coaptic" for j in jobs),16)
+        self.assertEqual({j["case"] for j in jobs if j["subject"]=="webrtc-dtls fixture"},
+                         {"final-flight","record-policy"})
+        for row,source in zip(jobs,self.prior["jobs"],strict=True):
+            self.assertEqual(row["subject"]=="coaptic",source["cwd"].split("/")[0]=="coaptic")
+        self.assertTrue(all(j["profile"]==j["case"] for j in jobs))
         self.assertEqual(jobs[27]["case"],"python-esphome")
         self.assertEqual(jobs[27]["verdict"],"FAIL")
         self.assertEqual(jobs[30]["case"],"esphome-recheck")
@@ -47,7 +54,7 @@ class EarlierHost(unittest.TestCase):
                          {"NOT TESTED":68,"NOT APPLICABLE":7,"PASS":190})
         self.assertEqual(len(set(r["earlier"] for r in slots)),265)
         self.assertEqual(len(set(r["later"] for r in slots)),265)
-        trials=list(old.trials(self.record,current_ledger.entry))
+        trials=list(old.trials(self.record,current_ledger.entry,current_ledger.plug_notes))
         self.assertEqual(sum(t["campaign"]==old.SMOKE for t in trials),3)
         self.assertFalse(any(t["role"]=="link" for t in trials))
         for r in slots:
@@ -67,6 +74,26 @@ class EarlierHost(unittest.TestCase):
         with self.assertRaises(ValueError):
             list(old.slots(self.prior,bad))
 
+    def test_shared_historical_limitations(self):
+        earlier={t["pointer"]:t for t in old.trials(self.record,current_ledger.entry,current_ledger.plug_notes)}
+        schedule=list(old.schedule_export(self.record,current_ledger.plug_notes))
+        for slot in schedule:
+            if slot["role"]=="6LoWPAN":
+                self.assertTrue(slot["scope"])
+                continue
+            if slot["role"]=="coaptic→coaptic":
+                self.assertIn("Self-pair control",slot["scope"])
+            trial=earlier[slot["earlier"]]
+            self.assertEqual(trial["references"],slot["references"])
+            self.assertIn(slot["scope"],trial["limits"])
+            self.assertTrue(trial["references"].startswith("Original · "))
+            if slot["case"]=="TD_COAP_LINK_01":
+                self.assertIn("empty rt",trial["limits"])
+            if slot["case"]=="TD_COAP_CORE_22":
+                self.assertIn("CMID4",trial["limits"])
+                self.assertIn("No retained conditional packet",trial["limits"])
+                self.assertIn("RFC 7252",trial["references"])
+
     def test_exact_filename_refs(self):
         files=dict(files=self.prior["files"])
         mock=[dict(pointer=str(i),evidence="extended/"+file+"#/rows/1 · "+file)
@@ -84,11 +111,20 @@ class EarlierHost(unittest.TestCase):
         data=self.record["storage"]
         rows=list(storage_view.rows(data))
         self.assertEqual(len(rows),8)
+        self.assertEqual(len({r["content_sha256"] for r in rows}),4)
+        self.assertEqual({r["verdict"] for r in rows},{"DIAGNOSTIC"})
+        self.assertEqual([r[-2:] for r in storage_view.totals(data)],[["2","4148"],["2","4248"]]*2)
         self.assertEqual(len(list(storage_view.totals(data))),4)
+        self.assertEqual(list(storage_view.reviewed(data)),data["summary"]["rows"])
+        self.assertEqual([r["useful_bytes"] for r in data["original_summary"]["rows"]],[8000]*4)
+        self.assertEqual([r["useful_bytes"] for r in data["summary"]["rows"]],[4000]*4)
+        self.assertEqual([r["verdict"] for r in data["summary"]["rows"]],["DIAGNOSTIC"]*4)
+        self.assertEqual(data["summary"]["total_change_bytes"],-64)
         for r in rows:
             repeat=rows[r["repeat_index"]]
             self.assertEqual(repeat["repeat_index"],r["index"])
             self.assertEqual(repeat["image"],r["image"])
+            self.assertEqual(repeat["content_sha256"],r["content_sha256"])
             self.assertEqual(r["scoped_total"],r["server_app"]+r["client_app"]+2000+2001)
             self.assertEqual(r["client_app"],r["client_remainder"]+r["client_bound_transport_in_app"])
             self.assertEqual(r["scratch_in_each_transport"],1153)
@@ -109,7 +145,7 @@ class EarlierHost(unittest.TestCase):
             doc["earlier_host"]["jobs"][0][field].append("invented")
             with patch.object(old,"collect",return_value=self.record),self.assertRaises(ValueError):
                 old.check(doc,report.BASE,report.PIN)
-        for source in ("pin","summary","record"):
+        for source in ("pin","summary","original_summary","record"):
             doc=deepcopy(self.record)
             doc["local_jobs"]=[]
             doc["storage"][source]=None

@@ -20,9 +20,10 @@ across eleven descriptions, with eight passes and four failures. Keep
 the 29 link scenarios open and count the three smoke controls separately.
 
 The [storage diagnostic](storage_view.py) compares two Coaptic builds
-on Windows loopback. Each of eight self-pair runs retained an assembled
-response after a short output refusal, completed pickup and transferred
-a second body. The measured layout was 32 bytes smaller per App in
+on Windows loopback. Eight positions contain four distinct records.
+Each describes successful pickup after a short output refusal and
+a second transfer. Mirrored positions are identical except for their
+index, so they cannot establish independent repetitions. The measured layout was 32 bytes smaller per App in
 25207ace than in 72ef786a. Totals include the two Apps, one static
 backing array and one output. No peak RAM or peer ranking follows.
 

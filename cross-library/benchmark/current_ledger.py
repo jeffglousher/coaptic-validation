@@ -124,8 +124,21 @@ def receiver_rows(doc):
                     evidence=f"Block2 receiver · record.json#/rows/{i}", images={actor: identities})
 
 
+def plug_notes(r,basis):
+    refs=["Original · "+r["reference"],*[source_view.cite(k) for k in basis["plug"][r["id"]]]]
+    scope=[]
+    if r["id"] in discovery.ev.oracle.WORK:
+        scope.append(discovery.HISTORY)
+    if r["id"] in {"TD_COAP_CORE_"+n for n in conditional.CASES}:
+        scope.append(conditional.HISTORY)
+        if r["id"]=="TD_COAP_CORE_22":
+            scope.append(conditional.YAML)
+    if r["group"]=="DTLS":
+        scope.append("No independent DTLS claim.")
+    return refs,scope
+
+
 def plug_rows(plug, basis):
-    sections = basis['plug']
     plan = plug["plan"]
     for i, r in enumerate(plug["rows"]):
         link = r["group"] == "6LoWPAN"
@@ -145,22 +158,17 @@ def plug_rows(plug, basis):
             if link:
                 rule = basis["link"]["cases"][r["id"]]
                 scope.extend([rule["limits"],basis["link"]["requirements"]])
-            if r["id"] in discovery.ev.oracle.WORK:
-                scope.append(discovery.HISTORY)
-            if r["id"] in {"TD_COAP_CORE_"+n for n in conditional.CASES}:
-                scope.append(conditional.HISTORY)
-                if r["id"]=="TD_COAP_CORE_22":
-                    scope.append(conditional.YAML)
+            refs,limitations=plug_notes(r,basis)
+            scope.extend(limitations)
             yield entry(group, r["id"], role, actor, server, profile, status, reason,
                         f"#/plug/rows/{i}/cells/{j}", suite=plan["suite"], core=plan["core"],
-                        refs=["Original · "+r["reference"], *[source_view.cite(k) for k in sections[r["id"]]]],
+                        refs=refs,
                         expected=r["objective"], obligation=joined([r["group"],rule.get("setup")]),
                         stimulus=rule.get("stimulus",""),
                         oracle=joined(["CoAP#4 "+r["path"]+" line "+str(r["line"]),rule.get("oracle")]),
                         evidence="Plugtest · "+r["id"], images={"coap-rs": plan["peers"]["coap"],
                         "coaptic": plan["peers"]["coaptic"]},
-                        limits=joined([*scope, "No independent DTLS claim." if profile.startswith("Shared") else
-                                       "Self-pair control." if actor and actor == server else ""]))
+                        limits=joined([*scope,"Self-pair control." if actor and actor==server else ""]))
 
 
 def atomic_rows(a):
@@ -294,7 +302,7 @@ def rows(doc):
         events.extend(edhoc_archive.trials(doc["agreement"],entry))
         events.extend(sequential_view.trials(doc["sequential"],entry))
         events.extend(provider_archive.trials(doc["peer_archive"],history,entry))
-        events.extend(earlier_host.trials(doc,entry))
+        events.extend(earlier_host.trials(doc,entry,plug_notes))
         events.extend(independent_view.trials(doc["profiles"],entry))
         events.extend(process_view.inv.relay.trials(doc["process"]["reliability"],entry))
         events.extend(process_view.inv.uploads.trials(doc["process"],entry))
