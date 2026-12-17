@@ -56,6 +56,29 @@ class Sequential(unittest.TestCase):
         self.assertTrue(all("coap-rs 0.29.0 + edhoc" in [r["initiator"],r["responder"]] for r in rows))
         self.assertNotIn("PASS",[r["verdict"] for r in rows])
 
+    def test_observer_boundaries(self):
+        for output in (view.render(self.data,lambda *args:"")," ".join(view.markdown(self.data))):
+            for note in (view.PUT_SETUP,view.DIRECT_SETUP,view.CLOCKS,view.OBSERVERS):
+                self.assertIn(note,output)
+        attempts=list(view.direct_rows(self.data))
+        packets=list(view.packets(self.data))
+        for r in packets:
+            first="/first/" in r["trial"]
+            self.assertEqual(r["origin"],"before child launch" if first else "relay ready")
+            if not first:
+                self.assertLessEqual(r["at_ns"],attempts[int(r["trial"].rsplit("/",1)[1])]["relay_elapsed_ns"])
+        self.assertEqual(attempts[2]["relay_elapsed_ns"],113909300)
+        self.assertEqual(attempts[2]["trial_elapsed_ns"],3305912200)
+        self.assertEqual(attempts[3]["recorded_boundary"],"deadline")
+        self.assertIsNone(attempts[3]["relay_elapsed_ns"])
+        self.assertIn("cannot establish",attempts[3]["observer"])
+        self.assertEqual([r["index"] for r in attempts if r["completion_before_stop"]],[4,5])
+        self.assertIn("wildcard",attempts[6]["observer"])
+        for event in list(view.trials(self.data,ledger.entry))[32:]:
+            self.assertIn(view.OBSERVERS,event["limits"])
+            self.assertIn("only triggers setup",event["applicability"])
+            self.assertNotIn("Fresh processes",event["applicability"])
+
     def test_paired_boundaries(self):
         original=self.data["first"]
         samples=list(view.samples(self.data))

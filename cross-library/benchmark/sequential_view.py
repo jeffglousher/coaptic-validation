@@ -17,12 +17,24 @@ LABELS = (PUT, DIRECT)
 STAGES = ("setup", "put", "verified")
 RELATED = edhoc_archive.positions("udp", {})
 PROFILE = "Method 3 · suite 2 · message 4 · IPv4 loopback"
+PUT_SETUP = ("Role is Coaptic’s. On IPv4 loopback the two native peers are Coaptic and libedhoc. "
+             "Python supplies the libedhoc CoAP envelope and aiocoap 0.4.16 handles OSCORE on that side. "
+             "The initiator sends one protected PUT after EDHOC message 4.")
 PUT_LIMIT = ("The original PASS is an acquisition result. The projections preserve envelope metadata, "
              "hashes and check names. Rechecking inner bytes, format values and export freshness requires "
              "a live repeat. This fixture gives no native aiocoap EDHOC or combined-request credit.")
 DIRECT_LIMIT = ("The explicit request 65 and response 64 format sequence is a selected profile. A missing option fails that "
                 "profile even if accepted. No general protocol violation or failure of both peers follows. "
                 "These optional endpoints share Lakers ancestry. The base coap-rs executable is separate.")
+DIRECT_SETUP = ("Fresh native processes. Each aiocoap role uses a fresh context in a continuing Python "
+                "process. Its client PUT only triggers setup. The relay forwards no application traffic. "
+                "The profile requests ephemeral keys and compact IDs. No combined operation.")
+OBSERVERS = ("The repeat changed observation rules. Both Rust directions waited up to one second "
+             "for Coaptic completion before stop. The Python client repeat matched a unique, owned "
+             "wildcard port to a loopback sender. Extra receipts or packets do not establish recovery.")
+CLOCKS = ("First-PUT packet times start before child launch. Direct packet times start at relay readiness. "
+          "Direct relay duration excludes setup, receipt waits and shutdown. The total spans setup through "
+          "cleanup. A blank duration means the relay did not record its end.")
 TIME = ("Observer spans in milliseconds. M1 to M4 omits initiator preparation and final processing. "
         "PUT to ACK can omit queued work. M1 to verification ends at the application check before process "
         "shutdown. Each attempt uses two fresh native children and a continuing Python driver. "
@@ -104,7 +116,9 @@ def collect(base, progress_pin):
                     "direct mapping source index")
             attempts.append(dict(row,related=directions[tuple(row["release_pair"])],file=name,source_sha256=digest(raw),events=raw["packets"],
                                  owners=raw["owners"],completion=raw.get("completion_before_stop"),
-                                 exits=raw["exits"],boundary=raw["boundary"],elapsed_ns=raw.get("elapsed"),
+                                 exits=raw["exits"],recorded_boundary=raw["boundary"],
+                                 relay_elapsed_ns=raw.get("elapsed"),ready_ns=raw["ready"]-raw["start"],
+                                 trial_elapsed_ns=raw["end"]-raw["start"],
                                  python_socket=raw["python_socket"]))
     require(len(attempts)==len(mapping["rows"])==7,"direct original and repeat roster")
     require({tuple(r["release_pair"]) for r in attempts}==directions.keys(),"missing direction")
@@ -153,6 +167,16 @@ def refs(policy):
     return [*policy["rfc"],"Related positions in requirements.csv",*RELATED]
 
 
+def observer(row):
+    if row["completion"]:
+        return "Wait added. Coaptic completion read before stop."
+    if row["binding"]=="wildcard":
+        return "Python wildcard port accepted on loopback."
+    if row["status"]=="BLOCKED":
+        return "Relay ValueError. The initial deadline label cannot establish a timeout or transmission."
+    return "Original observer."
+
+
 def trials(data,entry):
     policy=data["policy"]
     for i,row in enumerate(data["first"]):
@@ -162,17 +186,17 @@ def trials(data,entry):
                 f'M1 to M4 {row["setup"]} ns · PUT to ACK {row["put"]} ns · M1 to verification {row["verified"]} ns.')
         yield entry(PUT,policy["case"],"fixture","coaptic","libedhoc",PROFILE,"PARTIAL",actual,
                     f"#/sequential/first/{i}",sample=sample,core=row["core"],suite=data["first_suite"],
-                    collector=data["first_suite"],refs=refs(policy),obligation=policy["obligation"]+" "+policy["profile"],
+                    collector=data["first_suite"],refs=refs(policy),obligation=policy["obligation"]+" Selected profile requires "+policy["profile"],
                     expected=policy["expected"],oracle=policy["oracle"],limits=PUT_LIMIT+" "+TIME,
                     evidence=evidence(data,"first",i,row),images=identities(data,row))
     for i,row in enumerate(data["direct"]):
         policy=data["runs"][row["file"]]["policy"]
-        actual=row["reason"]+" Formats in order "+(" / ".join(row["formats"]) or "unobserved")+"."
+        actual=row["reason"]+" "+observer(row)+" Formats in order "+(" / ".join(row["formats"]) or "unobserved")+"."
         yield entry(DIRECT,policy["case"],"pair",*row["release_pair"],PROFILE,row["status"],actual,
                     f"#/sequential/direct/{i}",sample=row["attempt"]+" · "+row["evidence"],
                     core=direct.d.build.CORE,suite=row["suite"],collector=row["suite"],refs=refs(policy),
-                    obligation=policy["obligation"]+" "+policy["profile"],expected=policy["expected"],
-                    oracle=policy["oracle"],limits=DIRECT_LIMIT+" "+policy["limits"],
+                    obligation=policy["obligation"]+" "+DIRECT_SETUP,expected=policy["expected"],
+                    oracle=policy["oracle"],limits=DIRECT_LIMIT+" "+OBSERVERS+" "+policy["limits"],
                     evidence=evidence(data,"direct",i,row),images=identities(data,row),
                     related=[k+" "+v+" NOT TESTED" for k,v in sorted(row["related"].items())])
 
@@ -194,9 +218,11 @@ def direct_rows(data):
     for i,row in enumerate(data["direct"]):
         yield dict(index=i,attempt=row["attempt"],initiator=row["pair"][0],responder=row["pair"][1],
                    verdict=row["status"],formats=" / ".join(row["formats"]),reason=row["reason"],
-                   receipts=" · ".join(row["receipts"]),boundary=row["boundary"],issue=row["issue"],
+                   receipts=" · ".join(row["receipts"]),recorded_boundary=row["recorded_boundary"],
+                   observer=observer(row),issue=row["issue"],completion_before_stop=row["completion"],
                    python_socket=row["python_socket"],binding=row["binding"],suite=row["suite"],
-                   elapsed_ns=row["elapsed_ns"],images=json.dumps(identities(data,row),sort_keys=True),
+                   ready_ns=row["ready_ns"],relay_elapsed_ns=row["relay_elapsed_ns"],
+                   trial_elapsed_ns=row["trial_elapsed_ns"],images=json.dumps(identities(data,row),sort_keys=True),
                    related_handshake=row["related"]["S-EDHOC"],related_application=row["related"]["S-EDHOC-COAP"],
                    evidence=row["evidence"],source_sha256=row["source_sha256"],pointer=f"#/sequential/direct/{i}")
 
@@ -206,7 +232,8 @@ def packets(data):
         for i,row in enumerate(data[key]):
             for j,p in enumerate(row["events"]):
                 yield dict(trial=f"#/sequential/{key}/{i}",ordinal=j+1,
-                           observer_direction=p.get("direction"),sender=p.get("sender"),at_ns=p["at"],
+                           observer_direction=p.get("direction"),sender=p.get("sender"),
+                           origin="before child launch" if key=="first" else "relay ready",at_ns=p["at"],
                            size=p["size"],kind=p["kind"],code=p["code"],token_length=p["tkl"],
                            options=json.dumps(p.get("options",p.get("opts"))),
                            content_format=p.get("format"),mid_sha256=p.get("mid_sha256",p.get("mid")),
@@ -230,7 +257,7 @@ def time_cells(data):
 def direct_cells(data):
     for r in data["direct"]:
         yield [r["attempt"]," → ".join(r["pair"]),r["status"]," / ".join(r["formats"]) or "unobserved",
-               r["reason"],r["evidence"]]
+               r["reason"]+" "+observer(r),r["evidence"]]
 
 
 HEADER=["Coaptic","Role","Trials","M1 to M4","Setup gap","PUT to ACK","PUT gap","M1 to verification","Verification gap"]
@@ -240,29 +267,29 @@ CAPTION=("Each span shows median [minimum, maximum] in ms for eight trials. Adja
 RESULT=("32 scheduled and observed fixture trials. All passed the original checks and remain PARTIAL here. "
         "The seven direct attempts include four original positions and three repeats. Six produced packets. "
         "One setup stopped before observing the Python client socket. The Python server failure was not repeated. Four base directions remain open for both independent handshake and protected application testing.")
-PATHS=("Evidence paths are relative to cross-library/benchmark/evidence/windows-20261211/extended. "
+PATHS=(CLOCKS+" Evidence paths are relative to cross-library/benchmark/evidence/windows-20261211/extended. "
        "First-PUT packet directions are from the Python observer. Format values were retained only in direct mapping captures. "
        "Row digests use sorted compact JSON with a final LF. Each direct trial and fixture sample is indexed in trials.csv.")
 
 
 def render(data,table):
     return ('<section id="sequential"><h2>Sequential EDHOC and first PUT</h2><p>'+RESULT+'</p>'
-            '<p>'+PUT_LIMIT+' '+ROSTER+'</p><p>'+TIME+'</p>'
+            '<p>'+PUT_SETUP+'</p><p>'+PUT_LIMIT+' '+ROSTER+'</p><p>'+TIME+'</p>'
             '<p><a href="optional-mapping.csv">Direct attempts</a> · <a href="first-put.csv">Individual times</a> · <a href="first-put-controls.csv">Matched repeats</a> · '
             '<a href="sequential-packets.csv">Packet metadata</a> · '
             '<a href="#rfc9528-3682">Forward mapping</a></p>'+
-            table(HEADER,list(time_cells(data)),CAPTION)+'<h3>'+DIRECT+'</h3><p>'+DIRECT_LIMIT+'</p>'+
+            table(HEADER,list(time_cells(data)),CAPTION)+'<h3>'+DIRECT+'</h3><p>'+DIRECT_LIMIT+' '+DIRECT_SETUP+'</p><p>'+OBSERVERS+'</p>'+
             table(DH,[[escape(c) for c in row] for row in direct_cells(data)],"Mapping, including setup failures")+
             '<p>'+PATHS+'</p></section>')
 
 
 def markdown(data):
-    yield from ["","## Sequential EDHOC and first PUT","",RESULT,"",PUT_LIMIT,"",ROSTER,"",TIME,"",CAPTION,"",
+    yield from ["","## Sequential EDHOC and first PUT","",RESULT,"",PUT_SETUP,"",PUT_LIMIT,"",ROSTER,"",TIME,"",CAPTION,"",
                 "[Direct attempts](optional-mapping.csv) · [Individual times](first-put.csv) · [Matched repeats](first-put-controls.csv) · "
                 "[Packet metadata](sequential-packets.csv) · [Forward mapping](index.html#rfc9528-3682)",""]
     for headers,rows in [(HEADER,time_cells(data)),(DH,direct_cells(data))]:
         if headers==DH:
-            yield from ["","### "+DIRECT,"",DIRECT_LIMIT,""]
+            yield from ["","### "+DIRECT,"",DIRECT_LIMIT,"",DIRECT_SETUP,"",OBSERVERS,""]
         yield "| "+" | ".join(headers)+" |"
         yield "|"+"---|"*len(headers)
         for row in rows:
