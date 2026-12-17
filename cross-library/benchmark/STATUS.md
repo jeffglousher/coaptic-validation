@@ -8,6 +8,14 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+[Concurrent reads](GROUPS.md) covers 128 windows on a Windows host
+across two client builds at one offered rate. The first 51,200 reads
+bound late finishes to 1–165. The later 51,200 have three measured
+late finishes across two releases. Service p99 rose in all 16 adjacent
+four-wide comparisons in each capture. Width two went both ways.
+All bodies passed client verification. No per-read independent wire
+check, capacity conclusion or timing rank.
+
 [State and token replay](BOUNDARIES.md) adds 22 historical records
 and links the six existing protected directions. All 96 steps have
 wire traces. Three wrong-key trials show a client timeout despite an

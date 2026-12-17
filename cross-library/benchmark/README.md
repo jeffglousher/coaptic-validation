@@ -11,7 +11,9 @@ retain both interrupted and overlapping runs with individual timing and
 process samples. The [retry timing control](RETRY-PHASE.md) compares
 three dispatch offsets on all five archived client images. The
 [native timing tables](ROTATIONS.md) show per-window latency distributions,
-both process counters and the repeated-server control. [State and
+both process counters and the repeated-server control. [Concurrent reads](GROUPS.md)
+keeps the original timing bounds separate from paired observations.
+[State and
 extended tokens](BOUNDARIES.md) separates wire responses from client
 outcomes and authenticated readbacks. The archived December 11 links below retain their
 original populations.

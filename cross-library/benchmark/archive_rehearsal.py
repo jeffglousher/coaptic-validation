@@ -23,6 +23,7 @@ LIMIT = 188*1024*1024
 # An independent allowlist catches missing generators as well as unexpected files.
 PRIVATE_VIEWS = frozenset("""
 boundary-trials.csv boundary-steps.csv boundary-packets.csv
+group-windows.csv group-reads.csv group-order.csv group-storage.csv
 obligations.csv related-slots.csv host-packets.csv
 agreement.csv cap.csv clocks.csv codec.csv compact.csv conditional.csv contracts.csv
 contrasts.csv counter.csv deadlines.csv directories.csv discovery.csv dtls.csv

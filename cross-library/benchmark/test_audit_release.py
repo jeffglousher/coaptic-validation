@@ -29,7 +29,8 @@ class ReleaseSelection(unittest.TestCase):
 
     def test_exact_private_export_roster(self):
         files=export.PRIVATE_VIEWS
-        self.assertEqual(len(files),95)
+        self.assertEqual(len(files),99)
+        self.assertTrue({"group-windows.csv","group-reads.csv","group-order.csv","group-storage.csv"}<=files)
         self.assertTrue({"boundary-trials.csv","boundary-steps.csv","boundary-packets.csv"}<=files)
         self.assertTrue({"rotation-windows.csv","rotation-samples.csv","rotation-controls.csv",
                          "rotation-storage.csv","rotation-preflights.csv"}<=files)

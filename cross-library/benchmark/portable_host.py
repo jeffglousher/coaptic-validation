@@ -81,6 +81,7 @@ def batches():
 def verify(modules,wanted,summary):
     # A legitimate diagnostic (for example a zipfile warning) can end in
     # a standalone ok. Never let that obscure a failure or another method.
+    require(not re.search(r"^[ \t]+\S+ \([\w.]+\) \.\.\. ",summary,re.M),"indented unittest result")
     headers=re.findall(r"^(\S+) \(([\w.]+)\) \.\.\. ([^\n]*)",summary,re.M)
     require(headers and all(method==name.rsplit(".",1)[-1] for method,name,_ in headers),
             "inconsistent unittest method")

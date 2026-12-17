@@ -381,7 +381,37 @@ assert.equal(count({...oldPost,implementation:"libcoap",verdict:"FAIL",search:"n
 assert.equal(count({...oldPost,implementation:"coaptic",verdict:"PASS"}),2);
 assert.equal(count({...oldPost,implementation:"coap-rs",search:"0.28.1"}),2);
 assert.ok(html.includes('href="#fault-grid"') && html.includes('id="fault-grid"'));
-assert.equal(rows.length,7930);
+assert.equal(rows.length,8058);
+const groupsFirst={campaign:"Grouped service",verdict:"UNRANKED"};
+const groupsSecond={campaign:"Grouped completions",verdict:"UNRANKED"};
+const groupBuild="f151f4079c41d4e2130b24fe928be875f6b90e51";
+const groupRunner="0ad0f1cd59e4c2dc4a73891ffb5cb8be8b37c00b";
+const groupNew="ff4ca7b3941ef7bb01c4da429f1f16a18f47f835";
+for (const f of [groupsFirst,groupsSecond]) {
+    assert.equal(count({...f,role:"pair",implementation:"coaptic"}),64);
+    assert.equal(count({...f,revision:"09e83572a908938a4053e76baca90761962c8c9f"}),0);
+    for (const role of ["client","server"]) {
+        assert.equal(count({...f,role,revision:"5da2509db03142edbeb86e5794e8c32964163935"}),64);
+        assert.equal(count({...f,role,revision:groupRunner}),0);
+        const instrumented=f===groupsSecond && role==="client";
+        assert.equal(count({...f,role,revision:groupBuild}),instrumented ? 0 : 64);
+        assert.equal(count({...f,role,revision:groupNew}),instrumented ? 64 : 0);
+    }
+    for(const [width,n] of [[1,32],[2,16],[4,16]])
+        assert.equal(count({...f,search:"width "+width}),n);
+}
+assert.equal(count({...groupsFirst,revision:groupRunner}),64);
+assert.equal(count({...groupsSecond,profile:"device-fixed · 4,096 B · oscore · width 2"}),4);
+assert.ok(html.includes('href="#group-width"'));
+const widthsPanel=html.split('<section id="group-width">')[1].split('</section>')[0];
+for (const name of ["group-reads.csv","group-windows.csv","group-order.csv","group-storage.csv"])
+    assert.ok(widthsPanel.includes('href="'+name+'"'));
+assert.equal((widthsPanel.match(/<meter /g)||[]).length,48);
+assert.equal((widthsPanel.match(/max="2500" value="[.0-9]+" style="width:11rem;display:block"/g)||[]).length,48);
+assert.equal((widthsPanel.match(/<details>/g)||[]).length,48);
+assert.equal(new Set(Array.from(widthsPanel.matchAll(/<summary>(.*?)<\/summary>/g),m=>m[1])).size,48);
+assert.equal((widthsPanel.match(/<li>Record /g)||[]).length,192);
+assert.ok(widthsPanel.includes("5,229.1") && widthsPanel.includes("10,013.1"));
 assert.ok(html.includes('<option value="aiocoap@0.4.16">aiocoap@0.4.16</option>'));
 const archivedState={campaign:"Earlier state and tokens",verdict:"PASS",role:"pair"};
 const archivedSix={campaign:"Historical",case:"S-OSCORE-INTEROP",search:"Same observation #/boundaries/"};

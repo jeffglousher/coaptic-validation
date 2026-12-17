@@ -19,6 +19,7 @@ import provider_examples
 import retention_sources
 import host_rotations
 import boundary_view
+import grouped_view
 import process_dtls
 
 FILTER = Path(__file__).with_name("current_filter.js").read_text(encoding="utf8")
@@ -37,7 +38,7 @@ def options(key, label, items):
 
 
 def library_revisions(row):
-    if peers:=boundary_view.revisions(row):
+    if peers:=(boundary_view.revisions(row) or grouped_view.revisions(row)):
         return peers["client"]+peers["server"]
     if row["pointer"].startswith("#/rotations/windows/") and row["server"]=="libcoap":
         return [host_rotations.C,host_rotations.C_FIXTURE]
@@ -115,7 +116,7 @@ def observation(e):
             host_rotations.deadline.SUITE if revision==host_rotations.deadline.CANDIDATE else host_rotations.perf.RUNNER)
         attrs += f' data-serverbuild="{escape(build)}"'
         attrs += f' data-serverrevision="{escape(revision)}"'
-    for role,refs in boundary_view.revisions(e).items():
+    for role,refs in (boundary_view.revisions(e) or grouped_view.revisions(e)).items():
         attrs += f' data-{role}refs="'+escape(" ".join(refs))+'"'
     if library_revisions(e):
         attrs += ' data-libraries="'+" ".join(library_revisions(e))+'"'
@@ -141,7 +142,7 @@ def explorer(events):
         '<section id="trials"><h2>Find a trial</h2>',
         '<p>This index includes untested plans. Rows do not count executions. Filters apply only to this table. A client or server selection also matches that side of a pair. '
         'A pair failure does not assign fault to both endpoints. Select the verdict for evidence and limits. '
-        'For native timing, earlier state and token trials, and the six linked OSCORE directions, a client, server or implementation selection limits revisions to that endpoint and its build. '
+        'For native timing, concurrent reads, earlier state and token trials, and the six linked OSCORE directions, a client, server or implementation selection limits revisions to that endpoint and its build. '
         'Host jobs and supporting repeats appear in the full tables below.</p>',
         filters(events),
         '<div class="scroll" role="region" aria-label="Indexed rows" tabindex="0">',

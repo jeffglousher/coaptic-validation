@@ -10,6 +10,7 @@ import physical_lan
 import network_archive
 import soak_history
 import host_rotations
+import grouped_replay
 import boundary_archive
 import client_lifetime
 import edhoc_archive
@@ -105,6 +106,7 @@ def collect(base,pin,local_jobs):
     return dict(earlier_host=earlier,storage=storage,lan=physical_lan.collect(archive,scheduled["lan"]),
                 network=network_archive.collect(archive),lifetime=soak_history.collect(archive),
                 rotations=host_rotations.collect(archive),
+                groups=grouped_replay.collect(archive),
                 boundaries=boundary_archive.collect(archive,records[boundary_archive.FILE]),
                 client_lifetime=client_lifetime.collect(records,files))
 

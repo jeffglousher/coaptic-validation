@@ -178,3 +178,4 @@ test_plug_integrity
 test_provider_archive
 test_retry_phase
 test_sequential_view
+test_grouped_replay
