@@ -31,7 +31,14 @@ can be expected. Original logs, host paths, credential values, transcripts
 and key material stay out of the derived views.
 
 Use `agreement.csv` for the first two groups and `october.csv` for the
-third. The archive has 160 partial results, 94 diagnostic entries and
+third. Resolve the evidence column in the first file relative to
+`cross-library/benchmark/evidence/windows-20261211/extended/`. In the
+October file use the repository root. Interpret any note for Prior
+recovery-3 at 41ea693f05 as a statement about that historical run. The
+pending handshake state in the note is unrelated to the revision named
+Candidate.
+
+The archive has 160 partial results, 94 diagnostic entries and
 four retained failures. The October controls add 45 partial results and
 one failure. The 11 other options belong to their original fixture table.
 The six earlier attempts omit case inputs and roles. Their position
@@ -57,8 +64,10 @@ For the October profiles, compare the relayed messages with the sender
 records and receiver input. A final native EAD stage mask only identifies
 receipts by successful completion. It cannot establish callback ordering.
 Eight successful configurations were repeated after the label changed.
-The eight local critical EAD refusals depend on a diagnostic and failed
-exit without a completed session. They do not show a transmitted error.
+All eight critical-stage cases exited locally with code 1 and no completed
+session after the configured message. The checks bind the native stage
+argument and the same generic diagnostic in each case. The cause of
+each exit and transmission of a peer-visible error remain unverified.
 
 For each of seven protected recovery trials, match all 28 packet positions,
 the encapsulated handshake, the three request and response pairs, and the

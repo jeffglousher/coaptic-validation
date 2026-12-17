@@ -454,6 +454,32 @@ class LanguageTests(unittest.TestCase):
         self.assertIn("new sender sequence",extras[737]["expectation"])
         self.assertIn("lower bound",extras[3835]["expectation"])
 
+    def test_dtls13_version_epoch_and_flight(self):
+        audit=language.current()
+        rows={r["marker"]:r for r in language.records(audit) if r["document"]=="RFC9147"}
+        self.assertEqual(len(rows),197)
+        self.assertEqual(sum(r["review"]=="Terminology" for r in rows.values()),11)
+        self.assertTrue(all(r["role"] and r["limitations"] for r in rows.values()))
+        self.assertEqual({k:v["verified_correction"] for k,v in rows.items() if v["verified_correction"]},
+                         {"9147-549-1":"8100"})
+        for pos,term in (("891","NOT RECOMMENDED"),("908","SHOULD NOT"),("1293","MUST NOT"),
+                         ("1313","MUST"),("1707","MUST NOT"),("2219","MUST NOT")):
+            self.assertEqual(rows["9147-"+pos+"-1"]["phrase"],term)
+        for pos,term in (("366","2^48"),("556","Reject"),("785","2^14"),("1112","three times"),
+                         ("1315","identical"),("1735","no trailing space"),("2101","union"),
+                         ("2259","empty ID"),("2540","AEAD")):
+            self.assertIn(term,rows["9147-"+pos+"-1"]["interpretation"])
+        self.assertIn("whether replay detection is enabled",rows["9147-850-1"]["limitations"])
+        extra={r["first"]:r for r in audit["context"] if r["section"].startswith("9147/")}
+        self.assertEqual(len(extra),18)
+        for start,term in ((338,"optional"),(518,"8141"),(1187,"8048"),(1868,"8051")):
+            self.assertIn(term,extra[start]["boundary"])
+        data=deepcopy(language.errata_review.expanded())
+        next(r for r in data["items"] if r["errata_id"]=="8107")["errata_status_code"]="Verified"
+        with patch.object(language.errata_review,"expanded",return_value=data):
+            with self.assertRaisesRegex(ValueError,"DTLS 1.3 errata"):
+                language.current()
+
     def test_edhoc_profiles_and_binding(self):
         audit=language.current()
         rows={r["marker"]:r for r in language.records(audit) if r["document"]=="RFC9528"}

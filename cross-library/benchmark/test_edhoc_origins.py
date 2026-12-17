@@ -93,10 +93,17 @@ class Controls(unittest.TestCase):
         refused = 0
         for row in raw["cases"]:
             if row["critical_stage"]:
-                item = deepcopy(row)
-                item["processes"][0]["stderr"] = ""
-                with self.assertRaisesRegex(ValueError,"refusal"):
-                    controls.raw_handshake(item,item,*item["processes"],first=True)
+                for diagnostic in ("","  ","unrelated failure"):
+                    item = deepcopy(row)
+                    item["processes"][0]["stderr"] = diagnostic
+                    with self.assertRaisesRegex(ValueError,"refusal"):
+                        controls.raw_handshake(item,item,*item["processes"],first=True)
+                for args in ([],["--critical-stage","0"]):
+                    item = deepcopy(row)
+                    item["processes"][1]["command"][-2:] = args
+                    with self.assertRaisesRegex(ValueError,"EAD stage"):
+                        controls.raw_handshake(item,item,*item["processes"],first=True)
+                self.assertIn("cause unverified",controls.raw_handshake(row,row,*row["processes"],first=True))
                 refused += 1
         self.assertEqual(refused,8)
         recovery = 0

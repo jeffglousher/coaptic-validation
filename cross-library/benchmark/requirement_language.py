@@ -31,6 +31,7 @@ import raw_key_readings
 import lowpan_readings
 import rd_readings
 import edhoc_readings
+import dtls13_readings
 import oscore_readings
 import oscore_roles
 import proxy_readings
@@ -260,6 +261,7 @@ def review():
     lowpan_readings.populate(add)
     rd_readings.populate(add)
     edhoc_readings.populate(add)
+    dtls13_readings.populate(add)
     oscore_readings.populate(add)
     oscore_roles.populate(add)
     proxy_readings.populate(add)
@@ -311,7 +313,7 @@ def current():
                  +response_readings.context()+extension_readings.context()
                  +stream_readings.context()+problem_readings.context()+cbor_readings.context()+trace_readings.context()
                  +combined_readings.context()+group_scope.context()+dtls_readings.context()+oscore_readings.context()+oscore_roles.context()+raw_key_readings.context()
-                 +lowpan_readings.context()+rd_readings.context()+edhoc_readings.context())
+                 +lowpan_readings.context()+rd_readings.context()+edhoc_readings.context()+dtls13_readings.context())
     list(records(audit))
     status = {r["errata_id"]: r for r in errata_review.expanded()["items"]}
     require(status["8589"]["errata_status_code"] == "Verified"
@@ -337,6 +339,12 @@ def current():
     require({key:(r["section"],r["errata_status_code"]) for key,r in status.items()
              if r["doc-id"]=="RFC9528"} == {"8258":("C.2","Reported"),"8272":("5.4.2","Reported")},
             "revisit EDHOC errata")
+    require({key:(r["section"],r["errata_status_code"]) for key,r in status.items()
+             if r["doc-id"]=="RFC9147"} == {
+                 "8100":("4.1","Verified"), "8141":("4","Reported"), "8066":("5","Reported"),
+                 "8048":("5.2","Reported"), "8067":("5.3","Reported"), "8051":("6.1","Reported"),
+                 "8107":("7","Reported"), "8108":("7.2","Reported"), "8047":("8","Reported"),
+                 "8050":("8","Reported")}, "revisit DTLS 1.3 errata")
     for item in audit["readings"].values():
         if correction := item["correction"]:
             require(correction in status, "unknown correction")

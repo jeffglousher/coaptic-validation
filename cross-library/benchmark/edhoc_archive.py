@@ -21,7 +21,9 @@ SCOPE = ("The two 80-case sets share a schedule. Each spans 24 raw handshakes an
          "EDHOC + OSCORE request coverage. Restarts cover processes only.")
 PRIOR = ("Prior receipts retain positions, packet metadata and original outcomes. The summaries omit "
          "input labels and roles. The 94 original passes remain diagnostic. Four failures remain visible. "
-         "Observations apply to whole runs and include harness limitations.")
+         "Observations apply to whole runs and include harness limitations. The quoted pending candidate "
+         "in Prior recovery-3 refers to handshake state at 41ea693f05. It has no bearing on the archive "
+         "set named Candidate or the other individual case outcomes.")
 TOOLS = {"profiles": "edhoc_profiles", "options": "edhoc_options", "wire": "edhoc_wire_errors",
          "udp": "edhoc_udp", "recovery": "edhoc_recovery"}
 
@@ -212,7 +214,7 @@ def describe(row, run):
     if row["messages"]:
         details.append(f'{row["messages"]} message digests')
         if row["refused_at"]:
-            details.append(f'Refusal at message {row["refused_at"]}')
+            details.append(f'Recorded local exit at message {row["refused_at"]} · cause unverified')
     else:
         details.append(f'{row["datagrams"]} datagrams · {row["octets"]} bytes · last label {row["last_label"]}')
     if row["counts"]:
@@ -220,7 +222,9 @@ def describe(row, run):
     if row["checks"]:
         details.append("Recorded checks " + ", ".join(row["checks"]))
     if run["observation"]:
-        details.append("Run note · " + run["observation"])
+        details.append("Historical note for the whole run · " + run["observation"])
+        if row["run"] == "Prior recovery-3":
+            details.append("Pending refers to handshake state in the original run at 41ea693f05.")
     return "\n".join(details)
 
 
@@ -261,7 +265,7 @@ def export(data):
                    original=row["original"], assessment=assessment(row), inputs=packed(row["inputs"]),
                    messages=row["messages"], datagrams=row["datagrams"], datagram_bytes=row["octets"],
                    checks=packed(row["checks"]), counts=packed(row["counts"]), source_origin=run["origin"],
-                   note=run["observation"], core=run["core"], suite=run["suite"], libedhoc=data["peer"],
+                   historical_run_note=run["observation"], core=run["core"], suite=run["suite"], libedhoc=data["peer"],
                    fixture=row["image"], image_sha256=run["binaries"][row["image"]],
                    peer_sha256=run["binaries"]["libedhoc"], peer_link=provenance(run),
                    native_manifest=run.get("native",{}).get("sha256",""), capture_sha256=run["raw_sha256"],
@@ -286,7 +290,7 @@ REUSE = ("All 258 cases match the final October libedhoc image. For 128 cases th
          "sets therefore do not provide independent native builds.")
 SUMMARY = ("All 160 indexed positions match their receipts. The original fixture reported 160 passes. "
            "Each remains partial here. Another 98 positions come from six earlier attempts outside that index.")
-HEADERS = ["Archive set", "Coaptic", "Suite", "Original pass", "Original fail", "Failed position", "Datagrams", "Run scope or note"]
+HEADERS = ["Archive set", "Coaptic", "Suite", "Original pass", "Original fail", "Failed position", "Datagrams", "Historical run scope or note"]
 
 
 def render(data, table):

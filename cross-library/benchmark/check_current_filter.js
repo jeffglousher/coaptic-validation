@@ -268,7 +268,11 @@ assert.equal(count({...original,case:"EDHOC-wire-09",search:"decoder receipt"}),
 assert.equal(count({...original,implementation:"aiocoap"}),0);
 assert.equal(count({...original,profile:"Method 3 · raw API"}),32);
 assert.equal(count({...original,search:"three decoded PUTs"}),7);
-assert.equal(count({...original,search:"critical EAD refusal"}),8);
+assert.equal(count({...original,search:"local exit 1 after requested critical EAD stage"}),8);
+assert.equal(count({...original,search:"cause unverified"}),8);
+assert.equal(count({...archive,search:"cause unverified"}),16);
+assert.equal(count({...archive,search:"pending refers to handshake state"}),16);
+assert.ok(html.includes("45 PARTIAL and one FAIL"));
 assert.equal(count({...original,revision:"0363bd3af02265e919e888b60ccffb4606b68f16"}),46);
 assert.equal(rows.length,7161);
 const markdown=fs.readFileSync(path.join(process.argv[2],"matrix.md"),"utf8");

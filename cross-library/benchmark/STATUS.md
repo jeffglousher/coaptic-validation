@@ -8,6 +8,13 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+The DTLS 1.3 readings cover all 197 indexed positions in
+[RFC 9147](https://www.rfc-editor.org/rfc/rfc9147.html) and 18 other passages.
+[Verified EID 8100](https://www.rfc-editor.org/errata/eid8100) identifies
+ACK as content type 26. Nine reported proposals have no automatic grading
+effect. Separate each negotiated version, transport, record layer, flight
+and replay policy. The retained DTLS 1.2 controls give no DTLS 1.3 credit.
+
 The [EDHOC archive review](EDHOC-ARCHIVE.md) checks 160 indexed
 positions, 98 earlier positions and 46 October controls. The 11 October
 option cases remain in the existing fixture history. The resulting 315
@@ -156,11 +163,11 @@ include four matching format 257 response-code fields. Both Coaptic NON
 responses still fail the rejection requirement. Earlier mixed Block1
 checks retained a code and readback only.
 
-The original-language index has 1,478 scoped readings, 373 context entries
-and 980 unreviewed markers. These are search positions. They give no
-compliance credit. The 341 additional passages cover areas including
+The original-language index has 1,664 scoped readings, 384 context entries
+and 783 unreviewed markers. These are search positions. They give no
+compliance credit. The 359 additional passages cover areas including
 block completion, changed size estimates, tag lists, concurrent operations,
-discovery, Echo authority, No-Response, FETCH, patch methods, 4.29, Hop-Limit, reliable transports, problem details, registry scope, CBOR encoding profiles, EDHOC handshake and transport rules, examples, combined requests, Resource Directory registration and lookup, group Block2 selection, DTLS 1.2, AES-CCM, raw public keys and OSCORE message processing.
+discovery, Echo authority, No-Response, FETCH, patch methods, 4.29, Hop-Limit, reliable transports, problem details, registry scope, CBOR encoding profiles, EDHOC handshake and transport rules, examples, combined requests, Resource Directory registration and lookup, group Block2 selection, DTLS 1.2 and 1.3, AES-CCM, raw public keys and OSCORE message processing.
 The [extended token schedule](TOKEN-ROLES.md) keeps
 stateful UDP, capability discovery and bounded service distinct.
 

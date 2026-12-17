@@ -13,12 +13,13 @@ PREFIX = "tools/qualification/evidence/independent-edhoc/"
 OPTIONS = "options-ce7e817-8f88d76.json"
 LABEL = "EDHOC original controls"
 CASES = ("profiles-first.json", "profiles-receipts.json", "wire-errors-first.json", "wire-error2-recovery.json")
-SCOPE = ("The October archive adds 46 trials and four native builds. Its 11 option cases already appear in "
+SCOPE = ("The October archive adds 46 trials and four native builds. This review retains 45 PARTIAL and one FAIL. Its 11 option cases already appear in "
          "Independent fixture history and count there only. All roles describe fixtures. UDP used a custom "
          "loopback bridge. These controls establish no stock endpoint grade.")
 EAD = ("The first native counter records EAD stages seen by handshake completion. It cannot establish "
        "authentication before callback. The corrected name reflects the same limit. Eight successful "
-       "configurations were repeated. Suite 3 uses a custom backend descriptor.")
+       "configurations were repeated. All eight critical-stage runs ended locally with the same generic "
+       "diagnostic. Their cause is unverified. Suite 3 uses a custom backend descriptor.")
 ERROR = ("The original decoder check failed for error 2. No decoder receipt survived that failure. "
          "The repeat used the same Coaptic image and returned the same error bytes to a different request. "
          "The native fixture image changed and its suite-list capacity increased from one to two. "
@@ -73,6 +74,11 @@ def raw_handshake(raw, inputs, local, native, first):
     from edhoc_profiles import validate_profile
 
     stage = inputs["critical_stage"]
+    common = ["--suite",str(inputs["suite"])] + (["--ead"] if inputs["ead"] else [])
+    flag = ["--critical-stage",str(stage)] if stage else []
+    require(local["command"][1:] == [inputs["role"],*common] and
+            native["command"][1:] == [ed.I if inputs["role"] == ed.R else ed.R,*common,*flag],
+            "different October EAD stage or suite")
     messages = raw["messages"]
     require([m["message"] for m in messages] == list(range(1,(stage or 4)+1)), "October EDHOC message order")
     for proc in (local, native):
@@ -81,9 +87,13 @@ def raw_handshake(raw, inputs, local, native, first):
                 proc["stdin"] == [m["hex"] for m in messages if m not in sent],
                 "October EDHOC input and output disagree")
     if stage:
-        require(local["exit_code"] == 1 and raw["refusal"] and local["stderr"] and "panicked" not in local["stderr"].lower()
-                and not any(r.get("complete") for r in local["records"]), "unverified critical EAD refusal")
-        return ["critical EAD refusal"]
+        # All eight original diagnostics are generic. Pin the observation
+        # without upgrading it to proof of the internal reason for exit.
+        diagnostic = ed.digest(local["stderr"].strip().encode())
+        require(local["exit_code"] == 1 and raw["refusal"] and
+                diagnostic == "d696a35bdd1883da07a8d6c41bb7a3153381b23aa197629ee273479a6eaa5a9c" and
+                not any(r.get("complete") for r in local["records"]), "unverified critical EAD refusal record")
+        return ["local exit 1 after requested critical EAD stage", "generic diagnostic", "cause unverified"]
     require(all(p["exit_code"] == 0 and not p["stderr"] for p in (local,native)), "profile exit")
     last = dict(native["records"][-1])
     if first:
