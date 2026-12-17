@@ -21,6 +21,8 @@ import retry_phase_view as phase_view
 import rotation_view as rotations
 import boundary_view
 import grouped_view
+import wait_view
+import driver_sources
 import provider_examples
 import origin_view as origins
 import roles_view
@@ -306,7 +308,7 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     if response_dir:
         local_jobs=local_view.inv.collect(folder,links)
         earlier=earlier_host.collect(BASE,PIN,local_jobs)
-    return dict(schema="private-coap-view/49", providers=provider_examples.collect(PIN), **({"phase":phase} if phase_dir else {}), **({"retention":retention} if retention_dir else {}), **(dict(response=response,methods=methods,
+    return dict(schema="private-coap-view/50", providers=provider_examples.collect(PIN), **({"phase":phase} if phase_dir else {}), **({"retention":retention} if retention_dir else {}), **(dict(response=response,methods=methods,
                  local_jobs=local_jobs,**earlier,host_packets=host_attempts.proof(files,links,campaigns),
                  contracts=contracts,selectors=selector_history.collect(),process=process,profiles=independent_view.collect(),
                  sequential=sequential_view.collect(BASE,PIN),peer_archive=provider_archive.collect(BASE,PIN),
@@ -617,6 +619,8 @@ def render(doc, events=None, diagnostics=None, memory=None, compared=None):
              +('<a href="#controls">Repeat variation</a><a href="#paced">Paced GET</a><a href="#memory">Memory</a>' if "paced" in doc else "")
              +('<a href="#providers">Package examples</a>' if "providers" in doc else "")
              +('<a href="#boundaries">State and tokens</a>' if "boundaries" in doc else "")
+             +('<a href="#driver-inputs">Driver inputs</a>' if "driver_inputs" in doc else "")
+             +('<a href="#adapter-wait">Server wait</a>' if "adapter_wait" in doc else "")
              +('<a href="#group-width">Concurrent reads</a>' if "groups" in doc else "")
              +('<a href="#host-rotations">Native timing</a>' if "rotations" in doc else "")
              +('<a href="#retry-offset">Retry offsets</a>' if "phase" in doc else "")
@@ -669,6 +673,8 @@ def render(doc, events=None, diagnostics=None, memory=None, compared=None):
              paced.render(doc["paced"], table) if "paced" in doc else "",
              pace_memory.render(memory or pace_memory.analyze(doc["paced"]), table) if "paced" in doc else "",
              provider_examples.render(doc["providers"],table,verdict) if "providers" in doc else "",
+             driver_sources.render(doc["driver_inputs"],table) if "driver_inputs" in doc else "",
+             wait_view.render(doc["adapter_wait"],table) if "adapter_wait" in doc else "",
              grouped_view.render(doc["groups"],table) if "groups" in doc else "",
              rotations.render(doc["rotations"],table) if "rotations" in doc else "",
              phase_view.render(doc["phase"],table) if "phase" in doc else "",
@@ -873,6 +879,10 @@ def exports(saved):
     if "providers" in saved:
         provider_examples.check(saved["providers"],PIN)
         extra["providers.csv"] = ledger.csv_text(list(provider_examples.export(saved["providers"])))
+    if "driver_inputs" in saved:
+        extra[driver_sources.FILE]=ledger.csv_text(saved["driver_inputs"])
+    if "adapter_wait" in saved:
+        extra.update(wait_view.exports(saved["adapter_wait"],ledger.csv_text))
     if "groups" in saved:
         extra.update(grouped_view.exports(saved["groups"],ledger.csv_text))
     if "rotations" in saved:

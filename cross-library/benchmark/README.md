@@ -15,6 +15,8 @@ three dispatch offsets on all five archived client images. The
 [native timing tables](ROTATIONS.md) show per-window latency distributions,
 both process counters and the repeated-server control. [Concurrent reads](GROUPS.md)
 keeps the original timing bounds separate from paired observations.
+[Server wait](WAIT.md) examines the earlier debug adapter control.
+[Driver inputs](WAIT.md#historical-driver-inputs) links each recorded input to Git.
 [State and
 extended tokens](BOUNDARIES.md) separates wire responses from client
 outcomes and authenticated readbacks. The archived December 11 links below retain their
@@ -386,7 +388,7 @@ The initial diagnostic at be5fafa measured 41.395 to 42.332 ms with fixed sleep
 and 1.913 to 2.152 ms with readiness for the slowest read in each window. Its
 checker lacked independent build checks and idle normalization. See
 `wait_control` in the recorded results for the reviewed repetition, including
-the preflight cases, exact windows and criterion. Regrade it with
+the preflight cases, exact windows and criterion. See the [source limits](WAIT.md#verify-the-archive). Regrade it with
 `python check_wait.py evidence/windows-20261211/results.json`.
 Each read includes the reference driver's construction, logging and checks.
 The wait strategy is recorded by the trusted launcher. Neither ciphertext nor

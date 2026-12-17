@@ -16,6 +16,8 @@ import retry_phase_view as phase_view
 import rotation_view as rotations
 import boundary_view
 import grouped_view
+import wait_view
+import driver_sources
 import provider_examples
 import deadline_stages
 import pace_diagnostics as controls
@@ -289,6 +291,8 @@ def rows(doc):
         events.extend(rotations.trials(doc["rotations"],entry))
     if "groups" in doc:
         events.extend(grouped_view.trials(doc["groups"],entry))
+    if "adapter_wait" in doc:
+        events.extend(wait_view.trials(doc["adapter_wait"],entry))
     if "phase" in doc:
         events.extend(phase_view.trials(doc["phase"],entry))
     if "retention" in doc:
@@ -434,6 +438,10 @@ def markdown(doc, events, diagnostics=None, memory=None, compared=None):
         lines.extend(rotations.markdown(doc["rotations"]))
     if "groups" in doc:
         lines.extend(grouped_view.markdown(doc["groups"]))
+    if "adapter_wait" in doc:
+        lines.extend(wait_view.markdown(doc["adapter_wait"]))
+    if "driver_inputs" in doc:
+        lines.extend(driver_sources.markdown(doc["driver_inputs"]))
     if "phase" in doc:
         lines.extend(phase_view.markdown(doc["phase"]))
     if "retention" in doc:
@@ -465,7 +473,7 @@ def markdown(doc, events, diagnostics=None, memory=None, compared=None):
                   "The trial CSV covers the common attempts, origin and discovery controls, paired receivers, native Q-Block and OSCORE, Echo, Location responses, token boundaries and directions, Plugtests, atomic and terminal PUTs, tag clients, Observe controls and directions, NON supplement, "
                   "quiet intervals, historical trials and measurements. Host jobs and supporting repeats appear in the HTML.", ""])
     for r in events:
-        if r["pointer"].startswith(("#/rotations/windows/",grouped_view.ROOT)):
+        if r["pointer"].startswith(("#/rotations/windows/",grouped_view.ROOT,wait_view.ROOT)):
             continue  # The native timing tables retain each mode and its deadline misses.
         if r["campaign"] in doc["common"] and r["campaign"] != label:
             continue

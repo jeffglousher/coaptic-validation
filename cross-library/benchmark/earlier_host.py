@@ -11,6 +11,8 @@ import network_archive
 import soak_history
 import host_rotations
 import grouped_replay
+import wait_archive
+import driver_sources
 import boundary_archive
 import client_lifetime
 import edhoc_archive
@@ -107,6 +109,8 @@ def collect(base,pin,local_jobs):
                 network=network_archive.collect(archive),lifetime=soak_history.collect(archive),
                 rotations=host_rotations.collect(archive),
                 groups=grouped_replay.collect(archive),
+                adapter_wait=wait_archive.collect(archive),
+                driver_inputs=driver_sources.collect(archive),
                 boundaries=boundary_archive.collect(archive,records[boundary_archive.FILE]),
                 client_lifetime=client_lifetime.collect(records,files))
 

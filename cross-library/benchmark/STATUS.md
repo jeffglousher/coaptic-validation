@@ -8,6 +8,12 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+The [adapter wait control](WAIT.md) now has an independent byte check
+for 3,584 datagrams in eight historical windows. Idle counters do not establish
+CPU savings. All 66 [driver input hashes](WAIT.md#historical-driver-inputs)
+were reproduced from 23 distinct file contents at seven suite revisions.
+Eleven files across the seven receipts have mixed line endings.
+
 The [source review queue](standards.md#review-queue) now shows each
 detected section in 34 original texts. Of 13,635 nonblank blocks,
 10,916 lack a link to a keyword or supplemental reading. These include
@@ -705,8 +711,8 @@ service remain untested. No paid resources or public listeners.
 
 - Reuse at 34fc04e verified all 1300 reads on five servers, including 250
   complete Block2 reads. The five-minute diagnostic is separate from a soak.
-  The same-binary wait trial at 23d2105 reduced the slowest of twelve reads
-  per window from 41.38 to 41.53 ms to 1.93 to 2.04 ms in the debug fixture.
+  At 23d2105 the slowest of twelve reads in each window took
+  41.38–41.52 ms with sleep and 1.93–2.04 ms with readiness in the debug fixture.
   The strict rerun at ec173dd changed no common verdict. The native server
   uses another runtime and its CPU deficit remains open.
 

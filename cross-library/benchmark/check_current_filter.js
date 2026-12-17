@@ -381,7 +381,22 @@ assert.equal(count({...oldPost,implementation:"libcoap",verdict:"FAIL",search:"n
 assert.equal(count({...oldPost,implementation:"coaptic",verdict:"PASS"}),2);
 assert.equal(count({...oldPost,implementation:"coap-rs",search:"0.28.1"}),2);
 assert.ok(html.includes('href="#fault-grid"') && html.includes('id="fault-grid"'));
-assert.equal(rows.length,8058);
+assert.equal(rows.length,8066);
+const adapterWait={campaign:"Adapter wait",case:"WAIT-UDP-BLOCK2",implementation:"coaptic"};
+assert.equal(count(adapterWait),8);
+assert.equal(count({...adapterWait,role:"client"}),0);
+assert.equal(count({...adapterWait,role:"server",verdict:"UNRANKED"}),8);
+assert.equal(count({...adapterWait,revision:"23d2105aebdd1df17f9e5eb0169478ff0f74e49d"}),8);
+assert.equal(count({...adapterWait,revision:"41ea693f0537f17447a6643aa45134d352d60d64"}),8);
+assert.equal(count({...adapterWait,revision:"09e83572a908938a4053e76baca90761962c8c9f"}),0);
+for (const profile of ["Fixed sleep","Socket readiness"]) assert.equal(count({...adapterWait,profile}),4);
+const drivers=html.split('<section id="driver-inputs">')[1].split("</section>")[0];
+assert.ok(drivers.includes('href="driver-inputs.csv"') && drivers.includes("66 recorded") && drivers.includes("23 distinct"));
+assert.equal((drivers.match(/<tr>/g)||[]).length,8);
+const waitSection=html.split('<section id="adapter-wait">')[1].split("</section>")[0];
+for (const name of ["wait-windows.csv","wait-reads.csv","wait-order.csv","wait-frames.csv"])
+    assert.ok(waitSection.includes('href="'+name+'"'));
+assert.ok(waitSection.includes("41.5223") && waitSection.includes("2.0366") && waitSection.includes("wire.py"));
 const sourceBlocks=html.split('<section id="source-blocks">')[1].split("</section>")[0];
 assert.ok(sourceBlocks.includes('href="source-blocks.csv"'));
 assert.equal((sourceBlocks.match(/<th scope="row">RFC/g)||[]).length,34);
