@@ -27,6 +27,24 @@ class ReleaseSelection(unittest.TestCase):
             with self.assertRaises(ValueError):
                 audit_release.verify_summary(value)
 
+    def test_exact_private_export_roster(self):
+        files=export.PRIVATE_VIEWS
+        self.assertEqual(len(files),74)
+        self.assertTrue({"lan-reads.csv","lan-groups.csv","lan-monitor.csv","lan-reboots.csv",
+                         "loopback-faults.csv","loopback-packets.csv","earlier-uploads.csv"}<=files)
+        good=dict.fromkeys(files,"f"*64)
+        export.check_views(good,"f"*64)
+        for name in files:
+            altered=good.copy()
+            del altered[name]
+            with self.subTest(missing=name),self.assertRaises(ValueError):
+                export.check_views(altered,"f"*64)
+        for patch in ({"other.csv":"f"*64},{"matrix.json":"1"*64},{"matrix.md":False},{"lan-reads.csv":"f"*63}):
+            with self.assertRaises(ValueError):
+                export.check_views(good|patch,"f"*64)
+        with self.assertRaises(ValueError):
+            export.receipt_pairs([("index.html","a"*64),("index.html","b"*64)])
+
     def test_export_binds_launcher_and_strict_result(self):
         with tempfile.TemporaryDirectory() as temp:
             base=Path(temp)

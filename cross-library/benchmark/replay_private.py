@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import current_report as report
+from archive_rehearsal import check_views
 from existing import need
 
 
@@ -51,6 +52,7 @@ def compare(folder, digest):
     for name, text in report.exports(doc).items():
         need((folder/name).read_bytes() == text.encode(), "reproduction mismatch "+name)
         output[name] = sha256(text.encode()).hexdigest()
+    check_views(output,digest)
     return output
 
 

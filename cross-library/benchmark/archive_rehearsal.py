@@ -25,6 +25,39 @@ MINIMUM = {"python-interop": (24,276), "python-benchmark": (21,402),
 BENCHMARK_MINIMUM = 690
 
 
+# An independent allowlist catches missing generators as well as unexpected files.
+PRIVATE_VIEWS = frozenset("""
+agreement.csv cap.csv clocks.csv codec.csv compact.csv conditional.csv contracts.csv
+contrasts.csv counter.csv deadlines.csv directories.csv discovery.csv dtls.csv
+earlier-methods.csv earlier-plug.csv earlier-uploads.csv echo.csv errata.csv
+first-put-controls.csv first-put.csv host-labels.csv host-profiles.csv index.html
+lan-groups.csv lan-monitor.csv lan-reads.csv lan-reboots.csv local-tests.csv local-units.csv
+loopback-faults.csv loopback-packets.csv lowpan-steps.csv lowpan.csv matrix.json matrix.md
+memory.csv methods.csv native.csv observe.csv october-builds.csv october.csv
+optional-mapping.csv origin.csv paced.csv passages.csv probes.csv process-gaps.csv
+process-uploads.csv process.csv protected.csv provider-exchanges.csv provider-samples.csv
+providers.csv qloss.csv relay.csv release-files.csv repeats.csv requirements.csv responses.csv
+retention-probes.csv retention.csv roles.csv search.csv separate.csv sequential-packets.csv
+serial.csv storage.csv tls-errata.csv tls-passages.csv token-coverage.csv token-rechecks.csv
+tokens.csv trials.csv windows.csv
+""".split())
+
+
+def check_views(views,digest):
+    if type(views) is not dict or set(views)!=PRIVATE_VIEWS:
+        keys=set(views) if type(views) is dict else set()
+        raise ValueError(f"incomplete private replay, missing {sorted(PRIVATE_VIEWS-keys)}, extra {sorted(keys-PRIVATE_VIEWS)}")
+    if views["matrix.json"]!=digest or any(type(h) is not str or not re.fullmatch("[0-9a-f]{64}",h)
+                                          for h in views.values()):
+        raise ValueError("invalid private replay digest")
+
+
+def receipt_pairs(pairs):
+    if len(dict(pairs))!=len(pairs):
+        raise ValueError("duplicate replay output")
+    return dict(pairs)
+
+
 def strict_result(lines, status, progress):
     expected = ("Replay succeeded. Suite " + progress["readiness"] +
                 ". Coaptic qualification " + progress["qualification"] + ".")
@@ -119,11 +152,8 @@ def rehearsal(stage, comparison=None):
                                    env=env, cwd=base, capture_output=True, text=True, encoding="utf8", timeout=90)
             if check.returncode:
                 raise ValueError("private replay failed: "+check.stderr[-1200:])
-            views = json.loads(check.stdout)
-            if (set(views) != {"matrix.json", "matrix.md", "trials.csv", "windows.csv", "errata.csv", "requirements.csv", "passages.csv", "origin.csv", "roles.csv", "tokens.csv", "token-coverage.csv", "token-rechecks.csv", "codec.csv", "observe.csv", "counter.csv", "conditional.csv", "discovery.csv", "compact.csv", "directories.csv", "search.csv", "native.csv", "echo.csv", "responses.csv", "methods.csv", "contracts.csv", "local-tests.csv", "local-units.csv", "process.csv", "process-uploads.csv", "separate.csv", "cap.csv", "qloss.csv", "dtls.csv", "tls-passages.csv", "tls-errata.csv", "lowpan.csv", "lowpan-steps.csv", "protected.csv", "agreement.csv", "earlier-methods.csv", "earlier-plug.csv", "host-profiles.csv", "host-labels.csv", "storage.csv", "release-files.csv", "provider-exchanges.csv", "provider-samples.csv", "first-put.csv", "first-put-controls.csv", "optional-mapping.csv", "sequential-packets.csv", "october.csv", "october-builds.csv", "serial.csv", "process-gaps.csv", "relay.csv", "clocks.csv", "contrasts.csv", "paced.csv", "repeats.csv", "memory.csv", "probes.csv", "providers.csv", "deadlines.csv", "retention.csv", "retention-probes.csv", "index.html"}
-                    or views["matrix.json"] != digest
-                    or any(not re.fullmatch("[0-9a-f]{64}", h) for h in views.values())):
-                raise ValueError("incomplete private replay")
+            views = json.loads(check.stdout,object_pairs_hook=receipt_pairs)
+            check_views(views,digest)
         final_head = subprocess.check_output(["git","rev-parse","HEAD"],cwd=tree,text=True).strip()
         progress = json.loads((base/"evidence/windows-20261211/extended/progress.json").read_bytes())
         verified = (head == final_head and launcher == bound_launcher(base)
