@@ -8,6 +8,16 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+The [RFC 4861](https://www.rfc-editor.org/rfc/rfc4861.html) audit includes
+all 246 positions and 13 further passages. The index now recognizes
+Appendix D and keeps numbered diagram steps distinct from headings.
+Verified corrections affect terminology, the neighbor state table, router
+advertisement defaults, the advertised hop limit variable and a cache
+reference. Record applicable link overrides, especially registration
+retention and timers. Keep the unsolicited NA spacing in Section 7.2.6
+open until the stated seconds and the timer's millisecond units are
+reconciled. No link verdict follows from an application exchange.
+
 All 167 [RFC 6775](https://www.rfc-editor.org/rfc/rfc6775.html) positions
 are covered, including the previously indexed compression rule. Keep both
 columns of the informative checklists separate. [EID 8338](https://www.rfc-editor.org/errata/eid8338)
@@ -182,9 +192,9 @@ include four matching format 257 response-code fields. Both Coaptic NON
 responses still fail the rejection requirement. Earlier mixed Block1
 checks retained a code and readback only.
 
-The original-language index has 1,840 scoped readings, 498 context entries
-and 493 unreviewed markers. These are search positions. They give no
-compliance credit. The 383 additional passages cover areas including
+The original-language index has 2,075 scoped readings, 509 context entries
+and 247 unreviewed markers. These are search positions. They give no
+compliance credit. The 396 additional passages cover areas including
 block completion, changed size estimates, tag lists, concurrent operations,
 discovery, Echo authority, No-Response, FETCH, patch methods, 4.29, Hop-Limit, reliable transports, problem details, registry scope, CBOR encoding profiles, EDHOC handshake and transport rules, examples, combined requests, Resource Directory registration and lookup, group Block2 selection, DTLS 1.2 and 1.3, AES-CCM, raw public keys and OSCORE message processing.
 The [extended token schedule](TOKEN-ROLES.md) keeps

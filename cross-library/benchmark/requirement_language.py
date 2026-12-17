@@ -34,6 +34,7 @@ import edhoc_readings
 import dtls13_readings
 import extended_nd_readings
 import lowpan_nd_readings
+import ipv6_nd_readings
 import oscore_readings
 import oscore_roles
 import proxy_readings
@@ -266,6 +267,7 @@ def review():
     dtls13_readings.populate(add)
     extended_nd_readings.populate(add)
     lowpan_nd_readings.populate(add)
+    ipv6_nd_readings.populate(add)
     oscore_readings.populate(add)
     oscore_roles.populate(add)
     proxy_readings.populate(add)
@@ -318,7 +320,7 @@ def current():
                  +stream_readings.context()+problem_readings.context()+cbor_readings.context()+trace_readings.context()
                  +combined_readings.context()+group_scope.context()+dtls_readings.context()+oscore_readings.context()+oscore_roles.context()+raw_key_readings.context()
                  +lowpan_readings.context()+rd_readings.context()+edhoc_readings.context()+dtls13_readings.context()
-                 +extended_nd_readings.context()+lowpan_nd_readings.context())
+                 +extended_nd_readings.context()+lowpan_nd_readings.context()+ipv6_nd_readings.context())
     list(records(audit))
     status = {r["errata_id"]: r for r in errata_review.expanded()["items"]}
     require(status["8589"]["errata_status_code"] == "Verified"
@@ -356,6 +358,16 @@ def current():
                  "8433":("5.5","Verified"), "8484":("9.1","Verified")}, "revisit extended ND errata")
     require({key:(r["section"],r["errata_status_code"]) for key,r in status.items()
              if r["doc-id"]=="RFC6775"} == {"8338":("4.3","Verified")}, "revisit base ND errata")
+    held="Held for Document Update"
+    require({key:(r["section"],r["errata_status_code"]) for key,r in status.items()
+             if r["doc-id"]=="RFC4861"} == {
+                 "1317":("In Appendix F, it says:",held),"1595":("2.2","Verified"),
+                 "2709":("Appendix C","Verified"),"2797":("Appendix C",held),
+                 "3154":("6.2.1","Verified"),"3367":("4.2","Rejected"),
+                 "3440":("3.1",held),"4461":("6.2.3","Verified"),"6983":("11.1","Verified"),
+                 "7939":("7.1.1",held),"7940":("7.1.2",held),"7941":("6.1.1",held),
+                 "7942":("6.1.2",held),"7943":("8.1",held),"8055":("4.2",held)},
+            "revisit IPv6 ND errata")
     for item in audit["readings"].values():
         if correction := item["correction"]:
             require(correction in status, "unknown correction")

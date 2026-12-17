@@ -454,6 +454,30 @@ class LanguageTests(unittest.TestCase):
         self.assertIn("new sender sequence",extras[737]["expectation"])
         self.assertIn("lower bound",extras[3835]["expectation"])
 
+    def test_ipv6_nd_link_and_neighbor_states(self):
+        audit=language.current()
+        rows={r["marker"]:r for r in language.records(audit) if r["document"]=="RFC4861"}
+        self.assertEqual(len(rows),246)
+        self.assertEqual(sum(r["review"]=="Scoped interpretation" for r in rows.values()),235)
+        self.assertTrue(all(r["role"] and r["limitations"] and not r["verified_correction"]
+                            for r in rows.values()))
+        for line,text in ((2142,"8 ICMP"),(2174,"16 ICMP"),(3274,"24 ICMP"),(3321,"24 ICMP"),
+                          (4097,"40 ICMP"),(3615,"demote REACHABLE"),(3629,"unchanged"),
+                          (3873,"unsolicited NA"),(4011,"milliseconds"),(4057,"link-specific")):
+            self.assertIn(text,rows[f"4861-{line}-1"]["interpretation"])
+        self.assertIn("resolve units",rows["4861-3679-1"]["limitations"])
+        self.assertEqual(rows["4861-5118-1"]["review"],"Summary of earlier rules")
+        extra={r["first"]:r for r in audit["context"] if r["section"].startswith("4861/")}
+        self.assertEqual(len(extra),13)
+        for pos,eid in ((460,1595),(2280,3154),(2526,4461),(4450,6983),(4975,2709)):
+            self.assertIn(str(eid),extra[pos]["boundary"])
+        for eid in ("3367","7939","2709"):
+            data=deepcopy(language.errata_review.expanded())
+            next(r for r in data["items"] if r["errata_id"]==eid)["errata_status_code"]="Reported"
+            with patch.object(language.errata_review,"expanded",return_value=data):
+                with self.assertRaisesRegex(ValueError,"IPv6 ND errata"):
+                    language.current()
+
     def test_base_nd_checklists_removals_and_unresolved_code(self):
         audit=language.current()
         rows={r["marker"]:r for r in language.records(audit) if r["document"]=="RFC6775"}
