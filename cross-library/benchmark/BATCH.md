@@ -1310,7 +1310,9 @@ PYTHONPATH to tools/interop. For standalone scripts add that directory
 explicitly. Use python -B release_progress.py --write to regenerate the
 offline page, Markdown and machine views. The default invocation checks
 all of them without writing. The benchmark audit runs every top-level test_*.py and *_tests.py module.
-The required inventory in audit_modules.txt also detects lost modules.
+The [required modules](audit_modules.txt) and [individual method IDs](audit_methods.txt)
+guard against a missing test, including a substitution at the same count.
+The [rehearsal](EXISTING.md) checks the five portable families separately.
 Node is needed for the interactive control checks. A skipped test, empty
 group or missing module fails the audit. The separately selected tool
 checks here supplement the full host jobs in run_existing.py.

@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 
+import audit_cases
 import existing
 import run_existing
 from replay import require
@@ -83,8 +84,17 @@ def verify(modules,wanted,summary):
     headers=re.findall(r"^(\S+) \(([\w.]+)\) \.\.\. ([^\n]*)",summary,re.M)
     require(headers and all(method==name.rsplit(".",1)[-1] for method,name,_ in headers),
             "inconsistent unittest method")
-    require(not re.search(r"(?:^| \.\.\. )(?:FAIL(?:ED)?|ERROR|skipped|expected failure|unexpected success)\b",
-                          summary,re.M),"contradictory unittest verdict")
+    require(not any(audit_cases.contradictory(line) for line in summary.splitlines())
+            and summary.splitlines().count("OK")==1,"contradictory unittest verdict")
+    # A warning can split one result across lines. Do not accept a
+    # second status, a nested test header or free text as a warning.
+    chunks=re.split(r"^\S+ \([\w.]+\) \.\.\. ",summary,flags=re.M)
+    for chunk in chunks[1:]:
+        status=re.split(r"^[-=]{20,}",chunk,flags=re.M)[0].strip()
+        if status!="ok":
+            require(status.endswith("\nok") and re.search(r"\w+Warning: ",status)
+                    and not re.search(r"\.\.\. |^\s*(ok|FAIL|ERROR|skipped|expected failure|unexpected success)\b",
+                                      status[:-3],re.M),"ambiguous portable result")
     result=existing.test_lists(summary,True)
     passed=result["passed"]
     require(not result["skipped"] and not result["failed"] and summary.strip().endswith("\nOK"),
@@ -97,8 +107,12 @@ def verify(modules,wanted,summary):
 
 def execute(run,verify_summary):
     for name,directory,modules,wanted in batches():
-        proc=run(directory,"-m","unittest","-v",*modules)
+        proc=run(directory,HERE/"audit_cases.py","--portable",name,*modules)
         verify_summary(proc.stderr)
         digest=verify(modules,wanted,proc.stderr)
-        print("Portable",name,len(modules),"modules",digest,flush=True)
+        title=f"Portable {name} {len(modules)} modules {digest}"
+        headers=[line for line in proc.stdout.splitlines() if line.startswith("Portable ")]
+        require(headers==[title] and title==audit_cases.header(name,wanted),
+                "different portable callbacks, results or plan")
+        print(title,flush=True)
         print(next(line for line in proc.stderr.splitlines() if line.startswith("Ran ")),flush=True)

@@ -22,14 +22,15 @@ class ReleaseSelection(unittest.TestCase):
     def test_no_credit_for_skips_or_empty_runs(self):
         sample="......\n------\nRan 6 tests in 0.5s\n\nOK\n"
         self.assertEqual(6,audit_release.verify_summary(sample))
-        for value in ("",sample.replace("6","0"),sample+sample,
+        for value in ("",sample.replace("6","0"),sample+sample,"  ERROR\n"+sample,"OK (skipped=1)\n"+sample,
                       sample.replace("OK","OK (skipped=1)"),sample.replace("OK","FAILED")):
             with self.assertRaises(ValueError):
                 audit_release.verify_summary(value)
 
     def test_exact_private_export_roster(self):
         files=export.PRIVATE_VIEWS
-        self.assertEqual(len(files),92)
+        self.assertEqual(len(files),95)
+        self.assertTrue({"boundary-trials.csv","boundary-steps.csv","boundary-packets.csv"}<=files)
         self.assertTrue({"rotation-windows.csv","rotation-samples.csv","rotation-controls.csv",
                          "rotation-storage.csv","rotation-preflights.csv"}<=files)
         self.assertTrue({"offset-cells.csv","offset-ops.csv","offset-rounds.csv","offset-deltas.csv"}<=files)
@@ -73,20 +74,33 @@ class ReleaseSelection(unittest.TestCase):
             base=Path(temp)
             script=Path(export.__file__)
             (base/script.name).write_bytes(script.read_bytes())
+            for name in ("audit_cases.py","audit_modules.txt","audit_methods.txt","audit_release.py","portable_host.py"):
+                (base/name).write_bytes((script.parent/name).read_bytes())
             self.assertEqual(len(export.bound_launcher(base)),64)
+            (base/"audit_methods.txt").write_bytes(b"other.method")
+            with self.assertRaisesRegex(ValueError,"roster"):
+                export.bound_launcher(base)
             (base/script.name).write_bytes(b"different launcher")
             with self.assertRaises(ValueError):
                 export.bound_launcher(base)
         doc=dict(readiness="PARTIAL",qualification="NOT TESTED")
         good=[]
-        for name,(count,tests) in export.MINIMUM.items():
-            good.extend([f"Portable {name} {count} modules "+"3"*64,
-                         f"Ran {tests} tests in 0.033s"])
-        good.extend([f"Ran {export.BENCHMARK_MINIMUM} tests in 3.123s", "Replay succeeded. Suite PARTIAL. Coaptic qualification NOT TESTED."])
+        jobs=export.audit_cases.schedule()
+        for name,methods in jobs.items():
+            good.extend([export.audit_cases.header(name,methods),f"Ran {len(methods)} tests in 0.033s"])
+        good.append("Replay succeeded. Suite PARTIAL. Coaptic qualification NOT TESTED.")
+        count=len(jobs[export.audit_cases.BENCH])
+        for i in range(0,len(good)-1,2):
+            def swap(new):
+                return good[:i]+[new]+good[i+1:]
+            for header in (good[i][:-64]+"0"*64, good[i].replace(" modules","0 modules"),good[(i+2)%(len(good)-1)]):
+                self.assertFalse(export.strict_result(swap(header),3,doc))
         self.assertTrue(export.strict_result(good,3,doc))
         self.assertFalse(export.strict_result(good,0,doc))
+        for conflict in (" FAILED","test_x (test_a.X.test_x) ... ERROR","OK (skipped=1)"):
+            self.assertFalse(export.strict_result(good[:1]+[conflict]+good[1:],3,doc))
         for bad in ([],good[-2:],good[:-3]+good[-2:],good[:2]+good,good[2:4]+good[2:],
-                    good[:-2]+[f"Ran {export.BENCHMARK_MINIMUM-1} tests in 3.123s",good[-1]],
+                    good[:-2]+[f"Ran {count-1} tests in 3.123s",good[-1]],
                     [good[0],"Ran 1 test in 0.004s"]+good[2:],good+good[-1:],
                     ["Portable python-interop 23 modules abc"]+good[1:],
                     good[:-1]+[good[-1].replace("PARTIAL","PASS")]):

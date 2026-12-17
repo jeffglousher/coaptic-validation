@@ -14,6 +14,7 @@ import pace_view as paced
 import retention_view
 import retry_phase_view as phase_view
 import rotation_view as rotations
+import boundary_view
 import provider_examples
 import deadline_stages
 import pace_diagnostics as controls
@@ -318,6 +319,7 @@ def rows(doc):
         events.extend(network_view.trials(doc["network"],entry))
         events.extend(soak_view.indexed(doc["lifetime"],doc["historical"],history,entry))
         client_life.life.link(doc,history)
+        events.extend(boundary_view.trials(doc["boundaries"],history,entry))
         events.extend(independent_view.trials(doc["profiles"],entry))
         events.extend(process_view.inv.relay.trials(doc["process"]["reliability"],entry))
         events.extend(process_view.inv.uploads.trials(doc["process"],entry))
@@ -405,6 +407,7 @@ def markdown(doc, events, diagnostics=None, memory=None, compared=None):
         lines.extend(network_view.markdown(doc["network"]))
         lines.extend(soak_view.markdown(doc["lifetime"]))
         lines.extend(client_life.markdown(doc))
+        lines.extend(boundary_view.markdown(doc["boundaries"]))
         lines.extend(independent_view.markdown(doc["profiles"]))
         lines.extend(process_view.markdown(doc["process"]))
         lines.extend(host_contracts.markdown(doc))

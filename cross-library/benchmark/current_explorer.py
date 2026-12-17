@@ -2,6 +2,7 @@
 from collections import Counter
 from html import escape
 from pathlib import Path
+import re
 
 from current_ledger import direction, joined
 import native_view
@@ -17,6 +18,7 @@ import provider_archive
 import provider_examples
 import retention_sources
 import host_rotations
+import boundary_view
 import process_dtls
 
 FILTER = Path(__file__).with_name("current_filter.js").read_text(encoding="utf8")
@@ -24,13 +26,19 @@ FILTER = Path(__file__).with_name("current_filter.js").read_text(encoding="utf8"
 
 def options(key, label, items):
     body = ['<option value="">All</option>']
-    for item in sorted(set(items) - {""}):
-        display = item[:12] if key == "revision" else item
+    values=sorted(set(items)-{""})
+    prefixes=Counter(item[:12] for item in values)
+    for item in values:
+        short=(key=="revision" and re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?",item)
+               and prefixes[item[:12]]==1)
+        display = item[:12] if short else item
         body.append(f'<option value="{escape(item)}">{escape(display)}</option>')
     return f'<label>{label}<select name="{key}">'+"".join(body)+"</select></label>"
 
 
 def library_revisions(row):
+    if peers:=boundary_view.revisions(row):
+        return peers["client"]+peers["server"]
     if row["pointer"].startswith("#/rotations/windows/") and row["server"]=="libcoap":
         return [host_rotations.C,host_rotations.C_FIXTURE]
     if row["pointer"].startswith("#/lan/") and row["role"]=="pair":
@@ -107,6 +115,8 @@ def observation(e):
             host_rotations.deadline.SUITE if revision==host_rotations.deadline.CANDIDATE else host_rotations.perf.RUNNER)
         attrs += f' data-serverbuild="{escape(build)}"'
         attrs += f' data-serverrevision="{escape(revision)}"'
+    for role,refs in boundary_view.revisions(e).items():
+        attrs += f' data-{role}refs="'+escape(" ".join(refs))+'"'
     if library_revisions(e):
         attrs += ' data-libraries="'+" ".join(library_revisions(e))+'"'
     identity = direction(e)
@@ -131,7 +141,7 @@ def explorer(events):
         '<section id="trials"><h2>Find a trial</h2>',
         '<p>This index includes untested plans. Rows do not count executions. Filters apply only to this table. A client or server selection also matches that side of a pair. '
         'A pair failure does not assign fault to both endpoints. Select the verdict for evidence and limits. '
-        'For native timing windows, selecting a client, server or implementation narrows the revision match to the matching endpoint and its build. '
+        'For native timing, earlier state and token trials, and the six linked OSCORE directions, a client, server or implementation selection limits revisions to that endpoint and its build. '
         'Host jobs and supporting repeats appear in the full tables below.</p>',
         filters(events),
         '<div class="scroll" role="region" aria-label="Indexed rows" tabindex="0">',

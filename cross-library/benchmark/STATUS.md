@@ -8,6 +8,17 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
 
 ### Current release evidence
 
+[State and token replay](BOUNDARIES.md) adds 22 historical records
+and links the six existing protected directions. All 96 steps have
+wire traces. Three wrong-key trials show a client timeout despite an
+unprotected 4.00 reply. The 64-byte token refusal stopped at a
+protected GET probe before an application POST. None changes the
+current release obligations.
+
+The [release rehearsal](EXISTING.md) now compares the exact benchmark
+method roster and observed execution order. It checks the five portable
+families against their own method digests and preserves names by job.
+
 [Native host timings](ROTATIONS.md) cover 128 windows with a single
 Coaptic client on Windows loopback. Of 204,800 verified reads, 26
 finished at least one period after the scheduled start, including 15

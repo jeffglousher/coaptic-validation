@@ -6,6 +6,12 @@ function matchesTrial(row, f) {
     const parties = placed ? [row[f.role]] : [row.client, row.server, row.subject, row.fixture];
     if (f.implementation && !parties.includes(f.implementation)) return false;
     if (f.revision && ![row.suite, row.collector, row.core, row.base, row.clientbuild, ...(row.libraries || "").split(" ")].includes(f.revision)) return false;
+    if (row.clientrefs && f.revision && (placed || f.implementation)) {
+        const bound = ["client", "server"].some(role =>
+            (!placed || f.role === role) && (!f.implementation || f.implementation === row[role]) &&
+            row[role + "refs"].split(" ").includes(f.revision));
+        if (!bound) return false;
+    }
     // A checkout can identify a campaign even when a reused endpoint came from a different build.
     if (row.serverrevision && f.revision && (placed || f.implementation || f.revision !== row.suite)) {
         const client = (!placed || f.role === "client") && (!f.implementation || f.implementation === row.client);

@@ -12,22 +12,17 @@ import sys
 import tarfile
 import tempfile
 
+import audit_cases
+
 ROOT = Path(__file__).resolve().parents[2]
 ARCHIVES = "tools/benchmark/evidence"
 INCLUDE = {"comprehensive-windows-20261022","current-windows-20261023"}
 LIMIT = 188*1024*1024
 
 
-# Lower bounds on the strict run. The inner verifier also requires the
-# individual methods and rejects skips or contradictory results.
-MINIMUM = {"python-interop": (24,276), "python-benchmark": (21,402),
-           "python-esphome": (1,7), "python-qualification": (12,46),
-           "python-security-profile": (1,1)}
-BENCHMARK_MINIMUM = 690
-
-
 # An independent allowlist catches missing generators as well as unexpected files.
 PRIVATE_VIEWS = frozenset("""
+boundary-trials.csv boundary-steps.csv boundary-packets.csv
 obligations.csv related-slots.csv host-packets.csv
 agreement.csv cap.csv clocks.csv codec.csv compact.csv conditional.csv contracts.csv
 contrasts.csv counter.csv deadlines.csv directories.csv discovery.csv dtls.csv
@@ -81,27 +76,24 @@ def receipt_pairs(pairs):
     return dict(pairs)
 
 
-def strict_result(lines, status, progress):
+def strict_result(lines, status, progress, jobs=None):
     expected = ("Replay succeeded. Suite " + progress["readiness"] +
                 ". Coaptic qualification " + progress["qualification"] + ".")
     if (not lines or lines[-1] != expected or
             status != (0 if progress["readiness"] == "PASS" else 3)):
         return False
-    checks = [line for line in lines if line.startswith(("Portable ", "Ran ", "Replay succeeded."))]
-    if len(checks) != len(MINIMUM)*2+2:
+    if any(audit_cases.contradictory(line) for line in lines):
         return False
-    remaining = dict(MINIMUM)
-    def enough(line, floor):
-        hit = re.fullmatch(r"Ran ([1-9]\d*) tests? in \d+\.\d+s",line)
-        return bool(hit and int(hit[1]) >= floor)
-    for index in range(0,len(checks)-2,2):
-        hit = re.fullmatch(r"Portable ([\w-]+) ([1-9]\d*) modules [a-f0-9]{64}",checks[index])
-        if not hit or hit[1] not in remaining:
+    checks = [line for line in lines if line.startswith(("Portable ", "Benchmark ", "Ran ", "Replay succeeded."))]
+    jobs = audit_cases.schedule() if jobs is None else jobs
+    if len(checks)!=len(jobs)*2+1:
+        return False
+    for index,(family,names) in enumerate(jobs.items()):
+        title,result = checks[2*index:2*index+2]
+        hit = re.fullmatch(r"Ran ([1-9]\d*) tests? in \d+\.\d+s",result)
+        if title!=audit_cases.header(family,names) or not hit or int(hit[1])!=len(names):
             return False
-        modules, tests = remaining.pop(hit[1])
-        if int(hit[2]) < modules or not enough(checks[index+1],tests):
-            return False
-    return not remaining and enough(checks[-2],BENCHMARK_MINIMUM)
+    return True
 
 
 def bound_launcher(base):
@@ -109,6 +101,9 @@ def bound_launcher(base):
     exported = (base/name.name).read_bytes().replace(b"\r\n",b"\n")
     if name.read_bytes().replace(b"\r\n",b"\n") != exported:
         raise ValueError("launcher differs from committed source")
+    for filename in ("audit_cases.py","audit_modules.txt","audit_methods.txt","audit_release.py","portable_host.py"):
+        if (base/filename).read_bytes().replace(b"\r\n",b"\n") != (name.parent/filename).read_bytes().replace(b"\r\n",b"\n"):
+            raise ValueError("different test roster or reader "+filename)
     return sha256(exported).hexdigest()
 
 
@@ -161,13 +156,14 @@ def rehearsal(stage, comparison=None):
                 raise RuntimeError("git archive failed")
         base = tree/"cross-library/benchmark"
         launcher = bound_launcher(base)
+        planned = audit_cases.schedule()
         env = dict(os.environ,PYTHONPATH=str(tree/"tools/interop"),
                    PYTHONDONTWRITEBYTECODE="1",PYTHONNOUSERSITE="1",PYTHONUTF8="1")
         print("Export",revision,entries,size,flush=True)
         proc = subprocess.run([sys.executable,"-B","audit_release.py","--require-ready"],
                               env=env,cwd=base,capture_output=True,text=True,encoding="utf8",timeout=480)
         summary = [line for line in proc.stdout.splitlines()
-                   if line.startswith(("Ran ","Portable ","Original obligations","Additional profiles","Replay succeeded."))]
+                   if line.startswith(("Ran ","Portable ","Benchmark ","Original obligations","Additional profiles","Replay succeeded."))]
         views = None
         if comparison:
             folder, digest = comparison
@@ -180,11 +176,13 @@ def rehearsal(stage, comparison=None):
         final_head = subprocess.check_output(["git","rev-parse","HEAD"],cwd=tree,text=True).strip()
         progress = json.loads((base/"evidence/windows-20261211/extended/progress.json").read_bytes())
         verified = (head == final_head and launcher == bound_launcher(base)
-                    and strict_result(summary,proc.returncode,progress)
+                    and audit_cases.schedule()==planned
+                    and strict_result(proc.stdout.splitlines(),proc.returncode,progress,planned)
                     and proc.stdout.strip().endswith(summary[-1]))
         report = dict(source=revision,git_head=head,git_head_final=final_head,launcher_sha256=launcher,
                       verified=verified,excluded=excluded,included_archives=sorted(INCLUDE),entries=entries,size=size,
                       status=proc.returncode,summary=summary,comparison=views,
+                      verified_methods=planned if verified else None,
                       tests=sum(map(int,re.findall(r"(?m)^Ran (\d+) tests?",proc.stdout))),
                       finished=datetime.now(timezone.utc).isoformat(),
                       python=sys.version,python_sha256=sha256(Path(sys.executable).read_bytes()).hexdigest(),

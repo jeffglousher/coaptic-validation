@@ -19,6 +19,7 @@ import deadline_stages
 import retention_view
 import retry_phase_view as phase_view
 import rotation_view as rotations
+import boundary_view
 import provider_examples
 import origin_view as origins
 import roles_view
@@ -304,7 +305,7 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
     if response_dir:
         local_jobs=local_view.inv.collect(folder,links)
         earlier=earlier_host.collect(BASE,PIN,local_jobs)
-    return dict(schema="private-coap-view/46", providers=provider_examples.collect(PIN), **({"phase":phase} if phase_dir else {}), **({"retention":retention} if retention_dir else {}), **(dict(response=response,methods=methods,
+    return dict(schema="private-coap-view/47", providers=provider_examples.collect(PIN), **({"phase":phase} if phase_dir else {}), **({"retention":retention} if retention_dir else {}), **(dict(response=response,methods=methods,
                  local_jobs=local_jobs,**earlier,host_packets=host_attempts.proof(files,links,campaigns),
                  contracts=contracts,selectors=selector_history.collect(),process=process,profiles=independent_view.collect(),
                  sequential=sequential_view.collect(BASE,PIN),peer_archive=provider_archive.collect(BASE,PIN),
@@ -614,6 +615,7 @@ def render(doc, events=None, diagnostics=None, memory=None, compared=None):
              +('<a href="#origin">Origin controls</a>' if 'origin' in doc else '')
              +('<a href="#controls">Repeat variation</a><a href="#paced">Paced GET</a><a href="#memory">Memory</a>' if "paced" in doc else "")
              +('<a href="#providers">Package examples</a>' if "providers" in doc else "")
+             +('<a href="#boundaries">State and tokens</a>' if "boundaries" in doc else "")
              +('<a href="#host-rotations">Native timing</a>' if "rotations" in doc else "")
              +('<a href="#retry-offset">Retry offsets</a>' if "phase" in doc else "")
              +('<a href="#retention">Quiet interval</a>' if "retention" in doc else "")
@@ -632,6 +634,7 @@ def render(doc, events=None, diagnostics=None, memory=None, compared=None):
              lan_display.render(doc["lan"],table) if "lan" in doc else "",
              network_view.render(doc["network"],table) if "network" in doc else "",
              soak_view.render(doc["lifetime"],table) if "lifetime" in doc else "",
+             boundary_view.render(doc["boundaries"],table) if "boundaries" in doc else "",
              client_life.render(doc,table) if "client_lifetime" in doc else "",
              provider_archive.render(doc["peer_archive"],table) if "peer_archive" in doc else "",
              sequential_view.render(doc["sequential"],table) if "sequential" in doc else "",
@@ -760,6 +763,7 @@ def exports(saved):
              and any(p["section"]=="7959/3.4" and p["first"]==1527 for p in saved["language"]["context"]),
              "missing process or selector requirements")
         earlier_host.check(saved,BASE,PIN)
+        extra.update(boundary_view.exports(saved["boundaries"],ledger.csv_text,saved["language"]["readings"]))
         extra.update(soak_view.exports(saved["lifetime"],ledger.csv_text))
         extra.update(client_life.exports(saved,ledger.csv_text))
         extra.update(lan_display.lan.exports(saved["lan"],ledger.csv_text))

@@ -381,7 +381,36 @@ assert.equal(count({...oldPost,implementation:"libcoap",verdict:"FAIL",search:"n
 assert.equal(count({...oldPost,implementation:"coaptic",verdict:"PASS"}),2);
 assert.equal(count({...oldPost,implementation:"coap-rs",search:"0.28.1"}),2);
 assert.ok(html.includes('href="#fault-grid"') && html.includes('id="fault-grid"'));
-assert.equal(rows.length,7908);
+assert.equal(rows.length,7930);
+assert.ok(html.includes('<option value="aiocoap@0.4.16">aiocoap@0.4.16</option>'));
+const archivedState={campaign:"Earlier state and tokens",verdict:"PASS",role:"pair"};
+const archivedSix={campaign:"Historical",case:"S-OSCORE-INTEROP",search:"Same observation #/boundaries/"};
+assert.equal(count(archivedState),22);
+assert.equal(count(archivedSix),6);
+assert.equal(count({...archivedState,profile:"Volatile state"}),4);
+assert.equal(count({...archivedState,profile:"Extended GET"}),8);
+assert.equal(count({...archivedState,profile:"Extended counter"}),10);
+assert.equal(count({...archivedState,search:"no application POST"}),1);
+assert.equal(count({...archivedState,search:"Changed tag"}),2);
+const cUpstream="851533c3cf63d16984d370ce39d586ecb3694971";
+for(const [profile,n] of [[archivedSix,2],[archivedState,2]]) {
+    for(const role of ["client","server"]) {
+        assert.equal(count({...profile,role,revision:"aiocoap@0.4.16"}),n);
+        assert.equal(count({...profile,role,implementation:"coaptic",revision:cUpstream}),0);
+        assert.equal(count({...profile,role,implementation:"libcoap",revision:"aiocoap@0.4.16"}),0);
+    }
+}
+const reverseBuild="24e0c979f7ec112c90eb51ac3b4dc4a89164f181";
+assert.equal(count({...archivedState,role:"client",revision:reverseBuild}),6);
+assert.equal(count({...archivedState,role:"server",revision:reverseBuild}),0);
+assert.equal(count({...archivedState,role:"client",revision:cUpstream}),9);
+assert.equal(count({...archivedState,role:"server",revision:cUpstream}),11);
+assert.ok(html.includes('href="#boundaries"'));
+const archivedPanel=html.split('<section id="boundaries">')[1].split('</section>')[0];
+assert.equal(archivedPanel.split("<summary>Steps for record ").length-1,28);
+assert.equal(archivedPanel.split("<li><strong>").length-1,96);
+for(const file of ["boundary-trials.csv","boundary-steps.csv","boundary-packets.csv"])
+    assert.ok(archivedPanel.includes('href="'+file+'"'));
 const hostRotation={campaign:"Host rotations",role:"pair",verdict:"UNRANKED"};
 const dispatchModes={...hostRotation,campaign:"Dispatch modes"};
 const localExperiment={...hostRotation,campaign:"Deadline experiment"};

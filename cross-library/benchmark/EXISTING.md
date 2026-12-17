@@ -184,7 +184,7 @@ benchmark remains independent of these diagnostic controls.
 
 With requirements-existing.txt, `audit_release.py --require-ready` loads
 the Python module inventory from the live host plan. On this revision it
-runs 23 interop modules (265 tests including all seven `*_tests.py`
+runs 24 interop modules (276 tests including all seven `*_tests.py`
 modules), 21 benchmark modules (402), 12 qualification modules (46),
 the seven ESPHome wire checks and the security profile repeat. Each
 family has its own Python process. The archived list of test names is
@@ -192,12 +192,24 @@ a floor. Missing tests, duplicate results, empty modules and skipped
 tests fail this check. New portable modules run automatically. The
 shorter archive command without the flag still runs the selected subset.
 
+The [benchmark method roster](audit_methods.txt) lists individual
+unittest IDs in addition to the required module names. Run
+`python -B audit_cases.py --list` to compare discovery with that list.
+Review additions and any missing identifiers before changing either
+inventory. The strict run compares every start, success and finish
+against the discovered order. The exported rehearsal checks each
+group's method digest, module count and exact result count. On success
+the private receipt carries the verified method names by family.
+This census covers Python release checks. A method may check multiple
+cases, fixtures or earlier observations. Do not add these totals to
+the endpoint trial counts.
+
 The full host job remains necessary for Git lock fixtures, ESPHome
 generation, live Rust and platform-specific tests. For the release rehearsal
 run `python -B archive_rehearsal.py PRIVATE_STAGE` in this directory from
 a trusted checkout with requirements-existing.txt. The directory must exist.
 The rehearsal exports the committed files and two historical archives under
-a 168 MiB content cap. It uses a temporary no-checkout local clone sharing
+a 188 MiB content cap. It uses a temporary no-checkout local clone sharing
 the original Git objects. The Windows pin test requires the real checkout
 filters for three settings of core.autocrlf. All three subtests errored on
 the plain 84c28d8 export without Git metadata. The recorded Git HEAD must

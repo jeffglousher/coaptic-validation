@@ -44,7 +44,12 @@ class PortableHost(unittest.TestCase):
         self.assertEqual(len(host.verify(["test_a"],wanted,header+end)),64)
         for modules,report in (
             (["test_a","test_empty"],header+end),
+            (["test_a"],header+end.replace("OK"," ERROR\nOK")),
+            (["test_a"],header+end.replace("OK","OK (skipped=1)\nOK")),
             (["test_a"],header.replace("C.","D.")+end),
+            (["test_a"],header.replace("ok"," ERROR\nok")+end),
+            (["test_a"],header.replace("ok","ok\nok")+end),
+            (["test_a"],header.replace("ok","test_b (test_a.C.test_b) ... ok\nok")+end),
             (["test_a"],header.replace("test_a (","test_b (")+end),
             (["test_a"],header.replace("ok","FAIL\nok")+end),
             (["test_a"],header.replace("ok","skipped 'host'\nok")+end),

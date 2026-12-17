@@ -10,6 +10,7 @@ import physical_lan
 import network_archive
 import soak_history
 import host_rotations
+import boundary_archive
 import client_lifetime
 import edhoc_archive
 import release_progress as progress
@@ -65,7 +66,7 @@ def collect(base,pin,local_jobs):
         name=file[:-5]
         require((stamp["sha256"],stamp["suite"])==progress.PINS[name],"detached release file")
         doc=progress.pinned(name,(base/file).read_bytes())
-        if file in (MAIN,RETRY,storage_view.FILE,"clients-1.json","clients-2.json"):
+        if file in (MAIN,RETRY,storage_view.FILE,boundary_archive.FILE,"clients-1.json","clients-2.json"):
             records[file]=doc
     original,retry=records[MAIN],records[RETRY]
     # The original archive is the roster reference, never an alternative source of a grade.
@@ -104,6 +105,7 @@ def collect(base,pin,local_jobs):
     return dict(earlier_host=earlier,storage=storage,lan=physical_lan.collect(archive,scheduled["lan"]),
                 network=network_archive.collect(archive),lifetime=soak_history.collect(archive),
                 rotations=host_rotations.collect(archive),
+                boundaries=boundary_archive.collect(archive,records[boundary_archive.FILE]),
                 client_lifetime=client_lifetime.collect(records,files))
 
 

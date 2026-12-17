@@ -1,5 +1,6 @@
 """Rehearse the December evidence replay and test suite without any device access."""
 import argparse
+import audit_cases
 from hashlib import sha256
 import json
 import os
@@ -10,6 +11,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parents[1] / "tools"
 CAPTURE = HERE / "evidence/windows-20261211"
+ARCHIVE_SHA256 = "4698d57c5bd7f279c8b7199c3bbac718890a77284e99cc92dc0da787f6e5e671"
 CHECKS = ("existing", "check_scale", "check_udp_replay", "check_replay_plug", "common_gate", "audit_five", 'check_long', 'check_reverse', 'check_deadline', "check_link", "check_performance", "check_current", "check_candidate", "check_soak", "check_selected", "check_tokens", "check_lan_client", "check_ethernet", "process_audit", "check_aiocoap_state", "check_aiocoap_client_state", "check_dispatch", "check_c_mode", "check_inventory",
           "check_paired_host", "check_observe", "check_upload", "check_group",
           "check_discovery", "check_recovery", "check_wait", "check_bundle",
@@ -40,7 +42,9 @@ def benchmark_modules(directory):
 def verify_summary(summary):
     import re
     counts = re.findall(r"^Ran ([1-9]\d*) tests? in [^\n]+$",summary,re.M)
-    if len(counts)!=1 or summary.strip().splitlines()[-1]!="OK":
+    lines=summary.strip().splitlines()
+    if (len(counts)!=1 or lines[-1]!="OK" or lines.count("OK")!=1
+            or any(audit_cases.contradictory(line) for line in lines)):
         raise ValueError("missing, skipped or incomplete release tests")
     return int(counts[0])
 
@@ -48,7 +52,7 @@ def verify_summary(summary):
 def load_archive():
     source = CAPTURE / "results.json"
     raw = source.read_bytes().replace(b"\r\n", b"\n")
-    if sha256(raw).hexdigest() != "4698d57c5bd7f279c8b7199c3bbac718890a77284e99cc92dc0da787f6e5e671":
+    if sha256(raw).hexdigest() != ARCHIVE_SHA256:
         raise ValueError("unexpected archived record for this release rehearsal")
     return json.loads(raw)
 
@@ -94,7 +98,19 @@ def main():
             (TOOLS / "benchmark", ("test_native_diagnostic", "test_udp_readiness", "test_development_suite", "test_paired_timing", "test_host_control")),
         ])
     for cwd, modules in checks:
-        proc = run(cwd, "-m", "unittest", *modules)
+        if cwd == HERE:
+            proc = run(cwd, "audit_cases.py", *(["--strict"] if args.require_ready else []))
+            headers = [line for line in proc.stdout.splitlines() if line.startswith("Benchmark ")]
+            count = verify_summary(proc.stderr)
+            if len(headers)!=1:
+                raise ValueError("missing benchmark method census")
+            if args.require_ready:
+                approved = audit_cases.baseline()
+                if count!=len(approved) or headers[0]!=audit_cases.header(audit_cases.BENCH,approved):
+                    raise ValueError("changed benchmark inventory")
+            print(headers[0],flush=True)
+        else:
+            proc = run(cwd, "-m", "unittest", *modules)
         print(proc.stderr.strip(), flush=True)
         verify_summary(proc.stderr)
     import scope_gate
