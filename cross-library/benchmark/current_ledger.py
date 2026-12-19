@@ -31,6 +31,7 @@ import observe_view
 import counter_view
 import conditional_view as conditional
 import link_view as discovery
+import link_codec_view
 import directory_view as directories_view
 import native_view
 import echo_view
@@ -302,6 +303,8 @@ def rows(doc):
         events.extend(retention_view.trials(doc["retention"],entry))
     if "providers" in doc:
         events.extend(provider_examples.trials(doc["providers"],entry))
+    if "link_codec" in doc:
+        events.extend(link_codec_view.trials(doc["link_codec"],entry))
     events.extend(non_rows(doc["non"]))
     history = list(historical_rows(doc["historical"]))
     if "discovery" in doc:
@@ -403,6 +406,8 @@ def markdown(doc, events, diagnostics=None, memory=None, compared=None):
         lines.extend(conditional.markdown(doc["conditional"]))
     if "discovery" in doc:
         lines.extend(discovery.markdown(doc["discovery"]))
+    if "link_codec" in doc:
+        lines.extend(link_codec_view.markdown(doc["link_codec"]))
     if "native" in doc:
         lines.extend(native_view.markdown(doc["native"]))
     if "echo" in doc:

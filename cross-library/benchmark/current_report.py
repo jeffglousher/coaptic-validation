@@ -33,6 +33,7 @@ import observe_view
 import counter_view
 import conditional_view as conditional
 import link_view as discovery
+import link_codec_view
 import directory_view as directories_view
 import native_view
 import echo_view
@@ -135,13 +136,14 @@ REVIEWED_FILES = {
 }
 
 
-def check_roster(plan, links):
+def check_roster(plan, links, link_codec=False):
     if (plan["suite"], plan["core"]) in common.REVIEWED:
-        need({k: item["sha256"] for k, item in links.items()} == REVIEWED_FILES,
+        expected = REVIEWED_FILES | (link_codec_view.ev.LINKS if link_codec else {})
+        need({k: item["sha256"] for k, item in links.items()} == expected,
              "missing or changed reviewed campaign, include all attempts, --uploads, --rebuild, --location, --origin, --roles, --extensions, --observe, --conditional, --discovery, --directories, --native, --echo, --response, --pace, --retention and --phase")
 
 
-def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, location=None, pace=None, origin=None, roles=None, extensions=None, watch_dir=None, conditional_dir=None, discovery_dir=None, matched_dir=None, native_dir=None, echo_dir=None, response_dir=None, retention_dir=None, phase_dir=None):
+def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, location=None, pace=None, origin=None, roles=None, extensions=None, watch_dir=None, conditional_dir=None, discovery_dir=None, matched_dir=None, native_dir=None, echo_dir=None, response_dir=None, retention_dir=None, phase_dir=None, link_codec_dir=None):
     record, rows = plug.review(plug_dir)
     need((plug_dir/"matrix.md").read_bytes() == plug.render(record, rows).encode(), "changed Plugtest matrix")
     features.verify(folder/"features")
@@ -303,13 +305,16 @@ def load(folder, plug_dir, core, receipts=None, uploads=None, rebuild=None, loca
         for key in native_view.ev.ORDER:
             for kind in ("plan", "record"):
                 files[f"Native {key} {kind}"] = native_dir/key/(kind+".json")
+    if link_codec_dir:
+        link_codec = link_codec_view.ev.verify(link_codec_dir.resolve())
+        files.update(link_codec_view.ev.receipts(link_codec_dir.resolve()))
     links = {k: dict(url=v.resolve().as_uri(), sha256=plug.digest(v)) for k, v in files.items()}
-    check_roster(host["plan"], links)
+    check_roster(host["plan"], links, bool(link_codec_dir))
     related = common.local_checks(host["jobs"]["core-all"]["results"], campaigns["Five stacks"])
     if response_dir:
         local_jobs=local_view.inv.collect(folder,links)
         earlier=earlier_host.collect(BASE,PIN,local_jobs)
-    return dict(schema="private-coap-view/51", providers=provider_examples.collect(PIN), **({"phase":phase} if phase_dir else {}), **({"retention":retention} if retention_dir else {}), **(dict(response=response,methods=methods,
+    return dict(schema="private-coap-view/51", providers=provider_examples.collect(PIN), **({"link_codec":link_codec} if link_codec_dir else {}), **({"phase":phase} if phase_dir else {}), **({"retention":retention} if retention_dir else {}), **(dict(response=response,methods=methods,
                  local_jobs=local_jobs,**earlier,host_packets=host_attempts.proof(files,links,campaigns),
                  contracts=contracts,selectors=selector_history.collect(),process=process,profiles=independent_view.collect(),
                  sequential=sequential_view.collect(BASE,PIN),peer_archive=provider_archive.collect(BASE,PIN),
@@ -610,6 +615,7 @@ def render(doc, events=None, diagnostics=None, memory=None, compared=None):
              +('<a href="#native">Native Q-Block and OSCORE</a>' if 'native' in doc else '')
              +('<a href="#directories">Discovery by server</a>' if "directories" in doc else "")
              +('<a href="#discovery">Discovery</a>' if "discovery" in doc else "")
+             +('<a href="#link-codec">Link decoders</a>' if "link_codec" in doc else "")
              +('<a href="#conditional">Conditional exchanges</a>' if "conditional" in doc else "")
              +('<a href="#counter">IDs and capacity</a>' if "counter" in doc else "")
              +('<a href="#observe">Observe pairs</a>' if "watch" in doc else "")
@@ -665,6 +671,7 @@ def render(doc, events=None, diagnostics=None, memory=None, compared=None):
              native_view.render(doc["native"],table,verdict) if "native" in doc else "",
              directories_view.render(doc["directories"],doc["search"],table,verdict) if "directories" in doc else "",
              discovery.render(doc["discovery"],table,verdict) if "discovery" in doc else "",
+             link_codec_view.render(doc["link_codec"],table,verdict) if "link_codec" in doc else "",
              conditional.render(doc["conditional"],table,verdict) if "conditional" in doc else "",
              counter_view.render(doc["counter"],table,verdict) if "counter" in doc else "",
              observe_view.render(doc["watch"],table,verdict) if "watch" in doc else "",
@@ -879,6 +886,8 @@ def exports(saved):
                  if item["marker"]), "unmapped error-body rule")
         extra["origin.csv"] = ledger.csv_text(list(origins.export(saved["origin"])))
     diagnostics = memory = None
+    if "link_codec" in saved:
+        extra.update(link_codec_view.exports(saved["link_codec"], ledger.csv_text))
     if "providers" in saved:
         provider_examples.check(saved["providers"],PIN)
         extra["providers.csv"] = ledger.csv_text(list(provider_examples.export(saved["providers"])))
@@ -949,6 +958,7 @@ if __name__ == "__main__":
     parser.add_argument("--native",type=Path,help="Private q-1 and probe-1 parent")
     parser.add_argument("--directories",type=Path,help="Private directory-1 and search-1 parent")
     parser.add_argument("--discovery",type=Path,help="Private LINK fixtures, original and comparison")
+    parser.add_argument("--link-codec",type=Path,help="Private isolated CoRE Link Format decoder receipts")
     parser.add_argument("--conditional",type=Path,help="Private CoAP#4 conditional captures, original and rechecks")
     parser.add_argument("--observe",type=Path,help="Private server, client and directed Observe controls")
     parser.add_argument("--extensions", type=Path, help="Private matched token client, pairs and Reset controls")
@@ -965,7 +975,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, help="New private report directory, default FOLDER/comparison")
     args = parser.parse_args()
     receipts = json.loads(args.common_receipts.read_bytes()) if args.common_receipts else None
-    doc = load(args.folder, args.plug, args.core, receipts, args.uploads, args.rebuild, args.location, args.pace, args.origin, args.roles, args.extensions, args.observe, args.conditional, args.discovery, args.directories, args.native, args.echo, args.response, args.retention, args.phase)
+    doc = load(args.folder, args.plug, args.core, receipts, args.uploads, args.rebuild, args.location, args.pace, args.origin, args.roles, args.extensions, args.observe, args.conditional, args.discovery, args.directories, args.native, args.echo, args.response, args.retention, args.phase, args.link_codec)
     output = args.output or args.folder/"comparison"
     report(output, doc, args.action == "create")
     print("Verified", output/"index.html")

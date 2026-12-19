@@ -183,3 +183,4 @@ test_combined_example
 test_wait_archive
 test_early_serial
 test_link_vectors
+test_link_codec
