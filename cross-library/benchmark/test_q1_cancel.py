@@ -181,3 +181,200 @@ class Q1Cancellation(unittest.TestCase):
             second.unlink()
             with self.assertRaisesRegex(ValueError, "file set"):
                 probe.verify(run, images, duplicate, pressure=True)
+
+
+class ResponseTokens(unittest.TestCase):
+    @staticmethod
+    def client(width=4, *, shared=False, defect=None):
+        """Synthetic client. Record the actual response tokens selected by the driver."""
+        seen = []
+        state = "PENDING"
+        cancelled = False
+
+        def identity(n):
+            return n.to_bytes(width, "big")
+
+        def packet(p, n, number):
+            return bytes([0x50 + width, 3]) + number.to_bytes(2, "big") + identity(n) + p[5:]
+
+        def step(action, tick, message=None):
+            nonlocal state, cancelled
+            if action in ("start", "fresh"):
+                state = "PENDING"
+                first = action == "start"
+                base = 1 if first else 11
+                stream = train(b"A" if first else b"B", shared=False)
+                return [packet(p, base if shared else base+i, base+i)
+                        for i, p in enumerate(stream)], []
+            if action == "take":
+                return [], [state]
+            if action == "cancel":
+                cancelled = True
+                state = "CANCELLED"
+                return [], ["CANCEL true"]
+            received = int.from_bytes(message[4:4+width], "big")
+            if received not in (1, 2, 3, 9, 11, 12, 13) and defect != "accept-any":
+                seen.append(("stray", message[1]))
+                if defect == "wrong-reset":
+                    return [b"\x70\x00\x00\x00"], []
+                return ([b"\x70\x00"+message[2:4]] if defect == "send-reset" else []), []
+            if message[1] == 68:
+                seen.append(("stored", received))
+                if defect != "ignore":
+                    state = "STORED"
+                return [], []
+            if message[1] != 136:
+                raise AssertionError("unexpected response code")
+            gap = message[-1]
+            seen.append(("report", gap, received))
+            if defect == "reset":
+                return [], []
+            if cancelled:
+                return [b"\x70\x00"+message[2:4]], []
+            if defect == "early":
+                state = "STORED"
+            p = train(b"A", shared=False)[gap]
+            token = {"alias": 1+(gap+1) % 3, "original": gap+1}.get(defect, 9)
+            repair = packet(p, token, gap+1 if defect == "mid" else 20)
+            if defect == "payload":
+                repair = repair[:-1] + bytes([repair[-1] ^ 1])
+            return [repair], []
+        return step, seen
+
+    def test_complete_schedule_and_observed_choices(self):
+        from itertools import permutations
+
+        expected = {f"direct-final-{n}": [("stored", n+1)] for n in range(3)}
+        expected["stray-final"] = [("stray", 68), ("stored", 2)]
+        expected["stray-report"] = [("stray", 136), ("stored", 2)]
+        for lost, report, other in permutations(range(3)):
+            prefix = f"gap-{lost}-via-{report}"
+            request = ("report", lost, report+1)
+            for final, value in ((report, report+1), (other, other+1), ("repair", 9)):
+                expected[f"live-{prefix}-final-{final}"] = [
+                    request, ("stored", value), ("stored", 13)]
+            for kind in ("cancel", "reuse"):
+                expected[f"{kind}-{prefix}"] = [request, ("stored", 13)]
+        plan = probe.order(response_tokens=True)
+        self.assertEqual(len(plan), 140)
+        self.assertEqual(plan[:70], plan[::-1][:70])
+        self.assertEqual({tuple(r) for r in plan[:70]},
+                         {(side, "client", case) for case in expected for side in (0, 1)})
+        for case, choices in expected.items():
+            for width in (4, 8):
+                with self.subTest(case=case, width=width):
+                    step, seen = self.client(width)
+                    status, _ = probe.judge(dict(case=case, role="client"), step)
+                    self.assertEqual(status, "PASS")
+                    self.assertEqual(seen, choices)
+        for mode in (dict(body_token=True), dict(pressure=True)):
+            with self.assertRaisesRegex(ValueError, "separate"):
+                probe.order(**mode, response_tokens=True)
+
+    def test_aliases_and_omitted_block(self):
+        row = dict(role="client", case="live-gap-0-via-2-final-repair")
+        step, seen = self.client(shared=True)
+        grade, marks = probe.judge(row, step)
+        self.assertEqual((grade, marks["initial_tokens"], seen), ("INCOMPLETE", 1, []))
+        step, seen = self.client(defect="alias")
+        grade, marks = probe.judge(row, step)
+        self.assertEqual((grade, len(seen)), ("INCOMPLETE", 1))
+        self.assertIn("repair", marks["blocked"])
+        # A retransmission of the omitted fragment can retain its own token.
+        step, seen = self.client(defect="original")
+        self.assertEqual(probe.judge(row, step)[0], "PASS")
+        self.assertEqual(seen[1], ("stored", 1))
+
+    def test_wrong_repair_early_success_and_ignored_receipt(self):
+        row = dict(role="client", case="live-gap-1-via-2-final-0")
+        for fault in ("mid", "payload", "early", "ignore"):
+            step, seen = self.client(defect=fault)
+            self.assertEqual(probe.judge(row, step)[0], "FAIL")
+            self.assertEqual(len(seen), 2 if fault == "ignore" else 1)
+        step, _ = self.client(defect="reset")
+        grade, marks = probe.judge(dict(role="client", case="reuse-gap-2-via-0"), step)
+        self.assertEqual(grade, "FAIL")
+        self.assertTrue(marks["fresh"])
+        self.assertFalse(marks["reset"])
+
+    def test_unrelated_responses_must_not_drive_the_call(self):
+        for case in ("stray-report", "stray-final"):
+            for shared in (False, True):
+                for defect in (None, "send-reset", "accept-any", "wrong-reset", "ignore"):
+                    with self.subTest(case=case, shared=shared, defect=defect):
+                        step, _ = self.client(shared=shared, defect=defect)
+                        grade, marks = probe.judge(dict(role="client", case=case), step)
+                        self.assertEqual(marks["initial_tokens"], 1 if shared else 3)
+                        expected = "PASS" if defect in (None, "send-reset") else "FAIL"
+                        self.assertEqual(grade, expected)
+
+    def test_malformed_observed_repair_is_replayable(self):
+        packets = train(b"A", shared=False)
+        report = probe.report(packets[0], 1, 0x3100)
+        repair = "5103001409f0"  # reserved option delta
+        steps = [
+            {"cmd": ["start", 0], "start": 2, "end": 3, "in": None,
+             "lines": ["TX 8100 "+p.hex() for p in packets],
+             "out": [[0, p.hex()] for p in packets]},
+            {"cmd": ["take", 1], "start": 4, "end": 5, "in": None,
+             "lines": ["PENDING"], "out": []},
+            {"cmd": ["poll", 5000], "start": 6, "end": 7, "in": [0, report.hex()],
+             "lines": ["RX 8100 "+report.hex(), "TX 8100 "+repair], "out": [[0, repair]]},
+        ]
+        row = dict(case="live-gap-1-via-0-final-2", role="client", ports=[8100, 8101],
+                   start=1, end=8, exit=0, worker=[1, 2, 8102], after=[1, 2, 8102],
+                   steps=steps, status="FAIL", marks={"initial_tokens": 3})
+        self.assertEqual(probe.replay(row), "FAIL")
+        steps[-1]["out"].clear()
+        with self.assertRaisesRegex(ValueError, "observations disagree"):
+            probe.replay(row)
+
+    def test_observed_reset_failure_survives_fresh_profile_miss(self):
+        row = dict(role="client", case="cancel-gap-1-via-0")
+        for reset in (False, True):
+            for malformed in (False, True):
+                client, _ = self.client(defect=None if reset else "reset")
+
+                def step(action, tick, message=None):
+                    if action == "fresh":
+                        return ([] if malformed else train(b"B")), []
+                    return client(action, tick, message)
+
+                grade, marks = probe.judge(row, step)
+                self.assertEqual(marks["reset"], reset)
+                self.assertEqual(grade, "INCOMPLETE" if reset and not malformed else "FAIL")
+                self.assertIn("invalid_train" if malformed else "blocked", marks)
+
+    def test_one_content_format_across_the_train(self):
+        def packets(formats):
+            result = []
+            for i, (p, values) in enumerate(zip(train(b"A", False), formats, strict=True)):
+                options, body = probe.q.envelope(p)
+                opts = [(k, v) for k, vs in options.items() for v in vs]
+                opts.extend((12, v) for v in values)
+                result.append(probe.wire.coap_message(3, i+1, p[4:5], sorted(opts), body, non=True))
+            return result
+
+        for values in (([], [], []), ([b"*"],)*3, ([b""], [b"\x00"], [b""])):
+            probe.client_train((packets(values), []), b"A", set(), set())
+        for values in (([b"*"], [b"2"], [b"*"]), ([], [b"*"], []),
+                       ([b"*", b"*"],)*3, ([b"bad"],)*3):
+            with self.assertRaisesRegex(ValueError, "Content-Format"):
+                probe.client_train((packets(values), []), b"A", set(), set())
+
+    def test_blocked_prefix_is_replayed(self):
+        packets = train(b"A")
+        entry = dict(cmd=["start", 0], start=2, end=3,
+                     lines=["TX 8100 "+p.hex() for p in packets],
+                     out=[[0, p.hex()] for p in packets])
+        entry["in"] = None
+        row = dict(case="direct-final-2", role="client", ports=[8100, 8101],
+                   start=1, end=4, exit=0, worker=[1, 2, 8102], after=[1, 2, 8102],
+                   steps=[entry], status="INCOMPLETE",
+                   marks={"initial_tokens": 1, "blocked": "initial tokens indistinguishable"})
+        self.assertEqual(probe.replay(row), "INCOMPLETE")
+        with self.assertRaisesRegex(ValueError, "grade"):
+            probe.replay(dict(row, status="PASS"))
+        entry["out"].pop()
+        with self.assertRaisesRegex(ValueError, "observations disagree"):
+            probe.replay(row)

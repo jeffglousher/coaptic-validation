@@ -92,6 +92,48 @@ describes general token use. This diagnostic makes no judgment about token
 policy or protected exchanges. A shared-token result cannot close a
 distinct-token trial.
 
+## Response token selection
+
+Add `--response-tokens` to both commands for a separate client schedule.
+Each of the 35 cases runs twice on each image in opposite orders, with a
+new process per trial. Keep all 140 records, including prerequisite misses.
+
+[Section 4.3 of RFC 9177](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.3)
+allows the origin to use a token from any request it received for the
+body in a 4.08 report or a 2.04 receipt. The client can receive a receipt
+using an earlier token even after a repair. This schedule uses two
+1,024-byte blocks and a final 952-byte block. It checks the complete 3,000
+bytes, three different Message IDs, the Request-Tag, Size1 and Q-Block1
+options, and one consistent Content-Format or its absence throughout
+the body. See [RFC 9177 §4.1](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.1).
+
+| Cases | Stimulus | Required observation |
+|---|---|---|
+| 3 direct | Return 2.04 on each of the three tokens in turn | Pending before delivery and one stored result afterwards |
+| 18 live | Omit each block and select either received token for 4.08 | Exact missing fragment with a new MID, then completion via either original received token or the repair token |
+| 6 cancel | Cancel before each of the six report choices | Empty matching Reset followed by a successful new upload |
+| 6 reuse | Start the new upload before those reports arrive | Empty matching Reset while the new upload remains pending and can complete |
+| 2 unrelated | Send a NON 4.08 or 2.04 using a same-length token never sent in this trial | Silence or one matching empty Reset, no repair, still pending and successful completion on a valid token |
+
+The 33 direct, live, cancel and reuse cases require three distinct tokens per
+upload. The driver uses the client's actual tokens. A repair may use the
+omitted request's token. If its token aliases either received token,
+the receipt positions cannot be distinguished. Record that prerequisite
+miss as INCOMPLETE. Keep an observed Reset failure if the fresh upload
+later misses its token prerequisite. Malformed uploads fail this profile.
+
+The two unrelated-token cases work with one or three initial tokens.
+The trial records the count. Neither case establishes distinct-token
+support. They apply the matching and rejection rules for unrelated
+NON responses in [RFC 7252 §5.3.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.3.2)
+and [§4.3](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.3).
+The cancellation controls still require the explicit Reset.
+
+The test separates the positions within one upload. It does not exercise
+a 2.31 across multiple payload sets, ordinary random token generation,
+or protected exchanges. The earlier schedules keep their original order.
+Replay archived captures with the exact driver recorded in their plans.
+
 ## Early admission under slot pressure
 
 Use `--slot-pressure` on both commands for a separate two-slot server

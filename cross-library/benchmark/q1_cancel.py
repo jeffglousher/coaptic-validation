@@ -77,15 +77,32 @@ def reset(packet):
     return b"\x70\x00" + packet[2:4]
 
 
-def read_block(packet, tag, num):
+def read_block(packet, tag, num, formats=None):
     require(0x50 < packet[0] <= 0x58 and packet[1] == 3, "expected NON PUT")
     opts, body = q.envelope(packet)
+    if formats is not None:
+        values = opts.get(12, [])
+        require(len(values) <= 1 and all(len(v) <= 2 for v in values), "invalid Content-Format")
+        formats.add(int.from_bytes(values[0], "big") if values else None)
+        require(len(formats) == 1, "inconsistent body Content-Format")
     expected = (num << 4) + (6 if num == 2 else 14)
     require(opts.get(11) == [b"sink"] and opts.get(292) == [tag] and
             opts.get(19) == [bytes([expected])] and opts.get(60) == [mid(len(BODY))]
             and set(opts) <= {11, 12, 19, 60, 292}
             and body == BODY[num*1024:(num+1)*1024], "wrong upload fragment")
     return wire.packet_token(packet)
+
+
+def client_train(observation, tag, used_mids, used_tokens):
+    packets, events = observation
+    require(len(packets) == 3 and not events, "initial upload train")
+    tokens, formats = set(), set()
+    for i, packet in enumerate(packets):
+        token = read_block(packet, tag, i, formats)
+        require(packet[2:4] not in used_mids and token not in used_tokens, "reused operation identity")
+        used_mids.add(packet[2:4])
+        tokens.add(token)
+    return packets, tokens
 
 
 def exercise_client(step, case, marks):
@@ -96,14 +113,7 @@ def exercise_client(step, case, marks):
     used_mids, used_tokens = set(), set()
 
     def train(action, tick, tag):
-        packets, events = step(action, tick)
-        require(len(packets) == 3 and not events, "initial upload train")
-        tokens = set()
-        for i, packet in enumerate(packets):
-            token = read_block(packet, tag, i)
-            require(packet[2:4] not in used_mids and token not in used_tokens, "reused operation identity")
-            used_mids.add(packet[2:4])
-            tokens.add(token)
+        packets, tokens = client_train(step(action, tick), tag, used_mids, used_tokens)
         require(len(tokens) == (1 if shared else 3), "wrong token profile")
         used_tokens.update(tokens)
         return packets
@@ -136,6 +146,131 @@ def exercise_client(step, case, marks):
             and step("take", 5030) == ([], ["STORED"]), "fresh completion")
     marks["fresh"] = True
     return marks.get("reset", True)
+
+
+def response_cases():
+    """Enumerate valid received positions and two unrelated-token controls."""
+    cases = {f"direct-final-{n}": ("direct", None, None, n) for n in range(3)}
+    for kind in STRAY:
+        cases[kind] = (kind, None, None, 1)
+    for gap in range(3):
+        received = [n for n in range(3) if n != gap]
+        for via in received:
+            name = f"gap-{gap}-via-{via}"
+            for final in [*received, "repair"]:
+                cases[f"live-{name}-final-{final}"] = ("live", gap, via, final)
+            for kind in ("cancel", "reuse"):
+                cases[f"{kind}-{name}"] = (kind, gap, via, None)
+    return cases
+
+
+STRAY = ("stray-report", "stray-final")
+RESPONSE_CASES = response_cases()
+
+
+def unused_token(packets):
+    issued = {wire.packet_token(packet) for packet in packets}
+    base = wire.packet_token(packets[0])
+    # Three nonempty tokens cannot cover all eight one-bit changes.
+    return next(candidate for bit in range(8)
+                if (candidate := base[:-1] + bytes([base[-1] ^ (1 << bit)])) not in issued)
+
+
+def exercise_response(step, case, marks):
+    kind, gap, via, final = RESPONSE_CASES[case]
+    mids, tokens = set(), set()
+
+    def train(action, tick, tag):
+        observation = step(action, tick)
+        try:
+            packets, identities = client_train(observation, tag, mids, tokens)
+        except (AssertionError, IndexError, ValueError):
+            marks["invalid_train"] = action
+            return None
+        tokens.update(identities)
+        label = "initial" if action == "start" else "fresh"
+        marks[label+"_tokens"] = len(identities)
+        # Rejection of an unissued token is observable even with a body token.
+        if len(identities) != 3 and not (kind in STRAY and len(identities) == 1):
+            marks["blocked"] = label + " tokens indistinguishable"
+            return None
+        return packets
+
+    def unavailable():
+        # A later prerequisite miss cannot erase a confirmed Reset failure.
+        if marks.get("reset") is False or "invalid_train" in marks:
+            return False
+        return None
+
+    def pending(tick):
+        return step("take", tick) == ([], ["PENDING"])
+
+    def complete(packet, tick, number):
+        return (pending(tick) and
+                step("poll", tick, stored(packet, number)) == ([], []) and
+                step("take", tick) == ([], ["STORED"]))
+
+    old = train("start", 0, b"A")
+    if not old:
+        return unavailable()
+    if not pending(1):
+        return False
+    if kind in STRAY:
+        original = report(old[0], 1, 0x3100) if kind == "stray-report" else stored(old[0], 0x3100)
+        token = unused_token(old)
+        msg = original[:4] + token + original[4+len(token):]
+        packets, events = step("poll", 2, msg)
+        if events or packets not in ([], [reset(msg)]):
+            return False
+        marks["stray_reset"] = bool(packets)
+        # complete() requires the Call still to be pending after the stray response.
+        return complete(old[final], 3, 0x3101)
+    if kind == "direct":
+        return complete(old[final], 2, 0x3101)
+
+    if kind != "live":
+        if (step("cancel", 5) != ([], ["CANCEL true"]) or
+                step("take", 5) != ([], ["CANCELLED"])):
+            return False
+        if kind == "reuse":
+            new = train("fresh", 10, b"B")
+            if not new:
+                return unavailable()
+            if not pending(11):
+                return False
+
+    msg = report(old[via], gap, 0x3100)
+    packets, events = step("poll", 5000, msg)
+    if kind == "live":
+        if events or len(packets) != 1:
+            return False
+        repair = packets[0]
+        if (len(repair) < 4 or repair[2:4] in mids or
+                not 0x50 < repair[0] <= 0x58 or repair[1] != 3):
+            return False
+        # Compare with the validated original. A malformed observed repair
+        # is a failed response, even if an option decoder would raise.
+        repair_token = wire.packet_token(repair)
+        expected = old[gap][4+len(wire.packet_token(old[gap])):]
+        if not repair_token or repair[4+len(repair_token):] != expected:
+            return False
+        if repair_token in {wire.packet_token(p) for i, p in enumerate(old) if i != gap}:
+            marks["blocked"] = "repair and received tokens indistinguishable"
+            return None
+        mids.add(repair[2:4])
+        tokens.add(repair_token)
+        receipt = repair if final == "repair" else old[final]
+        marks["stored"] = complete(receipt, 5010, 0x3101)
+        if not marks["stored"]:
+            return False
+    else:
+        marks["reset"] = not events and packets == [reset(msg)]
+    if kind != "reuse":
+        new = train("fresh", 5020, b"B")
+        if not new:
+            return unavailable()
+    marks["fresh"] = complete(new[-1], 5030, 0x3102)
+    return marks["fresh"] and marks.get("reset", True)
 
 
 def missing_reports(packets):
@@ -357,9 +492,15 @@ def acquire(exe, row):
 
 
 def judge(row, step):
-    test = exercise_client if row["role"] == "client" else exercise_server
+    if row["case"] in RESPONSE_CASES:
+        require(row["role"] == "client", "response-token role")
+        test = exercise_response
+    else:
+        test = exercise_client if row["role"] == "client" else exercise_server
     marks = {}
     passed = test(step, row["case"], marks)
+    if passed is None:
+        return "INCOMPLETE", marks
     return ("PASS" if passed else "FAIL"), marks
 
 
@@ -387,9 +528,11 @@ def replay(row):
     return status
 
 
-def order(body_token=False, pressure=False):
-    require(not (body_token and pressure), "separate control schedules")
+def order(body_token=False, pressure=False, *, response_tokens=False):
+    require(sum((body_token, pressure, response_tokens)) <= 1, "separate control schedules")
     cases = [("client", case) for case in CLIENT] + [("server", case) for case in SERVER]
+    if response_tokens:
+        cases = [("client", case) for case in RESPONSE_CASES]
     if body_token:
         cases = [("client", "shared-"+case) for case in CLIENT]
     if pressure:
@@ -398,26 +541,33 @@ def order(body_token=False, pressure=False):
             (reversed(cases) if repeat else cases) for side in ([1, 0] if repeat else [0, 1])]
 
 
-def plan(files, body_token=False, pressure=False):
+def plan(files, body_token=False, pressure=False, *, response_tokens=False):
     scope = "/body-token" if body_token else "/slot-pressure" if pressure else ""
+    if response_tokens:
+        scope = "/response-tokens/1"
     binaries = [digest(p) for p in files]
     require(len(binaries) == len(set(binaries)) == 2, "two different images required")
-    return dict(profile=PROFILE + scope, order=order(body_token, pressure),
+    references = ["9177/4.3", "9177/5", "9177/6", "9177/7.2", "7252/4.4", "9175/3.3"]
+    if response_tokens:
+        references.extend(["9177/4.1", "7252/4.3", "7252/5.3.2", "7252/5.10.3"])
+    schedule = order(body_token, pressure, response_tokens=response_tokens)
+    return dict(profile=PROFILE + scope, order=schedule,
                 binaries=binaries,
                 fixture=source_digest(FIXTURE), driver=source_digest(Path(__file__)),
                 helpers=[source_digest(Path(mod.__file__)) for mod in (wire, q)],
-                references=["9177/4.3", "9177/5", "9177/6", "9177/7.2", "7252/4.4", "9175/3.3"],
+                references=references,
                 topology="IPv4 loopback, separate processes, unprotected, deterministic App clock",
                 limits="Role controls only. No discovery, protected traffic, wall timing or release credit.")
 
 
-def verify(folder, files, seal, body_token=False, pressure=False):
+def verify(folder, files, seal, body_token=False, pressure=False, *, response_tokens=False):
     require(not (folder/"finish.json").is_symlink() and not (folder/"plan.json").is_symlink()
             and digest(folder/"finish.json") == seal, "finish receipt mismatch")
     finish = json.loads((folder/"finish.json").read_bytes())
+    frozen = plan(files, body_token, pressure, response_tokens=response_tokens)
     require(finish["plan"] == digest(folder/"plan.json") and
-            json.loads((folder/"plan.json").read_bytes()) == plan(files, body_token, pressure), "changed plan")
-    schedule = order(body_token, pressure)
+            (folder/"plan.json").read_bytes() == encode(frozen) + b"\n", "changed plan")
+    schedule = frozen["order"]
     names = [f"trial-{i:03}.json" for i in range(len(schedule))]
     require({p.name for p in folder.iterdir()} == {*names, "finish.json", "plan.json"}, "file set")
     require(len(finish["hashes"]) == len(set(finish["hashes"])) == len(schedule), "missing or copied trial")
@@ -450,9 +600,9 @@ def save(path, obj):
     return digest(path)
 
 
-def capture(folder, files, body_token=False, pressure=False):
+def capture(folder, files, body_token=False, pressure=False, *, response_tokens=False):
     require(not folder.is_relative_to(ROOT) and not folder.exists(), "new private destination required")
-    frozen = plan(files, body_token, pressure)
+    frozen = plan(files, body_token, pressure, response_tokens=response_tokens)
     folder.mkdir()
     record = dict(plan=save(folder/"plan.json", frozen), hashes=[])
     for i, (side, role, case) in enumerate(frozen["order"]):
@@ -465,9 +615,10 @@ def capture(folder, files, body_token=False, pressure=False):
             row.update(status="INCOMPLETE", error=f"{type(exc).__name__} {str(exc)[:120]}")
         row["end"] = time.monotonic_ns()
         record["hashes"].append(save(folder/f"trial-{i:03}.json", row))
-        print(i, side, role, case, row["status"], row.get("error", ""), flush=True)
+        reason = row.get("error", row.get("marks", {}).get("blocked", ""))
+        print(i, side, role, case, row["status"], reason, flush=True)
         require(sum(p.stat().st_size for p in folder.iterdir()) <= 8*1024**2, "evidence budget")
-    require(plan(files, body_token, pressure) == frozen, "inputs changed")
+    require(plan(files, body_token, pressure, response_tokens=response_tokens) == frozen, "inputs changed")
     return save(folder/"finish.json", record)
 
 
@@ -481,14 +632,18 @@ if __name__ == "__main__":
     mode = cli.add_mutually_exclusive_group()
     mode.add_argument("--slot-pressure", action="store_true", help="offer a third upload before repair")
     mode.add_argument("--body-token", action="store_true", help="separate client run with one token per body")
+    mode.add_argument("--response-tokens", action="store_true",
+                      help="vary the missing block, report token and final receipt independently")
     args = cli.parse_args()
     target = args.folder.resolve()
     images = [p.resolve(strict=True) for p in args.images]
     seal = args.verify
     if seal is None:
-        seal = capture(target, images, args.body_token, args.slot_pressure)
+        seal = capture(target, images, args.body_token, args.slot_pressure,
+                       response_tokens=args.response_tokens)
     print("finish", seal, flush=True)
-    trials = verify(target, images, seal, args.body_token, args.slot_pressure)
+    trials = verify(target, images, seal, args.body_token, args.slot_pressure,
+                    response_tokens=args.response_tokens)
     print(Counter((row["side"], row["role"], row["status"]) for row in trials))
     if any(row["status"] == "INCOMPLETE" for row in trials):
         sys.exit(3)
