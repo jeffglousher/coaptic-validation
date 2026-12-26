@@ -247,6 +247,18 @@ fn feedback_client(io: ObserveIo, peer: Endpoint, combined: bool) {
     });
 }
 
+// A three-set representation at SZX 0. Observe handler effects separately
+// from the UDP replies, including cached retransmissions.
+fn long_reply(_: Request<'_>) -> Response<'static> {
+    static DATA: [u8; 373] = body();
+    let reads = EFFECTS.fetch_add(1, Ordering::Relaxed) + 1;
+    println!("READ {reads}");
+    Response::content(&DATA)
+        .content_format(coaptic::ContentFormat::OCTET_STREAM)
+        .max_age(37)
+        .etag(b"v1")
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let role = args.next().expect("role");
@@ -260,6 +272,25 @@ fn main() {
     println!("READY {local}");
     io::stdout().flush().expect("ready");
     match role.as_str() {
+        "q2spacing" => {
+            let mut app = App::profile::<TwoReplies>()
+                .randomness(feedback_entropy)
+                .block_wise::<true>()
+                .allow_unprotected()
+                .route("large", get(long_reply))
+                .route("sink", get(count))
+                .bind(io)
+                .expect("bind");
+            commands(|action, now| {
+                assert_eq!(action, "poll");
+                match app.poll(now) {
+                    Ok(()) => {}
+                    Err(coaptic::app::Error::Block(reason)) => println!("BLOCK_ERROR {reason:?}"),
+                    Err(_) => println!("POLL_ERROR"),
+                }
+                SAMPLE.store(0, Ordering::Relaxed);
+            });
+        }
         "isolation" => {
             let mut app = App::profile::<TwoReplies>()
                 .deterministic_for_tests()

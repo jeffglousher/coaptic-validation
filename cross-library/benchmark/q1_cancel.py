@@ -411,13 +411,15 @@ def parse(row, entry, action, tick, packet=None, channel=0):
             require(4 <= len(bytes.fromhex(data)) <= 1472, "packet length")
             (received if direction == "RX" else sent).append(frame)
         else:
+            if row.get("role") == "q2spacing" and line.startswith("READ "):
+                require(not sent, "handler observation must precede response")
             effects.append(line)
     require(received == ([delivery] if packet else []), "delivery not confirmed at App")
     require(entry["out"] == sent, "endpoint and external UDP observations disagree")
     if any(k != channel for k, _ in sent):
         # Both observers agree on the destination. Keep that client
         # behavior distinct from an unconfirmed packet or delivery.
-        require(row.get("role") in ("continue", "combined"), "reply sent to wrong peer")
+        require(row.get("role") in ("continue", "combined", "q2spacing"), "reply sent to wrong peer")
         effects.append("WRONG_PEER")
     return [bytes.fromhex(data) for _, data in sent], effects
 
@@ -496,6 +498,9 @@ def acquire(exe, row):
 
 
 def judge(row, step):
+    if row["role"] == "q2spacing":
+        import q2_spacing
+        return q2_spacing.judge(row, step)
     if row["role"] == "combined":
         import q1_combined
         return q1_combined.judge(row, step)
@@ -559,15 +564,15 @@ def order(body_token=False, pressure=False, *, response_tokens=False):
 
 def plan(files, body_token=False, pressure=False, *, response_tokens=False,
          reply_recovery=False, continue_recovery=False, reply_isolation=False, combined=False,
-         repair_spacing=False, repair_feedback=False):
+         repair_spacing=False, repair_feedback=False, reply_spacing=False):
     scope = "/body-token" if body_token else "/slot-pressure" if pressure else ""
     if response_tokens:
         scope = "/response-tokens/1"
     binaries = [digest(p) for p in files]
     single = any((reply_recovery, continue_recovery, reply_isolation, combined,
-                  repair_spacing, repair_feedback))
+                  repair_spacing, repair_feedback, reply_spacing))
     modes = (body_token, pressure, response_tokens, reply_recovery, continue_recovery,
-             reply_isolation, combined, repair_spacing, repair_feedback)
+             reply_isolation, combined, repair_spacing, repair_feedback, reply_spacing)
     require(sum(modes) <= 1, "separate control schedules")
     require(len(binaries) == len(set(binaries)) == (1 if single else 2),
             "one image for recovery controls, two different images otherwise")
@@ -575,7 +580,13 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
     if response_tokens:
         references.extend(["9177/4.1", "7252/4.3", "7252/5.3.2", "7252/5.10.3"])
     helpers = [wire, q]
-    if combined:
+    if reply_spacing:
+        import q2_spacing
+        profile, schedule = q2_spacing.PROFILE, q2_spacing.schedule()
+        helpers.append(q2_spacing)
+        references = ["9177/4.4", "9177/4.6", "9177/6", "9177/7.1", "9177/7.2",
+                      "7252/4.4", "7252/5.3.2", "7252/5.10.5", "7252/5.10.6"]
+    elif combined:
         import q1_combined
         import q1_continue
         profile = q1_combined.PROFILE
@@ -622,14 +633,14 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
 
 def verify(folder, files, seal, body_token=False, pressure=False, *, response_tokens=False,
            reply_recovery=False, continue_recovery=False, reply_isolation=False, combined=False,
-           repair_spacing=False, repair_feedback=False):
+           repair_spacing=False, repair_feedback=False, reply_spacing=False):
     require(not (folder/"finish.json").is_symlink() and not (folder/"plan.json").is_symlink()
             and digest(folder/"finish.json") == seal, "finish receipt mismatch")
     finish = json.loads((folder/"finish.json").read_bytes())
     frozen = plan(files, body_token, pressure, response_tokens=response_tokens,
                   reply_recovery=reply_recovery, continue_recovery=continue_recovery,
                   reply_isolation=reply_isolation, combined=combined,
-                  repair_spacing=repair_spacing, repair_feedback=repair_feedback)
+                  repair_spacing=repair_spacing, repair_feedback=repair_feedback, reply_spacing=reply_spacing)
     require(finish["plan"] == digest(folder/"plan.json") and
             (folder/"plan.json").read_bytes() == encode(frozen) + b"\n", "changed plan")
     schedule = frozen["order"]
@@ -667,12 +678,12 @@ def save(path, obj):
 
 def capture(folder, files, body_token=False, pressure=False, *, response_tokens=False,
             reply_recovery=False, continue_recovery=False, reply_isolation=False, combined=False,
-            repair_spacing=False, repair_feedback=False):
+            repair_spacing=False, repair_feedback=False, reply_spacing=False):
     require(not folder.is_relative_to(ROOT) and not folder.exists(), "new private destination required")
     frozen = plan(files, body_token, pressure, response_tokens=response_tokens,
                   reply_recovery=reply_recovery, continue_recovery=continue_recovery,
                   reply_isolation=reply_isolation, combined=combined,
-                  repair_spacing=repair_spacing, repair_feedback=repair_feedback)
+                  repair_spacing=repair_spacing, repair_feedback=repair_feedback, reply_spacing=reply_spacing)
     folder.mkdir()
     record = dict(plan=save(folder/"plan.json", frozen), hashes=[])
     for i, (side, role, case) in enumerate(frozen["order"]):
@@ -691,7 +702,7 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
     require(plan(files, body_token, pressure, response_tokens=response_tokens,
                  reply_recovery=reply_recovery, continue_recovery=continue_recovery,
                  reply_isolation=reply_isolation, combined=combined,
-                 repair_spacing=repair_spacing, repair_feedback=repair_feedback) == frozen, "inputs changed")
+                 repair_spacing=repair_spacing, repair_feedback=repair_feedback, reply_spacing=reply_spacing) == frozen, "inputs changed")
     return save(folder/"finish.json", record)
 
 
@@ -711,6 +722,8 @@ if __name__ == "__main__":
                       help="check missing Q-Block2 reply fragments on one server image")
     mode.add_argument("--reply-isolation", action="store_true",
                       help="select two retained replies by query or Request-Tag on one server image")
+    mode.add_argument("--reply-spacing", action="store_true",
+                      help="check Q-Block2 repair sets on live and completed GET responses")
     mode.add_argument("--repair-spacing", action="store_true",
                       help="check NON Q-Block1 timing across requested repair sets")
     mode.add_argument("--repair-feedback", action="store_true",
@@ -725,7 +738,7 @@ if __name__ == "__main__":
     selected = dict(response_tokens=args.response_tokens, reply_recovery=args.reply_recovery,
                     continue_recovery=args.continue_recovery, reply_isolation=args.reply_isolation,
                     combined=args.combined, repair_spacing=args.repair_spacing,
-                    repair_feedback=args.repair_feedback)
+                    repair_feedback=args.repair_feedback, reply_spacing=args.reply_spacing)
     seal = args.verify
     if seal is None:
         seal = capture(target, images, args.body_token, args.slot_pressure, **selected)

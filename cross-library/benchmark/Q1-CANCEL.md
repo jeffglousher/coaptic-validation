@@ -421,3 +421,58 @@ prefix as incomplete and retain the original spacing result separately.
 An observed wrong destination or block error still fails the service.
 Cancel refusal also fails, even if no subsequent report is delivered. No server write or wall time is
 measured.
+
+## Spacing between server repair sets
+
+Use the long GET role of the same fixture. This is a separate Q-Block2
+server profile. Use one new private directory per image.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-spacing
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-spacing --verify FINISH_SHA256
+```
+
+The handler returns a 373-byte representation with an ETag, Content-Format
+and Max-Age. Request the whole representation at SZX 0 and verify the
+initial ten blocks. Send a Continue for block 10 at 50 ms. For a completed
+stream, also send a Continue for block 20 at 100 ms. Observe handler calls
+directly and query a separate counter from a second socket. Require one
+handler call before sending the repair request. A missing response prefix
+leaves the repair exercise incomplete. Retain independently observed wire,
+destination and block errors.
+
+Wait 4,000 App ms after the last requested set, then ask for selected
+blocks that the driver already recorded. The omissions are scripted.
+Use each of the following lists with the original token and a fresh token,
+in forward and reverse schedule order. There are 48 attempts.
+
+| Response state | Requested block numbers |
+| --- | --- |
+| Live and completed | 6, 9 · 11, 19 · 9, 10 · 8, 10 |
+| Completed only | 20, 23 · 19, 20 · 6, 23 · 6, 8, 11, 19, 21, 23 |
+
+Require exactly the requested blocks, fresh message IDs, the request
+token, correct bytes and representation metadata. Allow Max-Age to fall
+by up to the elapsed time rounded up to seconds. Expect the first
+affected set immediately. Poll at 1,999, 2,000, 2,624, 2,625, 2,999 and
+3,000 ms from each preceding repair emission until another set appears.
+Reject a burst across sets, a send at 1,999 ms, a missing set by 3,000 ms
+or a changed observed interval between repairs. Check for extra repairs
+four seconds later. These polls bound the delay. Two different timers
+can fire in the same polling interval.
+
+For a live response, require one handler call. Distinguish automatic
+delivery of original blocks 20–23 by block number and the original token.
+Request that final set only if it remains outstanding. If the original
+response finishes in the repair poll and the handler runs again in that
+poll, the live state is ambiguous. For a completed GET, allow one new
+handler call in the repair poll. Keep this observation distinct from a
+cached reply. Never allow new handler calls on later polls.
+
+See [RFC 9177 §4.4](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.4)
+for the selectors and [§7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.2)
+for timing. Observation windows, handler retention and exact response
+fields are service checks. This profile uses explicit Continue messages,
+unprotected loopback and a synchronous App clock. It does not establish
+automatic progress without Continue, wall-clock latency or protected
+behavior.
