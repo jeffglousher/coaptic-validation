@@ -397,7 +397,7 @@ def owner(pid, exe, port):
 def line_limit(role):
     # The long GET control must be able to observe a broken server
     # sending all 24 blocks together, plus RX, READ and DONE.
-    return 32 if role == "q2spacing" else 20
+    return 32 if role in ("q2spacing", "q2defer") else 20
 
 
 def read_step(lines, role, entry):
@@ -429,7 +429,8 @@ def parse(row, entry, action, tick, packet=None, channel=0):
             require(4 <= len(bytes.fromhex(data)) <= 1472, "packet length")
             (received if direction == "RX" else sent).append(frame)
         else:
-            if row.get("role") == "q2spacing" and line.startswith("READ "):
+            if ((row.get("role") == "q2spacing" and line.startswith("READ ")) or
+                    (row.get("role") == "q2defer" and line.startswith("OFFER "))):
                 require(not sent, "handler observation must precede response")
             effects.append(line)
     require(received == ([delivery] if packet else []), "delivery not confirmed at App")
@@ -437,7 +438,8 @@ def parse(row, entry, action, tick, packet=None, channel=0):
     if any(k != channel for k, _ in sent):
         # Both observers agree on the destination. Keep that client
         # behavior distinct from an unconfirmed packet or delivery.
-        require(row.get("role") in ("continue", "combined", "q2spacing"), "reply sent to wrong peer")
+        require(row.get("role") in ("continue", "combined", "q2spacing", "q2defer"),
+                "reply sent to wrong peer")
         effects.append("WRONG_PEER")
     return [bytes.fromhex(data) for _, data in sent], effects
 
@@ -509,6 +511,9 @@ def acquire(exe, row):
 
 
 def judge(row, step):
+    if row["role"] == "q2defer":
+        import q2_deferred
+        return q2_deferred.judge(row, step)
     if row["role"] == "q2spacing":
         import q2_spacing
         return q2_spacing.judge(row, step)
@@ -579,14 +584,14 @@ def order(body_token=False, pressure=False, *, response_tokens=False):
 def plan(files, body_token=False, pressure=False, *, response_tokens=False,
          reply_recovery=False, continue_recovery=False, reply_isolation=False, combined=False,
          repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
-         reply_late_poll=False, upload_history=False):
+         reply_late_poll=False, upload_history=False, deferred_reply=False):
     scope = "/body-token" if body_token else "/slot-pressure" if pressure else ""
     if response_tokens:
         scope = "/response-tokens/1"
     binaries = [digest(p) for p in files]
     modes = (body_token, pressure, response_tokens, reply_recovery, continue_recovery,
              reply_isolation, combined, repair_spacing, repair_feedback, reply_spacing, reply_progress,
-             reply_late_poll, upload_history)
+             reply_late_poll, upload_history, deferred_reply)
     single = any(modes[3:])
     require(sum(modes) <= 1, "separate control schedules")
     require(len(binaries) == len(set(binaries)) == (1 if single else 2),
@@ -595,7 +600,13 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
     if response_tokens:
         references.extend(["9177/4.1", "7252/4.3", "7252/5.3.2", "7252/5.10.3"])
     helpers = [wire, q]
-    if upload_history:
+    if deferred_reply:
+        import q2_deferred
+        profile, schedule = q2_deferred.PROFILE, q2_deferred.schedule()
+        helpers.append(q2_deferred)
+        references = ["9177/4.4", "9177/6", "9177/7.2", "7252/4.4", "7252/4.5",
+                      "7252/5.2.2", "7252/5.3.2", "7252/5.10.6"]
+    elif upload_history:
         import q1_history
         profile, schedule = q1_history.PROFILE, q1_history.schedule()
         helpers.append(q1_history)
@@ -661,7 +672,7 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
 def verify(folder, files, seal, body_token=False, pressure=False, *, response_tokens=False,
            reply_recovery=False, continue_recovery=False, reply_isolation=False, combined=False,
            repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
-           reply_late_poll=False, upload_history=False):
+           reply_late_poll=False, upload_history=False, deferred_reply=False):
     require(not (folder/"finish.json").is_symlink() and not (folder/"plan.json").is_symlink()
             and digest(folder/"finish.json") == seal, "finish receipt mismatch")
     finish = json.loads((folder/"finish.json").read_bytes())
@@ -669,7 +680,8 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
                   reply_recovery=reply_recovery, continue_recovery=continue_recovery,
                   reply_isolation=reply_isolation, combined=combined,
                   repair_spacing=repair_spacing, repair_feedback=repair_feedback, reply_spacing=reply_spacing,
-                  reply_progress=reply_progress, reply_late_poll=reply_late_poll, upload_history=upload_history)
+                  reply_progress=reply_progress, reply_late_poll=reply_late_poll,
+                  upload_history=upload_history, deferred_reply=deferred_reply)
     require(finish["plan"] == digest(folder/"plan.json") and
             (folder/"plan.json").read_bytes() == encode(frozen) + b"\n", "changed plan")
     schedule = frozen["order"]
@@ -708,13 +720,14 @@ def save(path, obj):
 def capture(folder, files, body_token=False, pressure=False, *, response_tokens=False,
             reply_recovery=False, continue_recovery=False, reply_isolation=False, combined=False,
             repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
-            reply_late_poll=False, upload_history=False):
+            reply_late_poll=False, upload_history=False, deferred_reply=False):
     require(not folder.is_relative_to(ROOT) and not folder.exists(), "new private destination required")
     frozen = plan(files, body_token, pressure, response_tokens=response_tokens,
                   reply_recovery=reply_recovery, continue_recovery=continue_recovery,
                   reply_isolation=reply_isolation, combined=combined,
                   repair_spacing=repair_spacing, repair_feedback=repair_feedback, reply_spacing=reply_spacing,
-                  reply_progress=reply_progress, reply_late_poll=reply_late_poll, upload_history=upload_history)
+                  reply_progress=reply_progress, reply_late_poll=reply_late_poll,
+                  upload_history=upload_history, deferred_reply=deferred_reply)
     folder.mkdir()
     record = dict(plan=save(folder/"plan.json", frozen), hashes=[])
     for i, (side, role, case) in enumerate(frozen["order"]):
@@ -734,7 +747,8 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
                  reply_recovery=reply_recovery, continue_recovery=continue_recovery,
                  reply_isolation=reply_isolation, combined=combined,
                  repair_spacing=repair_spacing, repair_feedback=repair_feedback, reply_spacing=reply_spacing,
-                 reply_progress=reply_progress, reply_late_poll=reply_late_poll, upload_history=upload_history) == frozen, "inputs changed")
+                 reply_progress=reply_progress, reply_late_poll=reply_late_poll,
+                 upload_history=upload_history, deferred_reply=deferred_reply) == frozen, "inputs changed")
     return save(folder/"finish.json", record)
 
 
@@ -766,6 +780,8 @@ if __name__ == "__main__":
                       help="deliver a second Q-Block1 missing report during queued repairs")
     mode.add_argument("--combined", action="store_true",
                       help="check client reply recovery, delayed upload feedback and caller metadata")
+    mode.add_argument("--deferred-reply", action="store_true",
+                      help="check deferred Q-Block2 dispatch, repair spacing and expiry")
     mode.add_argument("--upload-history", action="store_true",
                       help="check 32 KiB NON Q-Block1 feedback, report history and a new write")
     mode.add_argument("--continue-recovery", action="store_true",
@@ -778,7 +794,7 @@ if __name__ == "__main__":
                     combined=args.combined, repair_spacing=args.repair_spacing,
                     repair_feedback=args.repair_feedback, reply_spacing=args.reply_spacing,
                     reply_progress=args.reply_progress, reply_late_poll=args.reply_late_poll,
-                    upload_history=args.upload_history)
+                    upload_history=args.upload_history, deferred_reply=args.deferred_reply)
     seal = args.verify
     if seal is None:
         seal = capture(target, images, args.body_token, args.slot_pressure, **selected)

@@ -584,3 +584,43 @@ cases compare a duplicate against silence. Only the matched lost-repair
 cases vary the report MID with identical missing bytes and timing.
 It supplies no peer timing or throughput grade. A case that stops at an
 earlier error supplies no evidence for later steps.
+
+## Deferred response pacing
+
+Use one debug server fixture with `--deferred-reply` for both capture and
+verification. Run each image separately. The 14 cases run in forward and
+reverse order in new processes. This exercises an unprotected deferred App
+on IPv4 loopback, separate from the immediate and Observe profiles. Both
+images need the same 8 MiB host worker stack. A startup fault is an
+incomplete measurement. No device memory or elapsed-time inference follows.
+
+The initial CON GET requests block zero (1,024 bytes). Confirm handler
+dispatch, an empty ACK and a separate completion on the next App tick.
+Request 512-byte blocks 8 through 9, 11, 20 and 21 using Q-Block2 options
+8/M1, 11/M0, 20/M0 and 21/M0. Require each block exactly once with a new
+server MID, the correct token, ETag, Content-Format, Size2, M bit and body
+slice. A CON follow-up needs its own empty ACK before the NON data.
+Each resource has 11,264 bytes. The second has different bytes and ETag.
+Compare requests spanning a single set, overlapping options and independent
+retained transfers. A final external GET checks the total handler count.
+
+[RFC 9177 section 4.4](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.4)
+defines selections and overlap. Apply [section 7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.2)
+with sets of ten and fixed entropy 625 at every draw. Check silence at
+1,999, 2,000 and 2,624 App ms, then require the next group at 2,625 ms.
+A late poll after 8,000 ms starts the next interval at actual emission.
+Check the ordinary full stream separately with and without Continue.
+The fresh-token repeat after explicit Continue requests selected blocks
+4,100 ms after the last set. It exercises a second deferred dispatch.
+It does not prove network loss or automatic client repair.
+
+The exact delivery ticks, fresh-token redispatch, silence on a repeated NON
+or competing early selection, service after a fresh retry, and 12,000 ms
+original lifetime are fixture requirements. Distinguish a failure of these
+controls from a violation of the RFC pacing minimum. Early requests stress
+server state before a normal receive timeout. Confirm that duplicate CON
+requests still get an ACK. After expiry require a new handler call and
+check that any old queued reply stays silent past its former deadline.
+Keep the whole timeline on failure. A missing prerequisite cannot establish
+success for a subsequent dependent check. An unknown poll with no prior
+failure leaves a case incomplete.
