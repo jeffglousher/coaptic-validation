@@ -225,6 +225,15 @@ routed/scoped networking, hardware or sustained availability. The original RFC
 7252 section 4.6 and RFC 7959 block-size rules remain separate from this finite
 fault schedule.
 
+In the protected classic Block2 campaign, the small control and the first
+block carry the fixture's 60-second Max-Age. For the continuation, the
+[pinned server](https://github.com/obgm/libcoap/blob/851533c3cf63d16984d370ce39d586ecb3694971/src/coap_block.c#L2509-L2527)
+subtracts whole clock seconds from the cached expiry. The relay bounds the
+elapsed time between server samples using the two request/response pairs.
+A short transfer can cross a second boundary. The ETag, media type, Size2
+and body checks still apply. This freshness rule follows the fixture
+configuration and [RFC 7959 §2.10](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.10).
+
 A separate protected IPv4/IPv6 classic Block2 campaign uses a 256-byte unchanged
 UDP datagram cap: complete 2000-byte baseline, a small protected control under
 the cap, oversized-response loss with exact server retransmission and protocol

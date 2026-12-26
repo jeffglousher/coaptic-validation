@@ -8,7 +8,7 @@ from oscore_relay_cap import grade, review, campaign, SCHEDULES
 from run import LARGE, BODY, coap_message
 
 
-def evidence(path="large", capped=False, sequence=100, server_sequence=1000, *, tag=b"tag", size=b"\x07\xd0", changed_body=False, wrong_binding=False, reused_piv=False, reuse_request_nonce=False, response_mid_base=20, duplicate_response_mid=False, family="ipv4"):
+def evidence(path="large", capped=False, sequence=100, server_sequence=1000, *, tag=b"tag", size=b"\x07\xd0", changed_body=False, wrong_binding=False, reused_piv=False, reuse_request_nonce=False, response_mid_base=20, duplicate_response_mid=False, family="ipv4", ages=(60, 60)):
     client, server = FixtureContext(server=False, sequence=sequence), FixtureContext(server=True, sequence=server_sequence)
     token = b"r"
     packets = []
@@ -22,7 +22,9 @@ def evidence(path="large", capped=False, sequence=100, server_sequence=1000, *, 
             other = protected(client, coap_message(1, 50, token, opts))
             _, binding = request_plain(other)
         packets.extend([("request",request), ("response",b"\x60\x00"+mid.to_bytes(2,"big"))])
-        opts = [(12,b"*"), (14,b"<")]
+        opts = [(12,b"*")]
+        if ages[num] is not None:
+            opts.append((14, bytes([ages[num]])))
         body = BODY
         if path == "large":
             opts += [(4,b"tag" if num == 0 else tag), (23,b"\x0e" if num == 0 else b"\x16"), (28,size)]
@@ -84,6 +86,36 @@ class RelayCapTests(unittest.TestCase):
     def test_classic_request_nonce_response_is_supported_but_explicit_reuse_refuses(self):
         self.assertEqual(grade(*evidence(reuse_request_nonce=True),path="large",capped=False)["delivered_authenticated_bytes"],2000)
         with self.assertRaises(AssertionError):grade(*evidence(reused_piv=True),path="large",capped=False)
+
+    def test_block_age_respects_second_boundaries(self):
+        for family in ("ipv4", "ipv6"):
+            for age in (59, 60):
+                with self.subTest(family=family, age=age):
+                    x = evidence(ages=(60, age), family=family)
+                    proof = grade(*x, path="large", capped=False, family=family)
+                    self.assertEqual(proof["delivered_authenticated_bytes"], 2000)
+            for ages in ((59, 59), (60, 58), (60, 61), (60, None)):
+                with self.subTest(family=family, ages=ages), self.assertRaises(AssertionError):
+                    grade(*evidence(ages=ages, family=family), path="large", capped=False, family=family)
+            for path in ("test", "large"):
+                with self.subTest(family=family, path=path), self.assertRaises(AssertionError):
+                    grade(*evidence(path, True, ages=(59,), family=family),
+                          path=path, capped=True, family=family)
+
+    def test_delayed_continuation_cannot_refresh_or_expire_early(self):
+        for age in (57, 58, 59, 60):
+            with self.subTest(age=age):
+                trace, result, endpoints = evidence(ages=(60, age))
+                # Both server samples are bracketed by the relay. A gap
+                # of 1.5 s permits only one or two whole-second ticks.
+                for row in trace[4:]:
+                    row["time_ns"] += 1_500_000_000
+                result["host_total_ns"] += 1_500_000_000
+                if age in (58, 59):
+                    grade(trace, result, endpoints, path="large", capped=False)
+                else:
+                    with self.assertRaisesRegex(AssertionError, "Max-Age"):
+                        grade(trace, result, endpoints, path="large", capped=False)
 
     def test_authenticated_body_metadata_binding_refusal(self):
         for changes in ({"tag":b"changed"},{"size":b"x"},{"changed_body":True},{"wrong_binding":True}):
