@@ -54,11 +54,32 @@ REPAIRS = {
 }
 REPAIR_CASES = tuple(f"{name}/{tag}" for name in REPAIRS for tag in ("with", "without"))
 
+INTERRUPT_PROFILE = "unprotected-app-fetch-q2-interrupt/1"
+RETRY_PROFILE = "unprotected-app-fetch-q2-retry/1"
+# Each key names the repair request, accepted content count and validator.
+INTERRUPTS = {
+    f"{style}/{cut}/{tag}": (style, cut)
+    for cut, style, tag in itertools.product((3, 9, 13, 19), ("list", "tail", "sparse"),
+                                             ("without", "with"))
+    if style != "sparse" or cut % 10 != 9
+}
+RETRIES = {
+    f"{style}/{cut}/{tag}": (style, cut)
+    for cut, style, tag in itertools.product((3, 9), ("only", "after", "before"),
+                                             ("without", "with"))
+}
+RECOVERY = {**INTERRUPTS, **RETRIES}
+
 
 def roster(profile=PROFILE):
-    require(profile in (PROFILE, REPAIR_PROFILE), "unknown campaign")
-    cases = REPAIR_CASES if profile == REPAIR_PROFILE else CASES
-    rows = list(itertools.product(cases, MODES, (False, True)))
+    if profile == INTERRUPT_PROFILE:
+        rows = [(case, mode, False) for mode in MODES for case in INTERRUPTS]
+    elif profile == RETRY_PROFILE:
+        rows = [(case, "deferred", False) for case in RETRIES]
+    else:
+        require(profile in (PROFILE, REPAIR_PROFILE), "unknown campaign")
+        cases = REPAIR_CASES if profile == REPAIR_PROFILE else CASES
+        rows = list(itertools.product(cases, MODES, (False, True)))
     return [[case, mode, con, rep] for rep, order in enumerate((rows, rows[::-1]))
             for case, mode, con in order]
 
@@ -90,7 +111,7 @@ def fetch(con, mid, token, data, number=0, more=True, change=None, *, validator=
 @dataclass(frozen=True)
 class Step:
     at: int
-    due: int
+    due: int | None
     request: bytes = b""
     blocks: tuple = ()
     token: bytes = b"orig"
@@ -100,9 +121,63 @@ class Step:
     pending: bool = False
     occupied: bool = True
     channel: int = 0
+    interrupted: int | None = None
+
+
+def recovery_steps(case, mode, start):
+    """Interrupt one local content send, then drive repair or explicit completion retry."""
+    style, cut = RECOVERY[case]
+    deferred = mode == "deferred"
+    retry = case in RETRIES
+    require(not retry or deferred, "retry needs a deferred handle")
+
+    def request(mid, token, numbers, more=False):
+        return fetch(False, mid, token, selector(10), numbers[0], more,
+                     validator=case.endswith("/with"), rest=numbers[1:])
+
+    first = request(101, b"orig", (0,), True)
+    hit = start + int(deferred)
+    if deferred:
+        yield Step(start, start + LIFETIME, first, dispatch=True, pending=True, occupied=False)
+    # The service contract does not prescribe timeout selection after a local I/O error.
+    yield Step(hit, hit + WAIT if cut >= 10 else None, b"" if deferred else first,
+               tuple(range(min(cut, 10))), action="complete" if deferred else "poll",
+               dispatch=not deferred, pending=retry, interrupted=cut if cut < 10 else None)
+    if cut >= 10:
+        hit += WAIT
+        yield Step(hit - 1, hit)
+        yield Step(hit, None, blocks=tuple(range(10, cut)), interrupted=cut)
+
+    end = 10 if cut < 10 else 20
+    missing = tuple(range(cut, end))
+    if retry:
+        if style == "before":
+            yield Step(hit + 100, None, request(102, b"fixA", missing), missing, b"fixA",
+                       pending=True)
+        yield Step(hit + 200, None, blocks=tuple(range(10)), action="complete")
+        if style != "only":
+            yield Step(hit + 300, None, request(103, b"fixB", missing), missing, b"fixB")
+    else:
+        parts = (missing[::2], missing[1::2]) if style == "sparse" else (missing,)
+        for i, part in enumerate(parts):
+            token = (b"fixA", b"fixB")[i]
+            data = request(102 + i, token, part[:1] if style == "tail" else part, style == "tail")
+            yield Step(hit + 100 * (i + 1), None, data, part, token)
+    # The original stream resumes with its own token, including after fresh-token repairs.
+    resume = hit + (400 if retry else 300)
+    if end == 10:
+        yield Step(resume, None, request(104, b"nxtA", (10,), True), tuple(range(10, 20)))
+    yield Step(resume + 100, None, request(105, b"nxtB", (20,), True), (20, 21), occupied=deferred)
+    yield Step(resume + 101, None, occupied=deferred)
+    yield Step(start + LIFETIME, NEVER, occupied=False)
+    yield Step(start + LIFETIME + 1, NEVER, occupied=False)
 
 
 def schedule(case, mode, con, rep):
+    if case in RECOVERY:
+        require(mode in MODES and not con, "unknown interruption profile")
+        yield from recovery_steps(case, mode, 10 + 317 * rep)
+        return
     require((case in CASES or case in REPAIR_CASES) and mode in MODES, "unknown FETCH profile")
     deferred = mode == "deferred"
     start = 10 + 317 * rep
@@ -179,6 +254,32 @@ def expected_block(number):
             + value.to_bytes(width, "big") + b"\xff" + BODY[512 * number:512 * (number + 1)])
 
 
+def check_interruption(step, lines, port, failures):
+    positions = [i for i, line in enumerate(lines) if line.startswith("INTERRUPTED ")]
+    if step.interrupted is None:
+        require(not positions, "unscheduled interruption")
+        return
+    require(len(positions) == 1, "missing or repeated interruption")
+    index = positions[0]
+    count = step.interrupted % 10
+    require(sum(line.startswith("TX ") for line in lines[:index]) == count,
+            "interruption at wrong send")
+    _, _, raw = lines[index].split()
+    packet = bytes.fromhex(raw)
+    require(lines[index] == f"INTERRUPTED {port} {packet.hex()}"
+            and packet[:2] == b"\x54\x45" and packet[4:8] == b"orig"
+            and packet[8:] == expected_block(step.interrupted), "wrong interrupted packet")
+    error = "COMPLETE_ERROR" if step.action == "complete" else "POLL_ERROR"
+    require(lines[index + 1:-1] == [error] and failures == [error], "interruption receipt")
+
+
+def fixture_args(spec):
+    case, mode = spec[:2]
+    if case not in RECOVERY:
+        return [mode]
+    return [mode, str(RECOVERY[case][1])] + (["retry"] if case in RETRIES else [])
+
+
 def score(spec, row):
     """A harness discrepancy is invalid evidence. A service mismatch is a recorded failure."""
     con = spec[2]
@@ -206,15 +307,26 @@ def score(spec, row):
         require([s for s in lines if s.startswith("TX ")] == tx, "asymmetric delivery")
         reads = [s for s in lines if s.startswith("READ ")]
         failures = [s for s in lines if s in ("NO_HANDLE", "POLL_ERROR", "COMPLETE_ERROR")]
-        require(len(lines) == 1 + len(rx) + len(tx) + len(reads) + len(failures),
+        redispatch = [s for s in lines if s in ("REDISPATCH true", "REDISPATCH false")]
+        check_interruption(wanted, lines, port, failures)
+        markers = int(wanted.interrupted is not None) + len(redispatch)
+        require(len(lines) == 1 + len(rx) + len(tx) + len(reads) + len(failures) + markers,
                 "unknown fixture output")
-        problems = set(failures)
+        problems = set(failures) if wanted.interrupted is None else set()
+        if redispatch:
+            problems.add("handler")
         expected = ([f"READ {calls+1} {wire.coap_payload(request).hex()}"]
                     if wanted.dispatch else [])
         if reads != expected:
             problems.add("handler")
         calls += len(reads)
-        state = (f"STATE {calls} {int(wanted.occupied)} {wanted.due} "
+        due = wanted.due
+        if due is None:
+            fields = lines[-1].split()
+            require(len(fields) == 5 and fields[3].isascii() and fields[3].isdecimal()
+                    and len(fields[3]) <= 20 and int(fields[3]) <= NEVER, "invalid timeout")
+            due = int(fields[3])
+        state = (f"STATE {calls} {int(wanted.occupied)} {due} "
                  f"{str(wanted.pending).lower()}")
         if lines[-1] != state:
             problems.add("state")
@@ -263,7 +375,7 @@ def acquire(image, digest, spec):
         sockets = [resources.enter_context(harness.bind()) for _ in range(2)]
         row = dict(spec=spec, ports=[s.getsockname()[1] for s in sockets], steps=[])
         proc = resources.enter_context(subprocess.Popen(
-            [str(image), spec[1]], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            [str(image), *fixture_args(spec)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, text=True, encoding="ascii"))
         lines = queue.Queue(maxsize=128)
         thread = threading.Thread(target=harness.reader, args=(proc.stdout, lines), daemon=True)
@@ -381,10 +493,15 @@ def main():
     parser.add_argument("--image", required=True, type=Path)
     parser.add_argument("--receipt", required=True, type=Path)
     parser.add_argument("--seal")
-    parser.add_argument("--repairs", action="store_true",
-                        help="run the separate repair-list profile instead of the base cases")
+    profiles = parser.add_mutually_exclusive_group()
+    profiles.add_argument("--repairs", dest="profile", action="store_const", const=REPAIR_PROFILE,
+                          help="run the separate repair-list profile")
+    profiles.add_argument("--interrupt", dest="profile", action="store_const", const=INTERRUPT_PROFILE,
+                          help="interrupt one local send and repair the missing blocks")
+    profiles.add_argument("--retry", dest="profile", action="store_const", const=RETRY_PROFILE,
+                          help="retain and retry a failed deferred completion")
     args = parser.parse_args()
-    profile = REPAIR_PROFILE if args.repairs else PROFILE
+    profile = args.profile or PROFILE
     image = args.image.resolve(strict=True)
     if args.action == "capture":
         if args.seal is not None:
