@@ -1,0 +1,95 @@
+# Whole FETCH and Q-Block2 repair
+
+Use this diagnostic to check an App server's handling of one unfragmented
+FETCH request, a retained representation and later Q-Block2 requests.
+Run it against each compatible, independently built image. The test
+requires prior knowledge of Q-Block support. It runs over unprotected
+IPv4 loopback using an injected clock. A result applies only to this
+server profile. It gives no client, discovery, security, device or
+performance credit.
+
+## Run and replay
+
+Use a clean suite checkout with a compatible clean product checkout at
+`coaptic-benchmark-source` in the repository root. Build the
+[fixture](../peers/coaptic-udp/examples/q2-fetch.rs) from the suite root.
+
+```sh
+cargo build --locked --manifest-path cross-library/Cargo.toml -p coaptic-udp --example q2-fetch
+```
+
+Keep each executable from the target's `debug/examples` directory and its
+build receipt outside the checkout. Retain both source revisions and
+trees, the lockfile and fixture hashes, toolchain, options, compiler output
+and binary hashes. Confirm the measured library and example were rebuilt
+for the selected sources before changing revisions. Keep incompatible builds
+open. The driver binds the bytes of the receipt and image to the campaign.
+The caller must establish their provenance separately.
+
+From `cross-library/benchmark`, use the [replay environment](README.md)
+with Python 3.11 or newer and psutil. Give each run a new private directory
+under an existing parent. Hold the printed SHA-256 digest separately from
+the samples. Use the same checkout to replay.
+
+```sh
+python -B -m unittest test_q2_fetch
+python -B q2_fetch.py capture "$NEW_DIRECTORY" --image "$IMAGE" --receipt "$BUILD_RECORD"
+python -B q2_fetch.py verify "$NEW_DIRECTORY" --image "$IMAGE" --receipt "$BUILD_RECORD" --seal "$SAVED_DIGEST"
+```
+
+Capture success means the records were written. Verification checks the
+whole inventory and writes JSON to stdout. Each result gives the trial
+index, case, mode, CON flag, order, sample digest, verdict and differences
+by injected millisecond. Index 3 refers to `003.json`. Exit 0 means every
+service check passed. Exit 1 with a complete JSON report means at least
+one service check failed. A missing seal, capture error, invalid evidence
+or interrupted run gives no pass credit. Keep partial records separate.
+The driver checks both socket and fixture observations, process identity,
+stimuli, source hashes and image bytes. Source text normalizes CRLF to LF.
+Keep logs, receipts and raw packets private.
+
+## Scope of the checks
+
+The suite runs 13 cases with immediate and deferred replies and CON and
+NON requests, then repeats them in reverse order with a shifted clock.
+Each of the 104 trials starts a fresh process. The fixture has one
+12,288-byte transmit body slot, one deferred row, a 1,472-byte datagram
+limit and a host worker stack of 8 MiB. The driver receives all datagrams
+and deliberately withholds or issues a Continue. The clock and deterministic
+test entropy are unsuitable for production.
+
+* The [FETCH selector](https://www.rfc-editor.org/rfc/rfc8132.html#section-2)
+  uses Content-Format 60 and a CBOR byte string. For the fixed representation,
+  require the exact 11,264 bytes in 22 blocks, grouped 10, 10 and 2.
+  Check every block's ETag, Content-Format, Size2, position, token, type,
+  message ID and destination. Require one handler read for that selection.
+* [RFC 9177 section 4.4](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.4)
+  describes continuation and missing-block requests. Check an explicit
+  NUM 10 Continue, lost Continue, one repair and three successive repairs.
+  Continued sets use the original token. A single repair uses its own token.
+  Two cases omit the request ETag throughout. The others exercise selector
+  retention with a request validator that differs from the response ETag.
+* The [pacing checks](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.2)
+  expect this deterministic fixture's 2,625 ms interval after a set or
+  successful repair. At one millisecond before a deadline, submit either
+  an idle poll or a repair with changed query bytes, ETag, format or a
+  number just past the last block. Require the refusal to preserve the
+  pending deadline and the complete original response. Check the earliest
+  active timer, including duplicate retention after CON requests.
+* The six-byte ETag, path, format, header and payload marker cost 21 bytes
+  in this profile's stored selection. The deferred key has 512 bytes.
+  The immediate key can use 1,024 spare bytes less a two-byte length.
+  Probe one byte over the resulting 491 and 1,001 byte payload limits,
+  then admit an exact fit. Verify release after the immediate tail or
+  12,000 ms from deferred admission. A second source port with the same
+  token makes a separate request and must receive no retained bytes.
+
+These are service expectations. In particular, the exact timer restart,
+early repair probes, requested error codes, and CON requests followed by
+an empty ACK and separate NON payloads are implementation diagnostics.
+[RFC 9177 section 3](https://www.rfc-editor.org/rfc/rfc9177.html#section-3)
+discusses constraints on mixing message types. The fixture returns 4.00
+itself when no deferred handle is available. Attribute that outcome to
+the adapter. A polling error with no response is recorded independently
+of whether the original transfer later completes. Inspect each discrepancy
+before drawing a protocol conclusion.

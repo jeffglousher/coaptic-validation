@@ -1,0 +1,175 @@
+"""Wire, timer, evidence and false-pass controls for the FETCH service profile."""
+import copy
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+import q2_fetch as f
+
+
+def trial(spec):
+    """Model a conforming service, assembling responses with the option codec."""
+    ports = [30001, 30002]
+    row = dict(spec=spec, ports=ports, owner=[1, 2, 30003], after=[1, 2, 30003], steps=[])
+    calls = 0
+    mid = 1000
+    for step in f.schedule(*spec):
+        req = step.request
+        port = ports[step.channel]
+        lines = [f"RX {port} {req.hex()}"] if req else []
+        if step.dispatch:
+            calls += 1
+            lines.append(f"READ {calls} {f.wire.coap_payload(req).hex()}")
+        out = []
+        if step.error:
+            header = b"\x64" if spec[2] else b"\x54"
+            identity = req[2:4] if spec[2] else mid.to_bytes(2, "big")
+            out.append(header + bytes([step.error]) + identity + req[4:8])
+            mid += 1
+        elif req and spec[2]:
+            out.append(b"\x60\x00" + req[2:4])
+        for n in step.blocks:
+            value = (n << 4) | (13 if n < 21 else 5)
+            options = [(4, b"snapshot"), (12, b"*"), (28, b"\x2c\0"),
+                       (31, value.to_bytes(2 if value > 255 else 1, "big"))]
+            body = bytes(i % 251 for i in range(n * 512, n * 512 + 512))
+            out.append(f.wire.coap_message(69, mid, step.token, options, body, non=True))
+            mid += 1
+        lines.extend(f"TX {port} {p.hex()}" for p in out)
+        lines.append(f"STATE {calls} {int(step.occupied)} {step.due} {str(step.pending).lower()}")
+        row["steps"].append(dict(cmd=[step.action, step.at, step.channel, req.hex()],
+                                 lines=lines, out=[[port, p.hex()] for p in out]))
+    return row
+
+
+def replace_frame(event, index, port, packet):
+    offset = [i for i, line in enumerate(event["lines"]) if line.startswith("TX ")][index]
+    event["lines"][offset] = f"TX {port} {packet.hex()}"
+    event["out"][index] = [port, packet.hex()]
+
+
+class FetchTests(unittest.TestCase):
+    def test_roster_and_coverage(self):
+        roster = f.roster()
+        self.assertEqual(len(set(map(tuple, roster))), 104)
+        self.assertEqual(roster[52:], [s[:3] + [1] for s in roster[:52][::-1]])
+        for spec in roster:
+            steps = list(f.schedule(*spec))
+            self.assertEqual([s.at for s in steps], sorted({s.at for s in steps}))
+            self.assertEqual([n for s in steps if len(s.blocks) > 1 for n in s.blocks],
+                             list(range(22)))
+            self.assertFalse(steps[-1].occupied)
+            self.assertEqual(f.score(spec, trial(spec)), [], spec)
+
+    def test_requests_and_clock(self):
+        steps = list(f.schedule("past-end", "immediate", True, 0))
+        self.assertEqual([s.at for s in steps], [10, 2634, 2635, 5259, 5260, 5261])
+        self.assertEqual(steps[-1].due, 247010)
+        self.assertEqual(steps[1].request, b"\x44\x05\0\x6bgap2\x46filter\x76series"
+                         b"\x11\x3c\xd2\x06\x01\x65\xff\x49" + bytes(range(9)))
+        missing = list(f.schedule("no-etag-end", "deferred", False, 0))
+        for step in missing:
+            if step.request:
+                self.assertNotIn(4, f.wire.decoded_options(step.request))
+        self.assertEqual((missing[-2].at, missing[-2].due), (12010, (1 << 64) - 1))
+        for case, times in (("repair", [2675, 5300]), ("repeat", [7625, 10250]),
+                            ("continue", [100, 2725]), ("payload", [2635, 5260])):
+            steps = f.schedule(case, "immediate", False, 0)
+            self.assertEqual([s.at for s in steps if len(s.blocks) > 1][1:], times)
+        for mode, limit in (("immediate", 1001), ("deferred", 491)):
+            steps = list(f.schedule("capacity", mode, False, 0))
+            self.assertEqual([len(f.wire.coap_payload(s.request)) for s in steps[:2]],
+                             [limit + 1, limit])
+
+    def test_changed_delivery_is_invalid(self):
+        spec = ["repair", "immediate", True, 0]
+        for change in ("remove", "copy", "clock", "tx", "rx", "order", "owner", "extra"):
+            row = trial(spec)
+            first = row["steps"][0]
+            if change == "remove":
+                row["steps"].pop()
+            elif change == "copy":
+                row["steps"][2] = first
+            elif change == "clock":
+                first["cmd"][1] += 1
+            elif change == "tx":
+                first["out"].pop()
+            elif change == "rx":
+                first["lines"].pop(0)
+            elif change == "order":
+                first["lines"].insert(1, first["lines"].pop(0))
+            elif change == "owner":
+                row["after"][0] += 1
+            else:
+                first["lines"].insert(0, "unexpected")
+            with self.assertRaises(ValueError, msg=change):
+                f.score(spec, row)
+
+    def test_parallel_corruption_still_fails(self):
+        spec = ["repair", "immediate", False, 0]
+        row = trial(spec)
+        # Change both copies identically, including a reused MID or a different recipient.
+        for offset in (0, 1, 3, 4, 9, 18, 22, 24, -1, None):
+            changed = copy.deepcopy(row)
+            first = changed["steps"][0]
+            port, raw = first["out"][0]
+            packet = bytearray.fromhex(raw)
+            if offset is None:
+                port += 1
+            else:
+                packet[offset] ^= 1
+            replace_frame(first, 0, port, packet)
+            self.assertTrue(f.score(spec, changed), offset)
+        repair = row["steps"][1]
+        port, raw = repair["out"][0]
+        replace_frame(repair, 0, port, bytes.fromhex(raw).replace(b"fix3", b"orig", 1))
+        self.assertTrue(f.score(spec, row))
+
+    def test_isolate_failure_even_when_original_completes(self):
+        spec = ["past-end", "immediate", True, 0]
+        row = trial(spec)
+        second = row["steps"][1]
+        second["out"].clear()
+        second["lines"][1] = "POLL_ERROR"
+        self.assertEqual(f.score(spec, row), [[2634, ["POLL_ERROR", "refusal count"]]])
+        for change in ("ack", "handler", "state", "code", "token", "mid"):
+            row = trial(spec)
+            first, second = row["steps"][:2]
+            if change == "ack":
+                replace_frame(first, 0, 30001, b"\x60\0\0\xff")
+            elif change == "handler":
+                first["lines"][1] += "00"
+            elif change == "state":
+                second["lines"][-1] = "STATE 1 1 5259 false"
+            else:
+                port, raw = second["out"][0]
+                packet = bytearray.fromhex(raw)
+                packet[{"code": 1, "token": 4, "mid": 3}[change]] ^= 1
+                replace_frame(second, 0, port, packet)
+            self.assertTrue(f.score(spec, row), change)
+
+    def test_seal_and_reused_process(self):
+        with TemporaryDirectory() as directory, patch.object(f, "roster", return_value=[
+                ["repair", "immediate", True, 0], ["repair", "immediate", True, 1]]):
+            base = Path(directory)
+            image, receipt = base / "fixture", base / "receipt"
+            image.write_bytes(b"image")
+            receipt.write_bytes(b"receipt")
+            folder = base / "captures"
+            with patch.object(f, "acquire", side_effect=lambda image, digest, s: trial(s)):
+                seal = f.capture(folder, image, receipt)
+            with self.assertRaisesRegex(ValueError, "copied process"):
+                f.verify(folder, image, receipt, seal)
+            with self.assertRaisesRegex(ValueError, "unverified manifest"):
+                f.verify(folder, image, receipt, "0" * 64)
+            image.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "different schedule"):
+                f.verify(folder, image, receipt, seal)
+            image.write_bytes(b"image")
+            (folder / "001.json").write_bytes((folder / "000.json").read_bytes())
+            with self.assertRaisesRegex(ValueError, "unverified 001"):
+                f.verify(folder, image, receipt, seal)
+            (folder / "001.json").unlink()
+            with self.assertRaisesRegex(ValueError, "inventory"):
+                f.verify(folder, image, receipt, seal)
