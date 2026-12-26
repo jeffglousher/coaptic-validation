@@ -21,6 +21,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends libmbedtls21 &&
 COPY --from=build /out/ /bench/bin/
 COPY --from=build /src/tools/benchmark/protected/ /bench/protected/
 RUN pip install --no-cache-dir --only-binary=:all: -r protected/requirements.txt
-COPY --from=build /src/tools/benchmark/native_profiles.py /src/tools/benchmark/native_diagnostic.py /src/tools/benchmark/compare_ack.py /src/tools/benchmark/campaign.py /bench/
+COPY --from=build /src/tools/benchmark/native_profiles.py /src/tools/benchmark/native_diagnostic.py /src/tools/benchmark/udp_readiness.py /src/tools/benchmark/compare_ack.py /src/tools/benchmark/campaign.py /bench/
 COPY run.py sources.json ./
 CMD ["python", "/bench/run.py"]

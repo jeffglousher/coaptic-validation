@@ -1,0 +1,508 @@
+{
+  "standards": [
+    {
+      "id": "RFC 7252",
+      "title": "Core CoAP",
+      "source": "https://www.rfc-editor.org/rfc/rfc7252.html"
+    },
+    {
+      "id": "RFC 6690",
+      "title": "CoRE Link Format",
+      "source": "https://www.rfc-editor.org/rfc/rfc6690.html"
+    },
+    {
+      "id": "RFC 7641",
+      "title": "Observe",
+      "source": "https://www.rfc-editor.org/rfc/rfc7641.html"
+    },
+    {
+      "id": "RFC 7959",
+      "title": "Block1 and Block2",
+      "source": "https://www.rfc-editor.org/rfc/rfc7959.html"
+    },
+    {
+      "id": "RFC 7967",
+      "title": "No-Response",
+      "source": "https://www.rfc-editor.org/rfc/rfc7967.html"
+    },
+    {
+      "id": "RFC 8132",
+      "title": "FETCH, PATCH and iPATCH",
+      "source": "https://www.rfc-editor.org/rfc/rfc8132.html"
+    },
+    {
+      "id": "RFC 8323",
+      "title": "CoAP over TCP, TLS and WebSockets",
+      "source": "https://www.rfc-editor.org/rfc/rfc8323.html"
+    },
+    {
+      "id": "RFC 8516",
+      "title": "4.29 Too Many Requests",
+      "source": "https://www.rfc-editor.org/rfc/rfc8516.html"
+    },
+    {
+      "id": "RFC 8613",
+      "title": "Pairwise OSCORE",
+      "source": "https://www.rfc-editor.org/rfc/rfc8613.html"
+    },
+    {
+      "id": "RFC 8768",
+      "title": "Hop-Limit",
+      "source": "https://www.rfc-editor.org/rfc/rfc8768.html"
+    },
+    {
+      "id": "RFC 8949",
+      "title": "CBOR",
+      "source": "https://www.rfc-editor.org/rfc/rfc8949.html"
+    },
+    {
+      "id": "RFC 8974",
+      "title": "Extended Tokens",
+      "source": "https://www.rfc-editor.org/rfc/rfc8974.html"
+    },
+    {
+      "id": "RFC 9175",
+      "title": "Echo, Request-Tag and Token Processing",
+      "source": "https://www.rfc-editor.org/rfc/rfc9175.html"
+    },
+    {
+      "id": "RFC 9176",
+      "title": "CoRE Resource Directory",
+      "source": "https://www.rfc-editor.org/rfc/rfc9176.html"
+    },
+    {
+      "id": "RFC 9177",
+      "title": "Q-Block",
+      "source": "https://www.rfc-editor.org/rfc/rfc9177.html"
+    },
+    {
+      "id": "RFC 9290",
+      "title": "Concise Problem Details",
+      "source": "https://www.rfc-editor.org/rfc/rfc9290.html"
+    },
+    {
+      "id": "RFC 9528",
+      "title": "EDHOC",
+      "source": "https://www.rfc-editor.org/rfc/rfc9528.html"
+    },
+    {
+      "id": "RFC 9668",
+      "title": "EDHOC over CoAP and OSCORE",
+      "source": "https://www.rfc-editor.org/rfc/rfc9668.html"
+    },
+    {
+      "id": "RFC 10020",
+      "title": "Group Communication for CoAP",
+      "source": "https://www.rfc-editor.org/rfc/rfc10020.html"
+    },
+    {
+      "id": "RFC 10021",
+      "title": "Group OSCORE",
+      "source": "https://www.rfc-editor.org/rfc/rfc10021.html"
+    }
+  ],
+  "implementations": [
+    {
+      "id": "coaptic",
+      "name": "Coaptic",
+      "version": "0.0.10",
+      "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md",
+      "coverage": {
+        "RFC 7252": {
+          "state": "partial",
+          "note": "Unicast UDP origin client and server. DTLS, proxy, cache and multicast roles are outside the declared profile.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/CORE-PROFILES.md"
+        },
+        "RFC 6690": {
+          "state": "documented",
+          "note": "Direct resource discovery and link metadata.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/RFC6690.md"
+        },
+        "RFC 7641": {
+          "state": "partial",
+          "note": "Selected unicast GET and FETCH Observe profiles with bounded state.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/OBSERVE-TRANSFERS.md"
+        },
+        "RFC 7959": {
+          "state": "documented",
+          "note": "Classic Block1 and Block2 in direct endpoint roles.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/OBSERVE-TRANSFERS.md"
+        },
+        "RFC 7967": {
+          "state": "partial",
+          "note": "Selected masks and interactions.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/OBSERVE-TRANSFERS.md"
+        },
+        "RFC 8132": {
+          "state": "partial",
+          "note": "Method dispatch and selected FETCH observation. Patch document semantics are application contracts.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md"
+        },
+        "RFC 8323": {
+          "state": "out-of-scope",
+          "note": "BERT codecs exist. Reliable-session transports are outside the declared profile.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md"
+        },
+        "RFC 8516": {
+          "state": "documented",
+          "note": "4.29 and 5.03 handling for bounded overload.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/CORE-PROFILES.md"
+        },
+        "RFC 8613": {
+          "state": "partial",
+          "note": "Pairwise AES-CCM-16-64-128 and HKDF-SHA-256 with the oscore feature.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/SECURITY-PROFILES.md"
+        },
+        "RFC 8768": {
+          "state": "partial",
+          "note": "Option codec and 5.08 code. Proxy forwarding is outside the declared profile.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md"
+        },
+        "RFC 8949": {
+          "state": "partial",
+          "note": "Selected encodings for the security profiles and bounded problem details.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md"
+        },
+        "RFC 8974": {
+          "state": "partial",
+          "note": "Extended UDP tokens, probing and capacity refusal for bounded token storage.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/CORE-PROFILES.md"
+        },
+        "RFC 9175": {
+          "state": "partial",
+          "note": "Selected Echo and Request-Tag behavior. Deployment authentication policy belongs to the caller.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/CORE-PROFILES.md"
+        },
+        "RFC 9176": {
+          "state": "out-of-scope",
+          "note": "Resource Directory excluded from the declared profile.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md"
+        },
+        "RFC 9177": {
+          "state": "partial",
+          "note": "Unicast Q-Block with bounded receive and send state.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/OBSERVE-TRANSFERS.md"
+        },
+        "RFC 9290": {
+          "state": "partial",
+          "note": "Bounded CBOR problem details.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/CORE-PROFILES.md"
+        },
+        "RFC 9528": {
+          "state": "partial",
+          "note": "Feature edhoc enables method 3, suites 2 and 3, pinned CCS/kid credentials and required message_4.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/SECURITY-PROFILES.md"
+        },
+        "RFC 9668": {
+          "state": "partial",
+          "note": "Sequential profile with the edhoc feature. Combined EDHOC and OSCORE request is excluded.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/requirements/RFC7252-EDHOC-OPTIONS.md"
+        },
+        "RFC 10020": {
+          "state": "out-of-scope",
+          "note": "Group and multicast roles excluded from the declared profile.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md"
+        },
+        "RFC 10021": {
+          "state": "out-of-scope",
+          "note": "Group security excluded from the declared profile.",
+          "source": "https://github.com/jeffglousher/coaptic/blob/ac307747d60931fe54de82ec72e0189076ddd0d6/architecture/IETF-RFC-PLAN.md"
+        }
+      }
+    },
+    {
+      "id": "coap-lite",
+      "name": "coap-lite",
+      "version": "0.13.3",
+      "source": "https://docs.rs/coap-lite/0.13.3/coap_lite/",
+      "coverage": {
+        "RFC 7252": {
+          "state": "partial",
+          "note": "Low-level message library. The application supplies the UDP socket and exchange engine.",
+          "source": "https://docs.rs/coap-lite/0.13.3/coap_lite/"
+        },
+        "RFC 6690": {
+          "state": "documented",
+          "note": "Versioned crate documentation lists CoRE Link Format support.",
+          "source": "https://docs.rs/coap-lite/0.13.3/coap_lite/"
+        },
+        "RFC 7641": {
+          "state": "partial",
+          "note": "Versioned documentation lists the Observe option. Application-driver behavior requires its own evidence.",
+          "source": "https://docs.rs/coap-lite/0.13.3/coap_lite/"
+        },
+        "RFC 7959": {
+          "state": "documented",
+          "note": "Versioned crate documentation lists block-wise transfers.",
+          "source": "https://docs.rs/coap-lite/0.13.3/coap_lite/"
+        },
+        "RFC 8516": {
+          "state": "partial",
+          "note": "The crate lists the response code. Overload policy depends on the application.",
+          "source": "https://docs.rs/coap-lite/0.13.3/coap_lite/"
+        }
+      }
+    },
+    {
+      "id": "aiocoap",
+      "name": "aiocoap",
+      "version": "0.4.16",
+      "source": "https://aiocoap.readthedocs.io/en/0.4.16/",
+      "coverage": {
+        "RFC 7252": {
+          "state": "partial",
+          "note": "Client and server. Documentation identifies partial client multicast, experimental DTLS and no library cache.",
+          "source": "https://aiocoap.readthedocs.io/en/0.4.16/#features-standards"
+        },
+        "RFC 6690": {
+          "state": "documented",
+          "note": "WKCResource can serve application/link-format discovery from application resources.",
+          "source": "https://aiocoap.readthedocs.io/en/0.4.16/module/aiocoap.resource.html#aiocoap.resource.WKCResource"
+        },
+        "RFC 7641": {
+          "state": "partial",
+          "note": "Basic client and server roles. Reordering, reregistration and active cancellation are listed as missing.",
+          "source": "https://aiocoap.readthedocs.io/en/0.4.16/#features-standards"
+        },
+        "RFC 7959": {
+          "state": "documented",
+          "note": "Atomic and random-access blockwise.",
+          "source": "https://aiocoap.readthedocs.io/en/0.4.16/#features-standards"
+        },
+        "RFC 7967": {
+          "state": "documented",
+          "note": "No-Response option listed.",
+          "source": "https://aiocoap.readthedocs.io/en/0.4.16/#features-standards"
+        },
+        "RFC 8132": {
+          "state": "partial",
+          "note": "Types and codes, with FETCH observation.",
+          "source": "https://aiocoap.readthedocs.io/en/0.4.16/#features-standards"
+        },
+        "RFC 8323": {
+          "state": "partial",
+          "note": "TCP, TLS and WebSockets. TLS is limited to server certificates.",
+          "source": "https://aiocoap.readthedocs.io/en/0.4.16/#features-standards"
+        },
+        "RFC 8613": {
+          "state": "partial",
+          "note": "Client support with optional dependencies. Protected servers require application integration.",
+          "source": "https://aiocoap.readthedocs.io/en/0.4.16/#features-standards"
+        },
+        "RFC 9176": {
+          "state": "partial",
+          "note": "Directory server and registration helper. Group and security support are limited.",
+          "source": "https://aiocoap.readthedocs.io/en/0.4.16/#features-standards"
+        },
+        "RFC 9528": {
+          "state": "partial",
+          "note": "Experimental EDHOC for configured peers using lakers.",
+          "source": "https://aiocoap.readthedocs.io/en/0.4.16/#features-standards"
+        },
+        "RFC 10021": {
+          "state": "unverified",
+          "note": "The 0.4.16 notes identify an earlier draft profile. Conformance to the published RFC is unverified.",
+          "source": "https://aiocoap.readthedocs.io/en/0.4.16/#features-standards"
+        }
+      }
+    },
+    {
+      "id": "coap-rs",
+      "name": "coap-rs",
+      "version": "0.29.0",
+      "source": "https://docs.rs/coap/0.29.0/coap/",
+      "coverage": {
+        "RFC 7252": {
+          "state": "documented",
+          "note": "UDP client and server APIs. Individual protocol obligations require observed cases.",
+          "source": "https://docs.rs/coap/0.29.0/coap/"
+        }
+      }
+    },
+    {
+      "id": "go-coap",
+      "name": "plgd/go-coap",
+      "version": "3.6.0",
+      "source": "https://pkg.go.dev/github.com/plgd-dev/go-coap/v3@v3.6.0/udp",
+      "coverage": {
+        "RFC 7252": {
+          "state": "documented",
+          "note": "UDP client and server APIs. Individual protocol obligations require observed cases.",
+          "source": "https://pkg.go.dev/github.com/plgd-dev/go-coap/v3@v3.6.0/udp"
+        }
+      }
+    },
+    {
+      "id": "libcoap",
+      "name": "libcoap",
+      "version": "4.3.5",
+      "source": "https://www.libcoap.net/doc/reference/4.3.5/",
+      "coverage": {
+        "RFC 7252": {
+          "state": "documented",
+          "note": "C implementation with client and server APIs. Transport modes depend on the build.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/"
+        },
+        "RFC 6690": {
+          "state": "documented",
+          "note": "Built-in discovery resource with server attribute and query support.",
+          "source": "https://libcoap.net/doc/reference/4.3.5/man_coap_print_wellknown.html"
+        },
+        "RFC 7641": {
+          "state": "documented",
+          "note": "Observe listed in the 4.3.5 documentation.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/"
+        },
+        "RFC 7959": {
+          "state": "documented",
+          "note": "Block transfer API and configuration for library-managed transfers.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/group__block.html"
+        },
+        "RFC 7967": {
+          "state": "documented",
+          "note": "No-Response option listed.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/"
+        },
+        "RFC 8132": {
+          "state": "documented",
+          "note": "PATCH and FETCH listed. Application payload semantics need their own evidence.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/"
+        },
+        "RFC 8323": {
+          "state": "documented",
+          "note": "TCP, TLS and WebSockets listed. Backend and transport build settings apply.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/"
+        },
+        "RFC 8516": {
+          "state": "documented",
+          "note": "4.29 listed.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/"
+        },
+        "RFC 8613": {
+          "state": "documented",
+          "note": "Client and server APIs for OSCORE. Builds must report OSCORE support and actual crypto backend.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/man_coap_oscore.html"
+        },
+        "RFC 8768": {
+          "state": "documented",
+          "note": "Hop-Limit listed.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/"
+        },
+        "RFC 8974": {
+          "state": "documented",
+          "note": "Extended token handling and configurable limits.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/coap__net_8c_source.html"
+        },
+        "RFC 9175": {
+          "state": "documented",
+          "note": "Echo and Request-Tag are in the versioned profile.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/"
+        },
+        "RFC 9177": {
+          "state": "documented",
+          "note": "Configurable Q-Block mode for builds with support.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/group__block.html"
+        },
+        "RFC 10020": {
+          "state": "unverified",
+          "note": "4.3.5 lists RFC 7390. Conformance to its successor is unverified.",
+          "source": "https://www.libcoap.net/doc/reference/4.3.5/"
+        }
+      }
+    },
+    {
+      "id": "californium",
+      "name": "Eclipse Californium",
+      "version": "3.14.0",
+      "source": "https://github.com/eclipse-californium/californium/tree/3.14.0",
+      "coverage": {
+        "RFC 7252": {
+          "state": "documented",
+          "note": "Java client and server framework.",
+          "source": "https://github.com/eclipse-californium/californium/tree/3.14.0#californium-cf---coap-for-java"
+        },
+        "RFC 7641": {
+          "state": "documented",
+          "note": "Californium Core lists Observe. Conformance must be measured per version and configuration.",
+          "source": "https://eclipse.dev/californium/#californium-cf-core"
+        },
+        "RFC 7959": {
+          "state": "documented",
+          "note": "The tagged Core stack handles classic Block1 and Block2 via its blockwise layer.",
+          "source": "https://raw.githubusercontent.com/eclipse-californium/californium/3.14.0/californium-core/src/main/java/org/eclipse/californium/core/network/stack/BlockwiseLayer.java"
+        },
+        "RFC 8613": {
+          "state": "documented",
+          "note": "The tagged repository lists cf-oscore and documents pairwise OSCORE algorithms.",
+          "source": "https://github.com/eclipse-californium/californium/tree/3.14.0#interop-server---oscore-support"
+        }
+      }
+    },
+    {
+      "id": "riot",
+      "name": "RIOT gcoap",
+      "version": "unpinned candidate",
+      "source": "https://api.riot-os.org/group__net__gcoap.html",
+      "coverage": {
+        "RFC 7252": {
+          "state": "partial",
+          "note": "Rolling API docs describe a UDP client and server built on nanocoap. Select a release and target before running.",
+          "source": "https://api.riot-os.org/group__net__gcoap.html"
+        },
+        "RFC 6690": {
+          "state": "documented",
+          "note": "Rolling gcoap docs describe built-in resource discovery at /.well-known/core.",
+          "source": "https://api.riot-os.org/group__net__gcoap.html"
+        },
+        "RFC 7641": {
+          "state": "partial",
+          "note": "Rolling gcoap notes document server registration and notification plus client support. Exact release behavior remains open.",
+          "source": "https://api.riot-os.org/group__net__gcoap.html"
+        },
+        "RFC 7959": {
+          "state": "partial",
+          "note": "Rolling gcoap docs describe block-specific options and application helpers.",
+          "source": "https://api.riot-os.org/group__net__gcoap.html"
+        }
+      }
+    },
+    {
+      "id": "zephyr",
+      "name": "Zephyr CoAP",
+      "version": "unpinned candidate",
+      "source": "https://docs.zephyrproject.org/latest/services/connectivity/networking/api/coap.html",
+      "coverage": {
+        "RFC 7252": {
+          "state": "partial",
+          "note": "Rolling documentation describes client and server support with CONFIG_COAP and application-managed sockets.",
+          "source": "https://docs.zephyrproject.org/latest/services/connectivity/networking/api/coap.html"
+        },
+        "RFC 6690": {
+          "state": "partial",
+          "note": "Listed in rolling CoAP documentation. Choose a release and confirm the implemented subset.",
+          "source": "https://docs.zephyrproject.org/latest/services/connectivity/networking/api/coap.html"
+        },
+        "RFC 7641": {
+          "state": "partial",
+          "note": "Listed in rolling CoAP documentation. Choose a release and confirm the implemented subset.",
+          "source": "https://docs.zephyrproject.org/latest/services/connectivity/networking/api/coap.html"
+        },
+        "RFC 7959": {
+          "state": "partial",
+          "note": "Listed in rolling CoAP documentation. Choose a release and confirm the implemented subset.",
+          "source": "https://docs.zephyrproject.org/latest/services/connectivity/networking/api/coap.html"
+        },
+        "RFC 8323": {
+          "state": "partial",
+          "note": "TCP and TLS client support described in rolling documentation. Availability depends on release and configuration.",
+          "source": "https://docs.zephyrproject.org/latest/services/connectivity/networking/api/coap_client.html#coap-over-tcp"
+        },
+        "RFC 8613": {
+          "state": "partial",
+          "note": "Rolling documentation covers the OSCORE server integration via uoscore and PSA Crypto. Confirm release, role and provider.",
+          "source": "https://docs.zephyrproject.org/latest/services/connectivity/networking/api/coap_oscore.html"
+        }
+      }
+    }
+  ]
+}

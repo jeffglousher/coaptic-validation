@@ -108,6 +108,87 @@ pub const LINK_CATALOG: &[&str] = &[
     "</large>;sz=1024",
 ];
 
+// Selected only by the separate capture processes. The historical fixture
+// and its matching behavior stay available to reproduce the original result.
+pub(crate) fn link_profile() -> &'static str {
+    static PROFILE: OnceLock<&'static str> = OnceLock::new();
+    PROFILE.get_or_init(|| match std::env::var("COAPTIC_LINK_PROFILE").as_deref() {
+        Ok("typed") if std::env::var_os("COAPTIC_LINK_CAPTURE_DIR").is_some() => "typed",
+        Ok("plain") if std::env::var_os("COAPTIC_LINK_CAPTURE_DIR").is_some() => "plain",
+        Err(std::env::VarError::NotPresent) => "historical",
+        _ => panic!("invalid or unscoped discovery profile"),
+    })
+}
+
+pub(crate) const TYPED_CATALOG: &[&str] = &[
+    "</test>;rt=\"type1 type2\";if=\"if1\";sz=123",
+    "</link1>;rt=\"type2 type3\";if=\"if2\"",
+    "</link2>;rt=\"type1 type3\";if=\"foo\"",
+    "</link3>;rt=\"other\"",
+    "</path>;ct=40",
+    "</large>;sz=2000",
+];
+
+fn typed_match(link: &str, query: &str) -> bool {
+    let Some((key, value)) = query.split_once('=') else {
+        return false;
+    };
+    if key == "href" {
+        return href_match(link, value);
+    }
+    // The finite fixture contains no escaped quotes or embedded semicolons.
+    link.split(';')
+        .skip(1)
+        .filter_map(|field| field.split_once('='))
+        .filter(|(name, _)| *name == key)
+        .any(|(_, raw)| {
+            raw.trim_matches('"').split(' ').any(|item| {
+                value
+                    .strip_suffix('*')
+                    .map_or(item == value, |prefix| item.starts_with(prefix))
+            })
+        })
+}
+
+/// Keep large directory responses in stable fixture storage for Block2.
+pub(crate) fn typed_directory(queries: &[String]) -> &'static str {
+    const QUERIES: [&str; 13] = [
+        "",
+        "rt=type1",
+        "rt=*",
+        "rt=type2",
+        "if=if*",
+        "sz=*",
+        "href=/link1",
+        "href=/link*",
+        "sz=12",
+        "sz=12*",
+        "sz=123",
+        "sz=1024",
+        "sz=2000",
+    ];
+    static SETS: OnceLock<[String; QUERIES.len()]> = OnceLock::new();
+    let key = match queries {
+        [] => "",
+        [only] if !only.is_empty() => only.as_str(),
+        _ => return "",
+    };
+    let Some(index) = QUERIES.iter().position(|q| *q == key) else {
+        return "";
+    };
+    &SETS.get_or_init(|| {
+        assert_eq!(LARGE_LEN, 2000);
+        QUERIES.map(|q| {
+            TYPED_CATALOG
+                .iter()
+                .copied()
+                .filter(|link| q.is_empty() || typed_match(link, q))
+                .collect::<Vec<_>>()
+                .join(",")
+        })
+    })[index]
+}
+
 static VALIDATE_BODY: OnceLock<Mutex<Vec<u8>>> = OnceLock::new();
 static VALIDATE_ETAG: OnceLock<Mutex<Vec<u8>>> = OnceLock::new();
 static LARGE_UPDATE: OnceLock<Mutex<Option<Vec<u8>>>> = OnceLock::new();
@@ -408,6 +489,10 @@ fn well_known(req: Request<'_>) -> Response<'static> {
         .uri_query()
         .filter_map(|s| s.ok().map(str::to_owned))
         .collect();
+    if link_profile() != "historical" {
+        return Response::content(typed_directory(&queries).as_bytes())
+            .content_format(ContentFormat::LINK_FORMAT);
+    }
     static FULL_CATALOG: OnceLock<String> = OnceLock::new();
     if queries.is_empty() {
         return Response::content(

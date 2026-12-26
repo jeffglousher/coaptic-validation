@@ -30,6 +30,14 @@ pub const CORE: &[&str] = &[
     "TD_COAP_CORE_31",
 ];
 
+/// Direct conditional workflows with one short series of exchanges.
+pub const CONDITIONAL: &[&str] = &[
+    "TD_COAP_CORE_20",
+    "TD_COAP_CORE_21",
+    "TD_COAP_CORE_22",
+    "TD_COAP_CORE_23",
+];
+
 /// In-scope Block TDs from `block.yml`.
 pub const BLOCK: &[&str] = &[
     "TD_COAP_BLOCK_01",

@@ -23,7 +23,8 @@ representations; OSCORE preserves durable state and checkpoints. C++ record mode
 and Rust preparation word 10 must agree. The fixed-record parser binds expected
 source, build and installed-image hashes supplied by the operator.
 
-The new libcoap_benchmark component is a separate ESP32-S3 unprotected comparison
+The libcoap_benchmark component supports an ESP32-S3 Wi-Fi fixture and an
+opt-in classic ESP32 Ethernet client with Bluetooth forwarding for an unprotected comparison
 using Espressif coap 4.3.5~8 / ESP-IDF 5.5.5. It assembles complete Block2 bodies and verifies
 every byte. Its event loop is labelled as such; no Rust-future or protected-mode
 parity is claimed. Keep ESPHome WiFi, encrypted API, OTA and partition/NVS layout

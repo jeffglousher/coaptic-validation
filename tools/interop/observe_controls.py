@@ -69,6 +69,10 @@ class Channel:
 def grade_changed_selection(wire, strict_refusal):
     options = decoded_options(wire)
     require(6 not in options, "changed selection retained Observe")
+    # The comparative fixture accepts either documented behavior for
+    # either server. Existing exact-behavior regressions remain pinned.
+    if strict_refusal is None:
+        strict_refusal = wire[1] == 128
     if strict_refusal:
         require(wire[1] == 128, "core changed-selection refusal changed")
         return {"behavior": "retained-selection-refused", "code": 128}

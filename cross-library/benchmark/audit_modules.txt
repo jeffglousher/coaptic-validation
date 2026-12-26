@@ -1,0 +1,16 @@
+test_aiocoap_limit
+test_aiocoap_token
+test_audit_cases
+test_audit_process
+test_benchmark
+test_block1_server
+test_current_cli_observe
+test_directory_search
+test_discovery
+test_libcoap_limit
+test_observe_peer
+test_plgd_vectors
+test_q1_cancel
+test_rs_limit
+test_token_clients
+test_wire

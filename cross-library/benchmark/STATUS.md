@@ -1,0 +1,121 @@
+# CoAP validation checkpoint, 2026-12-11
+
+**Suite readiness is PARTIAL. Coaptic qualification remains open.** The goal is a
+reproducible common release matrix from constrained endpoints to cloud hosts,
+then source-matched correctness, predictable timing, CPU, memory and sustained
+stability against the strongest eligible peer per profile. See [the recorded
+matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
+
+- Full 4d57037 against 5da2509 recorded 227 PASS, 10 FAIL, 776 NOT TESTED,
+  13 NOT APPLICABLE. Only P-DISCOVERY changed from the prior common run.
+  Five server directories passed on ephemeral ports. Two were static fixture
+  directories. Default-port testing remains open. See discovery_run in JSON.
+- Common bfa243b against 41df7b7 recorded 222 PASS, 10 FAIL, 12 NOT APPLICABLE
+  and 782 NOT TESTED. All ten failures involve the go-coap client setting M in
+  a Block2 follow-up. Retain them until the same cases pass on a new revision.
+- Reverse d272ccb native aiocoap client readbacks passed for both process
+  servers. C exercised Echo and an unprotected 4.00. Coaptic dropped the
+  wrong-key write. See aiocoap_client_state, including the cleanup experiment.
+- Separate b1f6176 state run with the same Coaptic and stock C process
+  clients against aiocoap 0.4.16 passed both volatile server checks.
+  Each produced one write and two protected readbacks after refusals.
+  The clients handled the unprotected 4.00 differently. See aiocoap_state.
+- Process suite 03403bb against 41ea693 recorded 181 Windows loopback cases,
+  all passing. The latter tree matches Coaptic squash merge 09b8147. Only the
+  two independent OSCORE state cases have offline decryption in this report.
+  Check process_campaign.manifest.gaps and all common NOT TESTED rows.
+- Historical host e8392ef against 41df7b7 found an unprotected server cycle
+  deficit against stock libcoap. A 48-window encoder trial failed its frozen
+  criterion. [PR 874](https://github.com/jeffglousher/coaptic/pull/874) kept
+  regression tests and the plan update. No production optimization landed.
+- The two baseline CI failures passed at 61f0585. The common record, process
+  captures and trial have different source identities. Never transfer grades
+  between them. The short reuse screen has its own build and policy.
+
+- Reuse at 34fc04e verified all 1300 reads on five servers, including 250
+  complete Block2 reads. The five-minute diagnostic is separate from a soak.
+  The same-binary wait trial at 23d2105 reduced the slowest of twelve reads
+  per window from 41.38 to 41.53 ms to 1.93 to 2.04 ms in the debug fixture.
+  The strict rerun at ec173dd changed no common verdict. The native server
+  uses another runtime and its CPU deficit remains open.
+
+- Interruption d3d9aa7 passed five server continuations and four client
+  restarts. Go again set M. Selected independent method-3 checks passed
+  24 raw profiles, 17 UDP, 11 option, 12 wire-error and 16 recovery rows.
+  Compare each campaign at its recorded source. A misrouted receipt changed
+  15/16 to 16/16 with unchanged f593015. Coaptic #875 merged as 293fbcd
+  with tree matching 5da2509. Wrong-token retry passed at suite 23e6ff0.
+  The active fixture worktree and private captures remain in this session.
+
+- Native driver 0ad0f1c ran 64 same-binary grouped windows on release
+  build f151f40 / 5da2509. 51,200 verified reads and one missed start.
+  The protected 16 KiB service median window p99 rose from 863 to 1502 us
+  at width four. The harness changes client slots and burst spacing too.
+  CPU quantization and shared association preclude a peer ranking.
+
+- Classic ESP32 build checks linked the independent Ethernet client with
+  Bluetooth forwarding and separately built the Coaptic network archive.
+  The original manifest conflicted with current blake3. The staged selection
+  leaves both historical files intact. No physical or memory grade follows.
+
+- Independent atomic Block1 process trace 2398e35 with retained binaries
+  from suite 03403bb and core 41ea693. Three servers rejected a corrupt body
+  and recovered on one socket. coap-rs 0.28.1 cleared M on all 14 Continue
+  responses and failed the atomic signaling case. Keep this separate from
+  the common 0.29.0 client and server cells.
+
+- Process Observe runner 994349c, same retained Coaptic and libcoap peers.
+  Both explicit and RST cancellation stayed quiet for five seconds after
+  each increment. Live NON only. These checks supersede the original
+  half-second quiet probe for this pair of server fixtures.
+
+- Paired release driver ff4ca7b with the same 5da2509 server binary.
+  All 51,200 reads completed, one start and three finishes reached the next
+  scheduled group. Start delays accounted for at least 95% of elapsed time
+  in those three reads. Five server and four client windows reported zero
+  CPU ticks. Do not use these unresolved readings for a ranking. Keep older
+  unpaired windows bounded separately (1 to 165 late finishes).
+
+- Suite 330e5f2 rotated the same client and server against the retained
+  stock libcoap binary. Of 51,200 successful reads, 11 finished at or after
+  the nominal next dispatch. All six Coaptic 64-byte OSCORE misses were in
+  one window. Unprotected median server cycles were higher by 32.21% at
+  64 bytes and 23.02% at 4096 bytes. The OSCORE differences were -26.93%
+  and -37.57%. Only 4096 OSCORE CPU time ranges were disjoint. No ranking.
+- The latest full common run includes 370 required endpoint cells across
+  five stacks. 184 passed, ten failed and 176 are open. Five failures
+  preceded a planned loss. No recovery evidence follows from those rows.
+  The 1,026-cell catalog also retains codec and other candidate observations.
+
+- Independent aiocoap check 45d0796 validated 512 reads across 16 shapes
+  and C handler retry/refusal recovery. Four-arm diagnostic 3c668e7 on
+  the same binaries verified 51,200 more unprotected reads. Mio median
+  server cycles fell below both C controls at 64 and 4096 bytes, async
+  stayed above both. C ranges overlapped. The original C executable
+  lacked a startup mode receipt. Keep handler attribution launch-only.
+
+- Rebuilt the C fixture separately at 3bede4c. Eight mode checks validated
+  the selected handler, representation heap, security and packet counts
+  across 256 reads. Duplicate startup fields and missing receipts now fail.
+  Older binaries keep their historical scope. Use a fresh host receipt to
+  rerun the four-arm trial with the new C fixture.
+
+Next isolate the async
+runtime cost without weakening cooperative scheduling or timer semantics. Expand protected pair replay,
+Block1 and Observe in the common adapters. Reconcile the process catalog and
+its open gaps with exact RFC sections, conditional applicability and errata.
+Expand EDHOC profiles, concurrent load and disruption sweeps,
+matched body and replay storage accounting, long-duration recovery and fresh
+release rehearsal before declaring any release profile qualified.
+
+LAN-ESP32-GET-01 used one authorized Ethernet proxy running libcoap 4.3.5~8
+and the host socket fixture at a61dbdf. All 96 reads verified. Each proxy
+answered 12 API probes in the 30 s window, none inside the three brief bursts.
+Only C changed firmware, returning to a rebuilt proxy-only ESPHome 2026.9.1
+application after the test. All three scanners and encrypted APIs recovered.
+Manual reinstall by the operator is the fallback. No live trial remains.
+Coaptic Ethernet integration, protected exchanges, a named cloud endpoint,
+and durable-state qualification remain open under
+[#130](https://github.com/jeffglousher/coaptic/issues/130). The validation session owns
+the ignored cross-library/target diagnostic outputs until PR settlement and
+evidence retention checks. The shared Cargo lane stays with its existing owners.

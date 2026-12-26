@@ -38,6 +38,7 @@ def grade(trace, result, endpoints, *, path, capped, family="ipv4"):
     tag = token = None
     response_times, dropped_lengths = [], []
     previous = -1
+    first_content_at = None
     request_count = response_count = client_acks = 0
     for row in trace:
         direction = row.get("direction")
@@ -80,6 +81,7 @@ def grade(trace, result, endpoints, *, path, capped, family="ipv4"):
             request_pivs.add(piv)
             request_mids.add(mid)
             token, latest, waiting_ack = packet_token(wire), wire, True
+            request_at = at
             request_count += 1
             continue
         require(latest is not None, "response without request")
@@ -111,8 +113,22 @@ def grade(trace, result, endpoints, *, path, capped, family="ipv4"):
             require(plain.payload == BODY and opts == {12: [b"*"], 14: [b"<"]}, "wrong complete small response")
         else:
             require(set(opts) == {4, 12, 14, 23, 28} and opts[12] == [b"*"]
-                    and opts[14] == [b"<"] and opts[28] == [b"\x07\xd0"]
+                    and opts[28] == [b"\x07\xd0"]
                     and len(opts[4]) == len(opts[23]) == 1, "wrong representation metadata")
+            # RFC 7959 §2.10 permits per-block freshness. This fixture starts
+            # at 60 s. libcoap ages its cached continuation in whole seconds.
+            # The relay sees requests before service and responses afterwards.
+            # Bound both server timestamps without assuming clock alignment.
+            if not body:
+                first_content_at = at
+                minimum = maximum = 60
+            else:
+                second = 1_000_000_000
+                minimum = 60 - (at - trace[0]["time_ns"] + second - 1) // second
+                maximum = 60 - (request_at - first_content_at) // second
+            ages = opts[14]
+            require(len(ages) == 1 and len(ages[0]) == 1
+                    and minimum <= ages[0][0] <= maximum, "Max-Age outside fixture time bounds")
             current_tag = opts[4][0]
             require(1 <= len(current_tag) <= 8 and (tag is None or tag == current_tag), "ETag changed")
             tag = current_tag

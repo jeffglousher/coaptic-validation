@@ -1,0 +1,3 @@
+[workspace]
+members = ["peers/coap-lite-peer", "peers/coap-rs-peer", "peers/coaptic-udp"]
+resolver = "2"

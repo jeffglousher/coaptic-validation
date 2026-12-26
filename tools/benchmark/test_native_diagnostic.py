@@ -13,6 +13,51 @@ from native_diagnostic import (ADMISSION_DIAGNOSTIC_LIMIT, control_line, cpu_cos
 from native_profiles import dimensions, PROFILE_SIZES
 
 
+class HandlerReceiptTests(unittest.TestCase):
+    def test_duplicate_keys_or_missing_live_receipt(self):
+        from host_control import check_handler, LEGACY_C, LEGACY_RUNNERS
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "log"
+            path.write_text('{"handler":"stock","handler":"stock"}\n')
+            with self.assertRaisesRegex(ValueError, "duplicate server"):
+                server_resources(path, "libcoap", deadline=0, server=None, size=64,
+                                 security="unprotected", exchange="piggyback")
+        spec = dict(server="libcoap", security="unprotected", bytes=64, exchange="piggyback")
+        ledger = dict(schema="libcoap-bench/1", handler="stock", security="unprotected",
+                      representation_bytes=64, representation_heap_bytes=64, validator="fixture")
+        with self.assertRaises(ValueError):
+            check_handler(dict(server_sha256=LEGACY_C, server_resources=ledger,
+                               observed_sources={"suite": {"revision": "0"*40}}), spec)
+        for digest, revision in ((LEGACY_C, "0"*40), ("0"*64, next(iter(LEGACY_RUNNERS)))):
+            with self.assertRaises(ValueError):
+                check_handler(dict(server_sha256=digest, server_resources=None,
+                                   observed_sources={"suite": {"revision": revision}}), spec)
+
+    def test_selection_is_measured_before_sampling(self):
+        for name, security, exchange, handler in (
+            ("libcoap", "unprotected", "piggyback", "stock"),
+            ("libcoap", "oscore", "separate-con", "stock"),
+            ("libcoap-handler", "unprotected", "piggyback", "handler-piggyback"),
+            ("libcoap-handler", "unprotected", "separate-con", "handler-separate"),
+        ):
+            with self.subTest(handler=handler), tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "log"
+                record = dict(schema="libcoap-bench/1", handler=handler, security=security,
+                              representation_bytes=4096, representation_heap_bytes=4096, validator="fixture")
+
+                def read(data):
+                    path.write_text(json.dumps(data) + "\n")
+                    return server_resources(path, name, deadline=0, server=None,
+                                            size=4096, security=security, exchange=exchange)
+
+                self.assertEqual(read(record), record)
+                for changed in (dict(handler="stock" if name.endswith("handler") else "handler-piggyback"),
+                                dict(validator="size"), dict(security="dtls"), dict(representation_bytes=64),
+                                dict(representation_heap_bytes=4096.0), dict(extra=0)):
+                    with self.assertRaises(ValueError):
+                        read(dict(record, **changed))
+
+
 class WindowsProcessCycleTests(unittest.TestCase):
     def test_matched_wire_budget_includes_both_acks_bootstrap_and_every_block(self):
         from native_diagnostic import matched_packets
@@ -24,7 +69,10 @@ class WindowsProcessCycleTests(unittest.TestCase):
         self.assertEqual(matched_packets("libcoap-handler", "unprotected", "piggyback", 4096, 128, 4, **dims), 512)
         with self.assertRaisesRegex(ValueError, "wire-qualified"):
             matched_packets("coaptic-async", "oscore", "separate-con", 1025, 20, 0, **dims)
-        for peer, security, shape, count in (("libcoap", "oscore", "piggyback", 20),
+        self.assertEqual(matched_packets("coaptic-mio", "unprotected", "piggyback", 4096, 128, 4, **dims), 512)
+        for peer, security, shape, count in (("coaptic-mio", "unprotected", "separate-con", 20),
+                                              ("coaptic-mio", "oscore", "piggyback", 20),
+                                              ("libcoap", "oscore", "piggyback", 20),
                                               ("libcoap", "unprotected", "separate-con", 20),
                                               ("libcoap", "oscore", None, 20),
                                               ("libcoap-handler", "oscore", "separate-con", 20),
@@ -216,13 +264,11 @@ class ReportTests(unittest.TestCase):
                 return 0
             process.terminate.side_effect, process.wait.side_effect = terminate, wait
         child.stdin, child.stderr = io.StringIO(), io.StringIO()
-        reserve, probe = MagicMock(), MagicMock()
-        reserve.__enter__.return_value, probe.__enter__.return_value = reserve, probe
+        reserve = MagicMock()
+        reserve.__enter__.return_value = reserve
         reserve.getsockname.return_value = ("127.0.0.1", 5683)
-        def bound(_):
+        def bound(server, port):
             clock[0] += 3
-            raise OSError("bound")
-        probe.bind.side_effect = bound
         def launch(command, **kwargs):
             commands.append(command)
             clock[0] += 2 if len(commands) == 1 else 5
@@ -247,7 +293,8 @@ class ReportTests(unittest.TestCase):
                 return result
         with patch("native_diagnostic.subprocess.Popen", side_effect=launch), \
                 patch("native_diagnostic.tempfile.TemporaryDirectory", TimedDirectory), \
-                patch("native_diagnostic.socket.socket", side_effect=(reserve, probe)), \
+                patch("native_diagnostic.socket.socket", return_value=reserve), \
+                patch("native_diagnostic.wait_udp_owner", side_effect=bound) as ready, \
                 patch("native_diagnostic.control_line", side_effect=control), \
                 patch("native_diagnostic.psutil.Process"), \
                 patch("native_diagnostic.snapshot", side_effect=sample) as snapshots, \
@@ -276,7 +323,7 @@ class ReportTests(unittest.TestCase):
         sut.wait.assert_called_once_with(timeout=5)
         self.assertIsNotNone(child.poll())
         reserve.sendto.assert_not_called()
-        probe.sendto.assert_not_called()
+        ready.assert_called_once_with(sut, 5683)
         return result, commands
 
     def test_packaged_run_records_build_sources_without_a_checkout(self):
@@ -496,12 +543,12 @@ class ReportTests(unittest.TestCase):
                 process.poll.return_value = None
                 process.wait.return_value = 0
                 process.terminate.side_effect = lambda p=process: setattr(p.poll, "return_value", 0)
-            reserve, probe = MagicMock(), MagicMock()
-            reserve.__enter__.return_value, probe.__enter__.return_value = reserve, probe
+            reserve = MagicMock()
+            reserve.__enter__.return_value = reserve
             reserve.getsockname.return_value = ("127.0.0.1", 5683)
-            probe.bind.side_effect = OSError("bound")
             with patch("native_diagnostic.subprocess.Popen", side_effect=(sut, child)) as spawn, \
-                    patch("native_diagnostic.socket.socket", side_effect=(reserve, probe)), \
+                    patch("native_diagnostic.socket.socket", return_value=reserve), \
+                    patch("native_diagnostic.wait_udp_owner") as ready, \
                     patch("native_diagnostic.secrets.token_bytes", return_value=b"fixture"), \
                     patch("native_diagnostic.control_line", return_value="ready"), \
                     patch("native_diagnostic.server_resources", side_effect=ValueError("startup refusal")), \
@@ -512,6 +559,7 @@ class ReportTests(unittest.TestCase):
             command = spawn.call_args_list[1].args[0]
             self.assertEqual(command.count("--admission-diagnostics"), int(selected))
             self.assertIn("--gated", command)
+            ready.assert_called_once_with(sut, 5683)
             snapshot.assert_not_called()
             child.stdin.write.assert_not_called()
 
@@ -810,11 +858,9 @@ class ReportTests(unittest.TestCase):
                     process.wait.return_value = 0
                     process.terminate.side_effect = lambda p=process: setattr(p.poll, "return_value", 0)
                 client.stdin, client.stderr = io.StringIO(), io.StringIO()
-                reserve, probe = MagicMock(), MagicMock()
+                reserve = MagicMock()
                 reserve.__enter__.return_value = reserve
                 reserve.getsockname.return_value = ("127.0.0.1", 5683)
-                probe.__enter__.return_value = probe
-                probe.bind.side_effect = OSError("server is bound")
 
                 def launch(command, **kwargs):
                     if "stdout" not in output:
@@ -838,7 +884,8 @@ class ReportTests(unittest.TestCase):
                     self.assertEqual(client.stdin.getvalue(), "")
                     raise SnapshotBoundary()
 
-                with patch("native_diagnostic.socket.socket", side_effect=(reserve, probe)), \
+                with patch("native_diagnostic.socket.socket", return_value=reserve), \
+                     patch("native_diagnostic.wait_udp_owner") as ready, \
                      patch("native_diagnostic.subprocess.Popen", side_effect=launch), \
                      patch("native_diagnostic.control_line", return_value="ready"), \
                      patch("native_diagnostic.time.monotonic", side_effect=lambda: clock[0]), \
@@ -852,7 +899,7 @@ class ReportTests(unittest.TestCase):
                 self.assertEqual(failure.exception.diagnostic["server_log"], expected.decode())
                 self.assertEqual(client.stdin.getvalue(), "")
                 reserve.sendto.assert_not_called()
-                probe.sendto.assert_not_called()
+                ready.assert_called_once_with(sut, 5683)
 
     def test_async_kind_passes_bounds_before_any_credentials_or_socket(self):
         for kind in ("coaptic-async", "coaptic-staged-ready", "coaptic-staged-mio"):

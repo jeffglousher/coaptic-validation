@@ -209,10 +209,7 @@ pub fn grade_td(td: &str, expect: &ExpectTd, capture: &Capture) -> Result<(), St
     {
         grade_direct_ownership(&packets)?;
     }
-    if matches!(
-        td,
-        "TD_COAP_CORE_20" | "TD_COAP_CORE_21" | "TD_COAP_CORE_22" | "TD_COAP_CORE_23"
-    ) {
+    if crate::catalog::CONDITIONAL.contains(&td) {
         return grade_conditional(td, &packets);
     }
     if td == "TD_COAP_OBS_05" {
@@ -243,6 +240,8 @@ pub fn grade_td(td: &str, expect: &ExpectTd, capture: &Capture) -> Result<(), St
         grade_observe_restart(&packets)?;
     }
     if td == "TD_COAP_OBS_01" {
+        // Compare notification MIDs within the server direction. The
+        // catalog's separate-response "fresh" compares against the client GET.
         grade_confirmable_observe(&packets)?;
     }
     if let Some(ref dtls) = expect.dtls {
@@ -383,16 +382,8 @@ fn grade_direct_ownership(packets: &[Packet]) -> Result<(), String> {
     Ok(())
 }
 
-/// Full literal conditional workflows, including application-state readback.
+/// Short conditional workflows, including application-state readback.
 fn grade_conditional(td: &str, packets: &[Packet]) -> Result<(), String> {
-    let mut ordered = packets.to_vec();
-    ordered.sort_by_key(|p| p.t_ns);
-    let mut seen = HashSet::new();
-    ordered.retain(|p| seen.insert((p.src, p.dst, p.bytes.clone())));
-    let messages = ordered
-        .iter()
-        .map(|p| decode(&p.bytes).map_err(|e| format!("conditional capture: {e:?}")))
-        .collect::<Result<Vec<_>, _>>()?;
     let methods: &[Code] = match td {
         "TD_COAP_CORE_20" => &[Code::GET, Code::GET],
         "TD_COAP_CORE_21" => &[Code::GET, Code::GET, Code::PUT, Code::GET],
@@ -419,17 +410,95 @@ fn grade_conditional(td: &str, packets: &[Packet]) -> Result<(), String> {
         ],
         _ => &[Code::CREATED, Code::PRECONDITION_FAILED, Code::CONTENT],
     };
-    if messages.len() != methods.len() * 2 {
+    // The runner concatenates whole endpoint logs. Never globally
+    // deduplicate datagrams, which could hide a missing or extra step.
+    let count = methods.len() * 2;
+    if ![count, count * 2].contains(&packets.len()) {
         return Err(format!("{td}: missing or extra literal transaction"));
     }
+    let (ordered, other) = packets.split_at(count);
+    // The saved PCAP has microsecond precision. Ties cannot establish
+    // event order or distinguish a second tap from a partial copy.
+    let time = |p: &Packet| p.t_ns / 1000;
+    if packets.iter().any(|p| p.decrypted) {
+        return Err(format!("{td}: expected unprotected captures"));
+    }
+    if packets
+        .chunks_exact(count)
+        .any(|tap| tap.windows(2).any(|p| time(&p[0]) >= time(&p[1])))
+        || time(&ordered[count - 1]).saturating_sub(time(&ordered[0])) >= 247_000_000
+    {
+        return Err(format!("{td}: inconclusive short workflow timing"));
+    }
+    // Coaptic clients use eight-byte tokens and record a client tap.
+    // The coap-rs fixture uses an empty token and only a server tap.
+    let token_len = if other.is_empty() { 0 } else { 8 };
+    if !other.is_empty() {
+        for (i, (client, server)) in ordered.iter().zip(other).enumerate() {
+            let (sent, received) = if i % 2 == 0 {
+                (client, server)
+            } else {
+                (server, client)
+            };
+            if (sent.src, sent.dst, &sent.bytes) != (received.src, received.dst, &received.bytes) {
+                return Err(format!("{td}: endpoint captures disagree"));
+            }
+            if time(sent) >= time(received) {
+                return Err(format!("{td}: inconclusive endpoint timing"));
+            }
+        }
+    }
+    let messages = ordered
+        .iter()
+        .map(|p| decode(&p.bytes).map_err(|e| format!("conditional capture: {e:?}")))
+        .collect::<Result<Vec<_>, _>>()?;
     let path = match td {
         "TD_COAP_CORE_20" => "multi-format",
         "TD_COAP_CORE_23" => "create1",
         _ => "validate",
     };
+    let mut assigned = HashSet::new();
     for (i, pair) in messages.chunks_exact(2).enumerate() {
         let (request, response) = (&pair[0], &pair[1]);
+        // Each step is a new exchange well inside EXCHANGE_LIFETIME.
+        // CORE_22 names CMID4 twice. Apply RFC 7252 §4.4 per endpoint pair.
+        let owner = &ordered[i * 2];
+        if !assigned.insert((owner.src, owner.dst, request.message_id().get())) {
+            return Err(format!("{td}: reused request MID on the same endpoints"));
+        }
+        // These four fixture workflows use one literal path and no
+        // additional routing, representation or block options.
+        let expected_request: &[u16] = match (td, i) {
+            ("TD_COAP_CORE_20", _) => &[11, 17],
+            ("TD_COAP_CORE_21", 1 | 3) => &[4, 11],
+            ("TD_COAP_CORE_22", 1 | 4) => &[1, 11, 12],
+            ("TD_COAP_CORE_23", 0 | 1) => &[5, 11, 12],
+            _ if methods[i] == Code::PUT => &[11, 12],
+            _ => &[11],
+        };
+        let expected_response: &[u16] = match codes[i] {
+            Code::VALID => &[4],
+            Code::CONTENT if matches!(td, "TD_COAP_CORE_21" | "TD_COAP_CORE_22") => &[4, 12],
+            Code::CONTENT => &[12],
+            _ => &[],
+        };
+        for (message, numbers) in [(request, expected_request), (response, expected_response)] {
+            if !message
+                .options()
+                .map(|o| o.number().get())
+                .eq(numbers.iter().copied())
+                || message.options().any(|o| match o.number().get() {
+                    1 | 4 => !(1..=8).contains(&o.value().len()),
+                    5 => !o.value().is_empty(),
+                    12 | 17 => o.value().len() > 2,
+                    _ => false,
+                })
+            {
+                return Err(format!("{td}: transaction {i} unexpected options"));
+            }
+        }
         if request.ty() != Type::Confirmable
+            || request.token().as_bytes().len() != token_len
             || request.code() != methods[i]
             || request.uri_path().collect::<Vec<_>>() != [Ok(path)]
             || response.ty() != Type::Acknowledgement
@@ -452,8 +521,11 @@ fn grade_conditional(td: &str, packets: &[Packet]) -> Result<(), String> {
         if response.code() != Code::CONTENT && !response.payload().is_empty() {
             return Err("unexpected conditional response body".into());
         }
-        if response.code() == Code::CONTENT && !matches!(response.content_format(), Some(Ok(_))) {
-            return Err("conditional representation lacks Content-Format".into());
+        if response.code() == Code::CONTENT
+            && td != "TD_COAP_CORE_20"
+            && response.content_format() != Some(Ok(coaptic::message::ContentFormat::TEXT_PLAIN))
+        {
+            return Err("expected text/plain conditional representation".into());
         }
     }
     let tags = |i: usize| messages[i].etag().map(|v| v.to_vec()).collect::<Vec<_>>();
@@ -512,6 +584,7 @@ fn grade_conditional(td: &str, packets: &[Packet]) -> Result<(), String> {
                 || matches(8) != tags(5)
                 || tags(11).len() != 1
                 || tags(11) == tags(5)
+                || tags(11) == tags(1)
             {
                 return Err("CORE22 conditional ETag lifecycle".into());
             }
@@ -755,7 +828,8 @@ fn grade_observe_pumping(packets: &[Packet]) -> Result<(), String> {
                     || ordered[cursor].dst != server
                     || request.ty() != Type::Confirmable
                     || request.code() != Code::GET
-                    || request.token() != registration.token()
+                    // RFC 7959 §3.4 reserves the registration token for notifications.
+                    || request.token() == registration.token()
                     || !client_mids.insert(request.message_id())
                     || request.uri_path().collect::<Vec<_>>() != [Ok("obs-pumping")]
                     || request.observe().is_some()
@@ -876,7 +950,8 @@ fn grade_observe_large(packets: &[Packet]) -> Result<(), String> {
             || ordered[request_index].dst != server
             || request.ty() != Type::Confirmable
             || request.code() != Code::GET
-            || request.token() != registration.token()
+            // RFC 7959 §3.4 reserves the registration token for notifications.
+            || request.token() == registration.token()
             || !client_mids.insert(request.message_id())
             || request.uri_path().collect::<Vec<_>>() != [Ok("obs-large")]
             || request.observe().is_some()
@@ -1146,34 +1221,9 @@ fn grade_observe_owner_request(packets: &[Packet], cancel: bool) -> Result<(), S
         decode(&ordered[i].bytes).map_err(|e| format!("Observe owner packet {i}: {e:?}"))
     };
     let registration = parse(0)?;
-    let request = parse(6)?;
-    let reply = parse(7)?;
+    check_owner_exchange(&ordered, cancel)?;
     let client = ordered[0].src;
     let server = ordered[0].dst;
-    if ordered[6].src != client
-        || ordered[6].dst != server
-        || request.ty() != Type::Confirmable
-        || request.code() != Code::GET
-        || request.uri_path().collect::<Vec<_>>() != [Ok("obs")]
-        || request.observe() != if cancel { Some(Ok(1)) } else { None }
-        || request.token().is_empty()
-        || (request.token() == registration.token()) != cancel
-        || request.message_id() == registration.message_id()
-    {
-        return Err("Observe owner request path/endpoint/token/MID/Observe".into());
-    }
-    if ordered[7].src != server
-        || ordered[7].dst != client
-        || reply.ty() != Type::Acknowledgement
-        || reply.code() != Code::CONTENT
-        || reply.message_id() != request.message_id()
-        || reply.token() != request.token()
-        || reply.observe().is_some()
-        || reply.payload() != crate::site::OBS_BODY
-        || reply.content_format() != Some(Ok(coaptic::message::ContentFormat::TEXT_PLAIN))
-    {
-        return Err("Observe owner request complete ACK".into());
-    }
     if cancel {
         grade_confirmable_observe(&ordered[8..])?;
         if ordered[8].src != client
@@ -1202,6 +1252,43 @@ fn grade_observe_owner_request(packets: &[Packet], cancel: bool) -> Result<(), S
     Ok(())
 }
 
+// Caller verifies the complete TD length before checking this eight-packet prefix.
+fn check_owner_exchange(ordered: &[Packet], cancel: bool) -> Result<(), String> {
+    let parse = |i: usize| {
+        decode(&ordered[i].bytes).map_err(|e| format!("Observe owner packet {i}: {e:?}"))
+    };
+    let registration = parse(0)?;
+    let request = parse(6)?;
+    let reply = parse(7)?;
+    let client = ordered[0].src;
+    let server = ordered[0].dst;
+    if ordered[6].src != client
+        || ordered[6].dst != server
+        || request.ty() != Type::Confirmable
+        || request.code() != Code::GET
+        || request.uri_path().collect::<Vec<_>>() != [Ok("obs")]
+        || request.observe() != if cancel { Some(Ok(1)) } else { None }
+        || request.token().is_empty()
+        || (request.token() == registration.token()) != cancel
+        || request.message_id() == registration.message_id()
+    {
+        return Err("Observe owner request path/endpoint/token/MID/Observe".into());
+    }
+    if ordered[7].src != server
+        || ordered[7].dst != client
+        || reply.ty() != Type::Acknowledgement
+        || reply.code() != Code::CONTENT
+        || reply.message_id() != request.message_id()
+        || reply.token() != request.token()
+        || reply.observe().is_some()
+        || reply.payload() != crate::site::OBS_BODY
+        || reply.content_format() != Some(Ok(coaptic::message::ContentFormat::TEXT_PLAIN))
+    {
+        return Err("Observe owner request complete ACK".into());
+    }
+    Ok(())
+}
+
 /// Literal OBS_06 wire sequence plus same-endpoint fresh registration recovery.
 /// Quiet duration and discarded application delivery are checked by the runner.
 fn grade_observe_restart(packets: &[Packet]) -> Result<(), String> {
@@ -1215,13 +1302,32 @@ fn grade_observe_restart(packets: &[Packet]) -> Result<(), String> {
             ordered.len()
         ));
     }
-    grade_confirmable_observe(&ordered[..6])?;
+    if restart_control(&ordered[..8])? != Type::Reset {
+        return Err("OBS_06 matching empty RST".into());
+    }
     grade_confirmable_observe(&ordered[8..])?;
+    let initial = decode(&ordered[0].bytes).map_err(|e| format!("OBS_06 registration: {e:?}"))?;
+    let recovery = decode(&ordered[8].bytes).map_err(|e| format!("OBS_06 recovery: {e:?}"))?;
+    if ordered[8].src != ordered[0].src
+        || ordered[8].dst != ordered[0].dst
+        || recovery.token() == initial.token()
+    {
+        return Err("OBS_06 fresh registration on original endpoint".into());
+    }
+    Ok(())
+}
+
+/// Validate the entire pre-recovery wire prefix before classifying the
+/// response. An ACK proves a peer failure and can never pass OBS_06.
+pub(crate) fn restart_control(ordered: &[Packet]) -> Result<Type, String> {
+    if ordered.len() != 8 {
+        return Err("OBS_06 requires eight datagrams before recovery".into());
+    }
+    grade_confirmable_observe(&ordered[..6])?;
     let initial = decode(&ordered[0].bytes).map_err(|e| format!("OBS_06 registration: {e:?}"))?;
     let previous = decode(&ordered[4].bytes).map_err(|e| format!("OBS_06 previous: {e:?}"))?;
     let note = decode(&ordered[6].bytes).map_err(|e| format!("OBS_06 notification: {e:?}"))?;
     let reset = decode(&ordered[7].bytes).map_err(|e| format!("OBS_06 reset: {e:?}"))?;
-    let recovery = decode(&ordered[8].bytes).map_err(|e| format!("OBS_06 recovery: {e:?}"))?;
     let client = ordered[0].src;
     let server = ordered[0].dst;
     let seq = note
@@ -1243,7 +1349,8 @@ fn grade_observe_restart(packets: &[Packet]) -> Result<(), String> {
         || seq > 0x00ff_ffff
         || delta == 0
         || delta >= 0x0080_0000
-        || [0, 2, 4]
+        // RFC 7252 §§4.4–4.5 scope originating MIDs to the sender.
+        || [2, 4]
             .into_iter()
             .any(|i| decode(&ordered[i].bytes).is_ok_and(|p| p.message_id() == note.message_id()))
     {
@@ -1251,17 +1358,117 @@ fn grade_observe_restart(packets: &[Packet]) -> Result<(), String> {
     }
     if ordered[7].src != client
         || ordered[7].dst != server
-        || reset.ty() != Type::Reset
+        || ordered[7].bytes.len() != 4
+        || !matches!(reset.ty(), Type::Reset | Type::Acknowledgement)
         || reset.code() != Code::EMPTY
         || !reset.token().is_empty()
         || !reset.payload().is_empty()
         || reset.options().next().is_some()
         || reset.message_id() != note.message_id()
     {
-        return Err("OBS_06 matching empty RST".into());
+        return Err("OBS_06 matching empty control".into());
     }
-    if ordered[8].src != client || ordered[8].dst != server || recovery.token() == initial.token() {
-        return Err("OBS_06 fresh registration on original endpoint".into());
+    Ok(reset.ty())
+}
+
+/// Narrow failure witness for the stock observer. A transaction that
+/// satisfies this check must still fail the ordinary OBS_01 grader.
+pub fn stock_registration_fault(capture: &Capture) -> Result<(), String> {
+    let packets = capture.snapshot();
+    if !matches!(packets.len(), 2 | 6) {
+        return Err("OBS_01 incomplete stock fault trace".into());
+    }
+    stock_observer_packets(&packets)
+}
+
+/// The OBS_10 registration fault is attributable only after a complete,
+/// independently checked plain GET and two more notifications on the old token.
+/// This witness cannot qualify the exchange as a passing TD.
+pub fn stock_owner_registration_fault(capture: &Capture) -> Result<(), String> {
+    let packets = capture.snapshot();
+    if packets.len() != 12 || packets.iter().any(|p| p.decrypted) {
+        return Err("OBS_10 incomplete stock owner trace".into());
+    }
+    check_owner_exchange(&packets, false)?;
+    for (index, option_count) in [(0, 2), (6, 1), (7, 1)] {
+        let message = decode(&packets[index].bytes)
+            .map_err(|e| format!("OBS_10 owner packet {index}: {e:?}"))?;
+        if message.options().count() != option_count
+            || (index == 6 && !message.payload().is_empty())
+        {
+            return Err("OBS_10 unexpected owner request or reply options/body".into());
+        }
+    }
+    stock_observer_packets(&packets)
+}
+
+fn stock_observer_packets(packets: &[Packet]) -> Result<(), String> {
+    let parse = |i: usize| {
+        decode(&packets[i].bytes).map_err(|error| format!("OBS_01 packet {i}: {error:?}"))
+    };
+    let request = parse(0)?;
+    let client = packets[0].src;
+    let server = packets[0].dst;
+    if client == server
+        || request.ty() != Type::Confirmable
+        || request.code() != Code::GET
+        || request.token().is_empty()
+        || request.uri_path().collect::<Vec<_>>() != [Ok("obs")]
+        || request.observe() != Some(Ok(0))
+        || !request.payload().is_empty()
+    {
+        return Err("OBS_01 stock fault registration".into());
+    }
+    for (index, sequence, body) in [
+        (1, 0, crate::site::OBS_BODY),
+        (2, 1, crate::site::OBS_BODY_2),
+        (4, 2, crate::site::OBS_BODY),
+        (8, 3, crate::site::OBS_BODY_2),
+        (10, 4, crate::site::OBS_BODY),
+    ] {
+        if index >= packets.len() {
+            break;
+        }
+        let message = parse(index)?;
+        // coap 0.28.1 observer.rs uses the high four bytes of FNV-1a.
+        let hash = body.iter().fold(0xcbf29ce484222325_u64, |v, b| {
+            (v ^ u64::from(*b)).wrapping_mul(0x100000001b3)
+        });
+        if packets[index].src != server
+            || packets[index].dst != client
+            || message.ty()
+                != if index == 1 {
+                    Type::NonConfirmable
+                } else {
+                    Type::Confirmable
+                }
+            || message.code() != Code::CONTENT
+            || message.token() != request.token()
+            || message.observe() != Some(Ok(sequence))
+            || message.content_format().is_some()
+            || message.payload() != body
+            || message.etag().collect::<Vec<_>>() != [&hash.to_be_bytes()[..4]]
+            || message.size2() != Some(Ok(5))
+            || message.options().count() != 3
+        {
+            return Err("OBS_01 stock fault representation".into());
+        }
+        if index == 1 {
+            if message.message_id() != request.message_id() {
+                return Err("OBS_01 stock registration MID".into());
+            }
+        } else {
+            let ack = parse(index + 1)?;
+            if packets[index + 1].src != client
+                || packets[index + 1].dst != server
+                || !ack.is_empty_ack()
+                || ack.message_id() != message.message_id()
+                || packets[index + 1].bytes.len() != 4
+                || u32::from(message.message_id().get()) != sequence
+            {
+                return Err("OBS_01 stock notification ACK".into());
+            }
+        }
     }
     Ok(())
 }
@@ -1335,8 +1542,9 @@ fn grade_confirmable_observe(packets: &[Packet]) -> Result<(), String> {
             }
         } else {
             let ack = parsed[i + 1];
-            if p.message_id() == parsed[0].message_id()
-                || (i == 4 && p.message_id() == parsed[2].message_id())
+            // A server CON may use the client's GET MID. Only a second
+            // server CON reusing its first MID conflicts here.
+            if (i == 4 && p.message_id() == parsed[2].message_id())
                 || ordered[i + 1].src != client
                 || ordered[i + 1].dst != server
                 || !ack.is_empty_ack()
@@ -2272,15 +2480,34 @@ mod observe_reset_tests {
     use super::*;
     #[test]
     fn observe_server_reset_real_elapsed_recovery_and_mutation_refusal() {
+        for client in ["coap-rs", "coaptic"] {
+            check(client);
+        }
+        assert!(
+            crate::runner::run_td(
+                "TD_COAP_OBS_04",
+                crate::runner::Pair {
+                    client: "coaptic",
+                    server: "coap-rs"
+                }
+            )
+            .error
+            .as_deref()
+            .unwrap()
+            .starts_with("SKIP:")
+        );
+    }
+
+    fn check(client: &'static str) {
         let started = std::time::Instant::now();
         let result = crate::runner::run_td(
             "TD_COAP_OBS_04",
             crate::runner::Pair {
-                client: "coaptic",
+                client,
                 server: "coaptic",
             },
         );
-        assert!(result.error.is_none(), "{:?}", result.error);
+        assert!(result.error.is_none(), "{client}: {:?}", result.error);
         assert!(started.elapsed() >= std::time::Duration::from_secs(160));
         let mut packets = result.capture.snapshot();
         packets.sort_by_key(|p| p.t_ns);
@@ -2332,7 +2559,9 @@ mod observe_reset_tests {
             std::fs::create_dir_all(&directory).unwrap();
             result
                 .capture
-                .write_pcap(std::fs::File::create(directory.join("obs-04-coaptic.pcap")).unwrap())
+                .write_pcap(
+                    std::fs::File::create(directory.join(format!("obs-04-{client}.pcap"))).unwrap(),
+                )
                 .unwrap();
         }
     }
@@ -2343,15 +2572,34 @@ mod observe_off_tests {
     use super::*;
     #[test]
     fn observe_client_off_updated_retries_stop_and_recover() {
+        for client in ["coap-rs", "coaptic"] {
+            check(client);
+        }
+        assert!(
+            crate::runner::run_td(
+                "TD_COAP_OBS_05",
+                crate::runner::Pair {
+                    client: "coaptic",
+                    server: "coap-rs"
+                }
+            )
+            .error
+            .as_deref()
+            .unwrap()
+            .starts_with("SKIP:")
+        );
+    }
+
+    fn check(client: &'static str) {
         use coaptic::message::{Message, Opt, encode, encode_uint};
         let result = crate::runner::run_td(
             "TD_COAP_OBS_05",
             crate::runner::Pair {
-                client: "coaptic",
+                client,
                 server: "coaptic",
             },
         );
-        assert!(result.error.is_none(), "{:?}", result.error);
+        assert!(result.error.is_none(), "{client}: {:?}", result.error);
         let packets = result.capture.snapshot();
         assert_eq!(packets.len(), 17);
         grade_observe_client_off(&packets).unwrap();
@@ -2458,30 +2706,14 @@ mod observe_off_tests {
                 "accepted changed retained timer at {target}"
             );
         }
-        for pair in [
-            crate::runner::Pair {
-                client: "coap-rs",
-                server: "coaptic",
-            },
-            crate::runner::Pair {
-                client: "coaptic",
-                server: "coap-rs",
-            },
-        ] {
-            assert!(
-                crate::runner::run_td("TD_COAP_OBS_05", pair)
-                    .error
-                    .as_deref()
-                    .unwrap()
-                    .starts_with("SKIP:")
-            );
-        }
         if let Some(directory) = std::env::var_os("COAPTIC_OBSERVE_CAPTURE_DIR") {
             let directory = std::path::PathBuf::from(directory);
             std::fs::create_dir_all(&directory).unwrap();
             result
                 .capture
-                .write_pcap(std::fs::File::create(directory.join("obs-05-coaptic.pcap")).unwrap())
+                .write_pcap(
+                    std::fs::File::create(directory.join(format!("obs-05-{client}.pcap"))).unwrap(),
+                )
                 .unwrap();
         }
     }

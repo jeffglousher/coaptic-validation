@@ -22,7 +22,11 @@ def check_peer(executable, peer, security, size, shape, operations):
         if peer == "libcoap-handler":
             server.extend(["--handler-response", shape])
     else:
-        server = [str(executable), "coaptic-async", *address, "1472"]
+        if peer not in ("coaptic", "coaptic-async", "coaptic-mio"):
+            raise ValueError("unknown Coaptic server")
+        if peer == "coaptic-mio" and (shape != "piggyback" or security != "unprotected"):
+            raise ValueError("Mio comparison requires unprotected piggyback")
+        server = [str(executable), "coaptic-async" if peer == "coaptic" else peer, *address, "1472"]
         if security == OSCORE:
             server.append("{credentials}")
         if shape == "separate-con":

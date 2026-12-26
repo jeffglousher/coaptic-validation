@@ -248,6 +248,13 @@ impl Peer for CoapticPeer {
             .map_err(|error| PeerError(format!("server reset completion: {error}")))
     }
 
+    fn suspend_observe_client(&mut self) -> Result<(), PeerError> {
+        // This App only progresses on explicit poll. Retain its socket and
+        // stop polling until the runner drops this peer.
+        self.observe.as_ref().ok_or("no observe client")?;
+        Ok(())
+    }
+
     fn restart_observe_client(&mut self) -> Result<(), PeerError> {
         let previous = self.observe.take().ok_or("no observe client")?;
         let app = bind_client(previous.app.into_io())?;
@@ -700,6 +707,7 @@ fn intern_path(path: &[String]) -> Result<&'static str, PeerError> {
 
 fn view_app(resp: Response) -> ClientResponse {
     ClientResponse {
+        datagram: resp.message_id().zip(resp.token()),
         ty: resp.ty().unwrap_or(Type::Acknowledgement),
         code: resp.code(),
         payload: resp.payload().to_vec(),
@@ -743,6 +751,7 @@ fn client_ping<T: DatagramIo<Error = std::io::Error>>(
                 let parsed = decode(&buf[..n]).map_err(|e| format!("{e:?}"))?;
                 if parsed.message_id() == mid && parsed.is_empty_rst() {
                     return Ok(ClientResponse {
+                        datagram: Some((parsed.message_id(), parsed.token())),
                         ty: Type::Reset,
                         code: Code::EMPTY,
                         payload: Vec::new(),

@@ -1,0 +1,496 @@
+"""Controlled-clock Q-Block1 cancellation on IPv4 loopback.
+
+The driver supplies prior Q-Block support knowledge. No discovery, timing,
+protected operation, or full protocol qualification is inferred. Keep every
+raw run in a new private directory. Verify against its externally held digest.
+"""
+from contextlib import ExitStack
+from hashlib import sha256
+from pathlib import Path
+import argparse
+import json
+import queue
+import select
+import socket
+import subprocess
+import sys
+import threading
+import time
+
+import psutil
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT / "tools/interop"))
+import qblock_verified as q
+from qblock_verified import run as wire
+
+PROFILE = "unprotected-app-q1-cancel/2"
+HOST = "127.0.0.1"
+FIXTURE = HERE.parent / "peers/coaptic-udp/examples/q1-cancel.rs"
+CLIENT = [f"{kind}-{i}" for kind in ("live", "cancel", "reuse") for i in range(3)]
+SERVER = ["keep", "current", "foreign", "other-mid", "overdue", "replaced", "latest"]
+BODY = bytes(i % 251 for i in range(3000))
+BODIES = [bytes((i + 19 * lane) % 251 for i in range(1024)) for lane in range(4)]
+
+
+def require(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def digest(path):
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def source_digest(path):
+    # Git checkouts can convert text line endings. Images and evidence stay byte-exact.
+    return sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def encode(data):
+    return json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+
+
+def mid(number):
+    return number.to_bytes(2, "big")
+
+
+def fragment(lane, num, repair=False):
+    number = 10 * lane + num + (5 if repair else 0)
+    options = [(11, b"sink"), (12, b"*"), (19, bytes([16*num + (4 if num == 3 else 12)])),
+               (60, mid(1024)), (292, bytes([65 + lane]))]
+    return wire.coap_message(3, 0x4000+number, mid(0x8000+number), options,
+                             BODIES[lane][num*256:(num+1)*256], non=True)
+
+
+def report(packet, missing, number):
+    return wire.coap_message(136, number, wire.packet_token(packet), [(12, mid(272))],
+                             bytes([missing]), non=True)
+
+
+def stored(packet, number):
+    return wire.coap_message(68, number, wire.packet_token(packet), [], b"stored", non=True)
+
+
+def reset(packet):
+    return b"\x70\x00" + packet[2:4]
+
+
+def read_block(packet, tag, num):
+    require(0x50 < packet[0] <= 0x58 and packet[1] == 3, "expected NON PUT")
+    opts, body = q.envelope(packet)
+    expected = (num << 4) + (6 if num == 2 else 14)
+    require(opts.get(11) == [b"sink"] and opts.get(292) == [tag] and
+            opts.get(19) == [bytes([expected])] and opts.get(60) == [mid(len(BODY))]
+            and set(opts) <= {11, 12, 19, 60, 292}
+            and body == BODY[num*1024:(num+1)*1024], "wrong upload fragment")
+    return wire.packet_token(packet)
+
+
+def exercise_client(step, case, marks):
+    shared = case.startswith("shared-")
+    kind, which = case.removeprefix("shared-").split("-")
+    which = int(which)
+    gap = (which+1) % 3
+    used_mids, used_tokens = set(), set()
+
+    def train(action, tick, tag):
+        packets, events = step(action, tick)
+        require(len(packets) == 3 and not events, "initial upload train")
+        tokens = set()
+        for i, packet in enumerate(packets):
+            token = read_block(packet, tag, i)
+            require(packet[2:4] not in used_mids and token not in used_tokens, "reused operation identity")
+            used_mids.add(packet[2:4])
+            tokens.add(token)
+        require(len(tokens) == (1 if shared else 3), "wrong token profile")
+        used_tokens.update(tokens)
+        return packets
+
+    old = train("start", 0, b"A")
+    if kind != "live":
+        require(step("cancel", 5) == ([], ["CANCEL true"])
+                and step("take", 5) == ([], ["CANCELLED"]), "cancellation not established")
+    if kind == "reuse":
+        fresh = train("fresh", 10, b"B")
+    # Use a token from an actually received block, distinct from the omitted block.
+    msg = report(old[which], gap, 0x3100)
+    packets, events = step("poll", 5000, msg)
+    if kind == "live":
+        require(not events and len(packets) == 1, "live repair not reached")
+        repaired = packets[0]
+        read_block(repaired, b"A", gap)
+        require(repaired[2:4] not in used_mids and
+                q.envelope(repaired) == q.envelope(old[gap]), "repair changed fragment or reused MID")
+        used_mids.add(repaired[2:4])
+        used_tokens.add(wire.packet_token(repaired))
+        marks["repair"] = True
+        require(step("poll", 5010, stored(repaired, 0x3101)) == ([], [])
+                and step("take", 5010) == ([], ["STORED"]), "live completion")
+    else:
+        marks["reset"] = packets == [reset(msg)] and not events
+    if kind != "reuse":
+        fresh = train("fresh", 5020, b"B")
+    require(step("poll", 5030, stored(fresh[-1], 0x3102)) == ([], [])
+            and step("take", 5030) == ([], ["STORED"]), "fresh completion")
+    marks["fresh"] = True
+    return marks.get("reset", True)
+
+
+def missing_reports(packets):
+    reports = {}
+    for packet in packets:
+        options, data = q.envelope(packet)
+        token = wire.packet_token(packet)
+        lane, = [k for k in (0, 1) if token in
+                 [wire.packet_token(fragment(k, i)) for i in range(4) if i != 1+k]]
+        require(packet[0] >> 4 == 5 and packet[1] == 136 and options == {12: [mid(272)]}
+                and data == bytes([1+lane]) and lane not in reports, "wrong gap report")
+        reports[lane] = packet
+    require(len({v[2:4] for v in reports.values()}) == len(reports), "aliased reports")
+    return reports
+
+
+def exercise_server(step, case, marks):
+    pressure = case.startswith("pressure-")
+    case = case.removeprefix("pressure-")
+    writes = []
+
+    def count(i, tick):
+        token = mid(0x9900+i)
+        request = wire.coap_message(1, 0x6600+i, token, [(11, b"sink")])
+        packets, events = step("poll", tick, request, 1)
+        require(len(packets) == 1 and not events, "effect probe incomplete")
+        p = packets[0]
+        require(p[:6] == b"\x62\x45" + request[2:6] and
+                q.envelope(p)[1] == len(writes).to_bytes(4, "big"), "effect probe mismatch")
+
+    def reports(tick, stimulus=None, source=0):
+        packets, events = step("poll", tick, stimulus, source)
+        rest, more = step("poll", tick)
+        require(not events and not more, "write before repair")
+        return missing_reports(packets + rest)
+
+    def finish(lane, tick, can_be_absent=False):
+        request = fragment(lane, 1+lane, True) if lane < 2 else fragment(lane, 3)
+        packets, events = step("poll", tick, request)
+        if can_be_absent and not events and not packets:
+            return False
+        require(events == ["WRITE " + BODIES[lane].hex()], "incomplete or duplicate application effect")
+        writes.append(lane)
+        require(len(packets) == 1 and packets[0][0] >> 4 == 5 and packets[0][1] == 68 and
+                wire.packet_token(packets[0]) in {wire.packet_token(request), *(
+                    wire.packet_token(fragment(lane, n)) for n in range(4) if lane >= 2 or n != 1+lane)} and
+                q.envelope(packets[0])[1] == b"stored", "missing stored receipt")
+        return True
+
+    count(0, 0)
+    for t, (lane, num) in enumerate(((0, 0), (1, 0), (1, 1), (0, 2), (0, 3), (1, 3)), 1):
+        require(step("poll", t, fragment(lane, num)) == ([], []), "incomplete body response")
+    first = reports(5000)
+    require(set(first) == {0, 1}, "missing initial report")
+    cancelled = case in ("current", "overdue", "latest")
+    marks["first"] = [p[2:4].hex() for p in (first[0], first[1])]
+    stimulus = reset(first[0])
+    if case in ("replaced", "latest"):
+        second = reports(14000)
+        require(set(second) == {0, 1}, "report replacement not reached")
+        if case == "latest":
+            stimulus = reset(second[0])
+        require(step("poll", 14001, stimulus) == ([], []), "response to Reset")
+    else:
+        if case == "other-mid":
+            number = next(n for n in range(3) if mid(n).hex() not in marks["first"])
+            stimulus = b"\x70\x00" + mid(number)
+        if case not in ("keep", "overdue"):
+            require(step("poll", 5010, stimulus, int(case == "foreign")) == ([], []), "response to Reset")
+        second = reports(14000, stimulus if case == "overdue" else None)
+        require(1 in second, "sibling retry absent")
+    require(len({p[2:4] for p in (*first.values(), *second.values())}) == 2 + len(second),
+            "report Message ID reused")
+    marks["retry"] = sorted(second)
+    count(1, 14002)
+    if pressure:
+        # Neither original operation has been repaired. A later successful
+        # upload after repairing a sibling cannot establish early slot reuse.
+        prefix = fragment(2, 0)
+        packets, events = step("poll", 14002, prefix)
+        require(not events, "write on a prefix")
+        if packets:
+            reply, = packets
+            require(reply[0] >> 4 == 5 and reply[1] in (141, 157, 163)
+                    and wire.packet_token(reply) == wire.packet_token(prefix),
+                    "third body received no matching capacity refusal")
+            q.envelope(reply)
+            marks["refusal"] = reply[1]
+            marks["early"] = False
+        else:
+            for num in (1, 2):
+                require(step("poll", 14002, fragment(2, num)) == ([], []), "early prefix refused")
+            marks["early"] = finish(2, 14002)
+        count(5, 14002)
+    # Exercise the retained sibling before probing for residual state.
+    marks["sibling"] = finish(1, 14003)
+    count(2, 14004)
+    marks["original_committed"] = finish(0, 14005, True)
+    count(3, 14006)
+    lane = 3 if pressure else 2
+    for num in range(3):
+        require(step("poll", 14007+num, fragment(lane, num)) == ([], []), "fresh prefix refused")
+    marks["fresh"] = finish(lane, 14010)
+    count(4, 14011)
+    return ((not pressure or marks["early"] == cancelled) and
+            marks["original_committed"] != cancelled and
+            (case in ("replaced", "latest") or (0 in second) != cancelled))
+
+
+def bind():
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.bind((HOST, 0))
+    return s
+
+
+def owner(pid, exe, port):
+    process = psutil.Process(pid)
+    require(Path(process.exe()).samefile(exe), "wrong fixture")
+    rows = process.net_connections(kind="udp4")
+    require(len(rows) == 1 and tuple(rows[0].laddr) == (HOST, port), "wrong worker socket")
+    return [pid, round(process.create_time()*1_000_000), port]
+
+
+def parse(row, entry, action, tick, packet=None, channel=0):
+    ports = row["ports"]
+    delivery = [channel, packet.hex()] if packet else None
+    require(entry["in"] == delivery and entry["cmd"] == [action, tick], "changed stimulus")
+    # The fixture logs a receive synchronously before handing the packet to
+    # the App. Earlier events cannot be attributed to processing this input.
+    if delivery:
+        require(entry["lines"] and entry["lines"][0] == f"RX {ports[channel]} {packet.hex()}",
+                "delivery must precede response or handler effect")
+    received, sent, effects = [], [], []
+    for line in entry["lines"]:
+        if line.startswith(("RX ", "TX ")):
+            direction, port, data = line.split()
+            frame = [ports.index(int(port)), data]
+            require(4 <= len(bytes.fromhex(data)) <= 1472, "packet length")
+            (received if direction == "RX" else sent).append(frame)
+        else:
+            effects.append(line)
+    require(received == ([delivery] if packet else []), "delivery not confirmed at App")
+    require(entry["out"] == sent, "endpoint and external UDP observations disagree")
+    require(all(k == channel for k, _ in sent), "reply sent to wrong peer")
+    return [bytes.fromhex(data) for _, data in sent], effects
+
+
+def reader(stream, lines):
+    try:
+        for line in stream:
+            if len(line) > 10000:
+                return
+            lines.put_nowait(line.rstrip("\r\n"))
+    finally:
+        stream.close()
+
+
+def acquire(exe, row):
+    with ExitStack() as stack:
+        socks = [stack.enter_context(bind()) for _ in range(2)]
+        ports = [s.getsockname()[1] for s in socks]
+        row["ports"] = ports
+        proc = stack.enter_context(subprocess.Popen(
+            [str(exe), row["role"], str(ports[0])], stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="ascii"))
+        lines = queue.Queue(maxsize=128)
+        thread = threading.Thread(target=reader, args=(proc.stdout, lines), daemon=True)
+        thread.start()
+        try:
+            ready, number = lines.get(timeout=5).split()
+            require(ready == "READY" and 0 < int(number) <= 65535, "missing ready")
+            address = (HOST, int(number))
+            row["worker"] = owner(proc.pid, exe, address[1])
+
+            def step(action, tick, packet=None, channel=0):
+                entry = dict(cmd=[action, tick], lines=[], out=[], start=time.monotonic_ns())
+                entry["in"] = [channel, packet.hex()] if packet else None
+                row["steps"].append(entry)
+                if packet:
+                    require(socks[channel].sendto(packet, address) == len(packet), "send")
+                proc.stdin.write(f"{action} {tick}\n")
+                proc.stdin.flush()
+                marker = f"DONE {action} {tick}"
+                for _ in range(20):
+                    line = lines.get(timeout=3)
+                    if line == marker:
+                        break
+                    entry["lines"].append(line)
+                else:
+                    raise ValueError("unfinished step")
+                expected = sum(line.startswith("TX ") for line in entry["lines"])
+                while len(entry["out"]) < expected:
+                    readable = select.select(socks, [], [], 1)[0]
+                    require(readable, "external observation missing")
+                    for s in readable:
+                        data, source = s.recvfrom(1473)
+                        require(source == address and len(data) <= 1472, "UDP source or size")
+                        entry["out"].append([socks.index(s), data.hex()])
+                require(not select.select(socks, [], [], 0)[0], "extra datagram")
+                entry["end"] = time.monotonic_ns()
+                return parse(row, entry, action, tick, packet, channel)
+
+            status, marks = judge(row, step)
+            row.update(status=status, marks=marks)
+            row["after"] = owner(proc.pid, exe, address[1])
+            proc.stdin.write("quit\n")
+            proc.stdin.flush()
+            proc.wait(timeout=3)
+            thread.join(timeout=1)
+            require(not thread.is_alive() and lines.empty() and not proc.stderr.read()
+                    and not select.select(socks, [], [], .02)[0] and proc.returncode == 0,
+                    "unclean terminal state")
+            row["exit"] = proc.returncode
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=3)
+            thread.join(timeout=1)
+
+
+def judge(row, step):
+    test = exercise_client if row["role"] == "client" else exercise_server
+    marks = {}
+    passed = test(step, row["case"], marks)
+    return ("PASS" if passed else "FAIL"), marks
+
+
+def replay(row):
+    worker = row["worker"]
+    ports = row["ports"]
+    require(len(worker) == 3 and worker == row["after"] and row["exit"] == 0 and
+            all(type(n) is int and n > 0 for n in worker[:2]) and len(ports) == 2 and
+            all(type(p) is int and 0 < p <= 65535 for p in ports+[worker[2]]) and
+            len(set(ports+[worker[2]])) == 3, "ownership")
+    index = 0
+    last = row["start"]
+
+    def step(*args):
+        nonlocal index, last
+        entry = row["steps"][index]
+        index += 1
+        require(last <= entry["start"] <= entry["end"] <= row["end"], "invalid chronology")
+        last = entry["end"]
+        return parse(row, entry, *args)
+
+    status, marks = judge(row, step)
+    require(index == len(row["steps"]) and status == row["status"] and
+            encode(marks) == encode(row["marks"]), "unmatched step or grade")
+    return status
+
+
+def order(body_token=False, pressure=False):
+    require(not (body_token and pressure), "separate control schedules")
+    cases = [("client", case) for case in CLIENT] + [("server", case) for case in SERVER]
+    if body_token:
+        cases = [("client", "shared-"+case) for case in CLIENT]
+    if pressure:
+        cases = [("server", "pressure-"+case) for case in SERVER]
+    return [[side, role, case] for repeat in range(2) for role, case in
+            (reversed(cases) if repeat else cases) for side in ([1, 0] if repeat else [0, 1])]
+
+
+def plan(files, body_token=False, pressure=False):
+    scope = "/body-token" if body_token else "/slot-pressure" if pressure else ""
+    binaries = [digest(p) for p in files]
+    require(len(binaries) == len(set(binaries)) == 2, "two different images required")
+    return dict(profile=PROFILE + scope, order=order(body_token, pressure),
+                binaries=binaries,
+                fixture=source_digest(FIXTURE), driver=source_digest(Path(__file__)),
+                helpers=[source_digest(Path(mod.__file__)) for mod in (wire, q)],
+                references=["9177/4.3", "9177/5", "9177/6", "9177/7.2", "7252/4.4", "9175/3.3"],
+                topology="IPv4 loopback, separate processes, unprotected, deterministic App clock",
+                limits="Role controls only. No discovery, protected traffic, wall timing or release credit.")
+
+
+def verify(folder, files, seal, body_token=False, pressure=False):
+    require(not (folder/"finish.json").is_symlink() and not (folder/"plan.json").is_symlink()
+            and digest(folder/"finish.json") == seal, "finish receipt mismatch")
+    finish = json.loads((folder/"finish.json").read_bytes())
+    require(finish["plan"] == digest(folder/"plan.json") and
+            json.loads((folder/"plan.json").read_bytes()) == plan(files, body_token, pressure), "changed plan")
+    schedule = order(body_token, pressure)
+    names = [f"trial-{i:03}.json" for i in range(len(schedule))]
+    require({p.name for p in folder.iterdir()} == {*names, "finish.json", "plan.json"}, "file set")
+    require(len(finish["hashes"]) == len(set(finish["hashes"])) == len(schedule), "missing or copied trial")
+    workers = set()
+    last = 0
+    results = []
+    for i, (name, expected, pin) in enumerate(zip(names, schedule, finish["hashes"], strict=True)):
+        path = folder/name
+        require(not path.is_symlink() and digest(path) == pin, "trial digest")
+        row = json.loads(path.read_bytes())
+        require(row["index"] == i and [row["side"], row["role"], row["case"]] == expected
+                and last <= row["start"] < row["end"] and row["binary"] == digest(files[row["side"]]),
+                "wrong trial")
+        last = row["end"]
+        if "worker" in row:
+            process = tuple(row["worker"][:2])
+            require(process not in workers, "process already counted")
+            workers.add(process)
+        if "error" in row:
+            require("exit" not in row and row["status"] == "INCOMPLETE", "interrupted trial")
+        else:
+            replay(row)
+        results.append(row)
+    return results
+
+
+def save(path, obj):
+    with path.open("xb") as f:
+        f.write(encode(obj)+b"\n")
+    return digest(path)
+
+
+def capture(folder, files, body_token=False, pressure=False):
+    require(not folder.is_relative_to(ROOT) and not folder.exists(), "new private destination required")
+    frozen = plan(files, body_token, pressure)
+    folder.mkdir()
+    record = dict(plan=save(folder/"plan.json", frozen), hashes=[])
+    for i, (side, role, case) in enumerate(frozen["order"]):
+        row = dict(index=i, side=side, role=role, case=case, binary=frozen["binaries"][side],
+                   steps=[], start=time.monotonic_ns())
+        try:
+            acquire(files[side], row)
+        except (AssertionError, IndexError, KeyError, ValueError, OSError, psutil.Error,
+                queue.Empty, subprocess.TimeoutExpired) as exc:
+            row.update(status="INCOMPLETE", error=f"{type(exc).__name__} {str(exc)[:120]}")
+        row["end"] = time.monotonic_ns()
+        record["hashes"].append(save(folder/f"trial-{i:03}.json", row))
+        print(i, side, role, case, row["status"], row.get("error", ""), flush=True)
+        require(sum(p.stat().st_size for p in folder.iterdir()) <= 8*1024**2, "evidence budget")
+    require(plan(files, body_token, pressure) == frozen, "inputs changed")
+    return save(folder/"finish.json", record)
+
+
+if __name__ == "__main__":
+    from collections import Counter
+
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("folder", type=Path)
+    cli.add_argument("images", nargs=2, type=Path)
+    cli.add_argument("--verify", metavar="FINISH_SHA256")
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--slot-pressure", action="store_true", help="offer a third upload before repair")
+    mode.add_argument("--body-token", action="store_true", help="separate client run with one token per body")
+    args = cli.parse_args()
+    target = args.folder.resolve()
+    images = [p.resolve(strict=True) for p in args.images]
+    seal = args.verify
+    if seal is None:
+        seal = capture(target, images, args.body_token, args.slot_pressure)
+    print("finish", seal, flush=True)
+    trials = verify(target, images, seal, args.body_token, args.slot_pressure)
+    print(Counter((row["side"], row["role"], row["status"]) for row in trials))
+    if any(row["status"] == "INCOMPLETE" for row in trials):
+        sys.exit(3)
+    if any(row["status"] == "FAIL" for row in trials):
+        sys.exit(1)

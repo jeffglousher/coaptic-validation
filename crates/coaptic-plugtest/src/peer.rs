@@ -106,8 +106,11 @@ impl ClientRequest {
 }
 
 /// One response (or empty RST/ACK) a client peer collected.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct ClientResponse {
+    /// MID and token reported by the SDK, when present. A reassembled
+    /// response can expose its final datagram's header.
+    pub datagram: Option<(coaptic::message::MessageId, coaptic::message::Token)>,
     /// Message type.
     pub ty: Type,
     /// Response code (0.00 for empty ACK/RST).
@@ -232,6 +235,11 @@ pub trait Peer {
         Err(PeerError("same-endpoint server reset not supported".into()))
     }
 
+    /// Stop processing client datagrams without releasing the socket or cancelling.
+    fn suspend_observe_client(&mut self) -> Result<(), PeerError> {
+        Err(PeerError("Observe client suspension not supported".into()))
+    }
+
     /// Lose client protocol state while preserving the registered UDP endpoint.
     fn restart_observe_client(&mut self) -> Result<(), PeerError> {
         Err(PeerError("observe client restart not supported".into()))
@@ -241,6 +249,13 @@ pub trait Peer {
     fn observe_quiet_for(&mut self, duration: Duration) -> Result<(), PeerError> {
         let _ = duration;
         Err(PeerError("observe quiet check not supported".into()))
+    }
+
+    /// Wait for a delivery without dropping an active client on timeout.
+    /// Backends without a callback queue still reject any unexpected delivery.
+    fn observe_during(&mut self, duration: Duration) -> Result<Option<ClientResponse>, PeerError> {
+        self.observe_quiet_for(duration)?;
+        Ok(None)
     }
 
     /// Ask a running server to emit an Observe notification for `path`.

@@ -5,6 +5,11 @@ CoAP interoperability, protected messages, constrained-target builds, and
 preliminary performance measurements. The library and its Rust tests stay in
 Coaptic. Test peers and Python, Go, and C tooling live here.
 
+For side-by-side library results, see the
+[cross-library CoAP benchmark](cross-library/benchmark/README.md). It applies
+common wire cases to each configured library and records both client/server
+directions, along with sourced capability matrices.
+
 ## Run
 
 Clone the library into the ignored `coaptic/` directory and check out the full

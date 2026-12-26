@@ -17,8 +17,9 @@ import sys
 import tomllib
 
 MANIFEST = "crates/coaptic-io/Cargo.toml"
+CI_TOKIO_REVISION = "b8750885f8bd10d2f5dd73c92807df00c7f2f0a8"
 NATIVE = "tools/benchmark/native/Cargo.syn3.lock"
-NATIVE_HASH = "4260b91ca554d99d036db0d9e7d5b6fe576bd13107580c637d8701ff1fe7e36b"
+NATIVE_HASH = "08564710d38382143e8d54f9f436fc703fca3c49207968fc3e00996772f2760e"
 # Canonical Git bytes, not a hash supplied by the checkout being prepared.
 INPUTS = (
     ("Cargo.lock", "Cargo.syn3.lock",
@@ -213,6 +214,22 @@ def _source_inputs(suite, core, expected_core):
     return major, source, native
 
 
+def candidate_root(suite, core, name, major, original):
+    """Apply only the already reviewed process-peer lock for the same core pins."""
+    if name != "Cargo.lock" or major != "3":
+        return original
+    deps = parse(checked(core, "Cargo.toml")[0]).get("dependencies", {})
+    if (deps.get("blake3", {}).get("version"), deps.get("uuid", {}).get("version")) != (
+            "=1.8.9", "=1.29.3"):
+        return original
+    checked(suite, "tools/interop/prepare_current.py")
+    from interop.prepare_current import selected_lock
+    result = selected_lock(original)
+    if digest(result) != "fd1fd2e52adbb36a9423fa40a0dea4c4cecbd71c43bd1e415933a1988dcc854b":
+        raise ValueError("unexpected candidate root lock")
+    return result
+
+
 def select(suite, core, expected_core):
     """Return checked buffers and provenance. This function never writes a file."""
     suite, core = Path(suite).resolve(), Path(core).resolve()
@@ -225,6 +242,7 @@ def select(suite, core, expected_core):
             raise ValueError("frozen lock hash/LF bytes differ")
         validate_graph(base, alt, native)
         data = base if major == "2" else alt
+        data = candidate_root(suite, core, name, major, data)
         selected[name] = data
         locks.append(dict(path=name, alternate=alternate, canonical_sha256=base_hash,
                           alternate_sha256=alternate_hash, incoming_sha256=digest(incoming),
@@ -265,6 +283,7 @@ def _expected_prepared(suite, core, expected_core, expected_suite):
             raise ValueError("frozen checkpoint lock hash/LF bytes differ")
         validate_graph(base, alt, native)
         selected = base if major == "2" else alt
+        selected = candidate_root(suite, core, name, major, selected)
         expected[name] = _align(selected, version)
         records.append(dict(path=name, alternate=alternate, canonical_sha256=base_hash,
                             alternate_sha256=alternate_hash, selected_sha256=digest(selected),
@@ -325,9 +344,20 @@ def verify_prepared(suite, core, expected_core, expected_suite, report_path, *, 
         if not isinstance(actual, dict) or any(actual.get(k) != v for k, v in wanted.items()):
             raise ValueError("prepared macro selection hash differs")
     if native_active and major == "3":
-        # Existing native_lock validates the sole edge substitution and stages
-        # these actual checked source bytes; the report still describes entry.
-        expected["tools/benchmark/native/Cargo.lock"] = checked(suite, NATIVE)[0]
+        # Verify the pinned CI graph independently of the staging helper.
+        # This core predates the Tokio adapter's Linux rustix dependency.
+        name = "tools/benchmark/native/Cargo.lock"
+        if expected_core == CI_TOKIO_REVISION:
+            active = safe_path(suite, name).read_bytes()
+            reference = checked(suite, NATIVE)[0]
+            eol = b"\r\n" if b"\r\n" in reference else b"\n"
+            normalized = active.replace(b"\r\n", b"\n")
+            if active != normalized.replace(b"\n", eol) or digest(normalized) != (
+                    "53d350ed128200cfc9998447b30a66b22e8ef23a25cb920b4601b2b4aa0d04c6"):
+                raise ValueError("CI native lock differs from the pinned Tokio graph")
+            expected[name] = active
+        else:
+            expected[name] = checked(suite, NATIVE)[0]
     for name, data in expected.items():
         if safe_path(suite, name).read_bytes() != data:
             raise ValueError("prepared input bytes changed: " + name)
@@ -398,7 +428,7 @@ def run_native_checks(group, suite, expected_core, expected_suite, report_path):
         sys.path.pop(0)
     primary = None
     try:
-        with native_lock(core, suite / "tools/benchmark/native"):
+        with native_lock(core, suite / "tools/benchmark/native", ci_tokio=expected_core == CI_TOKIO_REVISION):
             verify_prepared(suite, core, expected_core, expected_suite, report_path, native_active=True)
             for command in commands:
                 subprocess.run(command, cwd=suite, check=True)

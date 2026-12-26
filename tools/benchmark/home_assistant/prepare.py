@@ -13,7 +13,7 @@ APP = "coaptic_benchmark"
 BENCH = "tools/benchmark/"
 FIXTURE = ["vendor/webrtc-dtls", "tools/interop/coap_dtls.rs", "tools/interop/dtls_listener.rs",
            *(BENCH + name for name in ("native", "peers/libcoap", "protected", "native_profiles.py",
-                                       "native_diagnostic.py", "compare_ack.py", "campaign.py"))]
+                                       "native_diagnostic.py", "udp_readiness.py", "compare_ack.py", "campaign.py"))]
 CORE = ["Cargo.toml", "src", "crates/coaptic-io", "tools/coaptic-tokio", "examples",
         "README.md", "LICENSE-MIT", "LICENSE-APACHE"]
 

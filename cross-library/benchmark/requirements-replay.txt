@@ -1,0 +1,8 @@
+-r requirements-oscore.txt
+cbor-diag==1.2.0
+cffi==2.1.0
+fe25519==2.0.0
+ge25519==2.0.0
+lakers-python==0.6.2
+psutil==7.2.2
+pycparser==3.0
