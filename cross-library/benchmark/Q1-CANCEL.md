@@ -59,6 +59,13 @@ toolchain, profile and features for both images.
 cargo build --manifest-path cross-library/Cargo.toml --locked -p coaptic-udp --example q1-cancel
 ```
 
+The fixture gives every role an 8 MiB host worker stack. Windows debug
+builds can otherwise exhaust the main stack when binding the body pools.
+Use the same fixture source for both images. This host stack budget gives
+no device memory estimate. A readiness line alone confirms only the socket.
+Missing command output leaves the trial incomplete. The driver reports the
+command and whether it observed an early exit or timed out waiting.
+
 Keep a private copy of each executable from the target's
 `debug/examples` directory before switching sources. Confirm the library
 and fixture were rebuilt for the selected source. Record their digests and

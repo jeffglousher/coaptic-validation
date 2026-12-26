@@ -362,6 +362,17 @@ fn deferred_replies(io: ObserveIo) {
 }
 
 fn main() {
+    // Debug builds can exceed the Windows main stack while binding fixed
+    // body pools. Give every role the same host stack before dispatch.
+    std::thread::Builder::new()
+        .stack_size(8 * 1024 * 1024)
+        .spawn(run)
+        .expect("worker")
+        .join()
+        .expect("fixture run");
+}
+
+fn run() {
     let mut args = std::env::args().skip(1);
     let role = args.next().expect("role");
     let port = args.next().expect("port").parse().expect("port");
@@ -374,14 +385,7 @@ fn main() {
     println!("READY {local}");
     io::stdout().flush().expect("ready");
     match role.as_str() {
-        // Debug builds can exhaust the default Windows main stack while
-        // binding the fixed body pools. Set the same host budget for every run.
-        "q2defer" => std::thread::Builder::new()
-            .stack_size(8 * 1024 * 1024)
-            .spawn(move || deferred_replies(io))
-            .expect("worker")
-            .join()
-            .expect("deferred run"),
+        "q2defer" => deferred_replies(io),
         "q2single" => {
             let mut app = App::profile::<TwoUploads>()
                 .randomness(feedback_entropy)

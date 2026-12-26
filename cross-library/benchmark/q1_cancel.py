@@ -460,6 +460,13 @@ def reader(stream, lines):
         stream.close()
 
 
+def missing_output(row, returncode):
+    # Keep the failing command and exit status without recording process stderr.
+    action = row["steps"][-1]["cmd"][0] if row["steps"] else "startup"
+    reason = "output timeout" if returncode is None else f"early exit 0x{returncode & 0xffffffff:08x}"
+    return f"fixture {reason} during {action}"
+
+
 def acquire(exe, row):
     require(digest(exe) == row["binary"], "wrong fixture digest")
     with ExitStack() as stack:
@@ -511,6 +518,8 @@ def acquire(exe, row):
                     and not select.select(socks, [], [], .02)[0] and proc.returncode == 0,
                     "unclean terminal state")
             row["exit"] = proc.returncode
+        except queue.Empty as exc:
+            raise ValueError(missing_output(row, proc.poll())) from exc
         finally:
             if proc.poll() is None:
                 proc.kill()

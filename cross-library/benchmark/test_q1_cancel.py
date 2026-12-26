@@ -157,6 +157,14 @@ class Q1Cancellation(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "different images"):
                 probe.plan([first, first])
 
+    def test_missing_output(self):
+        row = {"steps": []}
+        self.assertEqual(probe.missing_output(row, None), "fixture output timeout during startup")
+        row["steps"].append({"cmd": ["full", 0]})
+        self.assertEqual(probe.missing_output(row, 0), "fixture early exit 0x00000000 during full")
+        for status in (0xc00000fd, -1073741571):
+            self.assertEqual(probe.missing_output(row, status), "fixture early exit 0xc00000fd during full")
+
     def test_no_credit_for_copied_or_missing_evidence(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
