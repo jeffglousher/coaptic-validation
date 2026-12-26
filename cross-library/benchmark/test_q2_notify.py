@@ -184,9 +184,10 @@ class Notifications(unittest.TestCase):
 
 def completed(case, edit=None):
     # Check the outgoing stimulus at each tick independently of the driver.
-    kind, target = case.split("-")
+    kind, target = case.split("-", 1)
     repair = target == "repair"
-    changes = kind == "change" or target in ("silent", "unrelated", "foreign")
+    foreign = target.startswith("foreign-")
+    changes = kind == "change" or target in ("silent", "unrelated") or foreign
     ticks = [0, 100, 200]
     if repair:
         if changes:
@@ -207,7 +208,7 @@ def completed(case, edit=None):
         events = ["READ 1", "NEXT None"] if tick == 0 else ["NEXT None"]
         if tick == 250:
             if target != "silent":
-                mid = int(target)+1 if target.isdigit() else 22 if target == "foreign" else 55555
+                mid = 55555 if target == "unrelated" else int(target.split("-")[-1])+1
                 expected = b"\x70\x00" + mid.to_bytes(2, "big")
         elif repair and tick == start+4300:
             expected = harness.wire.coap_message(1, 600, b"fix1",
@@ -223,7 +224,7 @@ def completed(case, edit=None):
                 options = [(11, b"series"), (31, b"\xa9" if n == 10 else b"\x01\x49")]
                 expected = harness.wire.coap_message(1, 101+tick, bytes((118, 48+v, n)), options, non=True)
             frames = [reply(i, 22*v+i+1, v) for i in range(n, min(22, n+10))]
-        if packet != expected or channel != int(tick == 250 and target == "foreign"):
+        if packet != expected or channel != int(tick == 250 and foreign):
             raise ValueError("unexpected request or Reset")
         if edit:
             edit(tick, frames, events)
@@ -238,13 +239,14 @@ def completed(case, edit=None):
 class ExplicitContinue(unittest.TestCase):
     def test_roster(self):
         plan = harness.plan([Path(__file__)], notify_continue=True)
-        self.assertEqual(plan["profile"], "app-q2-notify-continue/1")
+        self.assertEqual(plan["profile"], "app-q2-notify-continue/2")
         order = plan["order"]
-        self.assertEqual(len(order), 108)
-        self.assertEqual(order[:54], order[54:][::-1])
-        variants = set(map(str, range(22))) | {"silent", "foreign", "unrelated", "repair"}
+        self.assertEqual(len(order), 192)
+        self.assertEqual(order[:96], order[96:][::-1])
+        variants = set(map(str, range(22))) | {"silent", "unrelated", "repair"}
+        variants.update(f"foreign-{n}" for n in range(22))
         expected = {"continue-registration-"+v for v in variants} | {"continue-change-repair"}
-        self.assertEqual({tuple(e) for e in order[:54]},
+        self.assertEqual({tuple(e) for e in order[:96]},
                          {(0, role, case) for role in ("protected", "unprotected") for case in expected})
         with self.assertRaisesRegex(ValueError, "separate"):
             harness.plan([Path(__file__)], notify=True, notify_continue=True)
@@ -261,13 +263,18 @@ class ExplicitContinue(unittest.TestCase):
                     for _, role, case in schedule()]
             half = len(rows) // 2
             self.assertEqual(notify.assess_resets(rows), rows)
-            for control in ("silent", "unrelated", "foreign"):
+            foreign = "foreign-9" if schedule is notify.continue_schedule else "foreign"
+            for control in ("silent", "unrelated", foreign):
                 trial = next(r for r in rows if r["case"].endswith("registration-"+control)
                              and r["role"] == "protected")
                 trial["status"] = "FAIL"
                 affected = [r for r in rows[:half] if r["role"] == "protected"
-                            and "registration-" in r["case"] and r["case"].split("-")[-1].isdigit()]
-                affected[0]["status"] = "FAIL"
+                            and "registration-" in r["case"] and "-foreign-" not in r["case"]
+                            and r["case"].split("-")[-1].isdigit()]
+                failed = affected[0]
+                failed["status"] = "FAIL"
+                if control == "foreign-9":
+                    affected = [failed, next(r for r in affected if r["case"].endswith("-9"))]
                 for before, after in zip(rows, notify.assess_resets(rows), strict=True):
                     if any(before is r for r in affected[1:]):
                         self.assertEqual(before["status"], "PASS")
@@ -295,7 +302,7 @@ class ExplicitContinue(unittest.TestCase):
         def lost(t, frames, events):
             if t == 5000:
                 frames.clear()
-        for variant in ("silent", "unrelated", "foreign"):
+        for variant in ("silent", "unrelated", "foreign-0", "foreign-21"):
             self.assertEqual(completed("registration-"+variant, lost)[0], "FAIL")
 
     def test_final_repair(self):

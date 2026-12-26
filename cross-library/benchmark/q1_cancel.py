@@ -804,7 +804,8 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
         record["hashes"].append(save(folder/f"trial-{i:03}.json", row))
         reason = row.get("error", row.get("marks", {}).get("blocked", ""))
         status = row["status"]
-        if (notify or notify_continue) and case.rsplit("-", 1)[-1].isdigit() and status == "PASS":
+        if ((notify or notify_continue) and status == "PASS" and "-foreign-" not in case
+                and case.rsplit("-", 1)[-1].isdigit()):
             status = "SILENT (pending controls)"
         print(i, side, role, case, status, reason, flush=True)
         require(sum(p.stat().st_size for p in folder.iterdir()) <= 8*1024**2, "evidence budget")

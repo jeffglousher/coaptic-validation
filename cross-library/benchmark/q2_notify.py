@@ -5,7 +5,7 @@ import re
 from qblock_verified import run as wire
 
 PROFILE = "app-q2-notify/1"
-CONTINUE_PROFILE = "app-q2-notify-continue/1"
+CONTINUE_PROFILE = "app-q2-notify-continue/2"
 BODIES = (bytes(i % 251 for i in range(704)), bytes([165]) * 704)
 STREAM = b"orig"
 REPAIR = b"fix1"
@@ -29,8 +29,10 @@ def schedule():
 
 def continue_schedule():
     """Exercise a completed registration without requiring automatic progress."""
-    cases = [f"registration-{n}" for n in range(22)]
-    cases.extend(["registration-silent", "registration-unrelated", "registration-foreign",
+    cases = []
+    for n in range(22):
+        cases.extend([f"registration-{n}", f"registration-foreign-{n}"])
+    cases.extend(["registration-silent", "registration-unrelated",
                   "registration-repair", "change-repair"])
     order = [[0, role, "continue-" + case] for case in cases
              for role in ("unprotected", "protected")]
@@ -45,8 +47,9 @@ def assess_resets(rows):
     assessed = []
     for i, row in enumerate(rows):
         stream, target = row["case"].rsplit("-", 1)
-        if target.isdigit() and row["status"] == "PASS":
-            missing = [control for control in ("silent", "unrelated", "foreign")
+        if not stream.endswith("-foreign") and target.isdigit() and row["status"] == "PASS":
+            foreign = "foreign-"+target if stream.startswith("continue-") else "foreign"
+            missing = [control for control in ("silent", "unrelated", foreign)
                        if (row["binary"], row["role"], i // half, stream+"-"+control) not in passed]
             if missing:
                 row = dict(row, raw_status=row["status"], status="INCOMPLETE", missing_controls=missing)
@@ -91,7 +94,7 @@ class Client:
 
 def judge(row, step):
     prompted = row["case"].startswith("continue-")
-    kind, case = row["case"].removeprefix("continue-").split("-")
+    kind, case = row["case"].removeprefix("continue-").split("-", 1)
     missing = 21 if prompted else 11
     observed = kind != "plain"
     protected = row["role"] == "protected"
@@ -179,12 +182,14 @@ def judge(row, step):
         packet, _ = client.get(101+t, bytes([118, 48+v, n]), n)
         poll(t, v, range(n, min(22, n+10)), packet, wake=wake)
 
-    def reset_input(v, last):
+    def reset_input(v):
         target = None
         if case.isdigit():
             target = delivered[v, int(case)]
         elif case == "foreign":
-            target = delivered[v, last]
+            target = delivered[v, 19]
+        elif case.startswith("foreign-"):
+            target = delivered[v, int(case.removeprefix("foreign-"))]
         elif case == "unrelated":
             target = next(mid for mid in range(55555, 65536) if mid not in seen)
         marks["reset_mid"] = target
@@ -227,7 +232,7 @@ def judge(row, step):
             marks["blocked"] = "complete registration"
             return verdict()
         cancel = case.isdigit()
-        poll(250, 0, packet=reset_input(0, 21), channel=int(case == "foreign"))
+        poll(250, 0, packet=reset_input(0), channel=int(case.startswith("foreign-")))
         poll(4999, 0)
         poll(5000, 1, [] if cancel else range(10), signal=True)
         if not cancel:
@@ -278,7 +283,7 @@ def judge(row, step):
         return recover(t, v, 8100)
 
     cancel = case.isdigit()
-    packet = reset_input(v, 19)
+    packet = reset_input(v)
     pending = None if cancel else t+4000
     poll(t+2050, v, packet=packet, channel=int(case == "foreign"), wake=pending)
     poll(t+3999, v, wake=pending)

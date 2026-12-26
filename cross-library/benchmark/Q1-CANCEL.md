@@ -811,17 +811,19 @@ failure stays a failure.
 Use `--notify-continue` in both commands above with a new private directory
 and the same notification image. This separate schedule exercises an
 endpoint even when it cannot send the second set on its own. Preserve its
-original `--notify` outcomes. Each mode runs 27 cases forward and backward
-for a total of 108 new processes.
+original `--notify` outcomes. Each mode runs 48 cases forward and backward
+for a total of 192 new processes in profile `app-q2-notify-continue/2`.
 
 * Request both following sets at offsets of 100 and 200 App ms. Verify the
   complete registration before testing cancellation. Deliver one empty
   Reset at 250 for one of the 22 MIDs, varying the position across trials.
   Signal a change at 5,000. Expect no further output through 15,000.
 * In separate controls, keep silent, send an unrelated MID, or send the
-  last MID from a different port. Require the complete changed body with
+  same targeted MID from a different port for each of the 22 positions.
+  Require the complete changed body with
   two explicit Continue requests. Interpret silence only alongside passing
-  controls on the same image, mode and order. A worker must still complete
+  controls on the same image, mode and order, using the foreign-port
+  control for the exact block position. A worker must still complete
   every poll. A failed registration leaves cancellation unassessed.
 * For registration and change separately, discard the final block (NUM 21)
   at the receiver. This avoids acknowledging an incomplete preceding set.
