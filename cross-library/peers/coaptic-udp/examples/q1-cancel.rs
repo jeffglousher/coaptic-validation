@@ -354,7 +354,14 @@ fn main() {
     println!("READY {local}");
     io::stdout().flush().expect("ready");
     match role.as_str() {
-        "q2defer" => deferred_replies(io),
+        // Debug builds can exhaust the default Windows main stack while
+        // binding the fixed body pools. Set the same host budget for every run.
+        "q2defer" => std::thread::Builder::new()
+            .stack_size(8 * 1024 * 1024)
+            .spawn(move || deferred_replies(io))
+            .expect("worker")
+            .join()
+            .expect("deferred run"),
         "q2spacing" => {
             let mut app = App::profile::<TwoReplies>()
                 .randomness(feedback_entropy)
