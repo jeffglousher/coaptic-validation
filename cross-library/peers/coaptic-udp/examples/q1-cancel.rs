@@ -273,6 +273,26 @@ fn long_reply(_: Request<'_>) -> Response<'static> {
         .etag(b"v1")
 }
 
+// Two sets at SZX 0, with an eight-byte final payload. The second route
+// selects a distinct representation under the same storage limits.
+fn selection(_: Request<'_>) -> Response<'static> {
+    static DATA: [u8; 184] = body();
+    let reads = EFFECTS.fetch_add(1, Ordering::Relaxed) + 1;
+    println!("READ {reads} large");
+    Response::content(&DATA)
+        .content_format(coaptic::ContentFormat::OCTET_STREAM)
+        .etag(b"v1")
+}
+
+fn competing(_: Request<'_>) -> Response<'static> {
+    static DATA: [u8; 184] = [0xa5; 184];
+    let reads = EFFECTS.fetch_add(1, Ordering::Relaxed) + 1;
+    println!("READ {reads} other");
+    Response::content(&DATA)
+        .content_format(coaptic::ContentFormat::OCTET_STREAM)
+        .etag(b"v2")
+}
+
 coaptic::memory_profile! {
     DeferredReplies {
         rx_datagram: (4, 1472), tx_datagram: (4, 1472),
@@ -362,6 +382,25 @@ fn main() {
             .expect("worker")
             .join()
             .expect("deferred run"),
+        "q2single" => {
+            let mut app = App::profile::<TwoUploads>()
+                .randomness(feedback_entropy)
+                .block_wise::<true>()
+                .allow_unprotected()
+                .route("large", get(selection))
+                .route("other", get(competing))
+                .route("sink", get(count))
+                .bind(io)
+                .expect("bind");
+            commands(|action, now| {
+                assert_eq!(action, "poll");
+                match app.poll(now) {
+                    Ok(()) => {}
+                    Err(coaptic::app::Error::Block(reason)) => println!("BLOCK_ERROR {reason:?}"),
+                    Err(_) => println!("POLL_ERROR"),
+                }
+            });
+        }
         "q2spacing" => {
             let mut app = App::profile::<TwoReplies>()
                 .randomness(feedback_entropy)
