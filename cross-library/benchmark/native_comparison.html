@@ -70,7 +70,7 @@ A separate check leaves the original grades unchanged. A pair result alone canno
 <label>Status in this view<select id="status"></select></label>
 <label>Revision or version<input type="search" id="revision" placeholder="Type a prefix"></label>
 <label>Profile<input type="search" id="profile" placeholder="Search profiles"></label>
-<label>Requirement or ID<input type="search" id="query"></label>
+<label>Requirement, scope or ID<input type="search" id="query"></label>
 <button type="reset">Reset filters</button>
 </form>
 <p role="status" aria-live="polite" id="counts"></p>
@@ -110,7 +110,8 @@ const rows = base.rows.map(row => {
                          ...(check?.supplements || []).map(s => s.source)]);
   const work = c.disposition === "Recorded" ? "" : (c.execution || c.disposition);
   return {c, row, check, actors, builds, profiles, versions,
-          search:fold([c.case, c.expected, c.references, row.obligation, c.missing_native, c.next_step]),
+          search:fold([c.case, c.expected, c.references, row.obligation, c.missing_native, c.next_step,
+                       c.profile, c.actual, c.limit, c.evidence]),
           values:{grade:c.grade, clean:c.clean, follow:check?.state || "", work}};
 });
 const select = (id, values) => {
@@ -160,13 +161,25 @@ function show(r, focus) {
     if (value) list.append(node("dt", name), node("dd", value));
   };
   pair("Register", c.grade + " · " + c.disposition);
+  pair("Original grade", c.original);
+  if (c.original !== c.grade) {
+    pair("Historical update", c.followup);
+    pair("Update profile", c.profile);
+    pair("Update observation", c.actual);
+    pair("Update limits", c.limit);
+    pair("Update evidence", c.evidence);
+  }
   pair("Clean rebuild", c.clean + " · " + row.attempts["Clean rebuild"].reason);
   pair("Follow-up", check?.state);
   pair("Requirement", c.expected);
   pair("Applicability", row.obligation);
   pair("References", c.references);
   pair("Scope", row.basis.limit);
-  pair("Observation", c.actual || c.reason);
+  if (c.original === c.grade) {
+    pair("Register profile", c.profile);
+    pair("Observation", c.actual || c.reason);
+    pair("Register limits", c.limit);
+  }
   pair("Prerequisites", c.missing_native.join(", ") || c.testability);
   pair("Next step", c.next_step);
   detail.append(list);
@@ -186,7 +199,7 @@ function show(r, focus) {
 }
 const tone = s => {
   if (["PASS", "supported"].includes(s)) return "good";
-  if (s === "FAIL") return "bad";
+  if (["FAIL", "failed"].includes(s)) return "bad";
   if (["PARTIAL", "partial", "pending", "AWAITING HARDWARE"].includes(s)) return "warn";
   return s === "BLOCKED" ? "hold" : "muted";
 };

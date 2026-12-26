@@ -68,9 +68,15 @@ for name, content in report.render(record).items():
 The input reviewers still have to check the captures, applicability and
 oracles. The comparison checks consistency and evidence linkage. It cannot
 authenticate a capture or turn separate runs into an identical rebuild.
-Follow-up support requires passing evidence outside controls. Mixed results
-stay partial and positions without that evidence stay pending. Separate
-checks leave both the register and clean grades intact.
+Every image must match its registered version. The register keeps the
+original grade, any historical update, its profile, outcome, limits and
+evidence separate from the follow-up review. Updates from an untested
+position require a documented partial or failed outcome.
+
+A follow-up is supported only when every non-control result passes.
+All-failure sets are marked failed. Without a pass, failure or partial
+observation, the position stays pending. Other combinations are partial.
+Separate checks leave both the register and clean grades intact.
 
 ## Read a blocked native case
 

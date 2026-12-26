@@ -15,7 +15,8 @@ def sample():
     cell = dict(id=0, case="I-GET", role="pair", actor="north", version="1", server="south",
                 server_version="2", grade="PASS", clean="NOT TESTED", exclusion=False, disposition="Recorded",
                 expected="Verify the reply.", execution="", testability="", missing_native=[], capability="",
-                next_step="", references="", profile="GET")
+                next_step="", references="", profile="GET", original="PASS", followup="",
+                actual="", limit="", evidence="")
     clean = dict(index=0, case="I-GET", role="pair", actor="north", server="south", status="NOT TESTED",
                  reason="Awaiting the paired build.", datagrams=0, pointer="#/common/Clean rebuild/rows/0",
                  evidence_type="No datagrams")
@@ -23,7 +24,7 @@ def sample():
                  datagrams=2, evidence_type="Datagrams")
     trials = [dict(profile="GET", evidence="#/rows/0", status="PASS", reason="Body matched.")]
     versions = {"north": "1", "south": "2"}
-    profiles = {k: dict(sha256=sha256(k.encode()).hexdigest(), configuration="UDP") for k in versions}
+    profiles = {k: dict(sha256=sha256(k.encode()).hexdigest(), configuration="UDP", version=versions[k]) for k in versions}
     row = dict(cell=cell, attempts={nc.CLEAN: clean, "First": first}, trials=trials,
                basis=dict(limit="test"), references=[], obligation="Conditional")
     register = dict(schema="native-history/1", rows=[row], versions=versions,
@@ -105,7 +106,7 @@ class Comparison(unittest.TestCase):
         row["trials"][0]["status"] = "NOT TESTED"
         row["attempts"]["First"]["status"] = "NOT TESTED"
         cell = row["cell"]
-        cell.update(disposition="Open", grade="NOT TESTED", execution="BLOCKED", capability="UNIMPLEMENTED",
+        cell.update(disposition="Open", original="NOT TESTED", grade="NOT TESTED", execution="BLOCKED", capability="UNIMPLEMENTED",
                     testability="UNTESTABLE", missing_native=["south 2 feature"])
         compare(reg, review)
         cell.update(execution="AWAITING HARDWARE", testability="PHYSICAL TEST REQUIRED")
@@ -121,6 +122,64 @@ class Comparison(unittest.TestCase):
         compare(reg, review)
         cell.update(grade="FAIL")
         with self.assertRaises(ValueError):
+            compare(reg, review)
+
+    def test_unexecuted_and_failed_followups(self):
+        for grade, state in (("BLOCKED", "pending"), ("NOT TESTED", "pending"),
+                             ("NOT IMPLEMENTED", "pending"), ("FAIL", "failed")):
+            reg, review = sample()
+            item = review["rows"][0]
+            item["supplements"][0]["outcome"] = grade
+            item["state"] = state
+            compare(reg, review)
+            item["state"] = "partial"
+            with self.assertRaises(ValueError):
+                compare(reg, review)
+
+    def test_state_and_build_conflicts(self):
+        reg, review = sample()
+        row = reg["rows"][0]
+        for field in ("suite", "coaptic_core"):
+            row["trials"][0][field] = 456
+            with self.assertRaisesRegex(ValueError, "revision"):
+                compare(reg, review)
+            del row["trials"][0][field]
+        image = reg["images"][nc.CLEAN]["north"]
+        image["version"] = "9"
+        with self.assertRaisesRegex(ValueError, "image version"):
+            compare(reg, review)
+        image["version"] = "1"
+        review["rows"].clear()
+        row["cell"]["grade"] = "BLOCKED"
+        with self.assertRaisesRegex(ValueError, "blocked execution"):
+            compare(reg, review)
+        row["cell"].update(exclusion=True, disposition="Approved exclusion", grade="NOT TESTED",
+                           original="NOT TESTED")
+        row["attempts"]["First"].update(status="NOT TESTED", datagrams=0, evidence_type="No datagrams")
+        with self.assertRaisesRegex(ValueError, "graded observation"):
+            compare(reg, review)
+
+    def test_qualified_historical_updates(self):
+        reg, review = sample()
+        review["rows"].clear()
+        row = reg["rows"][0]
+        row["trials"][0]["status"] = "NOT TESTED"
+        row["attempts"]["First"].update(status="NOT TESTED", datagrams=0, evidence_type="No datagrams")
+        cell = row["cell"]
+        cell.update(original="NOT TESTED", followup="PARTIAL", grade="PARTIAL",
+                    profile="Different peer build", actual="Matched two outputs",
+                    limit="Shared engine", evidence="#/updates/1")
+        files = nc.render(compare(reg, review))
+        for k in ("profile", "actual", "limit", "evidence"):
+            for name in ("summary.md", "cells.csv"):
+                self.assertIn(cell[k].encode(), files[name])
+            self.assertIn(("c." + k + ");").encode(), files["index.html"])
+            original, cell[k] = cell[k], ""
+            with self.assertRaisesRegex(ValueError, "historical update"):
+                compare(reg, review)
+            cell[k] = original
+        cell["followup"] = "PASS"
+        with self.assertRaisesRegex(ValueError, "historical update"):
             compare(reg, review)
 
     def test_untrusted_text_stays_data(self):

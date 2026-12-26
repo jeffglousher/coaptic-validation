@@ -62,6 +62,7 @@ def check_cell(row, index, versions, names):
     else:
         require(server == cell["server_version"] == "", "unexpected counterparty")
     require(text(cell["expected"]) and cell["grade"] in OUTCOMES, "missing requirement or verdict")
+    require(cell["grade"] != "BLOCKED", "blocked execution used as a grade")
     status = cell["disposition"]
     require(status in ("Open", "Recorded", "Approved exclusion"), "unrecognized disposition")
     require(cell["exclusion"] is (status == "Approved exclusion"), "exclusion mismatch")
@@ -99,8 +100,23 @@ def check_cell(row, index, versions, names):
     require(cell["clean"] == row["attempts"][CLEAN]["status"], "clean outcome changed")
     require(row["trials"] and all(text(t["profile"]) and text(t["reason"]) and text(t["evidence"])
                                   and t["status"] in OUTCOMES for t in row["trials"]), "incomplete observation")
-    require(cell["grade"] != "PASS" or any(t["status"] == "PASS" for t in row["trials"]),
-            "register pass without a successful observation")
+    for trial in row["trials"]:
+        for key in ("suite", "coaptic_core"):
+            if trial.get(key) is not None:
+                require(text(trial[key]), "invalid historical revision")
+        if status != "Recorded":
+            require(trial["status"] == "NOT TESTED", "graded observation on untested position")
+    outcomes = {trial["status"] for trial in row["trials"]}
+    require(cell["original"] in outcomes and cell["original"] != "BLOCKED", "unsubstantiated original grade")
+    if cell["original"] != cell["grade"]:
+        require(cell["original"] == "NOT TESTED" and cell["grade"] in ("PARTIAL", "FAIL")
+                and cell["followup"] == cell["grade"]
+                and all(text(cell[k]) for k in ("profile", "limit", "actual", "evidence")),
+                "unsubstantiated historical update")
+    else:
+        require(not cell["followup"] or cell["followup"] == cell["grade"], "contradictory historical update")
+    if cell["grade"] == "PASS":
+        require(outcomes <= {"PASS", "NOT TESTED"}, "mixed historical observations given pass credit")
     return cell["case"], cell["role"], actor, server
 
 
@@ -133,7 +149,15 @@ def check_review(review, row, manifest, controls, used):
         used.add(key)
         if source not in controls:
             outcomes.append(item["outcome"])
-    state = "pending" if not outcomes else "supported" if set(outcomes) == {"PASS"} else "partial"
+    observed = set(outcomes)
+    if not observed.intersection({"PASS", "PARTIAL", "FAIL"}):
+        state = "pending"
+    elif observed == {"PASS"}:
+        state = "supported"
+    elif observed == {"FAIL"}:
+        state = "failed"
+    else:
+        state = "partial"
     require(review["state"] == state, "unsupported follow-up claim")
 
 
@@ -156,7 +180,8 @@ def reconcile(register, review, register_pin, review_pin):
             "missing build roster")
     for profiles in register["images"].values():
         require(set(profiles) == set(versions), "missing build")
-        for profile in profiles.values():
+        for actor, profile in profiles.items():
+            require(profile.get("version") == versions[actor], "wrong image version")
             digest(profile["sha256"])
             require(text(profile["configuration"]), "missing configuration")
     scheduled, pointers, missing = set(), set(), []
@@ -196,7 +221,8 @@ def render(record):
     follow = {r["cell"]: r for r in review["rows"]}
     cells = [row["cell"] for row in register["rows"]]
     fields = ("id", "case", "role", "actor", "version", "server", "server_version", "grade",
-              "clean", "disposition", "execution", "testability", "missing_native", "expected", "next_step")
+              "original", "followup", "profile", "actual", "limit", "evidence", "clean", "disposition",
+              "execution", "testability", "missing_native", "expected", "next_step")
     export = [[*fields, "follow_up", "common_attempts", "historical_observations"]]
     evidence = [["cell", "source", "use", "outcome", "observation", "container", "pointer", "slot", "sidecar"]]
     for row in register["rows"]:
@@ -227,6 +253,18 @@ def render(record):
         require(all(re.fullmatch(r"[\w. -]*", value) for value in values), "invalid table label")
         lines.append(f"| [{c['id']}](index.html#cell-{c['id']}) | " + " | ".join(values)
                      + " | " + follow.get(c["id"], {}).get("state", "—") + " |")
+    updates = [c for c in cells if c["original"] != c["grade"]]
+    if updates:
+        lines += ["", "## Historical updates", "",
+                  "These updates belong to the register. The separate follow-up review leaves them unchanged."]
+        for c in updates:
+            lines += ["", f"### Position {c['id']} · {c['original']} → {c['grade']}", ""]
+            for label, field in (("Profile", "profile"), ("Observed", "actual"), ("Limits", "limit"),
+                                 ("Evidence", "evidence")):
+                # Indent every line as code so evidence text cannot supply Markdown or HTML.
+                lines += ["**" + label + "**", ""]
+                lines.extend("    " + line for line in c[field].splitlines())
+                lines.append("")
     data = encode(record)
     template = Path(__file__).with_suffix(".html").read_text(encoding="utf-8")
     require(template.count("@@RECORD@@") == 1, "invalid template")
