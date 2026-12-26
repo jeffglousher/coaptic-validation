@@ -414,7 +414,11 @@ def parse(row, entry, action, tick, packet=None, channel=0):
             effects.append(line)
     require(received == ([delivery] if packet else []), "delivery not confirmed at App")
     require(entry["out"] == sent, "endpoint and external UDP observations disagree")
-    require(all(k == channel for k, _ in sent), "reply sent to wrong peer")
+    if any(k != channel for k, _ in sent):
+        # Both observers agree on the destination. Keep that client
+        # behavior distinct from an unconfirmed packet or delivery.
+        require(row.get("role") == "continue", "reply sent to wrong peer")
+        effects.append("WRONG_PEER")
     return [bytes.fromhex(data) for _, data in sent], effects
 
 
@@ -492,6 +496,9 @@ def acquire(exe, row):
 
 
 def judge(row, step):
+    if row["role"] == "continue":
+        import q1_continue
+        return q1_continue.judge(row, step)
     if row["role"] == "reply":
         import q1_reply
         return q1_reply.judge(row, step)
@@ -544,20 +551,29 @@ def order(body_token=False, pressure=False, *, response_tokens=False):
             (reversed(cases) if repeat else cases) for side in ([1, 0] if repeat else [0, 1])]
 
 
-def plan(files, body_token=False, pressure=False, *, response_tokens=False, reply_recovery=False):
+def plan(files, body_token=False, pressure=False, *, response_tokens=False,
+         reply_recovery=False, continue_recovery=False):
     scope = "/body-token" if body_token else "/slot-pressure" if pressure else ""
     if response_tokens:
         scope = "/response-tokens/1"
     binaries = [digest(p) for p in files]
-    require(len(binaries) == len(set(binaries)) == (1 if reply_recovery else 2),
-            "one server image for reply recovery, two different images otherwise")
+    single = reply_recovery or continue_recovery
+    require(sum((body_token, pressure, response_tokens, reply_recovery, continue_recovery)) <= 1,
+            "separate control schedules")
+    require(len(binaries) == len(set(binaries)) == (1 if single else 2),
+            "one image for recovery controls, two different images otherwise")
     references = ["9177/4.3", "9177/5", "9177/6", "9177/7.2", "7252/4.4", "9175/3.3"]
     if response_tokens:
         references.extend(["9177/4.1", "7252/4.3", "7252/5.3.2", "7252/5.10.3"])
     helpers = [wire, q]
-    if reply_recovery:
+    if continue_recovery:
+        import q1_continue
+        profile = q1_continue.PROFILE
+        schedule = q1_continue.schedule()
+        helpers.append(q1_continue)
+        references = ["9177/4.3", "9177/7.1", "9177/7.2", "7252/4.4", "7252/5.3.2", "9175/3.3"]
+    elif reply_recovery:
         import q1_reply
-        require(not any((body_token, pressure, response_tokens)), "separate control schedules")
         profile = q1_reply.PROFILE
         schedule = q1_reply.schedule()
         helpers.append(q1_reply)
@@ -574,12 +590,13 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False, repl
                 limits="Role controls only. No discovery, protected traffic, wall timing or release credit.")
 
 
-def verify(folder, files, seal, body_token=False, pressure=False, *, response_tokens=False, reply_recovery=False):
+def verify(folder, files, seal, body_token=False, pressure=False, *, response_tokens=False,
+           reply_recovery=False, continue_recovery=False):
     require(not (folder/"finish.json").is_symlink() and not (folder/"plan.json").is_symlink()
             and digest(folder/"finish.json") == seal, "finish receipt mismatch")
     finish = json.loads((folder/"finish.json").read_bytes())
     frozen = plan(files, body_token, pressure, response_tokens=response_tokens,
-                  reply_recovery=reply_recovery)
+                  reply_recovery=reply_recovery, continue_recovery=continue_recovery)
     require(finish["plan"] == digest(folder/"plan.json") and
             (folder/"plan.json").read_bytes() == encode(frozen) + b"\n", "changed plan")
     schedule = frozen["order"]
@@ -615,10 +632,11 @@ def save(path, obj):
     return digest(path)
 
 
-def capture(folder, files, body_token=False, pressure=False, *, response_tokens=False, reply_recovery=False):
+def capture(folder, files, body_token=False, pressure=False, *, response_tokens=False,
+            reply_recovery=False, continue_recovery=False):
     require(not folder.is_relative_to(ROOT) and not folder.exists(), "new private destination required")
     frozen = plan(files, body_token, pressure, response_tokens=response_tokens,
-                  reply_recovery=reply_recovery)
+                  reply_recovery=reply_recovery, continue_recovery=continue_recovery)
     folder.mkdir()
     record = dict(plan=save(folder/"plan.json", frozen), hashes=[])
     for i, (side, role, case) in enumerate(frozen["order"]):
@@ -635,7 +653,7 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
         print(i, side, role, case, row["status"], reason, flush=True)
         require(sum(p.stat().st_size for p in folder.iterdir()) <= 8*1024**2, "evidence budget")
     require(plan(files, body_token, pressure, response_tokens=response_tokens,
-                 reply_recovery=reply_recovery) == frozen, "inputs changed")
+                 reply_recovery=reply_recovery, continue_recovery=continue_recovery) == frozen, "inputs changed")
     return save(folder/"finish.json", record)
 
 
@@ -653,16 +671,18 @@ if __name__ == "__main__":
                       help="vary the missing block, report token and final receipt independently")
     mode.add_argument("--reply-recovery", action="store_true",
                       help="check missing Q-Block2 reply fragments on one server image")
+    mode.add_argument("--continue-recovery", action="store_true",
+                      help="check NON Q-Block1 client pacing across two set boundaries")
     args = cli.parse_args()
     target = args.folder.resolve()
     images = [p.resolve(strict=True) for p in args.images]
+    selected = dict(response_tokens=args.response_tokens, reply_recovery=args.reply_recovery,
+                    continue_recovery=args.continue_recovery)
     seal = args.verify
     if seal is None:
-        seal = capture(target, images, args.body_token, args.slot_pressure,
-                       response_tokens=args.response_tokens, reply_recovery=args.reply_recovery)
+        seal = capture(target, images, args.body_token, args.slot_pressure, **selected)
     print("finish", seal, flush=True)
-    trials = verify(target, images, seal, args.body_token, args.slot_pressure,
-                    response_tokens=args.response_tokens, reply_recovery=args.reply_recovery)
+    trials = verify(target, images, seal, args.body_token, args.slot_pressure, **selected)
     print(Counter((row["side"], row["role"], row["status"]) for row in trials))
     if any(row["status"] == "INCOMPLETE" for row in trials):
         sys.exit(3)

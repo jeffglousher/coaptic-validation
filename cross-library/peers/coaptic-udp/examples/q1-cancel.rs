@@ -99,15 +99,88 @@ fn commands(mut step: impl FnMut(&str, u64)) {
     panic!("incomplete command stream");
 }
 
-const BODY: [u8; 3000] = {
-    let mut data = [0; 3000];
+const BODY: [u8; 3000] = body();
+
+const fn body<const N: usize>() -> [u8; N] {
+    let mut data = [0; N];
     let mut i = 0;
     while i < data.len() {
         data[i] = (i % 251) as u8;
         i += 1;
     }
     data
-};
+}
+
+coaptic::memory_profile! {
+    LongUpload {
+        rx_datagram: (2, 1152), tx_datagram: (2, 1152),
+        rx_body: (2, 4096), tx_body: (1, 32768),
+        dedup: 4, observe: 2,
+    }
+}
+
+// A fresh process provides one predictable token and a nonzero initial
+// delay sample. Re-sampling after send would give the minimum interval.
+static SAMPLE: AtomicU32 = AtomicU32::new(625);
+
+fn feedback_entropy(bytes: &mut [u8]) -> bool {
+    bytes.fill(0);
+    match bytes.len() {
+        4 => bytes.copy_from_slice(&SAMPLE.load(Ordering::Relaxed).to_be_bytes()),
+        8 => bytes.copy_from_slice(b"q1tokens"),
+        _ => {}
+    }
+    true
+}
+
+fn feedback_client(io: ObserveIo, peer: Endpoint) {
+    const LONG_BODY: [u8; 24213] = body();
+    let mut app = App::profile::<LongUpload>()
+        .randomness(feedback_entropy)
+        .block_wise::<true>()
+        .allow_unprotected()
+        .bind(io)
+        .expect("bind");
+    let mut current = None;
+    commands(|action, now| match action {
+        "start" => {
+            assert!(current.is_none());
+            let call = app
+                .put("sink")
+                .q_block1()
+                .non()
+                .request_tag(BodyTag::new(b"A").expect("tag"))
+                .payload(&LONG_BODY)
+                .to(peer)
+                .deadline(now + 24000)
+                .send(now)
+                .expect("PUT");
+            current = Some(call);
+            SAMPLE.store(0, Ordering::Relaxed);
+        }
+        "poll" => match app.poll(now) {
+            Ok(()) => {}
+            Err(coaptic::app::Error::Block(reason)) => println!("BLOCK_ERROR {reason:?}"),
+            Err(_) => println!("POLL_ERROR"),
+        },
+        "cancel" => println!("CANCEL {}", app.cancel(current.expect("call"))),
+        "take" => {
+            match app.take_response(current.expect("call")) {
+                Some(Err(CallFailure::Cancelled)) => println!("CANCELLED"),
+                Some(Ok(r)) if r.code() == Code::CHANGED && r.payload() == b"stored" => {
+                    println!("STORED");
+                }
+                Some(_) => println!("UNEXPECTED"),
+                None => {
+                    println!("PENDING");
+                    return;
+                }
+            }
+            current = None;
+        }
+        _ => panic!("action"),
+    });
+}
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -137,6 +210,7 @@ fn main() {
                 app.poll(now).expect("server poll");
             });
         }
+        "continue" => feedback_client(io, peer),
         "client" => {
             let mut app = App::profile::<profiles::Default>()
                 .deterministic_for_tests()

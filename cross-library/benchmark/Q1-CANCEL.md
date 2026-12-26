@@ -196,3 +196,55 @@ matching repair. They do not test changing a key during a transfer.
 [Request-Tag processing](https://www.rfc-editor.org/rfc/rfc9175.html#section-3.3)
 allows independent interpretation in some cases. No unrestricted
 conformance judgment or wall-clock measurement follows from this run.
+
+## Q-Block1 client progress across sets
+
+Use the same build instructions above. Run one image at a time with the
+same schedule on each source revision. Save each finish digest separately.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --continue-recovery
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --continue-recovery --verify FINISH_SHA256
+```
+
+This client sends a 24,213-byte NON PUT to a scripted origin. The first
+two sets each contain ten 1,024-byte blocks. The last contains four blocks
+including a short tail. The driver checks every byte, sequential block
+numbers, M and SZX, fresh Message IDs, the shared eight-byte token, path,
+Size1 and Request-Tag. The App has one 32 KiB outgoing body slot and a
+24,000 ms deadline. No other upload is active.
+
+The 17 cases run forward and backward in fresh processes. Each set starts
+its own clock at the poll or send that emitted it.
+
+| Stimulus | Expected observable behavior |
+|---|---|
+| Current 2.31 at +50 ms | Emit the next set on this poll. Keep the Call pending. |
+| Lose either or both 2.31 responses | Stay quiet at +1,999, +2,000 and +2,624 ms. Emit the next set at +2,625 ms. |
+| Prior, future, absent or mismatched Q-Block1 field at +25 ms | Stay pending without advancing. Accept matching feedback afterwards. |
+| Unissued token or different endpoint | Ignore or send only a matching empty Reset to that endpoint. |
+| Duplicate first response, stale NUM with a new MID, or a future NUM after set two | Keep the second wait intact. Check recovery by current feedback or, in a separate stale case, by timer. |
+| Cancel during the first or second wait | Collect cancellation and observe silence on a poll 4,000 ms later. |
+
+For every non-cancellation success require all 24 blocks, a pending Call,
+then a correlated 2.04 with the expected payload and a successful collection.
+Poll again 4,000 ms later for extra transmissions. A returned block error
+fails this service profile even if the transfer later completes. The trace
+retains both observations. Unclassified poll errors, interrupted workers and
+a missing comparable ten-block prefix are incomplete. A later unclassified
+poll cannot erase an observed block error or wrong destination. Review the prefix and
+all related controls before attributing a failure. A missed due poll says
+nothing about later progress or eventual deadline expiry.
+
+[RFC 9177 §4.3](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.3)
+describes the meaning and token of a 2.31 response.
+[Section 7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.2)
+requires spacing between sets unless the current set receives a Continue.
+It permits immediate transmission after that feedback. Immediate progress,
+strict feedback field matching, error-free polling and the exact due poll
+are explicit requirements of this service profile. The fixture supplies a
+625 ms sample over a 2,000 ms base, then changes the sample to zero after
+the initial send. This checks observed spacing at the chosen polls. It
+does not characterize the random distribution. Different-token transfers,
+wall-clock performance, full discovery and protected operation remain
+separate exercises.

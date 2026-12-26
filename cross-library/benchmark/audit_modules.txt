@@ -12,6 +12,7 @@ test_native_prerequisites
 test_observe_peer
 test_plgd_vectors
 test_q1_cancel
+test_q1_continue
 test_rs_limit
 test_token_clients
 test_wire
