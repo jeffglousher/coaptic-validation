@@ -83,6 +83,16 @@ def check(report):
     campaign = report["interruption"]
     verify = lambda data: gap.verify(data, report["common_recheck"])
     verify(campaign)
+    # Start with a valid live-schema control. Each mutation must fail for
+    # its own reason, even after recalculating diagnostics and digests.
+    campaign = deepcopy(campaign)
+
+    def refresh(data):
+        for row in data["rows"].values():
+            row["diagnostics"] = gap.client_diagnostics(row)
+        return gap.seal(data)
+
+    verify(refresh(campaign))
     mutations = [
         lambda r: r["server"].update(gap_ns=15_999_999_999),
         lambda r: r["client"]["discard_ns"].__setitem__(1, 100),
@@ -95,10 +105,10 @@ def check(report):
     for change in mutations:
         trial = deepcopy(campaign)
         change(trial["rows"]["coaptic"])
-        reject(verify, gap.seal(trial))
+        reject(verify, refresh(trial))
     trial = deepcopy(campaign)
     trial["rows"]["libcoap"]["client"]["restart"] = trial["rows"]["coaptic"]["client"]["restart"]
-    reject(verify, trial)
+    reject(verify, refresh(trial))
     print("Rejected 27 EDHOC and 8 interruption alterations")
 
 

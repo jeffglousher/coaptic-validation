@@ -116,7 +116,18 @@ def check_option(number, size, repeated, is_request):
 
 
 def decode(data, *, block1_response=False):
-    """Decode a datagram under the common unprotected UDP GET profile."""
+    """Check the sender's datagram under the common unprotected UDP GET profile."""
+    return _decode(data, block1_response, False)
+
+
+def received_get(data):
+    """Use the receiver's Block2 control fields. Keep the raw options for auditing."""
+    message = _decode(data, False, True)
+    check(message.code == 1, "expected GET")
+    return message
+
+
+def _decode(data, block1_response, receiving_get):
     check(len(data) >= 4 and data[0] >> 6 == 1, "invalid base CoAP header")
     length = data[0] & 15
     check(length <= 8 and 4 + length <= len(data), "invalid base token length")
@@ -157,8 +168,12 @@ def decode(data, *, block1_response=False):
     # Even short exchanges can carry Block2. Check the sender's obligations
     # regardless of whether the caller will perform multi-block assembly.
     if block is not None and block[1]:
-        check(code != 1, "Block2 request must clear M")
-        check(len(body) == 16 << block[2], "non-final Block2 payload length disagrees with SZX")
+        if code == 1:
+            # RFC 7959 section 2.2 assigns different obligations to the two ends.
+            check(receiving_get, "Block2 request must clear M")
+            block = (block[0], False, block[2])
+        else:
+            check(len(body) == 16 << block[2], "non-final Block2 payload length disagrees with SZX")
     return Message(kind, code, data[2:4], data[4:4 + length], options, body, block)
 
 

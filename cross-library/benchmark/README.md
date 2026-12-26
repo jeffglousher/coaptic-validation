@@ -158,6 +158,22 @@ also checks consistent advertised ETags and Content-Formats on the immutable
 body. This host fixture includes process startup and relay work. Its elapsed
 times do not qualify CPU, device memory, service latency or stability.
 
+### Reading interruption results
+
+The interruption runner pauses an existing server after block zero. It also
+discards requests for block one from a client, waits for unsuccessful exit,
+then starts a fresh client from block zero. The 16-second interruption and
+five-second recovery budget belong to this loopback profile.
+
+[RFC 7959 section 2.2](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.2)
+requires a Block2 GET sender to clear M and the receiver to ignore it.
+The reference responder ignores this bit while serving the transfer. Replay
+checks all original request bytes for the strict client grade. Two additional
+diagnostics show whether the interrupted request was retried unchanged
+before bounded exit and whether the fresh client reported the complete body
+within budget. A successful restart cannot erase a sender error or missing
+retry. It says nothing about recovery in the original client process.
+
 ## What's covered
 
 - [Common cases](cases.json) define the acceptance criteria, exact spec
