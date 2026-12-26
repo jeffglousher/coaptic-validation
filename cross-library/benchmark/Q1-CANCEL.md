@@ -837,3 +837,25 @@ representation. A matching Reset is unauthenticated. Order, block number
 and age vary together. Keep this service expectation separate from an RFC
 compliance verdict, including the implementation note in
 [RFC 7641 section 4.5](https://www.rfc-editor.org/rfc/rfc7641.html#section-4.5).
+
+## Matching the age of rejected blocks
+
+Run `--notify-age` with the same notification image and its own private
+directory. This additional profile holds the elapsed App time between
+sending the targeted block and receiving its Reset at 250 ms. Compare
+with the fixed Reset time in `--notify-continue`. Both schedules keep the
+same initial registration, Continue polls, changed body and signal time.
+
+| Target NUM | Sent at App ms | Reset at App ms |
+|---|---:|---:|
+| 0 through 9 | 0 | 250 |
+| 10 through 19 | 100 | 350 |
+| 20 and 21 | 200 | 450 |
+
+Each of the 22 positions has a different-port twin. Silence and unrelated
+MID controls run separately at each of the three Reset times. Both modes
+and both orders give 200 fresh trials. Verify with `--notify-age --verify`
+and the finish digest. Compare the controls for the same Reset time.
+Keep these results separate from the earlier schedule. Block number,
+send order and set membership remain linked. The App clock cannot measure
+the network delay or establish which internal state the server kept.

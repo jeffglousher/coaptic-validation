@@ -182,9 +182,11 @@ class Notifications(unittest.TestCase):
         self.assertIn([2050, "wrong peer"], marks["faults"])
 
 
-def completed(case, edit=None):
+def completed(case, edit=None, *, reset_at=None):
     # Check the outgoing stimulus at each tick independently of the driver.
     kind, target = case.split("-", 1)
+    label = "continue-" if reset_at is None else f"continue-{reset_at}-"
+    reset_at = 250 if reset_at is None else reset_at
     repair = target == "repair"
     foreign = target.startswith("foreign-")
     changes = kind == "change" or target in ("silent", "unrelated") or foreign
@@ -195,7 +197,7 @@ def completed(case, edit=None):
         start = 5000 if changes else 0
         ticks.extend([start+4299, start+4300, start+6300])
     else:
-        ticks.extend([250, 4999, 5000])
+        ticks.extend([reset_at, 4999, 5000])
         if changes:
             ticks.extend([5100, 5200])
         ticks.extend([9000, 15000])
@@ -206,7 +208,7 @@ def completed(case, edit=None):
         expected = None
         frames = []
         events = ["READ 1", "NEXT None"] if tick == 0 else ["NEXT None"]
-        if tick == 250:
+        if tick == reset_at:
             if target != "silent":
                 mid = 55555 if target == "unrelated" else int(target.split("-")[-1])+1
                 expected = b"\x70\x00" + mid.to_bytes(2, "big")
@@ -224,13 +226,13 @@ def completed(case, edit=None):
                 options = [(11, b"series"), (31, b"\xa9" if n == 10 else b"\x01\x49")]
                 expected = harness.wire.coap_message(1, 101+tick, bytes((118, 48+v, n)), options, non=True)
             frames = [reply(i, 22*v+i+1, v) for i in range(n, min(22, n+10))]
-        if packet != expected or channel != int(tick == 250 and foreign):
+        if packet != expected or channel != int(tick == reset_at and foreign):
             raise ValueError("unexpected request or Reset")
         if edit:
             edit(tick, frames, events)
         return frames, events
 
-    verdict, marks = notify.judge(dict(role="unprotected", case="continue-"+case), step)
+    verdict, marks = notify.judge(dict(role="unprotected", case=label+case), step)
     if ticks and not marks.get("blocked"):
         raise ValueError("unfinished exchange")
     return verdict, marks
@@ -256,6 +258,33 @@ class ExplicitContinue(unittest.TestCase):
             if case.endswith("repair"):
                 self.assertEqual(marks["discarded"][-1], 21)
                 self.assertEqual(marks["complete"], [0, 1] if "change" in case else [0])
+
+    def test_equal_age(self):
+        plan = harness.plan([Path(__file__)], notify_age=True)
+        self.assertEqual(plan["profile"], "app-q2-notify-age/1")
+        with self.assertRaisesRegex(ValueError, "separate"):
+            harness.plan([Path(__file__)], notify_age=True, notify_continue=True)
+        order = plan["order"]
+        self.assertEqual(len(order), 200)
+        self.assertEqual(order[:100], order[100:][::-1])
+        expected = set()
+        for tick, positions in ((250, range(10)), (350, range(10, 20)), (450, range(20, 22))):
+            names = {str(n) for n in positions} | {f"foreign-{n}" for n in positions}
+            for variant in names | {"silent", "unrelated"}:
+                case = "registration-"+variant
+                for role in ("protected", "unprotected"):
+                    expected.add((0, role, f"continue-{tick}-{case}"))
+                self.assertEqual(completed(case, reset_at=tick)[0], "PASS")
+        self.assertEqual(set(map(tuple, order[:100])), expected)
+
+        rows = [dict(case=case, role=role, binary="image", status="PASS") for _, role, case in order]
+        trial = next(r for r in rows if r["case"] == "continue-350-registration-silent"
+                     and r["role"] == "protected")
+        trial["status"] = "INCOMPLETE"
+        blocked = [i for i, r in enumerate(notify.assess_resets(rows)) if r.get("missing_controls")]
+        self.assertEqual([rows[i]["case"] for i in blocked],
+                         [f"continue-350-registration-{n}" for n in range(10, 20)])
+        self.assertTrue(all(i < 100 and rows[i]["role"] == "protected" for i in blocked))
 
     def test_silence_requires_controls(self):
         for schedule in (notify.continue_schedule, notify.schedule):

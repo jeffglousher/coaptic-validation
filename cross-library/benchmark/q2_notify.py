@@ -6,6 +6,7 @@ from qblock_verified import run as wire
 
 PROFILE = "app-q2-notify/1"
 CONTINUE_PROFILE = "app-q2-notify-continue/2"
+AGE_PROFILE = "app-q2-notify-age/1"
 BODIES = (bytes(i % 251 for i in range(704)), bytes([165]) * 704)
 STREAM = b"orig"
 REPAIR = b"fix1"
@@ -36,6 +37,20 @@ def continue_schedule():
                   "registration-repair", "change-repair"])
     order = [[0, role, "continue-" + case] for case in cases
              for role in ("unprotected", "protected")]
+    return order + order[::-1]
+
+
+def age_schedule():
+    """Reject each block 250 App ms after its send poll, after all sets arrive."""
+    order = []
+    for first, sent in ((0, 0), (10, 100), (20, 200)):
+        targets = []
+        for n in range(first, min(22, first+10)):
+            targets.extend([str(n), f"foreign-{n}"])
+        targets.extend(["silent", "unrelated"])
+        for target in targets:
+            for role in ("unprotected", "protected"):
+                order.append([0, role, f"continue-{sent+250}-registration-{target}"])
     return order + order[::-1]
 
 
@@ -95,6 +110,10 @@ class Client:
 def judge(row, step):
     prompted = row["case"].startswith("continue-")
     kind, case = row["case"].removeprefix("continue-").split("-", 1)
+    reset_at = 250
+    if prompted and kind.isdigit():
+        reset_at = int(kind)
+        kind, case = case.split("-", 1)
     missing = 21 if prompted else 11
     observed = kind != "plain"
     protected = row["role"] == "protected"
@@ -232,7 +251,7 @@ def judge(row, step):
             marks["blocked"] = "complete registration"
             return verdict()
         cancel = case.isdigit()
-        poll(250, 0, packet=reset_input(0), channel=int(case.startswith("foreign-")))
+        poll(reset_at, 0, packet=reset_input(0), channel=int(case.startswith("foreign-")))
         poll(4999, 0)
         poll(5000, 1, [] if cancel else range(10), signal=True)
         if not cancel:

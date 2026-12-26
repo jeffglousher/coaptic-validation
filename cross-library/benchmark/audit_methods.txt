@@ -151,6 +151,7 @@ test_q2_deferred.Deferred.test_pacing
 test_q2_deferred.Deferred.test_progress
 test_q2_deferred.Deferred.test_schedule
 test_q2_deferred.Deferred.test_unknown_and_destination
+test_q2_notify.ExplicitContinue.test_equal_age
 test_q2_notify.ExplicitContinue.test_final_repair
 test_q2_notify.ExplicitContinue.test_late_leak_and_lost_controls
 test_q2_notify.ExplicitContinue.test_missed_registration

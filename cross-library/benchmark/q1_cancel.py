@@ -608,7 +608,7 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
          reply_recovery=False, continue_recovery=False, reply_isolation=False, combined=False,
          repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
          reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
-         immediate_reply=False, notify=False, notify_continue=False, report_ids=False, report_match=False):
+         immediate_reply=False, notify=False, notify_continue=False, notify_age=False, report_ids=False, report_match=False):
     scope = "/body-token" if body_token else "/slot-pressure" if pressure else ""
     if response_tokens:
         scope = "/response-tokens/1"
@@ -616,7 +616,7 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
     modes = (body_token, pressure, response_tokens, reply_recovery, continue_recovery,
              reply_isolation, combined, repair_spacing, repair_feedback, reply_spacing, reply_progress,
              reply_late_poll, upload_history, deferred_reply, deferred_progress, immediate_reply, notify,
-             notify_continue, report_ids, report_match)
+             notify_continue, notify_age, report_ids, report_match)
     single = any(modes[3:])
     require(sum(modes) <= 1, "separate control schedules")
     require(len(binaries) == len(set(binaries)) == (1 if single else 2),
@@ -625,11 +625,15 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
     if response_tokens:
         references.extend(["9177/4.1", "7252/4.3", "7252/5.3.2", "7252/5.10.3"])
     helpers = [wire, q]
-    if notify or notify_continue:
+    if notify or notify_continue or notify_age:
         import q2_notify
         import oscore_qblock1
-        profile = q2_notify.CONTINUE_PROFILE if notify_continue else q2_notify.PROFILE
-        schedule = q2_notify.continue_schedule() if notify_continue else q2_notify.schedule()
+        if notify_age:
+            profile, schedule = q2_notify.AGE_PROFILE, q2_notify.age_schedule()
+        elif notify_continue:
+            profile, schedule = q2_notify.CONTINUE_PROFILE, q2_notify.continue_schedule()
+        else:
+            profile, schedule = q2_notify.PROFILE, q2_notify.schedule()
         return dict(profile=profile, order=schedule, binaries=binaries,
                     fixture=source_digest(FIXTURE.with_name("q2-notify.rs")),
                     driver=source_digest(Path(__file__)), versions=q2_notify.versions(),
@@ -724,7 +728,7 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
            reply_recovery=False, continue_recovery=False, reply_isolation=False, combined=False,
            repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
            reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
-           immediate_reply=False, notify=False, notify_continue=False, report_ids=False, report_match=False):
+           immediate_reply=False, notify=False, notify_continue=False, notify_age=False, report_ids=False, report_match=False):
     require(not (folder/"finish.json").is_symlink() and not (folder/"plan.json").is_symlink()
             and digest(folder/"finish.json") == seal, "finish receipt mismatch")
     finish = json.loads((folder/"finish.json").read_bytes())
@@ -736,7 +740,7 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
                   upload_history=upload_history, report_ids=report_ids, report_match=report_match,
                   deferred_reply=deferred_reply,
                   deferred_progress=deferred_progress, immediate_reply=immediate_reply,
-                  notify=notify, notify_continue=notify_continue)
+                  notify=notify, notify_continue=notify_continue, notify_age=notify_age)
     require(finish["plan"] == digest(folder/"plan.json") and
             (folder/"plan.json").read_bytes() == encode(frozen) + b"\n", "changed plan")
     schedule = frozen["order"]
@@ -763,7 +767,7 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
         else:
             replay(row)
         results.append(row)
-    if notify or notify_continue:
+    if notify or notify_continue or notify_age:
         import q2_notify
         return q2_notify.assess_resets(results)
     return results
@@ -779,7 +783,7 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
             reply_recovery=False, continue_recovery=False, reply_isolation=False, combined=False,
             repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
             reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
-            immediate_reply=False, notify=False, notify_continue=False, report_ids=False, report_match=False):
+            immediate_reply=False, notify=False, notify_continue=False, notify_age=False, report_ids=False, report_match=False):
     require(not folder.is_relative_to(ROOT) and not folder.exists(), "new private destination required")
     frozen = plan(files, body_token, pressure, response_tokens=response_tokens,
                   reply_recovery=reply_recovery, continue_recovery=continue_recovery,
@@ -789,7 +793,7 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
                   upload_history=upload_history, report_ids=report_ids, report_match=report_match,
                   deferred_reply=deferred_reply,
                   deferred_progress=deferred_progress, immediate_reply=immediate_reply,
-                  notify=notify, notify_continue=notify_continue)
+                  notify=notify, notify_continue=notify_continue, notify_age=notify_age)
     folder.mkdir()
     record = dict(plan=save(folder/"plan.json", frozen), hashes=[])
     for i, (side, role, case) in enumerate(frozen["order"]):
@@ -804,7 +808,7 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
         record["hashes"].append(save(folder/f"trial-{i:03}.json", row))
         reason = row.get("error", row.get("marks", {}).get("blocked", ""))
         status = row["status"]
-        if ((notify or notify_continue) and status == "PASS" and "-foreign-" not in case
+        if ((notify or notify_continue or notify_age) and status == "PASS" and "-foreign-" not in case
                 and case.rsplit("-", 1)[-1].isdigit()):
             status = "SILENT (pending controls)"
         print(i, side, role, case, status, reason, flush=True)
@@ -817,7 +821,7 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
                  upload_history=upload_history, report_ids=report_ids, report_match=report_match,
                  deferred_reply=deferred_reply,
                  deferred_progress=deferred_progress, immediate_reply=immediate_reply,
-                 notify=notify, notify_continue=notify_continue) == frozen, "inputs changed")
+                 notify=notify, notify_continue=notify_continue, notify_age=notify_age) == frozen, "inputs changed")
     return save(folder/"finish.json", record)
 
 
@@ -853,6 +857,8 @@ if __name__ == "__main__":
                       help="withhold Continue during ordinary deferred Q-Block2, then check recovery")
     mode.add_argument("--notify", action="store_true",
                       help="check Q-Block2 Observe progress, repair and Reset with the notify image")
+    mode.add_argument("--notify-age", action="store_true",
+                      help="reject each registration block at the same elapsed App time after send")
     mode.add_argument("--notify-continue", action="store_true",
                       help="check Observe cancellation after explicit Continue and final-block repair")
     mode.add_argument("--immediate-reply", action="store_true",
@@ -878,7 +884,7 @@ if __name__ == "__main__":
                     upload_history=args.upload_history, report_ids=args.report_ids, report_match=args.report_match,
                     deferred_reply=args.deferred_reply,
                     deferred_progress=args.deferred_progress, immediate_reply=args.immediate_reply,
-                    notify=args.notify, notify_continue=args.notify_continue)
+                    notify=args.notify, notify_continue=args.notify_continue, notify_age=args.notify_age)
     seal = args.verify
     if seal is None:
         seal = capture(target, images, args.body_token, args.slot_pressure, **selected)
