@@ -15,6 +15,7 @@ test_plgd_vectors
 test_q1_cancel
 test_q1_combined
 test_q1_continue
+test_q1_history
 test_q2_spacing
 test_rs_limit
 test_token_clients

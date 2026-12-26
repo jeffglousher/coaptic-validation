@@ -536,3 +536,51 @@ post-completion checks as the corresponding regular profiles.
 The deliberate polling gap prevents a deadline measurement during
 that interval. This service check tests the separation of sets after
 a stall. It does not estimate scheduler delay or link latency.
+
+## Full-size Q-Block1 report history
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --upload-history
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --upload-history --verify FINISH_SHA256
+```
+
+This controlled service sends a 32,768-byte unprotected NON PUT to a
+scripted receiver. The client fills one transmit slot. Require SZX 6,
+Request-Tag A, Size1, a shared eight-byte token, no success suppression,
+and four sets of 10, 10, 10 and 2 blocks. Compare every block with the
+expected bytes at its own offset, including repairs. Require a new
+Message ID for each send.
+
+Each of the 16 cases runs in a fresh process and repeats in reverse order.
+
+| Cases | Expected behavior |
+| --- | --- |
+| Valid and all Continues withheld | Advance immediately on current feedback or at the 2,625 ms due poll with no feedback. |
+| Stale, future and both | After NUM 9 advances the transfer, ignore its replay, the same NUM under a fresh MID and a premature Continue for NUM 29. Accept NUM 19. |
+| Single and immediate duplicate | Repair NUM 1 once. Ignore a duplicate 4.08 with the same Message ID and preserve the next send time. |
+| Five intervening reports, with and without a replay | Repair NUM 1 through 6 individually. Only the last new report moves the next scheduled send. |
+| Five after a set change, with and without a replay | Repair NUM 1, then 11 through 15 in the second set. Repeat the first report only in the replay case. |
+| Lost repair and tail duplicate | Withhold NUM 30. Report it after 4,000 ms. In the matched loss cases discard the repair and wait another 8,000 ms. A fresh MID must cause a new repair. An identical report must leave the call pending until cancellation. Separately replay after accepting a repair. |
+| Cancellation | Cancel after one repair and collect a cancellation result. |
+
+A report carries a one-item CBOR sequence in Content-Format 272.
+The receiver simulates loss by withholding selected datagrams from
+assembly. It only returns 2.04 after reconstructing the exact body.
+After success or cancellation require silence, then a new 3,000-byte
+PUT with different contents, token, receipt payload and Request-Tag B on the same client.
+The peer's recorded writes describe scripted acceptance only. A native
+server handler, independent token-per-block clients, OSCORE and physical
+loss require their own evidence.
+
+See [RFC 9177 sections 4.3, 5 and 7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.3)
+and [RFC 7252 section 4.5](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.5).
+The suite requires silence on duplicate reports, immediate progress on
+current Continue and a fixed sampled interval for this service. The
+fixture supplies 625 over a 2,000 ms base at startup and zero afterwards.
+Observe silence at 1,999, 2,000 and 2,624 ms after the last new emission.
+The initial 100 ms prompt and subsequent 50 ms report spacing stress client state.
+These early prompts run before the suggested receive timeout. The five-report
+cases compare a duplicate against silence. Only the matched lost-repair
+cases vary the report MID with identical missing bytes and timing.
+It supplies no peer timing or throughput grade. A case that stops at an
+earlier error supplies no evidence for later steps.

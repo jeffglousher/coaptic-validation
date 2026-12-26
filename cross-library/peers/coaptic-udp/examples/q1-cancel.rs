@@ -6,7 +6,7 @@ use coaptic::storage::{BodyTag, DatagramIo, DatagramTransport, UdpSocketIo};
 use coaptic::{get, profiles, App, CallFailure, Code, Endpoint, Request, Response};
 use std::io::{self, BufRead, Write};
 use std::net::{SocketAddr, UdpSocket};
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 coaptic::memory_profile! {
     TwoUploads {
@@ -148,12 +148,14 @@ coaptic::memory_profile! {
 
 // A fresh process provides one predictable token and a nonzero initial
 // delay sample. Re-sampling after send would give the minimum interval.
+static NEXT_WRITE: AtomicBool = AtomicBool::new(false);
 static SAMPLE: AtomicU32 = AtomicU32::new(625);
 
 fn feedback_entropy(bytes: &mut [u8]) -> bool {
     bytes.fill(0);
     match bytes.len() {
         4 => bytes.copy_from_slice(&SAMPLE.load(Ordering::Relaxed).to_be_bytes()),
+        8 if NEXT_WRITE.load(Ordering::Relaxed) => bytes.copy_from_slice(b"newtoken"),
         8 => bytes.copy_from_slice(b"q1tokens"),
         _ => {}
     }
@@ -161,7 +163,8 @@ fn feedback_entropy(bytes: &mut [u8]) -> bool {
 }
 
 fn feedback_client(io: ObserveIo, peer: Endpoint, combined: bool) {
-    const LONG_BODY: [u8; 24213] = body();
+    static LONG_BODY: [u8; 32768] = body();
+    static FRESH_BODY: [u8; 3000] = [165; 3000];
     let mut app = App::profile::<LongUpload>()
         .randomness(feedback_entropy)
         .block_wise::<true>()
@@ -170,14 +173,22 @@ fn feedback_client(io: ObserveIo, peer: Endpoint, combined: bool) {
         .expect("bind");
     let mut current = None;
     commands(|action, now| match action {
-        "start" => {
+        "start" | "full" | "fresh" => {
             assert!(current.is_none());
+            let fresh = action == "fresh";
+            NEXT_WRITE.store(fresh, Ordering::Relaxed);
+            let bytes = match action {
+                "full" => &LONG_BODY[..],
+                "fresh" => &FRESH_BODY[..],
+                _ => &LONG_BODY[..24213],
+            };
+            let tag = if fresh { b"B" } else { b"A" };
             let request = app
                 .put("sink")
                 .q_block1()
                 .non()
-                .request_tag(BodyTag::new(b"A").expect("tag"))
-                .payload(&LONG_BODY);
+                .request_tag(BodyTag::new(tag).expect("tag"))
+                .payload(bytes);
             let request = if combined {
                 request.q_block2()
             } else {
@@ -234,6 +245,9 @@ fn feedback_client(io: ObserveIo, peer: Endpoint, combined: bool) {
                 }
                 Some(Ok(r)) if r.code() == Code::CHANGED && r.payload() == b"stored" => {
                     println!("STORED");
+                }
+                Some(Ok(r)) if r.code() == Code::CHANGED && r.payload() == b"second" => {
+                    println!("SECOND");
                 }
                 Some(_) => println!("UNEXPECTED"),
                 None => {
