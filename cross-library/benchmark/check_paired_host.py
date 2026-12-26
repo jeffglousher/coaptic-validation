@@ -6,7 +6,8 @@ from statistics import median
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/benchmark"))
-from host_control import OPS, PERIOD_NS, SERVERS, regrade
+from deadline_trace import analyze
+from host_control import OPS, PERIOD_NS, RATE, SERVERS, regrade
 from replay import require
 
 
@@ -39,7 +40,9 @@ def verify(run, prior):
         require(key not in seen, "copied latency window")
         seen.add(key)
         totals = [d + t for d, t in zip(report["start_delays_ns"], key, strict=True)]
-        require(row["summary"]["scheduled_misses"] == sum(t >= PERIOD_NS for t in totals),
+        trace = analyze(raw, rate=RATE, operations=OPS)
+        require(row["summary"]["missed_starts"] == trace["late_at_dispatch"]
+                and row["summary"]["scheduled_misses"] == trace["late"] == sum(t >= PERIOD_NS for t in totals),
                 "wrong scheduled completion count")
 
 

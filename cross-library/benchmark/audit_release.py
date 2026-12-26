@@ -50,7 +50,8 @@ def main():
         (TOOLS / "esphome", ("test_read_ack_wire",)),
         (HERE, ("test_wire", "test_benchmark", "test_discovery", "test_interruption")),
         (TOOLS / "interop", ("test_prepare_current", "test_runner", "test_observe_profiles")),
-        (TOOLS / "benchmark", ("test_native_diagnostic", "test_paired_timing", "test_host_control")),
+        (TOOLS / "benchmark", ("test_native_diagnostic", "test_paired_timing",
+                               "test_deadline_trace", "test_host_control")),
     ):
         proc = run(cwd, "-m", "unittest", *modules)
         print(proc.stderr.strip(), flush=True)

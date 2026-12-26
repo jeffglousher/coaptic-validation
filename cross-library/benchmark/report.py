@@ -397,7 +397,7 @@ def render(report):
               sorted({tuple(r[field] for field in fields) for r in ledgers}))
     if "paired_control" in report:
         from group_control import verify, completion_bounds, RATE, OPS
-        from native_diagnostic import paired_completions
+        from deadline_trace import analyze
         run = report["paired_control"]
         verify(run)
         prior = report["group_control"]
@@ -430,13 +430,14 @@ def render(report):
             tails, misses = [], 0
             for row in passed:
                 raw = row["raw"]["report"]
-                samples = paired_completions(raw, RATE, n, n > 1)
-                count = sum(t >= period for t in samples)
-                for index, delay, service in zip(raw["dispatch_indices"], raw["start_delays_ns"],
-                                                 raw["latencies_ns"], strict=True):
-                    if delay + service >= period:
+                trace = analyze(row["raw"], rate=RATE, operations=OPS, group_width=n)
+                count = trace["late"]
+                samples = [s["scheduled_ns"] for s in trace["samples"]]
+                for s in trace["samples"]:
+                    if s["outcome"] != "on_time":
                         late_reads.append((*key, row["spec"]["order"], row["spec"]["slot"],
-                                           index, delay, service, delay + service - period))
+                                           s["dispatch"], s["start_delay_ns"], s["service_ns"],
+                                           s["scheduled_ns"] - s["period_ns"]))
                 low, high = completion_bounds(raw, period)
                 if not low <= count <= high:
                     raise ValueError("scheduled count outside independent bounds")
