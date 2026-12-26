@@ -585,6 +585,37 @@ cases vary the report MID with identical missing bytes and timing.
 It supplies no peer timing or throughput grade. A case that stops at an
 earlier error supplies no evidence for later steps.
 
+### Report Message ID boundaries
+
+Run `--report-ids` separately with one client image. Keep the original
+`--upload-history` results on their own schedule.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --report-ids
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --report-ids --verify FINISH_SHA256
+```
+
+The receiver sends six different 4.08 reports with Message IDs
+`fffe`, `ffff`, `0000`, `0001`, `feff` and `ff00` in that order.
+These values check both octets, the transition through zero and matches
+that would cross the boundary between two consecutive IDs. Each report
+names a different withheld block. Require exactly one repair per report.
+
+Use the two six-report schedules above, first within one set and then
+across two sets. For each schedule, run a no-duplicate control and six
+trials that each repeat a different report byte for byte from the same
+socket, 25 App ms after the last new report. A duplicate must cause no
+additional repair or shift of the next send. Require both the original
+body and the fresh PUT to complete. Run the 14 cases forward and in
+reverse in separate processes, for 28 trials.
+
+This uses the service expectations and timing limits above.
+[RFC 7252 section 4.4](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.4)
+defines the 16-bit field. [Section 4.5](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.5)
+allows exceptions to NON duplicate suppression based on message semantics.
+The receiver supplies the IDs. This profile cannot establish the client's
+own allocator behavior over a full Message ID cycle.
+
 ## Deferred response pacing
 
 Use one debug server fixture with `--deferred-reply` for both capture and

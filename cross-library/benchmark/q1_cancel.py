@@ -599,14 +599,14 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
          reply_recovery=False, continue_recovery=False, reply_isolation=False, combined=False,
          repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
          reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
-         immediate_reply=False, notify=False):
+         immediate_reply=False, notify=False, report_ids=False):
     scope = "/body-token" if body_token else "/slot-pressure" if pressure else ""
     if response_tokens:
         scope = "/response-tokens/1"
     binaries = [digest(p) for p in files]
     modes = (body_token, pressure, response_tokens, reply_recovery, continue_recovery,
              reply_isolation, combined, repair_spacing, repair_feedback, reply_spacing, reply_progress,
-             reply_late_poll, upload_history, deferred_reply, deferred_progress, immediate_reply, notify)
+             reply_late_poll, upload_history, deferred_reply, deferred_progress, immediate_reply, notify, report_ids)
     single = any(modes[3:])
     require(sum(modes) <= 1, "separate control schedules")
     require(len(binaries) == len(set(binaries)) == (1 if single else 2),
@@ -642,9 +642,10 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
         helpers.append(q2_deferred)
         references = ["9177/4.4", "9177/6", "9177/7.2", "7252/4.4", "7252/4.5",
                       "7252/5.2.2", "7252/5.3.2", "7252/5.10.6"]
-    elif upload_history:
+    elif upload_history or report_ids:
         import q1_history
-        profile, schedule = q1_history.PROFILE, q1_history.schedule()
+        profile = q1_history.ID_PROFILE if report_ids else q1_history.PROFILE
+        schedule = q1_history.schedule(report_ids=report_ids)
         helpers.append(q1_history)
         references.extend(["7252/4.5", "7252/5.3.2"])
     elif reply_spacing or reply_progress or reply_late_poll:
@@ -709,7 +710,7 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
            reply_recovery=False, continue_recovery=False, reply_isolation=False, combined=False,
            repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
            reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
-           immediate_reply=False, notify=False):
+           immediate_reply=False, notify=False, report_ids=False):
     require(not (folder/"finish.json").is_symlink() and not (folder/"plan.json").is_symlink()
             and digest(folder/"finish.json") == seal, "finish receipt mismatch")
     finish = json.loads((folder/"finish.json").read_bytes())
@@ -718,7 +719,7 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
                   reply_isolation=reply_isolation, combined=combined,
                   repair_spacing=repair_spacing, repair_feedback=repair_feedback, reply_spacing=reply_spacing,
                   reply_progress=reply_progress, reply_late_poll=reply_late_poll,
-                  upload_history=upload_history, deferred_reply=deferred_reply,
+                  upload_history=upload_history, report_ids=report_ids, deferred_reply=deferred_reply,
                   deferred_progress=deferred_progress, immediate_reply=immediate_reply, notify=notify)
     require(finish["plan"] == digest(folder/"plan.json") and
             (folder/"plan.json").read_bytes() == encode(frozen) + b"\n", "changed plan")
@@ -759,14 +760,14 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
             reply_recovery=False, continue_recovery=False, reply_isolation=False, combined=False,
             repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
             reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
-            immediate_reply=False, notify=False):
+            immediate_reply=False, notify=False, report_ids=False):
     require(not folder.is_relative_to(ROOT) and not folder.exists(), "new private destination required")
     frozen = plan(files, body_token, pressure, response_tokens=response_tokens,
                   reply_recovery=reply_recovery, continue_recovery=continue_recovery,
                   reply_isolation=reply_isolation, combined=combined,
                   repair_spacing=repair_spacing, repair_feedback=repair_feedback, reply_spacing=reply_spacing,
                   reply_progress=reply_progress, reply_late_poll=reply_late_poll,
-                  upload_history=upload_history, deferred_reply=deferred_reply,
+                  upload_history=upload_history, report_ids=report_ids, deferred_reply=deferred_reply,
                   deferred_progress=deferred_progress, immediate_reply=immediate_reply, notify=notify)
     folder.mkdir()
     record = dict(plan=save(folder/"plan.json", frozen), hashes=[])
@@ -788,7 +789,7 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
                  reply_isolation=reply_isolation, combined=combined,
                  repair_spacing=repair_spacing, repair_feedback=repair_feedback, reply_spacing=reply_spacing,
                  reply_progress=reply_progress, reply_late_poll=reply_late_poll,
-                 upload_history=upload_history, deferred_reply=deferred_reply,
+                 upload_history=upload_history, report_ids=report_ids, deferred_reply=deferred_reply,
                  deferred_progress=deferred_progress, immediate_reply=immediate_reply, notify=notify) == frozen, "inputs changed")
     return save(folder/"finish.json", record)
 
@@ -829,6 +830,8 @@ if __name__ == "__main__":
                       help="check immediate ACK, Q-Block2 selection, one-slot refusal and recovery")
     mode.add_argument("--deferred-reply", action="store_true",
                       help="check deferred Q-Block2 dispatch, repair spacing and expiry")
+    mode.add_argument("--report-ids", action="store_true",
+                      help="check Q-Block1 report MID boundaries and each duplicate position")
     mode.add_argument("--upload-history", action="store_true",
                       help="check 32 KiB NON Q-Block1 feedback, report history and a new write")
     mode.add_argument("--continue-recovery", action="store_true",
@@ -841,7 +844,7 @@ if __name__ == "__main__":
                     combined=args.combined, repair_spacing=args.repair_spacing,
                     repair_feedback=args.repair_feedback, reply_spacing=args.reply_spacing,
                     reply_progress=args.reply_progress, reply_late_poll=args.reply_late_poll,
-                    upload_history=args.upload_history, deferred_reply=args.deferred_reply,
+                    upload_history=args.upload_history, report_ids=args.report_ids, deferred_reply=args.deferred_reply,
                     deferred_progress=args.deferred_progress, immediate_reply=args.immediate_reply, notify=args.notify)
     seal = args.verify
     if seal is None:

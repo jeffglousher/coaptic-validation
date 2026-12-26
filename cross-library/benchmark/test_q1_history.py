@@ -7,7 +7,7 @@ import q1_history as suite
 
 
 class History(unittest.TestCase):
-    def run_case(self, case, fault=""):
+    def run_case(self, case, fault="", *, report_log=None):
         body = (bytes(range(251))*131)[:32768]
         next_num = 0
         due = 0
@@ -73,6 +73,14 @@ class History(unittest.TestCase):
                         n = packet[-1]
                         self.assertEqual(packet[16:], bytes([n]) if n < 24 else bytes([24, n]))
                         self.assertLess(n, next_num)
+                        if report_log is not None:
+                            report_log.append(packet)
+                        if fault == "low-byte" and any(r[1] == name[1] for r in reports):
+                            return [], []
+                        if fault == "high-byte" and any(r[0] == name[0] for r in reports):
+                            return [], []
+                        if fault == "unaligned" and name in b"".join(reports):
+                            return [], []
                         if name in reports:
                             self.assertEqual(packet, reports[name])
                             if fault == "forget":
@@ -158,3 +166,36 @@ class History(unittest.TestCase):
                             ("stale", "stale-advance"), ("no-continue", "early"),
                             ("tail-repeat", "forget"), ("cancel", "old-token"), ("valid", "after")):
             self.assertEqual(self.run_case(case, fault)[0], "FAIL", (case, fault))
+
+    def test_report_id_positions(self):
+        plan = driver.plan([Path(__file__)], report_ids=True)
+        self.assertEqual(plan["profile"], "unprotected-app-q1-report-ids/1")
+        ids = [65534, 65535, 0, 1, 65279, 65280]
+        cases = [[0, "continue", f"history-ids-{group}-{slot}"]
+                 for group in ("five", "cross") for slot in ("none", 0, 1, 2, 3, 4, 5)]
+        self.assertEqual(plan["order"], cases + cases[::-1])
+        with self.assertRaises(ValueError):
+            driver.plan([Path(__file__)], report_ids=True, upload_history=True)
+        for group, nums, due in (("five", [1, 2, 3, 4, 5, 6], [2975]),
+                                 ("cross", [1, 11, 12, 13, 14, 15], [2725, 5600])):
+            for slot in ("none", 0, 1, 2, 3, 4, 5):
+                case = f"ids-{group}-{slot}"
+                packets = []
+                grade, marks, repairs = self.run_case(case, report_log=packets)
+                self.assertEqual(grade, "PASS", (case, marks))
+                self.assertEqual([int.from_bytes(p[2:4], "big") for p in packets[:6]], ids)
+                self.assertEqual(repairs, nums)
+                self.assertEqual(marks["due"], due)
+                self.assertEqual(marks["peer_writes"], ["A", "B"])
+                self.assertEqual(packets[6:], [] if slot == "none" else [packets[slot]])
+                if slot != "none":
+                    for fault in ("forget", "shift"):
+                        self.assertEqual(self.run_case(case, fault)[0], "FAIL")
+
+    def test_report_id_partial_matches(self):
+        for group in ("five", "cross"):
+            for fault in ("low-byte", "high-byte", "unaligned"):
+                grade, marks, _ = self.run_case(f"ids-{group}-none", fault)
+                self.assertEqual(grade, "FAIL")
+                self.assertEqual(marks["fresh"], "unstarted")
+                self.assertFalse(marks["peer_writes"])

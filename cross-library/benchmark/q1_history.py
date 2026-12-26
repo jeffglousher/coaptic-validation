@@ -3,6 +3,11 @@ import qblock_verified as q
 from qblock_verified import run as wire
 
 PROFILE = "unprotected-app-q1-report-history/1"
+ID_PROFILE = "unprotected-app-q1-report-ids/1"
+# The last two also occur across adjacent byte pairs in the first three IDs.
+REPORT_IDS = (0xfffe, 0xffff, 0x0000, 0x0001, 0xfeff, 0xff00)
+ID_CASES = {f"ids-{group}-{slot}": (group, slot)
+            for group in ("five", "cross") for slot in ("none", *range(len(REPORT_IDS)))}
 BODY = bytes(i % 251 for i in range(32768))
 FRESH_BODY = bytes([165])*3000
 TOKEN = b"q1tokens"
@@ -13,8 +18,8 @@ CASES = ("valid", "no-continue", "stale", "stale-new", "future", "stale-future",
          "lost-repair", "lost-duplicate", "cancel", "tail-repeat")
 
 
-def schedule():
-    cases = [[0, "continue", "history-"+name] for name in CASES]
+def schedule(*, report_ids=False):
+    cases = [[0, "continue", "history-"+name] for name in (ID_CASES if report_ids else CASES)]
     return cases + cases[::-1]
 
 
@@ -26,9 +31,10 @@ def feedback(n):
     return wire.coap_message(95, 0x5100+n, TOKEN, [(19, uint(16*n+14))], non=True)
 
 
-def report(n, serial):
+def report(n, serial, *, report_ids=False):
     cbor = bytes([n]) if n < 24 else bytes([24, n])
-    return wire.coap_message(136, 0x5300+serial, TOKEN, [(12, uint(272))], cbor, non=True)
+    mid = REPORT_IDS[serial] if report_ids else 0x5300+serial
+    return wire.coap_message(136, mid, TOKEN, [(12, uint(272))], cbor, non=True)
 
 
 class Stop(Exception):
@@ -37,6 +43,11 @@ class Stop(Exception):
 
 def judge(row, step):
     case = row["case"].removeprefix("history-")
+    report_ids = case in ID_CASES
+    if report_ids:
+        case, replay_slot = ID_CASES[case]
+    else:
+        replay_slot = 0 if case in ("five-repeat", "cross-repeat") else "none"
     if case not in CASES:
         raise ValueError("unknown history control")
     errors, tx, writes, probes = [], [], [], []
@@ -120,7 +131,7 @@ def judge(row, step):
     def repair(t, n, serial, *, discard=False):
         if n in received:
             raise ValueError("report must name a withheld block")
-        p = report(n, serial)
+        p = report(n, serial, report_ids=report_ids)
         probes.append([t, "report", n, serial])
         observe(t, [n], p, repair=True, discard=discard)
         return p
@@ -163,11 +174,12 @@ def judge(row, step):
                 if cross:
                     t = next_set(t, 10)
                 if six:
+                    reports = [first]
                     for serial in range(1, 6):
                         t += 50
-                        repair(t, (10 if cross else 1)+serial, serial)
-                    if case.endswith("-repeat"):
-                        repeat(t+25, first)
+                        reports.append(repair(t, (10 if cross else 1)+serial, serial))
+                    if replay_slot != "none":
+                        repeat(t+25, reports[replay_slot])
                 t = next_set(t, 20 if cross else 10)
                 if not cross:
                     observe(t+50, range(20, 30), feedback(19))
