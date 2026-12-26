@@ -664,3 +664,9 @@ Verify its bytes and the final handler count. If the first response burst
 early, later requests cannot establish behavior under pressure. These
 controls describe the tested service, without a general 5.03 or retry
 requirement for other servers.
+
+An empty ACK or an independently due block can precede a read of another
+representation. The read must precede its own response. If the server has
+already delivered the queued group early, keep the timing failure and
+classify a byte-correct 2.05 for the competing request as successful
+service without pressure. It gives no refusal credit.

@@ -6,7 +6,7 @@ import q1_cancel as harness
 import q2_single as s
 
 
-def trial(case, change=None, early_refusal=False):
+def trial(case, change=None, early_refusal=False, *, details=False):
     calls = 0
     mid = 200
     sequence = iter(s.probes(case))
@@ -36,7 +36,8 @@ def trial(case, change=None, early_refusal=False):
             change(tick, out, events)
         return out, events
 
-    return s.judge(dict(case=case), step)[0]
+    result = s.judge(dict(case=case), step)
+    return result if details else result[0]
 
 
 class Immediate(unittest.TestCase):
@@ -89,3 +90,45 @@ class Immediate(unittest.TestCase):
         self.assertEqual(trial("con", lambda t, f, e: e.append("WRONG_PEER") if t == 0 else None),
                          "FAIL")
         self.assertEqual(trial("tail", lambda t, f, e: f.append(f[0]) if t == 2625 and f else None), "FAIL")
+
+    def test_independent_order(self):
+        row = dict(role="q2single", ports=[10, 11])
+        probe = next(p for p in s.probes("classic") if p.tick == 2625)
+        packets = {name: p for p, name in s.expected().items()}
+        due = packets["10"]
+        busy = packets["busy"]
+        request = probe.request
+
+        def parse(req, before, after):
+            lines = ["RX 10 "+req.hex()] + ["TX 10 "+p.hex() for p in before]
+            lines += ["READ 2 other"] + ["TX 10 "+p.hex() for p in after]
+            entry = {"cmd": ["poll", 2625], "in": [0, req.hex()], "lines": lines,
+                     "out": [[0, p.hex()] for p in before+after]}
+            return harness.parse(row, entry, "poll", 2625, req)
+
+        self.assertEqual(parse(request, [due], [busy])[0], [due, busy])
+        con = next(s.probes("con")).request
+        ack = b"\x60\x00"+con[2:4]
+        self.assertEqual(parse(con, [ack], [packets["8"]])[0][0], ack)
+        with self.assertRaises(ValueError):
+            parse(request, [busy], [due])
+        with self.assertRaises(ValueError):
+            parse(con, [ack, packets["8"]], [])
+
+    def test_released_before_pressure(self):
+        packets = {name: p for p, name in s.expected().items()}
+
+        def serve(t, frames, events):
+            if t == 0:
+                frames.append(packets["10"])
+            if t == 2625 and frames:
+                original = frames[0]
+                replacement = packets["served-classic"]
+                frames[:] = [replacement[:2]+original[2:4]+replacement[4:]]
+
+        status, marks = trial("classic", serve, details=True)
+        self.assertEqual(status, "FAIL")
+        self.assertEqual(marks["pressure"], "unavailable after early delivery")
+        self.assertEqual(marks["errors"], [[0, "selection", ["8"], ["8", "10"]]])
+        self.assertTrue(any("served-classic" in row[2] for row in marks["timeline"]))
+        self.assertEqual(trial("classic", lambda t, f, e: serve(t, f, e) if t else None), "FAIL")

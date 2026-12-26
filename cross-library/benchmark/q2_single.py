@@ -87,6 +87,9 @@ def expected():
         payload = body[16*n:16*(n+1)]
         packet = wire.coap_message(69, 0, token, opts, payload=payload, non=True)
         packets[packet] = name
+        if token == b"back":
+            success = wire.coap_message(69, 0, b"next", opts, payload=payload, non=True)
+            packets[success] = "served-"+name
     for opts in ([], [(14, b"\x01")]):
         packets[wire.coap_message(163, 0, b"next", opts, non=True)] = "busy"
     return packets
@@ -101,6 +104,7 @@ def judge(row, step):
         marks["blocked"] = f"unclassified poll at {tick}"
         return ("FAIL" if errors else "INCOMPLETE"), marks
 
+    released = False
     for probe in probes(row["case"]):
         tick = probe.tick
         frames, events = step("poll", tick, probe.request or None)
@@ -111,7 +115,14 @@ def judge(row, step):
             errors.append([tick, "destination or block error", known])
         # An unrelated read can be refused before or after dispatch.
         # A competing token for the retained selection must not redispatch.
+        unavailable = "busy" in probe.wanted and released
+        if unavailable:
+            # The original timing failure stands. Nothing was queued when
+            # the competing read arrived, so there is no refusal test.
+            marks["pressure"] = "unavailable after early delivery"
         handler = probe.handler
+        if unavailable and calls and not handler:
+            handler = "large"
         if handler == "optional":
             handler = "other" if calls else ""
         want = [f"READ {len(reads)+1} {handler}"] if handler else []
@@ -130,7 +141,15 @@ def judge(row, step):
                 errors.append([tick, "wrong identity, metadata, body or MID"])
             seen.add(frame[2:4])
             actual.append(packets.get(key, "invalid"))
-        if Counter(actual)-Counter(probe.wanted) or (not unknown and Counter(actual) != Counter(probe.wanted)):
+        if "10" in actual and "10" not in probe.wanted:
+            released = True
+        allowed = [Counter(probe.wanted)]
+        if unavailable:
+            served = ("fresh" if row["case"] == "busy" else
+                      "classic" if row["case"].startswith("classic") else "queue")
+            allowed.extend((Counter(["served-"+served]), Counter(["busy"])))
+        got = Counter(actual)
+        if not any(got == want or (unknown and not got-want) for want in allowed):
             errors.append([tick, "selection", list(probe.wanted), actual])
         timeline.append([tick, list(probe.wanted), actual, events])
         if unknown:

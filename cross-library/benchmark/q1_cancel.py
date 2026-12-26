@@ -429,7 +429,12 @@ def parse(row, entry, action, tick, packet=None, channel=0):
             require(4 <= len(bytes.fromhex(data)) <= 1472, "packet length")
             (received if direction == "RX" else sent).append(frame)
         else:
-            if ((row.get("role") in ("q2spacing", "q2single") and line.startswith("READ ")) or
+            if row.get("role") == "q2single" and line.startswith("READ "):
+                # An empty ACK or the due block of another token can come
+                # first. Only the current request depends on this handler.
+                require(packet and all(wire.packet_token(bytes.fromhex(data)) != wire.packet_token(packet)
+                                       for _, data in sent), "handler must precede its response")
+            if ((row.get("role") == "q2spacing" and line.startswith("READ ")) or
                     (row.get("role") == "q2defer" and line.startswith("OFFER "))):
                 require(not sent, "handler observation must precede response")
             effects.append(line)

@@ -144,7 +144,9 @@ test_q2_deferred.Deferred.test_progress
 test_q2_deferred.Deferred.test_schedule
 test_q2_deferred.Deferred.test_unknown_and_destination
 test_q2_single.Immediate.test_clock
+test_q2_single.Immediate.test_independent_order
 test_q2_single.Immediate.test_pressure
+test_q2_single.Immediate.test_released_before_pressure
 test_q2_single.Immediate.test_roster
 test_q2_single.Immediate.test_wire
 test_q2_spacing.ResponseGroups.test_burst_record
