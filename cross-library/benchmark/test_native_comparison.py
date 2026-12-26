@@ -54,6 +54,114 @@ class Comparison(unittest.TestCase):
         self.assertIn(b"| PASS | NOT TESTED | supported |", files["summary.md"])
         self.assertIn(b"Repeat,follow-up,PASS", files["evidence.csv"])
 
+    def test_execution_coverage_is_disjoint_and_bound_to_evidence(self):
+        reg, review = sample()
+        row = reg["rows"][0]
+        cell, clean = row["cell"], row["attempts"][nc.CLEAN]
+        self.assertEqual(compare(reg, review)["coverage"][0]["group"], "Separate support")
+        review["rows"][0].update(server_version="3")
+        with self.assertRaises(ValueError):
+            compare(reg, review)
+        review["rows"].clear()
+        clean.update(status="PASS", evidence_type="Datagrams", datagrams=2)
+        cell.update(clean="PASS")
+        self.assertEqual(compare(reg, review)["coverage"][0]["group"], "Packet pass")
+        for trial in [cell, *row["attempts"].values()]:
+            trial.update(case="S-OSCORE-KAT", role="client", server="")
+        cell["server_version"] = ""
+        with self.assertRaisesRegex(ValueError, "derivation"):
+            compare(reg, review)
+        for trial in row["attempts"].values():
+            trial.update(evidence_type="Local derivation", datagrams=0)
+        result = compare(reg, review)
+        self.assertEqual(result["coverage"][0]["group"], "Local pass")
+        files = nc.render(result)
+        for name in ("record.json", "index.html", "summary.md", "cells.csv"):
+            self.assertIn(b"Local pass", files[name])
+        clean.update(datagrams=1)
+        with self.assertRaisesRegex(ValueError, "evidence type"):
+            compare(reg, review)
+
+    def test_loss_pass_requires_injection_and_preserves_early_failure(self):
+        reg, review = sample()
+        row = reg["rows"][0]
+        cell, clean = row["cell"], row["attempts"][nc.CLEAN]
+        review["rows"].clear()
+        for trial in [cell, *row["attempts"].values()]:
+            trial["case"] = "I-BLOCK2-LOSS"
+        cell.update(clean="PASS")
+        row["attempts"]["First"].update(loss="injected", datagrams=9)
+        clean.update(status="PASS", evidence_type="Datagrams", datagrams=9)
+        for marker in (None, "not reached", "unverified", True):
+            clean["loss"] = marker
+            with self.subTest(marker=marker), self.assertRaisesRegex(ValueError, "loss"):
+                compare(reg, review)
+        clean.update(loss="injected", datagrams=8)
+        with self.assertRaisesRegex(ValueError, "loss"):
+            compare(reg, review)
+        clean["datagrams"] = 9
+        self.assertEqual(compare(reg, review)["coverage"][0]["group"], "Packet pass")
+        cell.update(clean="FAIL", grade="FAIL", original="FAIL")
+        clean.update(status="FAIL", loss="not reached", reason="Rejected request before drop.")
+        row["trials"][0].update(status="FAIL", reason=clean["reason"])
+        result = compare(reg, review)
+        self.assertEqual(result["coverage"][0]["group"], "Failed before loss")
+        self.assertIn(b"Failed before loss", nc.render(result)["summary.md"])
+        self.assertIn(b"not reached", nc.render(result)["cells.csv"])
+        clean["loss"] = "injected"
+        self.assertEqual(compare(reg, review)["coverage"][0]["group"], "Clean failure")
+
+    def test_omissions_are_pinned_ordered_and_observational(self):
+        reg, review = sample()
+        row = reg["rows"][0]
+        row["cell"].update(grade="FAIL", original="FAIL")
+        row["trials"][0]["status"] = "FAIL"
+        review["rows"].clear()
+        review["evidence"]["Limits plan"] = "1"*64
+        reg["sources"] = {"matrix": "2"*64}
+        item = dict(source="Repeat", container="a"*64, locator="rows/3", note="Different configuration",
+                    subset_digest="3"*64)
+        entry = dict(id=0, actor="north", role="pair", version="1", peer="south", case="I-GET",
+                     expected="Verify the reply.", original="FAIL", common="NOT TESTED", register="FAIL",
+                     basis=row["basis"], historical_trials=[], references=[], observations=[item["note"]],
+                     next="Repeat with identical limits.", detail=[item])
+        audit = dict(register="c"*64, role_review="d"*64, scope="Archive", archive=reg["sources"],
+                     limits_plan="1"*64, positions=[entry])
+
+        def join(a, pin="4"*64):
+            return nc.reconcile(reg, review, "c"*64, "d"*64, omissions=a, omissions_pin=pin)
+
+        with self.assertRaises(ValueError):
+            join(audit, None)
+        with self.assertRaises(ValueError):
+            join(None)
+        self.assertEqual(compare(reg, review)["coverage"][0]["group"], "Nonpass omitted")
+        record = join(audit)
+        self.assertEqual(record["coverage"], [dict(id=0, group="Nonpass omitted", action=entry["next"])])
+        self.assertEqual(record["register"]["rows"][0]["cell"]["clean"], "NOT TESTED")
+        files = nc.render(record)
+        self.assertIn(entry["next"].encode(), files["cells.csv"])
+        self.assertIn(b"Nonpass omitted", files["summary.md"])
+        self.assertEqual(nc.render(json.loads(files["record.json"])), files)
+        for mutate in (lambda a: a.update(register="f"*64), lambda a: a.update(role_review="f"*64),
+                       lambda a: a.update(archive={}), lambda a: a.update(limits_plan="f"*64),
+                       lambda a: a["positions"].clear(), lambda a: a["positions"].append(entry),
+                       lambda a: a["positions"][0].update(peer="north"),
+                       lambda a: a["positions"][0].update(id=False),
+                       lambda a: a["positions"][0].update(register="PASS"),
+                       lambda a: a["positions"][0].update(common="PASS"),
+                       lambda a: a["positions"][0].update(historical_trials=[{}]),
+                       lambda a: a["positions"][0].update(observations=["PASS"]),
+                       lambda a: a["positions"][0]["detail"].clear(),
+                       lambda a: a["positions"][0]["detail"].append(dict(item, locator="other")),
+                       lambda a: a["positions"][0]["detail"].append(dict(item, subset_digest="5"*64)),
+                       lambda a: a["positions"][0]["detail"][0].update(source="Alias"),
+                       lambda a: a["positions"][0]["detail"][0].update(container="5"*64)):
+            copy = deepcopy(audit)
+            mutate(copy)
+            with self.subTest(mutate=mutate), self.assertRaises(ValueError):
+                join(copy)
+
     def test_missing_or_relabelled_observations(self):
         for mutate in (lambda r: r["trials"].clear(),
                        lambda r: r["trials"].append(deepcopy(r["trials"][0])),
