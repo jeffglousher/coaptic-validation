@@ -8,6 +8,7 @@ test_current_cli_observe
 test_directory_search
 test_discovery
 test_libcoap_limit
+test_native_prerequisites
 test_observe_peer
 test_plgd_vectors
 test_q1_cancel

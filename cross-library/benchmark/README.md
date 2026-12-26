@@ -13,6 +13,29 @@ matching Reset messages and test whether a third upload can start before
 two stalled writes are repaired. Build both endpoints separately from
 the regression run. Keep captures outside the checkout.
 
+## Read a blocked native case
+
+An open position keeps its `NOT TESTED` grade until the scheduled
+endpoint behavior is observed. The [prerequisite helper](native_prerequisites.py)
+adds three fields after a review of the exact source, build and role.
+
+| Execution | Required capability | Testability |
+|---|---|---|
+| BLOCKED | UNIMPLEMENTED in a named, frozen peer | UNTESTABLE with that build |
+| AWAITING HARDWARE | No missing native prerequisite identified | PHYSICAL TEST REQUIRED |
+
+Record each missing feature against the version of the endpoint that
+lacks it. If both endpoints lack a feature, list both on the same case.
+For example, an OSCORE persistence test cannot run on a build without
+an OSCORE context. A build with a native context still needs physical
+evidence for a power-loss claim.
+
+Keep both groups open with zero pass credit. A timeout, an incomplete
+adapter or a codec result cannot establish that a native feature is
+absent. Preserve actual endpoint failures. Track approval for any
+exclusion separately. Test a different version or provider under
+its own identity and retain the original row.
+
 ## Verify the portable regression baseline
 
 Use the replay environment described below. From this directory, run
