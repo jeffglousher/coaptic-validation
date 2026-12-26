@@ -43,8 +43,10 @@ def request(route, *, part=None, missing=None, token=None):
     return wire.coap_message(3, mid, token, options, data, non=True)
 
 
-def check_train(packets, blocks, tokens, seen, *, repair=False):
+def check_train(packets, blocks, tokens, seen, *, repair=False,
+                representation=(REPLY, b"v1", 37), age_allowance=4):
     """Check each field, including the final M bit. Accept any arrival order."""
+    body, tag, max_age = representation
     if len(packets) != len(blocks):
         return "fragment count", None
     owner = None
@@ -64,12 +66,12 @@ def check_train(packets, blocks, tokens, seen, *, repair=False):
             if n not in remaining or selector != bytes([(8, 24, 32)[n]]):
                 return "block number, M or SZX", None
             remaining.remove(n)
-            if data != REPLY[16*n:16*(n+1)]:
+            if data != body[16*n:16*(n+1)]:
                 return "fragment bytes", None
             age = int.from_bytes(q.single(opts, 14, 4), "big")
-            if not (33 if repair else 37) <= age <= 37:
+            if not max_age - (age_allowance if repair else 0) <= age <= max_age:
                 return "Max-Age", None
-            expected = {4: [b"v1"], 12: [b"*"], 14: [bytes([age])],
+            expected = {4: [tag], 12: [b"*"], 14: [bytes([age])],
                         28: [b"0"], 31: [selector]}
             if opts != expected:
                 return "reply metadata", None
@@ -135,4 +137,89 @@ def judge(row, step):
         return "FAIL", dict(marks, reason="handler effect or external count")
     if error:
         return "FAIL", dict(marks, reason="recovery reply")
+    return "PASS", marks
+
+
+# A separate role and two response slots keep the single-reply profile intact.
+ISOLATION = "unprotected-app-q1-reply-isolation/1"
+AXES = ("first", "last", "order", "repeat", "tags", "both")
+UPLOADS = (UPLOAD, bytes((i+1) % 251 for i in range(3000)))
+REPRESENTATIONS = ((REPLY, b"v1", 37), (b"a"*16 + b"b"*16 + b"c"*16, b"v2", 51))
+SELECTORS = (b"getA", b"getB")
+
+
+def isolation_schedule():
+    cases = [[0, "isolation", f"{axis}-{uploads}-{repairs}"]
+             for axis in AXES for uploads in ("01", "10") for repairs in ("01", "10")]
+    return cases + cases[::-1]
+
+
+def identity(axis, slot):
+    query = [b"n=1", b"n=2" if axis == "repeat" else b"x=2"]
+    tags = [b"A", b"B"]
+    if slot:
+        if axis == "first":
+            query[0] = b"n=2"
+        elif axis in ("last", "both"):
+            query[1] = b"x=3"
+        elif axis == "order":
+            query.reverse()
+        elif axis == "repeat":
+            query[1] = b"n=3"
+        if axis in ("tags", "both"):
+            tags[1] = b"C"
+    return query, tags
+
+
+def isolation_request(axis, slot, *, part=None, position=None):
+    query, tags = identity(axis, slot)
+    opts = [(11, b"sink")] + [(15, q) for q in query]
+    if part is not None:
+        mid = 0x6100 + slot*16 + part
+        token = f"{slot}up{part}".encode()
+        data = UPLOADS[slot][part*1024:part*1024+1024]
+        opts += [(19, bytes([(14, 30, 38)[part]])), (31, b"\x08"), (60, b"\x0b\xb8")]
+    else:
+        # The two repair permutations differ only in their query and/or tags.
+        mid = 0x6180 + position
+        token = SELECTORS[position]
+        data = b""
+        opts.append((31, b"\x10"))
+    opts += [(292, tag) for tag in tags]
+    return wire.coap_message(3, mid, token, opts, data, non=True)
+
+
+def judge_isolation(row, step):
+    axis, uploads, repairs = row["case"].split("-")
+    seen = set()
+    marks = {"counts": [], "responses": []}
+    for turn, slot in enumerate(map(int, uploads + repairs)):
+        repair = turn >= 2
+        tick = (0, 10, 4020, 4030)[turn]
+        polls = 4 if repair else 6
+        packets, writes = [], []
+        for offset in range(polls):
+            frame = None
+            if repair and offset == 0:
+                frame = isolation_request(axis, slot, position=turn-2)
+            elif not repair and offset < 3:
+                frame = isolation_request(axis, slot, part=offset)
+            out, events = step("poll", tick+offset, frame)
+            packets.extend(out)
+            writes.extend(events)
+            if not repair and offset < 2:
+                if writes:
+                    return "FAIL", dict(marks, reason="early write", turn=turn)
+                if packets:
+                    return "INCOMPLETE", dict(marks, blocked="upload prefix rejected", turn=turn)
+        marks["counts"].append(counter(step, tick+polls, turn))
+        expected = [] if repair else ["WRITE " + UPLOADS[slot].hex()]
+        if writes != expected or marks["counts"][-1] != min(turn+1, 2):
+            return "FAIL", dict(marks, reason="write bytes or count", turn=turn)
+        tokens = (SELECTORS[turn-2],) if repair else tuple(f"{slot}up{i}".encode() for i in range(3))
+        error, _ = check_train(packets, (1,) if repair else range(3), tokens, seen,
+                               repair=repair, representation=REPRESENTATIONS[slot], age_allowance=5)
+        marks["responses"].append(error or "complete")
+        if error:
+            return "FAIL", dict(marks, reason=error, turn=turn)
     return "PASS", marks

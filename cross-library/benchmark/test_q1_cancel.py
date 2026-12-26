@@ -515,3 +515,120 @@ class ReplyRecovery(unittest.TestCase):
                     probe.plan([file], **kwargs)
             with self.assertRaises(ValueError):
                 probe.plan([file, file], reply_recovery=True)
+
+
+class ReplyIsolation(unittest.TestCase):
+    @staticmethod
+    def run_case(case, fault=""):
+        # This model keys the representation by the options it received.
+        # The request generator's planned slot is deliberately unavailable.
+        bodies = {}
+        saved = {}
+        writes = 0
+        serial = 0
+
+        def step(action, tick, packet=None, channel=0):
+            nonlocal writes, serial
+            if channel == 1:
+                value = writes + int(fault == "count" and tick == 4034)
+                return [b"\x62\x45"+packet[2:6]+b"\xff"+value.to_bytes(4, "big")], []
+            if not packet:
+                return [], ["WRITE "] if fault == "extra" and tick == 4033 else []
+            if tick == 11 and fault in ("prefix", "early"):
+                return [b"refused"], ["WRITE "] if fault == "early" else []
+            opts, data = probe.q.envelope(packet)
+            key = tuple(opts[15]), tuple(opts[292])
+            repair = not data
+            events = []
+            if repair:
+                if opts[31] != [b"\x10"] or 19 in opts or 60 in opts:
+                    raise AssertionError("expected block 1 selector")
+                slot = list(saved.values())[(tick-4020)//10] if fault == "fifo" else saved[key]
+                numbers = (1,)
+            else:
+                bodies[key] = bodies.get(key, b"") + data
+                if opts[19][0][-1] & 8:
+                    return [], []
+                slot = bodies[key][0]
+                saved[key] = slot
+                writes += 1
+                events.append("WRITE " + bodies[key].hex())
+                numbers = (2, 0, 1)
+            token = probe.wire.packet_token(packet)
+            frames = []
+            for n in numbers:
+                serial += 1
+                body = (b"0123456789abcdefABCDEFGHIJKLMNOPqrstuvwxyz!@#$%^", b"a"*16+b"b"*16+b"c"*16)
+                part = body[slot ^ int(repair and fault == "bytes")][16*n:16*n+16]
+                tag = (b"v1", b"v2")[slot ^ int(repair and fault == "etag")]
+                age = (37, 51)[slot ^ int(repair and fault == "age")]
+                if fault.startswith("subtract-") and (repair or fault == "subtract-initial"):
+                    age -= 1 if fault == "subtract-initial" else int(fault.split("-", 1)[1])
+                options = [(4, tag), (12, b"*"), (14, bytes([age])), (28, b"0"),
+                           (31, bytes([(8, 24, 32)[n]]))]
+                mid = 1 if fault == "mid" and tick == 4030 else serial
+                who = b"0up2" if repair and fault == "token" else token
+                frames.append(probe.wire.coap_message(68, mid, who, options, part, non=True))
+            return frames, events
+        return probe.judge({"role": "isolation", "case": case}, step)
+
+    def test_crossed_schedule(self):
+        import q1_reply as reply
+        roster = reply.isolation_schedule()
+        self.assertEqual(roster[:24], roster[24:][::-1])
+        self.assertEqual(len({name for _, _, name in roster}), 24)
+        for side, role, case in roster:
+            self.assertEqual((side, role), (0, "isolation"))
+            verdict, marks = self.run_case(case)
+            self.assertEqual(verdict, "PASS", case)
+            self.assertEqual(marks["counts"], [1, 2, 2, 2])
+
+    def test_paired_request_fields(self):
+        import q1_reply as reply
+        for axis in ("first", "last", "order", "repeat", "tags", "both"):
+            for position in (0, 1):
+                pair = [reply.isolation_request(axis, j, position=position) for j in (0, 1)]
+                self.assertEqual(pair[0][:8], pair[1][:8])
+                self.assertEqual(pair[0][:4], b"\x54\x03\x61"+bytes([128+position]))
+                self.assertEqual(pair[0][4:8], (b"getA", b"getB")[position])
+                a, b = [probe.q.envelope(p)[0] for p in pair]
+                self.assertEqual(set(a), {11, 15, 31, 292})
+                self.assertEqual(set(a), set(b))
+                different = {number for number in a if a[number] != b[number]}
+                self.assertEqual(different, {"tags": {292}, "both": {15, 292}}.get(axis, {15}))
+                self.assertEqual(a[292], [b"A", b"B"])
+                self.assertEqual(b[292], [b"A", b"C" if axis in ("tags", "both") else b"B"])
+                self.assertEqual(a[15], [b"n=1", b"n=2" if axis == "repeat" else b"x=2"])
+                changed = {"first": [b"n=2", b"x=2"], "order": [b"x=2", b"n=1"],
+                           "repeat": [b"n=1", b"n=3"], "tags": [b"n=1", b"x=2"]}
+                self.assertEqual(b[15], changed.get(axis, [b"n=1", b"x=3"]))
+
+    def test_fifo_would_pass_matching_order_only(self):
+        for axis in ("first", "last", "order", "repeat", "tags", "both"):
+            for order in ("01", "10"):
+                self.assertEqual(self.run_case(f"{axis}-{order}-{order}", "fifo")[0], "PASS")
+                self.assertEqual(self.run_case(f"{axis}-{order}-{order[::-1]}", "fifo")[0], "FAIL")
+
+    def test_bytes_metadata_ownership_and_effects(self):
+        for fault in ("bytes", "etag", "age", "mid", "token", "count", "extra", "early"):
+            self.assertEqual(self.run_case("repeat-10-01", fault)[0], "FAIL", fault)
+        self.assertEqual(self.run_case("tags-01-10", "prefix")[0], "INCOMPLETE")
+
+    def test_isolation_max_age_rounding(self):
+        for first in ("01", "10"):
+            case = f"tags-01-{first}"
+            for delta in (0, 4, 5):
+                self.assertEqual(self.run_case(case, f"subtract-{delta}")[0], "PASS")
+            for fault in ("subtract-6", "subtract--1", "subtract-initial"):
+                self.assertEqual(self.run_case(case, fault)[0], "FAIL")
+
+    def test_plan_separates_capacities(self):
+        with TemporaryDirectory() as tmp:
+            image = Path(tmp)/"fixture"
+            image.write_bytes(b"model")
+            plan = probe.plan([image], reply_isolation=True)
+            self.assertEqual(len(plan["order"]), 48)
+            self.assertNotEqual(plan["profile"], probe.plan([image], reply_recovery=True)["profile"])
+            for flag in ("continue_recovery", "reply_recovery", "response_tokens", "pressure", "body_token"):
+                with self.assertRaises(ValueError):
+                    probe.plan([image], reply_isolation=True, **{flag: True})

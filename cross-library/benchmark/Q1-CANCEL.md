@@ -197,6 +197,52 @@ matching repair. They do not test changing a key during a transfer.
 allows independent interpretation in some cases. No unrestricted
 conformance judgment or wall-clock measurement follows from this run.
 
+## Isolating two retained replies
+
+Build the same fixture and run the isolation role on one image at a time.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-isolation
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-isolation --verify FINISH_SHA256
+```
+
+The server has two 4,096-byte receive slots and two 4,096-byte transmit
+slots. Complete two different 3,000-byte uploads from one socket before
+requesting block 1 from each reply. The handler selects a representation
+from the uploaded body alone. Require two exact writes, distinct 48-byte
+replies with ETags v1 and v2, Max-Age 37 and 51 seconds respectively, and
+no further writes. Check all fragment fields as in the reply recovery
+profile. For these paired repairs, 4,008 to 4,028 ms have elapsed since the
+corresponding final upload fragment. Allow the original Max-Age or remaining
+whole seconds including downward rounding, 32–37 and 46–51 respectively.
+A second socket must read counts 1, 2, 2 and 2.
+
+Run both upload orders and both repair orders for each variation below.
+Repeat the schedule in reverse, for 48 fresh processes per image.
+
+| Variation | Difference between the two identities |
+|---|---|
+| First query | First value of two Uri-Query options |
+| Last query | Last value only |
+| Query order | Same options in the opposite order |
+| Repeated key | Last value of two options with the same key |
+| Request-Tag | Second of two tags only |
+| Combined | Last query and second tag |
+
+For the same upload order, the two schedules use the same token and MID
+at each repair position. Only the query or tag options can distinguish the
+selectors. A server returning replies in upload order will fail one order.
+A reply on an upload prefix without an early write leaves this profile
+incomplete. Preserve any refusal for separate capacity analysis.
+
+The service contract requires the two replies to remain independently
+retrievable at 4,020 and 4,030 ms. These cases cover matching bodyless
+selectors on one unprotected origin. They provide no evidence about
+internal storage, requests beyond capacity, expiry or protected operation.
+See [RFC 7252 §5.10.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.10.1),
+[RFC 9175 §3.3](https://www.rfc-editor.org/rfc/rfc9175.html#section-3.3)
+and [RFC 9177 §4.7](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.7).
+
 ## Q-Block1 client progress across sets
 
 Use the same build instructions above. Run one image at a time with the

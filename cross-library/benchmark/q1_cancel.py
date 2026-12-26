@@ -499,6 +499,9 @@ def judge(row, step):
     if row["role"] == "continue":
         import q1_continue
         return q1_continue.judge(row, step)
+    if row["role"] == "isolation":
+        import q1_reply
+        return q1_reply.judge_isolation(row, step)
     if row["role"] == "reply":
         import q1_reply
         return q1_reply.judge(row, step)
@@ -552,14 +555,14 @@ def order(body_token=False, pressure=False, *, response_tokens=False):
 
 
 def plan(files, body_token=False, pressure=False, *, response_tokens=False,
-         reply_recovery=False, continue_recovery=False):
+         reply_recovery=False, continue_recovery=False, reply_isolation=False):
     scope = "/body-token" if body_token else "/slot-pressure" if pressure else ""
     if response_tokens:
         scope = "/response-tokens/1"
     binaries = [digest(p) for p in files]
-    single = reply_recovery or continue_recovery
-    require(sum((body_token, pressure, response_tokens, reply_recovery, continue_recovery)) <= 1,
-            "separate control schedules")
+    single = reply_recovery or continue_recovery or reply_isolation
+    modes = (body_token, pressure, response_tokens, reply_recovery, continue_recovery, reply_isolation)
+    require(sum(modes) <= 1, "separate control schedules")
     require(len(binaries) == len(set(binaries)) == (1 if single else 2),
             "one image for recovery controls, two different images otherwise")
     references = ["9177/4.3", "9177/5", "9177/6", "9177/7.2", "7252/4.4", "9175/3.3"]
@@ -572,10 +575,15 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
         schedule = q1_continue.schedule()
         helpers.append(q1_continue)
         references = ["9177/4.3", "9177/7.1", "9177/7.2", "7252/4.4", "7252/5.3.2", "9175/3.3"]
-    elif reply_recovery:
+    elif reply_recovery or reply_isolation:
         import q1_reply
-        profile = q1_reply.PROFILE
-        schedule = q1_reply.schedule()
+        if reply_isolation:
+            profile = q1_reply.ISOLATION
+            schedule = q1_reply.isolation_schedule()
+            references.append("7252/5.10.1")
+        else:
+            profile = q1_reply.PROFILE
+            schedule = q1_reply.schedule()
         helpers.append(q1_reply)
         references.extend(["9177/4.4", "9177/4.6", "9177/4.7", "7252/5.10.5", "7252/5.10.6"])
     else:
@@ -591,12 +599,13 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
 
 
 def verify(folder, files, seal, body_token=False, pressure=False, *, response_tokens=False,
-           reply_recovery=False, continue_recovery=False):
+           reply_recovery=False, continue_recovery=False, reply_isolation=False):
     require(not (folder/"finish.json").is_symlink() and not (folder/"plan.json").is_symlink()
             and digest(folder/"finish.json") == seal, "finish receipt mismatch")
     finish = json.loads((folder/"finish.json").read_bytes())
     frozen = plan(files, body_token, pressure, response_tokens=response_tokens,
-                  reply_recovery=reply_recovery, continue_recovery=continue_recovery)
+                  reply_recovery=reply_recovery, continue_recovery=continue_recovery,
+                  reply_isolation=reply_isolation)
     require(finish["plan"] == digest(folder/"plan.json") and
             (folder/"plan.json").read_bytes() == encode(frozen) + b"\n", "changed plan")
     schedule = frozen["order"]
@@ -633,10 +642,11 @@ def save(path, obj):
 
 
 def capture(folder, files, body_token=False, pressure=False, *, response_tokens=False,
-            reply_recovery=False, continue_recovery=False):
+            reply_recovery=False, continue_recovery=False, reply_isolation=False):
     require(not folder.is_relative_to(ROOT) and not folder.exists(), "new private destination required")
     frozen = plan(files, body_token, pressure, response_tokens=response_tokens,
-                  reply_recovery=reply_recovery, continue_recovery=continue_recovery)
+                  reply_recovery=reply_recovery, continue_recovery=continue_recovery,
+                  reply_isolation=reply_isolation)
     folder.mkdir()
     record = dict(plan=save(folder/"plan.json", frozen), hashes=[])
     for i, (side, role, case) in enumerate(frozen["order"]):
@@ -653,7 +663,8 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
         print(i, side, role, case, row["status"], reason, flush=True)
         require(sum(p.stat().st_size for p in folder.iterdir()) <= 8*1024**2, "evidence budget")
     require(plan(files, body_token, pressure, response_tokens=response_tokens,
-                 reply_recovery=reply_recovery, continue_recovery=continue_recovery) == frozen, "inputs changed")
+                 reply_recovery=reply_recovery, continue_recovery=continue_recovery,
+                 reply_isolation=reply_isolation) == frozen, "inputs changed")
     return save(folder/"finish.json", record)
 
 
@@ -671,13 +682,15 @@ if __name__ == "__main__":
                       help="vary the missing block, report token and final receipt independently")
     mode.add_argument("--reply-recovery", action="store_true",
                       help="check missing Q-Block2 reply fragments on one server image")
+    mode.add_argument("--reply-isolation", action="store_true",
+                      help="select two retained replies by query or Request-Tag on one server image")
     mode.add_argument("--continue-recovery", action="store_true",
                       help="check NON Q-Block1 client pacing across two set boundaries")
     args = cli.parse_args()
     target = args.folder.resolve()
     images = [p.resolve(strict=True) for p in args.images]
     selected = dict(response_tokens=args.response_tokens, reply_recovery=args.reply_recovery,
-                    continue_recovery=args.continue_recovery)
+                    continue_recovery=args.continue_recovery, reply_isolation=args.reply_isolation)
     seal = args.verify
     if seal is None:
         seal = capture(target, images, args.body_token, args.slot_pressure, **selected)

@@ -76,6 +76,33 @@ fn reply(request: Request<'_>) -> Response<'static> {
         .with_static(b"0123456789abcdefABCDEFGHIJKLMNOPqrstuvwxyz!@#$%^")
 }
 
+coaptic::memory_profile! {
+    TwoReplies {
+        rx_datagram: (2, 1152), tx_datagram: (2, 1152),
+        rx_body: (2, 4096), tx_body: (2, 4096),
+        dedup: 4, observe: 2,
+    }
+}
+
+fn isolation(request: Request<'_>) -> Response<'static> {
+    // Select bytes from the uploaded body alone. The suite owns the expected
+    // mapping from queries and Request-Tags to each representation.
+    let variant = request.body().unwrap_or(request.payload()).first().copied();
+    if variant == Some(0) {
+        return reply(request);
+    }
+    record(request);
+    if variant == Some(1) {
+        Response::changed()
+            .content_format(coaptic::ContentFormat::OCTET_STREAM)
+            .max_age(51)
+            .etag(b"v2")
+            .with_static(b"aaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbcccccccccccccccc")
+    } else {
+        Response::changed().payload_copy(b"unexpected")
+    }
+}
+
 fn store(request: Request<'_>) -> Response<'static> {
     record(request);
     Response::changed().payload_copy(b"stored")
@@ -195,6 +222,19 @@ fn main() {
     println!("READY {local}");
     io::stdout().flush().expect("ready");
     match role.as_str() {
+        "isolation" => {
+            let mut app = App::profile::<TwoReplies>()
+                .deterministic_for_tests()
+                .block_wise::<true>()
+                .allow_unprotected()
+                .route("sink", get(count).put(isolation))
+                .bind(io)
+                .expect("bind");
+            commands(|action, now| {
+                assert_eq!(action, "poll");
+                app.poll(now).expect("server poll");
+            });
+        }
         "server" | "reply" => {
             let handler: fn(Request<'_>) -> Response<'static> =
                 if role == "reply" { reply } else { store };
