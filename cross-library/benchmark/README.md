@@ -5,6 +5,13 @@ including Coaptic in the client and server roles. The benchmark measures a
 host-based unicast UDP profile. It records evidence by case, version, role and
 adapter configuration.
 
+## Exercise FETCH response repair
+
+The [Q-Block2 server checks](Q2-FETCH.md) compare the received body and
+metadata with the requested selection. They cover continuation, repair,
+refusal, timer behavior and recovery at the storage limit. Keep immediate
+and deferred results separate.
+
 ## Exercise Q-Block1 cancellation
 
 The [paired cancellation controls](Q1-CANCEL.md) check both App roles
