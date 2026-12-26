@@ -146,6 +146,14 @@ test_q2_deferred.Deferred.test_pacing
 test_q2_deferred.Deferred.test_progress
 test_q2_deferred.Deferred.test_schedule
 test_q2_deferred.Deferred.test_unknown_and_destination
+test_q2_notify.Notifications.test_metadata_and_duplicates
+test_q2_notify.Notifications.test_missing_and_late
+test_q2_notify.Notifications.test_receive_order
+test_q2_notify.Notifications.test_repair
+test_q2_notify.Notifications.test_reset
+test_q2_notify.Notifications.test_schedule
+test_q2_notify.Notifications.test_unknown
+test_q2_notify.Notifications.test_wake
 test_q2_single.Immediate.test_clock
 test_q2_single.Immediate.test_independent_order
 test_q2_single.Immediate.test_pressure

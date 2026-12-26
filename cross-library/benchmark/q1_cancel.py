@@ -1,7 +1,7 @@
-"""Controlled-clock Q-Block1 cancellation on IPv4 loopback.
+"""Controlled-clock Q-Block checks on IPv4 loopback.
 
 The driver supplies prior Q-Block support knowledge. No discovery, timing,
-protected operation, or full protocol qualification is inferred. Keep every
+or full protocol qualification is inferred. Keep every
 raw run in a new private directory. Verify against its externally held digest.
 """
 from contextlib import ExitStack
@@ -397,7 +397,7 @@ def owner(pid, exe, port):
 def line_limit(role):
     # The long GET control must be able to observe a broken server
     # sending all 24 blocks together, plus RX, READ and DONE.
-    return 32 if role in ("q2spacing", "q2defer") else 20
+    return 32 if role in ("q2spacing", "q2defer", "protected", "unprotected") else 20
 
 
 def read_step(lines, role, entry):
@@ -434,7 +434,7 @@ def parse(row, entry, action, tick, packet=None, channel=0):
                 # first. Only the current request depends on this handler.
                 require(packet and all(wire.packet_token(bytes.fromhex(data)) != wire.packet_token(packet)
                                        for _, data in sent), "handler must precede its response")
-            if ((row.get("role") == "q2spacing" and line.startswith("READ ")) or
+            if ((row.get("role") in ("q2spacing", "protected", "unprotected") and line.startswith("READ ")) or
                     (row.get("role") == "q2defer" and line.startswith("OFFER "))):
                 require(not sent, "handler observation must precede response")
             effects.append(line)
@@ -443,7 +443,8 @@ def parse(row, entry, action, tick, packet=None, channel=0):
     if any(k != channel for k, _ in sent):
         # Both observers agree on the destination. Keep that client
         # behavior distinct from an unconfirmed packet or delivery.
-        require(row.get("role") in ("continue", "combined", "q2spacing", "q2defer", "q2single"),
+        require(row.get("role") in ("continue", "combined", "q2spacing", "q2defer", "q2single",
+                                     "protected", "unprotected"),
                 "reply sent to wrong peer")
         effects.append("WRONG_PEER")
     return [bytes.fromhex(data) for _, data in sent], effects
@@ -518,6 +519,9 @@ def acquire(exe, row):
 
 
 def judge(row, step):
+    if row["role"] in ("protected", "unprotected"):
+        import q2_notify
+        return q2_notify.judge(row, step)
     if row["role"] == "q2single":
         import q2_single
         return q2_single.judge(row, step)
@@ -595,14 +599,14 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
          reply_recovery=False, continue_recovery=False, reply_isolation=False, combined=False,
          repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
          reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
-         immediate_reply=False):
+         immediate_reply=False, notify=False):
     scope = "/body-token" if body_token else "/slot-pressure" if pressure else ""
     if response_tokens:
         scope = "/response-tokens/1"
     binaries = [digest(p) for p in files]
     modes = (body_token, pressure, response_tokens, reply_recovery, continue_recovery,
              reply_isolation, combined, repair_spacing, repair_feedback, reply_spacing, reply_progress,
-             reply_late_poll, upload_history, deferred_reply, deferred_progress, immediate_reply)
+             reply_late_poll, upload_history, deferred_reply, deferred_progress, immediate_reply, notify)
     single = any(modes[3:])
     require(sum(modes) <= 1, "separate control schedules")
     require(len(binaries) == len(set(binaries)) == (1 if single else 2),
@@ -611,6 +615,18 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
     if response_tokens:
         references.extend(["9177/4.1", "7252/4.3", "7252/5.3.2", "7252/5.10.3"])
     helpers = [wire, q]
+    if notify:
+        import q2_notify
+        import oscore_qblock1
+        return dict(profile=q2_notify.PROFILE, order=q2_notify.schedule(), binaries=binaries,
+                    fixture=source_digest(FIXTURE.with_name("q2-notify.rs")),
+                    driver=source_digest(Path(__file__)), versions=q2_notify.versions(),
+                    helpers=[source_digest(Path(mod.__file__)) for mod in
+                             (*helpers, q2_notify, oscore_qblock1)],
+                    references=["9177/4.4", "9177/4.5", "9177/4.6", "9177/7.2",
+                                "7641/4.5", "7252/4.4", "8613/4.1.3.5", "8613/C.1"],
+                    topology="IPv4 loopback, separate processes, deterministic App clock",
+                    limits="Service profile. No wall timing, protected serial or release credit.")
     if immediate_reply:
         import q2_single
         profile, schedule = q2_single.PROFILE, q2_single.schedule()
@@ -693,7 +709,7 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
            reply_recovery=False, continue_recovery=False, reply_isolation=False, combined=False,
            repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
            reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
-           immediate_reply=False):
+           immediate_reply=False, notify=False):
     require(not (folder/"finish.json").is_symlink() and not (folder/"plan.json").is_symlink()
             and digest(folder/"finish.json") == seal, "finish receipt mismatch")
     finish = json.loads((folder/"finish.json").read_bytes())
@@ -703,7 +719,7 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
                   repair_spacing=repair_spacing, repair_feedback=repair_feedback, reply_spacing=reply_spacing,
                   reply_progress=reply_progress, reply_late_poll=reply_late_poll,
                   upload_history=upload_history, deferred_reply=deferred_reply,
-                  deferred_progress=deferred_progress, immediate_reply=immediate_reply)
+                  deferred_progress=deferred_progress, immediate_reply=immediate_reply, notify=notify)
     require(finish["plan"] == digest(folder/"plan.json") and
             (folder/"plan.json").read_bytes() == encode(frozen) + b"\n", "changed plan")
     schedule = frozen["order"]
@@ -743,7 +759,7 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
             reply_recovery=False, continue_recovery=False, reply_isolation=False, combined=False,
             repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
             reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
-            immediate_reply=False):
+            immediate_reply=False, notify=False):
     require(not folder.is_relative_to(ROOT) and not folder.exists(), "new private destination required")
     frozen = plan(files, body_token, pressure, response_tokens=response_tokens,
                   reply_recovery=reply_recovery, continue_recovery=continue_recovery,
@@ -751,7 +767,7 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
                   repair_spacing=repair_spacing, repair_feedback=repair_feedback, reply_spacing=reply_spacing,
                   reply_progress=reply_progress, reply_late_poll=reply_late_poll,
                   upload_history=upload_history, deferred_reply=deferred_reply,
-                  deferred_progress=deferred_progress, immediate_reply=immediate_reply)
+                  deferred_progress=deferred_progress, immediate_reply=immediate_reply, notify=notify)
     folder.mkdir()
     record = dict(plan=save(folder/"plan.json", frozen), hashes=[])
     for i, (side, role, case) in enumerate(frozen["order"]):
@@ -773,7 +789,7 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
                  repair_spacing=repair_spacing, repair_feedback=repair_feedback, reply_spacing=reply_spacing,
                  reply_progress=reply_progress, reply_late_poll=reply_late_poll,
                  upload_history=upload_history, deferred_reply=deferred_reply,
-                 deferred_progress=deferred_progress, immediate_reply=immediate_reply) == frozen, "inputs changed")
+                 deferred_progress=deferred_progress, immediate_reply=immediate_reply, notify=notify) == frozen, "inputs changed")
     return save(folder/"finish.json", record)
 
 
@@ -807,6 +823,8 @@ if __name__ == "__main__":
                       help="check client reply recovery, delayed upload feedback and caller metadata")
     mode.add_argument("--deferred-progress", action="store_true",
                       help="withhold Continue during ordinary deferred Q-Block2, then check recovery")
+    mode.add_argument("--notify", action="store_true",
+                      help="check Q-Block2 Observe progress, repair and Reset with the notify image")
     mode.add_argument("--immediate-reply", action="store_true",
                       help="check immediate ACK, Q-Block2 selection, one-slot refusal and recovery")
     mode.add_argument("--deferred-reply", action="store_true",
@@ -824,7 +842,7 @@ if __name__ == "__main__":
                     repair_feedback=args.repair_feedback, reply_spacing=args.reply_spacing,
                     reply_progress=args.reply_progress, reply_late_poll=args.reply_late_poll,
                     upload_history=args.upload_history, deferred_reply=args.deferred_reply,
-                    deferred_progress=args.deferred_progress, immediate_reply=args.immediate_reply)
+                    deferred_progress=args.deferred_progress, immediate_reply=args.immediate_reply, notify=args.notify)
     seal = args.verify
     if seal is None:
         seal = capture(target, images, args.body_token, args.slot_pressure, **selected)

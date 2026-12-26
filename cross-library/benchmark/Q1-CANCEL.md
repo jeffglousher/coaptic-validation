@@ -679,3 +679,60 @@ representation. The read must precede its own response. If the server has
 already delivered the queued group early, keep the timing failure and
 classify a byte-correct 2.05 for the competing request as successful
 service without pressure. It gives no refusal credit.
+
+## Observe progress, repair and cancellation
+
+Select `--notify` with **one** [notification fixture](../peers/coaptic-udp/examples/q2-notify.rs).
+Use the same clean source and build checks described above, replacing
+`--example q1-cancel` with `--example q2-notify`. Install the pinned
+[OSCORE dependencies](requirements-oscore.txt) for the client. This fixture
+is the exception to the unprotected scope above. It runs both unprotected
+and OSCORE requests, each in a fresh process with a fresh client context.
+Only use isolated loopback with the public
+[RFC 8613 Appendix C.1](https://www.rfc-editor.org/rfc/rfc8613.html#appendix-C.1)
+example material. It is unsuitable for any live service.
+
+```sh
+python -B q1_cancel.py "$NEW_PRIVATE_DIR" "$NOTIFY_IMAGE" --notify
+python -B q1_cancel.py "$NEW_PRIVATE_DIR" "$NOTIFY_IMAGE" --notify --verify "$FINISH_SHA256"
+```
+
+The [driver](q2_notify.py) runs 37 cases in each mode, forward and reverse
+for 148 fresh workers. Keep all attempts. Review the per-trial `marks`,
+including the first failed poll and any blocked prerequisites. A trial that
+fails while establishing an observation cannot prove later cancellation.
+An unclassified response cannot establish a pass. Keep the frozen input,
+image, build receipt and finish digest together outside the repository.
+
+| Service check | Cases per mode and order | Expected result |
+|---|---:|---|
+| Ordinary NON GET, Observe registration and subsequent change | 9 | Withhold both Continue requests, withhold just the second, or send both explicitly. Reassemble 22 blocks of 32 bytes. |
+| Repair after the final set | 2 | Discard NUM 11 at the receiver, request it separately and verify all 704 bytes. |
+| Matching Reset | 20 | Target one MID per trial, covering each block of the second set for registration and change. Require silence after delivery of the Reset. |
+| No Reset, unrelated MID or different source port | 6 | Preserve the final two blocks and the observation. Check a later signal on registration trials. |
+
+The clock starts at zero. A change at 5,000 App ms follows a complete
+registration with prompts at 100 and 200. Check the deterministic wake
+at 2,000 ms from the preceding set, one tick early and on the boundary.
+An early Continue at +100 moves the second deadline to +2,100. Late
+requests can show recovery without changing a deadline miss. This delay applies only to
+the deterministic test clock. See
+[RFC 9177 section 7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.2).
+
+Require a stable original stream token, unique MIDs, ETag, exact Size2,
+Q-Block2 numbering and body bytes. A repair uses its own token and omits
+Observe per [RFC 9177 section 4.5](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.5).
+The client authenticates protected stream responses with the registration
+binding and repairs with the repair binding. It checks Observe presence
+in decoded messages. Only the unprotected stream has an exact serial
+check because aiocoap reconstructs protected Observe values.
+
+Send a matching empty Reset 50 App ms after the second set. Require
+suppression of NUM 20 and 21, then signal once at 8,100 on registration
+trials. Change trials check only the remaining transmission. Poll through
+15,000. This profile tests the retention of ten MIDs together. It cannot
+separate NUM from send order or recency. Reset itself is unauthenticated
+in both modes. See [RFC 7641 section 4.5](https://www.rfc-editor.org/rfc/rfc7641.html#section-4.5)
+and [RFC 7252 section 4.4](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.4).
+A miss identifies a service gap for investigation. It does not establish
+a general conformance failure.

@@ -17,6 +17,7 @@ test_q1_combined
 test_q1_continue
 test_q1_history
 test_q2_deferred
+test_q2_notify
 test_q2_single
 test_q2_spacing
 test_rs_limit
