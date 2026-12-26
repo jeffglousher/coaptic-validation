@@ -1542,6 +1542,113 @@ fn reject_registration_token_reuse(
     );
 }
 
+// These two fixtures observe one resource at a time on a client/server pair.
+// Compare only within that pair, using the most recent registration. A missing
+// registration supplies no evidence of either token separation or reuse.
+fn observe_block_counts(
+    packets: &[coaptic_plugtest::pcap::Packet],
+    run_error: bool,
+) -> serde_json::Value {
+    use coaptic::message::{Code, decode};
+    let mut registered = std::collections::HashMap::new();
+    let (mut registrations, mut matching, mut distinct, mut unknown, mut undecodable) =
+        (0, 0, 0, 0, 0);
+    for packet in packets {
+        let Ok(message) = decode(&packet.bytes) else {
+            undecodable += 1;
+            continue;
+        };
+        if message.code() != Code::GET {
+            continue;
+        }
+        let pair = (packet.src, packet.dst);
+        if message
+            .block2()
+            .and_then(Result::ok)
+            .is_some_and(|b| b.num() > 0)
+        {
+            match registered.get(&pair) {
+                Some(token) if *token == message.token() => matching += 1,
+                Some(_) => distinct += 1,
+                None => unknown += 1,
+            }
+        } else if message.observe() == Some(Ok(0)) {
+            registrations += 1;
+            registered.insert(pair, message.token());
+        } else if message.observe() == Some(Ok(1))
+            && registered.get(&pair) == Some(&message.token())
+        {
+            registered.remove(&pair);
+        }
+    }
+    serde_json::json!({
+        "run_error": run_error,
+        "unique_datagrams": packets.len(),
+        "undecodable": undecodable,
+        "registration_gets": registrations,
+        "block2_gets_matching_registration": matching,
+        "block2_gets_distinct_from_registration": distinct,
+        "block2_gets_without_registration": unknown,
+    })
+}
+
+fn observe_block_trace(
+    result: &runner::TdResult,
+) -> (
+    Vec<coaptic_plugtest::pcap::Packet>,
+    Vec<coaptic_plugtest::pcap::Packet>,
+) {
+    let packets = result.capture.snapshot();
+    let mut unique = packets.clone();
+    unique.sort_by_key(|p| p.t_ns);
+    let mut seen = std::collections::HashSet::new();
+    unique.retain(|p| seen.insert((p.src, p.dst, p.bytes.clone())));
+    // Persist counts before asserting the grade. Never serialize failed packets,
+    // endpoint addresses, tokens, payloads or the runner's error text here.
+    if let Some(directory) = std::env::var_os("COAPTIC_OBSERVE_CAPTURE_DIR") {
+        let directory = std::path::PathBuf::from(directory);
+        std::fs::create_dir_all(&directory).unwrap();
+        let path = directory.join(format!("{}-{}-counts.json", result.id, result.pair.client));
+        let counts = observe_block_counts(&unique, result.error.is_some());
+        serde_json::to_writer(std::fs::File::create_new(path).unwrap(), &counts).unwrap();
+    }
+    (packets, unique)
+}
+
+#[test]
+fn observe_block_diagnostics_separate_reuse_unknown_and_new_registration() {
+    use coaptic_plugtest::pcap::Capture;
+    let client = "127.0.0.1:30000".parse().unwrap();
+    let server = "127.0.0.1:5683".parse().unwrap();
+    let other = "127.0.0.1:30001".parse().unwrap();
+    let capture = Capture::new();
+    let register = [0x41, 1, 0, 1, 0xab, 0x60];
+    let follow = [0x41, 1, 0, 2, 0xab, 0xd1, 10, 0x16];
+    capture.push(client, server, &register, false);
+    capture.push(client, server, &follow, false);
+    capture.push(other, server, &follow, false);
+    let mut updated = register;
+    updated[3] = 4;
+    updated[4] = 0xcd;
+    capture.push(client, server, &updated, false);
+    let mut tail = follow;
+    tail[3] = 3;
+    capture.push(client, server, &tail, false);
+    capture.push(server, client, &[0], false);
+    assert_eq!(
+        observe_block_counts(&capture.snapshot(), true),
+        serde_json::json!({
+            "run_error": true,
+            "unique_datagrams": 6,
+            "undecodable": 1,
+            "registration_gets": 2,
+            "block2_gets_matching_registration": 1,
+            "block2_gets_distinct_from_registration": 1,
+            "block2_gets_without_registration": 1,
+        })
+    );
+}
+
 #[test]
 fn observe_large_complete_block2_snapshots() {
     let id = "TD_COAP_OBS_13";
@@ -1573,13 +1680,9 @@ fn check_observe_large_complete_block2_snapshots(id: &str, client: &'static str)
             server: "coaptic",
         },
     );
+    let (packets, unique) = observe_block_trace(&result);
     assert!(result.error.is_none(), "{id} {client}: {:?}", result.error);
     let catalog = Catalog::load().unwrap();
-    let packets = result.capture.snapshot();
-    let mut unique = packets.clone();
-    unique.sort_by_key(|p| p.t_ns);
-    let mut seen = std::collections::HashSet::new();
-    unique.retain(|p| seen.insert((p.src, p.dst, p.bytes.clone())));
     for (registration, request) in [(0, 2), (0, 6), (0, 10)] {
         reject_registration_token_reuse(id, &catalog, &unique, registration, request);
     }
@@ -1721,13 +1824,9 @@ fn check_observe_pumping_covers_both_initial_sizes_and_complete_notifications(
     );
     use coaptic::message::{Message, Opt, OptionNumber, decode, encode, encode_uint};
     use coaptic_plugtest::pcap::Capture;
+    let (packets, unique) = observe_block_trace(&result);
     assert!(result.error.is_none(), "{id} {client}: {:?}", result.error);
     let catalog = Catalog::load().unwrap();
-    let packets = result.capture.snapshot();
-    let mut unique = packets.clone();
-    unique.sort_by_key(|p| p.t_ns);
-    let mut seen = std::collections::HashSet::new();
-    unique.retain(|p| seen.insert((p.src, p.dst, p.bytes.clone())));
     for (registration, request) in [(0, 4), (8, 10), (8, 16)] {
         reject_registration_token_reuse(id, &catalog, &unique, registration, request);
     }

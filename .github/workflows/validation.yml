@@ -564,7 +564,8 @@ jobs:
   plugtest:
     name: App plugtest and dogfood
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Observe fixtures serialize access to the site. Keep individual wire deadlines intact.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -594,16 +595,20 @@ jobs:
       - run: cargo clippy --locked -p coaptic-plugtest --all-targets --features dtls,oscore -- -D warnings
       - run: cargo test --locked --manifest-path vendor/webrtc-dtls/Cargo.toml --lib final_flight
       - run: cargo test --locked --manifest-path vendor/webrtc-dtls/Cargo.toml --lib record_policy
-      - run: cargo test --locked -p coaptic-plugtest --features dtls,oscore
+      - run: cargo test --locked -p coaptic-plugtest --features dtls,oscore --no-fail-fast
+        id: plugtest_cases
         env:
           COAPTIC_OBSERVE_CAPTURE_DIR: ${{ runner.temp }}/observe-captures
           COAPTIC_PREPARED_CAPTURE_REPORT: ${{ runner.temp }}/validation-source.json
           COAPTIC_PREPARED_CAPTURE_CORE: ${{ inputs.library_revision }}
           COAPTIC_PREPARED_CAPTURE_SUITE: ${{ inputs.suite_revision }}
       - run: cargo test --locked -p coaptic-plugtest --features edhoc --test cloud_admission_progress -- --nocapture
+        id: cloud_test
+        if: ${{ !cancelled() && (steps.plugtest_cases.outcome == 'success' || steps.plugtest_cases.outcome == 'failure') }}
         env:
           COAPTIC_CLOUD_PROGRESS_REPORT: ${{ runner.temp }}/cloud-admission-progress.json
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: ${{ !cancelled() && steps.cloud_test.outcome == 'success' }}
         with:
           name: cloud-admission-progress
           path: |
@@ -611,7 +616,9 @@ jobs:
             ${{ runner.temp }}/validation-source.json
           if-no-files-found: error
       - run: cargo run --locked -p coaptic-plugtest --bin dogfood -- --iterations 2 --compare crates/coaptic-plugtest/baselines/dogfood.json
+        if: ${{ !cancelled() && (steps.plugtest_cases.outcome == 'success' || steps.plugtest_cases.outcome == 'failure') }}
       - run: cargo run --locked -p coaptic-plugtest --features oscore --bin dogfood -- --oscore --iterations 2 --compare crates/coaptic-plugtest/baselines/dogfood-oscore.json
+        if: ${{ !cancelled() && (steps.plugtest_cases.outcome == 'success' || steps.plugtest_cases.outcome == 'failure') }}
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:
