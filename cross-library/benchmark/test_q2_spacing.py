@@ -49,8 +49,9 @@ class ResponseGroups(unittest.TestCase):
             if channel:
                 self.assertEqual(channel, 1)
                 self.assertEqual(packet[6:], b"\xb4sink")
-                value = reads + int(fault == "count" and tick > start)
-                return [b"\x62\x45"+packet[2:6]+b"\xff"+value.to_bytes(4, "big")], []
+                value = reads + int(fault in ("count", "wrong-count-poll") and tick > start)
+                events = ["POLL_ERROR"] if fault.endswith("count-poll") and tick > start else []
+                return [b"\x62\x45"+packet[2:6]+b"\xff"+value.to_bytes(4, "big")], events
             if packet is not None and tick != start:
                 if fault in ("auto", "auto-late") and tick > start:
                     self.fail("unnecessary final Continue")
@@ -188,6 +189,8 @@ class ResponseGroups(unittest.TestCase):
             self.assertNotIn("blocked", marks)
 
     def test_wire_and_effects(self):
+        self.assertEqual(self.simulate("live-edge-fresh", "count-poll")[0], "INCOMPLETE")
+        self.assertEqual(self.simulate("live-edge-fresh", "wrong-count-poll")[0], "FAIL")
         for case in ("live-pair-fresh", "completed-edge2-same"):
             for fault in ("corrupt", "tag", "age", "token", "mid", "extra", "duplicate",
                           "missing", "count", "peer", "block", "burst-error"):
@@ -197,3 +200,105 @@ class ResponseGroups(unittest.TestCase):
         self.assertEqual(self.simulate("live-pair-fresh", "tail")[0], "FAIL")
         self.assertEqual(self.simulate("live-pair-fresh", "reread")[0], "FAIL")
         self.assertEqual(self.simulate("completed-three-same", "retained")[0], "PASS")
+
+
+class ResponseProgress(unittest.TestCase):
+    def simulate(self, case, *, due=2625, fault=""):
+        original = b"orig"
+        number = 0
+        last = 0
+        requests = []
+        attempts = []
+
+        def step(action, tick, packet=None, channel=0):
+            nonlocal last, number
+            self.assertEqual(action, "poll")
+            if channel:
+                self.assertEqual(packet, b"\x42\x01\x62\x01q\x01\xb4sink")
+                if fault == "counter-error":
+                    return [], ["POLL_ERROR"]
+                value = 2 if fault in ("count", "wrong-count-poll") else 1
+                events = ["POLL_ERROR"] if fault.endswith("count-poll") else []
+                return [b"\x62\x45\x62\x01q\x01\xff\x00\x00\x00"+bytes([value])], events
+            attempts.append(tick)
+            token = original
+            if packet:
+                self.assertEqual(packet[8:14], b"\xb5large")
+                self.assertEqual(packet[14:], {0: b"\xd1\x07\x08", 10: b"\xd1\x07\xa8",
+                                               20: b"\xd2\x07\x01\x48"}[number])
+                expected = original
+                if number and case.endswith("fresh"):
+                    expected = b"c-10" if number == 10 else b"c-20"
+                self.assertEqual(packet[4:8], expected)
+                requests.append([tick, number])
+                if fault == "control-token":
+                    token = expected
+            elif number >= 24:
+                return ([b"bad"] if fault == "extra" else []), []
+            elif tick-last < due:
+                if fault == "unknown":
+                    return [], ["POLL_ERROR"]
+                return [], []
+            if fault == "no-prefix" and not number:
+                return [], []
+            effects = ["READ 1"] if not number else (["READ 2"] if fault == "reread" else [])
+            nums = list(range(number, min(number+10, 24)))
+            number += len(nums)
+            frames = []
+            for n in nums:
+                data = bytes(i % 251 for i in range(n*16, min(n*16+16, 373)))
+                value = n*16 + (0 if n == 23 else 8)
+                opts = [(4, b"v1"), (12, b"*"), (14, b"%"), (28, b"\x01\x75"),
+                        (31, value.to_bytes(1+int(n >= 16), "big"))]
+                frames.append(driver.wire.coap_message(69, 100+n, token, opts, data, non=True))
+            if fault == "duplicate-prefix" and number == 10:
+                frames.append(frames[0][:2]+b"!!"+frames[0][4:])
+            if fault == "partial" and number == 20:
+                frames.pop()
+            if fault == "late-error" and number == 20:
+                effects.append("POLL_ERROR")
+            last = tick
+            return frames, effects
+
+        verdict, marks = driver.judge({"role": "q2spacing", "case": "progress-"+case}, step)
+        return verdict, marks, requests, attempts
+
+    def test_progress_schedule(self):
+        plan = driver.plan([Path(__file__)], reply_progress=True)
+        self.assertEqual(plan["profile"], suite.PROGRESS_PROFILE)
+        self.assertEqual(len(plan["order"]), 16)
+        self.assertEqual(plan["order"][:8], plan["order"][8:][::-1])
+        self.assertEqual(len(set(map(tuple, plan["order"]))), 8)
+        with self.assertRaises(ValueError):
+            driver.plan([Path(__file__)], reply_progress=True, reply_spacing=True)
+        for _, role, case in plan["order"]:
+            self.assertEqual(role, "q2spacing")
+            result, marks, sent, _ = self.simulate(case.removeprefix("progress-"))
+            self.assertEqual(result, "PASS", marks)
+            count = {"timely": 0, "first": 1, "second": 1, "both": 2}[case.split("-")[1]]
+            self.assertEqual(len(marks["automatic"]), count)
+            self.assertEqual(len(sent), 3-count)
+            self.assertEqual(marks["count"], 1)
+
+    def test_withholding_and_late_recovery(self):
+        for due in (1999, 2000, 2625, 3000, 4000, 8001):
+            result, marks, sent, ticks = self.simulate("both-fresh", due=due)
+            self.assertEqual(result, "PASS" if 2000 <= due <= 3000 else "FAIL", marks)
+            if due > 3000:
+                self.assertEqual(marks["missed"], [10, 20])
+                self.assertEqual(marks["count"], 1)
+                self.assertEqual(marks["delayed"], [[10, 8000], [20, 16000]] if due > 7999 else [])
+            if due == 8001:
+                self.assertEqual(sent, [[0, 0], [8000, 10], [16000, 20]])
+                self.assertTrue({1999, 3000, 7999, 11000, 15999}.issubset(ticks))
+
+    def test_progress_limits(self):
+        self.assertNotIn("blocked", self.simulate("timely-same", fault="duplicate-prefix")[1])
+        self.assertEqual(self.simulate("timely-same", fault="count-poll")[0], "INCOMPLETE")
+        self.assertEqual(self.simulate("timely-same", fault="wrong-count-poll")[0], "FAIL")
+        self.assertEqual(self.simulate("both-same", fault="count-poll", due=8001)[0], "FAIL")
+        for fault in ("extra", "control-token", "count", "partial", "reread", "duplicate-prefix"):
+            self.assertEqual(self.simulate("timely-fresh", fault=fault)[0], "FAIL", fault)
+        for fault in ("no-prefix", "unknown", "late-error", "counter-error"):
+            self.assertEqual(self.simulate("both-same", fault=fault)[0], "INCOMPLETE", fault)
+        self.assertEqual(self.simulate("both-fresh", fault="late-error", due=8001)[0], "FAIL")

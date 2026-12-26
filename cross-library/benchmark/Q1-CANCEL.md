@@ -476,3 +476,35 @@ fields are service checks. This profile uses explicit Continue messages,
 unprotected loopback and a synchronous App clock. It does not establish
 automatic progress without Continue, wall-clock latency or protected
 behavior.
+
+## Progress without a timely Continue
+
+Run the original-response control separately from missing-block repairs.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-progress
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-progress --verify FINISH_SHA256
+```
+
+Request the same 373-byte NON response. Use a timely Continue after
+both sets, withhold it after the first, withhold it after the second,
+or withhold both. Run each policy with same-token and fresh-token
+Continues and repeat in reverse order. These are 16 scheduled attempts.
+When a withheld Continue is never sent, its token choice has no effect
+and provides no additional token coverage.
+
+A timely Continue goes out 50 ms after the preceding set. At a withheld
+boundary, poll at offsets 1,999, 2,000, 2,624, 2,625, 2,999 and 3,000 ms.
+Require the next set between 2,000 and 3,000 ms for this service. If
+still quiet, poll at 4,000 and 7,999 ms, then send a delayed Continue at
+8,000 ms. Keep missed deadlines as failures even if recovery delivers the
+whole response. Require one handler read, all 24 blocks with exact bytes
+and metadata, silence four seconds after the tail and a counter of one.
+
+Continue advances the original response. Check its original token even
+when the Continue carries a different token. See
+[RFC 9177 §7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.2)
+and [Figure 12](https://www.rfc-editor.org/rfc/rfc9177.html#figure-12).
+The 3,000 ms service deadline, immediate progress on a timely Continue
+and late recovery are explicit profile choices. This exercise measures
+controlled polls, with no wall-clock latency or actual link-loss claim.

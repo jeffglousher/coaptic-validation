@@ -45,6 +45,8 @@ def decode(packet, token, seen, tick):
 
 
 def judge(row, step):
+    if row["case"].startswith("progress-"):
+        return progress(row, step)
     state, gap, kind = row["case"].split("-")
     completed = state == "completed"
     missing = GAPS[gap]
@@ -98,9 +100,9 @@ def judge(row, step):
         tag = bytes([0x71, index])
         packet = wire.coap_message(1, 0x6200+index, tag, [(11, b"sink")])
         frames, events = step("poll", tick, packet, 1)
-        if events or len(frames) != 1 or frames[0] != (
-                b"\x62\x45" + packet[2:6] + b"\xff" + len(marks["reads"]).to_bytes(4, "big")):
-            if events == ["POLL_ERROR"] and not frames:
+        expected = b"\x62\x45" + packet[2:6] + b"\xff" + len(marks["reads"]).to_bytes(4, "big")
+        if events or frames != [expected]:
+            if events == ["POLL_ERROR"] and frames in ([], [expected]):
                 marks["blocked"] = f"counter poll at {tick}"
             else:
                 errors.append([tick, "read counter or unexpected traffic"])
@@ -172,4 +174,97 @@ def judge(row, step):
                 marks["blocked"] = "original completed on repair poll"
             else:
                 errors.append([start, "handler invocation"])
+    return finish()
+
+
+PROGRESS_PROFILE = "unprotected-app-q2-response-progress/1"
+
+
+def progress_schedule():
+    cases = [[0, "q2spacing", f"progress-{mode}-{token}"]
+             for mode in ("timely", "first", "second", "both") for token in ("same", "fresh")]
+    return cases + cases[::-1]
+
+
+def progress(row, step):
+    """Withhold Continue, then distinguish autonomous delivery from recovery."""
+    _, mode, kind = row["case"].split("-")
+    seen = set()
+    failures = []
+    marks = dict(errors=failures, emissions=[], reads=[], missed=[], delayed=[], automatic=[])
+
+    def finish():
+        if failures or marks["missed"]:
+            return "FAIL", marks
+        return ("INCOMPLETE" if "blocked" in marks else "PASS"), marks
+
+    def poll(tick, packet=None):
+        frames, events = step("poll", tick, packet)
+        for event in events:
+            if event == "POLL_ERROR":
+                marks["blocked"] = tick
+            elif event == "READ 1" and not tick and not marks["reads"]:
+                marks["reads"].append(tick)
+            else:
+                failures.append([tick, event])
+        nums = []
+        for frame in frames:
+            try:
+                # Continue advances the existing response. Even a fresh
+                # control token leaves the original stream token in use.
+                nums.append(decode(frame, INITIAL, seen, tick))
+            except (ValueError, AssertionError, KeyError, IndexError):
+                failures.append([tick, "invalid response"])
+        if frames:
+            marks["emissions"].append([tick, nums])
+        return sorted(nums)
+
+    first = poll(0, request(0x4100, INITIAL, [0], True))
+    if len(first) != len(set(first)) or set(first).difference(range(10)):
+        failures.append([0, "unexpected original blocks"])
+    if not marks["reads"] or set(range(10)).difference(first):
+        marks["blocked"] = "missing original prefix"
+    if failures or "blocked" in marks:
+        return finish()
+
+    tick = 0
+    for n, boundary, fresh in ((10, "first", b"c-10"), (20, "second", b"c-20")):
+        origin = tick
+        got = []
+        withheld = mode in (boundary, "both")
+        if withheld:
+            for delta in (*OFFSETS, 4000, 7999):
+                tick = origin + delta
+                got = poll(tick)
+                if got:
+                    marks["automatic"].append([n, delta])
+                    if delta < 2000:
+                        failures.append([tick, "premature set"])
+                if got or failures or "blocked" in marks:
+                    break
+                if delta == 3000:
+                    marks["missed"].append(n)
+        if not got and not failures and "blocked" not in marks:
+            tick = origin + (8000 if withheld else 50)
+            if withheld:
+                marks["delayed"].append([n, tick])
+            token = fresh if kind == "fresh" else INITIAL
+            got = poll(tick, request(0x4200+n, token, [n], True))
+        if got != list(range(n, min(n+10, 24))) and (got or "blocked" not in marks):
+            failures.append([tick, "wrong or missing set"])
+        if failures or "blocked" in marks:
+            return finish()
+
+    if poll(tick+4000):
+        failures.append([tick+4000, "extra blocks"])
+    if "blocked" not in marks:
+        packet = wire.coap_message(1, 0x6201, b"q\x01", [(11, b"sink")])
+        frames, events = step("poll", tick+4001, packet, 1)
+        expected = b"\x62\x45\x62\x01q\x01\xff\x00\x00\x00\x01"
+        if events == ["POLL_ERROR"] and frames in ([], [expected]):
+            marks["blocked"] = "counter poll"
+        elif events or frames != [expected]:
+            failures.append([tick+4001, "read count or unexpected traffic"])
+        else:
+            marks["count"] = 1
     return finish()
