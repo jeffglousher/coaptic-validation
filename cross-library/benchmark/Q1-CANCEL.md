@@ -611,10 +611,19 @@ with sets of ten and fixed entropy 625 at every draw. Check silence at
 A late poll after 8,000 ms starts the next interval at actual emission.
 Check the ordinary full stream separately with and without Continue.
 The fresh-token repeat after explicit Continue requests selected blocks
-4,100 ms after the last set. It exercises a second deferred dispatch.
-It does not prove network loss or automatic client repair.
+4,100 ms after the last set. This does not prove network loss or automatic
+client repair.
 
-The exact delivery ticks, fresh-token redispatch, silence on a repeated NON
+The deferred selection profile version 2 records how each fresh selection
+is served. A direct reply must deliver blocks 8 and 9 immediately without a
+new offer. A new offer requires silence until completion one tick later.
+In both cases require the fresh selector token, time later sets from the
+first delivery, and verify the matching total of one or two handler calls.
+Silence without an offer, mixed delivery and a wrong counter all fail.
+Version 1 required a second call. Preserve its outcomes under its original
+driver and schedule. Run version 2 separately for every image.
+
+The exact delivery ticks, silence on a repeated NON
 or competing early selection, service after a fresh retry, and 12,000 ms
 original lifetime are fixture requirements. Distinguish a failure of these
 controls from a violation of the RFC pacing minimum. Early requests stress

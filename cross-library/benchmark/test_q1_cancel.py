@@ -59,6 +59,16 @@ def pressure(release, *, late=False, bad_count=False, wrong_refusal=False):
 
 
 class Q1Cancellation(unittest.TestCase):
+    def test_binary_mismatch_before_launch(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "fixture"
+            path.write_bytes(b"scheduled")
+            row = dict(binary=probe.digest(path))
+            path.write_bytes(b"substituted")
+            with self.assertRaisesRegex(ValueError, "wrong fixture digest"):
+                probe.acquire(path, row)
+            self.assertNotIn("ports", row)
+
     def test_reverse_order_and_separate_profiles(self):
         schedules = [probe.order(), probe.order(True), probe.order(pressure=True)]
         self.assertEqual([len(s) for s in schedules], [64, 36, 28])

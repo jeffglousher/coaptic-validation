@@ -460,6 +460,7 @@ def reader(stream, lines):
 
 
 def acquire(exe, row):
+    require(digest(exe) == row["binary"], "wrong fixture digest")
     with ExitStack() as stack:
         socks = [stack.enter_context(bind()) for _ in range(2)]
         ports = [s.getsockname()[1] for s in socks]
@@ -500,6 +501,7 @@ def acquire(exe, row):
             status, marks = judge(row, step)
             row.update(status=status, marks=marks)
             row["after"] = owner(proc.pid, exe, address[1])
+            require(digest(exe) == row["binary"], "fixture digest changed")
             proc.stdin.write("quit\n")
             proc.stdin.flush()
             proc.wait(timeout=3)

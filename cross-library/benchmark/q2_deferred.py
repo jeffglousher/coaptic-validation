@@ -4,7 +4,7 @@ from typing import NamedTuple
 import qblock_verified as q
 from qblock_verified import run as wire
 
-PROFILE = "unprotected-app-q2-deferred/1"
+PROFILE = "unprotected-app-q2-deferred/2"
 CASES = ("one-set", "non", "con", "overlap", "repeat-non", "repeat-con",
          "fresh", "fresh-after-stream", "stream-timeout", "late", "compete",
          "parallel", "expired", "expire-queued")
@@ -69,9 +69,12 @@ def probes(case):
     request = get(113, blocks, token, case in ("con", "repeat-con"))
     start = 4300 if stream else 20
     if fresh:
-        yield Probe(start, request, token=token, offer=2)
-        start += 1
-        yield Probe(start, nums=(8, 9), token=token, action="complete")
+        # Only complete a new offer. A direct response starts its own
+        # pacing interval on the request tick, one tick earlier.
+        offered = yield Probe(start, request, token=token, offer=2)
+        if offered is not False:
+            start += 1
+            yield Probe(start, nums=(8, 9), token=token, action="complete")
     else:
         yield Probe(start, request, (8, 9))
     if case.startswith("repeat-"):
@@ -100,7 +103,7 @@ def probes(case):
             start += 8000
         else:
             for delta in (1999, 2000, 2624):
-                yield Probe(start+delta)
+                yield Probe(start+delta, token=token)
             start += 2625
         yield Probe(start, nums=nums, token=token)
         if case == "parallel":
@@ -196,6 +199,12 @@ def judge(row, step):
     while True:
         t = probe.tick
         frames, events = step(probe.action, t, probe.packet or None)
+        repair = probe.token == NEXT and probe.offer == 2
+        if repair:
+            offered = "OFFER 2 false true" in events
+            if not offered:
+                probe = probe._replace(offer=0, nums=(8, 9))
+            marks["repair_path"] = "offered" if offered else "direct" if frames else "unobserved"
         expected = []
         if probe.offer:
             offers = probe.offer
@@ -222,7 +231,7 @@ def judge(row, step):
         if uncertain:
             return blocked(t)
         try:
-            probe = sequence.send(tuple(sorted(nums)))
+            probe = sequence.send(offered if repair else tuple(sorted(nums)))
         except StopIteration:
             break
     for tick in (14000, 16000):

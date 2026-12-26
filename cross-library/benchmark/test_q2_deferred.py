@@ -32,6 +32,16 @@ def valid(case):
     return data
 
 
+def direct(case, tick):
+    data = valid(case)
+    del data[tick]
+    for t in sorted(data):
+        if tick < t < 14000:
+            data[t-1] = data.pop(t)
+    data[16001] = valid("non")[16001]
+    return data
+
+
 def grade(case, data):
     return d.judge(dict(case=case), lambda action, t, packet=None: data[t].pop(0))[0]
 
@@ -51,6 +61,40 @@ class Deferred(unittest.TestCase):
             self.assertEqual(grade(case, valid(case)), "PASS", case)
         self.assertEqual(list(d.probes("non"))[2].packet.hex(),
                          "540100716f726967b56c61726765d1078d01b5020145020155")
+
+    def test_direct_repair(self):
+        for case, tick in (("fresh", 20), ("fresh-after-stream", 4300)):
+            data = valid(case)
+            self.assertEqual(d.judge(dict(case=case), lambda _, t, packet=None: data[t].pop(0))[1]
+                             ["repair_path"], "offered")
+            data = direct(case, tick)
+            status, marks = d.judge(dict(case=case), lambda _, t, packet=None: data[t].pop(0))
+            self.assertEqual((status, marks["repair_path"], marks["expected_offers"]), ("PASS", "direct", 1))
+            self.assertFalse(any(data.values()))
+
+    def test_invalid_repair(self):
+        case = "fresh-after-stream"
+        for bad in ("missing", "silent", "token", "counter", "early", "mixed"):
+            data = direct(case, 4300)
+            first = data[4300][0][0]
+            if bad == "missing":
+                first.pop()
+            elif bad == "silent":
+                first.clear()
+            elif bad == "token":
+                first[0] = first[0][:4]+b"orig"+first[0][8:]
+            elif bad == "counter":
+                data[16001] = valid(case)[16001]
+            elif bad == "early":
+                data[6924][0][0].extend(data[6925][0][0])
+                data[6925][0][0].clear()
+            else:
+                data = valid(case)
+                data[4300][0][0].extend(first)
+            self.assertEqual(grade(case, data), "FAIL", bad)
+        data = direct(case, 4300)
+        data[4300][0][1].append("POLL_ERROR")
+        self.assertEqual(grade(case, data), "INCOMPLETE")
 
     def test_pacing(self):
         for src, dst in ((2645, 20), (2645, 2644), (5270, 2645)):
@@ -86,10 +130,9 @@ class Deferred(unittest.TestCase):
             if tick != 20:
                 data[tick][0][0].clear()
             self.assertEqual(grade("repeat-con", data), "FAIL")
-        for tick in (0, 20):
-            data = valid("fresh")
-            data[tick][0][1].clear()
-            self.assertEqual(grade("fresh", data), "FAIL")
+        data = valid("fresh")
+        data[0][0][1].clear()
+        self.assertEqual(grade("fresh", data), "FAIL")
         data = valid("expired")
         data[11000][0][1].append("OFFER 2 false true")
         self.assertEqual(grade("expired", data), "FAIL")
