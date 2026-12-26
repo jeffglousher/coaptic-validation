@@ -639,3 +639,28 @@ No physical packet loss or automatic client behavior is implied.
 
 An unknown poll leaves missing observations incomplete. Extra or malformed
 data on the same poll and any earlier proven failure still count as failures.
+
+## Immediate selection with one transmit body
+
+Use `--immediate-reply` on one server image. Eleven cases run in each
+order. The fixture offers a single 4,096-byte transmit body and distinct
+184-byte resources. A CON GET requests blocks 8 and 10 at SZX 0. The
+empty ACK must precede NON data. Verify block 8 immediately and 10 at
++2,625 App ms, with a new MID and unchanged representation metadata.
+Include same-set, NON, late-poll, eight-byte tail and duplicate controls.
+See [RFC 9177 section 7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.2)
+for pacing and [RFC 7252 section 5.2.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.2.2)
+for separate responses.
+
+The following are service requirements of this fixture. A competing
+selection with a new token for the same path must receive 5.03 without
+another handler call. A classic Block2 or Q-Block2 read of a different
+resource at +2,624 or +2,625 may reach the handler once before refusal.
+Accept an empty 5.03 with either no options or a one-second Max-Age.
+A refusal at the deadline must leave the original selection free to send
+its due block on that poll. Check both messages in either order. Repeat
+the competing read with a fresh token and MID after the scheduled work.
+Verify its bytes and the final handler count. If the first response burst
+early, later requests cannot establish behavior under pressure. These
+controls describe the tested service, without a general 5.03 or retry
+requirement for other servers.
