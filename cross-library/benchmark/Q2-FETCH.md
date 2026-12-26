@@ -29,12 +29,23 @@ The caller must establish their provenance separately.
 From `cross-library/benchmark`, use the [replay environment](README.md)
 with Python 3.11 or newer and psutil. Give each run a new private directory
 under an existing parent. Hold the printed SHA-256 digest separately from
-the samples. Use the same checkout to replay.
+the samples. Use the same checkout to replay. The base
+profile now binds the image digest inside each sample as well as in the
+plan. Replay earlier captures with their original suite revision.
 
 ```sh
 python -B -m unittest test_q2_fetch
 python -B q2_fetch.py capture "$NEW_DIRECTORY" --image "$IMAGE" --receipt "$BUILD_RECORD"
 python -B q2_fetch.py verify "$NEW_DIRECTORY" --image "$IMAGE" --receipt "$BUILD_RECORD" --seal "$SAVED_DIGEST"
+```
+
+For the separate repair-list run, use a different directory and seal.
+Pass `--repairs` on both commands. Verification rejects a different profile
+even when the same server image handled both campaigns.
+
+```sh
+python -B q2_fetch.py capture "$LIST_DIRECTORY" --repairs --image "$IMAGE" --receipt "$BUILD_RECORD"
+python -B q2_fetch.py verify "$LIST_DIRECTORY" --repairs --image "$IMAGE" --receipt "$BUILD_RECORD" --seal "$LIST_DIGEST"
 ```
 
 Capture success means the records were written. Verification checks the
@@ -50,7 +61,7 @@ Keep logs, receipts and raw packets private.
 
 ## Scope of the checks
 
-The suite runs 13 cases with immediate and deferred replies and CON and
+The base profile runs 13 cases with immediate and deferred replies and CON and
 NON requests, then repeats them in reverse order with a shifted clock.
 Each of the 104 trials starts a fresh process. The fixture has one
 12,288-byte transmit body slot, one deferred row, a 1,472-byte datagram
@@ -93,3 +104,35 @@ itself when no deferred handle is available. Attribute that outcome to
 the adapter. A polling error with no response is recorded independently
 of whether the original transfer later completes. Inspect each discrepancy
 before drawing a protocol conclusion.
+
+## Repair lists
+
+The separate profile runs ten cases, each with and without a request ETag,
+across both reply modes, both message types and both orders. Each of the
+160 trials starts a fresh process. The initial FETCH requests the complete
+body. At 40 ms from admission the driver sends another FETCH on the same
+socket with a new token and one or more Q-Block2 options.
+
+| Block numbers in the second request | Expected service response |
+| --- | --- |
+| 0, 9 or 21 individually | Only that block, including block zero |
+| 0 and 3 | Both requested blocks in order |
+| 3 with M set, then 5 | Blocks 3 through 9 once each |
+| 0 and 22, or 3, 12 and 22 | One 4.00 and no partial reply |
+| 30 with M set | One 4.00 for a Continue beyond the representation |
+| 3 twice, or 5 followed by 3 | One 4.00 for each invalid list |
+
+All other M bits in the second request are clear. A successful repair uses
+the second token and restarts the 2,625 ms wait. Refusal must preserve the
+existing deadline. In both cases check the entire original representation
+on the original token and require a single handler invocation. The last
+block is 21. An early request for that block still has to leave the
+scheduled original tail intact.
+
+[RFC 9177 section 4.4](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.4)
+requires increasing, distinct block numbers from clients and a single copy
+of each overlapping block from servers. It recommends 4.00 for duplicate
+or decreasing numbers. The two malformed lists deliberately exercise that
+recommendation. The precise treatment of out-of-range selections, response
+order, early timing, optional validator and timer restart are service checks.
+Inspect the transaction before assigning any interoperability finding.

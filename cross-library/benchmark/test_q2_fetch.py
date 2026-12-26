@@ -62,6 +62,104 @@ class FetchTests(unittest.TestCase):
             self.assertFalse(steps[-1].occupied)
             self.assertEqual(f.score(spec, trial(spec)), [], spec)
 
+    def test_repair_requests_and_response_sets(self):
+        # Literal CoAP option bytes, including delta 19 and repeated option 31.
+        examples = {
+            "first": ("d10605", [0]),
+            "last-in-set": ("d10695", [9]),
+            "first-pair": ("d106050135", [0, 3]),
+            "last": ("d2060155", [21]),
+            "mixed-first": ("d10605020165", []),
+            "mixed-next": ("d1063501c5020165", []),
+            "past-continue": ("d20601ed", []),
+            "overlap": ("d1063d0155", list(range(3, 10))),
+            "duplicate": ("d106350135", []),
+            "descending": ("d106550135", []),
+        }
+        roster = f.roster(f.REPAIR_PROFILE)
+        self.assertEqual(len(roster), 160)
+        self.assertEqual(roster[80:], [s[:3] + [1] for s in roster[:80][::-1]])
+        self.assertEqual(set(map(tuple, roster)), {
+            (name + "/" + tag, mode, con, rep)
+            for name in examples for tag in ("with", "without")
+            for mode in ("immediate", "deferred") for con in (True, False) for rep in (0, 1)
+        })
+        for spec in roster:
+            case, mode, con, rep = spec
+            name, tag = case.split("/")
+            options, blocks = examples[name]
+            steps = list(f.schedule(*spec))
+            first, repair = [s for s in steps if s.request]
+            self.assertEqual(first.at, 10 + rep * 317)
+            self.assertEqual(repair.at, first.at + 40)
+            path = b"\x46filter\x76series" if tag == "with" else b"\xb6series"
+            head = b"\x44\x05" if con else b"\x54\x05"
+            prefix = path + b"\x11\x3c"
+            end = b"\xff\x49" + bytes(range(9))
+            self.assertEqual(first.request, head + b"\0\x65orig" + prefix + b"\xd1\x06\x0d" + end)
+            self.assertEqual(repair.request, head + b"\0\x76zero" + prefix + bytes.fromhex(options) + end)
+            self.assertEqual(list(repair.blocks), blocks)
+            self.assertEqual(repair.error, 0 if blocks else 128)
+            if blocks:
+                self.assertEqual(repair.token, b"zero")
+            due = (repair.at if blocks else first.at + int(mode == "deferred")) + 2625
+            self.assertEqual(repair.due, due)
+            original = [s for s in steps if s.blocks and s.token == b"orig"]
+            self.assertEqual([n for s in original for n in s.blocks], list(range(22)))
+            self.assertEqual([s.at for s in original[1:]], [due, due + 2625])
+            self.assertEqual(sum(s.dispatch for s in steps), 1)
+            self.assertFalse(steps[-1].occupied)
+            self.assertEqual(f.score(spec, trial(spec)), [], spec)
+
+    def test_list_failures_cannot_hide_behind_complete_original(self):
+        spec = ["overlap/without", "deferred", False, 0]
+        for change in ("duplicate", "omission", "swapped"):
+            row = trial(spec)
+            event = row["steps"][2]
+            if change == "duplicate":
+                # Return the same block twice with distinct MIDs and matching TX receipts.
+                port, raw = event["out"][2]
+                packet = bytes.fromhex(raw)
+                replace_frame(event, 3, port, packet[:2] + b"\x12\x34" + packet[4:])
+            elif change == "omission":
+                event["out"].pop()
+                event["lines"].pop(-2)
+            else:
+                event["out"][0:2] = event["out"][0:2][::-1]
+                event["lines"][1:3] = event["lines"][1:3][::-1]
+            self.assertTrue(f.score(spec, row), change)
+        spec = ["mixed-first/with", "immediate", True, 1]
+        for packet in (b"\x60\0\0\x76", b"\x54\x45\xab\xcdzero" + f.expected_block(0)):
+            row = trial(spec)
+            event = row["steps"][1]
+            event["out"].insert(0, [30001, packet.hex()])
+            event["lines"].insert(1, f"TX 30001 {packet.hex()}")
+            self.assertEqual(f.score(spec, row)[0][0], 367)
+
+    def test_profile_and_image_binding(self):
+        with TemporaryDirectory() as directory, patch.object(f, "roster", return_value=[
+                ["first/with", "immediate", False, 0]]):
+            base = Path(directory)
+            image, receipt = base / "fixture", base / "receipt"
+            image.write_bytes(b"image")
+            receipt.write_bytes(b"receipt")
+            folder = base / "captures"
+            with patch.object(f, "acquire", side_effect=lambda image, digest, s: trial(s)):
+                seal = f.capture(folder, image, receipt, f.REPAIR_PROFILE)
+            valid = f.verify(folder, image, receipt, seal, f.REPAIR_PROFILE)
+            self.assertEqual(valid["results"][0]["verdict"], "PASS")
+            with self.assertRaisesRegex(ValueError, "different schedule"):
+                f.verify(folder, image, receipt, seal)
+            manifest = f.load(folder / "manifest.json", seal)
+            row = f.load(folder / "000.json", manifest["trials"][0])
+            row["image"] = "0" * 64
+            (folder / "000.json").unlink()
+            manifest["trials"][0] = f.save(folder / "000.json", row)
+            (folder / "manifest.json").unlink()
+            seal = f.save(folder / "manifest.json", manifest)
+            with self.assertRaisesRegex(ValueError, "different image"):
+                f.verify(folder, image, receipt, seal, f.REPAIR_PROFILE)
+
     def test_requests_and_clock(self):
         steps = list(f.schedule("past-end", "immediate", True, 0))
         self.assertEqual([s.at for s in steps], [10, 2634, 2635, 5259, 5260, 5261])
