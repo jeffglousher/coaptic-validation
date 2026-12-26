@@ -1,0 +1,263 @@
+"""Compare a reviewed native register with separately pinned follow-up evidence.
+
+The input reviewers own the applicability decisions and packet oracles. This
+reader verifies the join and renders local files. It never upgrades a grade.
+"""
+
+import argparse
+from collections import Counter
+import csv
+from hashlib import sha256
+import io
+import json
+from pathlib import Path
+import re
+
+
+CLEAN = "Clean rebuild"
+BASE = "Historical role register"
+OUTCOMES = {"PASS", "FAIL", "NOT TESTED", "PARTIAL", "NOT IMPLEMENTED", "BLOCKED"}
+
+
+def require(condition, detail):
+    if not condition:
+        raise ValueError(detail)
+
+
+def encode(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+
+
+def unique(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, "duplicate JSON key")
+        result[key] = value
+    return result
+
+
+def load(path, pin):
+    raw = path.read_bytes()
+    require(sha256(raw).hexdigest() == pin, "unexpected input digest")
+    return json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
+
+
+def digest(value):
+    require(isinstance(value, str) and re.fullmatch("[0-9a-f]{64}", value), "missing evidence digest")
+
+
+def text(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def check_cell(row, index, versions, names):
+    cell = row["cell"]
+    actor, server = cell["actor"], cell["server"]
+    require(type(cell["id"]) is int and cell["id"] == index, "wrong schedule order")
+    require(cell["role"] in ("client", "server", "pair") and text(cell["case"]), "unknown role or case")
+    require(actor in versions and cell["version"] == versions[actor], "wrong actor version")
+    if cell["role"] == "pair":
+        require(server in versions and server != actor and cell["server_version"] == versions[server],
+                "wrong directed pair")
+    else:
+        require(server == cell["server_version"] == "", "unexpected counterparty")
+    require(text(cell["expected"]) and cell["grade"] in OUTCOMES, "missing requirement or verdict")
+    status = cell["disposition"]
+    require(status in ("Open", "Recorded", "Approved exclusion"), "unrecognized disposition")
+    require(cell["exclusion"] is (status == "Approved exclusion"), "exclusion mismatch")
+    require((status == "Recorded") == (cell["grade"] != "NOT TESTED"), "untested position given credit")
+    require(isinstance(cell["missing_native"], list), "invalid prerequisite list")
+    if status == "Open":
+        if cell["execution"] == "BLOCKED":
+            require(cell["testability"] == "UNTESTABLE" and cell["capability"] == "UNIMPLEMENTED"
+                    and cell["missing_native"]
+                    and all(map(text, cell["missing_native"])),
+                    "missing blocked prerequisite")
+        else:
+            require(cell["execution"] == "AWAITING HARDWARE" and not cell["missing_native"]
+                    and cell["testability"] == "PHYSICAL TEST REQUIRED" and not cell["capability"],
+                    "ambiguous physical prerequisite")
+    else:
+        require(not any(cell[k] for k in ("testability", "missing_native", "execution", "capability")),
+                "unexpected prerequisite on a settled position")
+    require(set(row["attempts"]) == names, "incomplete attempt history")
+    for name, trial in row["attempts"].items():
+        require(type(trial["index"]) is int and trial["index"] == index
+                and trial["pointer"] == f"#/common/{name}/rows/{index}"
+                and all(trial[k] == cell[k] for k in ("actor", "server", "role", "case"))
+                and trial["status"] in OUTCOMES and text(trial["reason"]), "misbound attempt")
+        n = trial["datagrams"]
+        require(type(n) is int and n >= 0, "invalid datagram count")
+        if status != "Recorded":
+            require(trial["status"] in ("BLOCKED", "NOT TESTED"), "graded attempt on untested position")
+        if trial["status"] == "PASS":
+            if trial["evidence_type"] == "Local derivation":
+                require(cell["case"] == "S-OSCORE-KAT" and cell["role"] != "pair" and n == 0,
+                        "local result substituted for an endpoint")
+            else:
+                require(trial["evidence_type"] == "Datagrams" and n >= 2, "pass without packet exchange")
+    require(cell["clean"] == row["attempts"][CLEAN]["status"], "clean outcome changed")
+    require(row["trials"] and all(text(t["profile"]) and text(t["reason"]) and text(t["evidence"])
+                                  and t["status"] in OUTCOMES for t in row["trials"]), "incomplete observation")
+    require(cell["grade"] != "PASS" or any(t["status"] == "PASS" for t in row["trials"]),
+            "register pass without a successful observation")
+    return cell["case"], cell["role"], actor, server
+
+
+def check_review(review, row, manifest, controls, used):
+    cell = row["cell"]
+    require(type(review["cell"]) is int and review["cell"] == cell["id"]
+            and all(review[k] == cell[k] for k in ("actor", "role", "case", "version", "expected"))
+            and review["original"] == cell["grade"] and review["common"] == cell["clean"]
+            and review["common_reason"] == row["attempts"][CLEAN]["reason"]
+            and review["prior"] == row["trials"][1:], "review refers to a different position")
+    if cell["role"] == "pair":
+        require(review["server"] == cell["server"] and review["server_version"] == cell["server_version"],
+                "wrong review direction")
+    outcomes = []
+    for item in review["supplements"]:
+        source = item["source"]
+        require(text(source) and source != BASE and item["container"] == manifest.get(source),
+                "unbound follow-up source")
+        digest(item["container"])
+        require(isinstance(item.get("revisions", []), list) and all(map(text, item.get("revisions", []))),
+                "invalid follow-up revisions")
+        if item["sidecar"] is not None:
+            digest(item["sidecar"])
+        require(text(item["pointer"]) and (type(item["slot"]) is int or text(item["slot"]))
+                and item["outcome"] in OUTCOMES and text(item["observation"]), "missing follow-up detail")
+        # A single exchange can support both roles. Keep distinct pointers
+        # and the common sidecar digest. Never sum these as separate trials.
+        key = item["container"], item["pointer"], str(item["slot"])
+        require(key not in used, "reused evidence pointer")
+        used.add(key)
+        if source not in controls:
+            outcomes.append(item["outcome"])
+    state = "pending" if not outcomes else "supported" if set(outcomes) == {"PASS"} else "partial"
+    require(review["state"] == state, "unsupported follow-up claim")
+
+
+def reconcile(register, review, register_pin, review_pin):
+    require(register["schema"] == "native-history/1" and review["schema"] == "native-follow-up/1",
+            "unsupported input format")
+    digest(register_pin)
+    digest(review_pin)
+    manifest = review["evidence"]
+    require(manifest[BASE] == register_pin, "review belongs to another register")
+    for value in manifest.values():
+        digest(value)
+    require(isinstance(review["control_sources"], list), "invalid control source list")
+    controls = set(review["control_sources"])
+    require(controls <= manifest.keys() and BASE not in controls, "unknown control source")
+    require(len(set(manifest.values())) == len(manifest), "duplicate source digest")
+    versions = register["versions"]
+    names = set(register["images"])
+    require(versions and CLEAN in names and all(map(text, versions)) and all(map(text, versions.values())),
+            "missing build roster")
+    for profiles in register["images"].values():
+        require(set(profiles) == set(versions), "missing build")
+        for profile in profiles.values():
+            digest(profile["sha256"])
+            require(text(profile["configuration"]), "missing configuration")
+    scheduled, pointers, missing = set(), set(), []
+    for i, row in enumerate(register["rows"]):
+        key = check_cell(row, i, versions, names)
+        require(key not in scheduled, "repeated schedule position")
+        scheduled.add(key)
+        for trial in row["trials"]:
+            require(trial["evidence"] not in pointers, "reused historical observation")
+            pointers.add(trial["evidence"])
+        if row["cell"]["grade"] == "PASS" and row["cell"]["clean"] != "PASS":
+            missing.append(row)
+    require(scheduled and len(review["rows"]) == len(missing), "wrong number of follow-up positions")
+    used = set()
+    for item, row in zip(review["rows"], missing, strict=True):
+        check_review(item, row, manifest, controls, used)
+    return dict(schema="native-comparison/1", register_sha256=register_pin, review_sha256=review_pin,
+                register=register, review=review)
+
+
+def csv_data(rows):
+    stream = io.StringIO(newline="")
+    writer = csv.writer(stream)
+
+    def field(value):
+        if not isinstance(value, str):
+            value = encode(value)
+        return "'" + value if value.lstrip().startswith(("=", "+", "-", "@")) else value
+
+    for row in rows:
+        writer.writerow([field(v) for v in row])
+    return stream.getvalue().encode()
+
+
+def render(record):
+    register, review = record["register"], record["review"]
+    follow = {r["cell"]: r for r in review["rows"]}
+    cells = [row["cell"] for row in register["rows"]]
+    fields = ("id", "case", "role", "actor", "version", "server", "server_version", "grade",
+              "clean", "disposition", "execution", "testability", "missing_native", "expected", "next_step")
+    export = [[*fields, "follow_up", "common_attempts", "historical_observations"]]
+    evidence = [["cell", "source", "use", "outcome", "observation", "container", "pointer", "slot", "sidecar"]]
+    for row in register["rows"]:
+        cell = row["cell"]
+        item = follow.get(cell["id"], {})
+        export.append([*(cell[key] for key in fields), item.get("state", ""), row["attempts"], row["trials"]])
+        for trial in item.get("supplements", []):
+            usage = "control" if trial["source"] in review["control_sources"] else "follow-up"
+            evidence.append([cell["id"], trial["source"], usage, trial["outcome"], trial["observation"],
+                             trial["container"], trial["pointer"], trial["slot"], trial["sidecar"]])
+    lines = ["# Native coverage comparison", "",
+             "[Interactive comparison](index.html) · [Record](record.json) · [Positions](cells.csv) · "
+             "[Follow-up evidence](evidence.csv)", "",
+             f"The register has {len(cells)} positions. The follow-up review covers {len(follow)} historical "
+             "passes missing from the clean rebuild. One capture may support both endpoints. "
+             "Separate observations leave both earlier grades unchanged.", "",
+             "| View | Status | Positions |", "|---|---|---:|"]
+    for label, values in (("Register", [c["grade"] for c in cells]), ("Clean rebuild", [c["clean"] for c in cells]),
+                          ("Disposition", [c["execution"] or c["disposition"] for c in cells]),
+                          ("Follow-up", [r["state"] for r in follow.values()])):
+        for status, count in sorted(Counter(values).items()):
+            lines.append(f"| {label} | {status} | {count} |")
+    lines.extend(["", "These views overlap. The table gives no new endpoint or readiness verdict.",
+                  "", "## Positions", "", "| Cell | Workload | Role | Implementation | Server | Register | "
+                  "Clean rebuild | Follow-up |", "|---|---|---|---|---|---|---|---|"])
+    for c in cells:
+        values = [c[k] for k in ("case", "role", "actor", "server", "grade", "clean")]
+        require(all(re.fullmatch(r"[\w. -]*", value) for value in values), "invalid table label")
+        lines.append(f"| [{c['id']}](index.html#cell-{c['id']}) | " + " | ".join(values)
+                     + " | " + follow.get(c["id"], {}).get("state", "—") + " |")
+    data = encode(record)
+    template = Path(__file__).with_suffix(".html").read_text(encoding="utf-8")
+    require(template.count("@@RECORD@@") == 1, "invalid template")
+    html = template.replace("@@RECORD@@", data.replace("<", "\\u003c"))
+    return {"record.json": data.encode(), "summary.md": ("\n".join(lines) + "\n").encode(),
+            "cells.csv": csv_data(export), "evidence.csv": csv_data(evidence), "index.html": html.encode()}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("register", type=Path)
+    parser.add_argument("review", type=Path)
+    parser.add_argument("--register-sha256", required=True)
+    parser.add_argument("--review-sha256", required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--verify", action="store_true")
+    args = parser.parse_args()
+    record = reconcile(load(args.register, args.register_sha256), load(args.review, args.review_sha256),
+                       args.register_sha256, args.review_sha256)
+    files = render(record)
+    if not args.verify:
+        args.out.mkdir()
+        for name, content in files.items():
+            with (args.out / name).open("xb") as output:
+                output.write(content)
+    require({p.name for p in args.out.iterdir()} == files.keys(), "wrong output inventory")
+    for name, content in files.items():
+        path = args.out / name
+        require(not path.is_symlink() and path.read_bytes() == content, f"changed output {name}")
+    print("Verified local native comparison. No new endpoint grade.")
+
+
+if __name__ == "__main__":
+    main()

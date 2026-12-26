@@ -10,6 +10,7 @@ test_directory_search
 test_discovery
 test_interruption
 test_libcoap_limit
+test_native_comparison
 test_native_prerequisites
 test_observe_peer
 test_plgd_vectors
