@@ -47,7 +47,7 @@ class PollError(Exception):
 
 
 def judge(row, step):
-    if row["case"].startswith("spacing-"):
+    if row["case"].startswith(("spacing-", "queued-")):
         return spacing(row, step)
     marks = dict(stage="prefix", windows=[], counts=[], terminal="uncollected", block_errors=[])
     try:
@@ -185,15 +185,132 @@ def spacing_schedule():
     return first + first[::-1]
 
 
+QUEUED_PROFILE = "unprotected-app-q1-repair-feedback/1"
+QUEUED_CASES = ("repeat", "remaining", "expand", "descending", "duplicate",
+                "other-token", "other-port", "cancel")
+
+
+def queued_schedule():
+    first = [[0, "continue", f"queued-{slot}-{case}"]
+             for slot in (1, 2) for case in QUEUED_CASES]
+    return first + first[::-1]
+
+
+def queued_repairs(row, step, observe, pending, decode, marks):
+    """Deliver a second report only after establishing a paced repair queue."""
+    _, slot, case = row["case"].split("-", 2)
+    slot = int(slot)
+    if slot not in (1, 2) or case not in QUEUED_CASES:
+        raise ValueError("unknown repair feedback case")
+    groups = [[9], [10], [20]]
+    start = 2*INTERVAL + 4000
+    initial = wire.coap_message(136, 0x5640, TOKEN, [(12, uint(272))], bytes([9, 10, 20]), non=True)
+    errors = marks["errors"]
+
+    def mismatch(tick, reason):
+        # Missing eligibility cannot become eight feedback failures. Keep
+        # any independently observed wrong destinations or block errors.
+        if "feedback" not in marks:
+            marks["blocked"] = f"repair prefix at {tick} ms: {reason}"
+        else:
+            errors.append([tick, reason])
+
+    def quiet(tick, packet=None, channel=0, allow_reset=False):
+        frames = observe(tick, packet, channel)
+        if frames:
+            if allow_reset and frames == [b"\x70\x00" + packet[2:4]]:
+                marks["reset"] = tick
+            else:
+                marks["emissions"].append([tick, decode(frames)])
+                mismatch(tick, "unexpected transmit")
+        return not errors and "blocked" not in marks
+
+    def wait(tick):
+        if not pending(tick):
+            mismatch(tick, "early result")
+            return False
+        return True
+
+    def probe(tick):
+        rest = [10, 20] if slot == 1 else [20]
+        if case == "cancel":
+            if step("cancel", tick) != ([], ["CANCEL true"]):
+                errors.append([tick, "cancel refused"])
+                return False
+            frames, marks["terminal"] = step("take", tick)
+            if frames or marks["terminal"] != ["CANCELLED"]:
+                errors.append([tick, "cancel result"])
+                return False
+            tick += 1
+        if case == "repeat":
+            packet = initial
+        else:
+            if case == "expand":
+                groups[slot].append(10*slot+2)
+                rest = [n for group in groups[slot:] for n in group]
+            elif case == "descending":
+                rest = [10*slot+2, rest[0]]
+            elif case == "duplicate":
+                rest = [10*slot+2]*2
+            elif case in ("other-token", "other-port"):
+                rest = [10*slot+2]
+            token = b"unlinked" if case == "other-token" else TOKEN
+            packet = wire.coap_message(136, 0x5641, token, [(12, uint(272))], bytes(rest), non=True)
+        marks["feedback"] = [tick, list(q.envelope(packet)[1])]
+        return quiet(tick, packet, int(case == "other-port"),
+                     case in ("other-token", "other-port", "repeat", "cancel"))
+
+    for index, group in enumerate(groups):
+        tick = start + index*INTERVAL
+        if index == slot:
+            probe_tick = tick - INTERVAL + 1999
+            if not probe(probe_tick):
+                return
+            if case == "cancel":
+                # There is no longer a Call to collect. Poll both original
+                # deadlines, then look for a delayed send after cancellation.
+                deadlines = range(tick, start+2*INTERVAL+1, INTERVAL)
+                for check in (tick-1, *deadlines, start+2*INTERVAL+4000):
+                    if not quiet(check):
+                        return
+                return
+            if not wait(probe_tick):
+                return
+        if index:
+            for when in (tick-INTERVAL+2000, tick-1):
+                if not quiet(when) or not wait(when):
+                    return
+        packets = observe(tick, initial if not index else None)
+        nums = decode(packets)
+        marks["emissions"].append([tick, nums])
+        if "blocked" in marks and not packets:
+            return
+        if nums is None or sorted(nums) != group:
+            mismatch(tick, "wrong or missing queued set")
+            return
+        if errors or "blocked" in marks or not wait(tick):
+            return
+
+    final = wire.coap_message(68, 0x5642, TOKEN, [], b"stored", non=True)
+    if not quiet(tick+1, final):
+        return
+    frames, marks["terminal"] = step("take", tick+1)
+    if frames or marks["terminal"] != ["STORED"]:
+        errors.append([tick+1, "caller result"])
+    else:
+        quiet(tick+4001)
+
+
 def spacing(row, step):
     """Observe useful completion even when a repair crossed a set boundary."""
-    numbers = REPAIRS[row["case"].removeprefix("spacing-")]
+    queued = row["case"].startswith("queued-")
+    numbers = [9, 10, 20] if queued else REPAIRS[row["case"].removeprefix("spacing-")]
     groups = [[n for n in numbers if n//10 == group] for group in sorted({n//10 for n in numbers})]
     seen = set()
     marks = dict(requested=numbers, emissions=[], terminal=[], errors=[])
 
-    def observe(tick, frame=None):
-        frames, events = step("start" if not tick else "poll", tick, frame)
+    def observe(tick, frame=None, channel=0):
+        frames, events = step("start" if not tick else "poll", tick, frame, channel)
         for event in events:
             if event == "WRONG_PEER" or event.startswith("BLOCK_ERROR "):
                 marks["errors"].append([tick, event])
@@ -241,6 +358,10 @@ def spacing(row, step):
             return finish()
         if marks["errors"] or "blocked" in marks:
             return finish()
+
+    if queued:
+        queued_repairs(row, step, observe, pending, decode, marks)
+        return finish()
 
     # All NUMs are below 24, so their CBOR sequence is one byte per item.
     tick = 2*INTERVAL+4000

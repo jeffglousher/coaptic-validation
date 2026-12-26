@@ -376,3 +376,48 @@ describes the missing-block report. [Sections 7.1 and 7.2](https://www.rfc-edito
 describe the delay and its reuse. The immediate first repair, the selected
 interval and the exact observation points are service checks. They apply to
 the App clock with the configured sample. No wall-clock latency is measured.
+
+## A second report while repairs are pending
+
+Use the same long upload, shared token and controlled clock as the spacing
+profile. Run this schedule separately.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --repair-feedback
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --repair-feedback --verify FINISH_SHA256
+```
+
+The first report requests blocks 9, 10 and 20 at 9,250 ms. Require a
+paced repair queue before testing new feedback. Send a second report
+1,999 ms after repair 9 or repair 10. In the cancellation case, cancel
+at 1,999 ms and send the report at 2,000 ms. Each input runs at both
+positions in forward and reverse schedule order.
+
+| Second input | Expected behavior |
+| --- | --- |
+| Exact copy of the first datagram | Preserve the queue. |
+| New MID with all outstanding blocks | Keep the original deadlines. |
+| New MID adding 12 or 22 to the next set | Repair the enlarged set at its original deadline. |
+| Descending list or repeated number | Ignore it and preserve the queue. |
+| Different token or source port | Ignore it and preserve the queue. |
+| Cancel first, then report outstanding blocks one millisecond later | Collect cancellation and send no further repairs. |
+
+Allow a single matching empty Reset to the sender for a duplicate
+datagram, unrelated feedback or feedback after cancellation. Check
+silence at 2,000 and 2,624 ms after each repair and require exactly the
+expected blocks at 2,625 ms, in any order within the set. For completed
+uploads, collect the scripted 2.04 with payload `stored` and check for
+extra sends after four seconds. For cancellation, poll through the
+original repair deadlines and four seconds beyond the last one.
+
+[RFC 9177 §5](https://www.rfc-editor.org/rfc/rfc9177.html#section-5)
+covers ordered missing-block reports. See also
+[§7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.2) for
+pacing and [RFC 7252 §4.5](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.5)
+for duplicates. Queue preservation, merging additional numbers into a
+pending set, exact observation times and cancellation are service checks.
+A missing paced prefix leaves the second report untested. Record the
+prefix as incomplete and retain the original spacing result separately.
+An observed wrong destination or block error still fails the service.
+Cancel refusal also fails, even if no subsequent report is delivered. No server write or wall time is
+measured.

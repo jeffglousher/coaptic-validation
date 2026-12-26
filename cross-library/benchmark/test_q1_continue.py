@@ -281,3 +281,140 @@ class RepairSpacing(unittest.TestCase):
             self.assertEqual(self.model("first-edge", fault=fault)[0], "FAIL", fault)
         for fault in ("prefix", "poll"):
             self.assertEqual(self.model("first-edge", fault=fault)[0], "INCOMPLETE", fault)
+
+
+class RepairFeedback(unittest.TestCase):
+    def run_case(self, slot, kind, fault=""):
+        at = (11249, 13874)[slot-1]
+        due = (11875, 14500)[slot-1]
+        called = []
+        outcome = "PENDING"
+
+        def repair(nums):
+            return [bytes([0x58, 3, 2, n]) + train(n, "")[0][4:] for n in nums]
+
+        def step(action, tick, packet=None, channel=0):
+            nonlocal outcome
+            if action == "take":
+                return [], [outcome]
+            if action == "cancel":
+                self.assertEqual((kind, tick), ("cancel", at))
+                outcome = "CANCELLED"
+                return [], ["CANCEL false" if fault == "refused" else "CANCEL true"]
+            self.assertEqual(action, "poll" if tick else "start")
+            if tick in (0, 2625, 5250):
+                return train((tick//2625)*10, ""), []
+            if tick == 9250:
+                if fault == "prefix-result":
+                    outcome = "UNEXPECTED"
+                self.assertEqual(packet, b"\x58\x88\x56\x40q1tokens\xc2\x01\x10\xff\x09\x0a\x14")
+                return repair([9, 10, 20] if fault == "prefix" else [9]), []
+            if tick == at + int(kind == "cancel"):
+                called.append(tick)
+                rest = [10, 20] if slot == 1 else [20]
+                extra = slot*10 + 2
+                report = {"repeat": [9, 10, 20], "expand": sorted(rest+[extra]),
+                          "duplicate": [extra, extra], "descending": [extra, rest[0]],
+                          "other-port": [extra], "other-token": [extra]}.get(kind, rest)
+                token = b"unlinked" if kind == "other-token" else b"q1tokens"
+                mid = b"\x56\x40" if kind == "repeat" else b"\x56\x41"
+                self.assertEqual(channel, int(kind == "other-port"))
+                self.assertEqual(packet, b"\x58\x88"+mid+token+b"\xc2\x01\x10\xff"+bytes(report))
+                if fault == "early-result":
+                    outcome = "UNEXPECTED"
+                if fault in ("burst", "burst-poll"):
+                    return repair(rest), ["POLL_ERROR"] if fault == "burst-poll" else []
+                if fault in ("rst", "bad-rst"):
+                    return [b"\x70\x00"+(mid if fault == "rst" else b"!!")], []
+                if fault in ("error", "peer", "block"):
+                    return [], [{"error": "POLL_ERROR", "peer": "WRONG_PEER",
+                                 "block": "BLOCK_ERROR bad"}[fault]]
+                return [], []
+            self.assertEqual(channel, 0)
+            if tick == 14501:
+                self.assertEqual(packet, b"\x58\x44\x56\x42q1tokens\xffstored")
+                if fault != "lost":
+                    outcome = "STORED"
+                return [], []
+            self.assertIsNone(packet)
+            if tick == 11250 and fault in ("prefix-send", "prefix-peer", "prefix-block"):
+                return repair([10]), {"prefix-peer": ["WRONG_PEER"],
+                                      "prefix-block": ["BLOCK_ERROR bad"]}.get(fault, [])
+            if tick == due-1 and fault == "early":
+                return repair([slot*10]), []
+            if tick == 18501 and fault == "late":
+                return repair([20]), []
+            if tick not in (11875, 14500):
+                return [], []
+            if outcome == "CANCELLED" and fault != "leak":
+                if fault == "leak-last" and tick == 14500:
+                    return repair([20]), []
+                return [], []
+            n = 10 if tick == 11875 else 20
+            nums = [n]
+            if tick == due:
+                if kind == "expand" and fault != "ignore":
+                    nums.insert(0, n+2)
+                if fault == "extra":
+                    nums.append(n+2)
+                if fault == "drop":
+                    nums.clear()
+                if fault == "repeat":
+                    nums.append(n)
+                if fault == "mid":
+                    return train(n, "")[:1], []
+                if fault == "corrupt":
+                    return [repair([n])[0][:-1]+b"!"], []
+            return repair(nums), []
+
+        result, marks = driver.judge({"role": "continue", "case": f"queued-{slot}-{kind}"}, step)
+        no_probe = fault == "refused" or fault.startswith("prefix")
+        self.assertEqual(called, [] if no_probe else [at+int(kind == "cancel")])
+        return result, marks
+
+    def test_queued_schedule(self):
+        plan = driver.plan([Path(__file__)], repair_feedback=True)
+        self.assertEqual(plan["profile"], probe.QUEUED_PROFILE)
+        self.assertEqual(len(plan["order"]), 32)
+        self.assertEqual(plan["order"][:16], plan["order"][16:][::-1])
+        self.assertEqual(len(set(map(tuple, plan["order"]))), 16)
+        for side, role, case in plan["order"][:16]:
+            self.assertEqual((side, role), (0, "continue"))
+            _, slot, kind = case.split("-", 2)
+            status, marks = self.run_case(int(slot), kind)
+            self.assertEqual(status, "PASS", marks)
+            self.assertEqual(marks["terminal"], ["CANCELLED" if kind == "cancel" else "STORED"])
+        with self.assertRaises(ValueError):
+            driver.plan([Path(__file__)], repair_spacing=True, repair_feedback=True)
+
+    def test_queued_effects(self):
+        for slot in (1, 2):
+            for fault in ("burst", "burst-poll", "early", "late", "early-result", "drop",
+                          "repeat", "lost", "extra", "mid", "corrupt", "block", "peer"):
+                self.assertEqual(self.run_case(slot, "remaining", fault)[0], "FAIL", (slot, fault))
+            self.assertEqual(self.run_case(slot, "expand", "ignore")[0], "FAIL")
+            for fault in ("error", "prefix"):
+                self.assertEqual(self.run_case(slot, "remaining", fault)[0], "INCOMPLETE")
+            for fault in ("refused", "leak", "leak-last"):
+                self.assertEqual(self.run_case(slot, "cancel", fault)[0], "FAIL")
+            for kind in ("descending", "duplicate", "other-token", "other-port"):
+                self.assertEqual(self.run_case(slot, kind, "extra")[0], "FAIL")
+
+    def test_queued_eligibility(self):
+        for fault in ("prefix", "prefix-result", "prefix-send", "prefix-peer", "prefix-block"):
+            status, marks = self.run_case(2, "remaining", fault)
+            expected = "FAIL" if fault in ("prefix-peer", "prefix-block") else "INCOMPLETE"
+            self.assertEqual(status, expected, marks)
+            self.assertNotIn("feedback", marks)
+            self.assertIn("repair prefix", marks["blocked"])
+            if fault == "prefix-result":
+                self.assertEqual(marks["terminal"], ["UNEXPECTED"])
+            if fault == "prefix-send":
+                self.assertEqual(marks["emissions"][-1], [11250, [10]])
+
+    def test_queued_resets(self):
+        for kind in probe.QUEUED_CASES:
+            valid = kind in ("other-port", "other-token", "repeat", "cancel")
+            result, _ = self.run_case(1, kind, "rst")
+            self.assertEqual(result, "PASS" if valid else "FAIL")
+            self.assertEqual(self.run_case(2, kind, "bad-rst")[0], "FAIL")
