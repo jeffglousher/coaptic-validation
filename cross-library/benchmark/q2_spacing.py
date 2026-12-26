@@ -1,4 +1,4 @@
-"""Check NON Q-Block2 repair groups after explicit Continue requests."""
+"""Check NON Q-Block2 response progress and spacing between repair sets."""
 import qblock_verified as q
 from qblock_verified import run as wire
 
@@ -11,6 +11,21 @@ GAPS = {
     "skip": [6, 23], "three": [6, 8, 11, 19, 21, 23],
 }
 OFFSETS = (1999, 2000, 2624, 2625, 2999, 3000)
+
+
+LATE_PROFILE = "unprotected-app-q2-late-poll/1"
+
+
+def late_schedule():
+    cases = [[0, "q2spacing", case] for case in
+             ("late-three-same", "late-three-fresh", "progress-late-same")]
+    return cases + cases[::-1]
+
+
+def late_offsets(first):
+    # No polls during the stall. The interval for the last set starts at
+    # actual delivery of the middle set, even after several missed timers.
+    return (8000,) if first else (0, 1, *OFFSETS)
 
 
 def schedule():
@@ -48,7 +63,8 @@ def judge(row, step):
     if row["case"].startswith("progress-"):
         return progress(row, step)
     state, gap, kind = row["case"].split("-")
-    completed = state == "completed"
+    late = state == "late"
+    completed = late or state == "completed"
     missing = GAPS[gap]
     groups = [[n for n in missing if n//10 == slot] for slot in sorted({n//10 for n in missing})]
     token = INITIAL if kind == "same" else b"next"
@@ -137,7 +153,7 @@ def judge(row, step):
             got = poll(tick, "repairs", request(0x4101, token, missing))
         else:
             previous = tick
-            for delta in OFFSETS:
+            for delta in (late_offsets(index == 1) if late else OFFSETS):
                 tick = previous + delta
                 got = poll(tick, "repairs")
                 if got or errors or "blocked" in marks:
@@ -146,7 +162,7 @@ def judge(row, step):
                 marks["offsets"].append(tick-previous)
                 if tick-previous < 2000:
                     errors.append([tick, "early repair"])
-                if tick-previous != marks["offsets"][0]:
+                if not late and tick-previous != marks["offsets"][0]:
                     errors.append([tick, "changed repair interval"])
         if got != group and (got or "blocked" not in marks):
             errors.append([tick, "wrong repair set", group, got])
@@ -219,21 +235,43 @@ def progress(row, step):
             marks["emissions"].append([tick, nums])
         return sorted(nums)
 
+    def terminal(tick):
+        # Even a burst can finish the body. Retain the failure and
+        # observe the same final silence and effects for every full body.
+        delivered = {n for _, group in marks["emissions"] for n in group}
+        if "blocked" in marks or delivered != set(range(24)):
+            return finish()
+        if poll(tick+4000):
+            failures.append([tick+4000, "extra blocks"])
+        if "blocked" not in marks:
+            packet = wire.coap_message(1, 0x6201, b"q\x01", [(11, b"sink")])
+            frames, events = step("poll", tick+4001, packet, 1)
+            expected = b"\x62\x45\x62\x01q\x01\xff\x00\x00\x00\x01"
+            if events == ["POLL_ERROR"] and frames in ([], [expected]):
+                marks["blocked"] = "counter poll"
+            elif events or frames != [expected]:
+                failures.append([tick+4001, "read count or unexpected traffic"])
+            else:
+                marks["count"] = 1
+        return finish()
+
+    late = mode == "late"
     first = poll(0, request(0x4100, INITIAL, [0], True))
     if len(first) != len(set(first)) or set(first).difference(range(10)):
         failures.append([0, "unexpected original blocks"])
     if not marks["reads"] or set(range(10)).difference(first):
         marks["blocked"] = "missing original prefix"
     if failures or "blocked" in marks:
-        return finish()
+        return terminal(0)
 
     tick = 0
     for n, boundary, fresh in ((10, "first", b"c-10"), (20, "second", b"c-20")):
         origin = tick
         got = []
-        withheld = mode in (boundary, "both")
+        withheld = mode in (boundary, "both") or late
         if withheld:
-            for delta in (*OFFSETS, 4000, 7999):
+            offsets = late_offsets(n == 10) if late else (*OFFSETS, 4000, 7999)
+            for delta in offsets:
                 tick = origin + delta
                 got = poll(tick)
                 if got:
@@ -244,7 +282,7 @@ def progress(row, step):
                     break
                 if delta == 3000:
                     marks["missed"].append(n)
-        if not got and not failures and "blocked" not in marks:
+        if not late and not got and not failures and "blocked" not in marks:
             tick = origin + (8000 if withheld else 50)
             if withheld:
                 marks["delayed"].append([n, tick])
@@ -253,18 +291,6 @@ def progress(row, step):
         if got != list(range(n, min(n+10, 24))) and (got or "blocked" not in marks):
             failures.append([tick, "wrong or missing set"])
         if failures or "blocked" in marks:
-            return finish()
+            return terminal(tick)
 
-    if poll(tick+4000):
-        failures.append([tick+4000, "extra blocks"])
-    if "blocked" not in marks:
-        packet = wire.coap_message(1, 0x6201, b"q\x01", [(11, b"sink")])
-        frames, events = step("poll", tick+4001, packet, 1)
-        expected = b"\x62\x45\x62\x01q\x01\xff\x00\x00\x00\x01"
-        if events == ["POLL_ERROR"] and frames in ([], [expected]):
-            marks["blocked"] = "counter poll"
-        elif events or frames != [expected]:
-            failures.append([tick+4001, "read count or unexpected traffic"])
-        else:
-            marks["count"] = 1
-    return finish()
+    return terminal(tick)

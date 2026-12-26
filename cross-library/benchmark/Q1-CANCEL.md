@@ -508,3 +508,31 @@ and [Figure 12](https://www.rfc-editor.org/rfc/rfc9177.html#figure-12).
 The 3,000 ms service deadline, immediate progress on a timely Continue
 and late recovery are explicit profile choices. This exercise measures
 controlled polls, with no wall-clock latency or actual link-loss claim.
+
+## Resuming after a late poll
+
+Run this profile separately. A regular polling schedule can hide a
+server that sends several overdue sets on its first opportunity.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-late-poll
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-late-poll --verify FINISH_SHA256
+```
+
+Use the same 373-byte response and two paths through the server.
+
+* For a completed GET, request blocks 6, 8, 11, 19, 21 and 23 together.
+  Test both the original token and a fresh repair token.
+* For an original GET, send no Continue at either boundary.
+
+Run these three cases in forward and reverse order. After the first
+set of each transfer or repair, leave the App unpolled for 8,000 ms.
+Require exactly the middle set on resumption. Poll again at the same
+instant, then 1 and 1,999 ms later. All three polls must be quiet.
+Use the normal 2,000 to 3,000 ms window from the actual middle set
+to check the final set. Keep the same bytes, metadata, handler and
+post-completion checks as the corresponding regular profiles.
+
+The deliberate polling gap prevents a deadline measurement during
+that interval. This service check tests the separation of sets after
+a stall. It does not estimate scheduler delay or link latency.

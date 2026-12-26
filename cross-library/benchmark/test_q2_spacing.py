@@ -1,5 +1,6 @@
 """Independent scheduled responses for the long GET service checks."""
 from pathlib import Path
+import queue
 import unittest
 
 import q1_cancel as driver
@@ -9,7 +10,7 @@ import q2_spacing as suite
 class ResponseGroups(unittest.TestCase):
     def simulate(self, case, fault="", delay=2625):
         state, _, kind = case.split("-")
-        complete = state == "completed"
+        complete = state in ("completed", "late")
         start = 4100 if complete else 4050
         first = b"orig"
         repair = b"next" if kind == "fresh" else first
@@ -107,6 +108,11 @@ class ResponseGroups(unittest.TestCase):
                 seen.append(tick)
                 group = queue.pop(0)
                 due = tick+(3000 if fault == "drift" and len(seen) == 2 else delay)
+                if len(seen) == 2:
+                    if fault == "catch-up":
+                        group.extend(queue.pop(0))
+                    if fault == "overdue":
+                        due = tick
                 if fault == "missing" and tick > start:
                     return [], []
                 if fault in ("poll", "burst-error"):
@@ -146,6 +152,18 @@ class ResponseGroups(unittest.TestCase):
         with self.assertRaises(ValueError):
             driver.plan([Path(__file__)], reply_spacing=True, repair_spacing=True)
 
+    def test_late_repair_poll(self):
+        for case in ("late-three-same", "late-three-fresh"):
+            for delay in (2000, 2625, 3000):
+                result, marks, _, ticks = self.simulate(case, delay=delay)
+                self.assertEqual(result, "PASS", marks)
+                self.assertEqual(ticks, [4100, 12100, 12100+delay])
+                self.assertEqual(marks["offsets"], [8000, delay])
+            for fault in ("catch-up", "overdue", "missing", "token", "burst"):
+                self.assertEqual(self.simulate(case, fault)[0], "FAIL", fault)
+            for delay in (1999, 3001):
+                self.assertEqual(self.simulate(case, delay=delay)[0], "FAIL")
+
     def test_repair_timing(self):
         for delay in (1999, 2000, 2624, 2625, 2999, 3000, 3001):
             status, marks, _, sent = self.simulate("completed-three-fresh", delay=delay)
@@ -168,6 +186,31 @@ class ResponseGroups(unittest.TestCase):
         status, marks, _, _ = self.simulate("completed-three-same", "drift", 2000)
         self.assertEqual(status, "FAIL")
         self.assertEqual(marks["offsets"], [2000, 3000])
+
+    def test_burst_record(self):
+        row = dict(role="q2spacing", ports=[12345, 12346])
+        packet = b"\x54\x01\x41\x00orig\xb5large\xd1\x07\x08"
+        replies = [b"\x54\x45\x00"+bytes([n])+b"orig" for n in range(24)]
+        lines = [f"RX 12345 {packet.hex()}", "READ 1"]
+        lines.extend(f"TX 12345 {frame.hex()}" for frame in replies)
+        stream = queue.Queue()
+        for line in [*lines, "DONE poll 0", "DONE poll 1"]:
+            stream.put(line)
+        entry = {"cmd": ["poll", 0], "in": [0, packet.hex()],
+                 "out": [[0, frame.hex()] for frame in replies], "lines": []}
+        driver.read_step(stream, row["role"], entry)
+        self.assertEqual(stream.get_nowait(), "DONE poll 1")
+        self.assertEqual(entry["lines"], lines)
+        self.assertEqual(driver.parse(row, entry, "poll", 0, packet), (replies, ["READ 1"]))
+        for role, limit in (("q2spacing", 32), ("client", 20)):
+            entry["lines"] = []
+            for line in ["POLL_ERROR"] * limit + ["DONE poll 0"]:
+                stream.put(line)
+            with self.assertRaisesRegex(ValueError, "unfinished step"):
+                driver.read_step(stream, role, entry)
+            self.assertEqual(stream.get_nowait(), "DONE poll 0")
+            with self.assertRaisesRegex(ValueError, "unrecordable step"):
+                driver.parse(dict(row, role=role), entry, "poll", 0, packet)
 
     def test_handler_chronology(self):
         ports = [12345, 12346]
@@ -213,6 +256,7 @@ class ResponseProgress(unittest.TestCase):
         def step(action, tick, packet=None, channel=0):
             nonlocal last, number
             self.assertEqual(action, "poll")
+            attempts.append(tick)
             if channel:
                 self.assertEqual(packet, b"\x42\x01\x62\x01q\x01\xb4sink")
                 if fault == "counter-error":
@@ -220,7 +264,6 @@ class ResponseProgress(unittest.TestCase):
                 value = 2 if fault in ("count", "wrong-count-poll") else 1
                 events = ["POLL_ERROR"] if fault.endswith("count-poll") else []
                 return [b"\x62\x45\x62\x01q\x01\xff\x00\x00\x00"+bytes([value])], events
-            attempts.append(tick)
             token = original
             if packet:
                 self.assertEqual(packet[8:14], b"\xb5large")
@@ -242,7 +285,8 @@ class ResponseProgress(unittest.TestCase):
             if fault == "no-prefix" and not number:
                 return [], []
             effects = ["READ 1"] if not number else (["READ 2"] if fault == "reread" else [])
-            nums = list(range(number, min(number+10, 24)))
+            burst = (fault == "all" and number == 0) or (fault == "catch-up" and number == 10)
+            nums = list(range(number, 24 if burst else min(number+10, 24)))
             number += len(nums)
             frames = []
             for n in nums:
@@ -257,11 +301,42 @@ class ResponseProgress(unittest.TestCase):
                 frames.pop()
             if fault == "late-error" and number == 20:
                 effects.append("POLL_ERROR")
-            last = tick
+            last = 0 if fault == "overdue" and number == 20 else tick
             return frames, effects
 
         verdict, marks = driver.judge({"role": "q2spacing", "case": "progress-"+case}, step)
         return verdict, marks, requests, attempts
+
+    def test_late_poll_schedule(self):
+        plan = driver.plan([Path(__file__)], reply_late_poll=True)
+        self.assertEqual(plan["profile"], suite.LATE_PROFILE)
+        expected = [[0, "q2spacing", case] for case in
+                    ("late-three-same", "late-three-fresh", "progress-late-same")]
+        self.assertEqual(plan["order"], expected + expected[::-1])
+        for conflict in ("reply_spacing", "reply_progress"):
+            with self.assertRaises(ValueError):
+                driver.plan([Path(__file__)], reply_late_poll=True, **{conflict: True})
+
+    def test_late_original_poll(self):
+        for delay in (1999, 2000, 2625, 3000, 3001, 9000):
+            result, marks, sent, ticks = self.simulate("late-same", due=delay)
+            self.assertEqual(result, "PASS" if 2000 <= delay <= 3000 else "FAIL", marks)
+            self.assertEqual(sent, [[0, 0]])
+            if delay <= 3000:
+                self.assertEqual(ticks[:5], [0, 8000, 8000, 8001, 9999])
+            if result == "PASS":
+                self.assertEqual(marks["automatic"], [[10, 8000], [20, delay]])
+                self.assertEqual(marks["count"], 1)
+        for fault in ("overdue", "extra", "reread", "count", "partial"):
+            self.assertEqual(self.simulate("late-same", fault=fault)[0], "FAIL", fault)
+        self.assertEqual(self.simulate("late-same", fault="late-error")[0], "INCOMPLETE")
+        for fault, due, end in (("all", 2000, 0), ("catch-up", 2000, 8000),
+                                ("overdue", 2000, 8000), ("", 1999, 9999)):
+            result, marks, _, ticks = self.simulate("late-same", fault=fault, due=due)
+            self.assertEqual(result, "FAIL", marks)
+            self.assertEqual(ticks[-2:], [end+4000, end+4001])
+            self.assertEqual(marks["count"], 1)
+        self.assertNotIn("count", self.simulate("late-same", fault="partial")[1])
 
     def test_progress_schedule(self):
         plan = driver.plan([Path(__file__)], reply_progress=True)
