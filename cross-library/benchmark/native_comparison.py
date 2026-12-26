@@ -89,14 +89,28 @@ def check_cell(row, index, versions, names):
                 and trial["status"] in OUTCOMES and text(trial["reason"]), "misbound attempt")
         n = trial["datagrams"]
         require(type(n) is int and n >= 0, "invalid datagram count")
+        loss = trial.get("loss")
+        if cell["case"].endswith("-LOSS"):
+            # The relay sees both legs. A second-request drop also needs
+            # a complete first exchange. Counts alone cannot prove a retry.
+            exchanges = 2 if cell["case"].endswith("BLOCK2-LOSS") else 1
+            minimum = 1 + exchanges * (4 if cell["role"] == "pair" else 2)
+            require(loss in ("injected", "not reached", "unverified", None)
+                    and (trial["status"] != "PASS" or (loss == "injected" and n >= minimum)),
+                    "missing loss evidence")
+        else:
+            require(loss is None, "loss marker on an unrelated case")
+        kind = trial["evidence_type"]
+        require((kind == "Datagrams" and n > 0) or (kind == "No datagrams" and n == 0)
+                or (kind == "Local derivation" and n == 0 and cell["case"] == "S-OSCORE-KAT"
+                    and cell["role"] != "pair"), "inconsistent evidence type")
         if status != "Recorded":
             require(trial["status"] in ("BLOCKED", "NOT TESTED"), "graded attempt on untested position")
         if trial["status"] == "PASS":
-            if trial["evidence_type"] == "Local derivation":
-                require(cell["case"] == "S-OSCORE-KAT" and cell["role"] != "pair" and n == 0,
-                        "local result substituted for an endpoint")
+            if cell["case"] == "S-OSCORE-KAT":
+                require(kind == "Local derivation", "derivation counted as packet exchange")
             else:
-                require(trial["evidence_type"] == "Datagrams" and n >= 2, "pass without packet exchange")
+                require(kind == "Datagrams" and n >= 2, "pass without packet exchange")
     require(cell["clean"] == row["attempts"][CLEAN]["status"], "clean outcome changed")
     require(row["trials"] and all(text(t["profile"]) and text(t["reason"]) and text(t["evidence"])
                                   and t["status"] in OUTCOMES for t in row["trials"]), "incomplete observation")
@@ -132,9 +146,8 @@ def check_review(review, row, manifest, controls, used):
             and review["original"] == cell["grade"] and review["common"] == cell["clean"]
             and review["common_reason"] == row["attempts"][CLEAN]["reason"]
             and review["prior"] == row["trials"][1:], "review refers to a different position")
-    if cell["role"] == "pair":
-        require(review["server"] == cell["server"] and review["server_version"] == cell["server_version"],
-                "wrong review direction")
+    require(review["server"] == cell["server"] and review["server_version"] == cell["server_version"],
+            "wrong review direction")
     outcomes = []
     for item in review["supplements"]:
         source = item["source"]
@@ -166,7 +179,87 @@ def check_review(review, row, manifest, controls, used):
     require(review["state"] == state, "unsupported follow-up claim")
 
 
-def reconcile(register, review, register_pin, review_pin):
+def omitted(cell):
+    return (cell["disposition"] == "Recorded" and cell["grade"] != "PASS"
+            and cell["clean"] in ("NOT TESTED", "BLOCKED"))
+
+
+def check_omissions(audit, record, used):
+    """Join a pinned archive review. Its observations never assign a verdict."""
+    register, review = record["register"], record["review"]
+    require(audit["register"] == record["register_sha256"]
+            and audit["role_review"] == record["review_sha256"]
+            and audit["archive"] == register["sources"] and text(audit["scope"]),
+            "wrong omission review inputs")
+    digest(audit["limits_plan"])
+    require(audit["limits_plan"] == review["evidence"].get("Limits plan"), "wrong capacity plan")
+    expected = [row for row in register["rows"] if omitted(row["cell"])]
+    require(isinstance(audit["positions"], list) and len(audit["positions"]) == len(expected),
+            "wrong omission roster")
+    for pin in register["sources"].values():
+        digest(pin)
+    sources = dict(review["evidence"])
+    for name, pin in (("Role review", record["review_sha256"]), ("Sequential", register["sources"]["matrix"])):
+        require(sources.setdefault(name, pin) == pin, "conflicting omission source")
+    subsets = set()
+    locations = {(pin, pointer + "/" + slot) for pin, pointer, slot in used}
+    for entry, row in zip(audit["positions"], expected, strict=True):
+        cell = row["cell"]
+        require(type(entry["id"]) is int and all(entry[k] == cell[k] for k in
+                ("id", "actor", "version", "role", "case", "expected", "original"))
+                and entry["peer"] == cell["server"] and entry["common"] == cell["clean"]
+                and entry["register"] == cell["grade"] and entry["basis"] == row["basis"]
+                and entry["historical_trials"] == row["trials"][1:]
+                and entry["references"] == row["references"], "misbound omission")
+        notes, details = entry["observations"], entry["detail"]
+        require(text(entry["next"]) and isinstance(notes, list) and notes and all(map(text, notes))
+                and isinstance(details, list) and (details or entry["references"] or entry["historical_trials"]),
+                "missing omission evidence")
+        if details:
+            require(list(dict.fromkeys(t["note"] for t in details)) == notes, "unbound observation")
+        for item in details:
+            source, pin, locator = item["source"], item["container"], item["locator"]
+            digest(pin)
+            digest(item["subset_digest"])
+            require(text(source) and text(locator) and source != BASE, "missing omission source")
+            # Additional containers are attested only by the separately pinned
+            # audit. Prevent aliases for a control or an existing review source.
+            if source not in sources:
+                require(pin not in sources.values(), "aliased omission source")
+                sources[source] = pin
+            require(sources[source] == pin, "inconsistent omission source")
+            key = pin, locator
+            require(key not in locations and item["subset_digest"] not in subsets, "reused omission evidence")
+            locations.add(key)
+            subsets.add(item["subset_digest"])
+
+
+def coverage(cell, clean, follow, omission):
+    """One mutually exclusive accounting row per position, independent of eligibility."""
+    if cell["exclusion"]:
+        return "Approved exclusion", cell["next_step"] or "Keep the scoped decision with zero pass credit."
+    if cell["execution"] == "BLOCKED":
+        return "No native path", cell["next_step"] or "Verify the missing native capability on the frozen build."
+    if cell["execution"] == "AWAITING HARDWARE":
+        return "Needs hardware", cell["next_step"] or "Obtain authorization and record physical evidence."
+    if cell["clean"] == "PASS":
+        if clean["evidence_type"] == "Local derivation":
+            return "Local pass", "Keep the derivation separate from endpoint exchanges."
+        return "Packet pass", "Retain the exchange and its exact configuration."
+    if cell["clean"] == "FAIL" and clean.get("loss") == "not reached":
+        return "Failed before loss", "Keep the failure. Exercise loss recovery after reaching the planned drop."
+    if cell["clean"] == "FAIL":
+        return "Clean failure", "Inspect the failing exchange before assigning a cause."
+    if cell["clean"] in ("NOT TESTED", "BLOCKED"):
+        if follow:
+            if follow["state"] == "supported":
+                return "Separate support", "Repeat on the common images before claiming clean coverage."
+            return "Pass needs review", "Resolve the separate evidence and repeat on the common images."
+        return "Nonpass omitted", (omission or {}).get("next") or cell["next_step"] or clean["reason"]
+    return "Other clean result", cell["next_step"] or clean["reason"]
+
+
+def reconcile(register, review, register_pin, review_pin, *, omissions=None, omissions_pin=None):
     require(register["schema"] == "native-history/1" and review["schema"] == "native-follow-up/1",
             "unsupported input format")
     digest(register_pin)
@@ -209,8 +302,21 @@ def reconcile(register, review, register_pin, review_pin):
     used = set()
     for item, row in zip(review["rows"], missing, strict=True):
         check_review(item, row, manifest, controls, used)
-    return dict(schema="native-comparison/1", register_sha256=register_pin, review_sha256=review_pin,
-                register=register, review=review)
+    result = dict(schema="native-comparison/2", register_sha256=register_pin, review_sha256=review_pin,
+                  register=register, review=review, omissions=omissions, omissions_sha256=omissions_pin)
+    require((omissions is None) == (omissions_pin is None), "omission review needs its own digest")
+    if omissions is not None:
+        digest(omissions_pin)
+        check_omissions(omissions, result, used)
+    follow = {r["cell"]: r for r in review["rows"]}
+    omitted_rows = {r["id"]: r for r in omissions["positions"]} if omissions else {}
+    result["coverage"] = []
+    for row in register["rows"]:
+        cell = row["cell"]
+        index = cell["id"]
+        group, action = coverage(cell, row["attempts"][CLEAN], follow.get(index), omitted_rows.get(index))
+        result["coverage"].append(dict(id=index, group=group, action=action))
+    return result
 
 
 def csv_data(rows):
@@ -231,16 +337,23 @@ def render(record):
     register, review = record["register"], record["review"]
     follow = {r["cell"]: r for r in review["rows"]}
     cells = [row["cell"] for row in register["rows"]]
+    audit = record["omissions"]
+    omitted_rows = {r["id"]: r for r in audit["positions"]} if audit else {}
+    groups = record["coverage"]
     fields = ("id", "case", "role", "actor", "version", "server", "server_version", "grade",
               "original", "followup", "profile", "actual", "limit", "evidence", "clean", "disposition",
               "execution", "testability", "missing_native", "expected", "next_step")
-    export = [[*fields, "follow_up", "common_attempts", "historical_observations", "register_references"]]
+    export = [[*fields, "follow_up", "common_attempts", "historical_observations", "register_references",
+               "coverage", "action", "clean_loss", "omission_observations", "omission_details"]]
     evidence = [["cell", "source", "use", "outcome", "observation", "container", "pointer", "slot", "sidecar"]]
     for row in register["rows"]:
         cell = row["cell"]
         item = follow.get(cell["id"], {})
+        group = groups[cell["id"]]
+        omitted_row = omitted_rows.get(cell["id"], {})
         export.append([*(cell[key] for key in fields), item.get("state", ""),
-                       row["attempts"], row["trials"], row["references"]])
+                       row["attempts"], row["trials"], row["references"], group["group"], group["action"],
+                       row["attempts"][CLEAN].get("loss") or "", omitted_row.get("observations", []), omitted_row.get("detail", [])])
         for trial in item.get("supplements", []):
             usage = "control" if trial["source"] in review["control_sources"] else "follow-up"
             evidence.append([cell["id"], trial["source"], usage, trial["outcome"], trial["observation"],
@@ -251,7 +364,16 @@ def render(record):
              f"The register has {len(cells)} positions. The follow-up review covers {len(follow)} historical "
              "passes missing from the clean rebuild. One capture may support both endpoints. "
              "Separate observations leave both earlier grades unchanged.", "",
-             "| View | Status | Positions |", "|---|---|---:|"]
+             "## Execution coverage", "",
+             "Each scheduled position appears once here. A local derivation uses no endpoint packets. "
+             "Separate support leaves the clean rebuild unchanged.", "",
+             "| Coverage | Positions |", "|---|---:|"]
+    for group, count in sorted(Counter(r["group"] for r in groups).items()):
+        lines.append(f"| {group} | {count} |")
+    lines += [f"| **Total** | **{len(groups)}** |", "",
+              (f"Separate omission review attached for {len(omitted_rows)} positions. "
+               "These observations confer no clean credit." if audit else "No separate omission review supplied."),
+              "", "## Overlapping views", "", "| View | Status | Positions |", "|---|---|---:|"]
     for label, values in (("Register", [c["grade"] for c in cells]), ("Clean rebuild", [c["clean"] for c in cells]),
                           ("Disposition", [c["execution"] or c["disposition"] for c in cells]),
                           ("Follow-up", [r["state"] for r in follow.values()])):
@@ -259,12 +381,13 @@ def render(record):
             lines.append(f"| {label} | {status} | {count} |")
     lines.extend(["", "These views overlap. The table gives no new endpoint or readiness verdict.",
                   "", "## Positions", "", "| Cell | Workload | Role | Implementation | Server | Register | "
-                  "Clean rebuild | Follow-up |", "|---|---|---|---|---|---|---|---|"])
+                  "Clean rebuild | Follow-up | Coverage |", "|---|---|---|---|---|---|---|---|---|"])
     for c in cells:
         values = [c[k] for k in ("case", "role", "actor", "server", "grade", "clean")]
         require(all(re.fullmatch(r"[\w. -]*", value) for value in values), "invalid table label")
         lines.append(f"| [{c['id']}](index.html#cell-{c['id']}) | " + " | ".join(values)
-                     + " | " + follow.get(c["id"], {}).get("state", "—") + " |")
+                     + " | " + follow.get(c["id"], {}).get("state", "—")
+                     + " | " + groups[c["id"]]["group"] + " |")
     updates = [c for c in cells if c["original"] != c["grade"]]
     if updates:
         lines += ["", "## Historical updates", "",
@@ -291,11 +414,17 @@ def main():
     parser.add_argument("review", type=Path)
     parser.add_argument("--register-sha256", required=True)
     parser.add_argument("--review-sha256", required=True)
+    parser.add_argument("--omissions", type=Path)
+    parser.add_argument("--omissions-sha256")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--verify", action="store_true")
     args = parser.parse_args()
+    if (args.omissions is None) != (args.omissions_sha256 is None):
+        parser.error("supply --omissions and --omissions-sha256 together")
+    omissions = load(args.omissions, args.omissions_sha256) if args.omissions else None
     record = reconcile(load(args.register, args.register_sha256), load(args.review, args.review_sha256),
-                       args.register_sha256, args.review_sha256)
+                       args.register_sha256, args.review_sha256,
+                       omissions=omissions, omissions_pin=args.omissions_sha256)
     files = render(record)
     if not args.verify:
         args.out.mkdir()

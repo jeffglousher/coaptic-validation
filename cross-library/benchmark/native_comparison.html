@@ -33,6 +33,7 @@ th{background:#edf2f7;position:sticky;left:0;text-align:left;z-index:1}
 thead th{top:0;z-index:2;background:#1a3547;color:#fff;padding:.65rem;text-align:center;left:auto}
 thead th:first-child{left:0;z-index:3}
 td a{display:block;min-width:6rem;text-decoration:none;font-weight:650;border-radius:.3rem;padding:.45rem .25rem}
+td a.coverage{white-space:normal;max-width:9rem;margin:auto}
 td a:hover{text-decoration:underline}
 td a[aria-current]{outline:2px solid #172c43}
 td a:focus-visible{outline:3px solid #5e27a4}
@@ -63,6 +64,7 @@ A separate check leaves the original grades unchanged. A pair result alone canno
 <noscript>Use the Markdown and CSV links above to review the evidence without JavaScript.</noscript>
 <form id="filters" role="search" aria-label="Filter positions" onsubmit="return false">
 <label>View<select id="view"><option value="grade">Register</option><option value="clean">Clean rebuild</option>
+<option value="coverage">Execution coverage</option>
 <option value="follow">Follow-up review</option><option value="work">Open and excluded</option></select></label>
 <label>Implementation<select id="peer"></select></label>
 <label>Role<select id="role"></select></label>
@@ -70,7 +72,7 @@ A separate check leaves the original grades unchanged. A pair result alone canno
 <label>Status in this view<select id="status"></select></label>
 <label>Revision or version<input type="search" id="revision" placeholder="Type a prefix"></label>
 <label>Profile<input type="search" id="profile" placeholder="Search profiles"></label>
-<label>Requirement, scope or ID<input type="search" id="query"></label>
+<label>Requirement, scope or ID<input type="search" id="query" placeholder="e.g. 7959 or #12"></label>
 <button type="reset">Reset filters</button>
 </form>
 <p role="status" aria-live="polite" id="counts"></p>
@@ -91,6 +93,7 @@ const data = JSON.parse(byId("input").textContent);
 const base = data.register, review = data.review;
 const peers = Object.keys(base.versions).sort();
 const follow = new Map(review.rows.map(r => [r.cell, r]));
+const omissions = new Map((data.omissions?.positions || []).map(r => [r.id, r]));
 const names = Object.keys(base.images);
 const controls = new Set(review.control_sources);
 const node = (tag, text) => {
@@ -101,6 +104,7 @@ const node = (tag, text) => {
 const fold = value => JSON.stringify(value).toLowerCase();
 const rows = base.rows.map(row => {
   const c = row.cell, check = follow.get(c.id);
+  const accounting = data.coverage[c.id], omission = omissions.get(c.id);
   const actors = [c.actor, c.server].filter(Boolean);
   const builds = Object.fromEntries(names.map(name =>
     [name, Object.fromEntries(actors.map(k => [k, base.images[name][k]]))]));
@@ -109,10 +113,10 @@ const rows = base.rows.map(row => {
   const profiles = fold([c.profile, ...row.trials.map(t => t.profile), builds,
                          ...(check?.supplements || []).map(s => s.source)]);
   const work = c.disposition === "Recorded" ? "" : (c.execution || c.disposition);
-  return {c, row, check, actors, builds, profiles, versions,
+  return {c, row, check, actors, builds, profiles, versions, accounting, omission,
           search:fold([c.case, c.expected, c.references, row.obligation, c.missing_native, c.next_step,
-                       c.profile, c.actual, c.limit, c.evidence]),
-          values:{grade:c.grade, clean:c.clean, follow:check?.state || "", work}};
+                       c.profile, c.actual, c.limit, c.evidence, accounting.action, omission?.observations]),
+          values:{grade:c.grade, clean:c.clean, follow:check?.state || "", work, coverage:accounting.group}};
 });
 const select = (id, values) => {
   const element = byId(id);
@@ -126,7 +130,9 @@ select("workload", rows.map(r => r.c.case));
 statusOptions();
 byId("scope").textContent = rows.length + " scheduled positions across " + peers.length +
   " libraries. " + follow.size + " historical passes were absent from the clean rebuild. " +
-  "The follow-up view covers only those positions.";
+  "The follow-up view covers only those positions. Execution coverage counts each position once. " +
+  (data.omissions ? omissions.size + " omitted nonpasses have a separate archive review." :
+                    "No separate omission review supplied.");
 const head = node("tr");
 for (const k of ["Workload · role", ...peers]) {
   const h = node("th", k);
@@ -144,7 +150,8 @@ more(byId("context"), "Adjacent findings outside the follow-up set", review.othe
 more(byId("context"), "Scope, input hashes and receipts", {
   scope:review.scope, readiness:base.readiness, qualification:base.qualification,
   register:data.register_sha256, follow_up:data.review_sha256, original:base.sources,
-  receipts:review.evidence, reviews:review.reviewer
+  receipts:review.evidence, reviews:review.reviewer, omissions:data.omissions_sha256,
+  omission_scope:data.omissions?.scope, capacity_plan:data.omissions?.limits_plan
 });
 function show(r, focus) {
   const detail = byId("detail");
@@ -161,6 +168,9 @@ function show(r, focus) {
     if (value) list.append(node("dt", name), node("dd", value));
   };
   pair("Register", c.grade + " · " + c.disposition);
+  pair("Execution coverage", r.accounting.group);
+  pair("Clean evidence", row.attempts["Clean rebuild"].evidence_type);
+  pair("Planned loss", row.attempts["Clean rebuild"].loss);
   pair("Original grade", c.original);
   if (c.original !== c.grade) {
     pair("Historical update", c.followup);
@@ -181,11 +191,18 @@ function show(r, focus) {
     pair("Register limits", c.limit);
   }
   pair("Prerequisites", c.missing_native.join(", ") || c.testability);
-  pair("Next step", c.next_step);
+  pair("Next step", r.accounting.action);
+  if (c.next_step !== r.accounting.action) pair("Register guidance", c.next_step);
   detail.append(list);
   for (const s of check?.supplements || []) {
     const purpose = controls.has(s.source) ? "Control" : "Follow-up";
     detail.append(node("p", purpose + " · " + s.source + " · " + s.outcome + " · " + s.observation));
+  }
+  if (r.omission) {
+    detail.append(node("h3", "Separate archive review"));
+    detail.append(node("p", "These observations leave both grades unchanged. Controls receive no endpoint credit."));
+    for (const note of r.omission.observations) detail.append(node("p", note));
+    more(detail, "Omission sources and identifiers", r.omission);
   }
   more(detail, "Historical profiles and outcomes", row.trials);
   more(detail, "Common attempts and evidence pointers", row.attempts);
@@ -198,6 +215,10 @@ function show(r, focus) {
   if (focus) detail.focus();
 }
 const tone = s => {
+  if (s === "Packet pass") return "good";
+  if (s === "Clean failure" || s === "Failed before loss") return "bad";
+  if (["Pass needs review", "Needs hardware", "Nonpass omitted"].includes(s)) return "warn";
+  if (s === "No native path") return "hold";
   if (["PASS", "supported"].includes(s)) return "good";
   if (["FAIL", "failed"].includes(s)) return "bad";
   if (["PARTIAL", "partial", "pending", "AWAITING HARDWARE"].includes(s)) return "warn";
@@ -216,7 +237,8 @@ function display() {
         (val("workload") && c.case !== val("workload")) ||
         (rev && !r.versions.some(v => v.toLowerCase().startsWith(rev))) ||
         !r.profiles.includes(val("profile").toLowerCase()) ||
-        (q && String(c.id) !== q && !r.search.includes(q))) continue;
+        (q && (/^#\d+$/.test(q) ? String(c.id) !== q.slice(1) :
+               String(c.id) !== q && !r.search.includes(q)))) continue;
     const label = c.case + " · " + (c.role === "pair" ? c.actor + " →" : c.role);
     if (!groups.has(label)) groups.set(label, new Map());
     groups.get(label).set(c.server || c.actor, r);
@@ -234,7 +256,7 @@ function display() {
       if (r) {
         const s = r.values[view];
         const link = node("a", s);
-        link.className = tone(s);
+        link.className = tone(s) + (view === "coverage" ? " coverage" : "");
         link.href = "#cell-" + r.c.id;
         link.id = "link-" + r.c.id;
         link.setAttribute("aria-label", label + " " + peer + " " + s + ", position " + r.c.id);
@@ -249,7 +271,7 @@ function display() {
     }
     body.append(tr);
   }
-  byId("counts").textContent = total + " positions" +
+  byId("counts").textContent = total + (total === 1 ? " position" : " positions") +
     [...counts].map(([s,n]) => " · " + n + " " + s).join("");
   show(null);
 }

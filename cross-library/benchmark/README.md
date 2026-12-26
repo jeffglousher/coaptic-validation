@@ -42,6 +42,23 @@ outside the selection. The Markdown and CSV exports use the same record as
 the interactive view. Repeat the command with `--verify` to check every
 output byte and the file inventory.
 
+Select **Execution coverage** to count each position once. Packet passes,
+local derivations, failures, separate checks of historical passes, omissions,
+approved exclusions and unresolved prerequisites stay distinct. Selecting a
+position shows its clean evidence type and next step. A transfer that fails
+before the scheduled drop retains its failure. A recovery pass requires a
+recorded injection. Search for `#12` to
+find exactly position 12.
+
+To include a separate review of recorded nonpasses absent from the clean
+rebuild, supply both `--omissions FILE` and `--omissions-sha256 DIGEST`.
+The [join checks](native_comparison.py) require the ordered roster, pinned
+register, role review, source identities, capacity plan and matching trial
+history. The review owns the observations and any additional source hashes.
+Check those against the original captures before relying on the observations.
+This report checks consistency and linkage only. Controls, archived results
+and later diagnostics confer no additional clean credit.
+
 The [small synthetic example](test_native_comparison.py) shows both input
 formats. To try it without endpoint files, run this Python from the benchmark
 directory and supply a new output directory when prompted.
