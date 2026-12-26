@@ -273,6 +273,74 @@ fn long_reply(_: Request<'_>) -> Response<'static> {
         .etag(b"v1")
 }
 
+coaptic::memory_profile! {
+    DeferredReplies {
+        rx_datagram: (4, 1472), tx_datagram: (4, 1472),
+        rx_body: (2, 12288), tx_body: (2, 12288),
+        dedup: 16, observe: 1,
+    }
+}
+
+// Keep offer, completion and subsequent timer polls as separate steps.
+// The second resource has different bytes and an independent validator.
+fn deferred_replies(io: ObserveIo) {
+    static FIRST: [u8; 11264] = body();
+    static SECOND: [u8; 11264] = [0xa5; 11264];
+    let mut app = App::profile::<DeferredReplies>()
+        .routes::<0>()
+        .deferred::<2>()
+        .block_wise::<true>()
+        .allow_unprotected()
+        .randomness(feedback_entropy)
+        .deferred_lifetime(12000)
+        .bind(io)
+        .expect("bind");
+    let mut pending = None;
+    let mut calls = 0u32;
+    commands(|action, now| match action {
+        "poll" => {
+            let result = app.poll_with(now, |req, handle| {
+                let other = match req.path() {
+                    ["state"] => return Response::content_copy(&calls.to_be_bytes()),
+                    ["large"] => false,
+                    ["other"] => true,
+                    _ => return Response::not_found(),
+                };
+                calls += 1;
+                println!("OFFER {calls} {other} {}", handle.is_some());
+                if pending.is_some() || handle.is_none() {
+                    return Response::bad_request();
+                }
+                pending = handle.map(|h| (h, other));
+                Response::deferred()
+            });
+            match result {
+                Ok(()) => {}
+                Err(coaptic::app::Error::Block(reason)) => println!("BLOCK_ERROR {reason:?}"),
+                Err(_) => println!("POLL_ERROR"),
+            }
+        }
+        "complete" => {
+            if let Some((handle, other)) = pending.take() {
+                let (data, version) = if other {
+                    (&SECOND, b"d2")
+                } else {
+                    (&FIRST, b"d1")
+                };
+                let reply = Response::content(data)
+                    .etag(version)
+                    .content_format(coaptic::ContentFormat::OCTET_STREAM);
+                if app.complete(handle, reply, now).is_err() {
+                    println!("COMPLETE_ERROR");
+                }
+            } else {
+                println!("NO_HANDLE");
+            }
+        }
+        _ => panic!("action"),
+    });
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let role = args.next().expect("role");
@@ -286,6 +354,7 @@ fn main() {
     println!("READY {local}");
     io::stdout().flush().expect("ready");
     match role.as_str() {
+        "q2defer" => deferred_replies(io),
         "q2spacing" => {
             let mut app = App::profile::<TwoReplies>()
                 .randomness(feedback_entropy)
