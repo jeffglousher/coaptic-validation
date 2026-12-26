@@ -76,10 +76,58 @@ fn unqualified_scenarios_cannot_report_pass() {
 
 fn assert_suite(name: &str, ids: &[&str], pairs: &[Pair]) {
     let results = runner::run_suite(ids, pairs);
+    assert!(!ids.is_empty(), "{name} must select at least one scenario");
+    let required = [
+        Pair {
+            client: "coaptic",
+            server: "coaptic",
+        },
+        Pair {
+            client: "coap-rs",
+            server: "coaptic",
+        },
+        Pair {
+            client: "coaptic",
+            server: "coap-rs",
+        },
+    ];
+    assert_eq!(results.len(), ids.len() * required.len(), "{name} census");
+    for id in ids {
+        for pair in required {
+            assert_eq!(
+                results
+                    .iter()
+                    .filter(|r| r.id == *id && r.pair == pair)
+                    .count(),
+                1,
+                "{id} {} missing or repeated",
+                pair.label()
+            );
+        }
+    }
     let mut failed = Vec::new();
     for r in &results {
+        if r.pair.client == "coap-rs"
+            && matches!(r.id.as_str(), "TD_COAP_OBS_06" | "TD_COAP_OBS_11")
+        {
+            save_observe_trial(r, "");
+        }
+        if matches!(r.id.as_str(), "TD_COAP_OBS_01" | "TD_COAP_OBS_10")
+            && r.pair.server == "coap-rs"
+        {
+            save_observe_trial(r, "-server");
+        }
         match &r.error {
             Some(e) if e.starts_with("SKIP:") => {
+                let mixed_observe = catalog::OBS.contains(&r.id.as_str())
+                    && r.pair.server == "coap-rs"
+                    && !matches!(r.id.as_str(), "TD_COAP_OBS_01" | "TD_COAP_OBS_10");
+                let transport_gap = catalog::DTLS.contains(&r.id.as_str())
+                    && (catalog::skip_reason(&r.id).is_some()
+                        || (r.id == "TD_COAP_DTLS_03" && r.pair.server == "coap-rs"));
+                if !mixed_observe && !transport_gap {
+                    failed.push(format!("{} {} unexpected {e}", r.id, r.pair.label()));
+                }
                 eprintln!("SKIP  {name} {} {}  ({e})", r.id, r.pair.label());
             }
             Some(e) => {
@@ -87,6 +135,12 @@ fn assert_suite(name: &str, ids: &[&str], pairs: &[Pair]) {
                 failed.push(format!("{} {}: {e}", r.id, r.pair.label()));
             }
             None => {
+                assert!(
+                    !r.capture.snapshot().is_empty(),
+                    "{} {} empty capture",
+                    r.id,
+                    r.pair.label()
+                );
                 eprintln!("PASS  {name} {} {}", r.id, r.pair.label());
             }
         }
@@ -107,24 +161,93 @@ fn td_coap_core() {
 
 #[test]
 fn conditional_literal_workflows_refuse_incomplete_or_unowned_evidence() {
-    use coaptic::message::{Code, Message, decode, encode};
+    use coaptic::message::{Code, Message, Opt, OptionNumber, decode, encode};
     use coaptic_plugtest::pcap::Capture;
     let catalog = Catalog::load().unwrap();
-    for id in [
-        "TD_COAP_CORE_20",
-        "TD_COAP_CORE_21",
-        "TD_COAP_CORE_22",
-        "TD_COAP_CORE_23",
-    ] {
-        for pair in runner::default_pairs() {
+    let mut pairs = runner::default_pairs();
+    pairs.push(Pair {
+        client: "coap-rs",
+        server: "coap-rs",
+    });
+    let mut failures = vec![];
+    for &id in catalog::CONDITIONAL {
+        for &pair in &pairs {
             let result = runner::run_td(id, pair);
-            assert!(
-                result.error.is_none(),
-                "{id} {}: {:?}",
-                pair.label(),
-                result.error
-            );
+            if let Some(folder) = std::env::var_os("COAPTIC_CONDITIONAL_CAPTURE_DIR") {
+                let file = format!("{id}-{}-{}.pcap", pair.client, pair.server);
+                let target = std::path::PathBuf::from(folder).join(file);
+                result
+                    .capture
+                    .write_pcap(std::fs::File::create_new(target).unwrap())
+                    .unwrap();
+            }
+            if let Some(error) = result.error {
+                failures.push(format!("{id} {}: {error}", pair.label()));
+                continue;
+            }
             let packets = result.capture.snapshot();
+            let expected = match id {
+                "TD_COAP_CORE_20" => 4,
+                "TD_COAP_CORE_21" => 8,
+                "TD_COAP_CORE_22" => 12,
+                _ => 6,
+            };
+            let copies = if pair.client == "coaptic" { 2 } else { 1 };
+            assert_eq!(packets.len(), expected * copies, "{id} {}", pair.label());
+            let refuse =
+                |packets| assert!(catalog.grade(id, &Capture::from_packets(packets)).is_err());
+            let mut changed = packets.clone();
+            changed[0].decrypted = true;
+            refuse(changed);
+            let mut changed = packets.clone();
+            changed[0].t_ns = changed[1].t_ns + 1;
+            refuse(changed);
+            let mut frozen = packets.clone();
+            for p in &mut frozen {
+                p.t_ns = packets[0].t_ns;
+            }
+            refuse(frozen);
+            if copies == 2 {
+                let mut copy = [&packets[..expected], &packets[..expected]].concat();
+                copy[expected].t_ns += 1000;
+                refuse(copy);
+                refuse(packets[..expected].to_vec());
+                refuse([&packets[..expected], &packets[..expected]].concat());
+                let mut changed = packets.clone();
+                changed[expected].t_ns = packets[0].t_ns - 1;
+                refuse(changed);
+            }
+            if id == "TD_COAP_CORE_22" {
+                // Restore the YAML's repeated MID on both the stale PUT
+                // and its ACK. A new source port is a distinct endpoint.
+                for same in [false, true] {
+                    let mut changed = packets.clone();
+                    let mut client = packets[6].src;
+                    if !same {
+                        let free = (1..=u16::MAX)
+                            .find(|&port| {
+                                packets
+                                    .iter()
+                                    .all(|p| p.src.port() != port && p.dst.port() != port)
+                            })
+                            .unwrap();
+                        client.set_port(free);
+                    }
+                    for log in changed.chunks_exact_mut(expected) {
+                        log[8].src = client;
+                        log[9].dst = client;
+                        for p in &mut log[8..10] {
+                            p.bytes[2..4].copy_from_slice(&packets[6].bytes[2..4]);
+                        }
+                    }
+                    let grade = catalog.grade(id, &Capture::from_packets(changed));
+                    if same {
+                        assert!(grade.unwrap_err().contains("reused request MID"));
+                    } else {
+                        grade.unwrap();
+                    }
+                }
+            }
             let first = packets
                 .iter()
                 .find(|p| decode(&p.bytes).unwrap().code() == Code::CONTENT)
@@ -143,6 +266,8 @@ fn conditional_literal_workflows_refuse_incomplete_or_unowned_evidence() {
                 "missing-last",
                 "endpoint",
                 "malformed",
+                "query",
+                "accept",
                 "payload",
                 "format",
                 "etag",
@@ -154,7 +279,7 @@ fn conditional_literal_workflows_refuse_incomplete_or_unowned_evidence() {
                 if fault == "condition" && matches!(id, "TD_COAP_CORE_20" | "TD_COAP_CORE_21") {
                     continue;
                 }
-                let changed = Capture::new();
+                let mut changed = Vec::new();
                 for packet in &packets {
                     if (fault == "missing-first" && packet.bytes == first)
                         || (fault == "missing-last" && packet.bytes == last)
@@ -179,11 +304,22 @@ fn conditional_literal_workflows_refuse_incomplete_or_unowned_evidence() {
                         "condition" => Some(5),
                         _ => None,
                     };
-                    if let Some(number) = remove {
-                        let options: Vec<_> = parsed
+                    let add = match fault {
+                        "query" if parsed.code().is_request() => {
+                            Some(Opt::new(OptionNumber::new(15), b"v=2"))
+                        }
+                        "accept" if parsed.code() == Code::GET => {
+                            Some(Opt::new(OptionNumber::new(17), &[41]))
+                        }
+                        _ => None,
+                    };
+                    if remove.is_some() || add.is_some() {
+                        let mut options: Vec<_> = parsed
                             .options()
-                            .filter(|option| option.number().get() != number)
+                            .filter(|option| Some(option.number().get()) != remove)
+                            .chain(add)
                             .collect();
+                        options.sort_by_key(|o| o.number().get());
                         let message = Message::new(parsed.ty(), parsed.code(), parsed.message_id())
                             .with_token(parsed.token())
                             .with_options(&options)
@@ -192,16 +328,22 @@ fn conditional_literal_workflows_refuse_incomplete_or_unowned_evidence() {
                         let length = encode(&message, &mut wire).unwrap();
                         bytes = wire[..length].to_vec();
                     }
-                    changed.push(src, packet.dst, &bytes, packet.decrypted);
+                    changed.push(coaptic_plugtest::pcap::Packet {
+                        src,
+                        bytes,
+                        ..packet.clone()
+                    });
                 }
                 assert!(
-                    catalog.grade(id, &changed).is_err(),
+                    catalog.grade(id, &Capture::from_packets(changed)).is_err(),
                     "{id} {} accepted {fault}",
                     pair.label()
                 );
             }
+            eprintln!("conditional checked {id} {} {}", pair.client, pair.server);
         }
     }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[test]
@@ -260,7 +402,43 @@ fn td_coap_block() {
 
 #[test]
 fn td_coap_link() {
-    assert_suite("LINK", catalog::LINK, &runner::default_pairs());
+    let Some(folder) = std::env::var_os("COAPTIC_LINK_CAPTURE_DIR") else {
+        assert_suite("LINK", catalog::LINK, &runner::default_pairs());
+        return;
+    };
+    let mut pairs = runner::default_pairs();
+    pairs.push(Pair {
+        client: "coap-rs",
+        server: "coap-rs",
+    });
+    let mut failures = vec![];
+    for &id in catalog::LINK
+        .iter()
+        .chain(runner::SIZE_CONTROLS.iter().map(|(id, _)| id))
+    {
+        if std::env::var("COAPTIC_LINK_PROFILE").as_deref() == Ok("plain")
+            && catalog::LINK.contains(&id)
+        {
+            continue;
+        }
+        for &pair in &pairs {
+            let result = runner::run_td(id, pair);
+            let file = format!("{id}-{}-{}.pcap", pair.client, pair.server);
+            let target = std::path::PathBuf::from(&folder).join(file);
+            result
+                .capture
+                .write_pcap(std::fs::File::create_new(target).unwrap())
+                .unwrap();
+            let outcome = if let Some(error) = result.error {
+                failures.push(format!("{id} {}: {error}", pair.label()));
+                "failed"
+            } else {
+                "checked"
+            };
+            eprintln!("discovery {outcome} {id} {} {}", pair.client, pair.server);
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[test]
@@ -402,6 +580,38 @@ fn inventory() {
     assert_eq!(ran, if cfg!(feature = "dtls") { 54 } else { 52 });
 }
 
+// Change both the initiating MID and its matching ACK/RST so the only
+// variable is reuse by the same or the opposite sender.
+fn assert_sender_scoped_mids(
+    id: &str,
+    capture: &coaptic_plugtest::pcap::Capture,
+    notification: usize,
+) {
+    use coaptic_plugtest::pcap::Capture;
+    let catalog = Catalog::load().unwrap();
+    let mut packets = capture.snapshot();
+    packets.sort_by_key(|p| p.t_ns);
+    let mut seen = std::collections::HashSet::new();
+    packets.retain(|p| seen.insert((p.src, p.dst, p.bytes.clone())));
+    let other = if notification == 2 { 4 } else { 2 };
+    for (target, source, valid) in [(0, notification, true), (notification, other, false)] {
+        let changed = Capture::new();
+        for (index, packet) in packets.iter().enumerate() {
+            let mut bytes = packet.bytes.clone();
+            if index == target || index == target + 1 {
+                bytes[2..4].copy_from_slice(&packets[source].bytes[2..4]);
+            }
+            changed.push(packet.src, packet.dst, &bytes, packet.decrypted);
+        }
+        let grade = catalog.grade(id, &changed);
+        assert_eq!(
+            grade.is_ok(),
+            valid,
+            "{id} MID {source} to {target}: {grade:?}"
+        );
+    }
+}
+
 #[test]
 fn confirmable_observe_notifications_reach_each_client_backend() {
     use coaptic::message::{Code, Message, Opt, Type, decode, encode, encode_uint};
@@ -416,6 +626,7 @@ fn confirmable_observe_notifications_reach_each_client_backend() {
             },
         );
         assert!(result.error.is_none(), "{client}: {:?}", result.error);
+        assert_sender_scoped_mids("TD_COAP_OBS_01", &result.capture, 2);
         let packets = result.capture.snapshot();
         let last = packets
             .iter()
@@ -526,7 +737,92 @@ fn confirmable_observe_notifications_reach_each_client_backend() {
             server: "coap-rs",
         },
     );
+    save_observe_trial(&reverse, "-server-control");
+    let grade = catalog.grade("TD_COAP_OBS_01", &reverse.capture);
+    match reverse.error.as_deref() {
+        None => grade.unwrap(),
+        Some(runner::OBSERVE_SERVER_REGISTRATION) => {
+            assert!(grade.is_err(), "stock registration fault cannot be a pass");
+            coaptic_plugtest::grade::stock_registration_fault(&reverse.capture).unwrap();
+            for field in [0, 1, 3, 4] {
+                let changed = Capture::new();
+                for (index, packet) in reverse.capture.snapshot().into_iter().enumerate() {
+                    let mut bytes = packet.bytes;
+                    if index == 1 {
+                        bytes[field] ^= if field == 0 { 0x10 } else { 1 };
+                    }
+                    changed.push(packet.src, packet.dst, &bytes, packet.decrypted);
+                }
+                assert!(coaptic_plugtest::grade::stock_registration_fault(&changed).is_err());
+            }
+        }
+        actual => panic!("unexpected stock server result {actual:?}"),
+    }
+}
+
+fn save_observe_trial(result: &runner::TdResult, suffix: &str) {
+    if let Some(directory) = std::env::var_os("COAPTIC_OBSERVE_CAPTURE_DIR") {
+        let directory = std::path::PathBuf::from(directory);
+        std::fs::create_dir_all(&directory).unwrap();
+        let number = result.id.strip_prefix("TD_COAP_OBS_").unwrap();
+        let file = directory.join(format!("obs-{number}-coap-rs{suffix}.pcap"));
+        result
+            .capture
+            .write_pcap(std::fs::File::create(file).unwrap())
+            .unwrap();
+    }
+}
+
+// A measured failure is still a FAIL in td_coap_obs. This independent
+// repeat checks the evidence contract for either outcome. A skipped trial,
+// timeout, incomplete run or arbitrary error is never a successful control.
+fn check_stock_observe_trial(id: &str) {
+    use coaptic::message::{Code, Type, decode};
+    let catalog = Catalog::load().unwrap();
+    let result = runner::run_td(
+        id,
+        Pair {
+            client: "coap-rs",
+            server: "coaptic",
+        },
+    );
+    save_observe_trial(&result, "-control");
+    let packets = result.capture.snapshot();
+    let grade = catalog.grade(id, &result.capture);
+    match (id, result.error.as_deref()) {
+        (_, None) => grade.unwrap(),
+        ("TD_COAP_OBS_06", Some(runner::OBSERVE_RESTART_ACK)) => {
+            assert!(grade.is_err(), "ACK cannot replace RST");
+            assert_eq!(packets.len(), 8);
+            let con = decode(&packets[6].bytes).unwrap();
+            let ack = decode(&packets[7].bytes).unwrap();
+            assert_eq!(con.ty(), Type::Confirmable);
+            assert_eq!(con.code(), Code::CONTENT);
+            assert!(ack.is_empty_ack());
+            assert_eq!(packets[7].bytes.len(), 4);
+            assert_eq!(ack.message_id(), con.message_id());
+            assert_eq!(packets[7].src, packets[0].src);
+            assert_eq!(packets[7].dst, packets[0].dst);
+        }
+        ("TD_COAP_OBS_11", Some(runner::OBSERVE_DUPLICATE_DELIVERY)) => {
+            // The application delivery failure is attributable only when
+            // both controlled losses and complete wire recovery succeeded.
+            grade.unwrap();
+            assert_eq!(packets.len(), 17);
+            assert_eq!(packets[9].bytes, packets[11].bytes);
+            assert_eq!(packets[10].bytes, packets[12].bytes);
+        }
+        (_, error) => panic!("{id} unexpected stock client outcome {error:?}"),
+    }
+    let reverse = runner::run_td(
+        id,
+        Pair {
+            client: "coaptic",
+            server: "coap-rs",
+        },
+    );
     assert!(reverse.error.as_deref().unwrap().starts_with("SKIP:"));
+    assert!(reverse.capture.snapshot().is_empty());
 }
 
 #[test]
@@ -542,6 +838,7 @@ fn observe_client_restart_resets_on_same_endpoint_and_recovers() {
         },
     );
     assert!(result.error.is_none(), "{:?}", result.error);
+    assert_sender_scoped_mids("TD_COAP_OBS_06", &result.capture, 6);
     let packets = result.capture.snapshot();
     let reset_mid = packets
         .iter()
@@ -629,19 +926,7 @@ fn observe_client_restart_resets_on_same_endpoint_and_recovers() {
             .write_pcap(std::fs::File::create(directory.join("obs-06-coaptic.pcap")).unwrap())
             .unwrap();
     }
-    for pair in [
-        Pair {
-            client: "coap-rs",
-            server: "coaptic",
-        },
-        Pair {
-            client: "coaptic",
-            server: "coap-rs",
-        },
-    ] {
-        let unsupported = runner::run_td("TD_COAP_OBS_06", pair);
-        assert!(unsupported.error.as_deref().unwrap().starts_with("SKIP:"));
-    }
+    check_stock_observe_trial("TD_COAP_OBS_06");
 }
 
 #[test]
@@ -649,15 +934,20 @@ fn same_owner_get_preserves_observation_and_explicit_cancel_stops_it() {
     use coaptic::message::{Code, Message, MessageId, Opt, Type, decode, encode};
     use coaptic_plugtest::pcap::Capture;
     let catalog = Catalog::load().unwrap();
-    for id in ["TD_COAP_OBS_10", "TD_COAP_OBS_12"] {
+    for (id, client) in [
+        ("TD_COAP_OBS_10", "coaptic"),
+        ("TD_COAP_OBS_10", "coap-rs"),
+        ("TD_COAP_OBS_12", "coaptic"),
+        ("TD_COAP_OBS_12", "coap-rs"),
+    ] {
         let result = runner::run_td(
             id,
             Pair {
-                client: "coaptic",
+                client,
                 server: "coaptic",
             },
         );
-        assert!(result.error.is_none(), "{id}: {:?}", result.error);
+        assert!(result.error.is_none(), "{id} {client}: {:?}", result.error);
         let packets = result.capture.snapshot();
         let mut unique = packets.clone();
         let mut seen = std::collections::HashSet::new();
@@ -790,7 +1080,7 @@ fn same_owner_get_preserves_observation_and_explicit_cancel_stops_it() {
             }
             assert!(
                 catalog.grade(id, &changed).is_err(),
-                "{id}: accepted {fault}"
+                "{id} {client}: accepted {fault}"
             );
         }
         if let Some(directory) = std::env::var_os("COAPTIC_OBSERVE_CAPTURE_DIR") {
@@ -799,28 +1089,69 @@ fn same_owner_get_preserves_observation_and_explicit_cancel_stops_it() {
             result
                 .capture
                 .write_pcap(
-                    std::fs::File::create(directory.join(format!("{id}-coaptic.pcap"))).unwrap(),
+                    std::fs::File::create(directory.join(format!("{id}-{client}.pcap"))).unwrap(),
                 )
                 .unwrap();
         }
-        for pair in [
-            Pair {
-                client: "coap-rs",
-                server: "coaptic",
-            },
-            Pair {
-                client: "coaptic",
-                server: "coap-rs",
-            },
-        ] {
-            assert!(
-                runner::run_td(id, pair)
-                    .error
-                    .as_deref()
-                    .unwrap()
-                    .starts_with("SKIP:")
-            );
+    }
+    let pair = Pair {
+        client: "coaptic",
+        server: "coap-rs",
+    };
+    let reverse = runner::run_td("TD_COAP_OBS_10", pair);
+    save_observe_trial(&reverse, "-server-control");
+    let grade = catalog.grade("TD_COAP_OBS_10", &reverse.capture);
+    match reverse.error.as_deref() {
+        None => grade.unwrap(),
+        Some(runner::OBSERVE_SERVER_OWNER_REGISTRATION) => {
+            assert!(grade.is_err(), "stock registration fault cannot be a pass");
+            check_stock_owner_fault(&reverse.capture);
         }
+        actual => panic!("unexpected stock owner result {actual:?}"),
+    }
+    assert!(
+        runner::run_td("TD_COAP_OBS_12", pair)
+            .error
+            .as_deref()
+            .unwrap()
+            .starts_with("SKIP:")
+    );
+}
+
+fn check_stock_owner_fault(capture: &coaptic_plugtest::pcap::Capture) {
+    use coaptic_plugtest::grade::stock_owner_registration_fault;
+    use coaptic_plugtest::pcap::Capture;
+
+    stock_owner_registration_fault(capture).unwrap();
+    let packets = capture.snapshot();
+    for stop in [2, 6, 8, 10, 11] {
+        let short = Capture::new();
+        for packet in &packets[..stop] {
+            short.push(packet.src, packet.dst, &packet.bytes, packet.decrypted);
+        }
+        assert!(stock_owner_registration_fault(&short).is_err());
+    }
+    for fault in [
+        "owner-token",
+        "get-mid",
+        "get-path",
+        "reply-body",
+        "later-token",
+        "last-ack",
+    ] {
+        let changed = Capture::new();
+        for (i, packet) in packets.iter().enumerate() {
+            let mut bytes = packet.bytes.clone();
+            match (fault, i) {
+                ("owner-token", 6 | 7) => bytes[4..12].copy_from_slice(&packets[0].bytes[4..12]),
+                ("get-mid", 6) | ("last-ack", 11) => bytes[3] ^= 1,
+                ("get-path", 6) | ("reply-body", 7) => *bytes.last_mut().unwrap() ^= 1,
+                ("later-token", 8) => bytes[4] ^= 1,
+                _ => {}
+            }
+            changed.push(packet.src, packet.dst, &bytes, packet.decrypted);
+        }
+        assert!(stock_owner_registration_fault(&changed).is_err(), "{fault}");
     }
 }
 
@@ -992,15 +1323,20 @@ fn observed_resource_terminal_errors_and_recovery() {
     use coaptic::message::{Message, Opt, decode, encode, encode_uint};
     use coaptic_plugtest::pcap::Capture;
     let catalog = Catalog::load().unwrap();
-    for id in ["TD_COAP_OBS_07", "TD_COAP_OBS_08"] {
+    for (id, client) in [
+        ("TD_COAP_OBS_07", "coaptic"),
+        ("TD_COAP_OBS_07", "coap-rs"),
+        ("TD_COAP_OBS_08", "coaptic"),
+        ("TD_COAP_OBS_08", "coap-rs"),
+    ] {
         let result = runner::run_td(
             id,
             Pair {
-                client: "coaptic",
+                client,
                 server: "coaptic",
             },
         );
-        assert!(result.error.is_none(), "{id}: {:?}", result.error);
+        assert!(result.error.is_none(), "{id} {client}: {:?}", result.error);
         let packets = result.capture.snapshot();
         let mut unique = packets.clone();
         unique.sort_by_key(|p| p.t_ns);
@@ -1073,7 +1409,7 @@ fn observed_resource_terminal_errors_and_recovery() {
             }
             assert!(
                 catalog.grade(id, &changed).is_err(),
-                "{id} accepted {target} {fault}"
+                "{id} {client} accepted {target} {fault}"
             );
         }
         if let Some(directory) = std::env::var_os("COAPTIC_OBSERVE_CAPTURE_DIR") {
@@ -1082,28 +1418,25 @@ fn observed_resource_terminal_errors_and_recovery() {
             result
                 .capture
                 .write_pcap(
-                    std::fs::File::create(directory.join(format!("{id}-coaptic.pcap"))).unwrap(),
+                    std::fs::File::create(directory.join(format!("{id}-{client}.pcap"))).unwrap(),
                 )
                 .unwrap();
         }
-        for pair in [
-            Pair {
-                client: "coap-rs",
-                server: "coaptic",
-            },
-            Pair {
-                client: "coaptic",
-                server: "coap-rs",
-            },
-        ] {
-            assert!(
-                runner::run_td(id, pair)
-                    .error
-                    .as_deref()
-                    .unwrap()
-                    .starts_with("SKIP:")
-            );
-        }
+    }
+    for id in ["TD_COAP_OBS_07", "TD_COAP_OBS_08"] {
+        assert!(
+            runner::run_td(
+                id,
+                Pair {
+                    client: "coaptic",
+                    server: "coap-rs"
+                }
+            )
+            .error
+            .as_deref()
+            .unwrap()
+            .starts_with("SKIP:")
+        );
     }
 }
 
@@ -1171,24 +1504,7 @@ fn observe_con_and_ack_loss_preserve_nstart_and_recover() {
             .write_pcap(std::fs::File::create(directory.join("obs-11-coaptic.pcap")).unwrap())
             .unwrap();
     }
-    for pair in [
-        Pair {
-            client: "coap-rs",
-            server: "coaptic",
-        },
-        Pair {
-            client: "coaptic",
-            server: "coap-rs",
-        },
-    ] {
-        assert!(
-            runner::run_td(id, pair)
-                .error
-                .as_deref()
-                .unwrap()
-                .starts_with("SKIP:")
-        );
-    }
+    check_stock_observe_trial(id);
     let mut unsupported = runner::peer_by_name("coap-rs").unwrap();
     assert!(
         unsupported
@@ -1198,25 +1514,75 @@ fn observe_con_and_ack_loss_preserve_nstart_and_recover() {
     assert_eq!(unsupported.observe_losses(), 0);
 }
 
+// An otherwise valid follow-up and matching ACK must still fail if both
+// borrow the live observation token (RFC 7959 §3.4).
+fn reject_registration_token_reuse(
+    id: &str,
+    catalog: &Catalog,
+    unique: &[coaptic_plugtest::pcap::Packet],
+    registration: usize,
+    request: usize,
+) {
+    use coaptic::message::decode;
+    use coaptic_plugtest::pcap::Capture;
+    let token = decode(&unique[registration].bytes).unwrap().token();
+    let changed = Capture::new();
+    for (index, packet) in unique.iter().enumerate() {
+        let mut bytes = packet.bytes.clone();
+        if index == request || index == request + 1 {
+            let old = decode(&bytes).unwrap().token().len();
+            bytes[0] = (bytes[0] & 0xf0) | u8::try_from(token.len()).unwrap();
+            bytes.splice(4..4 + old, token.as_bytes().iter().copied());
+        }
+        changed.push(packet.src, packet.dst, &bytes, packet.decrypted);
+    }
+    assert!(
+        catalog.grade(id, &changed).is_err(),
+        "{id} accepted token reuse at {request}"
+    );
+}
+
 #[test]
 fn observe_large_complete_block2_snapshots() {
+    let id = "TD_COAP_OBS_13";
+    for client in ["coap-rs", "coaptic"] {
+        check_observe_large_complete_block2_snapshots(id, client);
+    }
+    assert!(
+        runner::run_td(
+            id,
+            Pair {
+                client: "coaptic",
+                server: "coap-rs"
+            }
+        )
+        .error
+        .as_deref()
+        .unwrap()
+        .starts_with("SKIP:")
+    );
+}
+
+fn check_observe_large_complete_block2_snapshots(id: &str, client: &'static str) {
     use coaptic::message::{Message, Opt, OptionNumber, decode, encode, encode_uint};
     use coaptic_plugtest::pcap::Capture;
-    let id = "TD_COAP_OBS_13";
     let result = runner::run_td(
         id,
         Pair {
-            client: "coaptic",
+            client,
             server: "coaptic",
         },
     );
-    assert!(result.error.is_none(), "{:?}", result.error);
+    assert!(result.error.is_none(), "{id} {client}: {:?}", result.error);
     let catalog = Catalog::load().unwrap();
     let packets = result.capture.snapshot();
     let mut unique = packets.clone();
     unique.sort_by_key(|p| p.t_ns);
     let mut seen = std::collections::HashSet::new();
     unique.retain(|p| seen.insert((p.src, p.dst, p.bytes.clone())));
+    for (registration, request) in [(0, 2), (0, 6), (0, 10)] {
+        reject_registration_token_reuse(id, &catalog, &unique, registration, request);
+    }
     for (target, fault) in [
         (0, "path"),
         (4, "body"),
@@ -1314,47 +1680,57 @@ fn observe_large_complete_block2_snapshots() {
         std::fs::create_dir_all(&directory).unwrap();
         result
             .capture
-            .write_pcap(std::fs::File::create(directory.join("obs-13-coaptic.pcap")).unwrap())
+            .write_pcap(
+                std::fs::File::create(directory.join(format!("obs-13-{client}.pcap"))).unwrap(),
+            )
             .unwrap();
-    }
-    for pair in [
-        Pair {
-            client: "coap-rs",
-            server: "coaptic",
-        },
-        Pair {
-            client: "coaptic",
-            server: "coap-rs",
-        },
-    ] {
-        assert!(
-            runner::run_td(id, pair)
-                .error
-                .as_deref()
-                .unwrap()
-                .starts_with("SKIP:")
-        );
     }
 }
 
 #[test]
 fn observe_pumping_covers_both_initial_sizes_and_complete_notifications() {
+    let id = "TD_COAP_OBS_14";
+    for client in ["coap-rs", "coaptic"] {
+        check_observe_pumping_covers_both_initial_sizes_and_complete_notifications(id, client);
+    }
+    assert!(
+        runner::run_td(
+            id,
+            Pair {
+                client: "coaptic",
+                server: "coap-rs"
+            }
+        )
+        .error
+        .as_deref()
+        .unwrap()
+        .starts_with("SKIP:")
+    );
+}
+
+fn check_observe_pumping_covers_both_initial_sizes_and_complete_notifications(
+    id: &str,
+    client: &'static str,
+) {
     let result = runner::run_td(
-        "TD_COAP_OBS_14",
+        id,
         Pair {
-            client: "coaptic",
+            client,
             server: "coaptic",
         },
     );
     use coaptic::message::{Message, Opt, OptionNumber, decode, encode, encode_uint};
     use coaptic_plugtest::pcap::Capture;
-    assert!(result.error.is_none(), "{:?}", result.error);
+    assert!(result.error.is_none(), "{id} {client}: {:?}", result.error);
     let catalog = Catalog::load().unwrap();
     let packets = result.capture.snapshot();
     let mut unique = packets.clone();
     unique.sort_by_key(|p| p.t_ns);
     let mut seen = std::collections::HashSet::new();
     unique.retain(|p| seen.insert((p.src, p.dst, p.bytes.clone())));
+    for (registration, request) in [(0, 4), (8, 10), (8, 16)] {
+        reject_registration_token_reuse(id, &catalog, &unique, registration, request);
+    }
     assert_eq!(unique.len(), 18);
     for (target, fault) in [
         (0, "path"),
@@ -1476,26 +1852,8 @@ fn observe_pumping_covers_both_initial_sizes_and_complete_notifications() {
             changed.push(src, packet.dst, &bytes, packet.decrypted);
         }
         assert!(
-            catalog.grade("TD_COAP_OBS_14", &changed).is_err(),
+            catalog.grade(id, &changed).is_err(),
             "accepted {target} {fault}"
-        );
-    }
-    for pair in [
-        Pair {
-            client: "coap-rs",
-            server: "coaptic",
-        },
-        Pair {
-            client: "coaptic",
-            server: "coap-rs",
-        },
-    ] {
-        assert!(
-            runner::run_td("TD_COAP_OBS_14", pair)
-                .error
-                .as_deref()
-                .unwrap()
-                .starts_with("SKIP:")
         );
     }
     if let Some(directory) = std::env::var_os("COAPTIC_OBSERVE_CAPTURE_DIR") {
@@ -1503,8 +1861,9 @@ fn observe_pumping_covers_both_initial_sizes_and_complete_notifications() {
         std::fs::create_dir_all(&directory).unwrap();
         result
             .capture
-            .write_pcap(std::fs::File::create(directory.join("obs-14-coaptic.pcap")).unwrap())
+            .write_pcap(
+                std::fs::File::create(directory.join(format!("obs-14-{client}.pcap"))).unwrap(),
+            )
             .unwrap();
     }
-    assert!(result.error.is_none(), "{:?}", result.error);
 }

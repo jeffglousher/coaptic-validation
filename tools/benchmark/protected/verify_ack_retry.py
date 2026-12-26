@@ -3,10 +3,14 @@ import argparse
 import json
 import socket
 import subprocess
-import time
+from pathlib import Path
+import sys
 
 import aiocoap
 from load import check_body
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from udp_readiness import wait_udp_owner
 
 
 def selected_block(sock, number, request_mid, response_mids, *, drop_ack=False):
@@ -47,18 +51,7 @@ def check(server):
     process = subprocess.Popen([server, "127.0.0.1", str(port), "4096", "--fixture-etag",
                                 "--handler-response", "separate-con"], stdout=subprocess.DEVNULL)
     try:
-        # A bind probe consumes no request or pending response before the test.
-        for _ in range(100):
-            if process.poll() is not None:
-                raise ValueError("fixture exited before readiness")
-            with socket.socket(type=socket.SOCK_DGRAM) as probe:
-                try:
-                    probe.bind(("127.0.0.1", port))
-                except OSError:
-                    break
-            time.sleep(.01)
-        else:
-            raise TimeoutError("fixture bind deadline")
+        wait_udp_owner(process, port)
         with socket.socket(type=socket.SOCK_DGRAM) as sock:
             sock.connect(("127.0.0.1", port))
             response_mids = set()

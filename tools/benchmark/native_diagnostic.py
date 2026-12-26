@@ -24,6 +24,7 @@ import time
 import sys
 
 import psutil
+from udp_readiness import wait_udp_owner
 from native_profiles import PROFILE_SIZES, dimensions, validate_concurrency, validate_profile, validate_start_groups
 
 
@@ -785,18 +786,7 @@ def measure(server, client, size, operations, warmup, timeout_ms, policy, securi
             server_started = time.perf_counter_ns()
             sut = subprocess.Popen(command, stdout=server_log, stderr=server_log)
             try:
-                # Readiness sends no protected traffic and consumes no sequence.
-                for _ in range(100):
-                    if sut.poll() is not None:
-                        raise RuntimeError("server exited before readiness")
-                    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-                        try:
-                            probe.bind(("127.0.0.1", port))
-                        except OSError:
-                            break
-                    time.sleep(.01)
-                else:
-                    raise RuntimeError("server bind deadline")
+                wait_udp_owner(sut, port)
                 phases["server_startup_bind"] = (time.perf_counter_ns() - server_started) / 1e9
                 command = [str(Path(client).resolve()), str(port), str(size),
                            str(operations), str(warmup), str(timeout_ms), policy, security]

@@ -47,7 +47,7 @@ def _prepare_macro_locks(expected_revision, output, version, fixtures, pattern):
     for row in selection["locks"]:
         row["final_sha256"] = digest(prepared[SUITE / row["path"]])
     report = dict(library_revision=expected_revision, library_version=version,
-                  lock_change="Coaptic path-package version plus checked macro Syn-major selection; other resolved dependency pins retained",
+                  lock_change="Coaptic path-package version plus checked Syn selection and reviewed process-peer lock for matching core dependency pins",
                   fixtures=fixtures, macro_lock_selection=selection)
     identity = None
     if output is not None:

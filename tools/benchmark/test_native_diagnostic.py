@@ -264,13 +264,11 @@ class ReportTests(unittest.TestCase):
                 return 0
             process.terminate.side_effect, process.wait.side_effect = terminate, wait
         child.stdin, child.stderr = io.StringIO(), io.StringIO()
-        reserve, probe = MagicMock(), MagicMock()
-        reserve.__enter__.return_value, probe.__enter__.return_value = reserve, probe
+        reserve = MagicMock()
+        reserve.__enter__.return_value = reserve
         reserve.getsockname.return_value = ("127.0.0.1", 5683)
-        def bound(_):
+        def bound(server, port):
             clock[0] += 3
-            raise OSError("bound")
-        probe.bind.side_effect = bound
         def launch(command, **kwargs):
             commands.append(command)
             clock[0] += 2 if len(commands) == 1 else 5
@@ -295,7 +293,8 @@ class ReportTests(unittest.TestCase):
                 return result
         with patch("native_diagnostic.subprocess.Popen", side_effect=launch), \
                 patch("native_diagnostic.tempfile.TemporaryDirectory", TimedDirectory), \
-                patch("native_diagnostic.socket.socket", side_effect=(reserve, probe)), \
+                patch("native_diagnostic.socket.socket", return_value=reserve), \
+                patch("native_diagnostic.wait_udp_owner", side_effect=bound) as ready, \
                 patch("native_diagnostic.control_line", side_effect=control), \
                 patch("native_diagnostic.psutil.Process"), \
                 patch("native_diagnostic.snapshot", side_effect=sample) as snapshots, \
@@ -324,7 +323,7 @@ class ReportTests(unittest.TestCase):
         sut.wait.assert_called_once_with(timeout=5)
         self.assertIsNotNone(child.poll())
         reserve.sendto.assert_not_called()
-        probe.sendto.assert_not_called()
+        ready.assert_called_once_with(sut, 5683)
         return result, commands
 
     def test_packaged_run_records_build_sources_without_a_checkout(self):
@@ -544,12 +543,12 @@ class ReportTests(unittest.TestCase):
                 process.poll.return_value = None
                 process.wait.return_value = 0
                 process.terminate.side_effect = lambda p=process: setattr(p.poll, "return_value", 0)
-            reserve, probe = MagicMock(), MagicMock()
-            reserve.__enter__.return_value, probe.__enter__.return_value = reserve, probe
+            reserve = MagicMock()
+            reserve.__enter__.return_value = reserve
             reserve.getsockname.return_value = ("127.0.0.1", 5683)
-            probe.bind.side_effect = OSError("bound")
             with patch("native_diagnostic.subprocess.Popen", side_effect=(sut, child)) as spawn, \
-                    patch("native_diagnostic.socket.socket", side_effect=(reserve, probe)), \
+                    patch("native_diagnostic.socket.socket", return_value=reserve), \
+                    patch("native_diagnostic.wait_udp_owner") as ready, \
                     patch("native_diagnostic.secrets.token_bytes", return_value=b"fixture"), \
                     patch("native_diagnostic.control_line", return_value="ready"), \
                     patch("native_diagnostic.server_resources", side_effect=ValueError("startup refusal")), \
@@ -560,6 +559,7 @@ class ReportTests(unittest.TestCase):
             command = spawn.call_args_list[1].args[0]
             self.assertEqual(command.count("--admission-diagnostics"), int(selected))
             self.assertIn("--gated", command)
+            ready.assert_called_once_with(sut, 5683)
             snapshot.assert_not_called()
             child.stdin.write.assert_not_called()
 
@@ -858,11 +858,9 @@ class ReportTests(unittest.TestCase):
                     process.wait.return_value = 0
                     process.terminate.side_effect = lambda p=process: setattr(p.poll, "return_value", 0)
                 client.stdin, client.stderr = io.StringIO(), io.StringIO()
-                reserve, probe = MagicMock(), MagicMock()
+                reserve = MagicMock()
                 reserve.__enter__.return_value = reserve
                 reserve.getsockname.return_value = ("127.0.0.1", 5683)
-                probe.__enter__.return_value = probe
-                probe.bind.side_effect = OSError("server is bound")
 
                 def launch(command, **kwargs):
                     if "stdout" not in output:
@@ -886,7 +884,8 @@ class ReportTests(unittest.TestCase):
                     self.assertEqual(client.stdin.getvalue(), "")
                     raise SnapshotBoundary()
 
-                with patch("native_diagnostic.socket.socket", side_effect=(reserve, probe)), \
+                with patch("native_diagnostic.socket.socket", return_value=reserve), \
+                     patch("native_diagnostic.wait_udp_owner") as ready, \
                      patch("native_diagnostic.subprocess.Popen", side_effect=launch), \
                      patch("native_diagnostic.control_line", return_value="ready"), \
                      patch("native_diagnostic.time.monotonic", side_effect=lambda: clock[0]), \
@@ -900,7 +899,7 @@ class ReportTests(unittest.TestCase):
                 self.assertEqual(failure.exception.diagnostic["server_log"], expected.decode())
                 self.assertEqual(client.stdin.getvalue(), "")
                 reserve.sendto.assert_not_called()
-                probe.sendto.assert_not_called()
+                ready.assert_called_once_with(sut, 5683)
 
     def test_async_kind_passes_bounds_before_any_credentials_or_socket(self):
         for kind in ("coaptic-async", "coaptic-staged-ready", "coaptic-staged-mio"):

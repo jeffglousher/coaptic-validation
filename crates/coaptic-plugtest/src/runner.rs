@@ -80,7 +80,16 @@ pub(crate) fn harness_lock() -> std::sync::MutexGuard<'static, ()> {
     LOCK.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Run `id` on `pair` and grade against the golden catalog.
+/// Supplemental size filters. These are suite controls outside the TD catalog.
+pub const SIZE_CONTROLS: &[(&str, &str)] = &[
+    ("SIZE_SHORT", "sz=12"),
+    ("SIZE_PREFIX", "sz=12*"),
+    ("SIZE_EXACT", "sz=123"),
+    ("SIZE_1024", "sz=1024"),
+    ("SIZE_2000", "sz=2000"),
+];
+
+/// Run the named TD against the golden catalog, or a size control against exact membership.
 pub fn run_td(id: &str, pair: Pair) -> TdResult {
     let _guard = harness_lock();
     if let Some(reason) = catalog::skip_reason(id) {
@@ -91,7 +100,26 @@ pub fn run_td(id: &str, pair: Pair) -> TdResult {
             capture: Capture::new(),
         };
     }
-    let mut server = match peer_by_name(pair.server) {
+    if matches!(id, "TD_COAP_OBS_01" | "TD_COAP_OBS_10")
+        && pair.client == "coaptic"
+        && pair.server == "coap-rs"
+    {
+        let server = crate::coap_rs::CoapRsPeer::new();
+        let mut client = crate::coaptic::CoapticPeer::new();
+        let run = server.stock_observe_server(&mut client, id == "TD_COAP_OBS_10");
+        return grade_td(id, pair, run, client.take_capture());
+    }
+    let size_control = SIZE_CONTROLS.iter().find(|(name, _)| *name == id);
+    // The stock coap-rs client has no wire tap. Capture at least one side for every pair.
+    let discovery = catalog::LINK.contains(&id) || size_control.is_some();
+    let server = if pair.server == "coap-rs"
+        && (catalog::CONDITIONAL.contains(&id) || (discovery && pair.client == "coap-rs"))
+    {
+        Ok(Box::new(crate::coap_rs::CoapRsPeer::logged_server()) as Box<dyn Peer>)
+    } else {
+        peer_by_name(pair.server)
+    };
+    let mut server = match server {
         Ok(p) => p,
         Err(e) => {
             return TdResult {
@@ -124,7 +152,10 @@ pub fn run_td(id: &str, pair: Pair) -> TdResult {
             };
         }
     };
-    let run = drive_td(id, addr, client.as_mut(), server.as_mut());
+    let run = match size_control {
+        Some((_, query)) => link(client.as_mut(), addr, &[*query]),
+        None => drive_td(id, addr, client.as_mut(), server.as_mut()),
+    };
     // coap-rs ACKs a separate CON before `send` returns, on its own socket.
     // The coaptic server records that ACK on a later poll. Wait until the
     // empty ACK is in the server log so the snapshot is the whole exchange.
@@ -148,8 +179,37 @@ pub fn run_td(id: &str, pair: Pair) -> TdResult {
     }
     capture.extend_from(&server.take_capture());
     server.stop_server();
+    if size_control.is_some() {
+        return TdResult {
+            id: id.to_owned(),
+            pair,
+            error: run.err().map(|e| e.0),
+            capture,
+        };
+    }
+    grade_td(id, pair, run, capture)
+}
+
+fn grade_td(id: &str, pair: Pair, run: Result<(), PeerError>, capture: Capture) -> TdResult {
     let error = match run {
-        Ok(()) => match Catalog::load().and_then(|c| c.grade(id, &capture)) {
+        Ok(()) => match Catalog::load().and_then(|mut c| {
+            if catalog::LINK.contains(&id) && site::link_profile() != "historical" {
+                // Only the typed profile changes the golden query spellings.
+                for (key, value) in [
+                    ("TD_COAP_LINK_02", "rt=type1"),
+                    ("TD_COAP_LINK_04", "rt=type2"),
+                    ("TD_COAP_LINK_05", "if=if*"),
+                ] {
+                    c.tds.get_mut(key).unwrap().coap[0].uri_query = Some(vec![value.to_owned()]);
+                }
+                c.tds.get_mut("TD_COAP_LINK_02").unwrap().coap[1].payload =
+                    Some(crate::grade::ExpectPayload::Obj {
+                        contains: Some("type1".to_owned()),
+                        hex: None,
+                    });
+            }
+            c.grade(id, &capture)
+        }) {
             Ok(()) => None,
             Err(e) => Some(format!("grade: {e}")),
         },
@@ -534,9 +594,22 @@ fn block1(
 
 fn link(client: &mut dyn Peer, dest: SocketAddr, query: &[&str]) -> Result<(), PeerError> {
     let mut r = ClientRequest::get(&[".well-known", "core"]);
-    r.query = query.iter().map(|s| (*s).to_owned()).collect();
-    // Request bounded blocks so the full catalog is not a truncated inline snapshot.
-    r.block2 = Some((0, false, 64));
+    let profile = site::link_profile();
+    let typed = profile != "historical";
+    r.query = query
+        .iter()
+        .map(|s| {
+            if typed {
+                s.to_ascii_lowercase()
+            } else {
+                (*s).to_owned()
+            }
+        })
+        .collect();
+    // The paired plain controls change only the initial Block2 request.
+    if profile != "plain" {
+        r.block2 = Some((0, false, 64));
+    }
     let got = client.send_request(dest, &r)?;
     expect_codes("link", got.code, &[Code::CONTENT])?;
     // Independent expected membership: do not reuse the server's filter.
@@ -547,6 +620,11 @@ fn link(client: &mut dyn Peer, dest: SocketAddr, query: &[&str]) -> Result<(), P
         ["rt=Type2"] => &[0, 1],
         ["if=If*"] => &[0, 1],
         ["sz=*"] => &[0, 5],
+        ["sz=2000"] if typed => &[5],
+        ["sz=1024"] if typed => &[],
+        ["sz=12" | "sz=2000"] => &[],
+        ["sz=12*" | "sz=123"] => &[0],
+        ["sz=1024"] => &[5],
         ["href=/link1"] => &[1],
         ["href=/link*"] => &[1, 2, 3],
         _ => return Err(PeerError("link: unknown expected query".into())),
@@ -585,6 +663,10 @@ fn check_link_payload(
     payload: &[u8],
     indices: &[usize],
 ) -> Result<(), PeerError> {
+    // A filter that matches nothing yields a zero-length representation.
+    if indices.is_empty() && payload.is_empty() && matches!(format, None | Some(40)) {
+        return Ok(());
+    }
     if format != Some(40) {
         return Err(PeerError(
             "link: missing or incorrect application/link-format".into(),
@@ -592,7 +674,12 @@ fn check_link_payload(
     }
     let text = std::str::from_utf8(payload).map_err(|e| PeerError(e.to_string()))?;
     let mut actual: Vec<&str> = text.split(',').collect();
-    let mut expected: Vec<&str> = indices.iter().map(|i| site::LINK_CATALOG[*i]).collect();
+    let directory = if site::link_profile() == "historical" {
+        site::LINK_CATALOG
+    } else {
+        site::TYPED_CATALOG
+    };
+    let mut expected: Vec<&str> = indices.iter().map(|i| directory[*i]).collect();
     actual.sort_unstable();
     expected.sort_unstable();
     if actual != expected {
@@ -681,7 +768,7 @@ fn observe_client_off(
     client: &mut dyn Peer,
     server: &mut dyn Peer,
 ) -> Result<(), PeerError> {
-    if client.name() != "coaptic" || server.name() != "coaptic" {
+    if server.name() != "coaptic" {
         return Err(PeerError(
             "SKIP: independent peer fixture gap #200: OBS05 requires controlled source and owner inspection".into(),
         ));
@@ -695,7 +782,8 @@ fn observe_client_off(
     if !server.observe_owner_present(owner, &token)? {
         return Err(PeerError("missing initial owner".into()));
     }
-    // Keep this socket/App alive but never poll it again: OFF produces no ACK/RST.
+    // Keep the socket bound while OFF so no ACK, RST or OS error is sent.
+    client.suspend_observe_client()?;
     let deadline = std::time::Instant::now() + Duration::from_secs(120);
     server.update_observed(&["obs"], site::OBS_BODY_2)?;
     for attempt in 0..5 {
@@ -739,8 +827,8 @@ fn observe_client_off(
             return Err(PeerError("OBS05 notification after final timeout".into()));
         }
     }
-    let mut recovered = crate::coaptic::CoapticPeer::new();
-    observe_con(dest, &mut recovered, server)?;
+    let mut recovered = peer_by_name(client.name())?;
+    observe_con(dest, recovered.as_mut(), server)?;
     Ok(())
 }
 
@@ -752,7 +840,7 @@ fn observe_server_reset(
     client: &mut dyn Peer,
     server: &mut dyn Peer,
 ) -> Result<(), PeerError> {
-    if client.name() != "coaptic" || server.name() != "coaptic" {
+    if server.name() != "coaptic" {
         return Err(PeerError(
             "SKIP: independent peer fixture gap #200: OBS04 requires same-endpoint reset and refresh controls"
                 .into(),
@@ -798,9 +886,9 @@ fn observe_pumping(
     client: &mut dyn Peer,
     server: &mut dyn Peer,
 ) -> Result<(), PeerError> {
-    if client.name() != "coaptic" || server.name() != "coaptic" {
+    if server.name() != "coaptic" {
         return Err(PeerError(
-            "SKIP: independent peer fixture gap #200: controlled pumping fixture requires Coaptic peers".into(),
+            "SKIP: independent peer fixture gap #200: controlled pumping fixture requires a controlled Coaptic server".into(),
         ));
     }
     for (case, versions) in [[0, 1, 2], [1, 2, 1]].into_iter().enumerate() {
@@ -841,9 +929,9 @@ fn observe_large(
     client: &mut dyn Peer,
     server: &mut dyn Peer,
 ) -> Result<(), PeerError> {
-    if client.name() != "coaptic" || server.name() != "coaptic" {
+    if server.name() != "coaptic" {
         return Err(PeerError(
-            "SKIP: independent peer fixture gap #200: complete large Observe fixture requires Coaptic peers".into(),
+            "SKIP: independent peer fixture gap #200: complete large Observe fixture requires a controlled Coaptic server".into(),
         ));
     }
     let mut registration = ClientRequest::get(&["obs-large"]);
@@ -885,9 +973,9 @@ fn observe_con_loss(
     client: &mut dyn Peer,
     server: &mut dyn Peer,
 ) -> Result<(), PeerError> {
-    if client.name() != "coaptic" || server.name() != "coaptic" {
+    if server.name() != "coaptic" {
         return Err(PeerError(
-            "SKIP: independent peer fixture gap #200: controlled Observe loss requires Coaptic peers".into(),
+            "SKIP: independent peer fixture gap #200: controlled Observe loss requires server ACK-loss control".into(),
         ));
     }
     observe_con(dest, client, server)?;
@@ -896,6 +984,9 @@ fn observe_con_loss(
     let registration =
         coaptic::message::decode(&initial[0].bytes).map_err(|e| format!("registration: {e:?}"))?;
     let token = registration.token().as_bytes().to_vec();
+    let mut duplicate = false;
+    let mut ack_sequence = None;
+    let mut ack_datagram = None;
     for (ack_loss, payload) in [(false, site::OBS_BODY_2), (true, site::OBS_BODY)] {
         if ack_loss {
             server.arm_observe_loss(endpoint, &token, true)?;
@@ -910,6 +1001,7 @@ fn observe_con_loss(
                 return Err(PeerError("CON loss was not consumed".into()));
             }
         }
+        let mut delivered = None;
         if ack_loss {
             let first = client.take_notification(Duration::from_secs(1))?;
             if first.payload != payload
@@ -926,6 +1018,9 @@ fn observe_con_loss(
             if server.observe_losses() != 1 {
                 return Err(PeerError("ACK loss was not consumed".into()));
             }
+            ack_sequence = first.observe;
+            ack_datagram = first.datagram;
+            delivered = Some(first);
         }
         // Attempt another notification without changing stored resource state.
         // While the first CON remains outstanding, it must not bypass NSTART.
@@ -952,10 +1047,37 @@ fn observe_con_loss(
         }
         let expected = if ack_loss { 4 } else { 3 };
         let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        let mut settled = None;
         loop {
-            client.observe_quiet_for(Duration::from_millis(20))?;
-            if server.take_capture().snapshot().len() >= before + expected {
-                break;
+            let repeated = client.observe_during(Duration::from_millis(20))?;
+            let packets = server.take_capture().snapshot();
+            if let Some(repeated) = repeated {
+                // Only a second complete application callback *after* the
+                // server retransmitted the identical CON is this peer failure.
+                // A different delivery or missing retry remains a harness error.
+                if duplicate
+                    || delivered.as_ref() != Some(&repeated)
+                    || packets.len() < before + 3
+                    || packets[before].bytes != packets[before + 2].bytes
+                {
+                    return Err("unexpected delivery during Observe loss recovery".into());
+                }
+                let retry = coaptic::message::decode(&packets[before + 2].bytes)
+                    .map_err(|error| format!("invalid retry: {error:?}"))?;
+                if repeated.datagram != Some((retry.message_id(), retry.token()))
+                    || retry.observe().and_then(Result::ok) != repeated.observe
+                    || retry.payload() != repeated.payload
+                {
+                    return Err("Observe callback did not match retry".into());
+                }
+                duplicate = true;
+            }
+            if packets.len() >= before + expected {
+                // The SDK may emit its ACK before scheduling the callback.
+                let since = settled.get_or_insert_with(std::time::Instant::now);
+                if !ack_loss || since.elapsed() >= Duration::from_millis(100) {
+                    break;
+                }
             }
             if std::time::Instant::now() >= deadline {
                 return Err(PeerError("Observe loss retry/ACK timeout".into()));
@@ -969,6 +1091,32 @@ fn observe_con_loss(
     {
         return Err(PeerError("Observe loss ownership/count changed".into()));
     }
+    if client.name() == "coap-rs" {
+        // The PCAP demonstrates retry and ACK ownership, but application
+        // delivery must be recorded separately. Correlate both before logging.
+        let capture = server.take_capture();
+        Catalog::load()?.grade("TD_COAP_OBS_11", &capture)?;
+        let packets = capture.snapshot();
+        let sequence = ack_sequence.ok_or("missing ACK-loss delivery")?;
+        let (mid, token) = ack_datagram.ok_or("missing ACK-loss SDK header")?;
+        for index in [9, 11] {
+            let wire = coaptic::message::decode(&packets[index].bytes)
+                .map_err(|error| format!("invalid ACK-loss packet: {error:?}"))?;
+            if (wire.message_id(), wire.token()) != (mid, token)
+                || wire.observe().and_then(Result::ok) != Some(sequence)
+            {
+                return Err("ACK-loss callback and wire identity disagree".into());
+            }
+        }
+        eprintln!(
+            "obs11_callback client=coap-rs mid={} sequence={sequence} deliveries={}",
+            mid.get(),
+            1 + usize::from(duplicate)
+        );
+    }
+    if duplicate {
+        return Err(OBSERVE_DUPLICATE_DELIVERY.into());
+    }
     Ok(())
 }
 
@@ -978,9 +1126,9 @@ fn observe_resource_terminal(
     client: &mut dyn Peer,
     server: &mut dyn Peer,
 ) -> Result<(), PeerError> {
-    if client.name() != "coaptic" || server.name() != "coaptic" {
+    if server.name() != "coaptic" {
         return Err(PeerError(
-            "SKIP: independent peer fixture gap #200: terminal resource fixture requires Coaptic peers".into(),
+            "SKIP: independent peer fixture gap #200: terminal resource fixture requires controlled server mutation".into(),
         ));
     }
     observe_con(dest, client, server)?;
@@ -1077,9 +1225,6 @@ fn observe_owner_request(
     client: &mut dyn Peer,
     server: &mut dyn Peer,
 ) -> Result<(), PeerError> {
-    if client.name() != "coaptic" || server.name() != "coaptic" {
-        return Err(PeerError("SKIP: independent peer fixture gap #200: same-owner Observe requests need the Coaptic client and controlled CON server".into()));
-    }
     observe_con(dest, client, server)?;
     let endpoint = client
         .local_addr()
@@ -1124,13 +1269,30 @@ fn observe_owner_request(
     Ok(())
 }
 
+/// Stock observer sent a NON registration response without the required format.
+pub const OBSERVE_SERVER_REGISTRATION: &str =
+    "OBS_01 stock server returned NON on CON registration and omitted Content-Format";
+
+/// The plain GET and subsequent updates completed, but registration failed its TD.
+pub const OBSERVE_SERVER_OWNER_REGISTRATION: &str =
+    "OBS_10 stock server returned NON on CON registration and omitted Content-Format";
+
+/// A matching empty ACK was observed after the client's registration was lost.
+pub const OBSERVE_RESTART_ACK: &str =
+    "OBS_06 restarted client acknowledged unknown CON instead of resetting it";
+/// The SDK delivered a second callback after the same CON was retried.
+pub const OBSERVE_DUPLICATE_DELIVERY: &str =
+    "OBS_11 duplicate application delivery on ACK-loss retry (2 deliveries for one notification)";
+
 fn observe_restart(
     dest: SocketAddr,
     client: &mut dyn Peer,
     server: &mut dyn Peer,
 ) -> Result<(), PeerError> {
-    if client.name() != "coaptic" || server.name() != "coaptic" {
-        return Err(PeerError("SKIP: independent peer fixture gap #200: OBS_06 needs controlled same-endpoint client restart and CON server".into()));
+    if server.name() != "coaptic" {
+        return Err(PeerError(
+            "SKIP: independent peer fixture gap #200: OBS_06 needs a controlled CON server".into(),
+        ));
     }
     observe_con(dest, client, server)?;
     let endpoint = client
@@ -1144,12 +1306,11 @@ fn observe_restart(
     let deadline = std::time::Instant::now() + Duration::from_secs(1);
     loop {
         client.observe_quiet_for(Duration::from_millis(20))?;
-        let reset = server.take_capture().snapshot().iter().any(|packet| {
-            packet.src == endpoint
-                && packet.dst == dest
-                && coaptic::message::decode(&packet.bytes).is_ok_and(|p| p.ty() == Type::Reset)
-        });
-        if reset {
+        let packets = server.take_capture().snapshot();
+        if packets.len() >= 8 {
+            if crate::grade::restart_control(&packets)? == Type::Acknowledgement {
+                return Err(OBSERVE_RESTART_ACK.into());
+            }
             break;
         }
         if std::time::Instant::now() >= deadline {

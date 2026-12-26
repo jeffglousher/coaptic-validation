@@ -7,9 +7,10 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use coap::Server;
-use coap::client::{ObserveMessage, UdpCoAPClient};
+use coap::client::{ClientTransport, CoAPClient, ObserveMessage, UdpCoAPClient, UdpTransport};
 use coap::request::RequestBuilder;
-use coap::server::{Listener, Responder, TransportRequestSender};
+use coap::server::{Listener, Responder, TransportRequestSender, UdpCoapListener};
+use coap_lite::block_handler::BlockValue;
 use coap_lite::{
     CoapOption, CoapRequest, ContentFormat as LiteCf, MessageClass, MessageType as LiteType,
     RequestType, ResponseType,
@@ -17,6 +18,7 @@ use coap_lite::{
 use tokio::runtime::Runtime;
 use tokio::sync::oneshot;
 
+use crate::observe_loss::ObserveLoss;
 use crate::pcap::Capture;
 use crate::peer::{ClientRequest, ClientResponse, Peer, PeerError};
 use crate::site;
@@ -26,10 +28,13 @@ use coaptic::message::{Code, Type};
 pub struct CoapRsPeer {
     rt: Runtime,
     capture: Capture,
+    log_server: bool,
     stop: Option<oneshot::Sender<()>>,
     addr: Option<SocketAddr>,
     notify: crate::peer::NotifyMailbox,
     observe: Option<ObserveHold>,
+    off: Option<UdpSocket>,
+    restarted: Option<ObserveOwner>,
 }
 
 const OBSERVE_QUEUE: usize = 8;
@@ -42,14 +47,139 @@ struct ObserveHold {
     owner: Option<ObserveOwner>,
 }
 
+// coap-rs delivers the reassembled payload with the *last* packet's header.
+// Retain one actual first block for sequence attribution. SDK requests,
+// response matching, ACKs and reassembly all stay in coap-rs.
+type BlockZero = Arc<Mutex<Option<coap_lite::Packet>>>;
+
+struct ObserveTransport {
+    udp: UdpTransport,
+    first: BlockZero,
+    loss: ObserveLoss,
+}
+
+#[async_trait]
+impl ClientTransport for ObserveTransport {
+    async fn send(&self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.udp.send(bytes).await
+    }
+
+    async fn recv(&self, bytes: &mut [u8]) -> std::io::Result<(usize, Option<SocketAddr>)> {
+        let (len, source) = self.udp.recv(bytes).await?;
+        // The same owner-scoped, single-use rule drops the datagram before
+        // either SDK sees it. Never fabricate an ACK or suppress a retry.
+        let (len, source) = if source == Some(self.udp.peer_addr)
+            && self.loss.received(self.udp.peer_addr, &bytes[..len])
+        {
+            self.udp.recv(bytes).await?
+        } else {
+            (len, source)
+        };
+        if source != Some(self.udp.peer_addr) {
+            return Err(std::io::Error::other("unexpected Observe source"));
+        }
+        let packet = coap_lite::Packet::from_bytes(&bytes[..len])
+            .map_err(|_| std::io::Error::other("invalid Observe packet"))?;
+        if packet
+            .get_first_option_as::<BlockValue>(CoapOption::Block2)
+            .is_some_and(|b| b.is_ok_and(|b| b.num == 0 && b.more))
+        {
+            let mut first = self.first.lock().expect("Observe block zero");
+            if first.is_some() {
+                return Err(std::io::Error::other("overlapping Observe snapshots"));
+            }
+            *first = Some(packet);
+        }
+        Ok((len, source))
+    }
+}
+
+fn observed_response(
+    packet: &coap_lite::Packet,
+    registration: &[u8],
+    first: &BlockZero,
+) -> Result<ClientResponse, PeerError> {
+    let mut response = from_lite(packet);
+    let Some(block) = packet.get_first_option_as::<BlockValue>(CoapOption::Block2) else {
+        if first.lock().expect("Observe block zero").is_some() {
+            return Err("unfinished Observe block zero".into());
+        }
+        return Ok(response);
+    };
+    let first = first
+        .lock()
+        .expect("Observe block zero")
+        .take()
+        .ok_or("missing Observe block zero")?;
+    let sequence = first
+        .get_observe_value()
+        .and_then(Result::ok)
+        .ok_or("missing block-zero Observe sequence")?;
+    if !block.is_ok_and(|b| b.num == 1 && !b.more && b.size() == 1024)
+        || !first
+            .get_first_option_as::<BlockValue>(CoapOption::Block2)
+            .is_some_and(|b| b.is_ok_and(|b| b.num == 0 && b.more && b.size() == 1024))
+        || first.get_token() != registration
+        || packet.get_token() == registration
+        || response.observe.is_some()
+        || first.payload.len() != 1024
+        || response.payload.len() <= first.payload.len()
+        || !response.payload.starts_with(&first.payload)
+        || response.etag.len() != 1
+        || first.get_first_option(CoapOption::ETag) != response.etag.first()
+        || first.get_first_option(CoapOption::ContentFormat)
+            != packet.get_first_option(CoapOption::ContentFormat)
+    {
+        return Err("Observe callback did not match block zero".into());
+    }
+    response.observe = Some(sequence);
+    Ok(response)
+}
+
 struct ObserveOwner {
     registration_token: Vec<u8>,
     next_readback: u64,
-    client: UdpCoAPClient,
+    state: Observation,
+    // Keep a dormant handle for the OFF scenario after stopping the SDK runtime.
+    socket: UdpSocket,
+    client: CoAPClient<ObserveTransport>,
+    first: BlockZero,
+    loss: ObserveLoss,
     destination: SocketAddr,
     path: Vec<String>,
     query: Vec<String>,
     accept: Option<u16>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Observation {
+    Active,
+    Terminal,
+    Cancelled,
+}
+
+impl ObserveOwner {
+    // The SDK generates MIDs but leaves request tokens to callers. Burn
+    // every token before I/O, including failed requests and recovery.
+    fn fresh_token(&mut self) -> Result<Vec<u8>, PeerError> {
+        loop {
+            let token = self.next_readback.to_be_bytes();
+            self.next_readback = self
+                .next_readback
+                .checked_add(1)
+                .ok_or("Observe read-back token space exhausted")?;
+            if token.as_slice() != self.registration_token {
+                return Ok(token.to_vec());
+            }
+        }
+    }
+
+    fn matches(&self, dest: SocketAddr, req: &ClientRequest) -> bool {
+        dest == self.destination
+            && req.path == self.path
+            && req.query == self.query
+            && req.accept == self.accept
+    }
 }
 
 impl ObserveHold {
@@ -77,6 +207,8 @@ fn queue_notification(
     sender: &std::sync::mpsc::SyncSender<Result<ClientResponse, PeerError>>,
     failed: &AtomicBool,
     packet: std::io::Result<coap_lite::Packet>,
+    registration: &[u8],
+    first: &BlockZero,
 ) {
     if failed.load(Ordering::Acquire) {
         return;
@@ -87,7 +219,7 @@ fn queue_notification(
                 failed.store(true, Ordering::Release);
                 return;
             }
-            Ok(from_lite(&packet))
+            observed_response(&packet, registration, first)
         }
         Err(error) => Err(PeerError(error.to_string())),
     };
@@ -115,11 +247,300 @@ impl CoapRsPeer {
         Self {
             rt,
             capture: Capture::new(),
+            log_server: false,
             stop: None,
             addr: None,
             notify: Arc::new(Mutex::new(None)),
             observe: None,
+            off: None,
+            restarted: None,
         }
+    }
+
+    pub(crate) fn logged_server() -> Self {
+        let mut server = Self::new();
+        server.log_server = true;
+        server
+    }
+
+    /// Native Observe handles registration, notification and ACKs. The
+    /// application owns only the representation for PUT and unrelated GET.
+    pub(crate) fn stock_observe_server(
+        &self,
+        client: &mut dyn Peer,
+        owner_get: bool,
+    ) -> Result<(), PeerError> {
+        let scenario = if owner_get { "OBS_10" } else { "OBS_01" };
+        let (dest, publisher) = self
+            .rt
+            .block_on(async {
+                let socket = tokio::net::UdpSocket::bind("127.0.0.1:0").await?;
+                let dest = socket.local_addr()?;
+                let mut server =
+                    Server::from_listeners(vec![Box::new(UdpCoapListener::from_socket(socket))]);
+                // In coap 0.28.1 this argument is named bypass.
+                server.automatic_observe_handling(false).await;
+                let latest = Mutex::new(None);
+                self.rt.spawn(
+                    server.run(move |mut request: Box<CoapRequest<SocketAddr>>| {
+                        stock_representation(&mut request, &latest);
+                        std::future::ready(request)
+                    }),
+                );
+                let publisher =
+                    UdpCoAPClient::new_with_std_socket(UdpSocket::bind("127.0.0.1:0")?, dest)
+                        .await?;
+                Ok::<_, std::io::Error>((dest, publisher))
+            })
+            .map_err(|error| PeerError(error.to_string()))?;
+
+        // Seed a resource and trigger each change through the actual SDK
+        // before grading. The client-only PCAP excludes this other endpoint.
+        let publish = |step: u8, payload: &[u8]| -> Result<(), PeerError> {
+            let mut request = CoapRequest::<SocketAddr>::new();
+            request.set_method(RequestType::Put);
+            request.set_path("obs");
+            request.message.header.set_type(LiteType::Confirmable);
+            request.message.set_token(vec![step]);
+            request.message.set_content_format(LiteCf::TextPlain);
+            request.message.payload = payload.to_vec();
+            let response = self
+                .rt
+                .block_on(async {
+                    tokio::time::timeout(Duration::from_secs(2), publisher.send(request)).await
+                })
+                .map_err(|_| PeerError(format!("{scenario} publisher timeout")))?
+                .map_err(|error| PeerError(error.to_string()))?;
+            if response.message.header.get_type() != LiteType::Acknowledgement
+                || response.message.header.code != MessageClass::Response(ResponseType::Changed)
+                || response.message.get_token() != [step]
+            {
+                return Err(format!("{scenario} publisher response").into());
+            }
+            Ok(())
+        };
+        publish(1, site::OBS_BODY)?;
+        let mut registration = ClientRequest::get(&["obs"]);
+        registration.observe = Some(0);
+        let first = match client.begin_observe(dest, &registration) {
+            Ok(response) => response,
+            Err(error) => {
+                // Distinguish a rejected malformed registration from silence.
+                let trace = client.take_capture();
+                if trace.snapshot().len() == 2
+                    && crate::grade::stock_registration_fault(&trace).is_ok()
+                {
+                    if owner_get {
+                        return Err("OBS_10 registration rejected before plain GET".into());
+                    }
+                    return Err(crate::runner::OBSERVE_SERVER_REGISTRATION.into());
+                }
+                return Err(error);
+            }
+        };
+        let stock_fault = first.ty == Type::NonConfirmable && first.content_format.is_none();
+        if first.code != Code::CONTENT
+            || first.payload != site::OBS_BODY
+            || first.observe.is_none()
+            || (!stock_fault
+                && (first.ty != Type::Acknowledgement || first.content_format != Some(0)))
+        {
+            return Err(format!("{scenario} stock server initial representation").into());
+        }
+        let changes = |client: &mut dyn Peer, start: u8| -> Result<(), PeerError> {
+            for (step, body) in [(start, site::OBS_BODY_2), (start + 1, site::OBS_BODY)] {
+                std::thread::sleep(Duration::from_millis(20));
+                publish(step, body)?;
+                let next = client.take_notification(Duration::from_secs(3))?;
+                if next.ty != Type::Confirmable
+                    || next.code != Code::CONTENT
+                    || next.payload != body
+                    || next.observe.is_none()
+                    || next.content_format != first.content_format
+                {
+                    return Err(format!("{scenario} stock server notification").into());
+                }
+            }
+            client.observe_quiet_for(Duration::from_millis(20))
+        };
+        changes(client, 2)?;
+        if owner_get {
+            let endpoint = client
+                .local_addr()
+                .ok_or("OBS_10 missing client endpoint")?;
+            let reply = client.request_on_observe(dest, &ClientRequest::get(&["obs"]))?;
+            if reply.ty != Type::Acknowledgement
+                || reply.code != Code::CONTENT
+                || reply.content_format != Some(0)
+                || reply.observe.is_some()
+                || reply.payload != site::OBS_BODY
+                || client.local_addr() != Some(endpoint)
+            {
+                return Err("OBS_10 stock server plain GET".into());
+            }
+            changes(client, 4)?;
+            if stock_fault {
+                crate::grade::stock_owner_registration_fault(&client.take_capture())?;
+                return Err(crate::runner::OBSERVE_SERVER_OWNER_REGISTRATION.into());
+            }
+        } else if stock_fault {
+            crate::grade::stock_registration_fault(&client.take_capture())?;
+            return Err(crate::runner::OBSERVE_SERVER_REGISTRATION.into());
+        }
+        Ok(())
+    }
+
+    fn sdk_client(
+        &self,
+        socket: &UdpSocket,
+        dest: SocketAddr,
+        first: &BlockZero,
+        loss: &ObserveLoss,
+    ) -> Result<CoAPClient<ObserveTransport>, PeerError> {
+        let transport = socket
+            .try_clone()
+            .map_err(|error| PeerError(error.to_string()))?;
+        transport
+            .set_nonblocking(true)
+            .map_err(|error| PeerError(error.to_string()))?;
+        let _entered = self.rt.enter();
+        Ok(CoAPClient::from_transport(ObserveTransport {
+            udp: UdpTransport {
+                socket: tokio::net::UdpSocket::from_std(transport)
+                    .map_err(|error| PeerError(error.to_string()))?,
+                peer_addr: dest,
+            },
+            first: Arc::clone(first),
+            loss: loss.clone(),
+        }))
+    }
+
+    fn power_off(&mut self) -> Result<ObserveOwner, PeerError> {
+        let mut hold = self.observe.take().ok_or("missing Observe listener")?;
+        let owner = hold.owner.take().ok_or("missing Observe transport")?;
+        // Stop every SDK task without issuing a deregistration. The dormant
+        // socket handle preserves the endpoint across OFF or restart.
+        hold.cancel.take();
+        let previous = std::mem::take(self);
+        self.addr = previous.addr;
+        drop(previous);
+        Ok(owner)
+    }
+
+    fn register(
+        &mut self,
+        dest: SocketAddr,
+        req: &ClientRequest,
+        refresh: bool,
+    ) -> Result<ClientResponse, PeerError> {
+        if req.path.len() > 8
+            || req.query.len() > 8
+            || req
+                .path
+                .iter()
+                .chain(&req.query)
+                .map(String::len)
+                .sum::<usize>()
+                > 512
+        {
+            return Err("Observe owner identity exceeds fixture bound".into());
+        }
+        let mut registration = build_lite_request(req)?;
+        let retained = self
+            .observe
+            .as_ref()
+            .and_then(|hold| hold.owner.as_ref())
+            .is_some_and(|owner| owner.state != Observation::Active || refresh);
+        let mut owner = if let Some(restarted) = &mut self.restarted {
+            if !restarted.matches(dest, req) || req.observe != Some(0) || refresh {
+                return Err("invalid registration after restart".into());
+            }
+            let token = restarted.fresh_token()?;
+            registration.message.set_token(token.clone());
+            restarted.registration_token = token;
+            self.restarted.take().ok_or("missing restarted transport")?
+        } else if retained {
+            let hold = self.observe.as_mut().ok_or("missing Observe listener")?;
+            let owner = hold.owner.as_mut().ok_or("missing Observe transport")?;
+            if hold.failed.load(Ordering::Acquire)
+                || !owner.matches(dest, req)
+                || req.observe != Some(0)
+            {
+                return Err("invalid same-endpoint registration".into());
+            }
+            let token = if refresh {
+                owner.registration_token.clone()
+            } else {
+                owner.fresh_token()?
+            };
+            registration.message.set_token(token.clone());
+            owner.registration_token = token;
+            // Refresh replaces the SDK callback for this token. A terminal
+            // error already ended the relation. Neither sends another cancel.
+            hold.cancel.take();
+            hold.owner.take().ok_or("missing Observe transport")?
+        } else {
+            self.observe = None;
+            let socket = UdpSocket::bind(if dest.is_ipv4() {
+                "127.0.0.1:0"
+            } else {
+                "[::1]:0"
+            })
+            .map_err(|error| PeerError(error.to_string()))?;
+            let local = socket
+                .local_addr()
+                .map_err(|error| PeerError(error.to_string()))?;
+            self.addr = Some(local);
+            if registration.message.get_token().is_empty() {
+                // Simultaneously bound fixture clients need distinct initial tokens.
+                registration
+                    .message
+                    .set_token(u64::from(local.port()).to_be_bytes().to_vec());
+            }
+            let first = BlockZero::default();
+            let loss = ObserveLoss::default();
+            let client = self.sdk_client(&socket, dest, &first, &loss)?;
+            ObserveOwner {
+                registration_token: registration.message.get_token().to_vec(),
+                next_readback: 1,
+                state: Observation::Active,
+                socket,
+                client,
+                first,
+                loss,
+                destination: dest,
+                path: req.path.clone(),
+                query: req.query.clone(),
+                accept: req.accept,
+            }
+        };
+        self.observe = None;
+        owner.state = Observation::Active;
+        owner.client.set_receive_timeout(req.timeout);
+        let (sender, notifications) = std::sync::mpsc::sync_channel(OBSERVE_QUEUE);
+        let failed = Arc::new(AtomicBool::new(false));
+        let callback_failed = Arc::clone(&failed);
+        let first = Arc::clone(&owner.first);
+        let registration_token = owner.registration_token.clone();
+        let cancel = self
+            .rt
+            .block_on(owner.client.observe_with(registration, move |response| {
+                queue_notification(
+                    &sender,
+                    &callback_failed,
+                    response,
+                    &registration_token,
+                    &first,
+                );
+            }))
+            .map_err(|error| PeerError(error.to_string()))?;
+        self.observe = Some(ObserveHold {
+            notifications,
+            failed,
+            cancel: Some(cancel),
+            owner: Some(owner),
+        });
+        self.take_notification(req.timeout)
     }
 }
 
@@ -134,8 +555,9 @@ impl Peer for CoapRsPeer {
         let (tx, rx) = oneshot::channel();
         let (addr_tx, addr_rx) = std::sync::mpsc::channel();
         let notify = Arc::clone(&self.notify);
+        let log = self.log_server.then(|| self.capture.clone());
         self.rt.spawn(async move {
-            let listener = match SeparateListener::bind("127.0.0.1:0").await {
+            let listener = match SeparateListener::bind("127.0.0.1:0", log).await {
                 Ok(listener) => listener,
                 Err(e) => {
                     eprintln!("coap-rs bind: {e}");
@@ -185,7 +607,7 @@ impl Peer for CoapRsPeer {
             return raw_ping(dest, req.timeout, &self.capture);
         }
         let dest_s = dest.to_string();
-        let built = build_lite_request(req, &dest_s)?;
+        let built = build_lite_request(req)?;
         let timeout = req.timeout;
         let resp = self
             .rt
@@ -212,68 +634,101 @@ impl Peer for CoapRsPeer {
         dest: SocketAddr,
         req: &ClientRequest,
     ) -> Result<ClientResponse, PeerError> {
-        self.observe = None;
-        if req.path.len() > 8
-            || req.query.len() > 8
-            || req
-                .path
-                .iter()
-                .chain(&req.query)
-                .map(String::len)
-                .sum::<usize>()
-                > 512
+        self.register(dest, req, false)
+    }
+
+    fn suspend_observe_client(&mut self) -> Result<(), PeerError> {
+        self.off = Some(self.power_off()?.socket);
+        Ok(())
+    }
+
+    fn restart_observe_client(&mut self) -> Result<(), PeerError> {
+        let mut owner = self.power_off()?;
+        drop(owner.client);
+        // A new SDK instance starts on the same socket with no registration.
+        // Only the harness keeps the prior request identity for recovery.
+        owner.first = BlockZero::default();
+        owner.loss = ObserveLoss::default();
+        owner.client =
+            self.sdk_client(&owner.socket, owner.destination, &owner.first, &owner.loss)?;
+        self.addr = Some(
+            owner
+                .socket
+                .local_addr()
+                .map_err(|error| PeerError(error.to_string()))?,
+        );
+        self.restarted = Some(owner);
+        Ok(())
+    }
+
+    fn arm_observe_loss(
+        &mut self,
+        peer: SocketAddr,
+        token: &[u8],
+        ack: bool,
+    ) -> Result<(), PeerError> {
+        let owner = self
+            .observe
+            .as_ref()
+            .and_then(|hold| hold.owner.as_ref())
+            .ok_or("CON loss requires observation")?;
+        if ack
+            || owner.destination != peer
+            || owner.registration_token != token
+            || owner.path != ["obs"]
+            || owner.state != Observation::Active
         {
-            return Err("Observe owner identity exceeds fixture bound".into());
+            return Err("loss owner not registered".into());
         }
-        let destination = dest.to_string();
-        let mut registration = build_lite_request(req, &destination)?;
-        if registration.message.get_token().is_empty() {
-            registration.message.set_token(0u64.to_be_bytes().to_vec());
+        owner.loss.arm(peer, token, false).map_err(Into::into)
+    }
+
+    fn observe_losses(&self) -> usize {
+        self.observe
+            .as_ref()
+            .and_then(|hold| hold.owner.as_ref())
+            .map_or(0, |owner| owner.loss.consumed())
+    }
+
+    fn observe_quiet_for(&mut self, duration: Duration) -> Result<(), PeerError> {
+        if self.observe_during(duration)?.is_some() {
+            return Err("unexpected Observe delivery during quiet interval".into());
         }
-        let registration_token = registration.message.get_token().to_vec();
-        let (sender, notifications) = std::sync::mpsc::sync_channel(OBSERVE_QUEUE);
-        let failed = Arc::new(AtomicBool::new(false));
-        let callback_failed = Arc::clone(&failed);
-        let timeout = req.timeout;
-        let (client, cancel, local) = self
-            .rt
-            .block_on(async move {
-                let socket = UdpSocket::bind(if dest.is_ipv4() {
-                    "127.0.0.1:0"
-                } else {
-                    "[::1]:0"
-                })?;
-                let local = socket.local_addr()?;
-                let mut client = UdpCoAPClient::new_with_std_socket(socket, &destination).await?;
-                client.set_receive_timeout(timeout);
-                let cancel = client
-                    .observe_with(registration, move |response| {
-                        queue_notification(&sender, &callback_failed, response);
-                    })
-                    .await?;
-                Ok::<_, std::io::Error>((client, cancel, local))
-            })
-            .map_err(|error| PeerError(error.to_string()))?;
-        self.addr = Some(local);
-        self.observe = Some(ObserveHold {
-            notifications,
-            failed,
-            cancel: Some(cancel),
-            owner: Some(ObserveOwner {
-                registration_token,
-                next_readback: 1,
-                client,
-                destination: dest,
-                path: req.path.clone(),
-                query: req.query.clone(),
-                accept: req.accept,
-            }),
-        });
-        let response = self.take_notification(req.timeout);
-        if response.is_err() {
-            self.observe = None;
+        Ok(())
+    }
+
+    fn observe_during(&mut self, duration: Duration) -> Result<Option<ClientResponse>, PeerError> {
+        use std::sync::mpsc::RecvTimeoutError;
+        if self.restarted.is_some() {
+            // The fresh SDK receive loop is live without an application
+            // subscription. Its actual ACK or RST is checked on the server tap.
+            std::thread::sleep(duration);
+            return Ok(None);
         }
-        response
+        let hold = self.observe.as_ref().ok_or("missing Observe owner")?;
+        let start = std::time::Instant::now();
+        let response = match hold.notifications.recv_timeout(duration) {
+            Ok(delivery) => Some(delivery?),
+            Err(RecvTimeoutError::Timeout) => None,
+            Err(RecvTimeoutError::Disconnected)
+                if hold
+                    .owner
+                    .as_ref()
+                    .is_some_and(|o| o.state == Observation::Cancelled) =>
+            {
+                // Explicit GET with the same token replaces the SDK callback.
+                // The runner also checks the server wire log over the whole interval.
+                std::thread::sleep(duration.saturating_sub(start.elapsed()));
+                None
+            }
+            Err(RecvTimeoutError::Disconnected) => {
+                return Err("Observe listener disconnected".into());
+            }
+        };
+        if hold.failed.load(Ordering::Acquire) {
+            return Err("observe notification queue or wire limit exceeded".into());
+        }
+        Ok(response)
     }
 
     fn take_notification(&mut self, timeout: Duration) -> Result<ClientResponse, PeerError> {
@@ -282,8 +737,20 @@ impl Peer for CoapRsPeer {
             .as_ref()
             .ok_or("same-owner request not supported without Observe client")?
             .receive(timeout);
-        if response.is_err() {
-            self.observe = None;
+        match &response {
+            Err(_) => self.observe = None,
+            Ok(packet)
+                if matches!(packet.code, Code::NOT_FOUND | Code::NOT_ACCEPTABLE)
+                    && packet.observe.is_none() =>
+            {
+                if let Some(hold) = self.observe.as_mut() {
+                    hold.cancel.take();
+                    if let Some(owner) = &mut hold.owner {
+                        owner.state = Observation::Terminal;
+                    }
+                }
+            }
+            _ => {}
         }
         response
     }
@@ -298,16 +765,13 @@ impl Peer for CoapRsPeer {
             .as_mut()
             .ok_or("same-owner request not supported without Observe client")?;
         let owner = hold.owner.as_mut().ok_or("no retained Observe transport")?;
-        // Only ordinary read-back is qualified here. Refresh/cancellation must
-        // not overwrite the existing Observe token's receive subscription.
         if hold.failed.load(Ordering::Acquire)
-            || dest != owner.destination
-            || req.path != owner.path
-            || req.query != owner.query
-            || req.accept != owner.accept
+            || !owner.matches(dest, req)
+            || owner.state == Observation::Cancelled
+            || (owner.state == Observation::Terminal && req.observe.is_some())
             || req.ty != Type::Confirmable
             || req.code != Code::GET
-            || req.observe.is_some()
+            || req.observe.is_some_and(|value| value > 1)
             || !req.payload.is_empty()
             || req.content_format.is_some()
             || !req.etag.is_empty()
@@ -318,22 +782,23 @@ impl Peer for CoapRsPeer {
             || req.timeout.is_zero()
             || req.timeout > Duration::from_secs(3)
         {
-            return Err("unsupported same-owner Observe read-back".into());
+            return Err("unsupported same-owner Observe request".into());
         }
-        let mut request = build_lite_request(req, &dest.to_string())?;
-        // The SDK send path allocates MIDs but leaves request tokens to callers.
-        // Burn each finite token before I/O, including failed requests.
-        let token = loop {
-            let token = owner.next_readback.to_be_bytes();
-            owner.next_readback = owner
-                .next_readback
-                .checked_add(1)
-                .ok_or("Observe read-back token space exhausted")?;
-            if token.as_slice() != owner.registration_token {
-                break token;
-            }
+        if req.observe == Some(0) {
+            return self.register(dest, req, true);
+        }
+        let mut request = build_lite_request(req)?;
+        let token = if req.observe == Some(1) {
+            // The SDK's Terminate command discards the response. Use the
+            // same SDK client and token for an explicit GET so the original
+            // TD can check the complete response as well as non-delivery.
+            hold.cancel.take();
+            owner.state = Observation::Cancelled;
+            owner.registration_token.clone()
+        } else {
+            owner.fresh_token()?
         };
-        request.message.set_token(token.to_vec());
+        request.message.set_token(token);
         let response = self
             .rt
             .block_on(async {
@@ -366,6 +831,36 @@ impl Drop for CoapRsPeer {
     fn drop(&mut self) {
         self.observe = None;
         self.stop_server();
+    }
+}
+
+// coap 0.28.1 forwards plain GETs to the application. Keep this server's
+// latest accepted body separate from the Coaptic site and the SDK's observer.
+fn stock_representation(
+    request: &mut CoapRequest<SocketAddr>,
+    latest: &Mutex<Option<&'static [u8]>>,
+) {
+    let path = request.get_path();
+    let method = *request.get_method();
+    let Some(response) = request.response.as_mut() else {
+        return;
+    };
+    response.set_status(ResponseType::NotFound);
+    if path != "obs" || request.message.get_option(CoapOption::Observe).is_some() {
+        return;
+    }
+    if method == RequestType::Put && request.message.get_content_format() == Some(LiteCf::TextPlain)
+    {
+        if let Some(body) = site::observe_update_body(&request.message.payload) {
+            *latest.lock().expect("stock PUT") = Some(body);
+            response.set_status(ResponseType::Changed);
+        }
+    } else if method == RequestType::Get {
+        if let Some(body) = *latest.lock().expect("stock GET") {
+            response.set_status(ResponseType::Content);
+            response.message.set_content_format(LiteCf::TextPlain);
+            response.message.payload = body.to_vec();
+        }
     }
 }
 
@@ -491,14 +986,21 @@ fn handle_request(
                     .message
                     .get_option(CoapOption::Accept)
                     .and_then(|v| v.front());
-                if accept.is_some_and(|v| v.as_slice() == [41]) {
-                    resp.set_status(ResponseType::Content);
-                    resp.message.payload = site::XML_BODY.to_vec();
-                    resp.message.add_option(CoapOption::ContentFormat, vec![41]);
-                } else {
-                    resp.set_status(ResponseType::Content);
-                    resp.message.payload = site::TEST_BODY.to_vec();
-                    resp.message.set_content_format(LiteCf::TextPlain);
+                // Accept is a 0–2 byte uint. RFC 7252 §3.2 requires
+                // receivers to handle leading zeroes within that limit.
+                match accept.map(Vec::as_slice) {
+                    Some([41] | [0, 41]) => {
+                        resp.set_status(ResponseType::Content);
+                        resp.message.payload = site::XML_BODY.to_vec();
+                        resp.message.add_option(CoapOption::ContentFormat, vec![41]);
+                    }
+                    None | Some([] | [0] | [0, 0]) => {
+                        resp.set_status(ResponseType::Content);
+                        resp.message.payload = site::TEST_BODY.to_vec();
+                        resp.message.set_content_format(LiteCf::TextPlain);
+                    }
+                    Some(v) if v.len() > 2 => resp.set_status(ResponseType::BadOption),
+                    Some(_) => resp.set_status(ResponseType::NotAcceptable),
                 }
             }
             (RequestType::Put, "create1") => {
@@ -556,7 +1058,11 @@ fn handle_request(
             }
             (RequestType::Get, ".well-known/core") => {
                 resp.set_status(ResponseType::Content);
-                resp.message.payload = site::filter_catalog(&query).into_bytes();
+                resp.message.payload = if site::link_profile() == "historical" {
+                    site::filter_catalog(&query).into_bytes()
+                } else {
+                    site::typed_directory(&query).as_bytes().to_vec()
+                };
                 resp.message
                     .set_content_format(LiteCf::try_from(40).unwrap_or(LiteCf::TextPlain));
             }
@@ -591,10 +1097,7 @@ fn handle_request(
     request
 }
 
-fn build_lite_request(
-    req: &ClientRequest,
-    dest: &str,
-) -> Result<CoapRequest<SocketAddr>, PeerError> {
+fn build_lite_request(req: &ClientRequest) -> Result<CoapRequest<SocketAddr>, PeerError> {
     let method = match req.code {
         Code::GET => RequestType::Get,
         Code::POST => RequestType::Post,
@@ -647,7 +1150,9 @@ fn build_lite_request(
         None => None,
     };
     Ok(
-        RequestBuilder::request_path(&path, method, payload, query, Some(dest.to_owned()))
+        // Direct UDP uses the destination IP and port as URI defaults (RFC
+        // 7252 §5.10.1). Passing IP:port as a DNS name creates a bad Uri-Host.
+        RequestBuilder::request_path(&path, method, payload, query, None)
             .confirmable(req.ty == Type::Confirmable)
             .token(token)
             .options(options)
@@ -684,6 +1189,12 @@ fn from_lite(msg: &coap_lite::Packet) -> ClientResponse {
     let location_path = opt_strings(msg, CoapOption::LocationPath);
     let location_query = opt_strings(msg, CoapOption::LocationQuery);
     ClientResponse {
+        datagram: coaptic::message::Token::new(msg.get_token()).map(|token| {
+            (
+                coaptic::message::MessageId::new(msg.header.message_id),
+                token,
+            )
+        }),
         ty,
         code,
         payload: msg.payload.clone(),
@@ -734,6 +1245,7 @@ fn raw_ping(
     let parsed = coaptic::message::decode(&buf[..n]).map_err(|e| format!("{e:?}"))?;
     if parsed.is_empty_rst() {
         Ok(ClientResponse {
+            datagram: Some((parsed.message_id(), parsed.token())),
             ty: Type::Reset,
             code: Code::EMPTY,
             payload: Vec::new(),
@@ -800,16 +1312,18 @@ fn separate_con_mid(bytes: &[u8]) -> Option<u16> {
 }
 
 struct SeparateListener {
+    log: Option<Capture>,
     socket: tokio::net::UdpSocket,
     response_rx: tokio::sync::mpsc::UnboundedReceiver<(Vec<u8>, SocketAddr)>,
     response_tx: tokio::sync::mpsc::UnboundedSender<(Vec<u8>, SocketAddr)>,
 }
 
 impl SeparateListener {
-    async fn bind(addr: &str) -> std::io::Result<Self> {
+    async fn bind(addr: &str, log: Option<Capture>) -> std::io::Result<Self> {
         let socket = tokio::net::UdpSocket::bind(addr).await?;
         let (response_tx, response_rx) = tokio::sync::mpsc::unbounded_channel();
         Ok(Self {
+            log,
             socket,
             response_rx,
             response_tx,
@@ -849,14 +1363,22 @@ impl Listener for SeparateListener {
 
 impl SeparateListener {
     async fn receive_loop(&mut self, sender: TransportRequestSender) -> std::io::Result<()> {
+        let local = self.local_addr()?;
         let mut buf = vec![0u8; 2048];
         loop {
             tokio::select! {
                 message = self.socket.recv_from(&mut buf) => {
                     let (n, from) = message?;
                     let bytes = buf[..n].to_vec();
+                    if let Some(log) = &self.log {
+                        log.push(from, local, &bytes, false);
+                    }
                     if let Some(mid) = separate_con_mid(&bytes) {
-                        self.socket.send_to(&empty_ack_wire(mid), from).await?;
+                        let ack = empty_ack_wire(mid);
+                        if let Some(log) = &self.log {
+                            log.push(local, from, &ack, false);
+                        }
+                        self.socket.send_to(&ack, from).await?;
                     }
                     sender
                         .send((
@@ -872,6 +1394,11 @@ impl SeparateListener {
                     let Some((bytes, to)) = response else {
                         return Ok(());
                     };
+                    // Like CapturingIo, record before send so a fast peer
+                    // cannot finish and snapshot the log ahead of us.
+                    if let Some(log) = &self.log {
+                        log.push(local, to, &bytes, false);
+                    }
                     self.socket.send_to(&bytes, to).await?;
                 }
             }
@@ -883,6 +1410,14 @@ impl SeparateListener {
 mod observe_tests {
     use super::*;
 
+    fn queue_unfragmented(
+        sender: &std::sync::mpsc::SyncSender<Result<ClientResponse, PeerError>>,
+        failed: &AtomicBool,
+        packet: std::io::Result<coap_lite::Packet>,
+    ) {
+        queue_notification(sender, failed, packet, &[1], &BlockZero::default());
+    }
+
     fn packet(payload: usize) -> coap_lite::Packet {
         let mut packet = coap_lite::Packet::new();
         packet.header.set_type(LiteType::NonConfirmable);
@@ -890,6 +1425,80 @@ mod observe_tests {
         packet.set_token(vec![1]);
         packet.payload = vec![7; payload];
         packet
+    }
+
+    #[test]
+    fn block_zero_must_match_the_assembled_callback_and_is_consumed_once() {
+        let mut first = packet(1024);
+        first.set_observe_value(7);
+        first.add_option(CoapOption::ETag, b"v1".to_vec());
+        first.add_option(CoapOption::Block2, vec![0x0e]);
+        first.set_content_format(LiteCf::TextPlain);
+        let mut last = packet(2000);
+        last.set_token(vec![2]);
+        last.add_option(CoapOption::Block2, vec![0x16]);
+        last.add_option(CoapOption::ETag, b"v1".to_vec());
+        last.set_content_format(LiteCf::TextPlain);
+        let tap = BlockZero::default();
+        for fault in [
+            "registration",
+            "alias",
+            "body",
+            "etag",
+            "format",
+            "observe",
+            "number",
+            "missing",
+        ] {
+            let mut changed = last.clone();
+            let mut head = first.clone();
+            match fault {
+                "registration" => head.set_token(vec![3]),
+                "alias" => changed.set_token(vec![1]),
+                "body" => changed.payload[32] ^= 1,
+                "etag" => head.clear_option(CoapOption::ETag),
+                "format" => head.clear_option(CoapOption::ContentFormat),
+                "observe" => changed.set_observe_value(7),
+                "number" => changed.clear_option(CoapOption::Block2),
+                "missing" => head.clear_option(CoapOption::Observe),
+                _ => unreachable!(),
+            }
+            *tap.lock().unwrap() = Some(head);
+            assert!(
+                observed_response(&changed, &[1], &tap).is_err(),
+                "accepted {fault}"
+            );
+        }
+        *tap.lock().unwrap() = Some(first);
+        let response = observed_response(&last, &[1], &tap).unwrap();
+        assert_eq!(response.observe, Some(7));
+        let single = packet(5);
+        let delivery = from_lite(&single);
+        let mut different = single.clone();
+        different.header.message_id ^= 1;
+        assert_ne!(delivery, from_lite(&different));
+        different = single;
+        different.set_token(vec![2]);
+        assert_ne!(delivery, from_lite(&different));
+        assert_eq!(response.payload, last.payload);
+        assert!(observed_response(&last, &[1], &tap).is_err());
+    }
+
+    #[test]
+    fn quiet_intervals_refuse_listener_failure_and_unexpected_delivery() {
+        let mut client = CoapRsPeer::new();
+        assert!(client.observe_quiet_for(Duration::ZERO).is_err());
+        let (sender, hold) = queue();
+        let failed = Arc::clone(&hold.failed);
+        client.observe = Some(hold);
+        client.observe_quiet_for(Duration::ZERO).unwrap();
+        queue_unfragmented(&sender, &failed, Ok(packet(2)));
+        assert!(client.observe_quiet_for(Duration::ZERO).is_err());
+        failed.store(true, Ordering::Release);
+        assert!(client.observe_quiet_for(Duration::ZERO).is_err());
+        failed.store(false, Ordering::Release);
+        drop(sender);
+        assert!(client.observe_quiet_for(Duration::ZERO).is_err());
     }
 
     fn queue() -> (
@@ -918,6 +1527,28 @@ mod observe_tests {
         assert!(client.request_on_observe(dest, &readback).is_err());
         let mut registration = readback.clone();
         registration.observe = Some(0);
+        for request in [&readback, &registration] {
+            let direct = build_lite_request(request).unwrap();
+            assert_eq!(direct.get_path(), "obs");
+            assert_eq!(
+                direct.message.get_observe_value().transpose().unwrap(),
+                request.observe
+            );
+            assert!(
+                direct
+                    .message
+                    .get_first_option(CoapOption::UriHost)
+                    .is_none()
+            );
+            assert!(
+                direct
+                    .message
+                    .get_first_option(CoapOption::UriPort)
+                    .is_none()
+            );
+            assert_eq!(*direct.get_method(), RequestType::Get);
+            assert_eq!(direct.message.header.get_type(), LiteType::Confirmable);
+        }
         assert_eq!(
             client.begin_observe(dest, &registration).unwrap().payload,
             site::OBS_BODY
@@ -925,17 +1556,39 @@ mod observe_tests {
         let endpoint = client.local_addr();
         let other = UdpSocket::bind("127.0.0.1:0").unwrap();
         let before = server.take_capture().snapshot().len();
+        let token = client
+            .observe
+            .as_ref()
+            .unwrap()
+            .owner
+            .as_ref()
+            .unwrap()
+            .registration_token
+            .clone();
+        assert!(
+            client
+                .arm_observe_loss(other.local_addr().unwrap(), &token, false)
+                .is_err()
+        );
+        assert!(client.arm_observe_loss(dest, &[], false).is_err());
+        assert!(client.arm_observe_loss(dest, &token, true).is_err());
+        assert_eq!(client.observe_losses(), 0);
         let mut wrong_path = readback.clone();
         wrong_path.path = vec!["test".into()];
-        let mut cancel = readback.clone();
-        cancel.observe = Some(1);
+        let mut wrong_refresh = registration.clone();
+        wrong_refresh.accept = Some(42);
+        let mut wrong_cancel = wrong_path.clone();
+        wrong_cancel.observe = Some(1);
+        let mut invalid = readback.clone();
+        invalid.observe = Some(2);
         let mut put = readback.clone();
         put.code = Code::PUT;
         for (destination, request) in [
             (other.local_addr().unwrap(), &readback),
             (dest, &wrong_path),
-            (dest, &registration),
-            (dest, &cancel),
+            (dest, &wrong_refresh),
+            (dest, &wrong_cancel),
+            (dest, &invalid),
             (dest, &put),
         ] {
             assert!(client.request_on_observe(destination, request).is_err());
@@ -1006,19 +1659,19 @@ mod observe_tests {
                 .len(),
             OBSERVE_WIRE_LIMIT
         );
-        queue_notification(&sender, &hold.failed, Ok(complete));
+        queue_unfragmented(&sender, &hold.failed, Ok(complete));
         assert_eq!(
             hold.receive(Duration::ZERO).unwrap().payload,
             vec![7; OBSERVE_WIRE_LIMIT - 6]
         );
         for _ in 0..OBSERVE_QUEUE {
-            queue_notification(&sender, &hold.failed, Ok(packet(2)));
+            queue_unfragmented(&sender, &hold.failed, Ok(packet(2)));
         }
-        queue_notification(&sender, &hold.failed, Ok(packet(2)));
+        queue_unfragmented(&sender, &hold.failed, Ok(packet(2)));
         assert!(hold.receive(Duration::ZERO).is_err());
         assert_eq!(hold.notifications.try_iter().count(), OBSERVE_QUEUE);
         // Loss remains visible even after capacity becomes available.
-        queue_notification(&sender, &hold.failed, Ok(packet(2)));
+        queue_unfragmented(&sender, &hold.failed, Ok(packet(2)));
         assert!(hold.receive(Duration::ZERO).is_err());
     }
 
@@ -1026,7 +1679,7 @@ mod observe_tests {
     fn oversized_transport_failure_empty_queue_and_drop_cancel() {
         let (sender, mut hold) = queue();
         assert!(hold.receive(Duration::ZERO).is_err());
-        queue_notification(
+        queue_unfragmented(
             &sender,
             &hold.failed,
             Err(std::io::Error::other("transport failed")),
@@ -1035,7 +1688,7 @@ mod observe_tests {
             hold.receive(Duration::ZERO).unwrap_err().0,
             "transport failed"
         );
-        queue_notification(&sender, &hold.failed, Ok(packet(OBSERVE_WIRE_LIMIT - 5)));
+        queue_unfragmented(&sender, &hold.failed, Ok(packet(OBSERVE_WIRE_LIMIT - 5)));
         assert!(hold.receive(Duration::ZERO).is_err());
         let (cancel, mut receiver) = oneshot::channel();
         hold.cancel = Some(cancel);
@@ -1043,7 +1696,7 @@ mod observe_tests {
         assert!(matches!(receiver.try_recv(), Ok(ObserveMessage::Terminate)));
         // A fresh registration owns fresh refusal state.
         let (sender, hold) = queue();
-        queue_notification(&sender, &hold.failed, Ok(packet(2)));
+        queue_unfragmented(&sender, &hold.failed, Ok(packet(2)));
         assert_eq!(hold.receive(Duration::ZERO).unwrap().payload, vec![7; 2]);
     }
 
@@ -1055,14 +1708,14 @@ mod observe_tests {
         hold.cancel = Some(cancel);
         let failed = Arc::clone(&hold.failed);
         peer.observe = Some(hold);
-        queue_notification(&sender, &failed, Ok(packet(2)));
+        queue_unfragmented(&sender, &failed, Ok(packet(2)));
         assert_eq!(
             peer.take_notification(Duration::ZERO).unwrap().payload,
             vec![7; 2]
         );
         assert!(peer.observe.is_some());
         for _ in 0..=OBSERVE_QUEUE {
-            queue_notification(&sender, &failed, Ok(packet(2)));
+            queue_unfragmented(&sender, &failed, Ok(packet(2)));
         }
         assert!(peer.take_notification(Duration::ZERO).is_err());
         assert!(peer.observe.is_none());

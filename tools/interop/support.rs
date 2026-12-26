@@ -167,7 +167,8 @@ impl Args {
             .unwrap_or(0);
         if observe_cancel
             && (a[0] != "client"
-                || a[1] != "oscore"
+                || !matches!(a[1].as_str(), "udp" | "oscore")
+                || (a[1] == "udp" && sequence != 0)
                 || a[4] != "counter"
                 || method != 1
                 || !payload.is_empty()
@@ -175,10 +176,13 @@ impl Args {
                 || q_block2
                 || echo
                 || replay.is_some()
-                || jsonpatch)
+                || jsonpatch
+                || token_probe
+                || block2_start.is_some()
+                || initial_valid)
         {
             return Err(
-                "observe-cancel requires a protected counter GET without other modes".into(),
+                "observe-cancel requires a UDP or OSCORE counter GET without other modes".into(),
             );
         }
         if sequence >= (1u64 << 40) {

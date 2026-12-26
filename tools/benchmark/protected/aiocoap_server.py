@@ -30,6 +30,8 @@ async def serve(args):
         site = OscoreSiteWrapper(site, credentials)
     context = await aiocoap.Context.create_server_context(site, bind=(args.host, args.port), transports=["simplesocketserver"])
     try:
+        if args.announce_ready:
+            print(f"ready {args.host} {args.port}", flush=True)
         await asyncio.get_running_loop().create_future()
     finally:
         await context.shutdown()
@@ -41,6 +43,7 @@ def main():
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--bytes", type=int, required=True)
     parser.add_argument("--credentials")
+    parser.add_argument("--announce-ready", action="store_true")
     parser.add_argument("--uvloop", action="store_true")
     args = parser.parse_args()
     if args.host != "127.0.0.1" or not 1 <= args.bytes <= 1048576 or not 1 <= args.port <= 65535:

@@ -5,6 +5,36 @@ including Coaptic in the client and server roles. The benchmark measures a
 host-based unicast UDP profile. It records evidence by case, version, role and
 adapter configuration.
 
+## Verify the portable regression baseline
+
+Use the replay environment described below. From this directory, run
+`python -B audit_cases.py` to verify the method lists and run the six
+groups in separate processes. Use `python -B audit_release.py --require-ready`
+for the archived qualification gate. A successful regression run can
+coexist with an incomplete qualification run.
+
+The [benchmark roster](audit_methods.txt) covers independently checked
+wire messages, Block1 atomicity, discovery matching, Observe cancellation,
+extended tokens, client admission, receipt validation and test execution.
+The [other five groups](portable_methods.json) cover the selected portable
+tests in the existing tools. The runner checks method identities and the
+start, success and stop events. A skipped, failed, missing, extra or
+duplicate method in a selected module invalidates the run. Changes to
+this directory's test modules also require a roster review.
+
+This is a host regression baseline. The inventory omits hardware, prepared
+live builds and host-specific jobs. A fixture or codec test cannot qualify
+a native endpoint. Keep measurement inputs, credentials, packet traces
+and local build paths outside the checkout. Compare retries and timings
+only for matching builds, capacities, profiles and network conditions.
+
+The [process runner](../../tools/interop/README.md) and the
+[Plugtest harness](../../crates/coaptic-plugtest/README.md) have their own
+live prerequisites. Additional peer programs in [peers](../peers) are
+suite adapters. Building an adapter does not establish a library capability.
+For a concrete admission experiment see the
+[libcoap NSTART procedure](../peers/limit-c/README.md).
+
 ## Replay the archived evidence
 
 From cross-library/benchmark in a clean checkout, activate a fresh virtual

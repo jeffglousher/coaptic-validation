@@ -99,6 +99,7 @@ def digest(path):
 
 
 def measure(server, peer, protected):
+    from native_diagnostic import control_line, wait_udp_owner
     with tempfile.TemporaryDirectory(prefix='coaptic-small-') as temporary:
         credentials = Path(temporary) / 'credentials'
         credentials.write_bytes(secrets.token_bytes(24))
@@ -107,7 +108,7 @@ def measure(server, peer, protected):
             port = reserve.getsockname()[1]
         if peer == 'aiocoap':
             command = [sys.executable, str(HERE / 'protected/aiocoap_server.py'),
-                '--host', '127.0.0.1', '--port', str(port), '--bytes', '32']
+                '--host', '127.0.0.1', '--port', str(port), '--bytes', '32', '--announce-ready']
             if protected:
                 command += ['--credentials', str(credentials)]
         else:
@@ -117,20 +118,19 @@ def measure(server, peer, protected):
                 if protected:
                     command += [str(credentials)]
         with tempfile.TemporaryFile(mode='w+b') as log:
-            child = subprocess.Popen(command, stdout=log, stderr=log)
+            aiocoap = peer == 'aiocoap'
+            child = subprocess.Popen(command, stdout=subprocess.PIPE if aiocoap else log,
+                                     stderr=log, text=aiocoap)
             failure = None
             try:
-                for _ in range(200):
-                    if child.poll() is not None:
-                        raise RuntimeError('server exited before readiness')
-                    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-                        try:
-                            probe.bind(('127.0.0.1', port))
-                        except OSError:
-                            break
-                    time.sleep(.01)
+                if aiocoap:
+                    # The Windows venv launcher can be the worker's parent.
+                    # Await successful context creation on its private pipe.
+                    marker = control_line(child.stdout, 2)
+                    if marker != f'ready 127.0.0.1 {port}' or child.poll() is not None:
+                        raise RuntimeError('wrong aiocoap worker readiness')
                 else:
-                    raise TimeoutError('server bind deadline')
+                    wait_udp_owner(child, port, timeout=2)
                 process = psutil.Process(child.pid)
                 before = process_tree(process)
                 started = time.perf_counter_ns()
@@ -152,6 +152,8 @@ def measure(server, peer, protected):
                 failure = error
             finally:
                 stop_owned_process(child)
+                if child.stdout is not None:
+                    child.stdout.close()
                 log.seek(0)
                 server_log = log.read(65536).decode(errors='replace')
         if failure is not None:
@@ -186,6 +188,8 @@ def main():
         'native_lock_sha256': prepared['lock']['selected_sha256'],
         'native_versions': {'coap-rs': '0.29.0', 'coap-lite': '0.13.3'}, 'versions': {n: importlib.metadata.version(n) for n in ['aiocoap','cryptography','psutil']},
         'server_sha256': digest(server), 'driver_sha256': digest(HERE / 'protected/load.py'),
+        'startup_inputs': {name: digest(HERE / name) for name in
+                           ('native_diagnostic.py', 'udp_readiness.py', 'protected/aiocoap_server.py')},
         'runner_sha256': digest(__file__), 'cells': [],
         'limits': 'One short serial closed-loop window/cell, 32B complete GET/CON, concurrency1. Python/GIL and independent authentication/byte validation included. No saturation or significance claim. Server scheduling differs: Coaptic spin, coap-rs two Tokio workers, aiocoap asyncio, codec narrower endpoint. CPU is quantized; client resource window includes context/socket setup+warmup, server window also includes driver process startup. Server CPU includes launcher+worker process tree; RSS sum includes shared pages more than once and per-process peak RSS covers lifetime. Client RSS and server tree RSS include runtime/dependencies, not core memory. OSCORE volatile only; no provisioning/persistence. No device involvement.'}
     args.output.parent.mkdir(parents=True, exist_ok=True)

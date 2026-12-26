@@ -121,15 +121,14 @@ class ValidationTests(unittest.TestCase):
         native.server_resources.side_effect = ValueError("startup profile mismatch")
         server, client = MagicMock(pid=101), MagicMock(pid=102)
         server.poll.return_value = client.poll.return_value = None
-        reserve, probe = MagicMock(), MagicMock()
-        reserve.__enter__.return_value, probe.__enter__.return_value = reserve, probe
+        reserve = MagicMock()
+        reserve.__enter__.return_value = reserve
         reserve.getsockname.return_value = ("127.0.0.1", 12345)
-        probe.bind.side_effect = OSError("bound")
         with tempfile.TemporaryDirectory() as directory, \
                 patch.dict(sys.modules, {"native_diagnostic": native}), \
                 patch.object(cpu, "spawn", side_effect=[server, client]) as spawn, \
                 patch.object(cpu, "stop"), patch.object(cpu, "stderr_tail", return_value=b""), \
-                patch.object(cpu.socket, "socket", side_effect=[reserve, probe]), \
+                patch.object(cpu.socket, "socket", return_value=reserve), \
                 patch.object(cpu.os, "getloadavg", return_value=(0, 0, 0), create=True):
             result = cpu.window("server", "client", ("oscore", 32, 100, "coaptic-mio"), 2,
                                 Path(directory) / "window", resource_profile="small-device")
@@ -1691,10 +1690,9 @@ class CampaignTests(unittest.TestCase):
                     profiler = Mock(returncode=255)
                     profiler.poll.return_value = None
                     profiler.wait.return_value = 255
-                    reserve, probe = MagicMock(), MagicMock()
+                    reserve = MagicMock()
                     reserve.getsockname.return_value = ("127.0.0.1", 12345)
-                    probe.bind.side_effect = OSError("bound by fixture")
-                    reserve.__enter__.return_value, probe.__enter__.return_value = reserve, probe
+                    reserve.__enter__.return_value = reserve
                     native = Mock()
                     native.control_line.return_value = "ready"
                     native.server_resources.return_value = None
@@ -1715,7 +1713,7 @@ class CampaignTests(unittest.TestCase):
                             patch.object(cpu.os, "close", side_effect=lambda fd: None if fd in (301, 302)
                                          else original_close(fd)), \
                             patch.object(cpu, "stderr_tail", return_value=b""), \
-                            patch.object(cpu.socket, "socket", side_effect=[reserve, probe]), \
+                            patch.object(cpu.socket, "socket", return_value=reserve), \
                             patch.object(cpu.os, "getloadavg", return_value=(0, 0, 0), create=True):
                         result = real_window(server, client, cell, operations, directory, mode, quota, **kwargs)
                     self.assertTrue(perf_pass.call_args.kwargs["attribution"])
@@ -2711,16 +2709,15 @@ class RetentionTests(unittest.TestCase):
             child.poll.return_value = None
             child.wait.return_value = 0
         if server_exited:
-            server.poll.side_effect = [None, 1]
+            # The mocked readiness helper already returned successfully.
+            server.poll.return_value = 1
         client.stderr.read.return_value = "raw native failure\n"
         client.stdin.write.side_effect = lambda text: timeline.append(text.rstrip())
         profiler = Mock(returncode=255)
         profiler.wait.return_value = 255
-        reserve, probe = MagicMock(), MagicMock()
+        reserve = MagicMock()
         reserve.getsockname.return_value = ("127.0.0.1", 12345)
-        probe.bind.side_effect = OSError("bound by fixture")
         reserve.__enter__.return_value = reserve
-        probe.__enter__.return_value = probe
         original_scheduler = cpu.scheduler_snapshot
         snapshots = iter(scheduler_snapshots) if scheduler_snapshots is not None else None
         def scheduler(pid):
@@ -2735,7 +2732,7 @@ class RetentionTests(unittest.TestCase):
                     patch.object(cpu, "spawn", side_effect=[server, client, profiler]) as spawn, \
                     patch.object(cpu, "stop", side_effect=cleanup_errors) as stop, \
                     patch.object(cpu, "stderr_tail", return_value=b"raw native failure\n", side_effect=tail_error), \
-                    patch.object(cpu.socket, "socket", side_effect=[reserve, probe]), \
+                    patch.object(cpu.socket, "socket", return_value=reserve), \
                     patch.object(cpu, "scheduler_snapshot", side_effect=scheduler), \
                     patch.object(cpu.os, "getloadavg", return_value=(0, 0, 0), create=True):
                 result = cpu.window(Path("server"), Path("client"),
@@ -2743,6 +2740,7 @@ class RetentionTests(unittest.TestCase):
                                     59_900 if long_window else 10, out, mode=mode,
                                     admission_diagnostics=admission_diagnostics, long_window=long_window,
                                     resource_profile="small-blockwise" if long_window else "host-control")
+            native.wait_udp_owner.assert_called_once_with(server, 12345)
             self.assertEqual(perf_pass.call_args.kwargs["attribution"], mode == "record")
             self.assertEqual(spawn.call_args_list[1].args[0].count("--admission-diagnostics"),
                              int(admission_diagnostics))

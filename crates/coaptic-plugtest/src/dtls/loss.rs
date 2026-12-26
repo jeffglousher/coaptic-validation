@@ -328,6 +328,11 @@ async fn exchange_with_limit(
         .connect(back_addr)
         .await
         .map_err(|e| PeerError(e.to_string()))?;
+    // Keep both ports bound until the relay has joined. A pump can close its
+    // DTLS connection while the relay still forwards the peer's close alert.
+    // Sending to an already released port can reset the relay socket on Windows.
+    let client = Arc::new(client);
+    let server = Arc::new(server);
     let gateway = Gateway::start(
         front,
         back,
@@ -344,14 +349,14 @@ async fn exchange_with_limit(
     let result = tokio::time::timeout(CASE_TIMEOUT, async {
         let (client_conn, ()) = tokio::try_join!(
             async {
-                let conn = DTLSConn::new(Arc::new(client), psk_config(PSK_KEY), true, None)
+                let conn = DTLSConn::new(client.clone(), psk_config(PSK_KEY), true, None)
                     .await
                     .map_err(|e| PeerError(format!("client handshake: {e}")))?;
                 client_authenticated = true;
                 Ok::<_, PeerError>(conn)
             },
             async {
-                let conn = DTLSConn::new(Arc::new(server), psk_config(PSK_KEY), false, None)
+                let conn = DTLSConn::new(server.clone(), psk_config(PSK_KEY), false, None)
                     .await
                     .map_err(|e| PeerError(format!("server handshake: {e}")))?;
                 server_authenticated = true;

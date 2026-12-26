@@ -60,7 +60,7 @@ pub struct Packet {
     pub dst: SocketAddr,
     /// UDP payload bytes.
     pub bytes: Vec<u8>,
-    /// Capture clock (nanoseconds since UNIX epoch). Not graded.
+    /// Capture clock in nanoseconds since the UNIX epoch. Used for causal ordering.
     pub t_ns: u128,
     /// `true` when these bytes are plaintext CoAP after DTLS unwrap.
     pub decrypted: bool,
@@ -77,6 +77,13 @@ impl Capture {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Preserve original sample times when testing a mutated log.
+    pub fn from_packets(packets: Vec<Packet>) -> Self {
+        Self {
+            packets: Arc::new(Mutex::new(packets)),
+        }
     }
 
     /// Record one datagram.
