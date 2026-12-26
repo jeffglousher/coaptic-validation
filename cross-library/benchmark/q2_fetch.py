@@ -20,7 +20,8 @@ from q1_cancel import require, wire
 
 HERE = Path(__file__).resolve().parent
 FIXTURE = HERE.parent / "peers/coaptic-udp/examples/q2-fetch.rs"
-PROFILE = "unprotected-app-fetch-q2/1"
+PROFILE = "unprotected-app-fetch-q2/2"
+REPAIR_PROFILE = "unprotected-app-fetch-q2-repairs/1"
 CASES = ("timeout", "continue", "repair", "repeat", "payload", "etag", "format",
          "repair-reject", "past-end", "capacity", "other-port",
          "no-etag-repair", "no-etag-end")
@@ -31,8 +32,33 @@ WAIT = 2625
 LIFETIME = 12000
 
 
-def roster():
-    rows = list(itertools.product(CASES, MODES, (False, True)))
+@dataclass(frozen=True)
+class Repair:
+    numbers: tuple
+    # Empty means one 4.00 and no partial response in this service profile.
+    expected: tuple = ()
+    first_more: bool = False
+
+
+REPAIRS = {
+    "first": Repair((0,), (0,)),
+    "last-in-set": Repair((9,), (9,)),
+    "first-pair": Repair((0, 3), (0, 3)),
+    "last": Repair((21,), (21,)),
+    "mixed-first": Repair((0, 22)),
+    "mixed-next": Repair((3, 12, 22)),
+    "past-continue": Repair((30,), first_more=True),
+    "overlap": Repair((3, 5), tuple(range(3, 10)), first_more=True),
+    "duplicate": Repair((3, 3)),
+    "descending": Repair((5, 3)),
+}
+REPAIR_CASES = tuple(f"{name}/{tag}" for name in REPAIRS for tag in ("with", "without"))
+
+
+def roster(profile=PROFILE):
+    require(profile in (PROFILE, REPAIR_PROFILE), "unknown campaign")
+    cases = REPAIR_CASES if profile == REPAIR_PROFILE else CASES
+    rows = list(itertools.product(cases, MODES, (False, True)))
     return [[case, mode, con, rep] for rep, order in enumerate((rows, rows[::-1]))
             for case, mode, con in order]
 
@@ -45,14 +71,19 @@ def selector(length):
     return b"\x59" + (length - 3).to_bytes(2, "big") + bytes(i % 251 for i in range(length - 3))
 
 
-def fetch(con, mid, token, data, number=0, more=True, change=None, *, validator=True):
+def block_option(number, more):
+    block = 16 * number + 8 * more + 5
+    return 31, block.to_bytes(1 + (block >= 256), "big")
+
+
+def fetch(con, mid, token, data, number=0, more=True, change=None, *, validator=True, rest=()):
     tag = b"Filter" if change == "etag" else b"filter"
     fmt = b"*" if change == "format" else b"<"
     if change == "payload":
         data = data[:-1] + bytes([data[-1] ^ 1])
-    block = 16 * number + 8 * more + 5
     opts = [(4, tag)] if validator else []
-    opts += [(11, b"series"), (12, fmt), (31, block.to_bytes(1 + (block >= 256), "big"))]
+    opts += [(11, b"series"), (12, fmt), block_option(number, more)]
+    opts.extend(block_option(n, False) for n in rest)
     return wire.coap_message(5, mid, token, opts, data, non=not con)
 
 
@@ -72,7 +103,7 @@ class Step:
 
 
 def schedule(case, mode, con, rep):
-    require(case in CASES and mode in MODES, "unknown FETCH profile")
+    require((case in CASES or case in REPAIR_CASES) and mode in MODES, "unknown FETCH profile")
     deferred = mode == "deferred"
     start = 10 + 317 * rep
     # A CON duplicate record survives the response and its TX body.
@@ -84,7 +115,7 @@ def schedule(case, mode, con, rep):
         # No deferred handle means the fixture itself rejects this request.
         yield Step(start - 10, idle, over, error=128 if deferred else 163,
                    dispatch=True, occupied=False)
-    validator = not case.startswith("no-etag-")
+    validator = not (case.startswith("no-etag-") or case.endswith("/without"))
     first = fetch(con, 101, b"orig", data, validator=validator)
     expiry = start + LIFETIME if deferred else idle
     due = start + int(deferred) + WAIT
@@ -94,6 +125,17 @@ def schedule(case, mode, con, rep):
     else:
         yield Step(start, due, first, tuple(range(10)), dispatch=True)
 
+    if case in REPAIR_CASES:
+        repair = REPAIRS[case.split("/")[0]]
+        now = start + 40
+        token = b"zero"
+        request = fetch(con, 118, token, data, repair.numbers[0], repair.first_more,
+                        validator=validator, rest=repair.numbers[1:])
+        if repair.expected:
+            due = now + WAIT
+            yield Step(now, due, request, repair.expected, token)
+        else:
+            yield Step(now, due, request, error=128)
     if case == "other-port":
         other = fetch(con, 102, b"orig", data, 10)
         yield Step(start + 10, due, other, error=128 if deferred else 163,
@@ -274,11 +316,11 @@ def acquire(image, digest, spec):
             thread.join(timeout=1)
 
 
-def plan(image, receipt):
+def plan(image, receipt, profile=PROFILE):
     helpers = [Path(module.__file__) for module in (harness, harness.q, wire)]
-    return dict(profile=PROFILE, image=harness.digest(image), build=harness.digest(receipt),
+    return dict(profile=profile, image=harness.digest(image), build=harness.digest(receipt),
                 sources={p.name: harness.source_digest(p) for p in [Path(__file__), FIXTURE, *helpers]},
-                roster=roster())
+                roster=roster(profile))
 
 
 def save(path, data):
@@ -296,39 +338,40 @@ def load(path, digest):
     return data
 
 
-def capture(folder, image, receipt):
+def capture(folder, image, receipt, profile=PROFILE):
     require(not folder.resolve().is_relative_to(harness.ROOT), "use private storage outside suite")
     require(receipt.stat().st_size > 0 and not receipt.samefile(image), "separate build receipt")
-    frozen = plan(image, receipt)
+    frozen = plan(image, receipt, profile)
     folder.mkdir()
     start = time.monotonic()
     manifest = dict(plan=save(folder / "plan.json", frozen), trials=[])
     for i, spec in enumerate(frozen["roster"]):
-        row = acquire(image, frozen["image"], spec)
+        row = dict(image=frozen["image"], **acquire(image, frozen["image"], spec))
         manifest["trials"].append(save(folder / f"{i:03}.json", row))
         require(time.monotonic() - start < 480, "campaign time budget")
-    require(plan(image, receipt) == frozen, "changed inputs")
+    require(plan(image, receipt, profile) == frozen, "changed inputs")
     return save(folder / "manifest.json", manifest)
 
 
-def verify(folder, image, receipt, seal):
+def verify(folder, image, receipt, seal, profile=PROFILE):
     manifest = load(folder / "manifest.json", seal)
     frozen = load(folder / "plan.json", manifest["plan"])
-    require(harness.encode(frozen) == harness.encode(plan(image, receipt)),
+    require(harness.encode(frozen) == harness.encode(plan(image, receipt, profile)),
             "different schedule, image, receipt or driver")
-    expected = {"manifest.json", "plan.json"} | {f"{i:03}.json" for i in range(len(roster()))}
+    expected = {"manifest.json", "plan.json"} | {f"{i:03}.json" for i in range(len(frozen["roster"]))}
     require({p.name for p in folder.iterdir()} == expected, "unexpected evidence inventory")
     seen = set()
     results = []
-    for i, (spec, digest) in enumerate(zip(roster(), manifest["trials"], strict=True)):
+    for i, (spec, digest) in enumerate(zip(frozen["roster"], manifest["trials"], strict=True)):
         row = load(folder / f"{i:03}.json", digest)
+        require(row["image"] == frozen["image"], "sample from different image")
         errors = score(spec, row)
         identity = tuple(row["owner"][:2])
         require(identity not in seen, "copied process")
         seen.add(identity)
         results.append(dict(index=i, spec=spec, errors=errors, sample=digest,
                             verdict="FAIL" if errors else "PASS"))
-    return dict(profile=PROFILE, seal=seal, results=results)
+    return dict(profile=profile, seal=seal, results=results)
 
 
 def main():
@@ -338,16 +381,19 @@ def main():
     parser.add_argument("--image", required=True, type=Path)
     parser.add_argument("--receipt", required=True, type=Path)
     parser.add_argument("--seal")
+    parser.add_argument("--repairs", action="store_true",
+                        help="run the separate repair-list profile instead of the base cases")
     args = parser.parse_args()
+    profile = REPAIR_PROFILE if args.repairs else PROFILE
     image = args.image.resolve(strict=True)
     if args.action == "capture":
         if args.seal is not None:
             parser.error("use --seal only for verify")
-        print(capture(args.directory, image, args.receipt))
+        print(capture(args.directory, image, args.receipt, profile))
         return 0
     if not args.seal:
         parser.error("verify requires an independently retained --seal")
-    record = verify(args.directory, image, args.receipt, args.seal)
+    record = verify(args.directory, image, args.receipt, args.seal, profile)
     print(json.dumps(record, indent=2))
     return int(any(row["errors"] for row in record["results"]))
 

@@ -9,7 +9,9 @@ adapter configuration.
 
 The [Q-Block2 server checks](Q2-FETCH.md) compare the received body and
 metadata with the requested selection. They cover continuation, repair,
-refusal, timer behavior and recovery at the storage limit. Keep immediate
+refusal, timer behavior and recovery at the storage limit. Use the separate
+`--repairs` profile to exercise repeated Q-Block2 options, overlapping
+requests and mixed valid and out-of-range selections. Keep immediate
 and deferred results separate.
 
 ## Exercise Q-Block1 cancellation
