@@ -47,6 +47,8 @@ class PollError(Exception):
 
 
 def judge(row, step):
+    if row["case"].startswith("spacing-"):
+        return spacing(row, step)
     marks = dict(stage="prefix", windows=[], counts=[], terminal="uncollected", block_errors=[])
     try:
         return exercise(row, step, marks)
@@ -159,3 +161,144 @@ def exercise(row, step, marks):
     if poll(tick + 1, final) != ([], []) or step("take", tick + 1) != ([], ["STORED"]):
         return "FAIL", marks
     return finish(tick + 1, "stored")
+
+
+SPACING_PROFILE = "unprotected-app-q1-repair-spacing/1"
+REPAIRS = {
+    "single": [21],
+    "within-first": [7, 8, 9],
+    "within-second": [10, 12, 19],
+    "within-last": [20, 22, 23],
+    "first-edge": [9, 10],
+    "second-edge": [19, 20],
+    "four": [8, 9, 10, 12],
+    "six": [8, 9, 10, 12, 20, 23],
+    "skip": [0, 23],
+    "max-ten": [1, 4, 6, 9, 10, 11, 13, 19, 20, 23],
+    "two-from-zero": [0, 1, 10, 11],
+    "all-edges": [9, 10, 19, 20],
+}
+
+
+def spacing_schedule():
+    first = [[0, "continue", "spacing-"+case] for case in REPAIRS]
+    return first + first[::-1]
+
+
+def spacing(row, step):
+    """Observe useful completion even when a repair crossed a set boundary."""
+    numbers = REPAIRS[row["case"].removeprefix("spacing-")]
+    groups = [[n for n in numbers if n//10 == group] for group in sorted({n//10 for n in numbers})]
+    seen = set()
+    marks = dict(requested=numbers, emissions=[], terminal=[], errors=[])
+
+    def observe(tick, frame=None):
+        frames, events = step("start" if not tick else "poll", tick, frame)
+        for event in events:
+            if event == "WRONG_PEER" or event.startswith("BLOCK_ERROR "):
+                marks["errors"].append([tick, event])
+            else:
+                marks["blocked"] = f"unclassified event at {tick}"
+        return frames
+
+    def pending(tick):
+        frames, events = step("take", tick)
+        marks["terminal"] = events
+        return not frames and events == ["PENDING"]
+
+    def decode(frames):
+        result = []
+        for packet in frames:
+            try:
+                opts, data = q.envelope(packet)
+                n = int.from_bytes(q.single(opts, 19, 3), "big") >> 4
+                want = {11: [b"sink"], 19: [uint(16*n + (14 if n < 23 else 6))],
+                        60: [uint(len(BODY))], 292: [b"A"]}
+                if (n >= 24 or packet[:2] != b"\x58\x03" or packet[2:4] in seen
+                        or wire.packet_token(packet) != TOKEN or opts != want
+                        or data != BODY[1024*n:1024*n+1024]):
+                    return None
+                seen.add(packet[2:4])
+                result.append(n)
+            except (IndexError, KeyError, ValueError, AssertionError):
+                return None
+        return result
+
+    def finish():
+        if marks["errors"]:
+            return "FAIL", marks
+        return ("INCOMPLETE" if "blocked" in marks else "PASS"), marks
+
+    # Establish the set size and original spacing without a Continue.
+    for i in range(3):
+        tick = i*INTERVAL
+        if i and (observe(tick-1) or "blocked" in marks or not pending(tick-1)):
+            marks["blocked"] = "initial spacing"
+            return finish()
+        if (decode(observe(tick)) != list(range(10*i, min(24, 10*i+10)))
+                or "blocked" in marks or not pending(tick)):
+            marks["blocked"] = "initial upload"
+            return finish()
+        if marks["errors"] or "blocked" in marks:
+            return finish()
+
+    # All NUMs are below 24, so their CBOR sequence is one byte per item.
+    tick = 2*INTERVAL+4000
+    packet = wire.coap_message(136, 0x5640, TOKEN, [(12, uint(272))], bytes(numbers), non=True)
+    remaining = set(numbers)
+    for group in groups:
+        if packet is not None:
+            frames = observe(tick, packet)
+            packet = None
+        else:
+            # Keep early and late emissions, including those that used a
+            # newly sampled timeout. Check the original due poll separately.
+            start = tick
+            for delta in (1999, 2000, INTERVAL-1, INTERVAL, 2999, 3000):
+                tick = start+delta
+                frames = observe(tick)
+                if frames:
+                    break
+                if "blocked" in marks:
+                    return finish()
+                if not pending(tick):
+                    marks["errors"].append([tick, "early result"])
+                    return finish()
+                if delta == INTERVAL and "blocked" not in marks:
+                    marks["errors"].append([tick, "missed due poll"])
+            if frames and tick-start != INTERVAL:
+                marks["errors"].append([tick, "wrong interval"])
+        # A poll can emit attributable packets before returning an error.
+        # Record their set and tick even when collection cannot continue.
+        if "blocked" in marks and not frames:
+            return finish()
+        nums = decode(frames)
+        marks["emissions"].append([tick, nums])
+        if not nums or len(set(nums)) != len(nums) or not remaining.issuperset(nums):
+            marks["errors"].append([tick, "missing, repeated or invalid repair"])
+            return finish()
+        if sorted(nums) != group:
+            marks["errors"].append([tick, "wrong set"])
+        if "blocked" in marks:
+            return finish()
+        if not pending(tick):
+            marks["errors"].append([tick, "early result"])
+            return finish()
+        remaining.difference_update(nums)
+        if not remaining:
+            break
+    if remaining:
+        marks["errors"].append([tick, "unrepaired blocks"])
+        return finish()
+
+    terminal = wire.coap_message(68, 0x5641, TOKEN, [], b"stored", non=True)
+    if observe(tick+1, terminal):
+        marks["errors"].append([tick+1, "unexpected transmit"])
+    if "blocked" in marks:
+        return finish()
+    frames, marks["terminal"] = step("take", tick+1)
+    if frames or marks["terminal"] != ["STORED"]:
+        marks["errors"].append([tick+1, "caller result"])
+    elif observe(tick+4001):
+        marks["errors"].append([tick+4001, "transmit after collection"])
+    return finish()

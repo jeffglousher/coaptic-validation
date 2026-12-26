@@ -167,3 +167,117 @@ class FeedbackTests(unittest.TestCase):
         for case in ("wrong-token", "other-peer"):
             self.assertEqual(self.simulate(case, "reset")[0], "PASS")
         self.assertEqual(self.simulate("prior", "reset")[0], "FAIL")
+
+
+class RepairSpacing(unittest.TestCase):
+    def model(self, case, *, delay=2625, fault=""):
+        serial = 0
+        queue = []
+        complete = False
+        requests = []
+
+        def step(action, tick, packet=None, channel=0):
+            nonlocal serial, complete
+            self.assertEqual(channel, 0)
+            if action == "take":
+                return [], ["STORED" if complete else "PENDING"]
+            if tick == 9251 and fault == "burst-unknown":
+                return [], ["POLL_ERROR"]
+            if packet and packet[1] == 68:
+                self.assertEqual(packet, b"\x58\x44\x56\x41q1tokens\xffstored")
+                complete = fault != "lost"
+                return [], []
+            if packet:
+                self.assertEqual(tick, 9250)
+                self.assertEqual(packet[:16], b"\x58\x88\x56\x40q1tokens\xc2\x01\x10\xff")
+                requests.extend(packet[16:])
+                self.assertEqual(requests, sorted(set(requests)))
+                self.assertTrue(all(n < 24 for n in requests))
+                for start in (0, 10, 20):
+                    group = [n for n in requests if start <= n < start+10]
+                    if group:
+                        queue.append(group)
+                if fault in ("burst", "burst-unknown", "burst-poll"):
+                    queue[:] = [requests]
+            if tick == 0 and fault == "prefix":
+                return [], []
+            if tick == 0 and fault == "other-peer":
+                return [], ["WRONG_PEER"]
+            if tick == 9250 and fault in ("poll", "block"):
+                return [], ["POLL_ERROR" if fault == "poll" else "BLOCK_ERROR test"]
+            nums = {0: range(10), 2625: range(10, 20), 5250: range(20, 24)}.get(tick, [])
+            if tick >= 9250 and (tick-9250) % delay == 0 and queue:
+                nums = queue.pop(0)
+                if fault == "reverse":
+                    nums = nums[::-1]
+                if fault == "duplicate":
+                    nums = nums + nums
+                if fault == "wrong":
+                    nums = [22]
+            out = []
+            for n in nums:
+                serial += 1
+                data = bytes(i % 251 for i in range(n*1024, min(24213, n*1024+1024)))
+                if tick >= 9250 and fault == "corrupt":
+                    data = b"!" + data[1:]
+                mid = 1 if tick >= 9250 and fault == "mid" else serial
+                opts = [(11, b"sink"), (19, (n*16+(6 if n == 23 else 14)).to_bytes(1+int(n >= 16), "big")),
+                        (60, b"\x5e\x95"), (292, b"A")]
+                out.append(driver.wire.coap_message(3, mid, b"q1tokens", opts, data, non=True))
+            if out and ((fault == "burst-poll" and tick == 9250)
+                        or (fault == "second-poll" and tick > 9250)):
+                return out, ["POLL_ERROR"]
+            return out, []
+
+        result, marks = driver.judge({"role": "continue", "case": "spacing-"+case}, step)
+        return result, marks, requests
+
+    def test_spacing_schedule(self):
+        plan = driver.plan([Path(__file__)], repair_spacing=True)
+        self.assertEqual(plan["profile"], probe.SPACING_PROFILE)
+        self.assertEqual(len(plan["order"]), 24)
+        self.assertEqual(plan["order"][:12], plan["order"][12:][::-1])
+        seen = set()
+        for side, role, case in plan["order"]:
+            self.assertEqual((side, role), (0, "continue"))
+            result, marks, requests = self.model(case.removeprefix("spacing-"), fault="reverse")
+            self.assertEqual(result, "PASS", marks)
+            self.assertEqual(marks["terminal"], ["STORED"])
+            seen.add(tuple(requests))
+        self.assertEqual(len(seen), 12)
+        with self.assertRaises(ValueError):
+            driver.plan([Path(__file__)], repair_spacing=True, continue_recovery=True)
+
+    def test_spacing_reuses_original_timeout(self):
+        for delay in (1999, 2000, 2624, 2625, 2999, 3000):
+            for case, nums in probe.REPAIRS.items():
+                grade, marks, _ = self.model(case, delay=delay)
+                one = nums[0]//10 == nums[-1]//10
+                self.assertEqual(grade, "PASS" if one or delay == 2625 else "FAIL", (delay, case, marks))
+
+    def test_burst_completion_still_fails(self):
+        for case in ("first-edge", "second-edge", "four", "six", "skip", "max-ten"):
+            result, marks, nums = self.model(case, fault="burst")
+            self.assertEqual(result, "FAIL")
+            self.assertEqual(marks["emissions"], [[9250, nums]])
+            self.assertEqual(marks["terminal"], ["STORED"])
+        self.assertEqual(self.model("within-last", fault="burst")[0], "PASS")
+
+    def test_error_after_observed_emission(self):
+        for fault in ("burst-poll", "burst-unknown"):
+            result, marks, _ = self.model("first-edge", fault=fault)
+            self.assertEqual(result, "FAIL")
+            self.assertIn("blocked", marks)
+            self.assertEqual(marks["emissions"], [[9250, [9, 10]]])
+            self.assertNotEqual(marks["terminal"], ["STORED"])
+        for delta in (2000, 2625, 2999):
+            result, marks, _ = self.model("first-edge", delay=delta, fault="second-poll")
+            self.assertEqual(result, "INCOMPLETE" if delta == 2625 else "FAIL")
+            self.assertIn("blocked", marks)
+            self.assertEqual(marks["emissions"], [[9250, [9]], [9250+delta, [10]]])
+
+    def test_repair_validation(self):
+        for fault in ("duplicate", "corrupt", "wrong", "mid", "lost", "other-peer", "block", "burst-unknown"):
+            self.assertEqual(self.model("first-edge", fault=fault)[0], "FAIL", fault)
+        for fault in ("prefix", "poll"):
+            self.assertEqual(self.model("first-edge", fault=fault)[0], "INCOMPLETE", fault)

@@ -341,3 +341,38 @@ are explicit service constraints. See [RFC 9177 §4.3](https://www.rfc-editor.or
 [§7](https://www.rfc-editor.org/rfc/rfc9177.html#section-7) for the
 protocol context. These controls apply only to the configured client and
 the scripted unprotected origin. They provide no independent server grade.
+
+## Spacing between upload repair sets
+
+Use the long client fixture with one shared token. Capture and verify
+each image separately in a fresh private directory.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --repair-spacing
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --repair-spacing --verify FINISH_SHA256
+```
+
+Do not send Continue. Establish the original upload at 0, 2,625 and
+5,250 ms with quiet polls one millisecond before each later set.
+After another 4,000 ms, return a single 4.08 with Content-Format 272
+and a sorted CBOR sequence of missing block numbers. Twelve inputs run
+in both orders. Four request blocks from one set. Eight cross at least
+one boundary, including 9/10, 19/20, a skipped middle set and a request
+for ten blocks. The origin has already captured the upload. The omissions
+are scripted.
+
+Require immediate repair of the first affected set and reuse the original
+2,625 ms spacing between successive nonempty repair sets. Check the block
+numbers, bytes, ordering between sets, identifiers, Size1, token and tag.
+Allow any ordering within a set. Poll at offsets 1,999, 2,000, 2,624,
+2,625, 2,999 and 3,000 ms until an emission is observed. A missed due
+poll or a burst spanning sets fails even if every requested byte arrives.
+If all requested blocks arrive, check collection of a 2.04 with payload
+`stored` and poll for additional sends after four seconds. The scripted
+response proves no server write.
+
+[RFC 9177 §5](https://www.rfc-editor.org/rfc/rfc9177.html#section-5)
+describes the missing-block report. [Sections 7.1 and 7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.1)
+describe the delay and its reuse. The immediate first repair, the selected
+interval and the exact observation points are service checks. They apply to
+the App clock with the configured sample. No wall-clock latency is measured.
