@@ -503,6 +503,38 @@ does not qualify concurrent execution.
 python tools/benchmark/native_diagnostic.py --server SERVER --client CLIENT --output NEW.json --bytes 64 --operations 10000 --warmup 32 --timeout-ms 1000 --policy spin --security oscore --server-kind coaptic-mio --rate 2000 --cpu-gated
 ```
 
+### Find late replies in a paced run
+
+Use the original file digest retained at capture and the scheduled workload.
+For the example above, replay the completed window offline with
+
+```sh
+python tools/benchmark/deadline_trace.py NEW.json --sha256 RECEIPT_DIGEST \
+  --rate 2000 --operations 10000 --output trace.json
+```
+
+For synchronized groups, also pass the planned `--group-width` (2, 3 or 4).
+Leave it at 1 for individually paced requests, including concurrent ones.
+The trace uses the client's integer pacing periods. A group is due at its
+first slot and reaches its deadline at the next group's scheduled start.
+These pacing deadlines are separate from the operation timeout.
+
+- `late_at_dispatch` counts calls whose start delay already reached the deadline.
+- `late_after_dispatch` counts the other late replies. Their start delay plus
+  service time reached the deadline. Each late reply counts once.
+- `samples` uses zero-based dispatch order and retains the completion index.
+  `runs` lists contiguous late dispatch indices with separate maxima for
+  start delay, service and total latency. Maxima can come from different
+  calls. `next_on_time` is the following dispatch index or null if the run
+  reaches the end of the window. It says nothing about sustained recovery.
+
+The reader requires paired samples and a successful native diagnostic.
+Preserve failed and partial receipts separately. A trace describes when
+deadlines were crossed. It cannot identify a cause, verify a binary or
+replace the campaign's eligibility and comparison checks.
+
+### Native measurement limits
+
 The native client retains at most 60,000 latency samples (480,000 bytes), with
 a conservative 60,000 outbound-datagram budget per
 fresh socket including warmup. Preflight counts at least `ceil(bytes/1024)`
