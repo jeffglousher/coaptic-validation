@@ -417,7 +417,7 @@ def parse(row, entry, action, tick, packet=None, channel=0):
     if any(k != channel for k, _ in sent):
         # Both observers agree on the destination. Keep that client
         # behavior distinct from an unconfirmed packet or delivery.
-        require(row.get("role") == "continue", "reply sent to wrong peer")
+        require(row.get("role") in ("continue", "combined"), "reply sent to wrong peer")
         effects.append("WRONG_PEER")
     return [bytes.fromhex(data) for _, data in sent], effects
 
@@ -496,6 +496,9 @@ def acquire(exe, row):
 
 
 def judge(row, step):
+    if row["role"] == "combined":
+        import q1_combined
+        return q1_combined.judge(row, step)
     if row["role"] == "continue":
         import q1_continue
         return q1_continue.judge(row, step)
@@ -555,13 +558,13 @@ def order(body_token=False, pressure=False, *, response_tokens=False):
 
 
 def plan(files, body_token=False, pressure=False, *, response_tokens=False,
-         reply_recovery=False, continue_recovery=False, reply_isolation=False):
+         reply_recovery=False, continue_recovery=False, reply_isolation=False, combined=False):
     scope = "/body-token" if body_token else "/slot-pressure" if pressure else ""
     if response_tokens:
         scope = "/response-tokens/1"
     binaries = [digest(p) for p in files]
-    single = reply_recovery or continue_recovery or reply_isolation
-    modes = (body_token, pressure, response_tokens, reply_recovery, continue_recovery, reply_isolation)
+    single = reply_recovery or continue_recovery or reply_isolation or combined
+    modes = (body_token, pressure, response_tokens, reply_recovery, continue_recovery, reply_isolation, combined)
     require(sum(modes) <= 1, "separate control schedules")
     require(len(binaries) == len(set(binaries)) == (1 if single else 2),
             "one image for recovery controls, two different images otherwise")
@@ -569,7 +572,15 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
     if response_tokens:
         references.extend(["9177/4.1", "7252/4.3", "7252/5.3.2", "7252/5.10.3"])
     helpers = [wire, q]
-    if continue_recovery:
+    if combined:
+        import q1_combined
+        import q1_continue
+        profile = q1_combined.PROFILE
+        schedule = q1_combined.schedule()
+        helpers.extend((q1_combined, q1_continue))
+        references.extend(["9177/4.4", "9177/4.7", "9177/7.1", "7252/5.3.2", "7252/5.10.5",
+                           "7252/5.10.6"])
+    elif continue_recovery:
         import q1_continue
         profile = q1_continue.PROFILE
         schedule = q1_continue.schedule()
@@ -599,13 +610,13 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
 
 
 def verify(folder, files, seal, body_token=False, pressure=False, *, response_tokens=False,
-           reply_recovery=False, continue_recovery=False, reply_isolation=False):
+           reply_recovery=False, continue_recovery=False, reply_isolation=False, combined=False):
     require(not (folder/"finish.json").is_symlink() and not (folder/"plan.json").is_symlink()
             and digest(folder/"finish.json") == seal, "finish receipt mismatch")
     finish = json.loads((folder/"finish.json").read_bytes())
     frozen = plan(files, body_token, pressure, response_tokens=response_tokens,
                   reply_recovery=reply_recovery, continue_recovery=continue_recovery,
-                  reply_isolation=reply_isolation)
+                  reply_isolation=reply_isolation, combined=combined)
     require(finish["plan"] == digest(folder/"plan.json") and
             (folder/"plan.json").read_bytes() == encode(frozen) + b"\n", "changed plan")
     schedule = frozen["order"]
@@ -642,11 +653,11 @@ def save(path, obj):
 
 
 def capture(folder, files, body_token=False, pressure=False, *, response_tokens=False,
-            reply_recovery=False, continue_recovery=False, reply_isolation=False):
+            reply_recovery=False, continue_recovery=False, reply_isolation=False, combined=False):
     require(not folder.is_relative_to(ROOT) and not folder.exists(), "new private destination required")
     frozen = plan(files, body_token, pressure, response_tokens=response_tokens,
                   reply_recovery=reply_recovery, continue_recovery=continue_recovery,
-                  reply_isolation=reply_isolation)
+                  reply_isolation=reply_isolation, combined=combined)
     folder.mkdir()
     record = dict(plan=save(folder/"plan.json", frozen), hashes=[])
     for i, (side, role, case) in enumerate(frozen["order"]):
@@ -664,7 +675,7 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
         require(sum(p.stat().st_size for p in folder.iterdir()) <= 8*1024**2, "evidence budget")
     require(plan(files, body_token, pressure, response_tokens=response_tokens,
                  reply_recovery=reply_recovery, continue_recovery=continue_recovery,
-                 reply_isolation=reply_isolation) == frozen, "inputs changed")
+                 reply_isolation=reply_isolation, combined=combined) == frozen, "inputs changed")
     return save(folder/"finish.json", record)
 
 
@@ -684,13 +695,16 @@ if __name__ == "__main__":
                       help="check missing Q-Block2 reply fragments on one server image")
     mode.add_argument("--reply-isolation", action="store_true",
                       help="select two retained replies by query or Request-Tag on one server image")
+    mode.add_argument("--combined", action="store_true",
+                      help="check client reply recovery, delayed upload feedback and caller metadata")
     mode.add_argument("--continue-recovery", action="store_true",
                       help="check NON Q-Block1 client pacing across two set boundaries")
     args = cli.parse_args()
     target = args.folder.resolve()
     images = [p.resolve(strict=True) for p in args.images]
     selected = dict(response_tokens=args.response_tokens, reply_recovery=args.reply_recovery,
-                    continue_recovery=args.continue_recovery, reply_isolation=args.reply_isolation)
+                    continue_recovery=args.continue_recovery, reply_isolation=args.reply_isolation,
+                    combined=args.combined)
     seal = args.verify
     if seal is None:
         seal = capture(target, images, args.body_token, args.slot_pressure, **selected)

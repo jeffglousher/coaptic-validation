@@ -160,7 +160,7 @@ fn feedback_entropy(bytes: &mut [u8]) -> bool {
     true
 }
 
-fn feedback_client(io: ObserveIo, peer: Endpoint) {
+fn feedback_client(io: ObserveIo, peer: Endpoint, combined: bool) {
     const LONG_BODY: [u8; 24213] = body();
     let mut app = App::profile::<LongUpload>()
         .randomness(feedback_entropy)
@@ -172,12 +172,18 @@ fn feedback_client(io: ObserveIo, peer: Endpoint) {
     commands(|action, now| match action {
         "start" => {
             assert!(current.is_none());
-            let call = app
+            let request = app
                 .put("sink")
                 .q_block1()
                 .non()
                 .request_tag(BodyTag::new(b"A").expect("tag"))
-                .payload(&LONG_BODY)
+                .payload(&LONG_BODY);
+            let request = if combined {
+                request.q_block2()
+            } else {
+                request
+            };
+            let call = request
                 .to(peer)
                 .deadline(now + 24000)
                 .send(now)
@@ -194,6 +200,38 @@ fn feedback_client(io: ObserveIo, peer: Endpoint) {
         "take" => {
             match app.take_response(current.expect("call")) {
                 Some(Err(CallFailure::Cancelled)) => println!("CANCELLED"),
+                Some(Ok(r)) if combined => {
+                    println!("CODE {:?}", r.code());
+                    print!("CALL ");
+                    if let Some(token) = r.token() {
+                        hex(token.as_bytes());
+                    } else {
+                        println!("absent");
+                    }
+                    println!("PEER {} {:?}", r.peer() == Some(peer), r.ty());
+                    println!("MID {:?}", r.message_id().map(|n| n.get()));
+                    println!(
+                        "META {:?} {:?}",
+                        r.format().map(|f| f.get()),
+                        r.max_age_secs()
+                    );
+                    print!("ETAG ");
+                    if let Some(tag) = r.etag_bytes() {
+                        hex(tag);
+                    } else {
+                        println!("absent");
+                    }
+                    println!(
+                        "PAYLOAD {} {} {}",
+                        r.payload_src_len(),
+                        r.payload_truncated(),
+                        r.has_body()
+                    );
+                    print!("DATA ");
+                    hex(r.payload());
+                    print!("BODY ");
+                    hex(r.body().unwrap_or(&[]));
+                }
                 Some(Ok(r)) if r.code() == Code::CHANGED && r.payload() == b"stored" => {
                     println!("STORED");
                 }
@@ -250,7 +288,8 @@ fn main() {
                 app.poll(now).expect("server poll");
             });
         }
-        "continue" => feedback_client(io, peer),
+        "continue" => feedback_client(io, peer, false),
+        "combined" => feedback_client(io, peer, true),
         "client" => {
             let mut app = App::profile::<profiles::Default>()
                 .deterministic_for_tests()

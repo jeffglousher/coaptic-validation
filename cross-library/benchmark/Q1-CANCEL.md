@@ -294,3 +294,50 @@ the initial send. This checks observed spacing at the chosen polls. It
 does not characterize the random distribution. Different-token transfers,
 wall-clock performance, full discovery and protected operation remain
 separate exercises.
+
+## Client transition from upload to reply
+
+Use one fixture image and a new private output directory per run.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --combined
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --combined --verify FINISH_SHA256
+```
+
+Use the same long NON client as the progress checks. Require a Q-Block2
+request on all 24 PUT fragments. Send matching 2.31 responses at 50 and
+100 ms. In the upload-repair controls, report missing block 21 at 5,100 ms
+and require just that block with a fresh MID. The scripted origin next
+sends blocks 0 and 2 of a three-block 2.04 reply at 6,003 and 6,006 ms.
+One case per distinct stimulus runs in each order, 46 fresh processes.
+
+| Cases | Service under test |
+|---|---|
+| 2 baseline cases | Recover with and without the earlier upload repair. |
+| 6 delayed feedback cases | Repeat 2.31 or the earlier 4.08 missing-block report. Vary NUM and MID. Include two consecutive stimuli at 6,100 and 6,101 ms. |
+| 2 unrelated cases | A different token or a different source port must leave the Call pending. |
+| 4 timing cases | Repeat either feedback type just after the first reply block or just after the repair request. |
+| 9 terminal errors | Return the exact single-datagram response to the caller. Check 4.00, 4.04, 4.08 and 5.00 with empty or binary payloads and an additional text 4.08. |
+
+Count only delivered probes. If the first terminates a Call, retain the
+failure and stop that attempt. During delayed feedback, accept silence or
+one matching empty Reset to its source. Require a pending Call and no
+request at 10,005 ms, then an exact block 1 selector at 10,006 ms. Supply
+block 1 at 10,008 ms and compare the assembled body, the bytes and MID of
+one matching reply datagram, and its metadata. Require silence at 14,008 ms.
+
+For ordinary errors use a distinct MID and omit the missing-block media
+type. Require immediate collection and a quiet poll at 10,006 ms. Verify
+peer, token, type, MID, code, Content-Format, Max-Age, ETag, payload bytes,
+length, truncation and presence or absence of assembled data. A stale tag
+or body from the partial success fails the check.
+
+The ten-block prefix establishes profile eligibility. An unavailable
+prefix or unclassified poll leaves the attempt incomplete. A wrong
+destination or reported block error fails this profile. The 24,000 ms
+deadline, exact polls, shared token, caller fields and feedback policy
+are explicit service constraints. See [RFC 9177 §4.3](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.3),
+[§4.7](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.7) and
+[§7](https://www.rfc-editor.org/rfc/rfc9177.html#section-7) for the
+protocol context. These controls apply only to the configured client and
+the scripted unprotected origin. They provide no independent server grade.
