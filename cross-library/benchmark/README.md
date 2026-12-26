@@ -25,7 +25,8 @@ the regression run. Keep captures outside the checkout.
 
 ## Compare an audited register with the clean rebuild
 
-Run `native_comparison.py` beside its HTML template. Supply the register,
+Run `native_comparison.py` beside its HTML template and
+`native_prerequisites.py`. Supply the register,
 follow-up review and their independently retained file hashes. Keep inputs
 and exports outside the checkout. Exports include the supplied private
 records in full. Review them before sharing.
@@ -121,6 +122,9 @@ adds three fields after a review of the exact source, build and role.
 
 Record each missing feature against the version of the endpoint that
 lacks it. If both endpoints lack a feature, list both on the same case.
+On import, each prerequisite must identify exactly one endpoint and version
+on that row. Repeated or ambiguous labels invalidate the report. Source
+review still determines whether the feature is actually missing.
 For example, an OSCORE persistence test cannot run on a build without
 an OSCORE context. A build with a native context still needs physical
 evidence for a power-loss claim.
