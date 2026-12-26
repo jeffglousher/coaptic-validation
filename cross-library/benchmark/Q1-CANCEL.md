@@ -798,3 +798,40 @@ in both modes. See [RFC 7641 section 4.5](https://www.rfc-editor.org/rfc/rfc7641
 and [RFC 7252 section 4.4](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.4).
 A miss identifies a service gap for investigation. It does not establish
 a general conformance failure.
+
+For both notification schedules, per-trial files record raw observations.
+Silence on a matching Reset remains provisional until replay checks the
+no-Reset, foreign-port and unrelated-MID controls for that stream, image,
+mode and direction of the schedule. A missing positive control makes
+otherwise passing silence `INCOMPLETE` in the verified results. A witnessed
+failure stays a failure.
+
+## Cancellation and repair with explicit Continue
+
+Use `--notify-continue` in both commands above with a new private directory
+and the same notification image. This separate schedule exercises an
+endpoint even when it cannot send the second set on its own. Preserve its
+original `--notify` outcomes. Each mode runs 27 cases forward and backward
+for a total of 108 new processes.
+
+* Request both following sets at offsets of 100 and 200 App ms. Verify the
+  complete registration before testing cancellation. Deliver one empty
+  Reset at 250 for one of the 22 MIDs, varying the position across trials.
+  Signal a change at 5,000. Expect no further output through 15,000.
+* In separate controls, keep silent, send an unrelated MID, or send the
+  last MID from a different port. Require the complete changed body with
+  two explicit Continue requests. Interpret silence only alongside passing
+  controls on the same image, mode and order. A worker must still complete
+  every poll. A failed registration leaves cancellation unassessed.
+* For registration and change separately, discard the final block (NUM 21)
+  at the receiver. This avoids acknowledging an incomplete preceding set.
+  After 4,100 App ms without another payload, request just NUM 21 with a
+  fresh token. Check the response binding, lack of Observe, original ETag,
+  Size2 and full reconstructed body. Keep polling for 2,000 more App ms.
+
+The Reset cases measure retention after the entire initial body has been
+sent. They do not test in-flight cancellation or a Reset on the changed
+representation. A matching Reset is unauthenticated. Order, block number
+and age vary together. Keep this service expectation separate from an RFC
+compliance verdict, including the implementation note in
+[RFC 7641 section 4.5](https://www.rfc-editor.org/rfc/rfc7641.html#section-4.5).

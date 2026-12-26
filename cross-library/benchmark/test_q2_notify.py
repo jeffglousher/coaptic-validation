@@ -180,3 +180,133 @@ class Notifications(unittest.TestCase):
         status, marks = simulate("registration-foreign", leak)
         self.assertEqual(status, "FAIL")
         self.assertIn([2050, "wrong peer"], marks["faults"])
+
+
+def completed(case, edit=None):
+    # Check the outgoing stimulus at each tick independently of the driver.
+    kind, target = case.split("-")
+    repair = target == "repair"
+    changes = kind == "change" or target in ("silent", "unrelated", "foreign")
+    ticks = [0, 100, 200]
+    if repair:
+        if changes:
+            ticks.extend([4000, 5000, 5100, 5200])
+        start = 5000 if changes else 0
+        ticks.extend([start+4299, start+4300, start+6300])
+    else:
+        ticks.extend([250, 4999, 5000])
+        if changes:
+            ticks.extend([5100, 5200])
+        ticks.extend([9000, 15000])
+
+    def step(cmd, tick, packet, channel):
+        if tick != ticks.pop(0) or cmd != ("signal" if tick == 5000 else "poll"):
+            raise ValueError("wrong clock or signal")
+        expected = None
+        frames = []
+        events = ["READ 1", "NEXT None"] if tick == 0 else ["NEXT None"]
+        if tick == 250:
+            if target != "silent":
+                mid = int(target)+1 if target.isdigit() else 22 if target == "foreign" else 55555
+                expected = b"\x70\x00" + mid.to_bytes(2, "big")
+        elif repair and tick == start+4300:
+            expected = harness.wire.coap_message(1, 600, b"fix1",
+                                                 [(11, b"series"), (31, b"\x01\x51")], non=True)
+            frames = [reply(21, 60, int(changes), token=b"fix1", observe=False)]
+        elif tick in (0, 100, 200) or (changes and tick in (5000, 5100, 5200)):
+            v = int(tick >= 5000)
+            n = (tick - 5000*v) // 10
+            if tick == 0:
+                expected = harness.wire.coap_message(1, 101, b"orig",
+                                                     [(6, b""), (11, b"series"), (31, b"\x09")], non=True)
+            elif n:
+                options = [(11, b"series"), (31, b"\xa9" if n == 10 else b"\x01\x49")]
+                expected = harness.wire.coap_message(1, 101+tick, bytes((118, 48+v, n)), options, non=True)
+            frames = [reply(i, 22*v+i+1, v) for i in range(n, min(22, n+10))]
+        if packet != expected or channel != int(tick == 250 and target == "foreign"):
+            raise ValueError("unexpected request or Reset")
+        if edit:
+            edit(tick, frames, events)
+        return frames, events
+
+    verdict, marks = notify.judge(dict(role="unprotected", case="continue-"+case), step)
+    if ticks and not marks.get("blocked"):
+        raise ValueError("unfinished exchange")
+    return verdict, marks
+
+
+class ExplicitContinue(unittest.TestCase):
+    def test_roster(self):
+        plan = harness.plan([Path(__file__)], notify_continue=True)
+        self.assertEqual(plan["profile"], "app-q2-notify-continue/1")
+        order = plan["order"]
+        self.assertEqual(len(order), 108)
+        self.assertEqual(order[:54], order[54:][::-1])
+        variants = set(map(str, range(22))) | {"silent", "foreign", "unrelated", "repair"}
+        expected = {"continue-registration-"+v for v in variants} | {"continue-change-repair"}
+        self.assertEqual({tuple(e) for e in order[:54]},
+                         {(0, role, case) for role in ("protected", "unprotected") for case in expected})
+        with self.assertRaisesRegex(ValueError, "separate"):
+            harness.plan([Path(__file__)], notify=True, notify_continue=True)
+        for case in expected:
+            verdict, marks = completed(case.removeprefix("continue-"))
+            self.assertEqual(verdict, "PASS", case)
+            if case.endswith("repair"):
+                self.assertEqual(marks["discarded"][-1], 21)
+                self.assertEqual(marks["complete"], [0, 1] if "change" in case else [0])
+
+    def test_silence_requires_controls(self):
+        for schedule in (notify.continue_schedule, notify.schedule):
+            rows = [dict(role=role, binary="image", case=case, status="PASS")
+                    for _, role, case in schedule()]
+            half = len(rows) // 2
+            self.assertEqual(notify.assess_resets(rows), rows)
+            for control in ("silent", "unrelated", "foreign"):
+                trial = next(r for r in rows if r["case"].endswith("registration-"+control)
+                             and r["role"] == "protected")
+                trial["status"] = "FAIL"
+                affected = [r for r in rows[:half] if r["role"] == "protected"
+                            and "registration-" in r["case"] and r["case"].split("-")[-1].isdigit()]
+                affected[0]["status"] = "FAIL"
+                for before, after in zip(rows, notify.assess_resets(rows), strict=True):
+                    if any(before is r for r in affected[1:]):
+                        self.assertEqual(before["status"], "PASS")
+                        self.assertEqual((after["status"], after["missing_controls"]),
+                                         ("INCOMPLETE", [control]))
+                    else:
+                        self.assertEqual(before, after)
+                affected[0]["status"] = trial["status"] = "PASS"
+
+    def test_missed_registration(self):
+        def incomplete(t, frames, events):
+            if t == 200:
+                frames.pop()
+        verdict, marks = completed("registration-21", incomplete)
+        self.assertEqual((verdict, marks["blocked"]), ("FAIL", "complete registration"))
+        self.assertNotIn("reset_mid", marks)
+
+    def test_late_leak_and_lost_controls(self):
+        for tick in (250, 4999, 5000, 9000, 15000):
+            def extra(t, frames, events):
+                if t == tick:
+                    frames.append(reply(0, 50, 1))
+            self.assertEqual(completed("registration-0", extra)[0], "FAIL")
+
+        def lost(t, frames, events):
+            if t == 5000:
+                frames.clear()
+        for variant in ("silent", "unrelated", "foreign"):
+            self.assertEqual(completed("registration-"+variant, lost)[0], "FAIL")
+
+    def test_final_repair(self):
+        for wrong in (reply(21, 60, 1), reply(21, 60, 0, token=b"fix1", observe=False),
+                      reply(21, 60, 1, token=b"fix1"), reply(20, 60, 1, token=b"fix1", observe=False)):
+            def corrupt(t, frames, events):
+                if t == 9300:
+                    frames[0] = wrong
+            self.assertEqual(completed("change-repair", corrupt)[0], "FAIL")
+
+        def broken(t, frames, events):
+            if t == 4300:
+                frames[0] = b"?"
+        self.assertEqual(completed("registration-repair", broken)[0], "INCOMPLETE")

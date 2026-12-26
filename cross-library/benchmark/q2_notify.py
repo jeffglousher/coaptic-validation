@@ -5,6 +5,7 @@ import re
 from qblock_verified import run as wire
 
 PROFILE = "app-q2-notify/1"
+CONTINUE_PROFILE = "app-q2-notify-continue/1"
 BODIES = (bytes(i % 251 for i in range(704)), bytes([165]) * 704)
 STREAM = b"orig"
 REPAIR = b"fix1"
@@ -24,6 +25,33 @@ def schedule():
             for role in ("unprotected", "protected"):
                 order.append([0, role, f"{kind}-{case}"])
     return order + order[::-1]
+
+
+def continue_schedule():
+    """Exercise a completed registration without requiring automatic progress."""
+    cases = [f"registration-{n}" for n in range(22)]
+    cases.extend(["registration-silent", "registration-unrelated", "registration-foreign",
+                  "registration-repair", "change-repair"])
+    order = [[0, role, "continue-" + case] for case in cases
+             for role in ("unprotected", "protected")]
+    return order + order[::-1]
+
+
+def assess_resets(rows):
+    """Resolve silence only after replay of the complete ordered schedule."""
+    half = len(rows) // 2
+    passed = {(r["binary"], r["role"], i // half, r["case"])
+              for i, r in enumerate(rows) if r["status"] == "PASS"}
+    assessed = []
+    for i, row in enumerate(rows):
+        stream, target = row["case"].rsplit("-", 1)
+        if target.isdigit() and row["status"] == "PASS":
+            missing = [control for control in ("silent", "unrelated", "foreign")
+                       if (row["binary"], row["role"], i // half, stream+"-"+control) not in passed]
+            if missing:
+                row = dict(row, raw_status=row["status"], status="INCOMPLETE", missing_controls=missing)
+        assessed.append(row)
+    return assessed
 
 
 class Client:
@@ -62,7 +90,9 @@ class Client:
 
 
 def judge(row, step):
-    kind, case = row["case"].split("-")
+    prompted = row["case"].startswith("continue-")
+    kind, case = row["case"].removeprefix("continue-").split("-")
+    missing = 21 if prompted else 11
     observed = kind != "plain"
     protected = row["role"] == "protected"
     client = Client(protected)
@@ -127,7 +157,7 @@ def judge(row, step):
                 faults.append([t, "metadata or bytes", n])
             if not repair:
                 delivered[v, n] = outer.mid
-            if case == "repair" and v == int(kind == "change") and n == 11 and not repair:
+            if case == "repair" and v == int(kind == "change") and n == missing and not repair:
                 marks["discarded"] = [t, v, n]
             elif n in kept[v]:
                 faults.append([t, "duplicate", n])
@@ -149,6 +179,29 @@ def judge(row, step):
         packet, _ = client.get(101+t, bytes([118, 48+v, n]), n)
         poll(t, v, range(n, min(22, n+10)), packet, wake=wake)
 
+    def reset_input(v, last):
+        target = None
+        if case.isdigit():
+            target = delivered[v, int(case)]
+        elif case == "foreign":
+            target = delivered[v, last]
+        elif case == "unrelated":
+            target = next(mid for mid in range(55555, 65536) if mid not in seen)
+        marks["reset_mid"] = target
+        return None if target is None else b"\x70\x00" + target.to_bytes(2, "big")
+
+    def recover(start, v, delay):
+        if faults or unknown or "discarded" not in marks:
+            marks["blocked"] = "missing-block prerequisite"
+            if "discarded" not in marks:
+                unknown.append([start, "no discarded block"])
+            return verdict()
+        packet, binding = client.get(600, REPAIR, missing, repair=True)
+        poll(start+delay, v, [missing], packet, repair=True, binding=binding)
+        assembled(v)
+        poll(start+delay+2000, v)
+        return verdict()
+
     v = int(kind == "change")
     t = 5000 if v else 0
     if v:
@@ -160,6 +213,30 @@ def judge(row, step):
         if faults or unknown:
             marks["blocked"] = "registration prerequisite"
             return verdict()
+
+    if prompted:
+        poll(t, v, range(10), None if v else initial, signal=bool(v))
+        prompt(t+100, v, 10)
+        prompt(t+200, v, 20)
+        if case == "repair":
+            # Lose the final block, so no Continue acknowledges an incomplete set.
+            poll(t+4299, v)
+            return recover(t, v, 4300)
+        assembled(0)
+        if faults or unknown:
+            marks["blocked"] = "complete registration"
+            return verdict()
+        cancel = case.isdigit()
+        poll(250, 0, packet=reset_input(0, 21), channel=int(case == "foreign"))
+        poll(4999, 0)
+        poll(5000, 1, [] if cancel else range(10), signal=True)
+        if not cancel:
+            prompt(5100, 1, 10)
+            prompt(5200, 1, 20)
+            assembled(1)
+        poll(9000, 1)
+        poll(15000, 1)
+        return verdict()
 
     timed = case not in ("explicit", "second")
     poll(t, v, range(10), None if v else initial, signal=bool(v), wake=t+2000 if timed else None)
@@ -198,27 +275,10 @@ def judge(row, step):
         poll(t+3999, v, wake=t+4000)
         poll(t+4000, v, range(20, 22))
         poll(t+8099, v)
-        if faults or unknown or "discarded" not in marks:
-            marks["blocked"] = "missing-block prerequisite"
-            if "discarded" not in marks:
-                unknown.append([t, "no discarded block"])
-            return verdict()
-        packet, binding = client.get(600, REPAIR, 11, repair=True)
-        poll(t+8100, v, [11], packet, repair=True, binding=binding)
-        assembled(v)
-        poll(t+10100, v)
-        return verdict()
+        return recover(t, v, 8100)
 
     cancel = case.isdigit()
-    target = None
-    if cancel:
-        target = delivered[v, int(case)]
-    elif case == "foreign":
-        target = delivered[v, 19]
-    elif case == "unrelated":
-        target = next(mid for mid in range(55555, 65536) if mid not in seen)
-    marks["reset_mid"] = target
-    packet = None if target is None else b"\x70\x00" + target.to_bytes(2, "big")
+    packet = reset_input(v, 19)
     pending = None if cancel else t+4000
     poll(t+2050, v, packet=packet, channel=int(case == "foreign"), wake=pending)
     poll(t+3999, v, wake=pending)
