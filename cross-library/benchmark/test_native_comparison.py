@@ -169,7 +169,9 @@ class Comparison(unittest.TestCase):
         cell.update(original="NOT TESTED", followup="PARTIAL", grade="PARTIAL",
                     profile="Different peer build", actual="Matched two outputs",
                     limit="Shared engine", evidence="#/updates/1")
+        row["references"] = [["#/updates/1", "e"*64]]
         files = nc.render(compare(reg, review))
+        self.assertIn(b"e"*64, files["cells.csv"])
         for k in ("profile", "actual", "limit", "evidence"):
             for name in ("summary.md", "cells.csv"):
                 self.assertIn(cell[k].encode(), files[name])
@@ -178,6 +180,22 @@ class Comparison(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "historical update"):
                 compare(reg, review)
             cell[k] = original
+        for bad in ([], [["#/updates/1", None]], [["#/updates/2", "b"*64]]):
+            with self.assertRaises(ValueError):
+                compare(dict(reg, rows=[dict(row, references=bad)]), review)
+        copy = deepcopy(row)
+        copy["cell"].update(id=1, case="I-OTHER")
+        for name, trial in copy["attempts"].items():
+            trial.update(index=1, case="I-OTHER", pointer=f"#/common/{name}/rows/1")
+        copy["trials"][0]["evidence"] = "#/rows/1"
+        two = dict(reg, rows=[row, copy])
+        with self.assertRaisesRegex(ValueError, "reused historical update"):
+            compare(two, review)
+        copy["cell"]["evidence"] = copy["references"][0][0] = "#/updates/2"
+        with self.assertRaisesRegex(ValueError, "reused historical update"):
+            compare(two, review)
+        copy["references"][0][1] = "f"*64
+        compare(two, review)
         cell["followup"] = "PASS"
         with self.assertRaisesRegex(ValueError, "historical update"):
             compare(reg, review)

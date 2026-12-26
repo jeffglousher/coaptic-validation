@@ -113,6 +113,11 @@ def check_cell(row, index, versions, names):
                 and cell["followup"] == cell["grade"]
                 and all(text(cell[k]) for k in ("profile", "limit", "actual", "evidence")),
                 "unsubstantiated historical update")
+        refs = row["references"]
+        require(isinstance(refs, list) and all(isinstance(x, list) and len(x) == 2 for x in refs)
+                and cell["evidence"].split() == [x[0] for x in refs], "misbound historical update")
+        for _, pin in refs:
+            digest(pin)
     else:
         require(not cell["followup"] or cell["followup"] == cell["grade"], "contradictory historical update")
     if cell["grade"] == "PASS":
@@ -185,10 +190,16 @@ def reconcile(register, review, register_pin, review_pin):
             digest(profile["sha256"])
             require(text(profile["configuration"]), "missing configuration")
     scheduled, pointers, missing = set(), set(), []
+    update_digests = set()
     for i, row in enumerate(register["rows"]):
         key = check_cell(row, i, versions, names)
         require(key not in scheduled, "repeated schedule position")
         scheduled.add(key)
+        if row["cell"]["original"] != row["cell"]["grade"]:
+            for pointer, pin in row["references"]:
+                require(pointer not in pointers and pin not in update_digests, "reused historical update")
+                pointers.add(pointer)
+                update_digests.add(pin)
         for trial in row["trials"]:
             require(trial["evidence"] not in pointers, "reused historical observation")
             pointers.add(trial["evidence"])
@@ -223,12 +234,13 @@ def render(record):
     fields = ("id", "case", "role", "actor", "version", "server", "server_version", "grade",
               "original", "followup", "profile", "actual", "limit", "evidence", "clean", "disposition",
               "execution", "testability", "missing_native", "expected", "next_step")
-    export = [[*fields, "follow_up", "common_attempts", "historical_observations"]]
+    export = [[*fields, "follow_up", "common_attempts", "historical_observations", "register_references"]]
     evidence = [["cell", "source", "use", "outcome", "observation", "container", "pointer", "slot", "sidecar"]]
     for row in register["rows"]:
         cell = row["cell"]
         item = follow.get(cell["id"], {})
-        export.append([*(cell[key] for key in fields), item.get("state", ""), row["attempts"], row["trials"]])
+        export.append([*(cell[key] for key in fields), item.get("state", ""),
+                       row["attempts"], row["trials"], row["references"]])
         for trial in item.get("supplements", []):
             usage = "control" if trial["source"] in review["control_sources"] else "follow-up"
             evidence.append([cell["id"], trial["source"], usage, trial["outcome"], trial["observation"],

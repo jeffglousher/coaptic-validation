@@ -71,7 +71,10 @@ authenticate a capture or turn separate runs into an identical rebuild.
 Every image must match its registered version. The register keeps the
 original grade, any historical update, its profile, outcome, limits and
 evidence separate from the follow-up review. Updates from an untested
-position require a documented partial or failed outcome.
+position require a documented partial or failed outcome. The ordered evidence
+pointers must match the row's reference list. Each historical update requires
+its own pointers and SHA-256 digests. A single follow-up exchange can still
+describe both endpoints through distinct role observations.
 
 A follow-up is supported only when every non-control result passes.
 All-failure sets are marked failed. Without a pass, failure or partial
