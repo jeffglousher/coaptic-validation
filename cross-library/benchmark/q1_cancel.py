@@ -429,6 +429,12 @@ def parse(row, entry, action, tick, packet=None, channel=0):
             require(4 <= len(bytes.fromhex(data)) <= 1472, "packet length")
             (received if direction == "RX" else sent).append(frame)
         else:
+            if row.get("role") in ("reply-static", "reply-borrowed"):
+                # Bind the actual handler path to the scheduled backing. Both
+                # constructors produce identical bytes on a working server.
+                backing, _, line = line.partition(" ")
+                require("reply-" + backing == row["role"] and line.startswith("WRITE ")
+                        and not sent, "unexpected reply handler or event order")
             if row.get("role") == "q2single" and line.startswith("READ "):
                 # An empty ACK or the due block of another token can come
                 # first. Only the current request depends on this handler.
@@ -552,7 +558,7 @@ def judge(row, step):
     if row["role"] == "isolation":
         import q1_reply
         return q1_reply.judge_isolation(row, step)
-    if row["role"] == "reply":
+    if row["role"] in ("reply", "reply-static", "reply-borrowed"):
         import q1_reply
         return q1_reply.judge(row, step)
     if row["case"] in RESPONSE_CASES:
@@ -605,7 +611,7 @@ def order(body_token=False, pressure=False, *, response_tokens=False):
 
 
 def plan(files, body_token=False, pressure=False, *, response_tokens=False,
-         reply_recovery=False, continue_recovery=False, reply_isolation=False, combined=False,
+         reply_recovery=False, reply_large=False, continue_recovery=False, reply_isolation=False, combined=False,
          repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
          reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
          immediate_reply=False, notify=False, notify_continue=False, notify_age=False, report_ids=False, report_match=False):
@@ -613,7 +619,7 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
     if response_tokens:
         scope = "/response-tokens/1"
     binaries = [digest(p) for p in files]
-    modes = (body_token, pressure, response_tokens, reply_recovery, continue_recovery,
+    modes = (body_token, pressure, response_tokens, reply_recovery, reply_large, continue_recovery,
              reply_isolation, combined, repair_spacing, repair_feedback, reply_spacing, reply_progress,
              reply_late_poll, upload_history, deferred_reply, deferred_progress, immediate_reply, notify,
              notify_continue, notify_age, report_ids, report_match)
@@ -701,12 +707,15 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
             references.append("9177/5")
         if repair_feedback:
             references.extend(["9177/6", "7252/4.5"])
-    elif reply_recovery or reply_isolation:
+    elif reply_recovery or reply_isolation or reply_large:
         import q1_reply
         if reply_isolation:
             profile = q1_reply.ISOLATION
             schedule = q1_reply.isolation_schedule()
             references.append("7252/5.10.1")
+        elif reply_large:
+            profile = q1_reply.LARGE_PROFILE
+            schedule = q1_reply.schedule(large=True)
         else:
             profile = q1_reply.PROFILE
             schedule = q1_reply.schedule()
@@ -725,7 +734,7 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
 
 
 def verify(folder, files, seal, body_token=False, pressure=False, *, response_tokens=False,
-           reply_recovery=False, continue_recovery=False, reply_isolation=False, combined=False,
+           reply_recovery=False, reply_large=False, continue_recovery=False, reply_isolation=False, combined=False,
            repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
            reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
            immediate_reply=False, notify=False, notify_continue=False, notify_age=False, report_ids=False, report_match=False):
@@ -733,7 +742,7 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
             and digest(folder/"finish.json") == seal, "finish receipt mismatch")
     finish = json.loads((folder/"finish.json").read_bytes())
     frozen = plan(files, body_token, pressure, response_tokens=response_tokens,
-                  reply_recovery=reply_recovery, continue_recovery=continue_recovery,
+                  reply_recovery=reply_recovery, reply_large=reply_large, continue_recovery=continue_recovery,
                   reply_isolation=reply_isolation, combined=combined,
                   repair_spacing=repair_spacing, repair_feedback=repair_feedback, reply_spacing=reply_spacing,
                   reply_progress=reply_progress, reply_late_poll=reply_late_poll,
@@ -780,13 +789,13 @@ def save(path, obj):
 
 
 def capture(folder, files, body_token=False, pressure=False, *, response_tokens=False,
-            reply_recovery=False, continue_recovery=False, reply_isolation=False, combined=False,
+            reply_recovery=False, reply_large=False, continue_recovery=False, reply_isolation=False, combined=False,
             repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
             reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
             immediate_reply=False, notify=False, notify_continue=False, notify_age=False, report_ids=False, report_match=False):
     require(not folder.is_relative_to(ROOT) and not folder.exists(), "new private destination required")
     frozen = plan(files, body_token, pressure, response_tokens=response_tokens,
-                  reply_recovery=reply_recovery, continue_recovery=continue_recovery,
+                  reply_recovery=reply_recovery, reply_large=reply_large, continue_recovery=continue_recovery,
                   reply_isolation=reply_isolation, combined=combined,
                   repair_spacing=repair_spacing, repair_feedback=repair_feedback, reply_spacing=reply_spacing,
                   reply_progress=reply_progress, reply_late_poll=reply_late_poll,
@@ -814,7 +823,7 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
         print(i, side, role, case, status, reason, flush=True)
         require(sum(p.stat().st_size for p in folder.iterdir()) <= 8*1024**2, "evidence budget")
     require(plan(files, body_token, pressure, response_tokens=response_tokens,
-                 reply_recovery=reply_recovery, continue_recovery=continue_recovery,
+                 reply_recovery=reply_recovery, reply_large=reply_large, continue_recovery=continue_recovery,
                  reply_isolation=reply_isolation, combined=combined,
                  repair_spacing=repair_spacing, repair_feedback=repair_feedback, reply_spacing=reply_spacing,
                  reply_progress=reply_progress, reply_late_poll=reply_late_poll,
@@ -839,6 +848,8 @@ if __name__ == "__main__":
                       help="vary the missing block, report token and final receipt independently")
     mode.add_argument("--reply-recovery", action="store_true",
                       help="check missing Q-Block2 reply fragments on one server image")
+    mode.add_argument("--reply-large", action="store_true",
+                      help="check full-size blocks and a partial tail with static and borrowed replies")
     mode.add_argument("--reply-isolation", action="store_true",
                       help="select two retained replies by query or Request-Tag on one server image")
     mode.add_argument("--reply-late-poll", action="store_true",
@@ -877,7 +888,7 @@ if __name__ == "__main__":
     target = args.folder.resolve()
     images = [p.resolve(strict=True) for p in args.images]
     selected = dict(response_tokens=args.response_tokens, reply_recovery=args.reply_recovery,
-                    continue_recovery=args.continue_recovery, reply_isolation=args.reply_isolation,
+                    reply_large=args.reply_large, continue_recovery=args.continue_recovery, reply_isolation=args.reply_isolation,
                     combined=args.combined, repair_spacing=args.repair_spacing,
                     repair_feedback=args.repair_feedback, reply_spacing=args.reply_spacing,
                     reply_progress=args.reply_progress, reply_late_poll=args.reply_late_poll,

@@ -402,15 +402,23 @@ class ReplyRecovery(unittest.TestCase):
     """Synthetic server. Its reply and counter are independent observations."""
 
     @staticmethod
-    def run_case(case="plain-middle-same", fault=""):
+    def run_case(case="plain-middle-same", fault="", role="reply"):
         import q1_reply as reply
+
+        large = role != "reply"
+        upload = bytes((i + 17) % 251 for i in range(2305)) if large else probe.BODY
+        body = bytes(i % 251 for i in range(2501)) if large else b"0123456789abcdefABCDEFGHIJKLMNOPqrstuvwxyz!@#$%^"
+        width = 1024 if large else 16
 
         def responses(numbers, token, repair):
             packets = []
             for n in numbers:
-                piece = b"0123456789abcdefABCDEFGHIJKLMNOPqrstuvwxyz!@#$%^"[16*n:16*(n+1)]
-                opts = [(4, b"v1"), (12, b"*"), (14, b"%"), (28, b"0"),
-                        (31, bytes([8+16*n if n < 2 else 32]))]
+                piece = body[width*n:width*(n+1)]
+                if repair and fault == "tail":
+                    piece = piece[:-1]
+                selector = (16*n) | (8 if n < 2 else 0) | (6 if large else 0)
+                opts = [(4, b"v1"), (12, b"*"), (14, b"%"), (28, b"\x09\xc5" if large else b"0"),
+                        (31, bytes([selector]))]
                 if repair and fault in ("etag", "format", "age", "size", "block"):
                     index = ["etag", "format", "age", "size", "block"].index(fault)
                     opts[index] = (opts[index][0], b"x")
@@ -430,7 +438,7 @@ class ReplyRecovery(unittest.TestCase):
             if tick in (0, 1) and fault in (f"effect-{tick}", f"reply-{tick}"):
                 return [b"early"], ["WRITE "] if fault.startswith("effect") else []
             if tick == 2:
-                writes = ["WRITE "+probe.BODY.hex()]
+                writes = ["WRITE "+upload.hex()]
                 if fault == "initial":
                     writes.append("WRITE ")
                 return responses([2, 0, 1], b"up-1", False), writes
@@ -450,7 +458,71 @@ class ReplyRecovery(unittest.TestCase):
             if tick == 4008 and fault == "late":
                 return [], ["WRITE "]
             return [], []
-        return reply.judge({"case": case}, step)
+        return reply.judge({"case": case, "role": role}, step)
+
+    def test_error_response_keeps_its_code(self):
+        import q1_reply as reply
+
+        def error(packet, blocks=(0, 2), seen=()):
+            return reply.check_train([packet], blocks, (b"up-2",), set(seen), repair=True)
+
+        bad = b"\x54\x80\x00\x04up-2"
+        for blocks in ((1,), (0, 2)):
+            self.assertEqual(error(bad, blocks), ("unexpected response code 4.00", None))
+        self.assertEqual(error(bad[:-1]+b"1")[0], "reply token")
+        self.assertEqual(error(bad, seen=[bad[2:4]])[0], "repeated MID")
+        self.assertEqual(error(bad+b"\xff")[0], "malformed reply")
+        self.assertEqual(error(bad[:7])[0], "reply header")
+        self.assertEqual(error(bad[:1]+b"D"+bad[2:])[0], "fragment count")
+
+    def test_large_backing_bound_to_handler(self):
+        for name in ("static", "borrowed"):
+            row = dict(role="reply-"+name, ports=[1, 2])
+            def observe(lines):
+                entry = {"cmd": ["poll", 2], "in": None, "lines": lines, "out": []}
+                return probe.parse(row, entry, "poll", 2)
+            self.assertEqual(observe([name+" WRITE 01"]), ([], ["WRITE 01"]))
+            other = "static" if name == "borrowed" else "borrowed"
+            for lines in ([other+" WRITE 01"], ["WRITE 01"], ["TX 1 54440000", name+" WRITE 01"]):
+                with self.assertRaisesRegex(ValueError, "reply handler"):
+                    observe(lines)
+
+    def test_large_request_and_partial_tail(self):
+        import q1_reply as reply
+        parts = []
+        for i in range(3):
+            req = reply.request("plain", part=i, exchange=reply.LARGE)
+            self.assertEqual(req[:8], b"\x54\x03\x61"+bytes([i])+f"up-{i}".encode())
+            opts, piece = probe.q.envelope(req)
+            self.assertEqual(opts, {11: [b"upload"], 19: [bytes([(14, 30, 38)[i]])],
+                                    31: [b"\x0e"], 60: [b"\x09\x01"], 292: [b"A"]})
+            parts.append(piece)
+        self.assertEqual(list(map(len, parts)), [1024, 1024, 257])
+        self.assertEqual(b"".join(parts), bytes((i + 17) % 251 for i in range(2305)))
+        req = reply.request("plain", missing=[1], token=b"up-2", exchange=reply.LARGE)
+        self.assertEqual(req[:8], b"\x54\x03\x61\x10up-2")
+        self.assertEqual(probe.q.envelope(req), ({11: [b"upload"], 31: [b"\x16"], 292: [b"A"]}, b""))
+        for role in ("reply-static", "reply-borrowed"):
+            for fault in ("tail", "size", "etag", "age", "format", "block", "write", "count", "mid", "token"):
+                self.assertEqual(self.run_case("combined-both-fresh", fault, role)[0], "FAIL", fault)
+
+    def test_large_schedule_and_controls(self):
+        import q1_reply as reply
+        with TemporaryDirectory() as tmp:
+            image = Path(tmp) / "endpoint"
+            image.write_bytes(b"model")
+            plan = probe.plan([image], reply_large=True)
+            self.assertEqual(plan["profile"], reply.LARGE_PROFILE)
+            with self.assertRaises(ValueError):
+                probe.plan([image], reply_large=True, reply_recovery=True)
+        roster = plan["order"]
+        self.assertEqual(len(roster), 144)
+        self.assertEqual(roster, roster[::-1])
+        for role in ("reply-static", "reply-borrowed"):
+            subset = [(i, case) for i, r, case in roster if r == role]
+            self.assertEqual(subset, [(i, case) for i, _, case in reply.schedule()])
+            for _, case in subset:
+                self.assertEqual(self.run_case(case, role=role)[0], "PASS", (case, role))
 
     def test_schedule_and_rotated_controls(self):
         import q1_reply as reply

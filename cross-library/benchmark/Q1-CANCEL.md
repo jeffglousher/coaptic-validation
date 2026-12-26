@@ -204,6 +204,36 @@ matching repair. They do not test changing a key during a transfer.
 allows independent interpretation in some cases. No unrestricted
 conformance judgment or wall-clock measurement follows from this run.
 
+### Full-size blocks and a partial final block
+
+Use a fresh directory for the large-reply profile. One image contains both
+response constructors. The fixture records the constructor with each write
+so the replay can reject a trace attributed to the wrong role.
+
+~~~sh
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-large
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-large --verify FINISH_SHA256
+~~~
+
+Send 2,305 bytes to /upload in three NON PUTs at 0, 1 and 2 ms. Each
+Q-Block1 fragment requests Q-Block2 NUM 0, M 1, SZX 6. Expect a 2,501-byte
+2.04 reply in pieces of 1,024, 1,024 and 453 bytes. At byte offset i the
+upload contains (i + 17) modulo 251 and the reply contains i modulo 251.
+Check the original reply and the requested fragments byte for byte.
+
+Use the same request identities, omissions, repair tokens, one-write rule,
+metadata checks and clock as above. For example, omit block 1 after
+recording it. At 4,005 ms send a bodyless NON PUT from the same socket
+with the answering token, the same Request-Tag and Q-Block2 NUM 1, M 0,
+SZX 6. Require the middle 1,024 bytes without another handler invocation.
+Preserve a correlated error code separately from a missing response.
+
+Run each case with both with_static and payload_borrowed, then reverse
+the entire order. Each constructor gets 64 repairs and eight quiet
+controls in fresh processes. Both read identical immutable bytes. This
+tests the chosen API paths and cannot establish storage lifetime, copy
+cost or whether a durable side effect occurred.
+
 ## Isolating two retained replies
 
 Build the same fixture and run the isolation role on one image at a time.

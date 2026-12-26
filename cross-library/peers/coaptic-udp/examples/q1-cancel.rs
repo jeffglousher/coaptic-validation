@@ -103,6 +103,20 @@ fn isolation(request: Request<'_>) -> Response<'static> {
     }
 }
 
+fn large_reply(request: Request<'_>, borrowed: bool) -> Response<'static> {
+    print!("{} ", if borrowed { "borrowed" } else { "static" });
+    record(request);
+    let response = Response::changed()
+        .content_format(coaptic::ContentFormat::OCTET_STREAM)
+        .max_age(37)
+        .etag(b"v1");
+    if borrowed {
+        response.payload_borrowed(&BODY[..2501])
+    } else {
+        response.with_static(&BODY[..2501])
+    }
+}
+
 fn store(request: Request<'_>) -> Response<'static> {
     record(request);
     Response::changed().payload_copy(b"stored")
@@ -437,14 +451,19 @@ fn run() {
                 app.poll(now).expect("server poll");
             });
         }
-        "server" | "reply" => {
-            let handler: fn(Request<'_>) -> Response<'static> =
-                if role == "reply" { reply } else { store };
+        "server" | "reply" | "reply-static" | "reply-borrowed" => {
+            let (path, handler): (&str, fn(Request<'_>) -> Response<'static>) = match role.as_str()
+            {
+                "reply-static" => ("upload", |req| large_reply(req, false)),
+                "reply-borrowed" => ("upload", |req| large_reply(req, true)),
+                "reply" => ("sink", reply),
+                _ => ("sink", store),
+            };
             let mut app = App::profile::<TwoUploads>()
                 .deterministic_for_tests()
                 .block_wise::<true>()
                 .allow_unprotected()
-                .route("sink", get(count).put(handler))
+                .route(path, get(count).put(handler))
                 .bind(io)
                 .expect("bind");
             commands(|action, now| {

@@ -4,6 +4,8 @@ Imported by q1_cancel after the suite has selected its wire helpers. Each
 case uses a new server process. The driver emulates loss after recording the
 full reply, then requests only the omitted blocks on a controlled clock.
 """
+from typing import NamedTuple
+
 import qblock_verified as q
 from qblock_verified import run as wire
 
@@ -20,59 +22,86 @@ ROUTES = {
 GAPS = {"none": [], "first": [0], "middle": [1], "last": [2], "both": [0, 2]}
 
 
-def schedule():
-    cases = [[0, "reply", f"{route}-{gap}-{kind}"]
+LARGE_PROFILE = "unprotected-app-q1-reply-large/1"
+
+
+class Exchange(NamedTuple):
+    path: bytes
+    upload: bytes
+    reply: bytes
+    szx: int
+
+
+SMALL = Exchange(b"sink", UPLOAD, REPLY, 0)
+# Keep the upload and reply patterns different, including at the same offset.
+LARGE = Exchange(b"upload", bytes((i+17) % 251 for i in range(2305)),
+                 bytes(i % 251 for i in range(2501)), 6)
+
+
+def schedule(*, large=False):
+    roles = ("reply-static", "reply-borrowed") if large else ("reply",)
+    cases = [[0, role, f"{route}-{gap}-{kind}"]
              for route in ROUTES for gap in GAPS
-             for kind in (("same", "fresh") if GAPS[gap] else ("same",))]
+             for kind in (("same", "fresh") if GAPS[gap] else ("same",)) for role in roles]
     return cases + list(reversed(cases))
 
 
-def request(route, *, part=None, missing=None, token=None):
+def request(route, *, part=None, missing=None, token=None, exchange=SMALL):
     query, tags = ROUTES[route]
-    options = [(11, b"sink"), *query]
+    options = [(11, exchange.path), *query]
     if part is not None:
         mid = 0x6100 + part
         token = TOKENS[part]
-        data = UPLOAD[1024*part:1024*(part+1)]
-        options += [(19, bytes([(14, 30, 38)[part]])), (31, b"\x08"), (60, b"\x0b\xb8")]
+        data = exchange.upload[1024*part:1024*(part+1)]
+        options += [(19, bytes([(14, 30, 38)[part]])), (31, bytes([8 + exchange.szx])),
+                    (60, len(exchange.upload).to_bytes(2, "big"))]
     else:
         mid = 0x6110
         data = b""
-        options += [(31, bytes([16*n]) if n else b"") for n in missing]
+        options += [(31, bytes([16*n + exchange.szx]) if n or exchange.szx else b"") for n in missing]
     options += [(292, tag) for tag in tags]
     return wire.coap_message(3, mid, token, options, data, non=True)
 
 
 def check_train(packets, blocks, tokens, seen, *, repair=False,
-                representation=(REPLY, b"v1", 37), age_allowance=4):
+                representation=(REPLY, b"v1", 37), age_allowance=4, szx=0):
     """Check each field, including the final M bit. Accept any arrival order."""
     body, tag, max_age = representation
-    if len(packets) != len(blocks):
+    width = 1 << (szx + 4)
+    # A single error can answer a multi-block request. Validate its envelope
+    # and token before reporting the code. Never give the error block credit.
+    if len(packets) != len(blocks) and len(packets) != 1:
         return "fragment count", None
     owner = None
     remaining = set(blocks)
     for packet in packets:
         try:
-            if packet[:2] != b"\x54\x44" or packet[2:4] in seen:
-                return "header or repeated MID", None
+            if len(packet) < 8 or packet[0] != 0x54:
+                return "reply header", None
+            if packet[2:4] in seen:
+                return "repeated MID", None
             seen.add(packet[2:4])
             token = wire.packet_token(packet)
             if token not in tokens or (owner is not None and token != owner):
                 return "reply token", None
             owner = token
             opts, data = q.envelope(packet)
+            if packet[1] != 68:
+                return f"unexpected response code {packet[1] >> 5}.{packet[1] & 31:02d}", None
+            if len(packets) != len(blocks):
+                return "fragment count", None
             selector = q.single(opts, 31, 3)
             n = int.from_bytes(selector, "big") >> 4
-            if n not in remaining or selector != bytes([(8, 24, 32)[n]]):
+            if n not in remaining or selector != bytes([(8, 24, 32)[n] + szx]):
                 return "block number, M or SZX", None
             remaining.remove(n)
-            if data != body[16*n:16*(n+1)]:
+            if data != body[width*n:width*(n+1)]:
                 return "fragment bytes", None
             age = int.from_bytes(q.single(opts, 14, 4), "big")
             if not max_age - (age_allowance if repair else 0) <= age <= max_age:
                 return "Max-Age", None
             expected = {4: [tag], 12: [b"*"], 14: [bytes([age])],
-                        28: [b"0"], 31: [selector]}
+                        28: [len(body).to_bytes(2 if len(body) > 255 else 1, "big")], 31: [selector]}
             if opts != expected:
                 return "reply metadata", None
         except (ValueError, AssertionError, IndexError, KeyError):
@@ -80,8 +109,8 @@ def check_train(packets, blocks, tokens, seen, *, repair=False,
     return "", owner
 
 
-def counter(step, tick, number):
-    packet = wire.coap_message(1, 0x6200+number, bytes([0x71, number]), [(11, b"sink")])
+def counter(step, tick, number, path=b"sink"):
+    packet = wire.coap_message(1, 0x6200+number, bytes([0x71, number]), [(11, path)])
     packets, events = step("poll", tick, packet, 1)
     if events or len(packets) != 1 or packets[0][:6] != b"\x62\x45"+packet[2:6]:
         return None
@@ -96,12 +125,14 @@ def counter(step, tick, number):
 
 def judge(row, step):
     route, gap, kind = row["case"].split("-")
+    exchange = LARGE if row.get("role") in ("reply-static", "reply-borrowed") else SMALL
+    representation = (exchange.reply, b"v1", 37)
     missing = GAPS[gap]
     marks = {"omitted": missing, "selector": kind}
     writes = []
     packets = []
     for i in range(3):
-        response, events = step("poll", i, request(route, part=i))
+        response, events = step("poll", i, request(route, part=i, exchange=exchange))
         packets.extend(response)
         writes.extend(events)
         if i < 2 and writes:
@@ -112,10 +143,11 @@ def judge(row, step):
         response, events = step("poll", tick)
         packets.extend(response)
         writes.extend(events)
-    marks["exact_upload"] = writes == ["WRITE " + UPLOAD.hex()]
-    marks["before"] = counter(step, 6, 0)
+    marks["exact_upload"] = writes == ["WRITE " + exchange.upload.hex()]
+    marks["before"] = counter(step, 6, 0, exchange.path)
     seen = set()
-    error, owner = check_train(packets, range(3), TOKENS, seen)
+    error, owner = check_train(packets, range(3), TOKENS, seen, representation=representation,
+                               szx=exchange.szx)
     marks["initial"] = error or "complete"
     if not marks["exact_upload"] or marks["before"] != 1:
         return "FAIL", dict(marks, reason="original write or external count")
@@ -123,16 +155,17 @@ def judge(row, step):
         return "FAIL", dict(marks, reason="initial reply")
     marks["owner"] = TOKENS.index(owner)
     selector = owner if kind == "same" else b"next"
-    packet = request(route, missing=missing, token=selector) if missing else None
+    packet = request(route, missing=missing, token=selector, exchange=exchange) if missing else None
     packets, events = step("poll", 4005, packet)
     for tick in (4006, 4007, 4008):
         out, extra = step("poll", tick)
         packets.extend(out)
         events.extend(extra)
-    error, _ = check_train(packets, missing, (selector,), seen, repair=True)
+    error, _ = check_train(packets, missing, (selector,), seen, repair=True,
+                           representation=representation, szx=exchange.szx)
     marks["reply"] = error or ("recovered" if missing else "quiet")
     marks["extra_writes"] = [len(bytes.fromhex(e[6:])) for e in events if e.startswith("WRITE ")]
-    marks["after"] = counter(step, 4009, 1)
+    marks["after"] = counter(step, 4009, 1, exchange.path)
     if events or marks["after"] != 1:
         return "FAIL", dict(marks, reason="handler effect or external count")
     if error:
