@@ -678,6 +678,19 @@ def render(report):
              row["client"]["recovery_ns"], row["grades"]["client"].get("reason", ""))
             for key, row in campaign["rows"].items()
         ))
+        if all("diagnostics" in row for row in campaign["rows"].values()):
+            lines.extend(["### Interruption and fresh-client restart", "",
+                          "The reference ignores M on Block2 requests. The strict grade above still "
+                          "enforces the sender rule. Each diagnostic checks only its own phase.", ""])
+
+            def diagnostic(row, phase):
+                result = row["diagnostics"][phase]
+                return "Verified" if result["verified"] else result["reason"]
+
+            table(lines, ["Endpoint", "Retry and exit", "Fresh client and body"], (
+                (key, diagnostic(row, "interruption"), diagnostic(row, "restart"))
+                for key, row in campaign["rows"].items()
+            ))
     if "process_campaign" in report:
         from process_audit import verify_campaign
         campaign = report["process_campaign"]

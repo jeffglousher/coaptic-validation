@@ -6,7 +6,7 @@ use coaptic::storage::{BodyTag, DatagramIo, DatagramTransport, UdpSocketIo};
 use coaptic::{get, profiles, App, CallFailure, Code, Endpoint, Request, Response};
 use std::io::{self, BufRead, Write};
 use std::net::{SocketAddr, UdpSocket};
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 coaptic::memory_profile! {
     TwoUploads {
@@ -60,11 +60,65 @@ fn count(_: Request<'_>) -> Response<'static> {
     Response::content_copy(&EFFECTS.load(Ordering::Relaxed).to_be_bytes())
 }
 
-fn store(request: Request<'_>) -> Response<'static> {
+fn record(request: Request<'_>) {
     let data = request.body().unwrap_or(request.payload());
     print!("WRITE ");
     hex(data);
     EFFECTS.fetch_add(1, Ordering::Relaxed);
+}
+
+fn reply(request: Request<'_>) -> Response<'static> {
+    record(request);
+    Response::changed()
+        .content_format(coaptic::ContentFormat::OCTET_STREAM)
+        .max_age(37)
+        .etag(b"v1")
+        .with_static(b"0123456789abcdefABCDEFGHIJKLMNOPqrstuvwxyz!@#$%^")
+}
+
+coaptic::memory_profile! {
+    TwoReplies {
+        rx_datagram: (2, 1152), tx_datagram: (2, 1152),
+        rx_body: (2, 4096), tx_body: (2, 4096),
+        dedup: 4, observe: 2,
+    }
+}
+
+fn isolation(request: Request<'_>) -> Response<'static> {
+    // Select bytes from the uploaded body alone. The suite owns the expected
+    // mapping from queries and Request-Tags to each representation.
+    let variant = request.body().unwrap_or(request.payload()).first().copied();
+    if variant == Some(0) {
+        return reply(request);
+    }
+    record(request);
+    if variant == Some(1) {
+        Response::changed()
+            .content_format(coaptic::ContentFormat::OCTET_STREAM)
+            .max_age(51)
+            .etag(b"v2")
+            .with_static(b"aaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbcccccccccccccccc")
+    } else {
+        Response::changed().payload_copy(b"unexpected")
+    }
+}
+
+fn large_reply(request: Request<'_>, borrowed: bool) -> Response<'static> {
+    print!("{} ", if borrowed { "borrowed" } else { "static" });
+    record(request);
+    let response = Response::changed()
+        .content_format(coaptic::ContentFormat::OCTET_STREAM)
+        .max_age(37)
+        .etag(b"v1");
+    if borrowed {
+        response.payload_borrowed(&BODY[..2501])
+    } else {
+        response.with_static(&BODY[..2501])
+    }
+}
+
+fn store(request: Request<'_>) -> Response<'static> {
+    record(request);
     Response::changed().payload_copy(b"stored")
 }
 
@@ -86,17 +140,253 @@ fn commands(mut step: impl FnMut(&str, u64)) {
     panic!("incomplete command stream");
 }
 
-const BODY: [u8; 3000] = {
-    let mut data = [0; 3000];
+const BODY: [u8; 3000] = body();
+
+const fn body<const N: usize>() -> [u8; N] {
+    let mut data = [0; N];
     let mut i = 0;
     while i < data.len() {
         data[i] = (i % 251) as u8;
         i += 1;
     }
     data
-};
+}
+
+coaptic::memory_profile! {
+    LongUpload {
+        rx_datagram: (2, 1152), tx_datagram: (2, 1152),
+        rx_body: (2, 4096), tx_body: (1, 32768),
+        dedup: 4, observe: 2,
+    }
+}
+
+// A fresh process provides one predictable token and a nonzero initial
+// delay sample. Re-sampling after send would give the minimum interval.
+static NEXT_WRITE: AtomicBool = AtomicBool::new(false);
+static SAMPLE: AtomicU32 = AtomicU32::new(625);
+
+fn feedback_entropy(bytes: &mut [u8]) -> bool {
+    bytes.fill(0);
+    match bytes.len() {
+        4 => bytes.copy_from_slice(&SAMPLE.load(Ordering::Relaxed).to_be_bytes()),
+        8 if NEXT_WRITE.load(Ordering::Relaxed) => bytes.copy_from_slice(b"newtoken"),
+        8 => bytes.copy_from_slice(b"q1tokens"),
+        _ => {}
+    }
+    true
+}
+
+fn feedback_client(io: ObserveIo, peer: Endpoint, combined: bool) {
+    static LONG_BODY: [u8; 32768] = body();
+    static FRESH_BODY: [u8; 3000] = [165; 3000];
+    let mut app = App::profile::<LongUpload>()
+        .randomness(feedback_entropy)
+        .block_wise::<true>()
+        .allow_unprotected()
+        .bind(io)
+        .expect("bind");
+    let mut current = None;
+    commands(|action, now| match action {
+        "start" | "full" | "fresh" => {
+            assert!(current.is_none());
+            let fresh = action == "fresh";
+            NEXT_WRITE.store(fresh, Ordering::Relaxed);
+            let bytes = match action {
+                "full" => &LONG_BODY[..],
+                "fresh" => &FRESH_BODY[..],
+                _ => &LONG_BODY[..24213],
+            };
+            let tag = if fresh { b"B" } else { b"A" };
+            let request = app
+                .put("sink")
+                .q_block1()
+                .non()
+                .request_tag(BodyTag::new(tag).expect("tag"))
+                .payload(bytes);
+            let request = if combined {
+                request.q_block2()
+            } else {
+                request
+            };
+            let call = request
+                .to(peer)
+                .deadline(now + 24000)
+                .send(now)
+                .expect("PUT");
+            current = Some(call);
+            SAMPLE.store(0, Ordering::Relaxed);
+        }
+        "poll" => match app.poll(now) {
+            Ok(()) => {}
+            Err(coaptic::app::Error::Block(reason)) => println!("BLOCK_ERROR {reason:?}"),
+            Err(_) => println!("POLL_ERROR"),
+        },
+        "cancel" => println!("CANCEL {}", app.cancel(current.expect("call"))),
+        "take" => {
+            match app.take_response(current.expect("call")) {
+                Some(Err(CallFailure::Cancelled)) => println!("CANCELLED"),
+                Some(Ok(r)) if combined => {
+                    println!("CODE {:?}", r.code());
+                    print!("CALL ");
+                    if let Some(token) = r.token() {
+                        hex(token.as_bytes());
+                    } else {
+                        println!("absent");
+                    }
+                    println!("PEER {} {:?}", r.peer() == Some(peer), r.ty());
+                    println!("MID {:?}", r.message_id().map(|n| n.get()));
+                    println!(
+                        "META {:?} {:?}",
+                        r.format().map(|f| f.get()),
+                        r.max_age_secs()
+                    );
+                    print!("ETAG ");
+                    if let Some(tag) = r.etag_bytes() {
+                        hex(tag);
+                    } else {
+                        println!("absent");
+                    }
+                    println!(
+                        "PAYLOAD {} {} {}",
+                        r.payload_src_len(),
+                        r.payload_truncated(),
+                        r.has_body()
+                    );
+                    print!("DATA ");
+                    hex(r.payload());
+                    print!("BODY ");
+                    hex(r.body().unwrap_or(&[]));
+                }
+                Some(Ok(r)) if r.code() == Code::CHANGED && r.payload() == b"stored" => {
+                    println!("STORED");
+                }
+                Some(Ok(r)) if r.code() == Code::CHANGED && r.payload() == b"second" => {
+                    println!("SECOND");
+                }
+                Some(_) => println!("UNEXPECTED"),
+                None => {
+                    println!("PENDING");
+                    return;
+                }
+            }
+            current = None;
+        }
+        _ => panic!("action"),
+    });
+}
+
+// A three-set representation at SZX 0. Observe handler effects separately
+// from the UDP replies, including cached retransmissions.
+fn long_reply(_: Request<'_>) -> Response<'static> {
+    static DATA: [u8; 373] = body();
+    let reads = EFFECTS.fetch_add(1, Ordering::Relaxed) + 1;
+    println!("READ {reads}");
+    Response::content(&DATA)
+        .content_format(coaptic::ContentFormat::OCTET_STREAM)
+        .max_age(37)
+        .etag(b"v1")
+}
+
+// Two sets at SZX 0, with an eight-byte final payload. The second route
+// selects a distinct representation under the same storage limits.
+fn selection(_: Request<'_>) -> Response<'static> {
+    static DATA: [u8; 184] = body();
+    let reads = EFFECTS.fetch_add(1, Ordering::Relaxed) + 1;
+    println!("READ {reads} large");
+    Response::content(&DATA)
+        .content_format(coaptic::ContentFormat::OCTET_STREAM)
+        .etag(b"v1")
+}
+
+fn competing(_: Request<'_>) -> Response<'static> {
+    static DATA: [u8; 184] = [0xa5; 184];
+    let reads = EFFECTS.fetch_add(1, Ordering::Relaxed) + 1;
+    println!("READ {reads} other");
+    Response::content(&DATA)
+        .content_format(coaptic::ContentFormat::OCTET_STREAM)
+        .etag(b"v2")
+}
+
+coaptic::memory_profile! {
+    DeferredReplies {
+        rx_datagram: (4, 1472), tx_datagram: (4, 1472),
+        rx_body: (2, 12288), tx_body: (2, 12288),
+        dedup: 16, observe: 1,
+    }
+}
+
+// Keep offer, completion and subsequent timer polls as separate steps.
+// The second resource has different bytes and an independent validator.
+fn deferred_replies(io: ObserveIo) {
+    static FIRST: [u8; 11264] = body();
+    static SECOND: [u8; 11264] = [0xa5; 11264];
+    let mut app = App::profile::<DeferredReplies>()
+        .routes::<0>()
+        .deferred::<2>()
+        .block_wise::<true>()
+        .allow_unprotected()
+        .randomness(feedback_entropy)
+        .deferred_lifetime(12000)
+        .bind(io)
+        .expect("bind");
+    let mut pending = None;
+    let mut calls = 0u32;
+    commands(|action, now| match action {
+        "poll" => {
+            let result = app.poll_with(now, |req, handle| {
+                let other = match req.path() {
+                    ["state"] => return Response::content_copy(&calls.to_be_bytes()),
+                    ["large"] => false,
+                    ["other"] => true,
+                    _ => return Response::not_found(),
+                };
+                calls += 1;
+                println!("OFFER {calls} {other} {}", handle.is_some());
+                if pending.is_some() || handle.is_none() {
+                    return Response::bad_request();
+                }
+                pending = handle.map(|h| (h, other));
+                Response::deferred()
+            });
+            match result {
+                Ok(()) => {}
+                Err(coaptic::app::Error::Block(reason)) => println!("BLOCK_ERROR {reason:?}"),
+                Err(_) => println!("POLL_ERROR"),
+            }
+        }
+        "complete" => {
+            if let Some((handle, other)) = pending.take() {
+                let (data, version) = if other {
+                    (&SECOND, b"d2")
+                } else {
+                    (&FIRST, b"d1")
+                };
+                let reply = Response::content(data)
+                    .etag(version)
+                    .content_format(coaptic::ContentFormat::OCTET_STREAM);
+                if app.complete(handle, reply, now).is_err() {
+                    println!("COMPLETE_ERROR");
+                }
+            } else {
+                println!("NO_HANDLE");
+            }
+        }
+        _ => panic!("action"),
+    });
+}
 
 fn main() {
+    // Debug builds can exceed the Windows main stack while binding fixed
+    // body pools. Give every role the same host stack before dispatch.
+    std::thread::Builder::new()
+        .stack_size(8 * 1024 * 1024)
+        .spawn(run)
+        .expect("worker")
+        .join()
+        .expect("fixture run");
+}
+
+fn run() {
     let mut args = std::env::args().skip(1);
     let role = args.next().expect("role");
     let port = args.next().expect("port").parse().expect("port");
@@ -109,12 +399,51 @@ fn main() {
     println!("READY {local}");
     io::stdout().flush().expect("ready");
     match role.as_str() {
-        "server" => {
+        "q2defer" => deferred_replies(io),
+        "q2single" => {
             let mut app = App::profile::<TwoUploads>()
+                .randomness(feedback_entropy)
+                .block_wise::<true>()
+                .allow_unprotected()
+                .route("large", get(selection))
+                .route("other", get(competing))
+                .route("sink", get(count))
+                .bind(io)
+                .expect("bind");
+            commands(|action, now| {
+                assert_eq!(action, "poll");
+                match app.poll(now) {
+                    Ok(()) => {}
+                    Err(coaptic::app::Error::Block(reason)) => println!("BLOCK_ERROR {reason:?}"),
+                    Err(_) => println!("POLL_ERROR"),
+                }
+            });
+        }
+        "q2spacing" => {
+            let mut app = App::profile::<TwoReplies>()
+                .randomness(feedback_entropy)
+                .block_wise::<true>()
+                .allow_unprotected()
+                .route("large", get(long_reply))
+                .route("sink", get(count))
+                .bind(io)
+                .expect("bind");
+            commands(|action, now| {
+                assert_eq!(action, "poll");
+                match app.poll(now) {
+                    Ok(()) => {}
+                    Err(coaptic::app::Error::Block(reason)) => println!("BLOCK_ERROR {reason:?}"),
+                    Err(_) => println!("POLL_ERROR"),
+                }
+                SAMPLE.store(0, Ordering::Relaxed);
+            });
+        }
+        "isolation" => {
+            let mut app = App::profile::<TwoReplies>()
                 .deterministic_for_tests()
                 .block_wise::<true>()
                 .allow_unprotected()
-                .route("sink", get(count).put(store))
+                .route("sink", get(count).put(isolation))
                 .bind(io)
                 .expect("bind");
             commands(|action, now| {
@@ -122,6 +451,28 @@ fn main() {
                 app.poll(now).expect("server poll");
             });
         }
+        "server" | "reply" | "reply-static" | "reply-borrowed" => {
+            let (path, handler): (&str, fn(Request<'_>) -> Response<'static>) = match role.as_str()
+            {
+                "reply-static" => ("upload", |req| large_reply(req, false)),
+                "reply-borrowed" => ("upload", |req| large_reply(req, true)),
+                "reply" => ("sink", reply),
+                _ => ("sink", store),
+            };
+            let mut app = App::profile::<TwoUploads>()
+                .deterministic_for_tests()
+                .block_wise::<true>()
+                .allow_unprotected()
+                .route(path, get(count).put(handler))
+                .bind(io)
+                .expect("bind");
+            commands(|action, now| {
+                assert_eq!(action, "poll");
+                app.poll(now).expect("server poll");
+            });
+        }
+        "continue" => feedback_client(io, peer, false),
+        "combined" => feedback_client(io, peer, true),
         "client" => {
             let mut app = App::profile::<profiles::Default>()
                 .deterministic_for_tests()

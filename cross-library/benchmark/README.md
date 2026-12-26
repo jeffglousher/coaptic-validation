@@ -13,6 +13,29 @@ matching Reset messages and test whether a third upload can start before
 two stalled writes are repaired. Build both endpoints separately from
 the regression run. Keep captures outside the checkout.
 
+## Read a blocked native case
+
+An open position keeps its `NOT TESTED` grade until the scheduled
+endpoint behavior is observed. The [prerequisite helper](native_prerequisites.py)
+adds three fields after a review of the exact source, build and role.
+
+| Execution | Required capability | Testability |
+|---|---|---|
+| BLOCKED | UNIMPLEMENTED in a named, frozen peer | UNTESTABLE with that build |
+| AWAITING HARDWARE | No missing native prerequisite identified | PHYSICAL TEST REQUIRED |
+
+Record each missing feature against the version of the endpoint that
+lacks it. If both endpoints lack a feature, list both on the same case.
+For example, an OSCORE persistence test cannot run on a build without
+an OSCORE context. A build with a native context still needs physical
+evidence for a power-loss claim.
+
+Keep both groups open with zero pass credit. A timeout, an incomplete
+adapter or a codec result cannot establish that a native feature is
+absent. Preserve actual endpoint failures. Track approval for any
+exclusion separately. Test a different version or provider under
+its own identity and retain the original row.
+
 ## Verify the portable regression baseline
 
 Use the replay environment described below. From this directory, run
@@ -134,6 +157,22 @@ request before the scheduled drop gives no recovery evidence. The oracle
 also checks consistent advertised ETags and Content-Formats on the immutable
 body. This host fixture includes process startup and relay work. Its elapsed
 times do not qualify CPU, device memory, service latency or stability.
+
+### Reading interruption results
+
+The interruption runner pauses an existing server after block zero. It also
+discards requests for block one from a client, waits for unsuccessful exit,
+then starts a fresh client from block zero. The 16-second interruption and
+five-second recovery budget belong to this loopback profile.
+
+[RFC 7959 section 2.2](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.2)
+requires a Block2 GET sender to clear M and the receiver to ignore it.
+The reference responder ignores this bit while serving the transfer. Replay
+checks all original request bytes for the strict client grade. Two additional
+diagnostics show whether the interrupted request was retried unchanged
+before bounded exit and whether the fresh client reported the complete body
+within budget. A successful restart cannot erase a sender error or missing
+retry. It says nothing about recovery in the original client process.
 
 ## What's covered
 

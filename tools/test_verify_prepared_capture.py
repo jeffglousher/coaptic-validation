@@ -194,6 +194,12 @@ class PreparedCaptureTests(unittest.TestCase):
         plugtest = workflow[workflow.index("  plugtest:"):workflow.index("  esphome-configuration:")]
         step = plugtest[plugtest.index("      - run: cargo test --locked -p coaptic-plugtest --features dtls,oscore"):
                         plugtest.index("      - run: cargo test --locked -p coaptic-plugtest --features edhoc")]
+        self.assertIn("timeout-minutes: 60", plugtest)
+        self.assertIn("--features dtls,oscore --no-fail-fast", step)
+        self.assertIn("id: plugtest_cases", step)
+        self.assertNotIn("continue-on-error", plugtest)
+        self.assertEqual(plugtest.count("steps.plugtest_cases.outcome == 'failure'"), 3)
+        self.assertIn("steps.cloud_test.outcome == 'success'", plugtest)
         for key, value in expected.items():
             self.assertEqual(workflow.count(key + ":"), 1)
             self.assertIn(key + ": " + value, step)

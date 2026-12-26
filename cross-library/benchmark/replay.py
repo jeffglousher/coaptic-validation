@@ -74,9 +74,9 @@ class Trace:
         return reply, ack
 
 
-def request_for(trace, case, index, size, retry):
+def request_for(trace, case, index, size, retry, *, receiver=False):
     data = trace.transfer("client", retry)
-    msg = wire.decode(data)
+    msg = wire.received_get(data) if receiver else wire.decode(data)
     expected_type = wire.NON if case["kind"] == "non" else wire.CON
     require(msg.type == expected_type and msg.code == 1 and not msg.body, "wrong GET")
     segments = [value for n, value in msg.options if n == 11]
@@ -122,7 +122,9 @@ def check_block(request, reply, index, exponent, body, metadata):
     return exponent
 
 
-def replay_udp(role, case, observed):
+def replay_udp(role, case, observed, *, receiver=False):
+    require(not receiver or (role == "client" and case["kind"] == "block2"),
+            "receiver diagnostics require the reference Block2 server")
     trace = Trace(role, observed["datagrams"])
     kind = case["kind"]
     blockwise = case.get("representation") == "offset-pattern-1024"
@@ -146,7 +148,8 @@ def replay_udp(role, case, observed):
     mids = set()
     exponent = 2 if blockwise else None
     for index in range(64 if blockwise else 1):
-        raw, request = request_for(trace, case, index, exponent, drop == index + 1)
+        raw, request = request_for(trace, case, index, exponent, drop == index + 1,
+                                   receiver=receiver)
         require(request.mid not in mids, "reused request MID")
         mids.add(request.mid)
         reply, ack = trace.response(request)

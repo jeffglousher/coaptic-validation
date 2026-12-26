@@ -59,6 +59,13 @@ toolchain, profile and features for both images.
 cargo build --manifest-path cross-library/Cargo.toml --locked -p coaptic-udp --example q1-cancel
 ```
 
+The fixture gives every role an 8 MiB host worker stack. Windows debug
+builds can otherwise exhaust the main stack when binding the body pools.
+Use the same fixture source for both images. This host stack budget gives
+no device memory estimate. A readiness line alone confirms only the socket.
+Missing command output leaves the trial incomplete. The driver reports the
+command and whether it observed an early exit or timed out waiting.
+
 Keep a private copy of each executable from the target's
 `debug/examples` directory before switching sources. Confirm the library
 and fixture were rebuilt for the selected source. Record their digests and
@@ -92,6 +99,48 @@ describes general token use. This diagnostic makes no judgment about token
 policy or protected exchanges. A shared-token result cannot close a
 distinct-token trial.
 
+## Response token selection
+
+Add `--response-tokens` to both commands for a separate client schedule.
+Each of the 35 cases runs twice on each image in opposite orders, with a
+new process per trial. Keep all 140 records, including prerequisite misses.
+
+[Section 4.3 of RFC 9177](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.3)
+allows the origin to use a token from any request it received for the
+body in a 4.08 report or a 2.04 receipt. The client can receive a receipt
+using an earlier token even after a repair. This schedule uses two
+1,024-byte blocks and a final 952-byte block. It checks the complete 3,000
+bytes, three different Message IDs, the Request-Tag, Size1 and Q-Block1
+options, and one consistent Content-Format or its absence throughout
+the body. See [RFC 9177 §4.1](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.1).
+
+| Cases | Stimulus | Required observation |
+|---|---|---|
+| 3 direct | Return 2.04 on each of the three tokens in turn | Pending before delivery and one stored result afterwards |
+| 18 live | Omit each block and select either received token for 4.08 | Exact missing fragment with a new MID, then completion via either original received token or the repair token |
+| 6 cancel | Cancel before each of the six report choices | Empty matching Reset followed by a successful new upload |
+| 6 reuse | Start the new upload before those reports arrive | Empty matching Reset while the new upload remains pending and can complete |
+| 2 unrelated | Send a NON 4.08 or 2.04 using a same-length token never sent in this trial | Silence or one matching empty Reset, no repair, still pending and successful completion on a valid token |
+
+The 33 direct, live, cancel and reuse cases require three distinct tokens per
+upload. The driver uses the client's actual tokens. A repair may use the
+omitted request's token. If its token aliases either received token,
+the receipt positions cannot be distinguished. Record that prerequisite
+miss as INCOMPLETE. Keep an observed Reset failure if the fresh upload
+later misses its token prerequisite. Malformed uploads fail this profile.
+
+The two unrelated-token cases work with one or three initial tokens.
+The trial records the count. Neither case establishes distinct-token
+support. They apply the matching and rejection rules for unrelated
+NON responses in [RFC 7252 §5.3.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.3.2)
+and [§4.3](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.3).
+The cancellation controls still require the explicit Reset.
+
+The test separates the positions within one upload. It does not exercise
+a 2.31 across multiple payload sets, ordinary random token generation,
+or protected exchanges. The earlier schedules keep their original order.
+Replay archived captures with the exact driver recorded in their plans.
+
 ## Early admission under slot pressure
 
 Use `--slot-pressure` on both commands for a separate two-slot server
@@ -104,3 +153,739 @@ probe the original operation, then complete a fourth tagged upload. Verify
 the independent counts before and after each operation. This demonstrates
 available service at the observation point and does not identify a particular
 internal allocation or establish a wall-clock deadline.
+
+## Recover a Q-Block2 reply after a Q-Block1 PUT
+
+Build the server fixture as above. Use one image per run. Run the same
+schedule separately on each revision, and keep each finish digest outside
+its capture directory.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-recovery
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-recovery --verify FINISH_SHA256
+```
+
+This unprotected origin-server profile assumes prior knowledge of Q-Block
+support. A fresh process receives a 3,000-byte NON PUT in three Q-Block1
+fragments with distinct tokens. Each requests a Q-Block2 reply. Check the
+single complete upload at the handler and the 48-byte 2.04 reply in three
+16-byte fragments. Read the invocation count through a GET on a second
+socket before and after the recovery step. The handler log shows which
+bytes it saw. The GET reads the same counter through the protocol.
+
+| Dimension | Cases |
+|---|---|
+| Request identity | One Request-Tag or two in order, each with and without two ordered Uri-Query options |
+| Simulated reply loss | Block 0, 1, 2, or both 0 and 2 |
+| Repair token | The answering token or a fresh token |
+| Quiet control | No omission and no new request, once per request identity |
+| Order | Forward and reverse in separate processes, 36 attempts each |
+
+Record the complete original train at both sockets. Simulate loss by
+requesting only the omitted blocks in a bodyless NON PUT at 4,005 ms.
+Use the original path, query and ordered Request-Tags. Require one response
+per selected block, the requested token, fresh Message IDs, the expected
+code, block fields, exact bytes, ETag, Size2, octet-stream Content-Format
+and the original 37-second Max-Age or its remaining lifetime (33–37 s).
+The counter must stay at one. A second handler invocation fails even if
+all reply bytes match. A write before the final upload fragment also
+fails. A reply on the upload prefix without a write leaves the recovery
+exercise incomplete.
+
+[RFC 9177 §§4.4–4.7](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.4)
+describe block selection, representation identity, sizes and combined
+operation. Retaining a copy of the reply is recommended. The one-write
+rule, counter and clock window are explicit service requirements for this
+profile. The fixture always returns the same representation. Its result
+cannot identify where a response came from or prove isolation from a
+different operation. The request variations check preservation on a
+matching repair. They do not test changing a key during a transfer.
+[Request-Tag processing](https://www.rfc-editor.org/rfc/rfc9175.html#section-3.3)
+allows independent interpretation in some cases. No unrestricted
+conformance judgment or wall-clock measurement follows from this run.
+
+### Full-size blocks and a partial final block
+
+Use a fresh directory for the large-reply profile. One image contains both
+response constructors. The fixture records the constructor with each write
+so the replay can reject a trace attributed to the wrong role.
+
+~~~sh
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-large
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-large --verify FINISH_SHA256
+~~~
+
+Send 2,305 bytes to /upload in three NON PUTs at 0, 1 and 2 ms. Each
+Q-Block1 fragment requests Q-Block2 NUM 0, M 1, SZX 6. Expect a 2,501-byte
+2.04 reply in pieces of 1,024, 1,024 and 453 bytes. At byte offset i the
+upload contains (i + 17) modulo 251 and the reply contains i modulo 251.
+Check the original reply and the requested fragments byte for byte.
+
+Use the same request identities, omissions, repair tokens, one-write rule,
+metadata checks and clock as above. For example, omit block 1 after
+recording it. At 4,005 ms send a bodyless NON PUT from the same socket
+with the answering token, the same Request-Tag and Q-Block2 NUM 1, M 0,
+SZX 6. Require the middle 1,024 bytes without another handler invocation.
+Preserve a correlated error code separately from a missing response.
+
+Run each case with both with_static and payload_borrowed, then reverse
+the entire order. Each constructor gets 64 repairs and eight quiet
+controls in fresh processes. Both read identical immutable bytes. This
+tests the chosen API paths and cannot establish storage lifetime, copy
+cost or whether a durable side effect occurred.
+
+## Isolating two retained replies
+
+Build the same fixture and run the isolation role on one image at a time.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-isolation
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-isolation --verify FINISH_SHA256
+```
+
+The server has two 4,096-byte receive slots and two 4,096-byte transmit
+slots. Complete two different 3,000-byte uploads from one socket before
+requesting block 1 from each reply. The handler selects a representation
+from the uploaded body alone. Require two exact writes, distinct 48-byte
+replies with ETags v1 and v2, Max-Age 37 and 51 seconds respectively, and
+no further writes. Check all fragment fields as in the reply recovery
+profile. For these paired repairs, 4,008 to 4,028 ms have elapsed since the
+corresponding final upload fragment. Allow the original Max-Age or remaining
+whole seconds including downward rounding, 32–37 and 46–51 respectively.
+A second socket must read counts 1, 2, 2 and 2.
+
+Run both upload orders and both repair orders for each variation below.
+Repeat the schedule in reverse, for 48 fresh processes per image.
+
+| Variation | Difference between the two identities |
+|---|---|
+| First query | First value of two Uri-Query options |
+| Last query | Last value only |
+| Query order | Same options in the opposite order |
+| Repeated key | Last value of two options with the same key |
+| Request-Tag | Second of two tags only |
+| Combined | Last query and second tag |
+
+For the same upload order, the two schedules use the same token and MID
+at each repair position. Only the query or tag options can distinguish the
+selectors. A server returning replies in upload order will fail one order.
+A reply on an upload prefix without an early write leaves this profile
+incomplete. Preserve any refusal for separate capacity analysis.
+
+The service contract requires the two replies to remain independently
+retrievable at 4,020 and 4,030 ms. These cases cover matching bodyless
+selectors on one unprotected origin. They provide no evidence about
+internal storage, requests beyond capacity, expiry or protected operation.
+See [RFC 7252 §5.10.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.10.1),
+[RFC 9175 §3.3](https://www.rfc-editor.org/rfc/rfc9175.html#section-3.3)
+and [RFC 9177 §4.7](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.7).
+
+## Q-Block1 client progress across sets
+
+Use the same build instructions above. Run one image at a time with the
+same schedule on each source revision. Save each finish digest separately.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --continue-recovery
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --continue-recovery --verify FINISH_SHA256
+```
+
+This client sends a 24,213-byte NON PUT to a scripted origin. The first
+two sets each contain ten 1,024-byte blocks. The last contains four blocks
+including a short tail. The driver checks every byte, sequential block
+numbers, M and SZX, fresh Message IDs, the shared eight-byte token, path,
+Size1 and Request-Tag. The App has one 32 KiB outgoing body slot and a
+24,000 ms deadline. No other upload is active.
+
+The 17 cases run forward and backward in fresh processes. Each set starts
+its own clock at the poll or send that emitted it.
+
+| Stimulus | Expected observable behavior |
+|---|---|
+| Current 2.31 at +50 ms | Emit the next set on this poll. Keep the Call pending. |
+| Lose either or both 2.31 responses | Stay quiet at +1,999, +2,000 and +2,624 ms. Emit the next set at +2,625 ms. |
+| Prior, future, absent or mismatched Q-Block1 field at +25 ms | Stay pending without advancing. Accept matching feedback afterwards. |
+| Unissued token or different endpoint | Ignore or send only a matching empty Reset to that endpoint. |
+| Duplicate first response, stale NUM with a new MID, or a future NUM after set two | Keep the second wait intact. Check recovery by current feedback or, in a separate stale case, by timer. |
+| Cancel during the first or second wait | Collect cancellation and observe silence on a poll 4,000 ms later. |
+
+For every non-cancellation success require all 24 blocks, a pending Call,
+then a correlated 2.04 with the expected payload and a successful collection.
+Poll again 4,000 ms later for extra transmissions. A returned block error
+fails this service profile even if the transfer later completes. The trace
+retains both observations. Unclassified poll errors, interrupted workers and
+a missing comparable ten-block prefix are incomplete. A later unclassified
+poll cannot erase an observed block error or wrong destination. Review the prefix and
+all related controls before attributing a failure. A missed due poll says
+nothing about later progress or eventual deadline expiry.
+
+[RFC 9177 §4.3](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.3)
+describes the meaning and token of a 2.31 response.
+[Section 7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.2)
+requires spacing between sets unless the current set receives a Continue.
+It permits immediate transmission after that feedback. Immediate progress,
+strict feedback field matching, error-free polling and the exact due poll
+are explicit requirements of this service profile. The fixture supplies a
+625 ms sample over a 2,000 ms base, then changes the sample to zero after
+the initial send. This checks observed spacing at the chosen polls. It
+does not characterize the random distribution. Different-token transfers,
+wall-clock performance, full discovery and protected operation remain
+separate exercises.
+
+## Client transition from upload to reply
+
+Use one fixture image and a new private output directory per run.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --combined
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --combined --verify FINISH_SHA256
+```
+
+Use the same long NON client as the progress checks. Require a Q-Block2
+request on all 24 PUT fragments. Send matching 2.31 responses at 50 and
+100 ms. In the upload-repair controls, report missing block 21 at 5,100 ms
+and require just that block with a fresh MID. The scripted origin next
+sends blocks 0 and 2 of a three-block 2.04 reply at 6,003 and 6,006 ms.
+One case per distinct stimulus runs in each order, 46 fresh processes.
+
+| Cases | Service under test |
+|---|---|
+| 2 baseline cases | Recover with and without the earlier upload repair. |
+| 6 delayed feedback cases | Repeat 2.31 or the earlier 4.08 missing-block report. Vary NUM and MID. Include two consecutive stimuli at 6,100 and 6,101 ms. |
+| 2 unrelated cases | A different token or a different source port must leave the Call pending. |
+| 4 timing cases | Repeat either feedback type just after the first reply block or just after the repair request. |
+| 9 terminal errors | Return the exact single-datagram response to the caller. Check 4.00, 4.04, 4.08 and 5.00 with empty or binary payloads and an additional text 4.08. |
+
+Count only delivered probes. If the first terminates a Call, retain the
+failure and stop that attempt. During delayed feedback, accept silence or
+one matching empty Reset to its source. Require a pending Call and no
+request at 10,005 ms, then an exact block 1 selector at 10,006 ms. Supply
+block 1 at 10,008 ms and compare the assembled body, the bytes and MID of
+one matching reply datagram, and its metadata. Require silence at 14,008 ms.
+
+For ordinary errors use a distinct MID and omit the missing-block media
+type. Require immediate collection and a quiet poll at 10,006 ms. Verify
+peer, token, type, MID, code, Content-Format, Max-Age, ETag, payload bytes,
+length, truncation and presence or absence of assembled data. A stale tag
+or body from the partial success fails the check.
+
+The ten-block prefix establishes profile eligibility. An unavailable
+prefix or unclassified poll leaves the attempt incomplete. A wrong
+destination or reported block error fails this profile. The 24,000 ms
+deadline, exact polls, shared token, caller fields and feedback policy
+are explicit service constraints. See [RFC 9177 §4.3](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.3),
+[§4.7](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.7) and
+[§7](https://www.rfc-editor.org/rfc/rfc9177.html#section-7) for the
+protocol context. These controls apply only to the configured client and
+the scripted unprotected origin. They provide no independent server grade.
+
+## Spacing between upload repair sets
+
+Use the long client fixture with one shared token. Capture and verify
+each image separately in a fresh private directory.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --repair-spacing
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --repair-spacing --verify FINISH_SHA256
+```
+
+Do not send Continue. Establish the original upload at 0, 2,625 and
+5,250 ms with quiet polls one millisecond before each later set.
+After another 4,000 ms, return a single 4.08 with Content-Format 272
+and a sorted CBOR sequence of missing block numbers. Twelve inputs run
+in both orders. Four request blocks from one set. Eight cross at least
+one boundary, including 9/10, 19/20, a skipped middle set and a request
+for ten blocks. The origin has already captured the upload. The omissions
+are scripted.
+
+Require immediate repair of the first affected set and reuse the original
+2,625 ms spacing between successive nonempty repair sets. Check the block
+numbers, bytes, ordering between sets, identifiers, Size1, token and tag.
+Allow any ordering within a set. Poll at offsets 1,999, 2,000, 2,624,
+2,625, 2,999 and 3,000 ms until an emission is observed. A missed due
+poll or a burst spanning sets fails even if every requested byte arrives.
+If all requested blocks arrive, check collection of a 2.04 with payload
+`stored` and poll for additional sends after four seconds. The scripted
+response proves no server write.
+
+[RFC 9177 §5](https://www.rfc-editor.org/rfc/rfc9177.html#section-5)
+describes the missing-block report. [Sections 7.1 and 7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.1)
+describe the delay and its reuse. The immediate first repair, the selected
+interval and the exact observation points are service checks. They apply to
+the App clock with the configured sample. No wall-clock latency is measured.
+
+## A second report while repairs are pending
+
+Use the same long upload, shared token and controlled clock as the spacing
+profile. Run this schedule separately.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --repair-feedback
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --repair-feedback --verify FINISH_SHA256
+```
+
+The first report requests blocks 9, 10 and 20 at 9,250 ms. Require a
+paced repair queue before testing new feedback. Send a second report
+1,999 ms after repair 9 or repair 10. In the cancellation case, cancel
+at 1,999 ms and send the report at 2,000 ms. Each input runs at both
+positions in forward and reverse schedule order.
+
+| Second input | Expected behavior |
+| --- | --- |
+| Exact copy of the first datagram | Preserve the queue. |
+| New MID with all outstanding blocks | Keep the original deadlines. |
+| New MID adding 12 or 22 to the next set | Repair the enlarged set at its original deadline. |
+| Descending list or repeated number | Ignore it and preserve the queue. |
+| Different token or source port | Ignore it and preserve the queue. |
+| Cancel first, then report outstanding blocks one millisecond later | Collect cancellation and send no further repairs. |
+
+Allow a single matching empty Reset to the sender for a duplicate
+datagram, unrelated feedback or feedback after cancellation. Check
+silence at 2,000 and 2,624 ms after each repair and require exactly the
+expected blocks at 2,625 ms, in any order within the set. For completed
+uploads, collect the scripted 2.04 with payload `stored` and check for
+extra sends after four seconds. For cancellation, poll through the
+original repair deadlines and four seconds beyond the last one.
+
+[RFC 9177 §5](https://www.rfc-editor.org/rfc/rfc9177.html#section-5)
+covers ordered missing-block reports. See also
+[§7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.2) for
+pacing and [RFC 7252 §4.5](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.5)
+for duplicates. Queue preservation, merging additional numbers into a
+pending set, exact observation times and cancellation are service checks.
+A missing paced prefix leaves the second report untested. Record the
+prefix as incomplete and retain the original spacing result separately.
+An observed wrong destination or block error still fails the service.
+Cancel refusal also fails, even if no subsequent report is delivered. No server write or wall time is
+measured.
+
+## Spacing between server repair sets
+
+Use the long GET role of the same fixture. This is a separate Q-Block2
+server profile. Use one new private directory per image.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-spacing
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-spacing --verify FINISH_SHA256
+```
+
+The handler returns a 373-byte representation with an ETag, Content-Format
+and Max-Age. Request the whole representation at SZX 0 and verify the
+initial ten blocks. Send a Continue for block 10 at 50 ms. For a completed
+stream, also send a Continue for block 20 at 100 ms. Observe handler calls
+directly and query a separate counter from a second socket. Require one
+handler call before sending the repair request. A missing response prefix
+leaves the repair exercise incomplete. Retain independently observed wire,
+destination and block errors.
+
+Wait 4,000 App ms after the last requested set, then ask for selected
+blocks that the driver already recorded. The omissions are scripted.
+Use each of the following lists with the original token and a fresh token,
+in forward and reverse schedule order. There are 48 attempts.
+
+| Response state | Requested block numbers |
+| --- | --- |
+| Live and completed | 6, 9 · 11, 19 · 9, 10 · 8, 10 |
+| Completed only | 20, 23 · 19, 20 · 6, 23 · 6, 8, 11, 19, 21, 23 |
+
+Require exactly the requested blocks, fresh message IDs, the request
+token, correct bytes and representation metadata. Allow Max-Age to fall
+by up to the elapsed time rounded up to seconds. Expect the first
+affected set immediately. Poll at 1,999, 2,000, 2,624, 2,625, 2,999 and
+3,000 ms from each preceding repair emission until another set appears.
+Reject a burst across sets, a send at 1,999 ms, a missing set by 3,000 ms
+or a changed observed interval between repairs. Check for extra repairs
+four seconds later. These polls bound the delay. Two different timers
+can fire in the same polling interval.
+
+For a live response, require one handler call. Distinguish automatic
+delivery of original blocks 20–23 by block number and the original token.
+Request that final set only if it remains outstanding. If the original
+response finishes in the repair poll and the handler runs again in that
+poll, the live state is ambiguous. For a completed GET, allow one new
+handler call in the repair poll. Keep this observation distinct from a
+cached reply. Never allow new handler calls on later polls.
+
+See [RFC 9177 §4.4](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.4)
+for the selectors and [§7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.2)
+for timing. Observation windows, handler retention and exact response
+fields are service checks. This profile uses explicit Continue messages,
+unprotected loopback and a synchronous App clock. It does not establish
+automatic progress without Continue, wall-clock latency or protected
+behavior.
+
+## Progress without a timely Continue
+
+Run the original-response control separately from missing-block repairs.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-progress
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-progress --verify FINISH_SHA256
+```
+
+Request the same 373-byte NON response. Use a timely Continue after
+both sets, withhold it after the first, withhold it after the second,
+or withhold both. Run each policy with same-token and fresh-token
+Continues and repeat in reverse order. These are 16 scheduled attempts.
+When a withheld Continue is never sent, its token choice has no effect
+and provides no additional token coverage.
+
+A timely Continue goes out 50 ms after the preceding set. At a withheld
+boundary, poll at offsets 1,999, 2,000, 2,624, 2,625, 2,999 and 3,000 ms.
+Require the next set between 2,000 and 3,000 ms for this service. If
+still quiet, poll at 4,000 and 7,999 ms, then send a delayed Continue at
+8,000 ms. Keep missed deadlines as failures even if recovery delivers the
+whole response. Require one handler read, all 24 blocks with exact bytes
+and metadata, silence four seconds after the tail and a counter of one.
+
+Continue advances the original response. Check its original token even
+when the Continue carries a different token. See
+[RFC 9177 §7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.2)
+and [Figure 12](https://www.rfc-editor.org/rfc/rfc9177.html#figure-12).
+The 3,000 ms service deadline, immediate progress on a timely Continue
+and late recovery are explicit profile choices. This exercise measures
+controlled polls, with no wall-clock latency or actual link-loss claim.
+
+## Resuming after a late poll
+
+Run this profile separately. A regular polling schedule can hide a
+server that sends several overdue sets on its first opportunity.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-late-poll
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-late-poll --verify FINISH_SHA256
+```
+
+Use the same 373-byte response and two paths through the server.
+
+* For a completed GET, request blocks 6, 8, 11, 19, 21 and 23 together.
+  Test both the original token and a fresh repair token.
+* For an original GET, send no Continue at either boundary.
+
+Run these three cases in forward and reverse order. After the first
+set of each transfer or repair, leave the App unpolled for 8,000 ms.
+Require exactly the middle set on resumption. Poll again at the same
+instant, then 1 and 1,999 ms later. All three polls must be quiet.
+Use the normal 2,000 to 3,000 ms window from the actual middle set
+to check the final set. Keep the same bytes, metadata, handler and
+post-completion checks as the corresponding regular profiles.
+
+The deliberate polling gap prevents a deadline measurement during
+that interval. This service check tests the separation of sets after
+a stall. It does not estimate scheduler delay or link latency.
+
+## Full-size Q-Block1 report history
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --upload-history
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --upload-history --verify FINISH_SHA256
+```
+
+This controlled service sends a 32,768-byte unprotected NON PUT to a
+scripted receiver. The client fills one transmit slot. Require SZX 6,
+Request-Tag A, Size1, a shared eight-byte token, no success suppression,
+and four sets of 10, 10, 10 and 2 blocks. Compare every block with the
+expected bytes at its own offset, including repairs. Require a new
+Message ID for each send.
+
+Each of the 16 cases runs in a fresh process and repeats in reverse order.
+
+| Cases | Expected behavior |
+| --- | --- |
+| Valid and all Continues withheld | Advance immediately on current feedback or at the 2,625 ms due poll with no feedback. |
+| Stale, future and both | After NUM 9 advances the transfer, ignore its replay, the same NUM under a fresh MID and a premature Continue for NUM 29. Accept NUM 19. |
+| Single and immediate duplicate | Repair NUM 1 once. Ignore a duplicate 4.08 with the same Message ID and preserve the next send time. |
+| Five intervening reports, with and without a replay | Repair NUM 1 through 6 individually. Only the last new report moves the next scheduled send. |
+| Five after a set change, with and without a replay | Repair NUM 1, then 11 through 15 in the second set. Repeat the first report only in the replay case. |
+| Lost repair and tail duplicate | Withhold NUM 30. Report it after 4,000 ms. In the matched loss cases discard the repair and wait another 8,000 ms. A fresh MID must cause a new repair. An identical report must leave the call pending until cancellation. Separately replay after accepting a repair. |
+| Cancellation | Cancel after one repair and collect a cancellation result. |
+
+A report carries a one-item CBOR sequence in Content-Format 272.
+The receiver simulates loss by withholding selected datagrams from
+assembly. It only returns 2.04 after reconstructing the exact body.
+After success or cancellation require silence, then a new 3,000-byte
+PUT with different contents, token, receipt payload and Request-Tag B on the same client.
+The peer's recorded writes describe scripted acceptance only. A native
+server handler, independent token-per-block clients, OSCORE and physical
+loss require their own evidence.
+
+See [RFC 9177 sections 4.3, 5 and 7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.3)
+and [RFC 7252 section 4.5](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.5).
+The suite requires silence on duplicate reports, immediate progress on
+current Continue and a fixed sampled interval for this service. The
+fixture supplies 625 over a 2,000 ms base at startup and zero afterwards.
+Observe silence at 1,999, 2,000 and 2,624 ms after the last new emission.
+The initial 100 ms prompt and subsequent 50 ms report spacing stress client state.
+These early prompts run before the suggested receive timeout. The five-report
+cases compare a duplicate against silence. Only the matched lost-repair
+cases vary the report MID with identical missing bytes and timing.
+It supplies no peer timing or throughput grade. A case that stops at an
+earlier error supplies no evidence for later steps.
+
+### Report Message ID boundaries
+
+Run `--report-ids` separately with one client image. Keep the original
+`--upload-history` results on their own schedule.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --report-ids
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --report-ids --verify FINISH_SHA256
+```
+
+The receiver sends six different 4.08 reports with Message IDs
+`fffe`, `ffff`, `0000`, `0001`, `feff` and `ff00` in that order.
+These values check both octets, the transition through zero and matches
+that would cross the boundary between two consecutive IDs. Each report
+names a different withheld block. Require exactly one repair per report.
+
+Use the two six-report schedules above, first within one set and then
+across two sets. For each schedule, run a no-duplicate control and six
+trials that each repeat a different report byte for byte from the same
+socket, 25 App ms after the last new report. A duplicate must cause no
+additional repair or shift of the next send. Require both the original
+body and the fresh PUT to complete. Run the 14 cases forward and in
+reverse in separate processes, for 28 trials.
+
+This uses the service expectations and timing limits above.
+[RFC 7252 section 4.4](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.4)
+defines the 16-bit field. [Section 4.5](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.5)
+allows exceptions to NON duplicate suppression based on message semantics.
+The receiver supplies the IDs. This profile cannot establish the client's
+own allocator behavior over a full Message ID cycle.
+
+### Same missing block under a second Message ID
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --report-match
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --report-match --verify FINISH_SHA256
+```
+
+A client could remember only the missing block number and still pass
+the six-report duplicate checks. Use this separate schedule to distinguish
+that behavior. Withhold NUM 30 and discard its first repair. Send the
+first 4.08 with MID `ffff` at 4,150 App ms. At 12,150 App ms send the same
+report from the same socket. The token, option, CBOR sequence and timing
+stay fixed across cases. Only the second MID varies.
+
+| Second MID | Expected action on the second report | First PUT |
+| --- | --- | --- |
+| `ffff` | Stay silent and pending | Cancel explicitly |
+| `00ff`, `ff00` or `0000` | Repair NUM 30 exactly once | Accept after full reconstruction |
+
+Each of the four cases runs forward and again in reverse in a new process.
+Require the fresh PUT to complete in every case. The service expectations
+and limits above apply. This tests observable responses to two reports.
+It does not identify the client's internal lookup method.
+
+## Deferred response pacing
+
+Use one debug server fixture with `--deferred-reply` for both capture and
+verification. Run each image separately. The 14 cases run in forward and
+reverse order in new processes. This exercises an unprotected deferred App
+on IPv4 loopback, separate from the immediate and Observe profiles. Both
+images need the same 8 MiB host worker stack. A startup fault is an
+incomplete measurement. No device memory or elapsed-time inference follows.
+
+The initial CON GET requests block zero (1,024 bytes). Confirm handler
+dispatch, an empty ACK and a separate completion on the next App tick.
+Request 512-byte blocks 8 through 9, 11, 20 and 21 using Q-Block2 options
+8/M1, 11/M0, 20/M0 and 21/M0. Require each block exactly once with a new
+server MID, the correct token, ETag, Content-Format, Size2, M bit and body
+slice. A CON follow-up needs its own empty ACK before the NON data.
+Each resource has 11,264 bytes. The second has different bytes and ETag.
+Compare requests spanning a single set, overlapping options and independent
+retained transfers. A final external GET checks the total handler count.
+
+[RFC 9177 section 4.4](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.4)
+defines selections and overlap. Apply [section 7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.2)
+with sets of ten and fixed entropy 625 at every draw. Check silence at
+1,999, 2,000 and 2,624 App ms, then require the next group at 2,625 ms.
+A late poll after 8,000 ms starts the next interval at actual emission.
+Check the ordinary full stream separately with and without Continue.
+The fresh-token repeat after explicit Continue requests selected blocks
+4,100 ms after the last set. This does not prove network loss or automatic
+client repair.
+
+The deferred selection profile version 2 records how each fresh selection
+is served. A direct reply must deliver blocks 8 and 9 immediately without a
+new offer. A new offer requires silence until completion one tick later.
+In both cases require the fresh selector token, time later sets from the
+first delivery, and verify the matching total of one or two handler calls.
+Silence without an offer, mixed delivery and a wrong counter all fail.
+Version 1 required a second call. Preserve its outcomes under its original
+driver and schedule. Run version 2 separately for every image.
+
+The exact delivery ticks, silence on a repeated NON
+or competing early selection, service after a fresh retry, and 12,000 ms
+original lifetime are fixture requirements. Distinguish a failure of these
+controls from a violation of the RFC pacing minimum. Early requests stress
+server state before a normal receive timeout. Confirm that duplicate CON
+requests still get an ACK. After expiry require a new handler call and
+check that any old queued reply stays silent past its former deadline.
+Keep the whole timeline on failure. A missing prerequisite cannot establish
+success for a subsequent dependent check. An unknown poll with no prior
+failure leaves a case incomplete.
+
+### Lost Continue and delayed recovery
+
+Select `--deferred-progress` separately. Compare CON and NON initial GETs
+at SZX 5 with Continue sent promptly, withheld at the first or second
+boundary, or withheld at both. Send a prompt at +100 App ms. A withheld
+prompt requires automatic progress at +2,625. If absent, poll again at
++3,000 and +3,999 before trying a Continue at +4,000. Only request the next
+set after observing the preceding one. Record the recoveries even when
+the earlier deadline failed. Reuse the same two resources, entropy,
+lifetime and counter controls as above. Eight cases run in both orders.
+No physical packet loss or automatic client behavior is implied.
+
+An unknown poll leaves missing observations incomplete. Extra or malformed
+data on the same poll and any earlier proven failure still count as failures.
+
+## Immediate selection with one transmit body
+
+Use `--immediate-reply` on one server image. Eleven cases run in each
+order. The fixture offers a single 4,096-byte transmit body and distinct
+184-byte resources. A CON GET requests blocks 8 and 10 at SZX 0. The
+empty ACK must precede NON data. Verify block 8 immediately and 10 at
++2,625 App ms, with a new MID and unchanged representation metadata.
+Include same-set, NON, late-poll, eight-byte tail and duplicate controls.
+See [RFC 9177 section 7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.2)
+for pacing and [RFC 7252 section 5.2.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.2.2)
+for separate responses.
+
+The following are service requirements of this fixture. A competing
+selection with a new token for the same path must receive 5.03 without
+another handler call. A classic Block2 or Q-Block2 read of a different
+resource at +2,624 or +2,625 may reach the handler once before refusal.
+Accept an empty 5.03 with either no options or a one-second Max-Age.
+A refusal at the deadline must leave the original selection free to send
+its due block on that poll. Check both messages in either order. Repeat
+the competing read with a fresh token and MID after the scheduled work.
+Verify its bytes and the final handler count. If the first response burst
+early, later requests cannot establish behavior under pressure. These
+controls describe the tested service, without a general 5.03 or retry
+requirement for other servers.
+
+An empty ACK or an independently due block can precede a read of another
+representation. The read must precede its own response. If the server has
+already delivered the queued group early, keep the timing failure and
+classify a byte-correct 2.05 for the competing request as successful
+service without pressure. It gives no refusal credit.
+
+## Observe progress, repair and cancellation
+
+Select `--notify` with **one** [notification fixture](../peers/coaptic-udp/examples/q2-notify.rs).
+Use the same clean source and build checks described above, replacing
+`--example q1-cancel` with `--example q2-notify`. Install the pinned
+[OSCORE dependencies](requirements-oscore.txt) for the client. This fixture
+is the exception to the unprotected scope above. It runs both unprotected
+and OSCORE requests, each in a fresh process with a fresh client context.
+Only use isolated loopback with the public
+[RFC 8613 Appendix C.1](https://www.rfc-editor.org/rfc/rfc8613.html#appendix-C.1)
+example material. It is unsuitable for any live service.
+
+```sh
+python -B q1_cancel.py "$NEW_PRIVATE_DIR" "$NOTIFY_IMAGE" --notify
+python -B q1_cancel.py "$NEW_PRIVATE_DIR" "$NOTIFY_IMAGE" --notify --verify "$FINISH_SHA256"
+```
+
+The [driver](q2_notify.py) runs 37 cases in each mode, forward and reverse
+for 148 fresh workers. Keep all attempts. Review the per-trial `marks`,
+including the first failed poll and any blocked prerequisites. A trial that
+fails while establishing an observation cannot prove later cancellation.
+An unclassified response cannot establish a pass. Keep the frozen input,
+image, build receipt and finish digest together outside the repository.
+
+| Service check | Cases per mode and order | Expected result |
+|---|---:|---|
+| Ordinary NON GET, Observe registration and subsequent change | 9 | Withhold both Continue requests, withhold just the second, or send both explicitly. Reassemble 22 blocks of 32 bytes. |
+| Repair after the final set | 2 | Discard NUM 11 at the receiver, request it separately and verify all 704 bytes. |
+| Matching Reset | 20 | Target one MID per trial, covering each block of the second set for registration and change. Require silence after delivery of the Reset. |
+| No Reset, unrelated MID or different source port | 6 | Preserve the final two blocks and the observation. Check a later signal on registration trials. |
+
+The clock starts at zero. A change at 5,000 App ms follows a complete
+registration with prompts at 100 and 200. Check the deterministic wake
+at 2,000 ms from the preceding set, one tick early and on the boundary.
+An early Continue at +100 moves the second deadline to +2,100. Late
+requests can show recovery without changing a deadline miss. This delay applies only to
+the deterministic test clock. See
+[RFC 9177 section 7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.2).
+
+Require a stable original stream token, unique MIDs, ETag, exact Size2,
+Q-Block2 numbering and body bytes. A repair uses its own token and omits
+Observe per [RFC 9177 section 4.5](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.5).
+The client authenticates protected stream responses with the registration
+binding and repairs with the repair binding. It checks Observe presence
+in decoded messages. Only the unprotected stream has an exact serial
+check because aiocoap reconstructs protected Observe values.
+
+Send a matching empty Reset 50 App ms after the second set. Require
+suppression of NUM 20 and 21, then signal once at 8,100 on registration
+trials. Change trials check only the remaining transmission. Poll through
+15,000. This profile tests the retention of ten MIDs together. It cannot
+separate NUM from send order or recency. Reset itself is unauthenticated
+in both modes. See [RFC 7641 section 4.5](https://www.rfc-editor.org/rfc/rfc7641.html#section-4.5)
+and [RFC 7252 section 4.4](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.4).
+A miss identifies a service gap for investigation. It does not establish
+a general conformance failure.
+
+For both notification schedules, per-trial files record raw observations.
+Silence on a matching Reset remains provisional until replay checks the
+no-Reset, foreign-port and unrelated-MID controls for that stream, image,
+mode and direction of the schedule. A missing positive control makes
+otherwise passing silence `INCOMPLETE` in the verified results. A witnessed
+failure stays a failure.
+
+## Cancellation and repair with explicit Continue
+
+Use `--notify-continue` in both commands above with a new private directory
+and the same notification image. This separate schedule exercises an
+endpoint even when it cannot send the second set on its own. Preserve its
+original `--notify` outcomes. Each mode runs 48 cases forward and backward
+for a total of 192 new processes in profile `app-q2-notify-continue/2`.
+
+* Request both following sets at offsets of 100 and 200 App ms. Verify the
+  complete registration before testing cancellation. Deliver one empty
+  Reset at 250 for one of the 22 MIDs, varying the position across trials.
+  Signal a change at 5,000. Expect no further output through 15,000.
+* In separate controls, keep silent, send an unrelated MID, or send the
+  same targeted MID from a different port for each of the 22 positions.
+  Require the complete changed body with
+  two explicit Continue requests. Interpret silence only alongside passing
+  controls on the same image, mode and order, using the foreign-port
+  control for the exact block position. A worker must still complete
+  every poll. A failed registration leaves cancellation unassessed.
+* For registration and change separately, discard the final block (NUM 21)
+  at the receiver. This avoids acknowledging an incomplete preceding set.
+  After 4,100 App ms without another payload, request just NUM 21 with a
+  fresh token. Check the response binding, lack of Observe, original ETag,
+  Size2 and full reconstructed body. Keep polling for 2,000 more App ms.
+
+The Reset cases measure retention after the entire initial body has been
+sent. They do not test in-flight cancellation or a Reset on the changed
+representation. A matching Reset is unauthenticated. Order, block number
+and age vary together. Keep this service expectation separate from an RFC
+compliance verdict, including the implementation note in
+[RFC 7641 section 4.5](https://www.rfc-editor.org/rfc/rfc7641.html#section-4.5).
+
+## Matching the age of rejected blocks
+
+Run `--notify-age` with the same notification image and its own private
+directory. This additional profile holds the elapsed App time between
+sending the targeted block and receiving its Reset at 250 ms. Compare
+with the fixed Reset time in `--notify-continue`. Both schedules keep the
+same initial registration, Continue polls, changed body and signal time.
+
+| Target NUM | Sent at App ms | Reset at App ms |
+|---|---:|---:|
+| 0 through 9 | 0 | 250 |
+| 10 through 19 | 100 | 350 |
+| 20 and 21 | 200 | 450 |
+
+Each of the 22 positions has a different-port twin. Silence and unrelated
+MID controls run separately at each of the three Reset times. Both modes
+and both orders give 200 fresh trials. Verify with `--notify-age --verify`
+and the finish digest. Compare the controls for the same Reset time.
+Keep these results separate from the earlier schedule. Block number,
+send order and set membership remain linked. The App clock cannot measure
+the network delay or establish which internal state the server kept.

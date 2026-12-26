@@ -261,8 +261,8 @@ def check_metadata(message, seen):
                        f"representation changed at option {number}")
 
 
-def check_request(raw, case, port=None):
-    message = wire.decode(raw)
+def check_request(raw, case, port=None, *, receiver=False):
+    message = wire.received_get(raw) if receiver else wire.decode(raw)
     wire.check(message.type == wire.CON and message.code == 1, "expected a CON GET")
     wire.check(not message.body and all(n != 15 for n, _ in message.options),
                "fixture GET must omit request payload and Uri-Query")
@@ -367,7 +367,7 @@ def retry_delay(observation, started):
     wire.check(1 <= elapsed <= 6, "retry outside the one-to-six-second profile window")
 
 
-def block2_client(command, case, observation):
+def block2_client(command, case, observation, *, receiver=False):
     representation = wire.LARGE_BODY
     exponent = 2
     offset = 0
@@ -376,7 +376,7 @@ def block2_client(command, case, observation):
     with datagram_socket() as conn, client(command, conn.getsockname()[1], "large") as process:
         while offset < len(representation):
             raw, peer = receive(conn, observation, 3, "client-to-reference")
-            request = check_request(raw, case, conn.getsockname()[1])
+            request = check_request(raw, case, conn.getsockname()[1], receiver=receiver)
             block = wire.block2(request, required=offset != 0)
             if offset == 0 and block is not None:
                 exponent = min(exponent, block[2])
