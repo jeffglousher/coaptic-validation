@@ -136,3 +136,43 @@ or decreasing numbers. The two malformed lists deliberately exercise that
 recommendation. The precise treatment of out-of-range selections, response
 order, early timing, optional validator and timer restart are service checks.
 Inspect the transaction before assigning any interoperability finding.
+
+## Local send interruptions
+
+Use `--interrupt` or `--retry` on both capture and verify. Each option selects a
+separate NON profile with its own private folder, manifest and seal. The base
+and `--repairs` profiles remain separate. Build the fixture from the same
+checkout as the driver. Earlier captures require their original checkout.
+
+The fixture returns an I/O error **before** writing one 2.05 Content datagram
+to the loopback socket. It disarms the fault first. The trace must show the
+exact attempted block, recipient, bytes and error at the selected send. The
+external socket must receive exactly the successful sends. A missing fault
+or inconsistent capture invalidates the evidence. A complete capture with
+a wrong repair, extra handler call, stale handle or retained slot records a
+service failure. An eventual successful response cannot erase that failure.
+
+| Option | Scenarios | Attempts including reverse order |
+| --- | --- | ---: |
+| `--interrupt` | Immediate and deferred. Stop after 3, 9, 13 or 19 accepted blocks. Request the unsent part of the affected set with a list, a tail selector or two disjoint lists. | 80 |
+| `--retry` | Deferred. Stop after 3 or 9 accepted blocks. Keep the handle and repeat completion at 201 ms. Test retry alone, repair after retry, and repair both before and after retry. | 24 |
+
+Each scenario runs with and without the request ETag. A one-block remainder
+cannot be split into two nonempty lists. All offsets are relative to the first
+request on the controlled clock. In the retry profile, the early repair is
+at 101 ms and the later repair at 301 ms. Verify each independently. The
+second completion must issue a fresh first set. Its subsequent sets must
+complete the original 11,264-byte representation. Repeated content across
+attempts is expected. Reused successful NON Message IDs are a failure.
+
+The suite compares every block to an independently encoded response,
+including ETag, Content-Format, Size2, Q-Block2, token and payload. It checks
+the original application's read count, outgoing storage and pending handle.
+The timer after the injected error is recorded. Polls at 12,000 and 12,001 ms
+check cleanup. These are deterministic service requirements. RFC 9177
+[section 4.4](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.4)
+describes Q-Block2 selection. The scripted client deliberately requests
+repair early to probe server state. This does not evaluate the recommended
+client wait before requesting missing NON payloads. Local I/O failure handling and the completion
+API are suite scenarios. This profile gives no evidence of packet loss,
+real-time pacing, power loss or hardware recovery.

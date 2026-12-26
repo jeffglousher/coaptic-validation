@@ -3,7 +3,11 @@ use coaptic::storage::{DatagramIo, DatagramTransport, UdpSocketIo};
 use coaptic::{App, Code, Endpoint, Response};
 use std::io::{self, BufRead, Write};
 use std::net::{SocketAddr, UdpSocket};
-struct ObserveIo(UdpSocketIo<[u8; 1473]>);
+
+struct ObserveIo {
+    socket: UdpSocketIo<[u8; 1473]>,
+    remaining: Option<usize>,
+}
 
 fn event(kind: &str, peer: Endpoint, bytes: &[u8]) {
     let addr = SocketAddr::from(peer);
@@ -25,7 +29,7 @@ impl DatagramTransport for ObserveIo {
 
 impl DatagramIo for ObserveIo {
     fn recv(&mut self, buf: &mut [u8]) -> io::Result<Option<(usize, Endpoint)>> {
-        let result = self.0.recv(buf)?;
+        let result = self.socket.recv(buf)?;
         if let Some((n, peer)) = result {
             event("RX", peer, &buf[..n]);
         }
@@ -34,7 +38,17 @@ impl DatagramIo for ObserveIo {
 
     fn send(&mut self, dest: Endpoint, bytes: &[u8]) -> io::Result<usize> {
         assert!(SocketAddr::from(dest).ip().is_loopback());
-        let n = self.0.send(dest, bytes)?;
+        if bytes.get(1) == Some(&69) {
+            if let Some(n) = self.remaining {
+                // Underflow disarms the fault before the caller observes the error.
+                self.remaining = n.checked_sub(1);
+                if n == 0 {
+                    event("INTERRUPTED", dest, bytes);
+                    return Err(io::Error::other("controlled content send interruption"));
+                }
+            }
+        }
+        let n = self.socket.send(dest, bytes)?;
         assert_eq!(n, bytes.len());
         event("TX", dest, bytes);
         Ok(n)
@@ -103,15 +117,31 @@ fn main() {
 }
 
 fn run() {
-    let deferred = match std::env::args().nth(1).as_deref() {
+    let mut args = std::env::args().skip(1);
+    let deferred = match args.next().as_deref() {
         Some("immediate") => false,
         Some("deferred") => true,
         _ => panic!("mode"),
     };
+    let remaining = args
+        .next()
+        .map(|n| n.parse::<usize>().expect("content count"));
+    let retry = match args.next().as_deref() {
+        Some("retry") => {
+            assert!(deferred && matches!(remaining, Some(3 | 9)));
+            true
+        }
+        None => false,
+        _ => panic!("completion policy"),
+    };
+    assert!(args.next().is_none() && matches!(remaining, None | Some(3 | 9 | 13 | 19)));
     let sock = UdpSocket::bind("127.0.0.1:0").expect("bind loopback");
     let port = sock.local_addr().unwrap().port();
     sock.set_nonblocking(true).unwrap();
-    let io = ObserveIo(UdpSocketIo::new(sock, [0; 1473]).unwrap());
+    let io = ObserveIo {
+        socket: UdpSocketIo::new(sock, [0; 1473]).unwrap(),
+        remaining,
+    };
     let mut app = App::profile::<Reply>()
         .routes::<0>()
         .deferred::<1>()
@@ -133,7 +163,11 @@ fn run() {
                     print!("READ {reads} ");
                     hex(r.payload());
                     if deferred {
-                        assert!(pending.is_none());
+                        if pending.is_some() {
+                            // Keep the first handle observable through a duplicate dispatch.
+                            println!("REDISPATCH {}", handle.is_some());
+                            return Response::bad_request();
+                        }
                         pending = handle;
                         if pending.is_none() {
                             return Response::bad_request();
@@ -150,6 +184,9 @@ fn run() {
             "complete" => {
                 if let Some(handle) = pending.take() {
                     if app.complete(handle, answer(), now).is_err() {
+                        if retry {
+                            pending = Some(handle);
+                        }
                         println!("COMPLETE_ERROR");
                     }
                 } else {

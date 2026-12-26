@@ -29,15 +29,24 @@ def trial(spec):
             mid += 1
         elif req and spec[2]:
             out.append(b"\x60\x00" + req[2:4])
-        for n in step.blocks:
+
+        def content(n):
             value = (n << 4) | (13 if n < 21 else 5)
             options = [(4, b"snapshot"), (12, b"*"), (28, b"\x2c\0"),
                        (31, value.to_bytes(2 if value > 255 else 1, "big"))]
             body = bytes(i % 251 for i in range(n * 512, n * 512 + 512))
-            out.append(f.wire.coap_message(69, mid, step.token, options, body, non=True))
+            return f.wire.coap_message(69, mid, step.token, options, body, non=True)
+
+        for n in step.blocks:
+            out.append(content(n))
             mid += 1
         lines.extend(f"TX {port} {p.hex()}" for p in out)
-        lines.append(f"STATE {calls} {int(step.occupied)} {step.due} {str(step.pending).lower()}")
+        if step.interrupted is not None:
+            lines.append(f"INTERRUPTED {port} {content(step.interrupted).hex()}")
+            lines.append("COMPLETE_ERROR" if step.action == "complete" else "POLL_ERROR")
+            mid += 1
+        due = f.NEVER if step.due is None else step.due
+        lines.append(f"STATE {calls} {int(step.occupied)} {due} {str(step.pending).lower()}")
         row["steps"].append(dict(cmd=[step.action, step.at, step.channel, req.hex()],
                                  lines=lines, out=[[port, p.hex()] for p in out]))
     return row
@@ -245,6 +254,101 @@ class FetchTests(unittest.TestCase):
                 packet = bytearray.fromhex(raw)
                 packet[{"code": 1, "token": 4, "mid": 3}[change]] ^= 1
                 replace_frame(second, 0, port, packet)
+            self.assertTrue(f.score(spec, row), change)
+
+    def test_recovery_schedule_and_body(self):
+        for profile, count in ((f.INTERRUPT_PROFILE, 80), (f.RETRY_PROFILE, 24)):
+            rows = f.roster(profile)
+            self.assertEqual(len(rows), count)
+            self.assertEqual(len(set(map(tuple, rows))), count)
+            self.assertEqual(rows[count // 2:], [s[:3] + [1] for s in rows[:count // 2][::-1]])
+            for spec in rows:
+                case, mode, con, rep = spec
+                style, limit, tag = case.split("/")
+                cut = int(limit)
+                retry = profile == f.RETRY_PROFILE
+                self.assertFalse(con)
+                self.assertEqual(f.fixture_args(spec), [mode, limit] + (["retry"] if retry else []))
+                steps = list(f.schedule(*spec))
+                self.assertEqual([s.at for s in steps], sorted({s.at for s in steps}))
+                self.assertEqual([s.interrupted for s in steps if s.interrupted is not None], [cut])
+                fault = next(s for s in steps if s.interrupted is not None)
+                self.assertEqual(fault.at, 10 + 317 * rep + (mode == "deferred") + 2625 * (cut > 10))
+                self.assertEqual(sum(len(s.blocks) for s in steps if s.at <= fault.at), cut)
+                for step in steps:
+                    if step.request:
+                        self.assertEqual(f.wire.decoded_options(step.request).get(4),
+                                         [b"filter"] if tag == "with" else None)
+                if retry:
+                    self.assertEqual(mode, "deferred")
+                    self.assertTrue(fault.pending)
+                    retry_at = fault.at + 200
+                    self.assertEqual([s.at for s in steps if s.action == "complete"],
+                                     [fault.at, retry_at])
+                    offsets = {"before": [100, 300], "after": [300], "only": []}
+                    self.assertEqual([s.at - fault.at for s in steps if s.token != b"orig"],
+                                     offsets[style])
+                    original = [s for s in steps if s.at >= retry_at and s.token == b"orig"]
+                else:
+                    original = steps
+                self.assertEqual(sorted(n for s in original for n in s.blocks), list(range(22)))
+                self.assertEqual(f.score(spec, trial(spec)), [], spec)
+
+    def test_repair_selectors_after_interruption(self):
+        for style, expected in (("list", [[53, 69, 85, 101, 117, 133, 149]]),
+                                ("tail", [[61]]), ("sparse", [[53, 85, 117, 149], [69, 101, 133]])):
+            steps = list(f.schedule(f"{style}/3/with", "immediate", False, 0))
+            values = [[int.from_bytes(n, "big") for n in f.wire.decoded_options(s.request)[31]]
+                      for s in steps if s.token != b"orig"]
+            self.assertEqual(values, expected)
+
+    def test_interruption_receipt(self):
+        for mode, cut in (("immediate", 3), ("deferred", 9), ("deferred", 13), ("immediate", 19)):
+            spec = [f"list/{cut}/with", mode, False, 0]
+            for change in ("missing", "twice", "early", "recipient", "bytes", "error", "leak"):
+                row = trial(spec)
+                step = next(s for s in row["steps"]
+                            if any(line.endswith("_ERROR") for line in s["lines"]))
+                lines = step["lines"]
+                marker = lines.pop(-3)
+                if change == "twice":
+                    lines.insert(-2, marker)
+                if change == "recipient":
+                    marker = marker.replace("30001 ", "30002 ")
+                if change == "bytes":
+                    marker = marker[:-2] + "ff"
+                if change == "error":
+                    lines[-2] = "NO_HANDLE"
+                if change == "leak":
+                    lines.insert(-2, marker.replace("INTERRUPTED", "TX"))
+                    step["out"].append([30001, marker.split()[-1]])
+                if change != "missing":
+                    lines.insert(-3 if change == "early" else -2, marker)
+                with self.assertRaises(ValueError, msg=change):
+                    f.score(spec, row)
+
+    def test_retry_must_not_hide_failed_repair(self):
+        spec = ["before/3/with", "deferred", False, 0]
+        for change in ("read", "handle", "retry", "token", "repair", "storage", "timeout"):
+            row = trial(spec)
+            failed, repair, retry = row["steps"][1:4]
+            if change == "read":
+                repair["lines"][1:1] = ["READ 2 49000102030405060708", "REDISPATCH false"]
+            elif change == "handle":
+                failed["lines"][-1] = failed["lines"][-1].replace("true", "false")
+            elif change == "storage":
+                row["steps"][-1]["lines"][-1] = f"STATE 1 1 {f.NEVER} false"
+            elif change == "timeout":
+                repair["lines"][-1] = "STATE 1 1 NaN true"
+                with self.assertRaises(ValueError):
+                    f.score(spec, row)
+                continue
+            else:
+                target = retry if change == "retry" else repair
+                port, raw = target["out"][0]
+                packet = bytearray.fromhex(raw)
+                packet[4 if change == "token" else -1] ^= 1
+                replace_frame(target, 0, port, packet)
             self.assertTrue(f.score(spec, row), change)
 
     def test_seal_and_reused_process(self):
