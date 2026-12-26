@@ -1,0 +1,171 @@
+//! Step the unprotected App clock while retaining real IPv4 loopback sockets.
+//! The external driver controls packet delivery and compares both wire views.
+#![forbid(unsafe_code)]
+
+use coaptic::storage::{BodyTag, DatagramIo, DatagramTransport, UdpSocketIo};
+use coaptic::{get, profiles, App, CallFailure, Code, Endpoint, Request, Response};
+use std::io::{self, BufRead, Write};
+use std::net::{SocketAddr, UdpSocket};
+use std::sync::atomic::{AtomicU32, Ordering};
+
+coaptic::memory_profile! {
+    TwoUploads {
+        rx_datagram: (2, 1152), tx_datagram: (2, 1152),
+        rx_body: (2, 4096), tx_body: (1, 4096),
+        dedup: 4, observe: 2,
+    }
+}
+
+struct ObserveIo(UdpSocketIo<[u8; 1473]>);
+
+fn event(kind: &str, peer: Endpoint, bytes: &[u8]) {
+    let addr = SocketAddr::from(peer);
+    assert!(addr.ip().is_loopback());
+    print!("{kind} {} ", addr.port());
+    hex(bytes);
+}
+
+fn hex(bytes: &[u8]) {
+    for b in bytes {
+        print!("{b:02x}");
+    }
+    println!();
+}
+
+impl DatagramTransport for ObserveIo {
+    type Error = io::Error;
+}
+
+impl DatagramIo for ObserveIo {
+    fn recv(&mut self, buf: &mut [u8]) -> io::Result<Option<(usize, Endpoint)>> {
+        let result = self.0.recv(buf)?;
+        if let Some((n, peer)) = result {
+            event("RX", peer, &buf[..n]);
+        }
+        Ok(result)
+    }
+
+    fn send(&mut self, dest: Endpoint, bytes: &[u8]) -> io::Result<usize> {
+        assert!(SocketAddr::from(dest).ip().is_loopback());
+        let n = self.0.send(dest, bytes)?;
+        assert_eq!(n, bytes.len());
+        event("TX", dest, bytes);
+        Ok(n)
+    }
+}
+
+static EFFECTS: AtomicU32 = AtomicU32::new(0);
+
+fn count(_: Request<'_>) -> Response<'static> {
+    Response::content_copy(&EFFECTS.load(Ordering::Relaxed).to_be_bytes())
+}
+
+fn store(request: Request<'_>) -> Response<'static> {
+    let data = request.body().unwrap_or(request.payload());
+    print!("WRITE ");
+    hex(data);
+    EFFECTS.fetch_add(1, Ordering::Relaxed);
+    Response::changed().payload_copy(b"stored")
+}
+
+fn commands(mut step: impl FnMut(&str, u64)) {
+    let mut last = 0;
+    for line in io::stdin().lock().lines().take(64) {
+        let line = line.expect("command");
+        if line == "quit" {
+            return;
+        }
+        let (action, time) = line.split_once(' ').expect("clock");
+        let now: u64 = time.parse().expect("time");
+        assert!((last..=60000).contains(&now));
+        last = now;
+        step(action, now);
+        println!("DONE {action} {now}");
+        io::stdout().flush().expect("receipt");
+    }
+    panic!("incomplete command stream");
+}
+
+const BODY: [u8; 3000] = {
+    let mut data = [0; 3000];
+    let mut i = 0;
+    while i < data.len() {
+        data[i] = (i % 251) as u8;
+        i += 1;
+    }
+    data
+};
+
+fn main() {
+    let mut args = std::env::args().skip(1);
+    let role = args.next().expect("role");
+    let port = args.next().expect("port").parse().expect("port");
+    assert!(port != 0 && args.next().is_none());
+    let peer = Endpoint::v4([127, 0, 0, 1], port);
+    let socket = UdpSocket::bind("127.0.0.1:0").expect("loopback");
+    socket.set_nonblocking(true).expect("nonblocking");
+    let local = socket.local_addr().expect("address").port();
+    let io = ObserveIo(UdpSocketIo::new(socket, [0; 1473]).expect("UDP"));
+    println!("READY {local}");
+    io::stdout().flush().expect("ready");
+    match role.as_str() {
+        "server" => {
+            let mut app = App::profile::<TwoUploads>()
+                .deterministic_for_tests()
+                .block_wise::<true>()
+                .allow_unprotected()
+                .route("sink", get(count).put(store))
+                .bind(io)
+                .expect("bind");
+            commands(|action, now| {
+                assert_eq!(action, "poll");
+                app.poll(now).expect("server poll");
+            });
+        }
+        "client" => {
+            let mut app = App::profile::<profiles::Default>()
+                .deterministic_for_tests()
+                .block_wise::<true>()
+                .allow_unprotected()
+                .bind(io)
+                .expect("bind");
+            let mut current = None;
+            commands(|action, now| match action {
+                "start" | "fresh" => {
+                    assert!(current.is_none());
+                    let tag = if action == "start" { b"A" } else { b"B" };
+                    let call = app
+                        .put("sink")
+                        .q_block1()
+                        .non()
+                        .request_tag(BodyTag::new(tag).expect("tag"))
+                        .payload(&BODY)
+                        .to(peer)
+                        .send(now)
+                        .expect("PUT");
+                    current = Some(call);
+                }
+                "poll" => {
+                    app.poll(now).expect("client poll");
+                }
+                "cancel" => println!("CANCEL {}", app.cancel(current.expect("call"))),
+                "take" => {
+                    match app.take_response(current.expect("call")) {
+                        Some(Err(CallFailure::Cancelled)) => println!("CANCELLED"),
+                        Some(Ok(r)) if r.code() == Code::CHANGED && r.payload() == b"stored" => {
+                            println!("STORED");
+                        }
+                        Some(_) => println!("UNEXPECTED"),
+                        None => {
+                            println!("PENDING");
+                            return;
+                        }
+                    }
+                    current = None;
+                }
+                _ => panic!("action"),
+            });
+        }
+        _ => panic!("role"),
+    }
+}

@@ -5,6 +5,14 @@ including Coaptic in the client and server roles. The benchmark measures a
 host-based unicast UDP profile. It records evidence by case, version, role and
 adapter configuration.
 
+## Exercise Q-Block1 cancellation
+
+The [paired cancellation controls](Q1-CANCEL.md) check both App roles
+over unprotected IPv4 loopback. They distinguish token profiles, require
+matching Reset messages and test whether a third upload can start before
+two stalled writes are repaired. Build both endpoints separately from
+the regression run. Keep captures outside the checkout.
+
 ## Verify the portable regression baseline
 
 Use the replay environment described below. From this directory, run
