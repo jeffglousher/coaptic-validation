@@ -111,6 +111,13 @@ impl Io {
     fn begin(&mut self) {
         self.first = None;
     }
+    fn expect_notification(&mut self, registration: Token) {
+        // RFC 7641 section 4.2 binds notifications to the registration. A
+        // completed Block2 continuation may have used a different token.
+        self.first = None;
+        self.token = Some(registration);
+        self.request_mid = None;
+    }
     fn check(&mut self, bytes: &[u8], sending: bool) -> std::io::Result<()> {
         let p = decode(bytes).map_err(|_| invalid("wire_decode"))?;
         let from_client = (self.side == Side::Client) == sending;
@@ -159,6 +166,9 @@ impl Io {
         } else {
             if self.token != Some(p.token()) {
                 return Err(invalid("response_token"));
+            }
+            if self.request_mid.is_none() && (p.ty() != Type::Confirmable || observe.is_none()) {
+                return Err(invalid("notification_shape"));
             }
             match p.ty() {
                 Type::Acknowledgement if self.request_mid == Some(p.message_id()) => {}
@@ -533,7 +543,8 @@ fn run(protected: bool) -> Result<String> {
     refuse_extra_call(&mut client, server_peer, now(origin))?;
     counts.call_refusals += 1;
     VERSION.store(1, Ordering::Relaxed);
-    client.transport_mut().begin();
+    client.transport_mut().expect_notification(call.token());
+    server.transport_mut().expect_notification(call.token());
     if server
         .notify_confirmable(now(origin), &["obs"], snapshot())
         .map_err(|_| "notification_send")?
@@ -884,6 +895,39 @@ mod tests {
         io.check(&bytes[..len], true).unwrap();
         let (wrong, n) = packet(Type::Acknowledgement, Code::CONTENT, 17, b"other", &[]);
         assert!(io.check(&wrong[..n], false).is_err());
+    }
+    #[test]
+    fn notification_uses_registration_token_after_continuation() {
+        for side in [Side::Server, Side::Client] {
+            let (mut io, _) = sockets(side, false);
+            let sending = side == Side::Server;
+            let (get, n) = request();
+            io.check(&get[..n], !sending).unwrap();
+            let (next, n) = packet(Type::Confirmable, Code::GET, 18, b"next", &[]);
+            io.check(&next[..n], !sending).unwrap();
+            let (wrong, n) = packet(Type::Acknowledgement, Code::CONTENT, 18, b"owner", &[]);
+            assert!(io.check(&wrong[..n], sending).is_err());
+            let (ack, n) = packet(Type::Acknowledgement, Code::CONTENT, 18, b"next", &[]);
+            io.check(&ack[..n], sending).unwrap();
+
+            io.expect_notification(Token::new(b"owner").unwrap());
+            let opts = [Opt::observe_register()];
+            let (wrong, n) = packet(Type::Confirmable, Code::CONTENT, 90, b"next", &opts);
+            assert!(io.check(&wrong[..n], sending).is_err());
+            let (ordinary, n) = packet(Type::Confirmable, Code::CONTENT, 90, b"owner", &[]);
+            assert!(io.check(&ordinary[..n], sending).is_err());
+            let (wrong, n) = packet(Type::Acknowledgement, Code::CONTENT, 18, b"owner", &opts);
+            assert!(io.check(&wrong[..n], sending).is_err());
+            let (note, n) = packet(Type::Confirmable, Code::CONTENT, 90, b"owner", &opts);
+            io.check(&note[..n], sending).unwrap();
+
+            let (next, n) = packet(Type::Confirmable, Code::GET, 19, b"later", &[]);
+            io.check(&next[..n], !sending).unwrap();
+            let (wrong, n) = packet(Type::Acknowledgement, Code::CONTENT, 19, b"owner", &[]);
+            assert!(io.check(&wrong[..n], sending).is_err());
+            let (ack, n) = packet(Type::Acknowledgement, Code::CONTENT, 19, b"later", &[]);
+            io.check(&ack[..n], sending).unwrap();
+        }
     }
     #[test]
     fn security_envelope_cannot_silently_downgrade() {
