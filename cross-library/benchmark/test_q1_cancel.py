@@ -378,3 +378,140 @@ class ResponseTokens(unittest.TestCase):
         entry["out"].pop()
         with self.assertRaisesRegex(ValueError, "observations disagree"):
             probe.replay(row)
+
+
+class ReplyRecovery(unittest.TestCase):
+    """Synthetic server. Its reply and counter are independent observations."""
+
+    @staticmethod
+    def run_case(case="plain-middle-same", fault=""):
+        import q1_reply as reply
+
+        def responses(numbers, token, repair):
+            packets = []
+            for n in numbers:
+                piece = b"0123456789abcdefABCDEFGHIJKLMNOPqrstuvwxyz!@#$%^"[16*n:16*(n+1)]
+                opts = [(4, b"v1"), (12, b"*"), (14, b"%"), (28, b"0"),
+                        (31, bytes([8+16*n if n < 2 else 32]))]
+                if repair and fault in ("etag", "format", "age", "size", "block"):
+                    index = ["etag", "format", "age", "size", "block"].index(fault)
+                    opts[index] = (opts[index][0], b"x")
+                if fault == "extra" and repair:
+                    opts.append(opts[-1])
+                if fault == "body" and repair:
+                    piece = b"x" * 16
+                mid = 10 + n + (20 if repair and fault != "mid" else 0)
+                who = b"up-2" if repair and fault == "token" else token
+                packets.append(probe.wire.coap_message(68, mid, who, opts, piece, non=True))
+            return packets
+
+        def step(action, tick, packet=None, channel=0):
+            if channel == 1:
+                count = 2 if fault == "count" and tick > 4000 else 1
+                return [b"\x62\x45"+packet[2:6]+b"\xff"+count.to_bytes(4, "big")], []
+            if tick in (0, 1) and fault in (f"effect-{tick}", f"reply-{tick}"):
+                return [b"early"], ["WRITE "] if fault.startswith("effect") else []
+            if tick == 2:
+                writes = ["WRITE "+probe.BODY.hex()]
+                if fault == "initial":
+                    writes.append("WRITE ")
+                return responses([2, 0, 1], b"up-1", False), writes
+            if tick == 4005 and packet:
+                opts, payload = probe.q.envelope(packet)
+                if payload or packet[:2] != b"\x54\x03":
+                    raise AssertionError("expected a bodyless NON PUT")
+                blocks = [int.from_bytes(x, "big") >> 4 for x in opts[31]]
+                packets = responses(blocks, probe.wire.packet_token(packet), True)
+                if fault == "missing":
+                    return packets[1:], []
+                if fault == "duplicate":
+                    return packets * 2, []
+                if fault == "malformed":
+                    return [b"\x54\x44\x00\x42up-1\xff"], []
+                return packets, ["WRITE "] if fault == "write" else []
+            if tick == 4008 and fault == "late":
+                return [], ["WRITE "]
+            return [], []
+        return reply.judge({"case": case}, step)
+
+    def test_schedule_and_rotated_controls(self):
+        import q1_reply as reply
+        roster = reply.schedule()
+        self.assertEqual(len(roster), 72)
+        self.assertEqual(len({case for _, _, case in roster[:36]}), 36)
+        self.assertEqual(roster, roster[::-1])
+        for side, role, case in roster:
+            self.assertEqual((side, role), (0, "reply"))
+            self.assertEqual(self.run_case(case)[0], "PASS", case)
+
+    def test_put_identity_and_missing_blocks(self):
+        import q1_reply as reply
+        for i in range(3):
+            p = reply.request("combined", part=i)
+            self.assertEqual(p[:4], b"\x54\x03\x61" + bytes([i]))
+            self.assertEqual(probe.wire.packet_token(p), f"up-{i}".encode())
+            self.assertEqual(probe.q.envelope(p),
+                             ({11: [b"sink"], 15: [b"n=1", b"x=2"],
+                               19: [bytes([(14, 30, 38)[i]])], 31: [b"\x08"],
+                               60: [b"\x0b\xb8"], 292: [b"A", b"B"]},
+                              probe.BODY[1024*i:1024*(i+1)]))
+        p = reply.request("combined", missing=[0, 2], token=b"next")
+        self.assertEqual(p[:8], b"\x54\x03\x61\x10next")
+        self.assertEqual(probe.q.envelope(p),
+                         ({11: [b"sink"], 15: [b"n=1", b"x=2"],
+                           31: [b"", b" "], 292: [b"A", b"B"]}, b""))
+
+    def test_query_and_tag_controls_are_independent(self):
+        import q1_reply as reply
+        for name in ("plain", "query", "tags", "combined"):
+            for options in ({"part": 1}, {"missing": [1], "token": b"next"}):
+                req = reply.request(name, **options)
+                opts, _ = probe.q.envelope(req)
+                query = [b"n=1", b"x=2"] if name in ("query", "combined") else []
+                tags = [b"A", b"B"] if name in ("tags", "combined") else [b"A"]
+                self.assertEqual((opts.get(15, []), opts[292]), (query, tags))
+
+    def test_early_write_overrides_incomplete_prefix(self):
+        import q1_reply as reply
+        for n in (0, 1):
+            self.assertEqual(self.run_case(fault=f"reply-{n}")[0], "INCOMPLETE")
+            status, marks = self.run_case(fault=f"effect-{n}")
+            self.assertEqual((status, marks["part"]), ("FAIL", n))
+            steps = []
+            for i in range(n+1):
+                data = reply.request("plain", part=i).hex()
+                lines = ["RX 1 "+data]
+                if i == n:
+                    lines.extend(["WRITE ", "TX 1 6561726c79"])
+                steps.append({"in": [0, data], "lines": lines, "cmd": ["poll", i],
+                              "out": [[0, "6561726c79"]] if i == n else [], "start": i, "end": i+1})
+            row = dict(case="plain-middle-same", role="reply", ports=[1, 2], exit=0, marks=marks,
+                       worker=[7, 8, 3], after=[7, 8, 3], start=0, end=n+1, steps=steps, status=status)
+            self.assertEqual(probe.replay(row), "FAIL")
+            with self.assertRaisesRegex(ValueError, "grade"):
+                probe.replay(dict(row, status="INCOMPLETE"))
+
+    def test_metadata_and_exact_coverage(self):
+        for fault in ("etag", "format", "age", "size", "block", "body", "mid", "token",
+                      "extra", "missing", "duplicate", "malformed"):
+            self.assertEqual(self.run_case(fault=fault)[0], "FAIL", fault)
+
+    def test_handler_and_external_count_are_both_required(self):
+        for fault in ("initial", "count", "write", "late"):
+            self.assertEqual(self.run_case(fault=fault)[0], "FAIL", fault)
+        verdict, marks = self.run_case(fault="write")
+        self.assertEqual((verdict, marks["extra_writes"], marks["reply"]), ("FAIL", [0], "recovered"))
+        self.assertEqual(self.run_case("query-none-same", "late")[0], "FAIL")
+
+    def test_single_image_plan_is_explicit(self):
+        with TemporaryDirectory() as tmp:
+            file = Path(tmp) / "endpoint"
+            file.write_bytes(b"model")
+            plan = probe.plan([file], reply_recovery=True)
+            self.assertEqual(len(plan["helpers"]), 3)
+            self.assertEqual(len(plan["order"]), 72)
+            for kwargs in ({}, {"body_token": True, "reply_recovery": True}):
+                with self.assertRaises(ValueError):
+                    probe.plan([file], **kwargs)
+            with self.assertRaises(ValueError):
+                probe.plan([file, file], reply_recovery=True)

@@ -60,11 +60,24 @@ fn count(_: Request<'_>) -> Response<'static> {
     Response::content_copy(&EFFECTS.load(Ordering::Relaxed).to_be_bytes())
 }
 
-fn store(request: Request<'_>) -> Response<'static> {
+fn record(request: Request<'_>) {
     let data = request.body().unwrap_or(request.payload());
     print!("WRITE ");
     hex(data);
     EFFECTS.fetch_add(1, Ordering::Relaxed);
+}
+
+fn reply(request: Request<'_>) -> Response<'static> {
+    record(request);
+    Response::changed()
+        .content_format(coaptic::ContentFormat::OCTET_STREAM)
+        .max_age(37)
+        .etag(b"v1")
+        .with_static(b"0123456789abcdefABCDEFGHIJKLMNOPqrstuvwxyz!@#$%^")
+}
+
+fn store(request: Request<'_>) -> Response<'static> {
+    record(request);
     Response::changed().payload_copy(b"stored")
 }
 
@@ -109,12 +122,14 @@ fn main() {
     println!("READY {local}");
     io::stdout().flush().expect("ready");
     match role.as_str() {
-        "server" => {
+        "server" | "reply" => {
+            let handler: fn(Request<'_>) -> Response<'static> =
+                if role == "reply" { reply } else { store };
             let mut app = App::profile::<TwoUploads>()
                 .deterministic_for_tests()
                 .block_wise::<true>()
                 .allow_unprotected()
-                .route("sink", get(count).put(store))
+                .route("sink", get(count).put(handler))
                 .bind(io)
                 .expect("bind");
             commands(|action, now| {

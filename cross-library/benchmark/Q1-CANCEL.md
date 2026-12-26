@@ -146,3 +146,53 @@ probe the original operation, then complete a fourth tagged upload. Verify
 the independent counts before and after each operation. This demonstrates
 available service at the observation point and does not identify a particular
 internal allocation or establish a wall-clock deadline.
+
+## Recover a Q-Block2 reply after a Q-Block1 PUT
+
+Build the server fixture as above. Use one image per run. Run the same
+schedule separately on each revision, and keep each finish digest outside
+its capture directory.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-recovery
+python -B q1_cancel.py NEW_DIRECTORY SERVER_IMAGE --reply-recovery --verify FINISH_SHA256
+```
+
+This unprotected origin-server profile assumes prior knowledge of Q-Block
+support. A fresh process receives a 3,000-byte NON PUT in three Q-Block1
+fragments with distinct tokens. Each requests a Q-Block2 reply. Check the
+single complete upload at the handler and the 48-byte 2.04 reply in three
+16-byte fragments. Read the invocation count through a GET on a second
+socket before and after the recovery step. The handler log shows which
+bytes it saw. The GET reads the same counter through the protocol.
+
+| Dimension | Cases |
+|---|---|
+| Request identity | One Request-Tag or two in order, each with and without two ordered Uri-Query options |
+| Simulated reply loss | Block 0, 1, 2, or both 0 and 2 |
+| Repair token | The answering token or a fresh token |
+| Quiet control | No omission and no new request, once per request identity |
+| Order | Forward and reverse in separate processes, 36 attempts each |
+
+Record the complete original train at both sockets. Simulate loss by
+requesting only the omitted blocks in a bodyless NON PUT at 4,005 ms.
+Use the original path, query and ordered Request-Tags. Require one response
+per selected block, the requested token, fresh Message IDs, the expected
+code, block fields, exact bytes, ETag, Size2, octet-stream Content-Format
+and the original 37-second Max-Age or its remaining lifetime (33–37 s).
+The counter must stay at one. A second handler invocation fails even if
+all reply bytes match. A write before the final upload fragment also
+fails. A reply on the upload prefix without a write leaves the recovery
+exercise incomplete.
+
+[RFC 9177 §§4.4–4.7](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.4)
+describe block selection, representation identity, sizes and combined
+operation. Retaining a copy of the reply is recommended. The one-write
+rule, counter and clock window are explicit service requirements for this
+profile. The fixture always returns the same representation. Its result
+cannot identify where a response came from or prove isolation from a
+different operation. The request variations check preservation on a
+matching repair. They do not test changing a key during a transfer.
+[Request-Tag processing](https://www.rfc-editor.org/rfc/rfc9175.html#section-3.3)
+allows independent interpretation in some cases. No unrestricted
+conformance judgment or wall-clock measurement follows from this run.
