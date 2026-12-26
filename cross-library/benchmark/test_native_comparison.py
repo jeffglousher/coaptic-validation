@@ -217,6 +217,11 @@ class Comparison(unittest.TestCase):
         cell.update(disposition="Open", original="NOT TESTED", grade="NOT TESTED", execution="BLOCKED", capability="UNIMPLEMENTED",
                     testability="UNTESTABLE", missing_native=["south 2 feature"])
         compare(reg, review)
+        for label in ("south 3 feature", "other 2 feature", "north 1 ", "south 2 A\nunknown 3 B"):
+            cell["missing_native"] = [label]
+            with self.subTest(label=label), self.assertRaises(ValueError):
+                compare(reg, review)
+        cell["missing_native"] = ["south 2 feature"]
         cell.update(execution="AWAITING HARDWARE", testability="PHYSICAL TEST REQUIRED")
         with self.assertRaises(ValueError):
             compare(reg, review)

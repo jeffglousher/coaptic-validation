@@ -13,6 +13,8 @@ import json
 from pathlib import Path
 import re
 
+from native_prerequisites import check_pending
+
 
 CLEAN = "Clean rebuild"
 BASE = "Historical role register"
@@ -69,15 +71,7 @@ def check_cell(row, index, versions, names):
     require((status == "Recorded") == (cell["grade"] != "NOT TESTED"), "untested position given credit")
     require(isinstance(cell["missing_native"], list), "invalid prerequisite list")
     if status == "Open":
-        if cell["execution"] == "BLOCKED":
-            require(cell["testability"] == "UNTESTABLE" and cell["capability"] == "UNIMPLEMENTED"
-                    and cell["missing_native"]
-                    and all(map(text, cell["missing_native"])),
-                    "missing blocked prerequisite")
-        else:
-            require(cell["execution"] == "AWAITING HARDWARE" and not cell["missing_native"]
-                    and cell["testability"] == "PHYSICAL TEST REQUIRED" and not cell["capability"],
-                    "ambiguous physical prerequisite")
+        check_pending(cell)
     else:
         require(not any(cell[k] for k in ("testability", "missing_native", "execution", "capability")),
                 "unexpected prerequisite on a settled position")
