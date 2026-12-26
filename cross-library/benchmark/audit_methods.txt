@@ -138,6 +138,8 @@ test_q1_history.History.test_history_and_pacing
 test_q1_history.History.test_loss_and_recovery
 test_q1_history.History.test_report_id_partial_matches
 test_q1_history.History.test_report_id_positions
+test_q1_history.History.test_report_match
+test_q1_history.History.test_report_match_faults
 test_q1_history.History.test_roster
 test_q2_deferred.Deferred.test_direct_repair
 test_q2_deferred.Deferred.test_dispatch

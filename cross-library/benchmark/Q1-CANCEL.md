@@ -616,6 +616,30 @@ allows exceptions to NON duplicate suppression based on message semantics.
 The receiver supplies the IDs. This profile cannot establish the client's
 own allocator behavior over a full Message ID cycle.
 
+### Same missing block under a second Message ID
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --report-match
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --report-match --verify FINISH_SHA256
+```
+
+A client could remember only the missing block number and still pass
+the six-report duplicate checks. Use this separate schedule to distinguish
+that behavior. Withhold NUM 30 and discard its first repair. Send the
+first 4.08 with MID `ffff` at 4,150 App ms. At 12,150 App ms send the same
+report from the same socket. The token, option, CBOR sequence and timing
+stay fixed across cases. Only the second MID varies.
+
+| Second MID | Expected action on the second report | First PUT |
+| --- | --- | --- |
+| `ffff` | Stay silent and pending | Cancel explicitly |
+| `00ff`, `ff00` or `0000` | Repair NUM 30 exactly once | Accept after full reconstruction |
+
+Each of the four cases runs forward and again in reverse in a new process.
+Require the fresh PUT to complete in every case. The service expectations
+and limits above apply. This tests observable responses to two reports.
+It does not identify the client's internal lookup method.
+
 ## Deferred response pacing
 
 Use one debug server fixture with `--deferred-reply` for both capture and

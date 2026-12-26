@@ -4,6 +4,10 @@ from qblock_verified import run as wire
 
 PROFILE = "unprotected-app-q1-report-history/1"
 ID_PROFILE = "unprotected-app-q1-report-ids/1"
+MATCH_PROFILE = "unprotected-app-q1-report-match/1"
+# Repeat a lost repair request from the same peer. Only the second MID varies.
+MATCH_IDS = {"match-exact": 0xffff, "match-upper": 0x00ff,
+             "match-lower": 0xff00, "match-both": 0x0000}
 # The last two also occur across adjacent byte pairs in the first three IDs.
 REPORT_IDS = (0xfffe, 0xffff, 0x0000, 0x0001, 0xfeff, 0xff00)
 ID_CASES = {f"ids-{group}-{slot}": (group, slot)
@@ -18,8 +22,11 @@ CASES = ("valid", "no-continue", "stale", "stale-new", "future", "stale-future",
          "lost-repair", "lost-duplicate", "cancel", "tail-repeat")
 
 
-def schedule(*, report_ids=False):
-    cases = [[0, "continue", "history-"+name] for name in (ID_CASES if report_ids else CASES)]
+def schedule(*, report_ids=False, report_match=False):
+    if report_ids and report_match:
+        raise ValueError("separate report schedules")
+    names = MATCH_IDS if report_match else ID_CASES if report_ids else CASES
+    cases = [[0, "continue", "history-"+name] for name in names]
     return cases + cases[::-1]
 
 
@@ -31,9 +38,8 @@ def feedback(n):
     return wire.coap_message(95, 0x5100+n, TOKEN, [(19, uint(16*n+14))], non=True)
 
 
-def report(n, serial, *, report_ids=False):
+def report(n, mid):
     cbor = bytes([n]) if n < 24 else bytes([24, n])
-    mid = REPORT_IDS[serial] if report_ids else 0x5300+serial
     return wire.coap_message(136, mid, TOKEN, [(12, uint(272))], cbor, non=True)
 
 
@@ -43,11 +49,14 @@ class Stop(Exception):
 
 def judge(row, step):
     case = row["case"].removeprefix("history-")
-    report_ids = case in ID_CASES
-    if report_ids:
+    report_ids = None
+    replay_slot = 0 if case in ("five-repeat", "cross-repeat") else "none"
+    if case in MATCH_IDS:
+        report_ids = (0xffff, MATCH_IDS[case])
+        case = "lost-duplicate" if report_ids[0] == report_ids[1] else "lost-repair"
+    elif case in ID_CASES:
+        report_ids = REPORT_IDS
         case, replay_slot = ID_CASES[case]
-    else:
-        replay_slot = 0 if case in ("five-repeat", "cross-repeat") else "none"
     if case not in CASES:
         raise ValueError("unknown history control")
     errors, tx, writes, probes = [], [], [], []
@@ -131,7 +140,7 @@ def judge(row, step):
     def repair(t, n, serial, *, discard=False):
         if n in received:
             raise ValueError("report must name a withheld block")
-        p = report(n, serial, report_ids=report_ids)
+        p = report(n, report_ids[serial] if report_ids else 0x5300+serial)
         probes.append([t, "report", n, serial])
         observe(t, [n], p, repair=True, discard=discard)
         return p

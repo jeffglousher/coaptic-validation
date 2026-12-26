@@ -81,6 +81,8 @@ class History(unittest.TestCase):
                             return [], []
                         if fault == "unaligned" and name in b"".join(reports):
                             return [], []
+                        if fault == "block-only" and n in repairs:
+                            return [], []
                         if name in reports:
                             self.assertEqual(packet, reports[name])
                             if fault == "forget":
@@ -191,6 +193,36 @@ class History(unittest.TestCase):
                 if slot != "none":
                     for fault in ("forget", "shift"):
                         self.assertEqual(self.run_case(case, fault)[0], "FAIL")
+
+    def test_report_match(self):
+        plan = driver.plan([Path(__file__)], report_match=True)
+        self.assertEqual(plan["profile"], "unprotected-app-q1-report-match/1")
+        mids = {"exact": "ffff", "upper": "00ff", "lower": "ff00", "both": "0000"}
+        cases = [[0, "continue", "history-match-"+name] for name in mids]
+        self.assertEqual(plan["order"], cases + cases[::-1])
+        with self.assertRaises(ValueError):
+            driver.plan([Path(__file__)], report_match=True, report_ids=True)
+        first = bytes.fromhex("5888ffff7131746f6b656e73c20110ff181e")
+        for name, mid in mids.items():
+            case = "match-"+name
+            packets = []
+            grade, marks, repairs = self.run_case(case, report_log=packets)
+            self.assertEqual(grade, "PASS", (case, marks))
+            self.assertEqual(packets, [first, first[:2]+bytes.fromhex(mid)+first[4:]])
+            self.assertEqual([p[0] for p in marks["probes"]], [4150, 12150])
+            exact = name == "exact"
+            self.assertEqual(repairs, [30] if exact else [30, 30])
+            self.assertEqual(marks["peer_writes"], ["B"] if exact else ["A", "B"])
+            self.assertEqual(marks["terminal"], "cancelled" if exact else "stored")
+            self.assertEqual(marks["fresh"], "stored")
+
+    def test_report_match_faults(self):
+        for name, fault in (("exact", "forget"), ("upper", "low-byte"), ("lower", "high-byte"),
+                            ("both", "block-only"), ("both", "drop-second"), ("both", "changed")):
+            grade, marks, _ = self.run_case("match-"+name, fault)
+            self.assertEqual(grade, "FAIL", (name, fault))
+            self.assertFalse(marks["peer_writes"])
+        self.assertEqual(self.run_case("match-exact", "unknown")[0], "INCOMPLETE")
 
     def test_report_id_partial_matches(self):
         for group in ("five", "cross"):
