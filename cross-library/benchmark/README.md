@@ -13,6 +13,74 @@ matching Reset messages and test whether a third upload can start before
 two stalled writes are repaired. Build both endpoints separately from
 the regression run. Keep captures outside the checkout.
 
+## Compare an audited register with the clean rebuild
+
+Run `native_comparison.py` beside its HTML template. Supply the register,
+follow-up review and their independently retained file hashes. Keep inputs
+and exports outside the checkout. Exports include the supplied private
+records in full. Review them before sharing.
+
+```sh
+python -B native_comparison.py REGISTER.json REVIEW.json \
+  --register-sha256 REGISTER_DIGEST --review-sha256 REVIEW_DIGEST --out NEW_DIRECTORY
+```
+
+Open `index.html` locally. Select a view, filter by either endpoint and
+choose a status to inspect the requirement, build settings and observations.
+Pair rows name the client and columns name the server. A dash marks a position
+outside the selection. The Markdown and CSV exports use the same record as
+the interactive view. Repeat the command with `--verify` to check every
+output byte and the file inventory.
+
+The [small synthetic example](test_native_comparison.py) shows both input
+formats. To try it without endpoint files, run this Python from the benchmark
+directory and supply a new output directory when prompted.
+
+```python
+from hashlib import sha256
+from pathlib import Path
+import native_comparison as report
+from test_native_comparison import sample
+
+register, review = sample()
+pin = sha256(report.encode(register).encode()).hexdigest()
+review["evidence"][report.BASE] = pin
+check = sha256(report.encode(review).encode()).hexdigest()
+record = report.reconcile(register, review, pin, check)
+folder = Path(input("New private output directory > "))
+folder.mkdir()
+for name, content in report.render(record).items():
+    (folder / name).write_bytes(content)
+```
+
+- `native-history/1` contains the ordered schedule, versions, build images,
+  common attempts and historical observations. A local derivation can
+  support a known-answer test only. Pair directions are distinct.
+- `native-follow-up/1` binds the register digest under
+  `evidence["Historical role register"]`. Include one row per historical
+  pass missing from the clean rebuild, in register order. Include both
+  endpoints for a pair. Retain the original trial list after its first
+  archive row in `prior`. List control-only sources in `control_sources`.
+  Every supplement names a source, its container hash, pointer, slot,
+  optional sidecar hash, observation and outcome. The optional `revisions`
+  array supplies additional source revisions for filtering.
+
+The input reviewers still have to check the captures, applicability and
+oracles. The comparison checks consistency and evidence linkage. It cannot
+authenticate a capture or turn separate runs into an identical rebuild.
+Every image must match its registered version. The register keeps the
+original grade, any historical update, its profile, outcome, limits and
+evidence separate from the follow-up review. Updates from an untested
+position require a documented partial or failed outcome. The ordered evidence
+pointers must match the row's reference list. Each historical update requires
+its own pointers and SHA-256 digests. A single follow-up exchange can still
+describe both endpoints through distinct role observations.
+
+A follow-up is supported only when every non-control result passes.
+All-failure sets are marked failed. Without a pass, failure or partial
+observation, the position stays pending. Other combinations are partial.
+Separate checks leave both the register and clean grades intact.
+
 ## Read a blocked native case
 
 An open position keeps its `NOT TESTED` grade until the scheduled

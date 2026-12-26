@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Native coverage comparison</title>
+<style>
+*{box-sizing:border-box}
+body{font:1rem/1.5 system-ui,sans-serif;margin:0;color:#152d3c;background:#f7f9fc}
+main{max-width:88rem;margin:auto;padding:clamp(.75rem,3vw,2rem)}
+h1,h2,h3{line-height:1.2;margin:1rem 0 .5rem}
+h1{font-size:clamp(1.6rem,4vw,2.3rem);letter-spacing:-.03em}
+h2{font-size:1.3rem}
+p{margin:.45rem 0;max-width:88ch}
+nav,form{display:flex;align-items:end;flex-wrap:wrap;gap:.7rem 1rem}
+nav{margin-bottom:1rem}
+a{color:#034e9a}
+a,button,select,input{font:inherit}
+label{font-weight:600;font-size:.88rem;flex:1 1 10rem}
+select,input,button{display:block;width:100%;background:white;border:1px solid #637990;color:inherit;border-radius:.35rem;padding:.48rem}
+button{cursor:pointer;width:auto}
+button:hover{border-color:#103855;box-shadow:inset 0 0 0 1px}
+:focus-visible{outline:3px solid #5e27a4;outline-offset:2px}
+section,article{margin-top:1rem}
+form{margin-top:1rem}
+#counts{font-weight:650;margin:.9rem 0}
+#grid{max-height:32rem;overflow:auto;border:1px solid #afbecc;background:white}
+table{width:100%;border-spacing:0;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:.9rem}
+#key{font-size:.92rem;margin-bottom:.7rem}
+th,td{text-align:center;padding:.25rem .4rem;border-bottom:1px solid #d5e0e9}
+th{background:#edf2f7;position:sticky;left:0;text-align:left;z-index:1}
+thead th{top:0;z-index:2;background:#1a3547;color:#fff;padding:.65rem;text-align:center;left:auto}
+thead th:first-child{left:0;z-index:3}
+td a{display:block;min-width:6rem;text-decoration:none;font-weight:650;border-radius:.3rem;padding:.45rem .25rem}
+td a:hover{text-decoration:underline}
+td a[aria-current]{outline:2px solid #172c43}
+td a:focus-visible{outline:3px solid #5e27a4}
+.good{color:#075d47;background:#d8f5e9}
+.bad{color:#8a1937;background:#ffe0e7}
+.warn{color:#6a4100;background:#ffedc6}
+.muted{color:#34465b;background:#ebeff6}
+.hold{color:#583581;background:#efe8fc}
+article{background:#fff;padding:1rem;border-left:.35rem solid #245675;overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:minmax(9rem,19%) 1fr;gap:.45rem 1rem}
+dt{font-weight:650}
+dd{margin:0;min-width:0}
+details{padding:.7rem 0;border-top:1px solid #cad5de}
+summary{cursor:pointer;font-weight:650}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font: .87rem/1.5 ui-monospace,monospace}
+#notice{font-size:.92rem;color:#374c5e}
+@media(max-width:46rem){th[scope=row],thead th:first-child{white-space:normal;min-width:8rem;max-width:9rem;overflow-wrap:anywhere}dl{display:block}dd{margin-bottom:.6rem}}
+</style>
+</head>
+<body>
+<main>
+<nav aria-label="Local exports"><a href="summary.md">Markdown</a><a href="cells.csv">Positions CSV</a>
+<a href="evidence.csv">Follow-up CSV</a><a href="record.json">Canonical record</a></nav>
+<h1>Native coverage comparison</h1>
+<p id="scope"></p>
+<p id="notice">The register, clean rebuild and follow-ups can describe the same exchange.
+A separate check leaves the original grades unchanged. A pair result alone cannot identify the faulty endpoint.</p>
+<noscript>Use the Markdown and CSV links above to review the evidence without JavaScript.</noscript>
+<form id="filters" role="search" aria-label="Filter positions" onsubmit="return false">
+<label>View<select id="view"><option value="grade">Register</option><option value="clean">Clean rebuild</option>
+<option value="follow">Follow-up review</option><option value="work">Open and excluded</option></select></label>
+<label>Implementation<select id="peer"></select></label>
+<label>Role<select id="role"></select></label>
+<label>Workload<select id="workload"></select></label>
+<label>Status in this view<select id="status"></select></label>
+<label>Revision or version<input type="search" id="revision" placeholder="Type a prefix"></label>
+<label>Profile<input type="search" id="profile" placeholder="Search profiles"></label>
+<label>Requirement, scope or ID<input type="search" id="query"></label>
+<button type="reset">Reset filters</button>
+</form>
+<p role="status" aria-live="polite" id="counts"></p>
+<p id="key">Columns show each implementation or the server in a pair. Pair rows name the client.
+Choose a status for details. A dash means outside this view. Scroll across for more columns.</p>
+<div id="grid" role="region" aria-label="Scrollable coverage matrix" tabindex="0">
+<table aria-label="Coverage by workload and implementation" aria-describedby="key">
+<thead id="heads"></thead><tbody id="matrix"></tbody></table>
+</div>
+<article id="detail" hidden tabindex="-1" aria-label="Selected position"></article>
+<section id="context" aria-label="Other observations and sources"></section>
+</main>
+<script type="application/json" id="input">@@RECORD@@</script>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const data = JSON.parse(byId("input").textContent);
+const base = data.register, review = data.review;
+const peers = Object.keys(base.versions).sort();
+const follow = new Map(review.rows.map(r => [r.cell, r]));
+const names = Object.keys(base.images);
+const controls = new Set(review.control_sources);
+const node = (tag, text) => {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  return el;
+};
+const fold = value => JSON.stringify(value).toLowerCase();
+const rows = base.rows.map(row => {
+  const c = row.cell, check = follow.get(c.id);
+  const actors = [c.actor, c.server].filter(Boolean);
+  const builds = Object.fromEntries(names.map(name =>
+    [name, Object.fromEntries(actors.map(k => [k, base.images[name][k]]))]));
+  const versions = [c.version, c.server_version, ...row.trials.flatMap(t => [t.suite, t.coaptic_core]),
+                    ...((check?.supplements || []).flatMap(s => s.revisions || []))].filter(Boolean);
+  const profiles = fold([c.profile, ...row.trials.map(t => t.profile), builds,
+                         ...(check?.supplements || []).map(s => s.source)]);
+  const work = c.disposition === "Recorded" ? "" : (c.execution || c.disposition);
+  return {c, row, check, actors, builds, profiles, versions,
+          search:fold([c.case, c.expected, c.references, row.obligation, c.missing_native, c.next_step,
+                       c.profile, c.actual, c.limit, c.evidence]),
+          values:{grade:c.grade, clean:c.clean, follow:check?.state || "", work}};
+});
+const select = (id, values) => {
+  const element = byId(id);
+  element.replaceChildren(new Option("All", ""));
+  for (const value of [...new Set(values)].sort()) if (value) element.add(new Option(value, value));
+};
+const statusOptions = () => select("status", rows.map(r => r.values[byId("view").value]));
+select("peer", peers);
+select("role", rows.map(r => r.c.role));
+select("workload", rows.map(r => r.c.case));
+statusOptions();
+byId("scope").textContent = rows.length + " scheduled positions across " + peers.length +
+  " libraries. " + follow.size + " historical passes were absent from the clean rebuild. " +
+  "The follow-up view covers only those positions.";
+const head = node("tr");
+for (const k of ["Workload · role", ...peers]) {
+  const h = node("th", k);
+  h.scope = "col";
+  if (peers.includes(k)) h.append(node("br"), node("small", base.versions[k]));
+  head.append(h);
+}
+byId("heads").append(head);
+function more(parent, label, value) {
+  const d = node("details");
+  d.append(node("summary", label), node("pre", JSON.stringify(value, null, 2)));
+  parent.append(d);
+}
+more(byId("context"), "Adjacent findings outside the follow-up set", review.other_findings);
+more(byId("context"), "Scope, input hashes and receipts", {
+  scope:review.scope, readiness:base.readiness, qualification:base.qualification,
+  register:data.register_sha256, follow_up:data.review_sha256, original:base.sources,
+  receipts:review.evidence, reviews:review.reviewer
+});
+function show(r, focus) {
+  const detail = byId("detail");
+  detail.replaceChildren();
+  detail.hidden = !r;
+  document.querySelectorAll("[aria-current]").forEach(el => el.removeAttribute("aria-current"));
+  if (!r) return;
+  const {c, row, check, actors, builds} = r;
+  const source = byId("link-" + c.id);
+  if (source) source.setAttribute("aria-current", "true");
+  detail.append(node("h2", "#" + c.id + " · " + c.case + " · " + actors.join(" → ") + " · " + c.role));
+  const list = node("dl");
+  const pair = (name, value) => {
+    if (value) list.append(node("dt", name), node("dd", value));
+  };
+  pair("Register", c.grade + " · " + c.disposition);
+  pair("Original grade", c.original);
+  if (c.original !== c.grade) {
+    pair("Historical update", c.followup);
+    pair("Update profile", c.profile);
+    pair("Update observation", c.actual);
+    pair("Update limits", c.limit);
+    pair("Update evidence", c.evidence);
+  }
+  pair("Clean rebuild", c.clean + " · " + row.attempts["Clean rebuild"].reason);
+  pair("Follow-up", check?.state);
+  pair("Requirement", c.expected);
+  pair("Applicability", row.obligation);
+  pair("References", c.references);
+  pair("Scope", row.basis.limit);
+  if (c.original === c.grade) {
+    pair("Register profile", c.profile);
+    pair("Observation", c.actual || c.reason);
+    pair("Register limits", c.limit);
+  }
+  pair("Prerequisites", c.missing_native.join(", ") || c.testability);
+  pair("Next step", c.next_step);
+  detail.append(list);
+  for (const s of check?.supplements || []) {
+    const purpose = controls.has(s.source) ? "Control" : "Follow-up";
+    detail.append(node("p", purpose + " · " + s.source + " · " + s.outcome + " · " + s.observation));
+  }
+  more(detail, "Historical profiles and outcomes", row.trials);
+  more(detail, "Common attempts and evidence pointers", row.attempts);
+  more(detail, "Build identities and configuration", builds);
+  if (check) more(detail, "Separate receipts and limitations", check);
+  more(detail, "Applicability and recorded decisions", {cell:c, basis:row.basis, references:row.references});
+  const back = node("button", "Back to matrix");
+  back.onclick = () => (source || byId("grid")).focus();
+  detail.append(back);
+  if (focus) detail.focus();
+}
+const tone = s => {
+  if (["PASS", "supported"].includes(s)) return "good";
+  if (["FAIL", "failed"].includes(s)) return "bad";
+  if (["PARTIAL", "partial", "pending", "AWAITING HARDWARE"].includes(s)) return "warn";
+  return s === "BLOCKED" ? "hold" : "muted";
+};
+function display() {
+  const val = key => byId(key).value.trim();
+  const view = val("view"), q = val("query").toLowerCase(), rev = val("revision").toLowerCase();
+  const groups = new Map(), counts = new Map();
+  let total = 0;
+  for (const r of rows) {
+    const {c, actors, values} = r;
+    const status = values[view];
+    if (!status || (val("status") && val("status") !== status) ||
+        (val("peer") && !actors.includes(val("peer"))) || (val("role") && c.role !== val("role")) ||
+        (val("workload") && c.case !== val("workload")) ||
+        (rev && !r.versions.some(v => v.toLowerCase().startsWith(rev))) ||
+        !r.profiles.includes(val("profile").toLowerCase()) ||
+        (q && String(c.id) !== q && !r.search.includes(q))) continue;
+    const label = c.case + " · " + (c.role === "pair" ? c.actor + " →" : c.role);
+    if (!groups.has(label)) groups.set(label, new Map());
+    groups.get(label).set(c.server || c.actor, r);
+    counts.set(status, (counts.get(status) || 0) + 1);
+    total++;
+  }
+  const body = byId("matrix");
+  body.replaceChildren();
+  for (const [label, group] of groups) {
+    const tr = node("tr"), h = node("th", label);
+    h.scope = "row";
+    tr.append(h);
+    for (const peer of peers) {
+      const td = node("td"), r = group.get(peer);
+      if (r) {
+        const s = r.values[view];
+        const link = node("a", s);
+        link.className = tone(s);
+        link.href = "#cell-" + r.c.id;
+        link.id = "link-" + r.c.id;
+        link.setAttribute("aria-label", label + " " + peer + " " + s + ", position " + r.c.id);
+        link.onclick = event => {
+          event.preventDefault();
+          if (location.hash !== link.hash) location.hash = link.hash;
+          else show(r, true);
+        };
+        td.append(link);
+      } else td.textContent = "—";
+      tr.append(td);
+    }
+    body.append(tr);
+  }
+  byId("counts").textContent = total + " positions" +
+    [...counts].map(([s,n]) => " · " + n + " " + s).join("");
+  show(null);
+}
+function linked() {
+  const match = /^#cell-(\d+)$/.exec(location.hash);
+  const r = match && rows[Number(match[1])];
+  if (r && !byId("link-" + r.c.id)) {
+    byId("filters").reset();
+    queueMicrotask(() => show(r, true));
+    return;
+  }
+  show(r, true);
+}
+byId("filters").oninput = event => {
+  if (event.target.id === "view") statusOptions();
+  display();
+};
+byId("filters").onreset = () => queueMicrotask(() => { statusOptions(); display(); });
+window.onhashchange = linked;
+display();
+linked();
+</script>
+</body>
+</html>
