@@ -26,6 +26,42 @@ library provides the entire exchange or security policy. This matters
 especially for coap-lite's application-supplied transport, aiocoap's OSCORE
 server integration, and RTOS builds that can select several CoAP stacks.
 
+## Check the RFC Editor errata
+
+The [reviewed snapshot](rfc_errata.json) covers the capability catalog
+and 14 related transport, link, registry, legacy group and vector documents.
+On 26 December 2026 the [RFC Editor index](https://www.rfc-editor.org/api/v1/errata.json)
+contained 71 records for those 34 RFCs. Of these, 20 were verified, 28
+reported, 16 held for document update and seven rejected. The list includes
+documents with no errata. The absence of a record supplies no test credit.
+
+Run these commands from this directory. The first checks the pinned
+projection without network access and is part of release rehearsal.
+The second compares all scoped records against the live index. The third
+requires the exact full index used to create the snapshot.
+
+```sh
+python -B audit_errata.py
+python -B audit_errata.py --live
+python -B audit_errata.py --index SAVED_FULL_INDEX
+```
+
+The projection records document, section, disposition, type, update date
+and a digest of the original text, correction and notes. It omits reporter
+identities. Reconcile any new, removed or changed record against the
+original section before updating the pin. Apply corrections consistently
+across applicable roles and peers. Keep old results tied to their original
+review. A matching projection verifies source inputs only.
+
+Two new reports concern [RFC 8949](https://www.rfc-editor.org/rfc/rfc8949.html).
+[9435](https://www.rfc-editor.org/errata/eid9435) concerns duplicate map
+keys when integers also have bignum encodings in §5.6.1.
+[9436](https://www.rfc-editor.org/errata/eid9436) addresses empty byte
+strings under tags 2 and 3 in §3.4.3. Both remain reported. The fixed
+OSCORE and EDHOC vectors still compare the specified bytes. They supply
+no general evidence about CBOR map-key equivalence or non-preferred bignum
+decoding.
+
 ## Requirement selection
 
 | Area | Applicable requirements and evidence |

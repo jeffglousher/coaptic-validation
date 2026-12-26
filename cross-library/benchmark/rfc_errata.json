@@ -1,0 +1,706 @@
+{
+  "scope": [
+    "RFC10020",
+    "RFC10021",
+    "RFC4861",
+    "RFC4944",
+    "RFC6282",
+    "RFC6347",
+    "RFC6655",
+    "RFC6690",
+    "RFC6775",
+    "RFC7250",
+    "RFC7251",
+    "RFC7252",
+    "RFC7390",
+    "RFC7641",
+    "RFC7959",
+    "RFC7967",
+    "RFC8132",
+    "RFC8323",
+    "RFC8505",
+    "RFC8516",
+    "RFC8613",
+    "RFC8768",
+    "RFC8949",
+    "RFC8974",
+    "RFC9147",
+    "RFC9175",
+    "RFC9176",
+    "RFC9177",
+    "RFC9290",
+    "RFC9423",
+    "RFC9528",
+    "RFC9529",
+    "RFC9668",
+    "RFC9876"
+  ],
+  "feed": "https://www.rfc-editor.org/api/v1/errata.json",
+  "checked": "2026-12-26",
+  "bytes": 12260639,
+  "records": 8316,
+  "sha256": "95a768ca1d8ee26dd2edc5118243b6d5730531e45785baed034e3fe1bd0f493a",
+  "items": [
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "1317",
+      "errata_status_code": "Held for Document Update",
+      "section": "In Appendix F, it says:",
+      "errata_type_code": "Editorial",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "8153458f22aef2f82b3c83b660683d266fe163a6f6e11707a2b8b046aef04c7d"
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "1595",
+      "errata_status_code": "Verified",
+      "section": "2.2",
+      "errata_type_code": "Technical",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "1cae137e3899540f327915b0774e5c073711811cfaff429a25ccc5df6e5e0635",
+      "review": "Terminology for asymmetric reachability. No inference from host loopback."
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "2709",
+      "errata_status_code": "Verified",
+      "section": "Appendix C",
+      "errata_type_code": "Technical",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "e98455afe60ca802776051f4ba3a47f1828e27297b41d6cc8b546b9cd8ad74d7",
+      "review": "Check neighbor state transitions with and without a target link-layer address."
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "2797",
+      "errata_status_code": "Held for Document Update",
+      "section": "Appendix C",
+      "errata_type_code": "Technical",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "0405268c767d965c9999bf17d5d7ee35b7d36f4f9b4d492d3f4465a93a2e0647"
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "3154",
+      "errata_status_code": "Verified",
+      "section": "6.2.1",
+      "errata_type_code": "Technical",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "dcb229e1d85aa09c34656c308a31486670c8f944a0e0200bd6f6bc3eb3958d22",
+      "review": "Router advertisement defaults depend on the maximum interval."
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "3367",
+      "errata_status_code": "Rejected",
+      "section": "4.2",
+      "errata_type_code": "Technical",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "46a7305f364c1dec3f52348e6f266d293a91dd62b147fb2539796504b09d4d16"
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "3440",
+      "errata_status_code": "Held for Document Update",
+      "section": "3.1",
+      "errata_type_code": "Technical",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "a19ca2e5f4181fe286c8a3f727f00f6d48cb32b63a0a912395c76f91fed16298"
+    },
+    {
+      "doc-id": "RFC6690",
+      "errata_id": "3751",
+      "errata_status_code": "Held for Document Update",
+      "section": "2",
+      "errata_type_code": "Editorial",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "bebd9db553f4539ab78e82c2fb173f6c1266a8864b496840e8323c42e0e3a418"
+    },
+    {
+      "doc-id": "RFC6655",
+      "errata_id": "3760",
+      "errata_status_code": "Held for Document Update",
+      "section": "3",
+      "errata_type_code": "Editorial",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "bf4802a9729348c84289d041783ab7da4fb0085bcf277a60d3738cc077aed8a0"
+    },
+    {
+      "doc-id": "RFC6655",
+      "errata_id": "3761",
+      "errata_status_code": "Verified",
+      "section": "3",
+      "errata_type_code": "Editorial",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "d62332b65d02cb12185867cde5b7ba96af42b78b487bac70b27f64eeae5a8666",
+      "review": "In DTLS concatenate the 16-bit epoch and 48-bit sequence number in wire order."
+    },
+    {
+      "doc-id": "RFC6347",
+      "errata_id": "3917",
+      "errata_status_code": "Reported",
+      "section": "4.2.1",
+      "errata_type_code": "Technical",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "bd8a387c9d25062b22a3047e3c0516d86471de9e138bdec9e90a3bb6060525ae"
+    },
+    {
+      "doc-id": "RFC6655",
+      "errata_id": "3987",
+      "errata_status_code": "Reported",
+      "section": "4",
+      "errata_type_code": "Editorial",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "2932fa4a7e1e899237cc7d7aba953e20ace95854a5dc525329497f5dc0f35f32"
+    },
+    {
+      "doc-id": "RFC6655",
+      "errata_id": "3990",
+      "errata_status_code": "Reported",
+      "section": "6.2",
+      "errata_type_code": "Editorial",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "4b0611dc5131f967b9957247229fcad7cd67b23eac952114e00485f41b351c87"
+    },
+    {
+      "doc-id": "RFC6347",
+      "errata_id": "4103",
+      "errata_status_code": "Reported",
+      "section": "4.2.1",
+      "errata_type_code": "Technical",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "cee7fd50f7cdaf7dcef8320b5a40c6c922f7585947a202434b951649648c333b"
+    },
+    {
+      "doc-id": "RFC6347",
+      "errata_id": "4104",
+      "errata_status_code": "Reported",
+      "section": "4.1",
+      "errata_type_code": "Editorial",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "e0271ad03debdcd8c292d4922ab9fd35d2e5ced2544c157ee9cca00048dee86d"
+    },
+    {
+      "doc-id": "RFC6347",
+      "errata_id": "4105",
+      "errata_status_code": "Reported",
+      "section": "4.1.2.1",
+      "errata_type_code": "Editorial",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "4b28ff9213eea9689865bb3bd8d4496bc9623ade22b26dd462be5072f8d39a8a"
+    },
+    {
+      "doc-id": "RFC4944",
+      "errata_id": "4359",
+      "errata_status_code": "Verified",
+      "section": "5.1",
+      "errata_type_code": "Technical",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "5a80a9e7184991ac3ee2ec26a00725b9b6b74335286f13dfb7e5dde610ff9996",
+      "review": "Use the corrected non-escape dispatch width when classifying captured frames."
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "4461",
+      "errata_status_code": "Verified",
+      "section": "6.2.3",
+      "errata_type_code": "Editorial",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "242109f7330440f521e8524d8f2cddd307cc2fd247f9af6755dd9bb514c2e586",
+      "review": "Match the router advertisement hop limit to the sending interface configuration."
+    },
+    {
+      "doc-id": "RFC6347",
+      "errata_id": "4642",
+      "errata_status_code": "Reported",
+      "section": "4.1",
+      "errata_type_code": "Editorial",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "1f4f4252078458d1e1fb7c52a2b4df2601e141ad95aac7b8f1bcafb07938c77d"
+    },
+    {
+      "doc-id": "RFC6282",
+      "errata_id": "4814",
+      "errata_status_code": "Rejected",
+      "section": "1",
+      "errata_type_code": "Technical",
+      "update_date": "2024-04-23 13:21:13",
+      "content_sha256": "f85dba55c520a7d7e2c66012df4cb76b9fc4701e38052f733d74f076e7ed28a3"
+    },
+    {
+      "doc-id": "RFC7252",
+      "errata_id": "4895",
+      "errata_status_code": "Held for Document Update",
+      "section": "6.4",
+      "errata_type_code": "Editorial",
+      "update_date": "2023-01-18 08:56:42",
+      "content_sha256": "b4b3cd951408beb1943475b8a7656170759909195b4db75409b75773f1c89e00"
+    },
+    {
+      "doc-id": "RFC7252",
+      "errata_id": "4946",
+      "errata_status_code": "Rejected",
+      "section": "6.1",
+      "errata_type_code": "Technical",
+      "update_date": "2023-01-18 09:01:21",
+      "content_sha256": "ea3ac1385e206970bd5ce4e4b7123e6c83dca229da4cd23be8aa5b91ebcd9178"
+    },
+    {
+      "doc-id": "RFC7252",
+      "errata_id": "4947",
+      "errata_status_code": "Rejected",
+      "section": "6.2",
+      "errata_type_code": "Technical",
+      "update_date": "2023-01-18 09:02:10",
+      "content_sha256": "d533b749c52729b0c0f4fe979a394a514bd493f96ac2772b4a55f6313b305d8d"
+    },
+    {
+      "doc-id": "RFC7252",
+      "errata_id": "4948",
+      "errata_status_code": "Verified",
+      "section": "5.6",
+      "errata_type_code": "Technical",
+      "update_date": "2023-01-18 09:14:15",
+      "content_sha256": "5720fd16a4d8c41a3fb07451a5a62f60a64493ab165dcaf798010a820f9db05e",
+      "review": "Applies to caches. An origin-server result gives no cache credit."
+    },
+    {
+      "doc-id": "RFC7252",
+      "errata_id": "4949",
+      "errata_status_code": "Verified",
+      "section": "5.10.7",
+      "errata_type_code": "Technical",
+      "update_date": "2023-01-18 09:07:22",
+      "content_sha256": "eb5b3cea7087086a2372580477c96be2a64f6a2eeaee3db1b9244a749a206bd9",
+      "review": "Check unsupported reserved options with Location in piggybacked and separate responses."
+    },
+    {
+      "doc-id": "RFC7252",
+      "errata_id": "4954",
+      "errata_status_code": "Verified",
+      "section": "12.3",
+      "errata_type_code": "Editorial",
+      "update_date": "2023-01-18 09:11:47",
+      "content_sha256": "213853709e7bec9b135dac86c8e6c74dc5e40b8666f01ec7dd9f41817eab54b4",
+      "review": "Registry terminology only. No endpoint verdict changes."
+    },
+    {
+      "doc-id": "RFC7250",
+      "errata_id": "5013",
+      "errata_status_code": "Held for Document Update",
+      "section": "7",
+      "errata_type_code": "Editorial",
+      "update_date": "2025-11-11 18:54:11",
+      "content_sha256": "804d64521ecb9ce18596f93631030effc3066a5fc5d927e3945924600cedc132"
+    },
+    {
+      "doc-id": "RFC6347",
+      "errata_id": "5026",
+      "errata_status_code": "Reported",
+      "section": "4.1",
+      "errata_type_code": "Editorial",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "662e78ff8d0b9eb1b692985a8fe13817696747011a2de3235190f142ac1fc744"
+    },
+    {
+      "doc-id": "RFC7252",
+      "errata_id": "5078",
+      "errata_status_code": "Verified",
+      "section": "7.2.1",
+      "errata_type_code": "Technical",
+      "update_date": "2023-01-18 09:16:38",
+      "content_sha256": "49ad4a5ece8677a2c5bdacbc6394081882725ed05f1be743b05bfe6d63210b37",
+      "review": "A produced link cannot repeat ct. Parser acceptance is a separate question."
+    },
+    {
+      "doc-id": "RFC6347",
+      "errata_id": "5186",
+      "errata_status_code": "Reported",
+      "section": "4.2.4",
+      "errata_type_code": "Technical",
+      "update_date": "2019-09-10 16:09:03",
+      "content_sha256": "7044137d86745497f9d9fdc3fb88674b1cae2f80cafdec60bceb91add6d4fad2"
+    },
+    {
+      "doc-id": "RFC6690",
+      "errata_id": "5254",
+      "errata_status_code": "Rejected",
+      "section": "2",
+      "errata_type_code": "Technical",
+      "update_date": "2023-01-18 09:24:43",
+      "content_sha256": "fe81656ebda16be46dd26b055dce69c0c659d06bbdedaeff765d6066070898b8"
+    },
+    {
+      "doc-id": "RFC7252",
+      "errata_id": "5284",
+      "errata_status_code": "Rejected",
+      "section": "5.3.1",
+      "errata_type_code": "Technical",
+      "update_date": "2023-01-18 09:27:44",
+      "content_sha256": "ea83c0e70f82853c3c03077cdd9990264f823ada4ca35c0c524cdea402625e18"
+    },
+    {
+      "doc-id": "RFC7252",
+      "errata_id": "5429",
+      "errata_status_code": "Rejected",
+      "section": "4.4",
+      "errata_type_code": "Technical",
+      "update_date": "2023-01-18 09:28:38",
+      "content_sha256": "914205ccdd2b380d8c9935ec56a269e6afe29ece4c20fe9df5674de459d40318"
+    },
+    {
+      "doc-id": "RFC8505",
+      "errata_id": "5557",
+      "errata_status_code": "Held for Document Update",
+      "section": "Abstract",
+      "errata_type_code": "Editorial",
+      "update_date": "2021-04-29 21:01:43",
+      "content_sha256": "de266c50eac04323ee88c8ce82de6731364b3148b83bfe7047328deaf3b7cea6"
+    },
+    {
+      "doc-id": "RFC8505",
+      "errata_id": "5574",
+      "errata_status_code": "Verified",
+      "section": "9.1.",
+      "errata_type_code": "Editorial",
+      "update_date": "2021-04-29 20:54:37",
+      "content_sha256": "c2c63a47e16eb8bd5931db384fe7caa38d5085df7d8ba4d2b276380c2ad6fe07",
+      "review": "The first column describes bits. Also consult EID 8484 for the flags field."
+    },
+    {
+      "doc-id": "RFC6347",
+      "errata_id": "5903",
+      "errata_status_code": "Reported",
+      "section": "1",
+      "errata_type_code": "Editorial",
+      "update_date": null,
+      "content_sha256": "342203e57e858be7f8ebecf8a3cfa89c02fb1ed543d9d818efccc7bb25daf32c"
+    },
+    {
+      "doc-id": "RFC7959",
+      "errata_id": "6083",
+      "errata_status_code": "Held for Document Update",
+      "section": "2.1",
+      "errata_type_code": "Editorial",
+      "update_date": "2020-04-10 14:22:52",
+      "content_sha256": "cf23a58b6ff94be2c92eb0b900ab87b894191d516e51adc0f65311a2ff8dad52"
+    },
+    {
+      "doc-id": "RFC4944",
+      "errata_id": "6194",
+      "errata_status_code": "Verified",
+      "section": "6",
+      "errata_type_code": "Technical",
+      "update_date": "2025-06-27 08:05:37",
+      "content_sha256": "48cdfeb15da0975389589fbaad312743472d20c744f845f7d5fd089c971efe12",
+      "review": "Check the universal/local bit for the pseudo-48-bit address derived from a 16-bit short address."
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "6983",
+      "errata_status_code": "Verified",
+      "section": "11.1",
+      "errata_type_code": "Technical",
+      "update_date": "2023-08-03 12:46:25",
+      "content_sha256": "ee07c28ec080029673239e613cfca1c8338e4010bdc56b10633a65694b623815",
+      "review": "Address the neighbor cache when reviewing neighbor advertisements."
+    },
+    {
+      "doc-id": "RFC7959",
+      "errata_id": "7523",
+      "errata_status_code": "Verified",
+      "section": "3",
+      "errata_type_code": "Editorial",
+      "update_date": "2023-07-08 00:14:42",
+      "content_sha256": "a906ef57c5d689bcf0cc78f72762213a017ff152e7747b8e67827b3509ff7be7",
+      "review": "Example labels show byte sizes. Decode SZX as an exponent."
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "7939",
+      "errata_status_code": "Held for Document Update",
+      "section": "7.1.1",
+      "errata_type_code": "Editorial",
+      "update_date": "2025-11-06 14:16:29",
+      "content_sha256": "16dec43fd196519f9c8f640eef97916c787085c37fb333576ef9043d28b7c700"
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "7940",
+      "errata_status_code": "Held for Document Update",
+      "section": "7.1.2",
+      "errata_type_code": "Editorial",
+      "update_date": "2025-11-06 14:18:31",
+      "content_sha256": "cf15ca725fff138fc9a76c4c763ce0f0e4c65a1e2737030302b00fd06ef59746"
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "7941",
+      "errata_status_code": "Held for Document Update",
+      "section": "6.1.1",
+      "errata_type_code": "Editorial",
+      "update_date": "2025-11-06 16:49:15",
+      "content_sha256": "a14316a721c89999bb2fd6853e4ff201779db22d9406679d77ce59c7c9b09bdc"
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "7942",
+      "errata_status_code": "Held for Document Update",
+      "section": "6.1.2",
+      "errata_type_code": "Editorial",
+      "update_date": "2025-11-06 16:46:24",
+      "content_sha256": "ae4426c4166261aae877a75f5b593d76c9e43f9799fb2ae9a6542774e632a0e7"
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "7943",
+      "errata_status_code": "Held for Document Update",
+      "section": "8.1",
+      "errata_type_code": "Editorial",
+      "update_date": "2025-11-06 14:21:21",
+      "content_sha256": "564fd7a1ec2559f5be18dc41afbfc4318d176bc61e1760d84600f7683f0a82a8"
+    },
+    {
+      "doc-id": "RFC9147",
+      "errata_id": "8047",
+      "errata_status_code": "Reported",
+      "section": "8",
+      "errata_type_code": "Technical",
+      "update_date": null,
+      "content_sha256": "a78809a55b2b7da10886cfb8ec7396ae4174a6af62d55487acc799d21e5af944"
+    },
+    {
+      "doc-id": "RFC9147",
+      "errata_id": "8048",
+      "errata_status_code": "Reported",
+      "section": "5.2",
+      "errata_type_code": "Technical",
+      "update_date": null,
+      "content_sha256": "d0572f57b938fccb76ad63024114cc0340e8cd13b646eb03fd1eb5d304a51ee1"
+    },
+    {
+      "doc-id": "RFC9147",
+      "errata_id": "8050",
+      "errata_status_code": "Reported",
+      "section": "8",
+      "errata_type_code": "Technical",
+      "update_date": null,
+      "content_sha256": "d7422395dc16f744f2592b8b8a61bc151a0b5c0bb49d7b980d3984a0c8722dfa"
+    },
+    {
+      "doc-id": "RFC9147",
+      "errata_id": "8051",
+      "errata_status_code": "Reported",
+      "section": "6.1",
+      "errata_type_code": "Technical",
+      "update_date": "2024-07-26 17:38:07",
+      "content_sha256": "e8f2f2c0c81b863937fd297d1918500eb3a78015bcd99da3983b827a97d8ab93"
+    },
+    {
+      "doc-id": "RFC4861",
+      "errata_id": "8055",
+      "errata_status_code": "Held for Document Update",
+      "section": "4.2",
+      "errata_type_code": "Technical",
+      "update_date": "2025-05-13 06:05:51",
+      "content_sha256": "a9af1fe2d67a525f941abdd3feea65414953de45558cb9f8427874c862fe3164"
+    },
+    {
+      "doc-id": "RFC9147",
+      "errata_id": "8066",
+      "errata_status_code": "Reported",
+      "section": "5",
+      "errata_type_code": "Technical",
+      "update_date": null,
+      "content_sha256": "1d983f498b607dbaa1492c44e3911fcf39a35ca1376113010750ef29f09103d1"
+    },
+    {
+      "doc-id": "RFC9147",
+      "errata_id": "8067",
+      "errata_status_code": "Reported",
+      "section": "5.3",
+      "errata_type_code": "Technical",
+      "update_date": null,
+      "content_sha256": "3ac911d8a5cb7681e3132d25d0ceea2870573fc95a75cbac0dab73df61a12c6f"
+    },
+    {
+      "doc-id": "RFC6347",
+      "errata_id": "8089",
+      "errata_status_code": "Reported",
+      "section": "4.2.2",
+      "errata_type_code": "Technical",
+      "update_date": "2024-10-30 22:13:05",
+      "content_sha256": "310b7893ee8c4a3f505dc1feed74c073278ffbed7ab83c504fe2b69bc1bad848"
+    },
+    {
+      "doc-id": "RFC9147",
+      "errata_id": "8100",
+      "errata_status_code": "Verified",
+      "section": "4.1",
+      "errata_type_code": "Editorial",
+      "update_date": "2024-09-13 23:03:16",
+      "content_sha256": "97b3b05a6d6636ef3fbf2fb318625d2256acad8fb96e083575638ecf233454f6",
+      "review": "DTLS 1.3 plaintext ACK uses 26. A DTLS 1.2 result gives no DTLS 1.3 credit."
+    },
+    {
+      "doc-id": "RFC9147",
+      "errata_id": "8107",
+      "errata_status_code": "Reported",
+      "section": "7",
+      "errata_type_code": "Technical",
+      "update_date": null,
+      "content_sha256": "e07ab17605311dada263edc4a14d09a60b9e805c9ec219dddd5b3b492e723d8c"
+    },
+    {
+      "doc-id": "RFC9147",
+      "errata_id": "8108",
+      "errata_status_code": "Reported",
+      "section": "7.2",
+      "errata_type_code": "Technical",
+      "update_date": null,
+      "content_sha256": "e50cfae8ceddd86630db267ff4250f7d6eb49bd240a8a5e5f468bcaf481a999e"
+    },
+    {
+      "doc-id": "RFC9147",
+      "errata_id": "8141",
+      "errata_status_code": "Reported",
+      "section": "4",
+      "errata_type_code": "Technical",
+      "update_date": null,
+      "content_sha256": "be3d7696805aa061c907a3fe3bc9b0fcdf022ec3585ecfe8de38496326096f03"
+    },
+    {
+      "doc-id": "RFC8613",
+      "errata_id": "8229",
+      "errata_status_code": "Verified",
+      "section": "7.3",
+      "errata_type_code": "Editorial",
+      "update_date": "2025-01-03 15:22:31",
+      "content_sha256": "1fc9f26db32eb5cfda37d6305cfedc6082ee77ab83c8d22e4922cc15d643df27",
+      "review": "Request binding alone cannot establish that an OSCORE server is alive."
+    },
+    {
+      "doc-id": "RFC8613",
+      "errata_id": "8230",
+      "errata_status_code": "Held for Document Update",
+      "section": "8.4",
+      "errata_type_code": "Technical",
+      "update_date": "2025-03-12 13:11:02",
+      "content_sha256": "93be90790420d2d9de58d734491c714202dbe9a4aa03f251813c800e8c63f24d"
+    },
+    {
+      "doc-id": "RFC9528",
+      "errata_id": "8258",
+      "errata_status_code": "Reported",
+      "section": "C.2",
+      "errata_type_code": "Technical",
+      "update_date": null,
+      "content_sha256": "5c6034906f853880f4873fe82446d5c0e8a2ae938339c0f880174e5a1e75a69a"
+    },
+    {
+      "doc-id": "RFC9528",
+      "errata_id": "8272",
+      "errata_status_code": "Reported",
+      "section": "5.4.2",
+      "errata_type_code": "Technical",
+      "update_date": null,
+      "content_sha256": "adaba6c8b4a57d2952376d3302101a94fe15e8a3f334b9b1920fcabc01fdef42"
+    },
+    {
+      "doc-id": "RFC6775",
+      "errata_id": "8338",
+      "errata_status_code": "Verified",
+      "section": "4.3",
+      "errata_type_code": "Editorial",
+      "update_date": "2025-03-21 20:38:49",
+      "content_sha256": "048362e45be3c899cbf3a4ab63945d1ea5cb53d3785210f9a7ee563891a75c85",
+      "review": "Do not invent reserved bits in the authoritative border router option."
+    },
+    {
+      "doc-id": "RFC8505",
+      "errata_id": "8433",
+      "errata_status_code": "Verified",
+      "section": "5.5",
+      "errata_type_code": "Technical",
+      "update_date": "2025-07-01 12:14:00",
+      "content_sha256": "ccb06268406e6eea50d2066f11953c9ba31b4d79f8e409e67c11216fe4a5d20d",
+      "review": "Identify the registering node and source link address separately with extended registration."
+    },
+    {
+      "doc-id": "RFC8505",
+      "errata_id": "8484",
+      "errata_status_code": "Verified",
+      "section": "9.1",
+      "errata_type_code": "Technical",
+      "update_date": "2025-06-27 06:22:49",
+      "content_sha256": "d35c75d491357612202f7db13c990e368c1f477b568d84372d1756517de627cd",
+      "review": "Use the corrected flags field and two-bit I-field when testing extended registration."
+    },
+    {
+      "doc-id": "RFC8949",
+      "errata_id": "8589",
+      "errata_status_code": "Verified",
+      "section": "5.6.1",
+      "errata_type_code": "Technical",
+      "update_date": "2025-11-07 13:09:38",
+      "content_sha256": "b4a4a773b64a211b68d8498d0157dee1b99be6a6ec21cb100e92e1a5b3900eac",
+      "review": "NaN map-key equivalence matters only if the CBOR profile permits these keys."
+    },
+    {
+      "doc-id": "RFC9175",
+      "errata_id": "9031",
+      "errata_status_code": "Reported",
+      "section": "2.4.",
+      "errata_type_code": "Technical",
+      "update_date": "2026-07-20 14:01:12",
+      "content_sha256": "7aaa09f9ad54f68492b532331f944f185ae883019fec0a0a4281cf15bcd1cd58"
+    },
+    {
+      "doc-id": "RFC7252",
+      "errata_id": "9245",
+      "errata_status_code": "Reported",
+      "section": "5.7.1",
+      "errata_type_code": "Technical",
+      "update_date": "2026-10-30 15:49:18",
+      "content_sha256": "a6ef4605f64a27437553c9bb9a5e6e26d5fedcf81778276bad45bbd7ef158a8a"
+    },
+    {
+      "doc-id": "RFC8949",
+      "errata_id": "9408",
+      "errata_status_code": "Reported",
+      "section": "2",
+      "errata_type_code": "Technical",
+      "update_date": "2026-12-14 21:06:42",
+      "content_sha256": "168ee66cae98f3cfe141156e32b79abe5127116f5d574324ae54c60bcc475cbb"
+    },
+    {
+      "doc-id": "RFC8949",
+      "errata_id": "9409",
+      "errata_status_code": "Reported",
+      "section": "3.4.3",
+      "errata_type_code": "Technical",
+      "update_date": "2026-12-14 21:06:59",
+      "content_sha256": "6e97e0b9416deae707da22c65340ff98d463cab0c22539cea49763d883412839"
+    },
+    {
+      "doc-id": "RFC8949",
+      "errata_id": "9435",
+      "errata_status_code": "Reported",
+      "section": "5.6.1",
+      "errata_type_code": "Technical",
+      "update_date": "2026-12-24 14:34:54",
+      "content_sha256": "2d964151642a58bf52528fc58010527f722a77bf3b9467f9e1d5aaa1a50284cd",
+      "review": "Reported proposal on equivalent bignum and ordinary integer map keys. Fixed byte vectors cannot establish duplicate key handling."
+    },
+    {
+      "doc-id": "RFC8949",
+      "errata_id": "9436",
+      "errata_status_code": "Reported",
+      "section": "3.4.3",
+      "errata_type_code": "Technical",
+      "update_date": "2026-12-24 14:35:05",
+      "content_sha256": "7b93d4f08e982d22e78a422c7df922921bb2d71697b0c868a94f716f62695b6a",
+      "review": "Reported clarification of empty byte strings under tags 2 and 3. Keep existing preferred vector encodings unchanged."
+    }
+  ]
+}

@@ -37,6 +37,7 @@ def main():
     if sha256(raw).hexdigest() != "8cf7b98901216463647543474caf97b8a3a5380493731cff24ea3b3bc25a1568":
         raise ValueError("unexpected archived record for this release rehearsal")
     evidence = json.loads(raw)
+    print(run(HERE, "audit_errata.py").stdout.strip(), flush=True)
     for check in CHECKS:
         proc = run(HERE, check + ".py", source)
         print(check, proc.stdout.splitlines()[0], flush=True)
