@@ -624,3 +624,18 @@ check that any old queued reply stays silent past its former deadline.
 Keep the whole timeline on failure. A missing prerequisite cannot establish
 success for a subsequent dependent check. An unknown poll with no prior
 failure leaves a case incomplete.
+
+### Lost Continue and delayed recovery
+
+Select `--deferred-progress` separately. Compare CON and NON initial GETs
+at SZX 5 with Continue sent promptly, withheld at the first or second
+boundary, or withheld at both. Send a prompt at +100 App ms. A withheld
+prompt requires automatic progress at +2,625. If absent, poll again at
++3,000 and +3,999 before trying a Continue at +4,000. Only request the next
+set after observing the preceding one. Record the recoveries even when
+the earlier deadline failed. Reuse the same two resources, entropy,
+lifetime and counter controls as above. Eight cases run in both orders.
+No physical packet loss or automatic client behavior is implied.
+
+An unknown poll leaves missing observations incomplete. Extra or malformed
+data on the same poll and any earlier proven failure still count as failures.

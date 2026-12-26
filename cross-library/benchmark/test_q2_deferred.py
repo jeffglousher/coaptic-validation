@@ -110,3 +110,53 @@ class Deferred(unittest.TestCase):
                  "lines": ["RX 10 40010000", "TX 10 60000000", "OFFER 1 false true"]}
         with self.assertRaises(ValueError):
             harness.parse(row, entry, "poll", 0, bytes.fromhex("40010000"))
+
+    def test_mixed_events(self):
+        for tick in (0, 20, 14000, 16001):
+            data = valid("non")
+            data[tick][0][1].append("POLL_ERROR")
+            self.assertEqual(grade("non", data), "INCOMPLETE")
+        for tick in (0, 20, 14000, 16001):
+            data = valid("non")
+            data[tick][0][1].append("POLL_ERROR")
+            data[tick][0][0].extend(valid("non")[2645][0][0])
+            self.assertEqual(grade("non", data), "FAIL")
+        data = valid("non")
+        data[20][0][1].append("POLL_ERROR")
+        data[20][0][0][0] = data[20][0][0][0][:-1]
+        self.assertEqual(grade("non", data), "FAIL")
+
+    def test_progress(self):
+        plan = harness.plan([Path(__file__)], deferred_progress=True)
+        self.assertEqual(plan["order"], d.progress_schedule())
+        self.assertEqual(len(plan["order"]), 16)
+        self.assertEqual(plan["order"][:8], plan["order"][15:7:-1])
+        self.assertEqual(len({x[2] for x in plan["order"]}), 8)
+        for _, _, case in plan["order"][:8]:
+            for recover in (True, False):
+                gen = d.progress(case)
+                p = next(gen)
+                sample = valid("stream-timeout")
+                steps = {}
+                while True:
+                    expected = p.nums
+                    if recover and p.action == "poll" and not p.packet:
+                        expected = ()
+                    src = {0: 1, 10: 2626, 20: 5251}
+                    if not p.tick:
+                        steps[0] = sample[0]
+                        if "-non-" in case:
+                            steps[0][0][0].clear()
+                    else:
+                        steps[p.tick] = sample[src[expected[0]]] if expected else [([], [])]
+                    try:
+                        p = gen.send(expected)
+                    except StopIteration:
+                        break
+                if case.endswith("-both") and recover:
+                    self.assertEqual([t for t in steps if t > 1 and steps[t][0][0]], [4001, 8001])
+                for t in (14000, 16000, 16001):
+                    steps[t] = sample[t]
+                missed = recover and not case.endswith("-explicit")
+                self.assertEqual(grade(case, steps), "FAIL" if missed else "PASS", case)
+                self.assertEqual(sum(map(len, steps.values())), 0)

@@ -138,7 +138,9 @@ test_q1_history.History.test_loss_and_recovery
 test_q1_history.History.test_roster
 test_q2_deferred.Deferred.test_dispatch
 test_q2_deferred.Deferred.test_metadata
+test_q2_deferred.Deferred.test_mixed_events
 test_q2_deferred.Deferred.test_pacing
+test_q2_deferred.Deferred.test_progress
 test_q2_deferred.Deferred.test_schedule
 test_q2_deferred.Deferred.test_unknown_and_destination
 test_q2_spacing.ResponseGroups.test_burst_record

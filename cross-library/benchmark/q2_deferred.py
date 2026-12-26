@@ -128,6 +128,59 @@ def decode(frame, probe, seen):
     return n
 
 
+PROGRESS = "unprotected-app-q2-deferred-progress/1"
+PATTERNS = ("explicit", "first", "second", "both")
+
+
+def progress_schedule():
+    cases = [[0, "q2defer", f"progress-{kind}-{pattern}"]
+             for kind in ("con", "non") for pattern in PATTERNS]
+    return cases + cases[::-1]
+
+
+def progress(case):
+    """Probe missing Continue. A recovery never erases a missed deadline."""
+    _, kind, pattern = case.split("-")
+    if kind not in ("con", "non") or pattern not in PATTERNS:
+        raise ValueError("unknown progress case")
+    yield Probe(0, get(110, [(0, True)], con=kind == "con"), offer=1)
+    start = 1
+    initial = tuple(range(10))
+    delivered = yield Probe(start, nums=initial, action="complete")
+    if delivered != initial:
+        return
+    for index, (phase, requested) in enumerate((("first", tuple(range(10, 20))), ("second", (20, 21)))):
+        packet = get(111+index, [(requested[0], True)])
+        if pattern in (phase, "both"):
+            for delta in (1999, 2000, 2624):
+                if (yield Probe(start+delta)):
+                    return
+            delivered = yield Probe(start+2625, nums=requested)
+            if not delivered:
+                for delta in (3000, 3999):
+                    if (yield Probe(start+delta)):
+                        return
+                start += 4000
+                delivered = yield Probe(start, packet, requested)
+            else:
+                start += 2625
+        else:
+            start += 100
+            delivered = yield Probe(start, packet, requested)
+        if delivered != requested:
+            return
+
+
+def recognized(event):
+    return (event in ("WRONG_PEER", "NO_HANDLE", "COMPLETE_ERROR")
+            or event.startswith(("OFFER ", "BLOCK_ERROR ")))
+
+
+def unexpected(actual, expected, uncertain):
+    """An interrupted observation cannot establish an omission or excuse extra data."""
+    return actual != expected and (not uncertain or any(actual.count(x) > expected.count(x) for x in actual))
+
+
 def judge(row, step):
     errors, timeline, seen = [], [], set()
     marks = dict(errors=errors, timeline=timeline)
@@ -137,26 +190,25 @@ def judge(row, step):
         return ("FAIL" if errors else "INCOMPLETE"), marks
 
     offers = 0
-    for probe in probes(row["case"]):
+    case = row["case"]
+    sequence = progress(case) if case.startswith("progress-") else probes(case)
+    probe = next(sequence)
+    while True:
         t = probe.tick
         frames, events = step(probe.action, t, probe.packet or None)
         expected = []
         if probe.offer:
             offers = probe.offer
             expected.append(f"OFFER {offers} {str(probe.token == PEER).lower()} true")
-        if events != expected:
-            if any(e in ("WRONG_PEER", "COMPLETE_ERROR", "NO_HANDLE") or
-                   e.startswith(("BLOCK_ERROR ", "OFFER ")) for e in events if e not in expected):
-                errors.append([t, "handler or destination", expected, events])
-            elif any(e not in expected for e in events):
-                return blocked(t)
-            else:
-                errors.append([t, "handler sequence", expected, events])
+        uncertain = not all(map(recognized, events))
+        known = [e for e in events if recognized(e)]
+        if unexpected(known, expected, uncertain):
+            errors.append([t, "handler or destination", expected, events])
         ack = bool(probe.packet and probe.packet[0] >> 4 == 4)
         if ack:
             if frames[:1] == [b"\x60\x00"+probe.packet[2:4]]:
                 frames = frames[1:]
-            else:
+            elif frames or not uncertain:
                 errors.append([t, "missing or out-of-order empty ACK"])
         nums = []
         for frame in frames:
@@ -164,20 +216,27 @@ def judge(row, step):
                 nums.append(decode(frame, probe, seen))
             except (AssertionError, ValueError, IndexError, OverflowError):
                 errors.append([t, "invalid response or reused MID"])
-        if sorted(nums) != list(probe.nums):
+        if unexpected(sorted(nums), list(probe.nums), uncertain):
             errors.append([t, "set", list(probe.nums), nums])
         timeline.append([t, probe.action, probe.token.decode(), list(probe.nums), nums, events])
+        if uncertain:
+            return blocked(t)
+        try:
+            probe = sequence.send(tuple(sorted(nums)))
+        except StopIteration:
+            break
     for tick in (14000, 16000):
         frames, events = step("poll", tick)
-        if events and not frames and events == ["POLL_ERROR"]:
-            return blocked(tick)
-        if frames or events:
+        if frames or any(map(recognized, events)):
             errors.append([tick, "unexpected tail", len(frames), events])
+        if not all(map(recognized, events)):
+            return blocked(tick)
     counter = wire.coap_message(1, 555, b"cc", [(11, b"state")])
     frames, events = step("poll", 16001, counter)
-    if events == ["POLL_ERROR"] and not frames:
-        return blocked(16001)
-    if events or frames != [b"\x62\x45"+counter[2:6]+b"\xff"+offers.to_bytes(4, "big")]:
+    expected = [b"\x62\x45"+counter[2:6]+b"\xff"+offers.to_bytes(4, "big")]
+    if any(map(recognized, events)) or unexpected(frames, expected, not all(map(recognized, events))):
         errors.append([16001, "handler counter"])
+    if not all(map(recognized, events)):
+        return blocked(16001)
     marks["expected_offers"] = offers
     return ("FAIL" if errors else "PASS"), marks
