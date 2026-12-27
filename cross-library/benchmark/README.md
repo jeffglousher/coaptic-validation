@@ -176,6 +176,9 @@ receipts shows missing rows even if its group tests succeeded. Exit 1 preserves
 missing or failing positions. Exit 2 means the input was invalid. Exit 0 permits
 documented fixture skips, which receive no pass credit. A receipt describes the
 harness verdict only. Check the corresponding wire evidence separately.
+For CORE_10 through CORE_12, `WRONG_TOKEN_LENGTH` means the request missed
+the test condition. It receives no pass credit and exits with status 1.
+Historical CORE_10 and CORE_12 receipts alone cannot prove token length.
 
 ## Replay the hosted Observe block exchanges
 

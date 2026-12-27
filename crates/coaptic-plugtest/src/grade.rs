@@ -207,7 +207,7 @@ pub fn grade_td(td: &str, expect: &ExpectTd, capture: &Capture) -> Result<(), St
         || crate::catalog::BLOCK.contains(&td)
         || crate::catalog::LINK.contains(&td)
     {
-        grade_direct_ownership(&packets)?;
+        grade_direct_ownership(td, &packets)?;
     }
     if crate::catalog::CONDITIONAL.contains(&td) {
         return grade_conditional(td, &packets);
@@ -330,9 +330,75 @@ pub fn grade_td(td: &str, expect: &ExpectTd, capture: &Capture) -> Result<(), St
     Ok(())
 }
 
+/// Check the single direct exchange used by the three token fixtures.
+/// A length mismatch identifies a missing test stimulus only when the
+/// captured requests unambiguously describe the same unprotected GET.
+pub fn check_token_fixture(td: &str, packets: &[Packet]) -> Result<(), TokenFixtureError> {
+    use TokenFixtureError::{ConflictingCapture, WrongTokenLength};
+    let lengths = match td {
+        "TD_COAP_CORE_10" | "TD_COAP_CORE_11" => 1..=8,
+        "TD_COAP_CORE_12" => 0..=0,
+        _ => return Ok(()),
+    };
+    let first = packets.first().ok_or(ConflictingCapture)?;
+    let get = decode(&first.bytes).map_err(|_| ConflictingCapture)?;
+    if first.src == first.dst || get.ty() != Type::Confirmable || get.code() != Code::GET {
+        return Err(ConflictingCapture);
+    }
+    let separate = td == "TD_COAP_CORE_11";
+    let mut response = None;
+    let mut first_ack = u128::MAX;
+    let mut first_reply = u128::MAX;
+    // Client and server taps are concatenated. Compare first observations
+    // across both taps so a later retry cannot hide an early separate reply.
+    for p in packets {
+        if p.decrypted {
+            return Err(ConflictingCapture);
+        }
+        let msg = decode(&p.bytes).map_err(|_| ConflictingCapture)?;
+        let from_client = (p.src, p.dst) == (first.src, first.dst);
+        let from_server = (p.src, p.dst) == (first.dst, first.src);
+        if msg.code().is_request() {
+            if !from_client || p.bytes != first.bytes {
+                return Err(ConflictingCapture);
+            }
+        } else if msg.code().is_response() {
+            if !from_server || *response.get_or_insert(&p.bytes) != &p.bytes {
+                return Err(ConflictingCapture);
+            }
+            first_reply = first_reply.min(p.t_ns);
+        } else if separate && msg.code().is_empty() && msg.ty() == Type::Acknowledgement {
+            if from_server && msg.message_id() == get.message_id() {
+                first_ack = first_ack.min(p.t_ns);
+            } else if !from_client {
+                return Err(ConflictingCapture);
+            }
+        } else {
+            return Err(ConflictingCapture);
+        }
+    }
+    if separate && first_reply != u128::MAX && first_ack >= first_reply {
+        return Err(ConflictingCapture);
+    }
+    if !lengths.contains(&get.token().as_bytes().len()) {
+        return Err(WrongTokenLength);
+    }
+    Ok(())
+}
+
+/// A wrong stimulus has a narrower interpretation than a failed exchange.
+#[derive(Debug, PartialEq, Eq)]
+pub enum TokenFixtureError {
+    /// The available requests agree but did not exercise the selected length.
+    WrongTokenLength,
+    /// The capture is inconsistent with one direct fixture exchange.
+    ConflictingCapture,
+}
+
 /// Bind captured replies/control messages to actual requests, not matching bytes
 /// from an unrelated endpoint. Direct UDP fixtures have one server per run.
-fn grade_direct_ownership(packets: &[Packet]) -> Result<(), String> {
+fn grade_direct_ownership(td: &str, packets: &[Packet]) -> Result<(), String> {
+    check_token_fixture(td, packets).map_err(|error| format!("{td}: {error:?}"))?;
     let parsed = packets
         .iter()
         .map(|p| decode(&p.bytes).map_err(|e| format!("invalid direct UDP capture: {e:?}")))

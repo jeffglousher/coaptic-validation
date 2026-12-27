@@ -33,6 +33,15 @@ and retains failed groups. Only `PASS` represents a successful harness grade.
 `FAIL`, `UNEXPECTED_SKIP` and `EMPTY_CAPTURE` fail the group. `SKIP` records a
 known fixture gap and grants no credit. A missing file or row leaves a gap.
 
+`WRONG_TOKEN_LENGTH` also fails the group. It means the captured request
+did not exercise the selected [CoAP#4 case](../../tests/plugtest/td-coap4/base.yml).
+CORE_10 and CORE_11 require one through eight bytes. CORE_12 requires zero.
+The request hint alone cannot establish this. Check the client and adapter
+before drawing a conclusion about the server. Both empty and nonempty tokens
+are valid in [RFC 7252 Section 5.3.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.3.1).
+Older CORE_10 and CORE_12 passes without packet evidence leave the token length
+unverified.
+
 The receipt omits packets and diagnostics. Keep the enclosing archive and its
 source identity together. Use separate wire evidence for independent replay.
 A group result alone cannot assign individual grades.

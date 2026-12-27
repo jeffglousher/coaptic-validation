@@ -23,6 +23,140 @@ fn golden_catalog_parses_and_covers_tds() {
     }
 }
 
+fn token_exchange(request: &[u8], echo: &[u8], body: bool) -> coaptic_plugtest::pcap::Capture {
+    let cap = coaptic_plugtest::pcap::Capture::new();
+    let client = "127.0.0.1:1".parse().unwrap();
+    let server = "127.0.0.1:2".parse().unwrap();
+    let mut get = vec![0x40 | request.len() as u8, 1, 0, 7];
+    get.extend_from_slice(request);
+    get.extend_from_slice(b"\xb4test");
+    let mut reply = vec![0x60 | echo.len() as u8, 69, 0, 7];
+    reply.extend_from_slice(echo);
+    reply.push(0xc0); // Content-Format 0
+    if body {
+        reply.extend_from_slice(b"\xffok");
+    }
+    cap.push(client, server, &get, false);
+    cap.push(server, client, &reply, false);
+    cap
+}
+
+#[test]
+fn token_fixture_grades_the_actual_request_and_its_echo() {
+    let catalog = Catalog::load().unwrap();
+    for n in 0..=8 {
+        let token = vec![0x55; n];
+        let capture = token_exchange(&token, &token, true);
+        for (td, expected) in [("TD_COAP_CORE_10", n > 0), ("TD_COAP_CORE_12", n == 0)] {
+            assert_eq!(catalog.grade(td, &capture).is_ok(), expected, "{td} {n}");
+            let other = vec![0x66; n.max(1)];
+            assert!(
+                catalog
+                    .grade(td, &token_exchange(&token, &other, true))
+                    .is_err()
+            );
+            assert!(
+                catalog
+                    .grade(td, &token_exchange(&token, &token, false))
+                    .is_err()
+            );
+        }
+    }
+}
+
+#[test]
+fn token_fixture_rejects_conflicting_taps_in_either_order() {
+    let catalog = Catalog::load().unwrap();
+    for body in [true, false] {
+        let cap = token_exchange(b"a", b"a", body);
+        cap.extend_from(&token_exchange(b"a", b"a", !body));
+        assert!(catalog.grade("TD_COAP_CORE_10", &cap).is_err());
+    }
+    for (a, b) in [(&b""[..], &b"a"[..]), (b"a", b""), (b"a", b"b")] {
+        let cap = token_exchange(a, a, true);
+        cap.extend_from(&token_exchange(b, b, true));
+        for td in ["TD_COAP_CORE_10", "TD_COAP_CORE_12"] {
+            assert!(catalog.grade(td, &cap).is_err());
+        }
+    }
+}
+
+#[test]
+fn token_fixture_does_not_credit_a_different_stimulus_to_any_direction() {
+    for pair in runner::default_pairs() {
+        for (id, token) in [
+            ("TD_COAP_CORE_10", &b""[..]),
+            ("TD_COAP_CORE_11", b""),
+            ("TD_COAP_CORE_12", b"12345678"),
+        ] {
+            let r = runner::TdResult {
+                id: id.into(),
+                pair,
+                error: Some("grade failure".into()),
+                capture: coaptic_plugtest::pcap::Capture::from_packets(
+                    token_exchange(token, token, true).snapshot()[..1].to_vec(),
+                ),
+            };
+            assert_eq!(verdict(&r), Verdict::WrongTokenLength);
+            assert_eq!(census_row(&r, &verdict(&r))["status"], "WRONG_TOKEN_LENGTH");
+        }
+    }
+}
+
+#[test]
+fn token_fixture_rejects_protected_or_ambiguous_evidence() {
+    for protected in [false, true] {
+        let cap = token_exchange(b"", b"", true);
+        let mut packets = cap.snapshot();
+        if protected {
+            packets[1].decrypted = true;
+        } else {
+            let mut reverse = token_exchange(b"a", b"a", true).snapshot().remove(0);
+            std::mem::swap(&mut reverse.src, &mut reverse.dst);
+            packets.push(reverse);
+        }
+        let r = runner::TdResult {
+            id: "TD_COAP_CORE_12".into(),
+            pair: runner::default_pairs()[0],
+            error: Some("grade failure".into()),
+            capture: coaptic_plugtest::pcap::Capture::from_packets(packets),
+        };
+        assert_eq!(verdict(&r), Verdict::Fail);
+        assert!(Catalog::load().unwrap().grade(&r.id, &r.capture).is_err());
+    }
+}
+
+#[test]
+fn token_fixture_separate_response_must_follow_the_empty_ack() {
+    use coaptic_plugtest::pcap::{Capture, Packet};
+    let client = "127.0.0.1:1".parse().unwrap();
+    let server = "127.0.0.1:2".parse().unwrap();
+    let send = |t_ns, src, dst, bytes: &[u8]| Packet {
+        t_ns,
+        src,
+        dst,
+        bytes: bytes.to_vec(),
+        decrypted: false,
+    };
+    let reply = b"\x41\x45\x00\x08a\xc0\xffseparate-payload";
+    let packets = vec![
+        send(1, client, server, b"\x41\x01\x00\x07a\xb8separate"),
+        send(3, server, client, b"\x60\x00\x00\x07"),
+        send(4, server, client, reply),
+        send(5, client, server, b"\x60\x00\x00\x08"),
+    ];
+    let catalog = Catalog::load().unwrap();
+    let td = "TD_COAP_CORE_11";
+    catalog
+        .grade(td, &Capture::from_packets(packets.clone()))
+        .unwrap();
+    for index in [1, 4] {
+        let mut early = packets.clone();
+        early.insert(index, send(2, server, client, reply));
+        assert!(catalog.grade(td, &Capture::from_packets(early)).is_err());
+    }
+}
+
 #[test]
 fn core_goldens_do_not_blanket_allow_extra() {
     let cat = Catalog::load().expect("expectations/catalog.json");
@@ -83,10 +217,25 @@ enum Verdict {
     Fail,
     Skip,
     UnexpectedSkip,
+    WrongTokenLength,
     EmptyCapture,
 }
 
 fn verdict(r: &runner::TdResult) -> Verdict {
+    use coaptic_plugtest::grade::{TokenFixtureError, check_token_fixture};
+    if matches!(
+        r.id.as_str(),
+        "TD_COAP_CORE_10" | "TD_COAP_CORE_11" | "TD_COAP_CORE_12"
+    ) {
+        let packets = r.capture.snapshot();
+        if !packets.is_empty() {
+            match check_token_fixture(&r.id, &packets) {
+                Err(TokenFixtureError::WrongTokenLength) => return Verdict::WrongTokenLength,
+                Err(TokenFixtureError::ConflictingCapture) => return Verdict::Fail,
+                Ok(()) => {}
+            }
+        }
+    }
     match r.error.as_deref() {
         Some(e) if e.starts_with("SKIP:") => {
             let mixed_observe = catalog::OBS.contains(&r.id.as_str())
@@ -282,7 +431,10 @@ fn assert_suite(name: &str, ids: &[&str], pairs: &[Pair]) {
         match status {
             Verdict::Skip => eprintln!("SKIP  {name} {} {}  ({error})", r.id, r.pair.label()),
             Verdict::Pass => eprintln!("PASS  {name} {} {}", r.id, r.pair.label()),
-            Verdict::UnexpectedSkip | Verdict::Fail | Verdict::EmptyCapture => {
+            Verdict::UnexpectedSkip
+            | Verdict::Fail
+            | Verdict::EmptyCapture
+            | Verdict::WrongTokenLength => {
                 eprintln!("FAIL  {name} {} {}  {error}", r.id, r.pair.label());
                 failed.push(format!("{} {}: {error}", r.id, r.pair.label()));
             }
