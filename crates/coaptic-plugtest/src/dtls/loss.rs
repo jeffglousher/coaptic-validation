@@ -89,6 +89,7 @@ struct Case {
     events: Vec<Event>,
     endpoints: [SocketAddr; 4], // client, gateway front/back, server
     completed: bool,
+    exchange_error: Option<String>,
     client_authenticated: bool,
     server_authenticated: bool,
     elapsed: Duration,
@@ -518,12 +519,12 @@ async fn exchange_with_limit(
         }
     }
     let events = gateway.finish()?;
-    let completed = match result {
-        Ok(result) => {
-            result?;
-            true
-        }
-        Err(_) => false,
+    // Retain the failed exchange too. A client error cannot stand in for
+    // observing a permanent loss through the entire deadline.
+    let (completed, exchange_error) = match result {
+        Ok(Ok(())) => (true, None),
+        Ok(Err(error)) => (false, Some(error.0)),
+        Err(_) => (false, None),
     };
     let callbacks = callbacks.lock().expect("coap-rs callbacks").clone();
     Ok(Case {
@@ -534,6 +535,7 @@ async fn exchange_with_limit(
         events,
         endpoints: [client_addr, front_addr, back_addr, server_addr],
         completed,
+        exchange_error,
         client_authenticated,
         server_authenticated,
         elapsed: started.elapsed(),
@@ -542,6 +544,9 @@ async fn exchange_with_limit(
 
 fn grade_case(case: &Case, target: Option<&Target>, complete: bool) -> Result<(), String> {
     use coaptic::message::{Type, decode};
+    if let Some(error) = &case.exchange_error {
+        return Err(error.clone());
+    }
     let [client, front, back, server] = case.endpoints;
     if case.endpoints.iter().any(|e| !e.ip().is_loopback())
         || server.port() != 5684
@@ -712,8 +717,8 @@ fn grade_case(case: &Case, target: Option<&Target>, complete: bool) -> Result<()
         if delivered.peer != Some(back)
             || !delivered.get
             || delivered.path != "secure"
-            || delivered.mid != request.message_id()
-            || delivered.token != request.token()
+            || delivered.mid != request.message_id().get()
+            || delivered.token != request.token().as_bytes()
         {
             return Err("coap-rs server handler request mismatch".into());
         }
@@ -768,7 +773,8 @@ fn retain(
             .map(|p| serde_json::json!({"source":p.src,"destination":p.dst,"bytes":p.bytes}))
             .collect::<Vec<_>>();
         reports.push(serde_json::json!({
-            "case":index, "coap_rs_server_callbacks":case.callbacks,
+            "case":index, "exchange_error":case.exchange_error.is_some(),
+            "coap_rs_server_callbacks":case.callbacks,
             "completed":case.completed, "client_authenticated":case.client_authenticated,
             "server_authenticated":case.server_authenticated, "elapsed_ms":case.elapsed.as_millis(),
             "endpoints":case.endpoints, "events":case.events, "application":application
@@ -925,6 +931,9 @@ fn loss_campaign(pair: Direction) {
         refused.callbacks = cases[0].callbacks.clone();
         assert!(grade_case(&refused, Some(&targets[5]), false).is_err());
     }
+    let mut interrupted = cases[7].clone();
+    interrupted.exchange_error = Some("early exchange error".into());
+    assert!(grade_case(&interrupted, Some(&targets[5]), false).is_err());
     let mut false_completion = cases[7].clone();
     false_completion.completed = true;
     assert!(grade_case(&false_completion, Some(&targets[5]), false).is_err());
