@@ -14,6 +14,35 @@ import wire
 
 
 class BenchmarkTests(unittest.TestCase):
+    def test_server_readiness_releases_transient_sharing_lock(self):
+        locked = PermissionError()
+        locked.winerror = 32
+        with patch.object(Path, "unlink", side_effect=[locked, locked, None]) as unlink, \
+                patch.object(benchmark.time, "sleep") as sleep:
+            with self.assertRaisesRegex(benchmark.Blocked, "fixture failure"):
+                with benchmark.server_readiness() as path:
+                    path.write_bytes(b"READY 50020")
+                    raise benchmark.Blocked("fixture failure")
+        self.assertEqual(unlink.call_count, 3)
+        self.assertEqual(sleep.call_count, 2)
+        self.assertFalse(path.parent.exists())
+
+    def test_server_readiness_propagates_persistent_or_unrelated_errors(self):
+        for code, attempts in ((32, 26), (5, 1), (None, 1)):
+            denied = PermissionError()
+            if code is not None:
+                denied.winerror = code
+            with self.subTest(code=code), patch.object(Path, "unlink", side_effect=denied) as unlink, \
+                    patch.object(benchmark.time, "sleep") as sleep:
+                with self.assertRaises(PermissionError) as raised:
+                    with benchmark.server_readiness() as path:
+                        path.touch()
+                self.assertIs(raised.exception, denied)
+                self.assertEqual(unlink.call_count, attempts)
+                self.assertEqual(sleep.call_count, attempts - 1)
+                self.assertLessEqual(sum(call.args[0] for call in sleep.call_args_list), 0.51)
+                self.assertFalse(path.parent.exists())
+
     def test_canned_client_stdout_without_udp_cannot_pass_pair(self):
         @contextmanager
         def idle_server(_command, _observation):
