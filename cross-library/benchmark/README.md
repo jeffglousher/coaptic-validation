@@ -219,6 +219,40 @@ For CORE_10 through CORE_12, `WRONG_TOKEN_LENGTH` means the request missed
 the test condition. It receives no pass credit and exits with status 1.
 Historical CORE_10 and CORE_12 receipts alone cannot prove token length.
 
+## Replay explicit Observe cancellation
+
+Use the upload digest, tested suite and library commits, and run and attempt
+numbers from the job. The hosted OBS_12 reader requires a version 8 OBS
+receipt to credit a match. It reads the original ZIP without extracting it.
+
+```sh
+python -B observe_cancel_replay.py "$archive" --sha256 "$digest" \
+  --suite "$suite_commit" --library "$library_commit" --acquisition "$run.$attempt"
+```
+
+Read the three scheduled receipts under `scheduled`. Of the four capture
+rows, only the stock server's `census` trace comes from the scheduled trial.
+The other three are separate focused tests, with no extra pass credit.
+`stock_fault_signature` distinguishes the specific stock metadata, sequence
+and message IDs from a generic wire failure. A client can cancel with the original token, see
+no more updates and register again with a fresh token even if the server
+misses [CoAP#4 OBS_12](../../tests/plugtest/td-coap4/block.yml) requirements
+for an ACK and Content-Format. See [RFC 7641 §3.6](https://www.rfc-editor.org/rfc/rfc7641.html#section-3.6)
+and [§4.1](https://www.rfc-editor.org/rfc/rfc7641.html#section-4.1).
+
+The exact loopback fixture requires 14 observer datagrams, two matching
+taps for the self-pair and all eight PUT exchanges on the stock server tap.
+It checks the three one-second quiet periods there with 50 ms tolerance per
+interval and at least 2.85 seconds between cancellation and recovery in all
+directions. These are fixture checks. They do not establish protocol deadlines.
+`missing_format` lists zero-based observer datagram positions. Capture
+silence alone cannot establish what an application displayed.
+
+Exit 0 requires all traces to match the success profile and all three
+scheduled receipts to pass. Exit 1 preserves failures, disagreements, missing evidence
+and unexpected traffic in JSON. Exit 2 rejects invalid inputs or duplicate
+observer histories. No endpoint qualification follows from these checks.
+
 ## Replay the hosted Observe block exchanges
 
 Run [observe_block_replay.py](observe_block_replay.py) from this directory.
