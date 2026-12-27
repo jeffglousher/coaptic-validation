@@ -31,7 +31,7 @@ NOTES = {
 
 
 TOKEN_NOTE = "Historical CORE_10 and CORE_12 receipts alone cannot prove token length."
-DIRTY_NOTE = ("A dirty suite flag means the tested files differ from the suite commit. "
+DIRTY_NOTE = ("A dirty flag describes the suite checkout. It does not identify which files changed. "
               "Check the job's preparation steps before reproducing it.")
 
 
