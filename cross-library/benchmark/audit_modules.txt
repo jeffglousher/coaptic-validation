@@ -12,6 +12,7 @@ test_interruption
 test_libcoap_limit
 test_native_comparison
 test_native_prerequisites
+test_observe_block_replay
 test_observe_peer
 test_plgd_vectors
 test_q1_cancel

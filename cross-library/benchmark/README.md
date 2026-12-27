@@ -135,6 +135,43 @@ absent. Preserve actual endpoint failures. Track approval for any
 exclusion separately. Test a different version or provider under
 its own identity and retain the original row.
 
+## Replay the hosted Observe block exchanges
+
+Run [observe_block_replay.py](observe_block_replay.py) from this directory.
+Keep the original `observe-notifications` ZIP outside the checkout. Supply
+the upload receipt's SHA-256 and the expected suite and library Git commits
+from the job. For a pull request the suite commit may be a merge commit.
+Do not derive the expected identities from the archive under test.
+
+```sh
+python -B observe_block_replay.py "$archive" --sha256 "$digest" \
+  --suite "$suite_commit" --library "$library_commit"
+```
+
+The JSON report contains one row per scheduled client and case. Both coap-rs
+and Coaptic run against the Coaptic server in TD_COAP_OBS_13 and 14.
+The verifier checks each registration, notification, ACK and Block2 exchange
+in capture order, including ETags and both pieces of every 2,000-byte body.
+Follow-up tokens must differ from the observation token
+([RFC 7959 Section 3.4](https://www.rfc-editor.org/rfc/rfc7959.html#section-3.4)).
+Exact option encodings, payloads, packet order and counts describe these
+fixtures. Other valid exchanges may fall outside this profile.
+
+| Report status | Interpretation |
+| --- | --- |
+| `WIRE_VERIFIED` | The complete fixture trace agrees with its counters. |
+| `RUN_ERROR` | The runner recorded an error. Counters cannot establish packet contents or the cause. |
+| `MISSING_COUNTERS`, `MISSING_CAPTURE` | Evidence is incomplete. Keep the case open. |
+| `TRACE_MISMATCH`, `COUNTER_MISMATCH` | Inspect the original evidence before drawing a conclusion. |
+
+Exit 0 requires four verified traces. Exit 1 retains every row for inspection.
+Exit 2 rejects invalid inputs or reused evidence. Identical ordered CoAP
+datagrams within a job cannot prove two independent executions, even if
+ports or timestamps differ. This check cannot authenticate a relabeled
+capture by itself. Preserve the external job receipt and review
+`suite_dirty` for preparation changes. No result grants endpoint,
+application delivery, benchmark or qualification credit.
+
 ## Verify the portable regression baseline
 
 Use the replay environment described below. From this directory, run
