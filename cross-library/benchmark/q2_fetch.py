@@ -26,6 +26,7 @@ CASES = ("timeout", "continue", "repair", "repeat", "payload", "etag", "format",
          "repair-reject", "past-end", "capacity", "other-port",
          "no-etag-repair", "no-etag-end")
 MODES = ("immediate", "deferred")
+STEP_LINES = 55  # Includes the terminal DONE line.
 NEVER = (1 << 64) - 1
 BODY = bytes(i % 251 for i in range(11264))
 WAIT = 2625
@@ -295,10 +296,12 @@ def score(spec, row):
         require(harness.encode(event["cmd"]) == harness.encode(
             [action, tick, wanted.channel, request.hex()]), "changed stimulus")
         lines = event["lines"]
+        require(type(lines) is list and len(lines) < STEP_LINES, "unrecordable step")
         rx = [f"RX {port} {request.hex()}"] if request else []
         require([s for s in lines if s.startswith("RX ")] == rx, "request delivery")
         require(lines[:len(rx)] == rx, "output before receipt")
         require(lines and lines[-1].startswith("STATE "), "missing state")
+        require(type(event["out"]) is list, "unrecordable delivery")
         tx = [f"TX {to} {raw}" for to, raw in event["out"]]
         require([s for s in lines if s.startswith("TX ")] == tx, "asymmetric delivery")
         reads = [s for s in lines if s.startswith("READ ")]
@@ -334,8 +337,11 @@ def score(spec, row):
             problems.add("state")
         packets = []
         for to, raw in event["out"]:
+            # The other bound socket can observe a misdelivery. No third
+            # socket or noninteger port can come from this capture loop.
+            require(type(to) is int and to in ports, "unrecordable destination")
             packet = bytes.fromhex(raw)
-            require(len(packet) >= 4 and raw == packet.hex(), "corrupt datagram record")
+            require(4 <= len(packet) <= 1472 and raw == packet.hex(), "corrupt datagram record")
             if to != port:
                 problems.add("recipient")
             if packet[0] >> 4 == 5:
@@ -397,7 +403,7 @@ def acquire(image, digest, spec):
                     require(n == len(step.request), "short send")
                 proc.stdin.write(cmd + "\n")
                 proc.stdin.flush()
-                for _ in range(55):
+                for _ in range(STEP_LINES):
                     line = lines.get(timeout=3)
                     if line == "DONE " + cmd:
                         break
