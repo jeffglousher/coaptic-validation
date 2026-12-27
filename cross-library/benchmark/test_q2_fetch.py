@@ -22,12 +22,13 @@ def trial(spec):
             calls += 1
             lines.append(f"READ {calls} {f.wire.coap_payload(req).hex()}")
         out = []
+        confirm = bool(req) and (req[0] & 0x30) == 0
         if step.error:
-            header = b"\x64" if spec[2] else b"\x54"
-            identity = req[2:4] if spec[2] else mid.to_bytes(2, "big")
+            header = b"\x64" if confirm else b"\x54"
+            identity = req[2:4] if confirm else mid.to_bytes(2, "big")
             out.append(header + bytes([step.error]) + identity + req[4:8])
             mid += 1
-        elif req and spec[2]:
+        elif confirm:
             out.append(b"\x60\x00" + req[2:4])
 
         def content(n):
@@ -45,6 +46,8 @@ def trial(spec):
             lines.append(f"INTERRUPTED {port} {content(step.interrupted).hex()}")
             lines.append("COMPLETE_ERROR" if step.action == "complete" else "POLL_ERROR")
             mid += 1
+        if step.completion_refused:
+            lines.append("COMPLETE_ERROR")
         due = f.NEVER if step.due is None else step.due
         lines.append(f"STATE {calls} {int(step.occupied)} {due} {str(step.pending).lower()}")
         row["steps"].append(dict(cmd=[step.action, step.at, step.channel, req.hex()],
@@ -402,6 +405,104 @@ class FetchTests(unittest.TestCase):
                 packet[4 if change == "token" else -1] ^= 1
                 replace_frame(target, 0, port, packet)
             self.assertTrue(f.score(spec, row), change)
+
+    def test_ownership_schedule(self):
+        rows = f.roster(f.OWNERSHIP_PROFILE)
+        self.assertEqual(len(rows), 48)
+        self.assertEqual(rows[24:], [s[:3]+[1] for s in rows[:24][::-1]])
+        expected = {(f"{method}/{rival}/{cut}", "deferred", con, 0)
+                    for method in ("GET", "FETCH") for con in (False, True)
+                    for rival in ("repair", "continue-non", "continue-con") for cut in (3, 9)}
+        self.assertEqual(set(map(tuple, rows[:24])), expected)
+        for spec in rows:
+            with self.subTest(spec=spec):
+                name, mode, con, rep = spec
+                method, rival, cut = name.split("/")
+                self.assertEqual(f.fixture_args(spec), [mode, cut, "retry"])
+                steps = list(f.schedule(*spec))
+                start = 235 if rep else 6
+                times = [0, 1, 100, 101, 110, 2724, 2725, 2726, 5349, 5350, 5352,
+                         7976, 7977, 10601, 10602, 11999, 12000]
+                self.assertEqual([s.at-start for s in steps],
+                                 times+([12000] if con else [])+[12001, 12002])
+                self.assertEqual([j for j, s in enumerate(steps) if s.completion_refused], [3, 7])
+                self.assertEqual([j for j, s in enumerate(steps) if s.dispatch], [0, len(steps)-2])
+                self.assertEqual([s.interrupted for s in steps if s.interrupted is not None], [int(cut)])
+                self.assertEqual([n for s in steps[10:15] for n in s.blocks], list(range(22)))
+                self.assertEqual([(s.token, s.blocks) for s in steps[2:10] if s.blocks],
+                                 [(b"fix0", (3,)), (b"fix0", (11,)), (b"fix0", (20,))])
+                if con:
+                    self.assertEqual(steps[17].request, steps[0].request)
+                self.assertEqual(steps[-2].request[2:4], b"\x02\xc0")
+                self.assertEqual(steps[-2].request[4:], steps[0].request[4:])
+                self.assertEqual(steps[-1].blocks, tuple(range(10)))
+                self.assertEqual(f.score(spec, trial(spec)), [])
+
+    def test_ownership_wire(self):
+        for spec in f.roster(f.OWNERSHIP_PROFILE)[:24]:
+            case, _, con, _ = spec
+            method, rival, _ = case.split("/")
+            steps = list(f.schedule(*spec))
+            for j, mid, token in ((0, 701, b"orig"), (2, 702, b"fix0"), (4, 703, b"busy")):
+                confirm = con if j != 4 or rival == "repair" else rival == "continue-con"
+                is_fetch = method == "FETCH"
+                prefix = bytes([0x44 if confirm else 0x54, 5 if is_fetch else 1])
+                opts = b"\xb6series" + (b"\x11\x3c\xd1\x06" if is_fetch else b"\xd1\x07")
+                blocks = b"\x0d" if not j else b"\x35\x01\xb5\x02\x01\x45"
+                if j == 4 and rival != "repair":
+                    blocks = b"\xad"
+                body = b"\xff\x49"+bytes(range(9)) if is_fetch else b""
+                self.assertEqual(steps[j].request, prefix+mid.to_bytes(2, "big")+token+opts+blocks+body)
+                if j == 4:
+                    packet = bytes.fromhex(trial(spec)["steps"][j]["out"][0][1])
+                    self.assertEqual(packet[:2], b"\x64\xa3" if confirm else b"\x54\xa3")
+                    if confirm:
+                        self.assertEqual(packet[2:4], b"\x02\xbf")
+
+    def test_ownership_tied_clock(self):
+        spec = ["GET/repair/9", "deferred", True, 0]
+        row = trial(spec)
+        for index in (16, 17):
+            row["steps"][index]["lines"][-1] = "STATE 1 1 247006 false"
+        self.assertEqual(f.score(spec, row),
+                         [[12006, ["state"], 16], [12006, ["state"], 17]])
+
+    def test_ownership_corruption(self):
+        spec = ["FETCH/continue-con/3", "deferred", True, 0]
+        for mistake in ("refusal", "error", "timer", "extra", "ack", "duplicate", "late",
+                        "release", "repair", "delivery", "fresh", "redispatch"):
+            with self.subTest(mistake=mistake):
+                row = trial(spec)
+                steps = row["steps"]
+                port = row["ports"][0]
+                if mistake == "refusal":
+                    replace_frame(steps[4], 0, port, b"\x64\xa3\x02\xbebusy")
+                elif mistake == "error":
+                    steps[7]["lines"].pop(0)
+                elif mistake == "timer":
+                    steps[5]["lines"][-1] = "STATE 1 1 2750 true"
+                elif mistake == "extra":
+                    data = "600002bf"
+                    steps[4]["lines"].insert(1, f"TX {port} {data}")
+                    steps[4]["out"].insert(0, [port, data])
+                elif mistake == "ack":
+                    replace_frame(steps[2], 0, port, b"\x60\x00\x02\xbd")
+                elif mistake == "duplicate":
+                    steps[17]["lines"].pop(1)
+                    steps[17]["out"].clear()
+                elif mistake == "late":
+                    steps[2]["lines"][1:3] = steps[2]["lines"][1:3][::-1]
+                    steps[2]["out"].reverse()
+                elif mistake == "release":
+                    steps[16]["lines"][-1] = "STATE 1 1 247006 false"
+                elif mistake == "redispatch":
+                    steps[17]["lines"].insert(1, "READ 2 00")
+                else:
+                    target = steps[{"repair": 6, "delivery": 14, "fresh": -1}[mistake]]
+                    packet = bytearray.fromhex(target["out"][0][1])
+                    packet[4 if mistake == "repair" else -1] ^= 1
+                    replace_frame(target, 0, port, packet)
+                self.assertTrue(f.score(spec, row))
 
     def test_seal_and_reused_process(self):
         with TemporaryDirectory() as directory, patch.object(f, "roster", return_value=[
