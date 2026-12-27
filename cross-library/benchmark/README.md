@@ -546,6 +546,47 @@ scheduler delay also enter the observations. Neither timing nor private
 memory ranks the libraries. No packet outage, security state, field
 persistence, long-duration failure rate or physical link was measured.
 
+## Thirty-minute server soak
+
+R-SERVER-1800 runs all five servers together on Windows IPv4 loopback.
+It reuses the five-minute screen's rotating order and fixed 64-byte blocks.
+Every 30 seconds a serial reference client makes 20 steady reads and four
+burst downloads per server. It then takes only block zero, closes the socket
+and checks a full download and a small read on a replacement socket.
+The reader verifies the messages, body bytes, metadata and order independently.
+
+Use the five recorded executables, Python environment and adapter from a
+clean common capture. Both P-GET and P-BLOCK2 must have passing **server**
+traces. Client results stay separate. Use the pinned dependencies in
+`requirements-replay.txt`. Keep the output directory private and outside
+the checkout. Each invocation needs a new directory.
+
+```sh
+python server_soak.py COMMON/results.json BIN SMOKE --rehearse
+python server_soak.py COMMON/results.json BIN SOAK
+python soak_audit.py SOAK --common COMMON/results.json --sha256 DIGEST
+```
+
+Save the printed digest independently. It covers file names and raw file
+hashes. A digest calculated after the fact establishes a review baseline
+only. Replay the rehearsal with its own directory and digest. It has one
+period and no verdict. Missing finish records stay partial. Keep failed
+and interrupted attempts separate. For original archives without worker
+receipts replace `--common COMMON/results.json` with `--legacy`. Legacy
+mode checks the recorded workload and reports the old process counters.
+It cannot attribute those counters to the UDP worker or verify a build.
+
+A complete run requires 60 periods, 1,560 useful reads per server including
+300 downloads, and 60 verified abandonments. The service budget is 100 ms
+per operation, dispatch slip at most 1 second and quiet time at least
+6 seconds before recovery. The absolute steady p95 change between the
+first and last ten periods must stay within 5 ms. Peak sampled private
+memory growth above the first end sample must stay within 8 MiB.
+Keep each peer's failures. Unreviewed server diagnostics prevent a pass.
+The reference measures elapsed time including its own work. The five
+processes share a host, and CPU and memory samples exclude setup. No speed
+or memory ranking, client-library result or product qualification follows.
+
 ## Socket readiness control
 
 The reuse evidence at 34fc04e uses the historical 2 ms sleep. The common
