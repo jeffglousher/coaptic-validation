@@ -6,7 +6,7 @@ import sys
 
 from compare_ack import check_peer
 from development_suite import identity, SUITE
-from host_control import OPS, WARMUP, RATE, summarize
+from host_control import OPS, WARMUP, RATE, record_window, summarize
 from native_diagnostic import measure, digest, validate_profile_resources
 
 ARMS = ("coaptic-async", "coaptic-mio", "libcoap", "libcoap-handler")
@@ -75,9 +75,7 @@ def verify(run, host):
             continue
         raw = row["raw"]
         require(row["summary"] == validate(raw, spec, host, run["runner"]), "wrong summary")
-        key = tuple(raw["report"]["latencies_ns"])
-        require(key not in seen, "duplicated window")
-        seen.add(key)
+        record_window(seen, raw)
 
 
 def main():
@@ -112,6 +110,7 @@ def main():
             wire = check_peer(path, name, "unprotected", size, "piggyback", 32)
             result["wire"].append(wire)
             (args.output/"wire.json").write_text(json.dumps(result["wire"]))
+    seen = set()
     for i, spec in enumerate(plan()):
         row = dict(spec=spec, status="FAIL")
         result["rows"].append(row)
@@ -122,7 +121,9 @@ def main():
                           cpu_gated=True, phase_timeout_seconds=30, windows_process_cycles=True,
                           expect_exchange="piggyback", sample_idle=True)
             row["raw"] = raw
-            row.update(summary=validate(raw, spec, host, runner["commit"]), status="PASS")
+            summary = validate(raw, spec, host, runner["commit"])
+            record_window(seen, raw)
+            row.update(summary=summary, status="PASS")
         except Exception as exc:
             row.update(reason=str(exc), diagnostic=getattr(exc, "diagnostic", None))
         print(i, name, row["status"], row.get("reason", "")[:120], flush=True)

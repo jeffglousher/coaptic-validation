@@ -52,28 +52,101 @@ def check_handler(raw, spec):
                        spec["security"], spec["exchange"])
 
 
+# Only these archived collectors predate per-operation dispatch samples.
+UNPAIRED_RUNNERS = {
+    "df28d985b98188efac6ab0bf2f4610c55f1f6cc8",
+    "e8392ef7154c2c634fa1c39678d598d9ff5f2e5a",
+}
+
+
+def check_measurement(raw):
+    """Bind the reported service times to the same gated workload and counters."""
+    report = raw["report"]
+    duration = raw.get("resource_window_ns")
+    phases = raw.get("phase_durations_seconds", {})
+    measured = phases.get("measurement_and_report")
+    if (raw.get("schema") != "coaptic-native-cost/1" or raw.get("passed", True) is not True
+            or type(raw.get("requested_operations_per_second")) is not int
+            or raw["requested_operations_per_second"] != RATE
+            or type(raw.get("concurrency")) is not int or raw["concurrency"] != 1
+            or raw.get("message_type") != "con" or raw.get("independent_endpoints") is not False
+            or raw.get("admission_diagnostics") is not False
+            or raw.get("cpu_boundary") != "post-warmup ready/run to measured/report; excludes JSON formatting"
+            or type(duration) is not int or not report["elapsed_ns"] <= duration < 2**64
+            or phases.get("resource_window") != duration / 1e9
+            or type(measured) not in (int, float) or not duration / 1e9 <= measured < math.inf
+            or type(report.get("operation_deadline_ms")) is not int
+            or type(report.get("bootstrap_echo_retries")) is not int):
+        raise ValueError("different workload or measurement gate")
+    runner = raw["observed_sources"]["suite"]["revision"]
+    if runner in UNPAIRED_RUNNERS:
+        if "dispatch_indices" in report:
+            raise ValueError("paired samples attributed to an unpaired collector")
+    elif report.get("dispatch_indices") != list(range(OPS)):
+        raise ValueError("missing sequential paired measurements")
+    # The pinned Windows traces used 24-byte Timing records. The portable
+    # lower bound in validate_report also permits 32-bit usize with 4-byte alignment.
+    elif runner in LEGACY_RUNNERS and report["timing_heap_bytes"] < 24 * OPS:
+        raise ValueError("short archived timing allocation")
+
+
+def check_counters(raw):
+    idle = raw["idle"]
+    cycles = raw.get("windows_process_cycles")
+    platform_name = raw.get("platform")
+    if (type(idle.get("elapsed_ns")) is not int or not 10**9 <= idle["elapsed_ns"] < 2**64
+            or idle.get("scope") != "both endpoints after bootstrap and warmup, before run"
+            or idle["after"] != raw["before"]
+            or not isinstance(platform_name, str) or not platform_name
+            or platform_name.startswith("Windows") != ("windows_process_cycles" in raw)
+            or ("windows_process_cycles" in raw and
+                (not isinstance(cycles, dict) or cycles.get("counter") != "QueryProcessCycleTime"))):
+        raise ValueError("wrong idle or process cycle evidence")
+    snapshots = (idle["before"], idle["after"], raw["before"], raw["after"])
+    if any(set(s) != {"client", "server"} for s in snapshots):
+        raise ValueError("wrong endpoint counters")
+    for name in ("client", "server"):
+        for counter in ("cpu_user_seconds", "cpu_system_seconds"):
+            values = [s[name].get(counter) for s in snapshots]
+            # Equal samples can reflect the CPU timer resolution.
+            if (any(type(v) not in (int, float) or not 0 <= v < math.inf for v in values)
+                    or values != sorted(values)):
+                raise ValueError("invalid process CPU counter")
+        ticks = [s[name].get("process_cycles") for s in snapshots]
+        if cycles is not None:
+            if (any(type(v) is not int or not 0 <= v < 2**64 for v in ticks)
+                    or ticks != sorted(ticks) or ticks[-1] == ticks[-2]):
+                raise ValueError("invalid process cycle counter")
+        elif any(v is not None for v in ticks):
+            raise ValueError("unattributed cycle samples")
+    if cycles is not None and cycles.get("cost") != process_cycle_cost(raw["before"], raw["after"], OPS):
+        raise ValueError("process cycle observations disagree")
+
+
+def record_window(seen, raw):
+    """A different rotation label cannot make the same service series independent."""
+    key = tuple(raw["report"]["latencies_ns"])
+    if key in seen:
+        raise ValueError("duplicated window")
+    seen.add(key)
+
+
 def summarize(raw, spec):
     report = raw["report"]
     check_handler(raw, spec)
     validate_report(report, spec["bytes"], OPS, "spin", spec["security"], RATE)
+    check_measurement(raw)
+    check_counters(raw)
     packets = matched_packets(spec["server"], spec["security"], spec["exchange"], spec["bytes"],
                               OPS, WARMUP, concurrency=1, message_type="con", profile="host-control")
     if (raw["server_kind"] != spec["server"] or raw["expected_exchange"] != spec["exchange"]
             or report["operation_deadline_ms"] != 1000
             or report["bootstrap_echo_retries"] != int(spec["server"] == "libcoap" and spec["security"] == "oscore")
-            or raw["idle"]["after"] != raw["before"]
-            or report["warmup"] != WARMUP or raw["idle"]["elapsed_ns"] < 1_000_000_000
+            or report["warmup"] != WARMUP
             or report["sent_datagrams"] != packets or report["received_datagrams"] != packets
             or raw["cpu_cost"] != cpu_cost(raw["before"], raw["after"], OPS)):
         raise ValueError("window disagrees with declared profile or CPU counters")
     idle = raw["idle"]
-    if "windows_process_cycles" in raw:
-        if raw["windows_process_cycles"]["cost"] != process_cycle_cost(raw["before"], raw["after"], OPS):
-            raise ValueError("process cycle observations disagree")
-    for name in ("client", "server"):
-        for counter in ("cpu_user_seconds", "cpu_system_seconds"):
-            if idle["after"][name][counter] < idle["before"][name][counter]:
-                raise ValueError("idle CPU counter regressed")
     idle_cpu = {name + "_idle_fraction": sum(idle["after"][name][key] - idle["before"][name][key]
                 for key in ("cpu_user_seconds", "cpu_system_seconds")) * 1e9 / idle["elapsed_ns"]
                 for name in ("client", "server")}
@@ -99,13 +172,24 @@ def summarize(raw, spec):
                    for key in ("client", "server")})
 
 
+def matches_plan(rows):
+    expected = plan()
+    return len(rows) == len(expected) and all(
+        type(row.get(k)) is type(v) and row[k] == v
+        for row, spec in zip(rows, expected) for k, v in spec.items())
+
+
 def compare(rows):
-    if len(rows) != len(plan()) or any(any(row.get(k) != v for k, v in spec.items())
-                                       for row, spec in zip(rows, plan())):
+    if not matches_plan(rows):
         raise ValueError("incomplete or reordered host control plan")
+    seen = set()
     for row in rows:
-        if row["status"] == "PASS" and row["summary"] != summarize(row["raw"], row):
-            raise ValueError("summary differs from observed window")
+        if row["status"] == "PASS":
+            if row["summary"] != summarize(row["raw"], row):
+                raise ValueError("summary differs from observed window")
+            record_window(seen, row["raw"])
+        elif row["status"] not in ("FAIL", "BLOCKED") or "summary" in row:
+            raise ValueError("invalid unsuccessful window")
     results = {}
     for case in sorted({row["case"] for row in plan()}):
         expected = [item for item in plan() if item["case"] == case]
@@ -133,8 +217,10 @@ def compare(rows):
 
 
 def regrade(record):
-    if (record["planned"] != plan() or record["rate"] != RATE or record["operations"] != OPS
-            or record["warmup"] != WARMUP or record["period_ns"] != PERIOD_NS):
+    expected = dict(rate=RATE, operations=OPS, warmup=WARMUP, period_ns=PERIOD_NS)
+    if (record.get("schema") != "coap-host-control/1" or record["planned"] != plan()
+            or not matches_plan(record["planned"])
+            or any(type(record.get(k)) is not int or record[k] != v for k, v in expected.items())):
         raise ValueError("record does not match the host control plan")
     build = record["build"]
     hashes = record["server_hashes"]
@@ -146,7 +232,8 @@ def regrade(record):
         if row["status"] != "PASS":
             continue
         raw = row["raw"]
-        if (raw["client_sha256"] != record["client_hash"] or raw["server_sha256"] != hashes[row["server"]]
+        if (raw["platform"] != record["platform"]
+                or raw["client_sha256"] != record["client_hash"] or raw["server_sha256"] != hashes[row["server"]]
                 or (row["server"] == "libcoap" and row["security"] == "oscore"
                     and record["c_capabilities"]["oscore"] is not True)):
             raise ValueError("wrong server, client or capability")
@@ -186,6 +273,7 @@ def main():
                          "CPU time may be below clock resolution. No ranking or qualification.")
     args.output.mkdir(parents=True, exist_ok=False)
     (args.output / "plan.json").write_text(json.dumps(record, allow_nan=False))
+    seen = set()
     for index, spec in enumerate(record["planned"]):
         row = dict(spec, status="BLOCKED")
         record["rows"].append(row)
@@ -204,6 +292,7 @@ def main():
             summary = summarize(raw, spec)
             if "scheduled_misses" not in summary:
                 raise ValueError("new host controls require paired scheduling samples")
+            record_window(seen, raw)
             row.update(summary=summary, status="PASS")
         except Exception as error:
             row.update(status="FAIL", reason=str(error), diagnostic=getattr(error, "diagnostic", None))
