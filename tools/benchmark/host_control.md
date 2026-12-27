@@ -48,6 +48,15 @@ cost is only a gated-process baseline. The server is still servicing its
 socket. A zero tick count constrains the measurement resolution. It does
 not establish zero CPU cost.
 
+The rotation check rejects an exact repeat of a full service-time series,
+even if the slot, counter readings or summary differ. Reusing a baseline
+binary still requires an independent observation. The reader checks the
+one-client CON profile, dispatch sequence, idle interval and process gates
+before using CPU and cycle deltas. Both Windows process cycle counters
+must advance during the 1,600 verified reads. Equal CPU time counters
+remain possible. The two archived collectors without paired timestamps
+retain their original service-only scope.
+
 ## Unprotected runtime and handler comparison
 
 Use dispatch_control.py with a fresh host_control.py results.json, its prepared binary

@@ -7,7 +7,7 @@ from pathlib import Path
 from compare_ack import OSCORE, check_peer
 from development_suite import identity, SUITE, verify_prepared
 from dispatch_control import ORDERS, require
-from host_control import OPS, WARMUP, RATE, SIZES, PROFILES, summarize
+from host_control import OPS, WARMUP, RATE, SIZES, PROFILES, record_window, summarize
 from native_diagnostic import measure, digest
 
 
@@ -44,6 +44,7 @@ def run(old, new, c, output):
             receipt = check_peer(servers[arm], spec["server"], security, spec["bytes"], spec["exchange"], 32)
             result["wire"].append(dict(arm=arm, receipt=receipt))
     (output/"wire.json").write_text(json.dumps(result["wire"]))
+    seen = set()
     for i, spec in enumerate(plan()):
         arm = spec["arm"]
         row = dict(spec=spec, status="FAIL")
@@ -56,7 +57,9 @@ def run(old, new, c, output):
             row["raw"] = raw
             require(raw["client_sha256"] == result["client"] and raw["server_sha256"] == hashes[arm],
                     "binary mismatch")
-            row.update(summary=summarize(raw, spec), status="PASS")
+            summary = summarize(raw, spec)
+            record_window(seen, raw)
+            row.update(summary=summary, status="PASS")
         except Exception as exc:
             row.update(reason=str(exc), diagnostic=getattr(exc, "diagnostic", None))
         print(i, arm, row["status"], row.get("reason", "")[:100], flush=True)
