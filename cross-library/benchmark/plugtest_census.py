@@ -1,0 +1,95 @@
+"""Reconcile default DTLS-enabled Plugtest groups in a pinned hosted archive."""
+import argparse
+from collections import Counter
+import json
+from pathlib import Path
+import re
+import zipfile
+import zlib
+
+from observe_block_replay import LIMIT, ROOT, digest, document, read_archive, require
+
+
+PREFIX = ROOT + "census/"
+PAIRS = (("coaptic", "coaptic"), ("coaptic", "coap-rs"), ("coap-rs", "coaptic"))
+GROUPS = ("CORE", "BLOCK", "LINK", "OBS", "DTLS")
+CATALOG = Path(__file__).resolve().parents[2] / "crates/coaptic-plugtest/expectations/catalog.json"
+STATUSES = ("PASS", "FAIL", "SKIP", "UNEXPECTED_SKIP", "EMPTY_CAPTURE")
+
+
+def schedule():
+    ids = document(CATALOG.read_bytes())
+    groups = {g: [] for g in GROUPS}
+    for name in sorted(ids):
+        match = re.fullmatch(r"TD_COAP_(CORE|BLOCK|LINK|OBS|DTLS)_\d{2}", name)
+        require(match is not None, "unexpected catalog entry")
+        groups[match[1]].extend((name, client, server) for client, server in PAIRS)
+    require(all(groups.values()), "empty group")
+    return groups
+
+
+def skip_allowed(name, server):
+    if name.startswith("TD_COAP_OBS_"):
+        return server == "coap-rs" and name not in ("TD_COAP_OBS_01", "TD_COAP_OBS_10")
+    return name in ("TD_COAP_DTLS_02", "TD_COAP_DTLS_04", "TD_COAP_DTLS_05",
+                    "TD_COAP_DTLS_06", "TD_COAP_DTLS_07") or (
+        name == "TD_COAP_DTLS_03" and server == "coap-rs")
+
+
+def reconcile(group, planned, raw):
+    observed = {}
+    if raw is not None:
+        report = document(raw)
+        require(set(report) == {"schema", "group", "rows"} and report["group"] == group
+                and report["schema"] == "plugtest-census/1" and type(report["rows"]) is list,
+                "wrong group receipt")
+        for r in report["rows"]:
+            require(type(r) is dict and set(r) == {"id", "client", "server", "status"}
+                    and all(type(v) is str for v in r.values()), "unexpected receipt fields")
+            key = r["id"], r["client"], r["server"]
+            require(key in planned and key not in observed, "unknown or duplicate position")
+            status = r["status"]
+            require(status in STATUSES, "unknown result")
+            allowed = skip_allowed(r["id"], r["server"])
+            require(status != "SKIP" or allowed, "unexplained skip")
+            require(status != "PASS" or not allowed, "pass for unavailable fixture")
+            observed[key] = status
+    return [dict(id=n, client=c, server=s, status=observed.get((n, c, s), "MISSING"))
+            for n, c, s in planned]
+
+
+def audit(archive, expected, suite, library):
+    meta, files = read_archive(archive, expected, suite, library, (PREFIX,))
+    groups = schedule()
+    require(files.keys() <= {PREFIX + g + ".json" for g in groups}, "unrecognized census file")
+    rows = []
+    receipts = {}
+    for group, planned in groups.items():
+        raw = files.get(PREFIX + group + ".json")
+        receipts[group] = digest(raw) if raw is not None else None
+        rows.extend(reconcile(group, planned, raw))
+    counts = Counter(row["status"] for row in rows)
+    return dict(schema="plugtest-inventory/1", archive_sha256=expected, suite_source=suite,
+                suite_dirty=meta["suite_dirty"], library_source=library, groups=receipts,
+                scheduled=len(rows), counts=dict(counts), rows=rows,
+                scope="Reported harness outcomes only. No packet verification or qualification.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path)
+    parser.add_argument("--sha256", required=True)
+    parser.add_argument("--suite", required=True)
+    parser.add_argument("--library", required=True)
+    args = parser.parse_args()
+    try:
+        with args.archive.open("rb") as stream:
+            report = audit(stream.read(LIMIT + 1), args.sha256, args.suite, args.library)
+    except (OSError, EOFError, KeyError, RuntimeError, ValueError, zipfile.BadZipFile, zlib.error):
+        parser.exit(2, "Invalid Plugtest archive, roster or source identity.\n")
+    print(json.dumps(report, sort_keys=True, indent=2))
+    return 0 if set(report["counts"]) <= {"PASS", "SKIP"} else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

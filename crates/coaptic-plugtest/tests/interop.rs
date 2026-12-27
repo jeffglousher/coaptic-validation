@@ -74,6 +74,95 @@ fn unqualified_scenarios_cannot_report_pass() {
     assert!(catalog::skip_reason("TD_COAP_DTLS_04").is_some());
 }
 
+// Only fixed status codes and the identities checked by assert_suite may leave
+// the test process. Error strings and packet contents stay out of this file.
+#[derive(Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+enum Verdict {
+    Pass,
+    Fail,
+    Skip,
+    UnexpectedSkip,
+    EmptyCapture,
+}
+
+fn verdict(r: &runner::TdResult) -> Verdict {
+    match r.error.as_deref() {
+        Some(e) if e.starts_with("SKIP:") => {
+            let mixed_observe = catalog::OBS.contains(&r.id.as_str())
+                && r.pair.server == "coap-rs"
+                && !matches!(r.id.as_str(), "TD_COAP_OBS_01" | "TD_COAP_OBS_10");
+            let transport_gap = catalog::DTLS.contains(&r.id.as_str())
+                && (catalog::skip_reason(&r.id).is_some()
+                    || (r.id == "TD_COAP_DTLS_03" && r.pair.server == "coap-rs"));
+            if mixed_observe || transport_gap {
+                Verdict::Skip
+            } else {
+                Verdict::UnexpectedSkip
+            }
+        }
+        Some(_) => Verdict::Fail,
+        None if r.capture.snapshot().is_empty() => Verdict::EmptyCapture,
+        None => Verdict::Pass,
+    }
+}
+
+fn census_row(r: &runner::TdResult, status: &Verdict) -> serde_json::Value {
+    serde_json::json!({
+        "id": r.id, "client": r.pair.client, "server": r.pair.server, "status": status,
+    })
+}
+
+fn save_census(name: &str, rows: &[serde_json::Value]) {
+    let Some(dir) = std::env::var_os("COAPTIC_OBSERVE_CAPTURE_DIR") else {
+        return;
+    };
+    // The focused CORE_01 check overlaps the full CORE group.
+    if name == "CORE_01" {
+        return;
+    }
+    assert!(matches!(name, "CORE" | "BLOCK" | "LINK" | "OBS" | "DTLS"));
+    let dir = std::path::PathBuf::from(dir).join("census");
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = std::fs::File::create_new(dir.join(format!("{name}.json")))
+        .expect("use a fresh plugtest capture directory for each run");
+    let report = serde_json::json!({
+        "schema": "plugtest-census/1", "group": name, "rows": rows,
+    });
+    serde_json::to_writer(file, &report).unwrap();
+}
+
+#[test]
+fn census_preserves_failures_without_exporting_diagnostics_or_packets() {
+    let mut r = runner::TdResult {
+        id: "TD_COAP_CORE_01".into(),
+        pair: Pair {
+            client: "coaptic",
+            server: "coap-rs",
+        },
+        error: None,
+        capture: coaptic_plugtest::pcap::Capture::new(),
+    };
+    assert_eq!(verdict(&r), Verdict::EmptyCapture);
+    let src = "127.0.0.1:50001".parse().unwrap();
+    let dst = "127.0.0.1:50002".parse().unwrap();
+    r.capture.push(src, dst, b"fixture bytes", false);
+    assert_eq!(verdict(&r), Verdict::Pass);
+    r.error = Some("fixture diagnostic".into());
+    assert_eq!(
+        census_row(&r, &verdict(&r)),
+        serde_json::json!({
+            "id": "TD_COAP_CORE_01", "client": "coaptic", "server": "coap-rs", "status": "FAIL"
+        })
+    );
+    r.error = Some("SKIP: fixture diagnostic".into());
+    assert_eq!(verdict(&r), Verdict::UnexpectedSkip);
+    r.id = "TD_COAP_OBS_02".into();
+    assert_eq!(verdict(&r), Verdict::Skip);
+    r.id = "TD_COAP_OBS_01".into();
+    assert_eq!(verdict(&r), Verdict::UnexpectedSkip);
+}
+
 fn assert_suite(name: &str, ids: &[&str], pairs: &[Pair]) {
     let results = runner::run_suite(ids, pairs);
     assert!(!ids.is_empty(), "{name} must select at least one scenario");
@@ -106,6 +195,7 @@ fn assert_suite(name: &str, ids: &[&str], pairs: &[Pair]) {
         }
     }
     let mut failed = Vec::new();
+    let mut rows = Vec::with_capacity(results.len());
     for r in &results {
         if r.pair.client == "coap-rs"
             && matches!(r.id.as_str(), "TD_COAP_OBS_06" | "TD_COAP_OBS_11")
@@ -117,34 +207,20 @@ fn assert_suite(name: &str, ids: &[&str], pairs: &[Pair]) {
         {
             save_observe_trial(r, "-server");
         }
-        match &r.error {
-            Some(e) if e.starts_with("SKIP:") => {
-                let mixed_observe = catalog::OBS.contains(&r.id.as_str())
-                    && r.pair.server == "coap-rs"
-                    && !matches!(r.id.as_str(), "TD_COAP_OBS_01" | "TD_COAP_OBS_10");
-                let transport_gap = catalog::DTLS.contains(&r.id.as_str())
-                    && (catalog::skip_reason(&r.id).is_some()
-                        || (r.id == "TD_COAP_DTLS_03" && r.pair.server == "coap-rs"));
-                if !mixed_observe && !transport_gap {
-                    failed.push(format!("{} {} unexpected {e}", r.id, r.pair.label()));
-                }
-                eprintln!("SKIP  {name} {} {}  ({e})", r.id, r.pair.label());
-            }
-            Some(e) => {
-                eprintln!("FAIL  {name} {} {}  {e}", r.id, r.pair.label());
-                failed.push(format!("{} {}: {e}", r.id, r.pair.label()));
-            }
-            None => {
-                assert!(
-                    !r.capture.snapshot().is_empty(),
-                    "{} {} empty capture",
-                    r.id,
-                    r.pair.label()
-                );
-                eprintln!("PASS  {name} {} {}", r.id, r.pair.label());
+        let status = verdict(r);
+        let error = r.error.as_deref().unwrap_or("empty capture");
+        match status {
+            Verdict::Skip => eprintln!("SKIP  {name} {} {}  ({error})", r.id, r.pair.label()),
+            Verdict::Pass => eprintln!("PASS  {name} {} {}", r.id, r.pair.label()),
+            Verdict::UnexpectedSkip | Verdict::Fail | Verdict::EmptyCapture => {
+                eprintln!("FAIL  {name} {} {}  {error}", r.id, r.pair.label());
+                failed.push(format!("{} {}: {error}", r.id, r.pair.label()));
             }
         }
+        rows.push(census_row(r, &status));
     }
+    // A failed group must still account for every completed position.
+    save_census(name, &rows);
     assert!(failed.is_empty(), "{name} failures:\n{}", failed.join("\n"));
 }
 
