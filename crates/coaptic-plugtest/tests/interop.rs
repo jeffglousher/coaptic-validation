@@ -241,9 +241,8 @@ fn verdict(r: &runner::TdResult) -> Verdict {
             let mixed_observe = catalog::OBS.contains(&r.id.as_str())
                 && r.pair.server == "coap-rs"
                 && !matches!(r.id.as_str(), "TD_COAP_OBS_01" | "TD_COAP_OBS_10");
-            let transport_gap = catalog::DTLS.contains(&r.id.as_str())
-                && (catalog::skip_reason(&r.id).is_some()
-                    || (r.id == "TD_COAP_DTLS_03" && r.pair.server == "coap-rs"));
+            let transport_gap =
+                catalog::DTLS.contains(&r.id.as_str()) && catalog::skip_reason(&r.id).is_some();
             if mixed_observe || transport_gap {
                 Verdict::Skip
             } else {
@@ -269,7 +268,7 @@ fn census_report(
 ) -> serde_json::Value {
     let Some([suite, library, run, attempt]) = source else {
         return serde_json::json!({
-            "schema": "plugtest-census/1", "group": name, "rows": rows,
+            "schema": "plugtest-census/3", "group": name, "rows": rows,
         });
     };
     for revision in [suite, library] {
@@ -290,7 +289,7 @@ fn census_report(
         );
     }
     serde_json::json!({
-        "schema": "plugtest-census/2", "group": name, "rows": rows,
+        "schema": "plugtest-census/4", "group": name, "rows": rows,
         "acquisition": {"suite": suite, "library": library, "run": run, "attempt": attempt},
     })
 }
@@ -304,13 +303,13 @@ fn census_limits_the_hosted_identity_to_source_and_attempt() {
     assert_eq!(
         report,
         serde_json::json!({
-            "schema": "plugtest-census/2", "group": "OBS", "rows": rows,
+            "schema": "plugtest-census/4", "group": "OBS", "rows": rows,
             "acquisition": {"suite": suite, "library": library, "run": "123", "attempt": "2"},
         })
     );
     assert_eq!(
         census_report("OBS", &rows, None)["schema"],
-        "plugtest-census/1"
+        "plugtest-census/3"
     );
 }
 

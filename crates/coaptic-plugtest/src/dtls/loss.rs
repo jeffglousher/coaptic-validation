@@ -1,4 +1,4 @@
-//! Bounded intact-datagram qualification of DTLS03 with a Coaptic server.
+//! Bounded intact-datagram qualification of DTLS03 for both CoAP peers.
 
 use super::*;
 use std::net::UdpSocket;
@@ -82,11 +82,14 @@ struct Event {
 
 #[derive(Clone)]
 struct Case {
+    pair: Direction,
+    callbacks: Vec<RsRequest>,
     capture: Capture,
     packets: Vec<crate::pcap::Packet>,
     events: Vec<Event>,
     endpoints: [SocketAddr; 4], // client, gateway front/back, server
     completed: bool,
+    exchange_error: Option<String>,
     client_authenticated: bool,
     server_authenticated: bool,
     elapsed: Duration,
@@ -218,30 +221,49 @@ fn io_from_conn(conn: DTLSConn, local: SocketAddr, peer: SocketAddr) -> DtlsIo {
     }
 }
 
-#[derive(Clone, Copy)]
-pub(super) enum ClientKind {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Direction {
     Coaptic,
-    CoapRs,
+    RsClient,
+    RsServer,
+    RsBoth,
 }
-impl ClientKind {
+
+impl Direction {
+    fn select(pair: Pair) -> Result<Self, PeerError> {
+        match (pair.client, pair.server) {
+            ("coaptic", "coaptic") => Ok(Self::Coaptic),
+            ("coap-rs", "coaptic") => Ok(Self::RsClient),
+            ("coaptic", "coap-rs") => Ok(Self::RsServer),
+            ("coap-rs", "coap-rs") => Ok(Self::RsBoth),
+            _ => Err(PeerError(format!("unknown DTLS03 pair {}", pair.label()))),
+        }
+    }
+
     fn direction(self) -> &'static str {
         match self {
             Self::Coaptic => "coaptic-to-coaptic",
-            Self::CoapRs => "coap-rs-to-coaptic",
+            Self::RsClient => "coap-rs-to-coaptic",
+            Self::RsServer => "coaptic-to-coap-rs",
+            Self::RsBoth => "coap-rs-to-coap-rs",
         }
+    }
+
+    fn rs_server(self) -> bool {
+        matches!(self, Self::RsServer | Self::RsBoth)
     }
 }
 
-// The actual coap-rs client owns CoAP encoding, matching and delivery. Only
-// authenticated transport bytes are tapped here; DTLS still uses the same backend.
-struct CapturedRsClient {
+// Both stock coap-rs roles own the CoAP exchange. This transport only
+// observes plaintext at the shared DTLS connection boundary.
+struct CapturedRsTransport {
     connection: Arc<DTLSConn>,
     local: SocketAddr,
     peer: SocketAddr,
     capture: Capture,
 }
 #[async_trait]
-impl coap::client::ClientTransport for CapturedRsClient {
+impl coap::client::ClientTransport for CapturedRsTransport {
     async fn recv(&self, bytes: &mut [u8]) -> std::io::Result<(usize, Option<SocketAddr>)> {
         let n = self
             .connection
@@ -262,6 +284,88 @@ impl coap::client::ClientTransport for CapturedRsClient {
     }
 }
 
+#[async_trait]
+impl coap::server::Responder for CapturedRsTransport {
+    async fn respond(&self, bytes: Vec<u8>) {
+        // Responder has no error return. The client must receive these exact bytes.
+        let _ = coap::client::ClientTransport::send(self, &bytes).await;
+    }
+
+    fn address(&self) -> SocketAddr {
+        self.peer
+    }
+}
+
+#[async_trait]
+impl coap::server::Listener for CapturedRsTransport {
+    async fn listen(
+        self: Box<Self>,
+        sender: coap::server::TransportRequestSender,
+    ) -> std::io::Result<tokio::task::JoinHandle<std::io::Result<()>>> {
+        Ok(tokio::spawn(async move {
+            let transport = Arc::<Self>::from(self);
+            let mut bytes = [0; 1601];
+            // One application exchange per connection. Capture a second
+            // request as a grading error, without dispatching it again.
+            for first in [true, false] {
+                let (n, _) = tokio::select! {
+                    _ = sender.closed() => break,
+                    result = coap::client::ClientTransport::recv(&*transport, &mut bytes) => result?,
+                };
+                if !first || !(1..=1600).contains(&n) {
+                    break;
+                }
+                if sender
+                    .send((bytes[..n].to_vec(), transport.clone()))
+                    .is_err()
+                {
+                    break;
+                }
+            }
+            Ok(())
+        }))
+    }
+}
+
+// Independent of the transport tap, retain the request the stock server
+// actually handed to its resource handler.
+#[derive(Clone, serde::Serialize)]
+struct RsRequest {
+    peer: Option<SocketAddr>,
+    get: bool,
+    path: String,
+    mid: u16,
+    token: Vec<u8>,
+}
+
+fn spawn_rs_server(
+    transport: CapturedRsTransport,
+    callbacks: Arc<Mutex<Vec<RsRequest>>>,
+) -> tokio::task::JoinHandle<std::io::Result<()>> {
+    let server = coap::Server::from_listeners(vec![Box::new(transport)]);
+    tokio::spawn(
+        server.run(move |mut req: Box<coap_lite::CoapRequest<SocketAddr>>| {
+            let callbacks = Arc::clone(&callbacks);
+            async move {
+                let delivered = RsRequest {
+                    peer: req.source,
+                    get: req.get_method() == &coap_lite::RequestType::Get,
+                    path: req.get_path(),
+                    mid: req.message.header.message_id,
+                    token: req.message.get_token().to_vec(),
+                };
+                if delivered.get && delivered.path == "secure" {
+                    if let Some(response) = req.response.as_mut() {
+                        response.message.payload = site::SECURE_BODY.to_vec();
+                    }
+                }
+                callbacks.lock().expect("coap-rs callbacks").push(delivered);
+                req
+            }
+        }),
+    )
+}
+
 async fn rs_get_over_connection(
     conn: DTLSConn,
     local: SocketAddr,
@@ -269,7 +373,7 @@ async fn rs_get_over_connection(
     capture: Capture,
 ) -> Result<(), PeerError> {
     let connection = Arc::new(conn);
-    let client = coap::client::CoAPClient::from_transport(CapturedRsClient {
+    let client = coap::client::CoAPClient::from_transport(CapturedRsTransport {
         connection: Arc::clone(&connection),
         local,
         peer,
@@ -298,14 +402,14 @@ async fn rs_get_over_connection(
     Ok(())
 }
 
-async fn exchange(target: Option<Target>, client_kind: ClientKind) -> Result<Case, PeerError> {
-    exchange_with_limit(target, 1, client_kind).await
+async fn exchange(target: Option<Target>, pair: Direction) -> Result<Case, PeerError> {
+    exchange_with_limit(target, 1, pair).await
 }
 
 async fn exchange_with_limit(
     target: Option<Target>,
     drop_limit: usize,
-    client_kind: ClientKind,
+    pair: Direction,
 ) -> Result<Case, PeerError> {
     let capture = Capture::new();
     let client = tokio::net::UdpSocket::bind("127.0.0.1:0")
@@ -342,6 +446,8 @@ async fn exchange_with_limit(
         drop_limit,
         capture.clone(),
     )?;
+    let callbacks = Arc::new(Mutex::new(Vec::new()));
+    let mut serving_rs = None;
     let mut serving = None;
     let mut client_authenticated = false;
     let mut server_authenticated = false;
@@ -362,18 +468,30 @@ async fn exchange_with_limit(
                 server_authenticated = true;
                 // The server must keep receiving after sending its Finished,
                 // even while the client is recovering a lost final flight.
-                let io = CapturingIo::new(
-                    io_from_conn(conn, server_addr, back_addr),
-                    server_addr,
-                    capture.clone(),
-                )
-                .decrypted();
-                serving = Some(spawn_coaptic_server(io));
+                if pair.rs_server() {
+                    serving_rs = Some(spawn_rs_server(
+                        CapturedRsTransport {
+                            connection: Arc::new(conn),
+                            local: server_addr,
+                            peer: back_addr,
+                            capture: capture.clone(),
+                        },
+                        Arc::clone(&callbacks),
+                    ));
+                } else {
+                    let io = CapturingIo::new(
+                        io_from_conn(conn, server_addr, back_addr),
+                        server_addr,
+                        capture.clone(),
+                    )
+                    .decrypted();
+                    serving = Some(spawn_coaptic_server(io));
+                }
                 Ok(())
             },
         )?;
-        match client_kind {
-            ClientKind::Coaptic => {
+        match pair {
+            Direction::Coaptic | Direction::RsServer => {
                 let client_io = CapturingIo::new(
                     io_from_conn(client_conn, client_addr, front_addr),
                     client_addr,
@@ -384,7 +502,7 @@ async fn exchange_with_limit(
                     .await
                     .map_err(|e| PeerError(e.to_string()))?
             }
-            ClientKind::CoapRs => {
+            Direction::RsClient | Direction::RsBoth => {
                 rs_get_over_connection(client_conn, client_addr, front_addr, capture.clone()).await
             }
         }
@@ -393,20 +511,31 @@ async fn exchange_with_limit(
     if let Some(serving) = serving {
         serving.stop();
     }
-    let events = gateway.finish()?;
-    let completed = match result {
-        Ok(result) => {
-            result?;
-            true
+    if let Some(task) = serving_rs {
+        task.abort();
+        match task.await {
+            Err(e) if e.is_cancelled() => {}
+            result => return Err(PeerError(format!("early coap-rs server exit: {result:?}"))),
         }
-        Err(_) => false,
+    }
+    let events = gateway.finish()?;
+    // Retain the failed exchange too. A client error cannot stand in for
+    // observing a permanent loss through the entire deadline.
+    let (completed, exchange_error) = match result {
+        Ok(Ok(())) => (true, None),
+        Ok(Err(error)) => (false, Some(error.0)),
+        Err(_) => (false, None),
     };
+    let callbacks = callbacks.lock().expect("coap-rs callbacks").clone();
     Ok(Case {
+        pair,
+        callbacks,
         packets: capture.snapshot(),
         capture,
         events,
         endpoints: [client_addr, front_addr, back_addr, server_addr],
         completed,
+        exchange_error,
         client_authenticated,
         server_authenticated,
         elapsed: started.elapsed(),
@@ -415,6 +544,9 @@ async fn exchange_with_limit(
 
 fn grade_case(case: &Case, target: Option<&Target>, complete: bool) -> Result<(), String> {
     use coaptic::message::{Type, decode};
+    if let Some(error) = &case.exchange_error {
+        return Err(error.clone());
+    }
     let [client, front, back, server] = case.endpoints;
     if case.endpoints.iter().any(|e| !e.ip().is_loopback())
         || server.port() != 5684
@@ -426,6 +558,7 @@ fn grade_case(case: &Case, target: Option<&Target>, complete: bool) -> Result<()
             != 4
         || case.events.is_empty()
         || case.events.len() > MAX_DATAGRAMS
+        || case.callbacks.len() != usize::from(complete && case.pair.rs_server())
         || case.completed != complete
         || !case.server_authenticated
         || case.client_authenticated != complete
@@ -580,6 +713,16 @@ fn grade_case(case: &Case, target: Option<&Target>, complete: bool) -> Result<()
         decode(request_bytes.ok_or("missing request")?).map_err(|e| format!("request {e:?}"))?;
     let response =
         decode(response_bytes.ok_or("missing response")?).map_err(|e| format!("response {e:?}"))?;
+    if let Some(delivered) = case.callbacks.first() {
+        if delivered.peer != Some(back)
+            || !delivered.get
+            || delivered.path != "secure"
+            || delivered.mid != request.message_id().get()
+            || delivered.token != request.token().as_bytes()
+        {
+            return Err("coap-rs server handler request mismatch".into());
+        }
+    }
     if request.token() != response.token() || request.message_id() != response.message_id() {
         return Err("application response token/MID".into());
     }
@@ -590,23 +733,52 @@ fn grade_case(case: &Case, target: Option<&Target>, complete: bool) -> Result<()
     crate::grade::Catalog::load()?.grade("TD_COAP_DTLS_01", &capture)
 }
 
-fn retain(cases: &[Case], targets: &[Target], client_kind: ClientKind) {
-    let Some(directory) = std::env::var_os("COAPTIC_OBSERVE_CAPTURE_DIR") else {
-        return;
-    };
-    let directory = std::path::PathBuf::from(directory).join(match client_kind {
-        ClientKind::Coaptic => "dtls03-loss",
-        ClientKind::CoapRs => "dtls03-coap-rs-loss",
+// Reserve before opening sockets. A unit run and a census may use one
+// capture root, but a second attempt must never inherit either result.
+fn reserve(root: &std::path::Path, pair: Direction) -> std::io::Result<std::path::PathBuf> {
+    let parent = root.join(if cfg!(test) {
+        "dtls03-unit"
+    } else {
+        "dtls03-interop"
     });
-    std::fs::create_dir_all(&directory).unwrap();
+    std::fs::create_dir_all(&parent)?;
+    let directory = parent.join(match pair {
+        Direction::Coaptic => "dtls03-loss",
+        Direction::RsClient => "dtls03-coap-rs-loss",
+        Direction::RsServer => "dtls03-coaptic-to-coap-rs-loss",
+        Direction::RsBoth => "dtls03-coap-rs-self-loss",
+    });
+    std::fs::create_dir(&directory)?;
+    Ok(directory)
+}
+
+fn retain(
+    directory: &std::path::Path,
+    cases: &[Case],
+    targets: &[Target],
+    pair: Direction,
+    passed: bool,
+) {
     let mut reports = Vec::new();
     for (index, case) in cases.iter().enumerate() {
         case.capture
             .write_pcap(
-                std::fs::File::create(directory.join(format!("case-{index}.pcap"))).unwrap(),
+                std::fs::File::create_new(directory.join(format!("case-{index}.pcap"))).unwrap(),
             )
             .unwrap();
-        reports.push(serde_json::json!({"case":index,"completed":case.completed,"client_authenticated":case.client_authenticated,"server_authenticated":case.server_authenticated,"elapsed_ms":case.elapsed.as_millis(),"endpoints":case.endpoints,"events":case.events,"application":case.packets.iter().filter(|p| p.decrypted).map(|p| serde_json::json!({"source":p.src,"destination":p.dst,"bytes":p.bytes})).collect::<Vec<_>>() }));
+        let application = case
+            .packets
+            .iter()
+            .filter(|p| p.decrypted)
+            .map(|p| serde_json::json!({"source":p.src,"destination":p.dst,"bytes":p.bytes}))
+            .collect::<Vec<_>>();
+        reports.push(serde_json::json!({
+            "case":index, "exchange_error":case.exchange_error.is_some(),
+            "coap_rs_server_callbacks":case.callbacks,
+            "completed":case.completed, "client_authenticated":case.client_authenticated,
+            "server_authenticated":case.server_authenticated, "elapsed_ms":case.elapsed.as_millis(),
+            "endpoints":case.endpoints, "events":case.events, "application":application
+        }));
     }
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
@@ -626,23 +798,49 @@ fn retain(cases: &[Case], targets: &[Target], client_kind: ClientKind) {
         };
         serde_json::json!({"revision":git(&["rev-parse","HEAD"]),"dirty":!git(&["status","--porcelain"]).is_empty()})
     };
-    let report = serde_json::json!({"literal_td":"TD_COAP_DTLS_03","literal_complete":true,"literal_status":"PASS","direction":client_kind.direction(),"suite":identity(root),"core":identity(&root.join("coaptic")),"backend":"vendored webrtc-dtls 0.12.0 with bounded final-flight retention","normal_targets":targets,"cases":reports,"case_order":"baseline, six targeted one-datagram losses, permanent final-flight loss refusal, fresh recovery","fixture_mapping":"TD /secure stimulus chosen over inconsistent /test step; UDP server port5684; exact secure fixture body","limitations":"Coaptic-to-coap-rs remains SKIP; shared DTLS backend, not independent cryptographic interoperability; no first-party core DTLS, DTLS02 alert or RPK claim"});
-    std::fs::write(
-        directory.join("report.json"),
-        serde_json::to_vec_pretty(&report).unwrap(),
-    )
-    .unwrap();
+    let report = serde_json::json!({
+        "literal_td":"TD_COAP_DTLS_03","literal_complete":passed,
+        "literal_status":if passed { "PASS" } else { "RUN_ERROR" }, "direction":pair.direction(),
+        "suite":identity(root), "core":identity(&root.join("coaptic")),
+        "backend":"vendored webrtc-dtls 0.12.0 with bounded final-flight retention",
+        "normal_targets":targets,"cases":reports,
+        "case_order":"baseline, six targeted one-datagram losses, permanent final-flight loss refusal, fresh recovery",
+        "fixture_mapping":"TD /secure stimulus chosen over inconsistent /test step; UDP server port5684; exact secure fixture body",
+        "limitations":"Shared DTLS backend. No independent cryptographic interoperability, first-party core DTLS, DTLS02 alert or RPK claim."
+    });
+    let file = std::fs::File::create_new(directory.join("report.json")).unwrap();
+    serde_json::to_writer_pretty(file, &report).unwrap();
 }
 
-fn qualify(client_kind: ClientKind) -> Result<(Vec<Case>, Vec<Target>), PeerError> {
-    let baseline = runtime()?.block_on(exchange(None, client_kind))?;
-    grade_case(&baseline, None, true).map_err(PeerError)?;
-    let targets: Vec<_> = baseline
-        .events
-        .iter()
-        .filter(|event| !event.target.records.is_empty())
-        .map(|event| event.target.clone())
-        .collect();
+fn qualify(pair: Direction) -> Result<(Vec<Case>, Vec<Target>), PeerError> {
+    let directory = std::env::var_os("COAPTIC_OBSERVE_CAPTURE_DIR")
+        .map(|root| reserve(std::path::Path::new(&root), pair))
+        .transpose()
+        .map_err(|e| PeerError(format!("use a fresh DTLS03 capture directory: {e}")))?;
+    let mut cases = Vec::new();
+    let mut targets = Vec::new();
+    let outcome = exercise(pair, &mut cases, &mut targets);
+    if let Some(directory) = directory {
+        retain(&directory, &cases, &targets, pair, outcome.is_ok());
+    }
+    outcome?;
+    Ok((cases, targets))
+}
+
+fn exercise(
+    pair: Direction,
+    cases: &mut Vec<Case>,
+    targets: &mut Vec<Target>,
+) -> Result<(), PeerError> {
+    cases.push(runtime()?.block_on(exchange(None, pair))?);
+    grade_case(&cases[0], None, true).map_err(PeerError)?;
+    targets.extend(
+        cases[0]
+            .events
+            .iter()
+            .filter(|event| !event.target.records.is_empty())
+            .map(|event| event.target.clone()),
+    );
     if targets.len() != 6
         || targets
             .iter()
@@ -653,46 +851,89 @@ fn qualify(client_kind: ClientKind) -> Result<(Vec<Case>, Vec<Target>), PeerErro
             "normal handshake packetization changed; audit every target".into(),
         ));
     }
-    let mut cases = vec![baseline];
-    for target in &targets {
-        let case = runtime()?.block_on(exchange(Some(target.clone()), client_kind))?;
-        grade_case(&case, Some(target), true).map_err(PeerError)?;
-        cases.push(case);
+    for target in targets.iter() {
+        cases.push(runtime()?.block_on(exchange(Some(target.clone()), pair))?);
+        grade_case(cases.last().unwrap(), Some(target), true).map_err(PeerError)?;
     }
-    let refused = runtime()?.block_on(exchange_with_limit(
+    cases.push(runtime()?.block_on(exchange_with_limit(
         Some(targets[5].clone()),
         MAX_DATAGRAMS,
-        client_kind,
-    ))?;
-    grade_case(&refused, Some(&targets[5]), false).map_err(PeerError)?;
-    cases.push(refused);
-    let recovery = runtime()?.block_on(exchange(None, client_kind))?;
-    grade_case(&recovery, None, true).map_err(PeerError)?;
-    cases.push(recovery);
-    retain(&cases, &targets, client_kind);
-    Ok((cases, targets))
+        pair,
+    ))?);
+    grade_case(&cases[7], Some(&targets[5]), false).map_err(PeerError)?;
+    cases.push(runtime()?.block_on(exchange(None, pair))?);
+    grade_case(&cases[8], None, true).map_err(PeerError)?;
+    check_connections(cases, pair)
 }
 
-pub(super) fn run(client_kind: ClientKind) -> Result<Capture, PeerError> {
-    let (cases, _) = qualify(client_kind)?;
+// A fresh connection needs a new ClientHello. Compare the actual first
+// datagram rather than ephemeral ports, which the OS is free to reuse.
+fn check_connections(cases: &[Case], pair: Direction) -> Result<(), PeerError> {
+    let mut seen = std::collections::HashSet::new();
+    if cases.len() != 9
+        || !cases.iter().all(|case| {
+            case.pair == pair
+                && case.events.first().is_some_and(|event| {
+                    event.target.from_client
+                        && event
+                            .target
+                            .records
+                            .first()
+                            .and_then(|record| record.handshake)
+                            .is_some_and(|hello| hello.0 == 1)
+                        && seen.insert(event.bytes.as_slice())
+                })
+        })
+    {
+        return Err(PeerError("missing or repeated DTLS03 connection".into()));
+    }
+    Ok(())
+}
+
+pub(super) fn run(pair: Pair) -> Result<Capture, PeerError> {
+    let (cases, _) = qualify(Direction::select(pair)?)?;
     Ok(cases[0].capture.clone())
 }
 
 #[test]
 fn dtls03_all_intact_losses_refuse_permanent_loss_and_fresh_recovery() {
-    loss_campaign(ClientKind::Coaptic);
+    loss_campaign(Direction::Coaptic);
 }
 #[test]
 fn dtls03_coap_rs_intact_losses_refuse_permanent_loss_and_fresh_recovery() {
-    loss_campaign(ClientKind::CoapRs);
+    loss_campaign(Direction::RsClient);
+}
+#[test]
+fn dtls03_coaptic_client_to_coap_rs_server() {
+    loss_campaign(Direction::RsServer);
+}
+#[test]
+fn dtls03_coap_rs_client_to_coap_rs_server() {
+    loss_campaign(Direction::RsBoth);
 }
 #[cfg(test)]
-fn loss_campaign(client_kind: ClientKind) {
+fn loss_campaign(pair: Direction) {
     let _guard = crate::runner::harness_lock();
-    let (cases, targets) = qualify(client_kind).unwrap();
+    let (cases, targets) = qualify(pair).unwrap();
     assert!(cases[..7].iter().all(|case| case.completed));
     assert!(!cases[7].completed);
     assert!(cases[8].completed);
+    let mut copied = cases.clone();
+    copied[8] = cases[0].clone();
+    assert!(check_connections(&copied, pair).is_err());
+    if pair.rs_server() {
+        let mut wrong = cases[0].clone();
+        wrong.callbacks[0].token[0] ^= 1;
+        assert!(grade_case(&wrong, None, true).is_err());
+        wrong.callbacks.clear();
+        assert!(grade_case(&wrong, None, true).is_err());
+        let mut refused = cases[7].clone();
+        refused.callbacks = cases[0].callbacks.clone();
+        assert!(grade_case(&refused, Some(&targets[5]), false).is_err());
+    }
+    let mut interrupted = cases[7].clone();
+    interrupted.exchange_error = Some("early exchange error".into());
+    assert!(grade_case(&interrupted, Some(&targets[5]), false).is_err());
     let mut false_completion = cases[7].clone();
     false_completion.completed = true;
     assert!(grade_case(&false_completion, Some(&targets[5]), false).is_err());
@@ -808,7 +1049,7 @@ fn dtls03_final_flight_loss_recovers_same_connection() {
     let _guard = crate::runner::harness_lock();
     let baseline = runtime()
         .unwrap()
-        .block_on(exchange(None, ClientKind::Coaptic))
+        .block_on(exchange(None, Direction::Coaptic))
         .unwrap();
     grade_case(&baseline, None, true).unwrap();
     let targets: Vec<_> = baseline
@@ -821,7 +1062,7 @@ fn dtls03_final_flight_loss_recovers_same_connection() {
     let final_flight = &targets[5];
     let recovered = runtime()
         .unwrap()
-        .block_on(exchange(Some(final_flight.clone()), ClientKind::Coaptic))
+        .block_on(exchange(Some(final_flight.clone()), Direction::Coaptic))
         .unwrap();
     grade_case(&recovered, Some(final_flight), true).unwrap();
 }

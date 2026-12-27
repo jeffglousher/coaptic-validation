@@ -37,12 +37,13 @@ def schedule():
             for group, ids in groups.items()}
 
 
-def skip_allowed(name, server):
+def skip_allowed(name, server, *, legacy_dtls=False):
+    if name == "TD_COAP_DTLS_03":
+        return legacy_dtls and server == "coap-rs"
     if name.startswith("TD_COAP_OBS_"):
         return server == "coap-rs" and name not in ("TD_COAP_OBS_01", "TD_COAP_OBS_10")
     return name in ("TD_COAP_DTLS_02", "TD_COAP_DTLS_04", "TD_COAP_DTLS_05",
-                    "TD_COAP_DTLS_06", "TD_COAP_DTLS_07") or (
-        name == "TD_COAP_DTLS_03" and server == "coap-rs")
+                    "TD_COAP_DTLS_06", "TD_COAP_DTLS_07")
 
 
 def run_identity(acquisition, suite, library):
@@ -55,15 +56,15 @@ def run_identity(acquisition, suite, library):
     return dict(suite=suite, library=library, run=run, attempt=attempt)
 
 
-def reconcile(group, planned, raw, identity):
+def reconcile(group, planned, raw, identity, *, legacy_dtls=False):
     observed = {}
     if raw is not None:
         report = document(raw)
         fields = {"schema", "group", "rows"}
-        schema = "plugtest-census/1"
+        schema = "plugtest-census/1" if legacy_dtls else "plugtest-census/3"
         if identity is not None:
             fields.add("acquisition")
-            schema = "plugtest-census/2"
+            schema = "plugtest-census/2" if legacy_dtls else "plugtest-census/4"
             require(report.get("acquisition") == identity, "wrong group acquisition")
         require(set(report) == fields and report["group"] == group
                 and report["schema"] == schema and type(report["rows"]) is list,
@@ -78,7 +79,7 @@ def reconcile(group, planned, raw, identity):
             require(status != "WRONG_TOKEN_LENGTH" or
                     r["id"] in ("TD_COAP_CORE_10", "TD_COAP_CORE_11", "TD_COAP_CORE_12"),
                     "wrong token fixture")
-            allowed = skip_allowed(r["id"], r["server"])
+            allowed = skip_allowed(r["id"], r["server"], legacy_dtls=legacy_dtls)
             require(status != "SKIP" or allowed, "unexplained skip")
             require(status != "PASS" or not allowed, "pass for unavailable fixture")
             observed[key] = status
@@ -86,7 +87,7 @@ def reconcile(group, planned, raw, identity):
             for n, c, s in planned]
 
 
-def audit(archive, expected, suite, library, *, acquisition):
+def audit(archive, expected, suite, library, *, acquisition, legacy_dtls=False):
     identity = run_identity(acquisition, suite, library)
     meta, files = read_archive(archive, expected, suite, library, (PREFIX,))
     groups = schedule()
@@ -96,9 +97,10 @@ def audit(archive, expected, suite, library, *, acquisition):
     for group, planned in groups.items():
         raw = files.get(PREFIX + group + ".json")
         receipts[group] = digest(raw) if raw is not None else None
-        rows.extend(reconcile(group, planned, raw, identity))
+        rows.extend(reconcile(group, planned, raw, identity, legacy_dtls=legacy_dtls))
     counts = Counter(row["status"] for row in rows)
-    return dict(schema="plugtest-inventory/2", archive_sha256=expected, suite_source=suite,
+    return dict(schema="plugtest-inventory/3", archive_sha256=expected, suite_source=suite,
+                dtls03_servers=["coaptic"] if legacy_dtls else ["coaptic", "coap-rs"],
                 acquisition=identity, bound_groups=[g for g, sha in receipts.items() if sha and identity],
                 suite_dirty=meta["suite_dirty"], library_source=library, groups=receipts,
                 scheduled=len(rows), counts=dict(counts), rows=rows,
@@ -115,12 +117,14 @@ def main():
     mode.add_argument("--acquisition", metavar="RUN.ATTEMPT",
                       help="expected workflow run ID and attempt from the job")
     mode.add_argument("--unbound", action="store_true",
-                      help="read only local or historical version 1 groups without run identity")
+                      help="read groups without run identity")
+    parser.add_argument("--legacy-dtls", action="store_true",
+                        help="require version 1/2 receipts from the Coaptic-only loss server fixture")
     args = parser.parse_args()
     try:
         with args.archive.open("rb") as stream:
             report = audit(stream.read(LIMIT + 1), args.sha256, args.suite, args.library,
-                           acquisition=args.acquisition)
+                           acquisition=args.acquisition, legacy_dtls=args.legacy_dtls)
     except (OSError, EOFError, KeyError, RuntimeError, ValueError, zipfile.BadZipFile, zlib.error):
         parser.exit(2, "Invalid Plugtest archive, roster or source identity.\n")
     print(json.dumps(report, sort_keys=True, indent=2))
