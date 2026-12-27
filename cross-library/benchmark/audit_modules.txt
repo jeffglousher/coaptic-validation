@@ -16,6 +16,7 @@ test_observe_block_replay
 test_observe_peer
 test_plgd_vectors
 test_plugtest_census
+test_plugtest_history
 test_q1_cancel
 test_q1_combined
 test_q1_continue
