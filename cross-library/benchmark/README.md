@@ -145,7 +145,13 @@ python -B plugtest_census.py "$archive" --sha256 "$digest" \
   --suite "$suite_commit" --library "$library_commit"
 ```
 
-The default DTLS-enabled schedule covers three directions per scenario.
+The default DTLS-enabled schedule covers 59 scenarios in three directions
+each. The reader checks the exact scenario IDs in the expectation catalog
+against a fixed roster before it reads group results. The roster test compares
+all 177 positions with the identifiers in the
+[vendored CoAP#4 files](../../tests/plugtest/td-coap4/). A change to both the
+catalog and the group receipts cannot silently shorten the schedule.
+
 The [test harness](../../crates/coaptic-plugtest/README.md#directional-test-receipts)
 records each group before reporting its failures. The reader rejects duplicate
 positions, unknown directions and unexpected fields. An older archive without

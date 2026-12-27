@@ -1,7 +1,9 @@
 import io
 import json
+import re
 import unittest
 import zipfile
+from unittest.mock import patch
 
 import plugtest_census as census
 
@@ -39,6 +41,35 @@ class Census(unittest.TestCase):
         for group, count in {"CORE": 72, "BLOCK": 18, "LINK": 27, "OBS": 39, "DTLS": 21}.items():
             self.assertEqual(len(census.schedule()[group]), count)
         self.assertEqual(sum(r["id"] == "TD_COAP_CORE_01" for r in result["rows"]), 3)
+
+    def test_scenarios_match_vendored_plugtests(self):
+        directory = census.CATALOG.parents[3] / "tests/plugtest/td-coap4"
+        ids = []
+        for group in ("base", "block", "link", "dtls"):
+            text = (directory / (group + ".yml")).read_text(encoding="utf8")
+            ids.extend(re.findall(r"^(TD_COAP_\w+):", text, re.MULTILINE))
+        scheduled = [row for rows in census.schedule().values() for row in rows]
+        peers = ("coaptic", "coap-rs")
+        self.assertCountEqual(scheduled, [(td, c, s) for td in ids for c in peers for s in peers
+                                          if "coaptic" in (c, s)])
+
+    def test_catalog_and_receipts_cannot_drop_or_replace_the_same_case(self):
+        for replacement in (None, "TD_COAP_CORE_24"):
+            catalog = census.document(census.CATALOG.read_bytes())
+            entry = catalog.pop("TD_COAP_CORE_31")
+            data = reports()
+            rows = data["CORE"]["rows"]
+            if replacement is None:
+                rows[:] = [r for r in rows if r["id"] != "TD_COAP_CORE_31"]
+            else:
+                catalog[replacement] = entry
+                for row in rows:
+                    if row["id"] == "TD_COAP_CORE_31":
+                        row["id"] = replacement
+            with self.subTest(replacement=replacement), patch.object(census, "CATALOG") as source:
+                source.read_bytes.return_value = json.dumps(catalog).encode()
+                with self.assertRaisesRegex(ValueError, "scenario roster"):
+                    run(data)
 
     def test_failures_and_gaps_remain_visible(self):
         self.assertEqual(run({})["counts"], {"MISSING": 177})
