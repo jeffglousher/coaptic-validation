@@ -81,9 +81,9 @@ which positions require execution. Read the actual grade from the receipt.
 | DTLS | DTLS_01 and DTLS_03 | DTLS_01 and DTLS_03 | DTLS_01 and DTLS_03 |
 
 Nine Observe cases need controls the coap-rs server fixture lacks.
-The other three check registration and subsequent notifications. With coap-rs
+The other four check registration and subsequent notifications. With coap-rs
 as client, OBS_06 checks the response after a restart and OBS_11 checks
-application delivery after ACK loss. A failed check in any of these five
+application delivery after ACK loss. A failed check in any of these six
 mixed directions must stay visible. The focused tests below have their own
 peer selections.
 
@@ -270,7 +270,8 @@ Against the coap-rs server, both cases run. For OBS_12 the stock library
 processes Observe=1 before the application serves the GET. The UDP listener
 records the observer and a separate stock publisher. The suite compares
 the 14 observer datagrams with the client capture and checks all eight
-PUTs and replies. After cancellation it waits one second after each of
+PUTs and replies. For stock replay use `Catalog::grade_stock_cancel` to
+require the publisher evidence. After cancellation it waits one second after each of
 three PUTs and checks for server traffic and application delivery. Each
 gap must also span at least 950 ms on the capture clock. A fresh token
 on the same socket must receive two more changes. A working cancellation

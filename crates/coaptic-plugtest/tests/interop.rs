@@ -1359,6 +1359,11 @@ fn same_owner_get_preserves_observation_and_explicit_cancel_stops_it() {
         let mut seen = std::collections::HashSet::new();
         unique.sort_by_key(|p| p.t_ns);
         unique.retain(|p| seen.insert((p.src, p.dst, p.bytes.clone())));
+        if id == "TD_COAP_OBS_12" {
+            let owner_only = coaptic_plugtest::pcap::Capture::from_packets(unique.clone());
+            catalog.grade(id, &owner_only).unwrap();
+            assert!(catalog.grade_stock_cancel(&owner_only).is_err());
+        }
         for fault in [
             "request-path",
             "request-endpoint",
@@ -1517,7 +1522,7 @@ fn same_owner_get_preserves_observation_and_explicit_cancel_stops_it() {
     }
     let cancel = runner::run_td("TD_COAP_OBS_12", pair);
     save_observe_trial(&cancel, "-server-control");
-    let grade = catalog.grade("TD_COAP_OBS_12", &cancel.capture);
+    let grade = catalog.grade_stock_cancel(&cancel.capture);
     match cancel.error.as_deref() {
         None => grade.unwrap(),
         Some(runner::OBSERVE_SERVER_CANCEL_REGISTRATION) => {

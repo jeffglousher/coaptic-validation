@@ -300,7 +300,11 @@ fn grade_td(
                         hex: None,
                     });
             }
-            c.grade(id, &capture)
+            if id == "TD_COAP_OBS_12" && pair.server == "coap-rs" {
+                c.grade_stock_cancel(&capture)
+            } else {
+                c.grade(id, &capture)
+            }
         }) {
             Ok(()) => None,
             Err(e) => Some(format!("grade: {e}")),

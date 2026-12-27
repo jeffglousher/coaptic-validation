@@ -201,16 +201,18 @@ impl Catalog {
             .ok_or_else(|| format!("{td}: missing golden expectation"))?;
         grade_td(td, expect, capture)
     }
+
+    /// Grade OBS_12 for the stock coap-rs server. Always require the
+    /// publisher evidence before applying the common observer checks.
+    pub fn grade_stock_cancel(&self, capture: &Capture) -> Result<(), String> {
+        let owner = stock_cancel_observer(&capture.snapshot())?;
+        self.grade("TD_COAP_OBS_12", &Capture::from_packets(owner))
+    }
 }
 
 /// Grade one TD.
 pub fn grade_td(td: &str, expect: &ExpectTd, capture: &Capture) -> Result<(), String> {
     let packets = capture.snapshot();
-    let packets = if td == "TD_COAP_OBS_12" && packets.len() == 30 {
-        stock_cancel_observer(&packets)?
-    } else {
-        packets
-    };
     if matches!(td, "TD_COAP_CORE_15" | "TD_COAP_CORE_16") {
         // One lost GET, one retry, then the complete piggybacked or separate exchange.
         let count = if td == "TD_COAP_CORE_15" { 3 } else { 5 };
@@ -1555,7 +1557,7 @@ pub(crate) fn stock_cancel_observer(all: &[Packet]) -> Result<Vec<Packet>, Strin
             || ack.dst != publisher
             || q.ty() != Type::Confirmable
             || q.code() != Code::PUT
-            || q.token() != [u8::try_from(i + 1).unwrap()]
+            || q.token().as_bytes() != [u8::try_from(i + 1).unwrap()]
             || !mids.insert(q.message_id())
             || q.uri_path().collect::<Vec<_>>() != [Ok("obs")]
             || q.options().count() != 2
