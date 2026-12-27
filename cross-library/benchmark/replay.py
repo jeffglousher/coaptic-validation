@@ -131,10 +131,12 @@ def replay_udp(role, case, observed, *, receiver=False):
     drop = {"loss": 1, "pair-loss": 1, "block2-loss": 2, "pair-block2-loss": 2}.get(kind)
     if drop:
         delay = observed["request_retry_ms"]
-        require(type(delay) is int and 1000 <= delay <= 6000 and delay <= observed["elapsed_ms"],
+        require(type(delay) is int and type(observed["elapsed_ms"]) is int
+                and 1000 <= delay <= 6000 and delay <= observed["elapsed_ms"],
                 "invalid retry time")
         if role == "pair":
-            require(observed["dropped_request"] == drop, "wrong relay loss index")
+            require(type(observed["dropped_request"]) is int and observed["dropped_request"] == drop,
+                    "wrong relay loss index")
             fault = f"Relay dropped CON request {drop} before forwarding."
         else:
             fault = ("Dropped first CON request. The reference sent no reply." if drop == 1
@@ -186,7 +188,7 @@ def replay_udp(role, case, observed, *, receiver=False):
     if not blockwise:
         require(not {"blocks", "assembled_body_sha256"} & observed.keys(), "unexpected block summary")
     if blockwise:
-        require(observed["blocks"] == len(mids), "wrong block count")
+        require(type(observed["blocks"]) is int and observed["blocks"] == len(mids), "wrong block count")
         if role == "server":
             require(observed["assembled_body_sha256"] == sha256(body).hexdigest(), "wrong body hash")
     if kind == "discovery":
@@ -195,6 +197,8 @@ def replay_udp(role, case, observed, *, receiver=False):
         check_discovery(reply)
     wire.check_response(case, reply.code, body)
     if role != "server":
+        require(type(observed["client_exit"]) is int and type(observed["client_stdout"]) is str,
+                "invalid client process receipt")
         parts = observed["client_stdout"].split()
         expected = ["RESULT", str(reply.code)] + ([body.hex()] if body else [])
         require(observed["client_exit"] == 0 and parts == expected, "client output differs from wire")
@@ -207,7 +211,8 @@ def replay_pass(case, row):
         observed = row["observed"]
         require(type(observed["elapsed_ms"]) is int and observed["elapsed_ms"] >= 0, "invalid duration")
         if case["kind"] == "oscore-c1":
-            require(observed["vector"] == "RFC 8613 Appendix C.1" and observed["exit"] == 0
+            require(observed["vector"] == "RFC 8613 Appendix C.1"
+                    and type(observed["exit"]) is int and observed["exit"] == 0
                     and observed["stdout"].split() == ["OSCORE-C1", *case["expected_" + role]]
                     and observed["datagrams"] == [], "wrong vector output")
         else:
