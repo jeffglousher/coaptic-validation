@@ -46,6 +46,14 @@ python -B audit_errata.py --live
 python -B audit_errata.py --index SAVED_FULL_INDEX
 ```
 
+Run `python -B audit_errata.py --markdown` for the offline review. It links
+each of the 71 reports to the original publication and shows the RFC Editor
+status beside the suite's test note. Use verified corrections where applicable.
+Treat reported and held changes as review questions. Rejected changes add
+no test requirements. For example, [5429](https://www.rfc-editor.org/errata/eid5429)
+does not require ascending Message IDs. Check reuse for each destination
+against [RFC 7252 section 4.4](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.4).
+
 The projection records document, section, disposition, type, update date
 and a digest of the original text, correction and notes. It omits reporter
 identities. Reconcile any new, removed or changed record against the
