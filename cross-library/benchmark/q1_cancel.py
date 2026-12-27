@@ -52,6 +52,17 @@ def encode(data):
     return json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
 
+def read_record(path, pin, reason):
+    require(not path.is_symlink(), reason)
+    raw = path.read_bytes()
+    require(sha256(raw).hexdigest() == pin, reason)
+    data = json.loads(raw)
+    # Match save() byte for byte. A digest alone can bind conflicting JSON
+    # fields that different readers resolve to different verdicts.
+    require(type(data) is dict and encode(data) + b"\n" == raw, "noncanonical " + path.name)
+    return data
+
+
 def mid(number):
     return number.to_bytes(2, "big")
 
@@ -749,9 +760,9 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
            repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
            reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
            immediate_reply=False, notify=False, notify_continue=False, notify_age=False, report_ids=False, report_match=False):
-    require(not (folder/"finish.json").is_symlink() and not (folder/"plan.json").is_symlink()
-            and digest(folder/"finish.json") == seal, "finish receipt mismatch")
-    finish = json.loads((folder/"finish.json").read_bytes())
+    finish = read_record(folder/"finish.json", seal, "finish receipt mismatch")
+    require(finish.keys() == {"plan", "hashes"} and type(finish["hashes"]) is list
+            and all(type(pin) is str for pin in finish["hashes"]), "invalid finish receipt")
     frozen = plan(files, body_token, pressure, response_tokens=response_tokens,
                   reply_recovery=reply_recovery, reply_large=reply_large, continue_recovery=continue_recovery,
                   reply_isolation=reply_isolation, combined=combined,
@@ -761,8 +772,8 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
                   deferred_reply=deferred_reply,
                   deferred_progress=deferred_progress, immediate_reply=immediate_reply,
                   notify=notify, notify_continue=notify_continue, notify_age=notify_age)
-    require(finish["plan"] == digest(folder/"plan.json") and
-            (folder/"plan.json").read_bytes() == encode(frozen) + b"\n", "changed plan")
+    recorded = read_record(folder/"plan.json", finish["plan"], "changed plan")
+    require(encode(recorded) == encode(frozen), "changed plan")
     schedule = frozen["order"]
     names = [f"trial-{i:03}.json" for i in range(len(schedule))]
     require({p.name for p in folder.iterdir()} == {*names, "finish.json", "plan.json"}, "file set")
@@ -772,8 +783,7 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
     results = []
     for i, (name, expected, pin) in enumerate(zip(names, schedule, finish["hashes"], strict=True)):
         path = folder/name
-        require(not path.is_symlink() and digest(path) == pin, "trial digest")
-        row = json.loads(path.read_bytes())
+        row = read_record(path, pin, "trial digest")
         require(type(row["index"]) is int and row["index"] == i
                 and encode([row["side"], row["role"], row["case"]]) == encode(expected)
                 and type(row["start"]) is int and type(row["end"]) is int
