@@ -587,6 +587,33 @@ The reference measures elapsed time including its own work. The five
 processes share a host, and CPU and memory samples exclude setup. No speed
 or memory ranking, client-library result or product qualification follows.
 
+### Compare one server capture offline
+
+Keep the acquisition commit and the printed digest separately from the
+archive. Use a checkout with matching acquisition scripts. The export
+accepts either LF or CRLF source files. It rejects a different revision
+in the receipt or a change to any of the four recorded scripts.
+
+```sh
+python soak_report.py SOAK NEW_REPORT --common COMMON/results.json --sha256 DIGEST --runner ACQUISITION_COMMIT
+```
+
+Open `NEW_REPORT/index.html` locally. Filter by server or verdict and expand
+a server for its distribution, recovery and process history. Each chart
+uses the same scale across servers. The period table also gives the exact
+values. `summary.md`, `operations.csv` and `samples.csv` use the same record
+as the comparison. The CSV slot index starts at zero. Times are in
+nanoseconds except CPU seconds. Memory counters are bytes.
+
+A complete capture can contain failures. The command writes the report
+and exits unsuccessfully for any nonpassing or ungraded server. An
+interrupted prefix shows observations without a verdict. The export omits
+packet bodies, process identifiers, sockets, paths and diagnostic text.
+Keep it private because source and executable identities remain visible.
+Retain the original capture and independent pins for verification. The
+export cannot establish provenance by itself. Legacy captures lack the
+required worker receipts and use the separate replay above.
+
 ## Socket readiness control
 
 The reuse evidence at 34fc04e uses the historical 2 ms sleep. The common
