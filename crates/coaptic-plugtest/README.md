@@ -21,7 +21,7 @@ The focused CORE_01 repeat does not add another position.
 On GitHub Actions, each `plugtest-census/2` receipt includes the prepared
 suite and library commits, workflow run ID and attempt. Captures require
 `COAPTIC_PREPARED_CAPTURE_SUITE` and `COAPTIC_PREPARED_CAPTURE_CORE` from
-the source preparation step. Missing or malformed IDs stop the write.
+the workflow inputs. Missing or malformed IDs stop the write.
 Local runs outside Actions emit `plugtest-census/1` without this identity.
 See the [archive reader](../../cross-library/benchmark/README.md#reconcile-the-hosted-plugtest-schedule)
 for the two verification modes.

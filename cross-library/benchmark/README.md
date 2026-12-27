@@ -155,9 +155,12 @@ still counts as missing even when the expected run is known.
 
 For local and historical version 1 receipts, replace `--acquisition` and its
 value with `--unbound`. The inventory then shows a null acquisition and no
-bound groups. Mixing receipt versions is invalid. These checks catch unchanged
-copies from another run or attempt. They cannot detect someone rewriting the
-identifiers before upload or establish that packets match a claimed outcome.
+bound groups. Version 1 cannot establish freshness. Mixing versions is invalid.
+
+Only version 2 with an independently supplied run ID and attempt detects
+unchanged copies from another run or attempt. This check cannot detect someone
+rewriting the identifiers before upload or establish that packets match a
+claimed outcome.
 
 The default DTLS-enabled schedule covers 59 scenarios in three directions
 each. The reader checks the exact scenario IDs in the expectation catalog
