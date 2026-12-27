@@ -43,6 +43,28 @@ class AtomicServer(unittest.TestCase):
         events[2]["replies"][0]["data"] = events[2]["replies"][0]["data"][:-2]+"23"
         self.assertEqual(grade("reduce", events)["issues"][0][0], 2)
 
+    def test_reserved_block1_on_gap_error(self):
+        # 4.08 need not echo our requested block. Any Block1 it does carry
+        # must still use a valid UDP SZX, including on a separate reply.
+        for separate in (False, True):
+            for option in ("d10e77", "d20e0077", "d30e000077", "d10e7f"):
+                with self.subTest(separate=separate, option=option):
+                    events = ideal("gap")
+                    gap = events[2]
+                    if separate:
+                        gap["replies"] = [dict(ns=10, data="60000193"),
+                                          dict(ns=100, data="4188123431")]
+                        gap["ack"] = "60001234"
+                    reply = gap["replies"][-1]
+                    original = reply["data"]
+                    reply["data"] = original + "d10e74"
+                    self.assertEqual(grade("gap", events)["status"], "PASS")
+                    reply["data"] = original + option
+                    result = grade("gap", events)
+                    self.assertEqual(result["status"], "FAIL")
+                    self.assertEqual(result["issues"], [[2, "unexpected Block1 size exponent for UDP"]])
+                    self.assertEqual(result["counts"], ["0:0", "0:0", "1:1"])
+
     def test_separate(self):
         events = ideal("gap")
         gap = events[2]

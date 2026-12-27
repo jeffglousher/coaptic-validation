@@ -43,6 +43,25 @@ class WireTests(unittest.TestCase):
                               b"x" * 64, options=wire.block2_option(0, True, 2))
         self.assertEqual(wire.block2(wire.decode(reply)), (0, True, 2))
 
+    def test_block_size_examples(self):
+        # RFC 7959 section 3, erratum 7523. Figures use byte counts in
+        # the third field. The wire carries the exponent (low three bits).
+        reply = wire.response(wire.ACK, 69, wire.REQUEST_MID, wire.REQUEST_TOKEN,
+                              b"x" * 32, options=bytes.fromhex("d10a21"))
+        self.assertEqual(wire.block2(wire.decode(reply)), (2, False, 1))
+        self.assertEqual(wire.block2_option(2, False, 1), bytes.fromhex("d10a21"))
+        for exponent, size in enumerate((16, 32, 64, 128, 256, 512, 1024)):
+            option = bytes([0xd1, 10, 8 + exponent])
+            for length in (size - 1, size, size + 1):
+                packet = wire.response(wire.ACK, 69, wire.REQUEST_MID, wire.REQUEST_TOKEN,
+                                       b"x" * length, options=option)
+                with self.subTest(exponent=exponent, length=length):
+                    if length == size:
+                        self.assertEqual(wire.block2(wire.decode(packet)), (0, True, exponent))
+                    else:
+                        with self.assertRaises(wire.Mismatch):
+                            wire.decode(packet)
+
     def test_block2_outside_block_case(self):
         for option in (b"\xc1\x08", b"\xc1\x07", b"\xc0\x00", b"\xc4\0\0\0\0"):
             with self.subTest(option=option), self.assertRaises(wire.Mismatch):
