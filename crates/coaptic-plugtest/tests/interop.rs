@@ -93,11 +93,67 @@ fn token_fixture_does_not_credit_a_different_stimulus_to_any_direction() {
                 id: id.into(),
                 pair,
                 error: Some("grade failure".into()),
-                capture: token_exchange(token, token, true),
+                capture: coaptic_plugtest::pcap::Capture::from_packets(
+                    token_exchange(token, token, true).snapshot()[..1].to_vec(),
+                ),
             };
             assert_eq!(verdict(&r), Verdict::WrongTokenLength);
             assert_eq!(census_row(&r, &verdict(&r))["status"], "WRONG_TOKEN_LENGTH");
         }
+    }
+}
+
+#[test]
+fn token_fixture_rejects_protected_or_ambiguous_evidence() {
+    for protected in [false, true] {
+        let cap = token_exchange(b"", b"", true);
+        let mut packets = cap.snapshot();
+        if protected {
+            packets[1].decrypted = true;
+        } else {
+            let mut reverse = token_exchange(b"a", b"a", true).snapshot().remove(0);
+            std::mem::swap(&mut reverse.src, &mut reverse.dst);
+            packets.push(reverse);
+        }
+        let r = runner::TdResult {
+            id: "TD_COAP_CORE_12".into(),
+            pair: runner::default_pairs()[0],
+            error: Some("grade failure".into()),
+            capture: coaptic_plugtest::pcap::Capture::from_packets(packets),
+        };
+        assert_eq!(verdict(&r), Verdict::Fail);
+        assert!(Catalog::load().unwrap().grade(&r.id, &r.capture).is_err());
+    }
+}
+
+#[test]
+fn token_fixture_separate_response_must_follow_the_empty_ack() {
+    use coaptic_plugtest::pcap::{Capture, Packet};
+    let client = "127.0.0.1:1".parse().unwrap();
+    let server = "127.0.0.1:2".parse().unwrap();
+    let send = |t_ns, src, dst, bytes: &[u8]| Packet {
+        t_ns,
+        src,
+        dst,
+        bytes: bytes.to_vec(),
+        decrypted: false,
+    };
+    let reply = b"\x41\x45\x00\x08a\xc0\xffseparate-payload";
+    let packets = vec![
+        send(1, client, server, b"\x41\x01\x00\x07a\xb8separate"),
+        send(3, server, client, b"\x60\x00\x00\x07"),
+        send(4, server, client, reply),
+        send(5, client, server, b"\x60\x00\x00\x08"),
+    ];
+    let catalog = Catalog::load().unwrap();
+    let td = "TD_COAP_CORE_11";
+    catalog
+        .grade(td, &Capture::from_packets(packets.clone()))
+        .unwrap();
+    for index in [1, 4] {
+        let mut early = packets.clone();
+        early.insert(index, send(2, server, client, reply));
+        assert!(catalog.grade(td, &Capture::from_packets(early)).is_err());
     }
 }
 
@@ -166,14 +222,19 @@ enum Verdict {
 }
 
 fn verdict(r: &runner::TdResult) -> Verdict {
+    use coaptic_plugtest::grade::{TokenFixtureError, check_token_fixture};
     if matches!(
         r.id.as_str(),
         "TD_COAP_CORE_10" | "TD_COAP_CORE_11" | "TD_COAP_CORE_12"
-    ) && r.capture.snapshot().iter().any(|packet| {
-        coaptic::message::decode(&packet.bytes)
-            .is_ok_and(|msg| coaptic_plugtest::grade::wrong_request_token_length(&r.id, &msg))
-    }) {
-        return Verdict::WrongTokenLength;
+    ) {
+        let packets = r.capture.snapshot();
+        if !packets.is_empty() {
+            match check_token_fixture(&r.id, &packets) {
+                Err(TokenFixtureError::WrongTokenLength) => return Verdict::WrongTokenLength,
+                Err(TokenFixtureError::ConflictingCapture) => return Verdict::Fail,
+                Ok(()) => {}
+            }
+        }
     }
     match r.error.as_deref() {
         Some(e) if e.starts_with("SKIP:") => {
