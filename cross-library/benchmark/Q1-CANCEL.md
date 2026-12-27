@@ -1283,3 +1283,43 @@ cover missing Observe payloads and token matching. Slot occupancy, exact
 commands and application delivery are service criteria. The driver records
 the next wake-up without grading its value. These checks do not qualify
 protected traffic, CON, asynchronous clients or a complete implementation.
+
+## Ordinary responses to a missing-block request
+
+Use the [full response build](#full-response-collection) in a fresh
+directory per image. Retain the printed seal outside it with the exact
+source, compiler, features and executable identity.
+
+~~~sh
+python -B q1_cancel.py NEW_DIRECTORY IMAGE --observe-replies
+python -B q1_cancel.py NEW_DIRECTORY IMAGE --observe-replies --verify FINISH_SHA256
+~~~
+
+Profile `unprotected-app-observe-repair-replies/1` checks an unprotected
+NON client against the loopback origin. After delivering notification A,
+the origin omits block 0 or 1 of B. Require the client's matching Q-Block2
+request before proceeding. Run the two gaps and five conditions forward
+and in reverse, for 20 trials per image. C and D use the registration token.
+
+| Response after the request | Required application behavior |
+| --- | --- |
+| No reply | Stay pending, then deliver C and D. |
+| Requested part of B with Q-Block2 | Collect B once, then C and D. |
+| Plain 2.05 on the repair token | Stay pending, then deliver C and D. |
+| Plain 4.04 on the repair token | Stay pending, then deliver C and D. |
+| 4.04 on the registration token | Deliver the error once, end the relationship and ignore C and D. |
+
+The last three conditions need distinguishable tokens. When the tokens
+coincide, withhold the response and retain the trial as inconclusive with
+no credit. A failed prerequisite still fails. Check application reads
+between parts and after collection. Require successful cancellation only
+for a live registration. After termination, allow silence or one matching
+empty Reset per late notification. The driver records slot counts and wake
+times without scoring them.
+
+[RFC 7641 section 3.2](https://www.rfc-editor.org/rfc/rfc7641.html#section-3.2)
+describes terminal notifications. [RFC 9177 section 4.5](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.5)
+covers missing payloads and [section 6](https://www.rfc-editor.org/rfc/rfc9177.html#section-6)
+covers tokens. The specific application delivery and cancellation rules
+are suite service criteria. These results do not cover automatic recovery
+timing, protected traffic, CON or asynchronous clients.

@@ -30,6 +30,7 @@ test_q2_spacing
 test_q2_watch
 test_q2_watch_renewal
 test_q2_watch_repair
+test_q2_watch_replies
 test_rs_limit
 test_server_soak
 test_soak_report

@@ -576,6 +576,9 @@ def judge(row, step):
         import q2_notify
         return q2_notify.judge(row, step)
     if row["role"] == "watch":
+        if row["case"][0] == "repair-reply":
+            import q2_watch_replies
+            return q2_watch_replies.judge(row, step)
         if row["case"][0] == "renewal":
             import q2_watch_renewal
             return q2_watch_renewal.judge(row, step)
@@ -665,7 +668,8 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
          combined_delivery=False, combined_full=False, repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
          reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
          immediate_reply=False, notify=False, notify_continue=False, notify_age=False, report_ids=False, report_match=False,
-         retention=False, retention_boundary=False, observe_replacement=False, observe_repair=False, observe_renewal=False):
+         retention=False, retention_boundary=False, observe_replacement=False, observe_repair=False, observe_renewal=False,
+         observe_replies=False):
     scope = "/body-token" if body_token else "/slot-pressure" if pressure else ""
     if response_tokens:
         scope = "/response-tokens/1"
@@ -674,7 +678,7 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
              reply_isolation, combined, combined_delivery, combined_full, repair_spacing, repair_feedback, reply_spacing,
              reply_progress, reply_late_poll, upload_history, deferred_reply, deferred_progress, immediate_reply, notify,
              notify_continue, notify_age, report_ids, report_match, retention, retention_boundary, observe_replacement, observe_repair,
-             observe_renewal)
+             observe_renewal, observe_replies)
     single = any(modes[3:])
     require(sum(modes) <= 1, "separate control schedules")
     require(len(binaries) == len(set(binaries)) == (1 if single else 2),
@@ -683,7 +687,14 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
     if response_tokens:
         references.extend(["9177/4.1", "7252/4.3", "7252/5.3.2", "7252/5.10.3"])
     helpers = [wire, q]
-    if observe_renewal:
+    if observe_replies:
+        import q2_watch_renewal
+        import q2_watch_replies
+        profile, schedule = q2_watch_replies.PROFILE, q2_watch_replies.schedule()
+        helpers.extend([q2_watch_renewal, q2_watch_replies])
+        references = ["7641/3.1", "7641/3.2", "7641/3.4", "9177/4.4", "9177/4.5",
+                      "9177/6", "9177/7.2", "7252/4.4", "7252/5.3.2"]
+    elif observe_renewal:
         import q2_watch_renewal
         profile, schedule = q2_watch_renewal.PROFILE, q2_watch_renewal.schedule()
         helpers.append(q2_watch_renewal)
@@ -821,7 +832,8 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
            combined_delivery=False, combined_full=False, repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
            reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
            immediate_reply=False, notify=False, notify_continue=False, notify_age=False, report_ids=False, report_match=False,
-           retention=False, retention_boundary=False, observe_replacement=False, observe_repair=False, observe_renewal=False):
+           retention=False, retention_boundary=False, observe_replacement=False, observe_repair=False, observe_renewal=False,
+           observe_replies=False):
     finish = read_record(folder/"finish.json", seal, "finish receipt mismatch")
     require(finish.keys() == {"plan", "hashes"} and type(finish["hashes"]) is list
             and all(type(pin) is str for pin in finish["hashes"]), "invalid finish receipt")
@@ -836,7 +848,8 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
                   deferred_progress=deferred_progress, immediate_reply=immediate_reply,
                   notify=notify, notify_continue=notify_continue, notify_age=notify_age, retention=retention,
                   retention_boundary=retention_boundary, observe_replacement=observe_replacement,
-                  observe_repair=observe_repair, observe_renewal=observe_renewal)
+                  observe_repair=observe_repair, observe_renewal=observe_renewal,
+                  observe_replies=observe_replies)
     recorded = read_record(folder/"plan.json", finish["plan"], "changed plan")
     require(encode(recorded) == encode(frozen), "changed plan")
     schedule = frozen["order"]
@@ -881,7 +894,8 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
             combined_delivery=False, combined_full=False, repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
             reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
             immediate_reply=False, notify=False, notify_continue=False, notify_age=False, report_ids=False, report_match=False,
-            retention=False, retention_boundary=False, observe_replacement=False, observe_repair=False, observe_renewal=False):
+            retention=False, retention_boundary=False, observe_replacement=False, observe_repair=False, observe_renewal=False,
+            observe_replies=False):
     require(not folder.is_relative_to(ROOT) and not folder.exists(), "new private destination required")
     frozen = plan(files, body_token, pressure, response_tokens=response_tokens,
                   reply_recovery=reply_recovery, reply_large=reply_large, continue_recovery=continue_recovery,
@@ -894,7 +908,8 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
                   deferred_progress=deferred_progress, immediate_reply=immediate_reply,
                   notify=notify, notify_continue=notify_continue, notify_age=notify_age, retention=retention,
                   retention_boundary=retention_boundary, observe_replacement=observe_replacement,
-                  observe_repair=observe_repair, observe_renewal=observe_renewal)
+                  observe_repair=observe_repair, observe_renewal=observe_renewal,
+                  observe_replies=observe_replies)
     folder.mkdir()
     record = dict(plan=save(folder/"plan.json", frozen), hashes=[])
     for i, (side, role, case) in enumerate(frozen["order"]):
@@ -925,7 +940,8 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
                  deferred_progress=deferred_progress, immediate_reply=immediate_reply,
                  notify=notify, notify_continue=notify_continue, notify_age=notify_age, retention=retention,
                  retention_boundary=retention_boundary, observe_replacement=observe_replacement,
-                 observe_repair=observe_repair, observe_renewal=observe_renewal) == frozen, "inputs changed")
+                 observe_repair=observe_repair, observe_renewal=observe_renewal,
+                 observe_replies=observe_replies) == frozen, "inputs changed")
     return save(folder/"finish.json", record)
 
 
@@ -983,6 +999,8 @@ if __name__ == "__main__":
                       help="check 32 KiB NON Q-Block1 feedback, report history and a new write")
     mode.add_argument("--continue-recovery", action="store_true",
                       help="check NON Q-Block1 client pacing across two set boundaries")
+    mode.add_argument("--observe-replies", action="store_true",
+                      help="distinguish repair replies from terminal Observe notifications")
     mode.add_argument("--observe-renewal", action="store_true",
                       help="renew or replace an observation with an outstanding Q-Block2 repair")
     mode.add_argument("--observe-repair", action="store_true",
@@ -1009,7 +1027,7 @@ if __name__ == "__main__":
                     notify=args.notify, notify_continue=args.notify_continue, notify_age=args.notify_age,
                     retention=args.retention, retention_boundary=args.retention_boundary,
                     observe_replacement=args.observe_replacement, observe_repair=args.observe_repair,
-                    observe_renewal=args.observe_renewal)
+                    observe_renewal=args.observe_renewal, observe_replies=args.observe_replies)
     seal = args.verify
     if seal is None:
         seal = capture(target, images, args.body_token, args.slot_pressure, **selected)
