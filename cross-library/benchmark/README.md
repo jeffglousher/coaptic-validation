@@ -135,6 +135,25 @@ absent. Preserve actual endpoint failures. Track approval for any
 exclusion separately. Test a different version or provider under
 its own identity and retain the original row.
 
+## Reconcile the hosted Plugtest schedule
+
+Use the uploaded ZIP and external source pins described below. Run from
+this directory with the matching version of the suite catalog.
+
+```sh
+python -B plugtest_census.py "$archive" --sha256 "$digest" \
+  --suite "$suite_commit" --library "$library_commit"
+```
+
+The default DTLS-enabled schedule covers three directions per scenario.
+The [test harness](../../crates/coaptic-plugtest/README.md#directional-test-receipts)
+records each group before reporting its failures. The reader rejects duplicate
+positions, unknown directions and unexpected fields. An older archive without
+receipts shows missing rows even if its group tests succeeded. Exit 1 preserves
+missing or failing positions. Exit 2 means the input was invalid. Exit 0 permits
+documented fixture skips, which receive no pass credit. A receipt describes the
+harness verdict only. Check the corresponding wire evidence separately.
+
 ## Replay the hosted Observe block exchanges
 
 Run [observe_block_replay.py](observe_block_replay.py) from this directory.

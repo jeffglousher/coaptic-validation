@@ -11,6 +11,24 @@ cargo run -p coaptic-plugtest --bin dogfood -- --iterations 2 --compare crates/c
 cargo run -p coaptic-plugtest --features oscore --bin dogfood -- --oscore --iterations 2 --compare crates/coaptic-plugtest/baselines/dogfood-oscore.json
 ```
 
+### Directional test receipts
+
+Set `COAPTIC_OBSERVE_CAPTURE_DIR` to a fresh directory for each run. The default
+integration groups write `census/{CORE,BLOCK,LINK,OBS,DTLS}.json` there. DTLS
+requires its feature. The expanded LINK capture mode uses a separate schedule.
+The focused CORE_01 repeat does not add another position.
+
+Each `plugtest-census/1` document lists the group and one row per scenario,
+client and server. The default schedule with DTLS has 59 scenarios and three
+directions, for 177 positions. The harness checks the full roster before writing
+and retains failed groups. Only `PASS` represents a successful harness grade.
+`FAIL`, `UNEXPECTED_SKIP` and `EMPTY_CAPTURE` fail the group. `SKIP` records a
+known fixture gap and grants no credit. A missing file or row leaves a gap.
+
+The receipt omits packets and diagnostics. Keep the enclosing archive and its
+source identity together. Use separate wire evidence for independent replay.
+A group result alone cannot assign individual grades.
+
 Timed mixed-stack dogfood (coap-rs client → coaptic server and the swap): GET/PUT/POST, Observe register/deregister, Block2/Block1. The run fails if mixed-stack `observe_register` / `observe_cancel` or Block assemble stay cold — not only `--compare`. A third leg is coaptic↔coaptic Observe **notify collect** (`App::notify` → client `take_response`) so `observe_notify` is not left cold — coap-rs is a register/deregister stub. `--oscore` (feature `oscore`) adds a coaptic↔coaptic OSCORE GET/PUT/POST loop plus Observe register/notify collect and Inner Block-wise (Block2 GET /large, Block1 PUT /large-update) with mirrored caller-owned `SecurityContext`s; the run fails if protect/unprotect, protected notify, or protected Block stays cold, or a token-matching plain 2.xx / plaintext notify completes a Call. The `coap` 0.28 peer has no OSCORE API. Default is 50 iterations; short CI smoke: `--iterations 2` and `--oscore --iterations 2`. Prints wall min/mean/p50/p99/max, Engine occupancy, `app.metrics()`, and a **coverage** section (mixed vs still coaptic-only).
 
 **Covered (coap-rs, both directions):** GET/PUT/POST `/test`, Observe register/deregister `/obs`, Block2 GET `/large`, Block1 PUT `/large-update`.

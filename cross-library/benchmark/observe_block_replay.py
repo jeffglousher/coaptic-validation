@@ -179,7 +179,7 @@ def row(files, case, client, histories):
     return dict(rec, status="WIRE_VERIFIED")
 
 
-def audit(archive, expected, suite, library):
+def read_archive(archive, expected, suite, library, prefixes):
     require(0 < len(archive) <= LIMIT and digest(archive) == expected, "archive digest or size")
     with zipfile.ZipFile(io.BytesIO(archive)) as z:
         names = z.namelist()
@@ -189,12 +189,17 @@ def audit(archive, expected, suite, library):
                     for x in z.infolist()), "archive compression")
         # Read only the exact capture paths. Do not extract the archive.
         files = {n: z.read(n) for n in names if n == "validation-source.json" or
-                 n.startswith((ROOT + "TD_COAP_OBS_13-", ROOT + "TD_COAP_OBS_14-",
-                               ROOT + "obs-13-", ROOT + "obs-14-"))}
+                 n.startswith(prefixes)}
     meta = document(files.pop("validation-source.json"))
     require(all(re.fullmatch("[0-9a-f]{40}", pin) for pin in (suite, library)) and
             meta["suite_source"] == suite and meta["source"] == meta["library_revision"] == library
             and meta["dirty"] is False and type(meta["suite_dirty"]) is bool, "source mismatch")
+    return meta, files
+
+
+def audit(archive, expected, suite, library):
+    prefixes = (ROOT + "TD_COAP_OBS_13-", ROOT + "TD_COAP_OBS_14-", ROOT + "obs-13-", ROOT + "obs-14-")
+    meta, files = read_archive(archive, expected, suite, library, prefixes)
     expected_files = {ROOT + filename for case in CASES for client in CLIENTS
                       for filename in (f"TD_COAP_OBS_{case}-{client}-counts.json",
                                        f"obs-{case}-{client}.pcap")}
