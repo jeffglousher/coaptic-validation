@@ -1028,7 +1028,7 @@ fn handle_request(
             }
             (RequestType::Get, "large") => {
                 resp.set_status(ResponseType::Content);
-                resp.message.payload = site::large_body();
+                resp.message.payload = site::response_body().to_vec();
                 resp.message.set_content_format(LiteCf::TextPlain);
             }
             (RequestType::Put, "large-update") => {
@@ -1052,7 +1052,7 @@ fn handle_request(
                     .filter(|n| *n > 0 && request.message.get_option(CoapOption::Block1).is_none());
                 site::record_upload("large-post", &request.message.payload, continuation);
                 resp.set_status(ResponseType::Changed);
-                resp.message.payload = site::large_body();
+                resp.message.payload = site::response_body().to_vec();
                 resp.message.set_content_format(LiteCf::TextPlain);
             }
             (RequestType::Get, "obs" | "obs-non") => {

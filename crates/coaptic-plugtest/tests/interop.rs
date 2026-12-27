@@ -456,6 +456,17 @@ fn td_core_01_pcap_green() {
 #[test]
 #[ignore = "standalone historical profile, run with --ignored --exact"]
 fn td_coap_direct() {
+    direct_matrix(false);
+}
+
+/// Force the first retrieval to be non-final at any legal UDP block size.
+#[test]
+#[ignore = "standalone 3,000-byte reply profile, run with --ignored --exact"]
+fn td_coap_retrievals() {
+    direct_matrix(true);
+}
+
+fn direct_matrix(extended: bool) {
     assert!(
         std::env::var_os("COAPTIC_LINK_PROFILE").is_none(),
         "the direct matrix requires the historical LINK profile"
@@ -467,6 +478,9 @@ fn td_coap_direct() {
         .copied()
         .collect();
     assert_eq!(ids.len(), 39);
+    if extended {
+        ids = vec!["TD_COAP_BLOCK_02", "TD_COAP_BLOCK_05"];
+    }
     assert_eq!(
         ids.iter().collect::<std::collections::HashSet<_>>().len(),
         ids.len()
@@ -501,7 +515,11 @@ fn td_coap_direct() {
     }
     for id in ids {
         for &pair in &pairs {
-            let (result, uploads) = runner::run_with_uploads(id, pair);
+            let (result, uploads) = if extended {
+                runner::run_extended_reply(id, pair)
+            } else {
+                runner::run_with_uploads(id, pair)
+            };
             assert_eq!(result.pair, pair);
             assert_eq!(result.id, id);
             let status = verdict(&result);
@@ -525,11 +543,13 @@ fn td_coap_direct() {
             rows.push(row);
         }
     }
-    assert_eq!(rows.len(), 156);
+    assert_eq!(rows.len(), if extended { 8 } else { 156 });
     if let Some(dir) = &output {
         let file = std::fs::File::create_new(dir.join("results.json")).unwrap();
         let report = serde_json::json!({
-            "schema": "direct-matrix/2", "order": order, "rows": rows,
+            "schema": "direct-matrix/3", "order": order, "rows": rows,
+            "profile": if extended { "intermediate-retrieval" } else { "direct" },
+            "block_response_bytes": if extended { 3000 } else { 2000 },
         });
         serde_json::to_writer(file, &report).unwrap();
     }
@@ -2564,7 +2584,17 @@ fn download_checks_bind_each_slice_to_the_request() {
     let grade = |c: &Capture| catalog.grade("TD_COAP_BLOCK_02", c);
     grade(&cap).unwrap();
     assert!(catalog.grade("TD_COAP_BLOCK_01", &cap).is_err());
-    for fault in 0..20 {
+    let mut extended = Catalog::load().unwrap();
+    extended
+        .tds
+        .get_mut("TD_COAP_BLOCK_02")
+        .unwrap()
+        .block
+        .as_mut()
+        .unwrap()
+        .extended_reply = true;
+    assert!(extended.grade("TD_COAP_BLOCK_02", &cap).is_err());
+    for fault in 0..22 {
         let mut p = cap.snapshot();
         match fault {
             0 => *p[1].bytes.last_mut().unwrap() ^= 1,
@@ -2586,6 +2616,12 @@ fn download_checks_bind_each_slice_to_the_request() {
             16 => p[2].bytes[1] = 2,
             17 => p[2].bytes[6] ^= 1,
             18 => p[1].bytes[5] = 0xb0,
+            19 => {
+                p[2].bytes.splice(5..6, [0x31, b'x', 0x85]);
+            }
+            20 => {
+                p[2].bytes.splice(5..6, [0x60, 0x55]);
+            }
             _ => {
                 p[4].bytes[3] = 0;
                 p[5].bytes[3] = 0;

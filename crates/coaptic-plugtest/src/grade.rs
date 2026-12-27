@@ -133,6 +133,9 @@ pub struct ExpectDtls {
 /// Block-wise train checked against the capture, not only the first slice.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ExpectBlockTrain {
+    /// Standalone continuation profile, set by the runner before grading.
+    #[serde(skip)]
+    pub extended_reply: bool,
     /// `block2-early`, `block2-late`, `block1`, or `block1-then-block2`.
     pub kind: String,
     /// Uri-Path of the transfer.
@@ -1818,6 +1821,16 @@ fn observe_increased(prev: u32, next: u32) -> bool {
     (1..0x0080_0000).contains(&delta)
 }
 
+impl ExpectBlockTrain {
+    fn response_len(&self) -> usize {
+        if self.extended_reply {
+            crate::site::EXTENDED_LEN
+        } else {
+            crate::site::LARGE_LEN
+        }
+    }
+}
+
 fn grade_block_train(
     td: &str,
     expect: &ExpectBlockTrain,
@@ -1862,6 +1875,12 @@ fn grade_block2(
         {
             return Err(format!("{td}: wrong download endpoint"));
         }
+        // This fixture sends only Uri-Path and optionally Block2. A different
+        // authority, Observe registration or new selector is a different GET.
+        let get = decode(&req.bytes).map_err(|_| "invalid GET")?;
+        if get.options().any(|o| !matches!(o.number().get(), 11 | 23)) {
+            return Err(format!("{td}: unexpected download option"));
+        }
         let q = block_view(req)?;
         let a = block_view(resp)?;
         if q.ty != Type::Confirmable
@@ -1898,11 +1917,11 @@ fn grade_block2(
         if !valid {
             return Err(format!("{td}: invalid Block2 negotiation or retrieval"));
         }
-        check_body_slice(received, block, &a.payload)?;
+        check_body_slice(received, block, &a.payload, expect.response_len())?;
         negotiated = size;
         received += a.payload.len();
     }
-    if received != crate::site::LARGE_LEN {
+    if received != expect.response_len() || (expect.extended_reply && packets.len() < 6) {
         return Err(format!("{td}: incomplete download"));
     }
     Ok(())
@@ -1968,7 +1987,7 @@ fn grade_block1(
         if sent < crate::site::LARGE_LEN {
             uploads += 1;
             let (num, more, size) = q.block1.ok_or("missing Block1")?;
-            check_body_slice(sent, (num, more, size), &q.payload)?;
+            check_body_slice(sent, (num, more, size), &q.payload, crate::site::LARGE_LEN)?;
             let (ack, collect, next) = a.block1.ok_or("missing Block1 acknowledgment")?;
             if num != ack
                 || size > upload_size
@@ -2010,7 +2029,7 @@ fn grade_block1(
                 return Err(format!("{td}: literal retrieval option mismatch"));
             }
             if !combined
-                || received >= crate::site::LARGE_LEN
+                || received >= expect.response_len()
                 || q.block1.is_some()
                 || !q.payload.is_empty()
                 || more
@@ -2027,13 +2046,14 @@ fn grade_block1(
         if a.code.to_string() != last {
             return Err(format!("{td}: wrong response code"));
         }
-        check_body_slice(received, block, &a.payload)?;
+        check_body_slice(received, block, &a.payload, expect.response_len())?;
         response_size = block.2;
         received += a.payload.len();
     }
     if uploads < min_slices
         || sent != crate::site::LARGE_LEN
-        || (combined && received != crate::site::LARGE_LEN)
+        || (combined
+            && (received != expect.response_len() || (expect.extended_reply && retrievals < 2)))
     {
         return Err(format!("{td}: incomplete upload or response"));
     }
@@ -2062,8 +2082,8 @@ fn check_body_slice(
     offset: usize,
     (num, more, size): (u32, bool, u16),
     bytes: &[u8],
+    len: usize,
 ) -> Result<(), String> {
-    let len = crate::site::LARGE_LEN;
     let size = usize::from(size);
     if (num as usize).checked_mul(size) != Some(offset)
         || offset >= len

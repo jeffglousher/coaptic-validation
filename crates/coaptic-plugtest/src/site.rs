@@ -450,14 +450,34 @@ fn get_create(_: Request<'_>) -> Response<'static> {
     }
 }
 
+// Selected only under the harness lock. Server workers can run on other threads.
+static EXTENDED_REPLY: AtomicBool = AtomicBool::new(false);
+pub(crate) const EXTENDED_LEN: usize = 3_000;
+
+pub(crate) fn with_extended_reply<T>(run: impl FnOnce() -> T) -> T {
+    struct Restore;
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            EXTENDED_REPLY.store(false, Ordering::SeqCst);
+        }
+    }
+    assert!(!EXTENDED_REPLY.swap(true, Ordering::SeqCst));
+    let _restore = Restore;
+    run()
+}
+
+pub(crate) fn response_body() -> &'static [u8] {
+    static DATA: OnceLock<Vec<u8>> = OnceLock::new();
+    let body = DATA.get_or_init(|| (0..EXTENDED_LEN).map(|i| (i % 251) as u8).collect());
+    if EXTENDED_REPLY.load(Ordering::SeqCst) {
+        body
+    } else {
+        &body[..LARGE_LEN]
+    }
+}
+
 fn get_large(_req: Request<'_>) -> Response<'static> {
-    // 'static leak once — Default TX body is 4096; 2000 must Block2.
-    static LARGE: OnceLock<Vec<u8>> = OnceLock::new();
-    let body = LARGE.get_or_init(large_body);
-    // Response::content wants 'static; copy into a leaked box for the handler.
-    // The harness is a test crate; this is once per process.
-    static LEAK: OnceLock<&'static [u8]> = OnceLock::new();
-    let slice = *LEAK.get_or_init(|| body.clone().leak());
+    let slice = response_body();
     Response::content(slice).content_format(ContentFormat::TEXT_PLAIN)
 }
 
@@ -486,8 +506,7 @@ fn post_large_post(req: Request<'_>) -> Response<'static> {
         req.body().unwrap_or(req.payload()),
         continuation,
     );
-    static LEAK: OnceLock<&'static [u8]> = OnceLock::new();
-    let slice = *LEAK.get_or_init(|| large_body().leak());
+    let slice = response_body();
     Response::new(Code::CHANGED)
         .with_static(slice)
         .content_format(ContentFormat::TEXT_PLAIN)

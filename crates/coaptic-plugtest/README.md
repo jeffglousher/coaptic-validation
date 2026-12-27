@@ -127,12 +127,23 @@ test "$status" -eq 0
 ```
 
 Each order writes one PCAP per position and a private `results.json`
-(`direct-matrix/2`) with the direction, verdict, suppressed packet index
+(`direct-matrix/3`) with the direction, verdict, suppressed packet index
 and upload handler inputs. Keep the process exit, source pins, prepared
 locks, binary digest and file hashes with each run. A nonzero exit can
 accompany a complete failing matrix. Missing or repeated positions, absent
 captures and conflicting orders require investigation. Never publish these
 raw files. The optional run leaves the hosted 177-position census unchanged.
+
+The default and direct matrices grade the 2,000-byte transfer. With a
+1,024-byte block, the first retrieval is already final. A successful
+transfer alone leaves the intermediate retrieval in BLOCK_02 and BLOCK_05
+unverified. To exercise the extra step, repeat both commands with
+`td_coap_retrievals` and new capture directories. This separate profile
+runs just those two cases across four pairs. The response is 3,000 bytes
+and the BLOCK_05 upload remains 2,000 bytes. A pass requires an intermediate
+retrieval with M=1 on its response before the final exchange. Compare
+the profiles separately. Keep the eight additional runs per order out of
+the 156-position count. Discovery handlers share suite filtering logic.
 
 - CORE_15 and CORE_16 suppress one request on the selected transport tap.
   Require a drop at index zero, a later byte-identical retry on the same

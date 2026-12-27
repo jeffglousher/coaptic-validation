@@ -97,8 +97,19 @@ pub fn run_td(id: &str, pair: Pair) -> TdResult {
 /// Collect handler inputs before another TD can reset the shared test site.
 pub fn run_with_uploads(id: &str, pair: Pair) -> (TdResult, Vec<site::Upload>) {
     let _guard = harness_lock();
+    collect_locked(id, pair, false)
+}
+
+/// Standalone retrieval control. Only the response grows. Keep the same upload.
+pub fn run_extended_reply(id: &str, pair: Pair) -> (TdResult, Vec<site::Upload>) {
+    assert!(matches!(id, "TD_COAP_BLOCK_02" | "TD_COAP_BLOCK_05"));
+    let _guard = harness_lock();
+    site::with_extended_reply(|| collect_locked(id, pair, true))
+}
+
+fn collect_locked(id: &str, pair: Pair, extended: bool) -> (TdResult, Vec<site::Upload>) {
     site::take_uploads();
-    let mut result = run_locked(id, pair);
+    let mut result = run_locked(id, pair, extended);
     let calls = site::take_uploads();
     if id == "TD_COAP_BLOCK_05" && !calls.is_empty() {
         let packets = result.capture.snapshot();
@@ -120,7 +131,7 @@ pub fn run_with_uploads(id: &str, pair: Pair) -> (TdResult, Vec<site::Upload>) {
     (result, calls)
 }
 
-fn run_locked(id: &str, pair: Pair) -> TdResult {
+fn run_locked(id: &str, pair: Pair, extended: bool) -> TdResult {
     if let Some(reason) = catalog::skip_reason(id) {
         return TdResult {
             id: id.to_owned(),
@@ -136,7 +147,7 @@ fn run_locked(id: &str, pair: Pair) -> TdResult {
         let server = crate::coap_rs::CoapRsPeer::new();
         let mut client = crate::coaptic::CoapticPeer::new();
         let run = server.stock_observe_server(&mut client, id == "TD_COAP_OBS_10");
-        return grade_td(id, pair, run, client.take_capture());
+        return grade_td(id, pair, run, client.take_capture(), false);
     }
     let size_control = SIZE_CONTROLS.iter().find(|(name, _)| *name == id);
     // The stock coap-rs client has no wire tap. Capture at least one side for every pair.
@@ -241,12 +252,30 @@ fn run_locked(id: &str, pair: Pair) -> TdResult {
             capture,
         };
     }
-    grade_td(id, pair, run, capture)
+    grade_td(id, pair, run, capture, extended)
 }
 
-fn grade_td(id: &str, pair: Pair, run: Result<(), PeerError>, capture: Capture) -> TdResult {
+fn grade_td(
+    id: &str,
+    pair: Pair,
+    run: Result<(), PeerError>,
+    capture: Capture,
+    extended: bool,
+) -> TdResult {
+    let load = || {
+        let mut catalog = Catalog::load()?;
+        if extended {
+            catalog
+                .tds
+                .get_mut(id)
+                .and_then(|td| td.block.as_mut())
+                .ok_or("missing transfer expectation")?
+                .extended_reply = true;
+        }
+        Ok::<_, String>(catalog)
+    };
     let error = match run {
-        Ok(()) => match Catalog::load().and_then(|mut c| {
+        Ok(()) => match load().and_then(|mut c| {
             if catalog::LINK.contains(&id) && site::link_profile() != "historical" {
                 // Only the typed profile changes the golden query spellings.
                 for (key, value) in [
@@ -274,7 +303,7 @@ fn grade_td(id: &str, pair: Pair, run: Result<(), PeerError>, capture: Capture) 
             ) =>
         {
             // Report both the application and the wire error when both fail.
-            Some(match Catalog::load().and_then(|c| c.grade(id, &capture)) {
+            Some(match load().and_then(|c| c.grade(id, &capture)) {
                 Ok(()) => e.0,
                 Err(wire) => format!("{}. Wire grade: {wire}", e.0),
             })
@@ -607,7 +636,7 @@ fn block2(
     let got = client.send_request(dest, &r)?;
     expect_codes("block2", got.code, &[Code::CONTENT])?;
     let body = got.body.as_deref().unwrap_or(&got.payload);
-    let expect = site::large_body();
+    let expect = site::response_body();
     if body != expect {
         return Err(PeerError(format!(
             "block2 assembled {} bytes, want {}",
@@ -634,11 +663,12 @@ fn block1(
     site::check_upload(path[0], &r.payload)?;
     if path == ["large-post"] {
         let body = got.body.as_deref().unwrap_or(&got.payload);
-        if body != r.payload {
+        let expected = site::response_body();
+        if body != expected {
             return Err(PeerError(format!(
-                "BLOCK_05 response representation {} bytes, sent {}",
+                "BLOCK_05 response representation {} bytes, expected {}",
                 body.len(),
-                r.payload.len()
+                expected.len()
             )));
         }
     }
