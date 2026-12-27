@@ -145,12 +145,24 @@ def run_family(family):
     print(header(family, passed))
 
 
+def verified_family(family, names):
+    """Require the child to attest the exact method set after all callbacks."""
+    import os
+    from audit_process import checked_output
+
+    env = dict(os.environ, PYTHONNOUSERSITE="1", PYTHONUTF8="1",
+               PYTHONPATH=str(directory("python-interop")), PYTHONDONTWRITEBYTECODE="1")
+    result = checked_output([sys.executable, "-B", str(Path(__file__).resolve()), "--family", family],
+                            cwd=directory(family), env=env, timeout=360)
+    receipt = header(family, names)
+    if result.returncode or result.stdout.splitlines()[-1:] != [receipt]:
+        sys.stderr.write(result.stdout + result.stderr)
+        raise RuntimeError("missing or inconsistent test receipt for " + family)
+    return receipt
+
+
 def main():
     import argparse
-    import os
-    import subprocess
-
-    from audit_process import checked_output
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--family", choices=(*FAMILIES, BENCH))
@@ -158,17 +170,10 @@ def main():
     if args.family:
         run_family(args.family)
         return
-    env = dict(os.environ, PYTHONNOUSERSITE="1", PYTHONUTF8="1",
-               PYTHONPATH=str(directory("python-interop")), PYTHONDONTWRITEBYTECODE="1")
     total = 0
     for family, names in schedule().items():
-        result = checked_output([sys.executable, "-B", str(Path(__file__).resolve()), "--family", family],
-                                cwd=directory(family), env=env, timeout=360)
-        if result.returncode or result.stdout.splitlines()[-1:] != [header(family, names)]:
-            sys.stderr.write(result.stdout + result.stderr)
-            raise RuntimeError("missing or inconsistent test receipt for " + family)
+        print(verified_family(family, names), flush=True)
         total += len(names)
-        print(header(family, names), flush=True)
     print(f"Verified {total} test methods. No endpoint or performance grade.")
 
 

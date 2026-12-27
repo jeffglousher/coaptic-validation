@@ -16,6 +16,22 @@ class ExecutionRoster(unittest.TestCase):
         self.assertEqual(audit.header(audit.BENCH,names),audit.header(audit.BENCH,names[::-1]))
         self.assertIn(self.id(),names)
 
+    def test_family_receipt_is_required_even_after_a_clean_exit(self):
+        from contextlib import redirect_stderr
+        from subprocess import CompletedProcess
+        from unittest.mock import patch
+
+        names = ["test_a.Demo.test_kept"]
+        receipt = audit.header(audit.BENCH, names)
+        other = audit.header(audit.BENCH, ["test_a.Demo.test_swapped"])
+        with patch("audit_process.checked_output") as child, redirect_stderr(StringIO()):
+            for code, output in ((0, ""), (0, other), (1, receipt)):
+                child.return_value = CompletedProcess([], code, output, "")
+                with self.assertRaisesRegex(RuntimeError, "test receipt"):
+                    audit.verified_family(audit.BENCH, names)
+            child.return_value = CompletedProcess([], 0, receipt + "\n", "")
+            self.assertEqual(audit.verified_family(audit.BENCH, names), receipt)
+
     def test_constant_count_substitution(self):
         original=["test_a.A.test_x","test_a.A.test_y"]
         swapped=["test_a.A.test_x","test_a.A.test_z"]

@@ -248,10 +248,12 @@ python -m pip check
 python -B audit_release.py
 ```
 
-The audit verifies the normalized December record digest, replays wire,
+The audit verifies the normalized December record digest and runs the full
+[benchmark roster](audit_methods.txt) with the same method and lifecycle
+checks as `audit_cases.py`. A mismatch stops the replay. The audit replays wire,
 resource and timing checks, challenges the oracles with altered observations,
 checks the rejected encoder trial, reproduces the Markdown and runs the
-selected regression suites. It does not start a live endpoint campaign,
+selected tool regressions. It does not start a live endpoint campaign,
 access a device, or assign current qualification. A successful audit exits
 zero even when the evidence contains a measured failure. Add
 `--require-ready` to exit 3 after successful replay of an incomplete suite.
