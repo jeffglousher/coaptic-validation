@@ -1153,3 +1153,60 @@ describes partial-body retention. The exact wake-up, storage occupancy
 and header snapshot are service criteria. This profile gives no grade
 for protected traffic, Confirmable messages, asynchronous operation,
 wall-clock latency or a whole RFC.
+
+## Replacing a notification during repair
+
+Use the [full response build](#full-response-collection). From this directory,
+run one client image at a time against the scripted IPv4 loopback origin.
+Use an empty destination that does not yet exist. Keep the printed finish
+digest outside that directory with the source, compiler, feature selection
+and image digest. Replay with the same suite revision.
+
+~~~sh
+python -B q1_cancel.py NEW_DIRECTORY IMAGE --observe-repair
+python -B q1_cancel.py NEW_DIRECTORY IMAGE --observe-repair --verify FINISH_SHA256
+~~~
+
+This service profile uses an unprotected NON GET registration and one receive
+slot. Each process has a deterministic token sequence. It assumes prior
+Q-Block support. The origin sends blocks 0 and 2 of notification A in both
+orders, with the first at 2 ms and the second at 3 ms. At 4,003 ms it checks
+for a real request for missing block 1. The driver never sends a repair
+without observing that request. A failed prerequisite earns no credit for
+the later transition.
+
+Notification B has a new Observe sequence and ETag. The table counts distinct
+cases. Run the 102 cases once in the specified order and once in reverse for
+204 trials per image. Keep the four rows separate.
+
+| B representation | Arrival in ms | Repair of A | Cases |
+| --- | --- | --- | ---: |
+| Short plain | 4,004 or 5,003 | Omit or return one tick after B | 16 |
+| Short plain control | 4,005 | Complete and read A at 4,004 | 2 |
+| Same 48 bytes with Size2, plain or a single Block2 or Q-Block2 | 4,004 or 5,003 | Omit or return one tick after B | 48 |
+| Two 16-byte Block2 payloads | 4,004, 5,002 or 5,003 | Omit, return during assembly or return one tick after completion | 36 |
+
+A expires at 5,002 ms. The single-message cases at 5,003 include a poll
+at expiry. Two-block cases deliver the first block directly at the stated
+time, without an intervening expiry poll. The origin requires a NON GET
+for classic block 1 on a distinct token. It responds two ticks after
+block 0 on that token. A missing or invalid request fails admission.
+Withhold the final block and leave completion untested. The probe still
+checks for unintended delivery and attempts a subsequent notification.
+
+Except for the timely control, collect B at completion or one tick later.
+Check the body, first arrival time, identifier, peer, token, format,
+ETag, sequence, Max-Age and deadline. Read again immediately to detect
+duplicates. Require the slot to be free after collection, delivery of
+the subsequent notification C exactly once and successful cancellation.
+A command receipt, external datagram or worker identity that cannot be
+verified never earns a pass.
+
+[RFC 7641 section 3.4](https://www.rfc-editor.org/rfc/rfc7641.html#section-3.4)
+covers freshness. [RFC 9177 section 4.5](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.5)
+omits Observe from the missing-block request and response.
+[RFC 7959 section 2.6](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.6)
+describes Observe with classic Block2. The two block formats occur in
+separate messages. The exact clock, token selection, format transitions
+and one-slot behavior are suite service criteria. These trials give no
+wall-time, asynchronous, protected, CON, native peer or whole-RFC grade.

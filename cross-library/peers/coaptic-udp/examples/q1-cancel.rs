@@ -539,10 +539,30 @@ coaptic::memory_profile! {
 }
 
 #[cfg(feature = "full-response-probe")]
+// Each process owns one watch. Keep the initial registration token
+// stable and supply distinct deterministic eight-byte draws thereafter.
+fn watch_entropy(bytes: &mut [u8]) -> bool {
+    static DRAW: AtomicU32 = AtomicU32::new(0);
+    if bytes.len() == 8 {
+        let draw = DRAW.fetch_add(1, Ordering::Relaxed);
+        if draw != 0 {
+            bytes[..4].copy_from_slice(b"next");
+            bytes[4..].copy_from_slice(&draw.to_be_bytes());
+            return true;
+        }
+    }
+    feedback_entropy(bytes)
+}
+
+#[cfg(feature = "full-response-probe")]
 fn retention_client(io: ObserveIo, peer: Endpoint, watch: bool) {
     SAMPLE.store(0, Ordering::Relaxed);
     let mut app = App::profile::<OneSlot>()
-        .randomness(feedback_entropy)
+        .randomness(if watch {
+            watch_entropy
+        } else {
+            feedback_entropy
+        })
         .block_wise::<true>()
         .allow_unprotected()
         .bind(io)
