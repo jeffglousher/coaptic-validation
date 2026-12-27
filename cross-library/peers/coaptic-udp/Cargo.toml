@@ -5,6 +5,9 @@ edition = "2021"
 publish = false
 description = "Coaptic UDP peer used as the implementation under test. It does not link coap-lite."
 
+[features]
+full-response-probe = []
+
 [dependencies]
 coaptic = { path = "../../../coaptic-benchmark-source", default-features = false, features = ["std", "oscore"] }
 

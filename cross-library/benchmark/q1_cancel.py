@@ -476,7 +476,7 @@ def parse(row, entry, action, tick, packet=None, channel=0):
     if any(k != channel for k, _ in sent):
         # Both observers agree on the destination. Keep that client
         # behavior distinct from an unconfirmed packet or delivery.
-        require(row.get("role") in ("continue", "combined", "q2spacing", "q2defer", "q2single",
+        require(row.get("role") in ("continue", "combined", "combined-full", "q2spacing", "q2defer", "q2single",
                                      "protected", "unprotected"),
                 "reply sent to wrong peer")
         effects.append("WRONG_PEER")
@@ -573,7 +573,7 @@ def judge(row, step):
     if row["role"] == "q2spacing":
         import q2_spacing
         return q2_spacing.judge(row, step)
-    if row["role"] == "combined":
+    if row["role"] in ("combined", "combined-full"):
         import q1_combined
         return q1_combined.judge(row, step)
     if row["role"] == "continue":
@@ -638,7 +638,7 @@ def order(body_token=False, pressure=False, *, response_tokens=False):
 
 def plan(files, body_token=False, pressure=False, *, response_tokens=False,
          reply_recovery=False, reply_large=False, continue_recovery=False, reply_isolation=False, combined=False,
-         combined_delivery=False, repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
+         combined_delivery=False, combined_full=False, repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
          reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
          immediate_reply=False, notify=False, notify_continue=False, notify_age=False, report_ids=False, report_match=False):
     scope = "/body-token" if body_token else "/slot-pressure" if pressure else ""
@@ -646,7 +646,7 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
         scope = "/response-tokens/1"
     binaries = [digest(p) for p in files]
     modes = (body_token, pressure, response_tokens, reply_recovery, reply_large, continue_recovery,
-             reply_isolation, combined, combined_delivery, repair_spacing, repair_feedback, reply_spacing,
+             reply_isolation, combined, combined_delivery, combined_full, repair_spacing, repair_feedback, reply_spacing,
              reply_progress, reply_late_poll, upload_history, deferred_reply, deferred_progress, immediate_reply, notify,
              notify_continue, notify_age, report_ids, report_match)
     single = any(modes[3:])
@@ -711,10 +711,12 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
                       "7252/4.4", "7252/5.3.2", "7252/5.10.5", "7252/5.10.6"]
         if reply_progress or reply_late_poll:
             references.append("9177/10.3.2")
-    elif combined or combined_delivery:
+    elif combined or combined_delivery or combined_full:
         import q1_combined
         import q1_continue
-        if combined_delivery:
+        if combined_full:
+            profile, schedule = q1_combined.FULL, q1_combined.full_schedule()
+        elif combined_delivery:
             profile, schedule = q1_combined.DELIVERY, q1_combined.delivery_schedule()
             references.extend(["9177/4.6", "7252/4.5"])
         else:
@@ -764,7 +766,7 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
 
 def verify(folder, files, seal, body_token=False, pressure=False, *, response_tokens=False,
            reply_recovery=False, reply_large=False, continue_recovery=False, reply_isolation=False, combined=False,
-           combined_delivery=False, repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
+           combined_delivery=False, combined_full=False, repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
            reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
            immediate_reply=False, notify=False, notify_continue=False, notify_age=False, report_ids=False, report_match=False):
     finish = read_record(folder/"finish.json", seal, "finish receipt mismatch")
@@ -773,6 +775,7 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
     frozen = plan(files, body_token, pressure, response_tokens=response_tokens,
                   reply_recovery=reply_recovery, reply_large=reply_large, continue_recovery=continue_recovery,
                   reply_isolation=reply_isolation, combined=combined, combined_delivery=combined_delivery,
+                  combined_full=combined_full,
                   repair_spacing=repair_spacing, repair_feedback=repair_feedback, reply_spacing=reply_spacing,
                   reply_progress=reply_progress, reply_late_poll=reply_late_poll,
                   upload_history=upload_history, report_ids=report_ids, report_match=report_match,
@@ -820,13 +823,14 @@ def save(path, obj):
 
 def capture(folder, files, body_token=False, pressure=False, *, response_tokens=False,
             reply_recovery=False, reply_large=False, continue_recovery=False, reply_isolation=False, combined=False,
-            combined_delivery=False, repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
+            combined_delivery=False, combined_full=False, repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
             reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
             immediate_reply=False, notify=False, notify_continue=False, notify_age=False, report_ids=False, report_match=False):
     require(not folder.is_relative_to(ROOT) and not folder.exists(), "new private destination required")
     frozen = plan(files, body_token, pressure, response_tokens=response_tokens,
                   reply_recovery=reply_recovery, reply_large=reply_large, continue_recovery=continue_recovery,
                   reply_isolation=reply_isolation, combined=combined, combined_delivery=combined_delivery,
+                  combined_full=combined_full,
                   repair_spacing=repair_spacing, repair_feedback=repair_feedback, reply_spacing=reply_spacing,
                   reply_progress=reply_progress, reply_late_poll=reply_late_poll,
                   upload_history=upload_history, report_ids=report_ids, report_match=report_match,
@@ -855,6 +859,7 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
     require(plan(files, body_token, pressure, response_tokens=response_tokens,
                  reply_recovery=reply_recovery, reply_large=reply_large, continue_recovery=continue_recovery,
                  reply_isolation=reply_isolation, combined=combined, combined_delivery=combined_delivery,
+                 combined_full=combined_full,
                  repair_spacing=repair_spacing, repair_feedback=repair_feedback, reply_spacing=reply_spacing,
                  reply_progress=reply_progress, reply_late_poll=reply_late_poll,
                  upload_history=upload_history, report_ids=report_ids, report_match=report_match,
@@ -892,6 +897,8 @@ if __name__ == "__main__":
                       help="check NON Q-Block1 timing across requested repair sets")
     mode.add_argument("--repair-feedback", action="store_true",
                       help="deliver a second Q-Block1 missing report during queued repairs")
+    mode.add_argument("--combined-full", action="store_true",
+                      help="check full reply copy, callback and buffer retry after delayed feedback")
     mode.add_argument("--combined-delivery", action="store_true",
                       help="check a complete multi-set reply after delayed upload feedback")
     mode.add_argument("--combined", action="store_true",
@@ -922,6 +929,7 @@ if __name__ == "__main__":
     selected = dict(response_tokens=args.response_tokens, reply_recovery=args.reply_recovery,
                     reply_large=args.reply_large, continue_recovery=args.continue_recovery, reply_isolation=args.reply_isolation,
                     combined=args.combined, combined_delivery=args.combined_delivery,
+                    combined_full=args.combined_full,
                     repair_spacing=args.repair_spacing,
                     repair_feedback=args.repair_feedback, reply_spacing=args.reply_spacing,
                     reply_progress=args.reply_progress, reply_late_poll=args.reply_late_poll,

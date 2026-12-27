@@ -10,16 +10,17 @@ DATA = bytes(i % 251 for i in range(24213))
 MESSAGE = driver.wire.coap_message
 
 
-def train(numbers, fault, repair=False):
+def train(numbers, fault, repair=False, full=False):
     frames = []
     for i in numbers:
         tag = b"B" if i == 12 and fault == "tag" else b"A"
         mid = 300+i if not repair or fault == "old-mid" else 330
         opts = [(11, b"sink"), (19, (16*i+(6 if i == 23 else 14)).to_bytes(1 if i < 16 else 2, "big")),
-                (31, b"\x0e"), (60, b"\x5e\x95"), (292, tag)]
+                (31, b"\x0e"), (60, b"\x5c\x01" if full else b"\x5e\x95"), (292, tag)]
         if fault == "missing-q2" and i == 0:
             opts.pop(2)
-        frame = MESSAGE(3, mid, T, opts, DATA[1024*i:1024*i+1024], non=True)
+        upload = DATA[:23553] if full else DATA
+        frame = MESSAGE(3, mid, T, opts, upload[1024*i:1024*i+1024], non=True)
         frames.append(frame[:-1]+b"!" if fault == "corrupt" and i == 23 else frame)
     return frames
 
@@ -163,10 +164,27 @@ class Combined(unittest.TestCase):
 
 class Delivery(unittest.TestCase):
     def simulate(self, case, fault=""):
-        size = int(case.split("-")[1])
-        expected = bytes((17 + 3*i + 11*(i >> 8)) & 255 for i in range(size))
+        full = not case.startswith("delivery-")
+        api = case.split("-")[0] if full else "take"
+        size = 11267 if full else int(case.split("-")[1])
+        block, szx = (1024, 6) if full else (256, 4)
+        expected = bytes((17 + 3*i + 11*(i//block)) & 255 for i in range(size))
         writes, pieces = [], {}
         result = ["PENDING"]
+
+        def observation(part, body):
+            lines = visible(part, body, fault)
+            if not full:
+                return lines
+            data = body or driver.q.envelope(part)[1]
+            lines = lines[:6] + [f"PAYLOAD {len(data)} false {str(bool(body)).lower()}"]
+            for label, buf in (("DATA", data), ("BODY", body), ("COPY", data if api == "take" else b"")):
+                while buf:
+                    lines.append(label+" "+buf[:4096].hex())
+                    buf = buf[4096:]
+                if fault == label:
+                    lines[-1] += "00"
+            return lines
 
         def select(mid, option):
             return [MESSAGE(3, mid, T, [(11, b"sink"), (31, bytes([option])), (292, b"A")], non=True)], []
@@ -174,25 +192,36 @@ class Delivery(unittest.TestCase):
         def step(action, tick, packet=None, channel=0):
             nonlocal result
             writes.append((action, tick, packet, channel))
-            if action == "take":
+            if action == "short":
+                self.assertTrue(full)
+                self.assertEqual(tick, 13009)
+                self.assertEqual(len(pieces), 12)
+                if fault == "consumed":
+                    result = ["PENDING"]
+                if fault == "short-ok":
+                    return [], result
+                unchanged = "false" if fault == "overwrite" else "true"
+                needed = 11264 if fault == "needed" else 11267
+                return [], [f"BUFFER TooSmall {{ required: {needed}, available: 11266 }} {unchanged}"]
+            if action == api:
                 self.assertGreaterEqual(tick, 10006)
                 return [], result
             if tick == 0:
-                return train(range(10), fault), []
-            if tick in (2000, 2624):
+                return train(range(10), fault, full=full), []
+            if tick in ((1999,) if full else (2000, 2624)):
                 return (train([10], fault) if fault == "early-upload" else []), []
-            if tick == 2625:
+            if tick == (2000 if full else 2625):
                 self.assertIsNone(packet)
-                return train(range(10, 20), fault), []
-            if tick == 2627:
+                return train(range(10, 20), fault, full=full), []
+            if tick == (2002 if full else 2627):
                 self.assertEqual(packet.hex(), "585f51017131746f6b656e73d206013e")
-                return train(range(20, 24), fault), []
+                return train(range(20, 24), fault, full=full), []
             if tick == 6003:
                 self.assertEqual(packet.hex(), "588852017131746f6b656e73c20110ff15")
-                return train([21], fault, repair=True), []
+                return train([21], fault, repair=True, full=full), []
             if tick == 6007:
                 if packet and packet[2:4] == b"\x55\x00":
-                    result = visible(packet, b"stale" if fault == "stale" else b"", fault)
+                    result = observation(packet, b"stale" if fault == "stale" else b"")
                 if fault == "obsolete":
                     result = visible(packet, b"", fault)
                 if fault == "reset":
@@ -200,7 +229,7 @@ class Delivery(unittest.TestCase):
                 return [], []
             if tick == 10006:
                 if result == ["PENDING"] or fault == "post-error":
-                    return select(331, 0x1c if fault == "range" else 0x14)
+                    return select(331, 0x1c if fault == "range" else 16+szx)
                 return [], []
             if not packet:
                 if tick in (14006, 17009) and fault == "late":
@@ -211,32 +240,33 @@ class Delivery(unittest.TestCase):
             number, flags = divmod(int.from_bytes(opts[31][0], "big"), 16)
             self.assertEqual(tick, 10008 if number == 1 else 6006 if number < 10 else 13009)
             self.assertEqual(packet[:12], bytes([0x58, 68, 0x54, number])+T)
-            self.assertEqual(flags, 12 if number < (size-1)//256 else 4)
+            self.assertEqual(flags, 8+szx if number < (size-1)//block else szx)
             self.assertEqual(opts, {4: [b"v1"], 12: [b"*"], 14: [b"%"], 28: [size.to_bytes(2, "big")],
                                     31: [bytes([number*16+flags])]})
-            self.assertEqual(data, expected[number*256:(number+1)*256])
+            self.assertEqual(data, expected[number*block:(number+1)*block])
             self.assertNotIn(number, pieces)
             pieces[number] = packet
             if number == 1 and fault != "no-continue":
-                return select(331 if fault == "reuse" else 332, 0xa4 if fault == "single" else 0xac)
-            if flags == 4 or fault == "early" and number == 10:
+                return select(331 if fault == "reuse" else 332, 0xa4 if fault == "single" else 168+szx)
+            if flags == szx or fault == "early" and number == 10:
                 order = sorted(pieces)
                 if fault == "swapped":
                     order[1], order[2] = order[2], order[1]
                 body = b"".join(driver.q.envelope(pieces[i])[1] for i in order)
                 part = pieces[{"end": number, "repaired": 1}.get(fault, 0)]
                 payload = driver.q.envelope(part)[1]
-                result = visible(part, body, fault)
+                result = observation(part, body)
                 if len(payload) == 256:
                     result[6] = "PAYLOAD 256 true true"
                     result[7] = "DATA "+payload[:128].hex()
                 if fault == "flag":
                     result[6] = "PAYLOAD 256 false true"
                 if fault == "tail":
-                    result[8] = result[8][:-2]
+                    result[-1] = result[-1][:-2]
             return [], []
 
-        verdict, marks = driver.judge({"role": "combined", "case": case}, step)
+        role = "combined-full" if full else "combined"
+        verdict, marks = driver.judge({"role": role, "case": case}, step)
         return verdict, marks, writes
 
     def test_two_orders(self):
@@ -291,3 +321,38 @@ class Delivery(unittest.TestCase):
             for error in ("plain-incomplete", "text-incomplete", "binary-136"):
                 for fault in ("stale", "post-error", "late", *(f"field{i}" for i in range(9))):
                     self.assertEqual(self.simulate(f"delivery-{size}-{error}", fault)[0], "FAIL", fault)
+
+    def test_full_response_schedule(self):
+        plan = driver.plan([Path(__file__)], combined_full=True)
+        self.assertEqual(plan["profile"], suite.FULL)
+        order = plan["order"]
+        self.assertEqual(len(order), 28)
+        self.assertEqual(order[:14], order[:13:-1])
+        with self.assertRaises(ValueError):
+            driver.plan([Path(__file__)], combined_delivery=True, combined_full=True)
+        controls = set()
+        for side, role, case in order[:14]:
+            api, name = case.split("-", 1)
+            self.assertEqual((side, role), (0, "combined-full"))
+            verdict, marks, events = self.simulate(case)
+            self.assertEqual(verdict, "PASS", (case, marks))
+            controls.add((api, name))
+            self.assertEqual([t for a, t, _, _ in events if a == "short"],
+                             [] if name in suite.ERRORS else [13009])
+            self.assertEqual({a for a, *_ in events if a in ("take", "visit")}, {api})
+            self.assertEqual([t for _, t, _, _ in events[:5]], [0, 1999, 2000, 2002, 6003])
+        self.assertEqual(controls, {(a, n) for a in ("take", "visit") for n in suite.DELIVERY_PROBES})
+
+    def test_full_response_faults(self):
+        for api in ("take", "visit"):
+            for fault in ("overwrite", "consumed", "short-ok", "needed", "early", "swapped",
+                          "tail", "repaired", "end", "BODY", "DATA", "range", "old-mid", "corrupt",
+                          "obsolete", "late", "flag", "single", "early-upload"):
+                with self.subTest(api=api, fault=fault):
+                    self.assertEqual(self.simulate(api+"-continue", fault)[0], "FAIL")
+            for error in ("plain-incomplete", "text-incomplete", "binary-136"):
+                for fault in ("stale", "post-error", "late", "field4", "field5", "DATA"):
+                    self.assertEqual(self.simulate(f"{api}-{error}", fault)[0], "FAIL", fault)
+            self.assertEqual(self.simulate(api+"-clean", "no-continue")[0], "PASS")
+        for case in ("take-clean", "take-binary-136"):
+            self.assertEqual(self.simulate(case, "COPY")[0], "FAIL")
