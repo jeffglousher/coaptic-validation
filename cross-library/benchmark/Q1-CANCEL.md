@@ -1071,3 +1071,29 @@ The exact wake-up, error names and storage checks are local API criteria.
 The trial records can contain more than one fault. Count each trial once.
 This profile gives no Observe, protected traffic, wall-clock or hardware
 credit.
+
+### Arrival at the expiry boundary
+
+Use the same fixture with a separate destination for the boundary schedule.
+
+~~~sh
+python -B q1_cancel.py NEW_DIRECTORY IMAGE --retention-boundary
+python -B q1_cancel.py NEW_DIRECTORY IMAGE --retention-boundary --verify FINISH_SHA256
+~~~
+
+Place the missing block of the first response or the first block of the
+rival response one millisecond before expiry, exactly at expiry and one
+millisecond after. The second GET starts two milliseconds before its
+first response block. Use Max-Age 1, 4, 5, 12 or 28 seconds or omit the
+option. The 4, 12, 28 and default 60 second limits also coincide with
+scheduled recovery polls.
+
+Under this profile, the missing block completes the first transfer only
+before expiry. The rival needs an explicit full-slot refusal before
+expiry and successful delivery at or after expiry. Check the same timer,
+storage, metadata and body criteria as the original schedule. A correct
+call result alone cannot establish a pass.
+
+Run all 36 cases in both orders. Seven cases also appear in the original
+38. Report the two schedules separately. Their union has 67 distinct cases.
+Verify each receipt with the same suite revision used for acquisition.

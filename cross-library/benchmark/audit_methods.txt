@@ -254,11 +254,13 @@ test_q2_notify.Notifications.test_reset
 test_q2_notify.Notifications.test_schedule
 test_q2_notify.Notifications.test_unknown
 test_q2_notify.Notifications.test_wake
+test_q2_retention.Retention.test_boundaries
 test_q2_retention.Retention.test_evidence
 test_q2_retention.Retention.test_expiry
 test_q2_retention.Retention.test_late_poll
 test_q2_retention.Retention.test_refusals
 test_q2_retention.Retention.test_schedule
+test_q2_retention.Retention.test_tied_arrival
 test_q2_single.Immediate.test_clock
 test_q2_single.Immediate.test_independent_order
 test_q2_single.Immediate.test_pressure

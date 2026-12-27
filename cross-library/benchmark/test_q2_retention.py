@@ -105,6 +105,44 @@ def run_model(row):
 
 
 class Retention(unittest.TestCase):
+    def test_boundaries(self):
+        path = Path(__file__)
+        plan = driver.plan([path], retention_boundary=True)
+        self.assertEqual(plan["profile"], profile.BOUNDARY)
+        self.assertNotEqual(plan["profile"], profile.PROFILE)
+        order = plan["order"]
+        self.assertEqual(len(order), 72)
+        self.assertEqual(order[:36], order[:35:-1])
+        self.assertTrue(all(row[:2] == [0, "retention"] for row in order))
+        cases = {tuple(row[2]) for row in order}
+        self.assertEqual(len(cases), 36)
+        prior = {tuple(row[2]) for row in profile.schedule()}
+        self.assertEqual(len(cases & prior), 7)
+        for age, expiry in ((1, 1002), (4, 4002), (5, 5002), (12, 12002),
+                            (28, 28002), (None, 60002)):
+            for kind in ("finish", "slot"):
+                for delta in (-1, 0, 1):
+                    tick = expiry + delta
+                    case = [kind, age, tick-(2 if kind == "slot" else 0)]
+                    with self.subTest(case=case):
+                        self.assertIn(tuple(case), cases)
+                        incoming = [at for _, at, packet in profile.steps(case) if packet]
+                        self.assertEqual(incoming[2], tick)
+                        self.assertEqual(run_model(model(case)), "PASS")
+        with self.assertRaises(ValueError):
+            driver.plan([path], retention=True, retention_boundary=True)
+
+    def test_tied_arrival(self):
+        for kind, at, action in (("slot", 4000, "check"), ("finish", 4002, "read")):
+            row = model([kind, 4, at])
+            wrong = model([kind, 4, at-1])
+            result = next(e for e in row["steps"] if e["cmd"][0] == action)
+            early = next(e for e in wrong["steps"] if e["cmd"][0] == action)
+            result["lines"][:-1] = early["lines"][:-1]
+            self.assertEqual(run_model(row), "FAIL")
+            failure = "second delivery" if kind == "slot" else "first call disposition"
+            self.assertIn(failure, row["marks"]["faults"])
+
     def test_schedule(self):
         path = Path(__file__)
         plan = driver.plan([path], retention=True)
