@@ -245,10 +245,16 @@ environment. The rehearsal used CPython 3.14.4 on Windows x64.
 ```sh
 python -m pip install -r requirements-replay.txt
 python -m pip check
+python -B audit_cases.py
 python -B audit_release.py
 ```
 
-The audit verifies the normalized December record digest and runs the full
+Run both audits in the fresh environment. The portable interop tests
+import BLAKE3 for EDHOC credential fingerprints. The archive replay
+selects a smaller set of interop tests and can succeed without loading
+those modules.
+
+The archive audit verifies the normalized December record digest and runs the full
 [benchmark roster](audit_methods.txt) with the same method and lifecycle
 checks as `audit_cases.py`. A mismatch stops the replay. The audit replays wire,
 resource and timing checks, challenges the oracles with altered observations,

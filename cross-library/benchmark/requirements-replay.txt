@@ -1,4 +1,5 @@
 -r requirements-oscore.txt
+blake3==1.0.8
 cbor-diag==1.2.0
 cffi==2.1.0
 fe25519==2.0.0
