@@ -172,6 +172,35 @@ unchanged copies from another run or attempt. This check cannot detect someone
 rewriting the identifiers before upload or establish that packets match a
 claimed outcome.
 
+### Compare hosted schedules
+
+Run [plugtest_history.py](plugtest_history.py) with two to eight independently
+pinned archives. Supply the ZIP digest, tested suite and Coaptic commits,
+workflow run and attempt, then the hosted receipt version from that suite
+revision. Use 2, 4, 6 or 8 as described above. The example compares a
+fixture before stock cancellation with the current fixture.
+
+```sh
+python -B plugtest_history.py --out comparison \
+  --run "$older_zip" "$older_digest" "$older_suite" "$core" "$older_run.$older_attempt" 6 \
+  --run "$newer_zip" "$newer_digest" "$newer_suite" "$core" "$newer_run.$newer_attempt" 8
+```
+
+Use a new output directory. Open `index.html` offline to filter the full
+schedule and expand any verdict. The Markdown and CSV exports use the
+same `record.json` data. Input order determines the columns. The report
+keeps intermediate failures and flags changes in verdict or required
+execution, even when a later run returns to the original result.
+
+The reader rejects repeated run attempts, unbound archives, conflicting
+versions for one suite commit and different Coaptic commits. Missing
+groups remain visible when at least one group is bound. Exit 0 means
+only PASS and allowed SKIP were reported. Exit 1 retains a comparison
+with other outcomes. Exit 2 signals invalid inputs or an output error.
+Neither a matching commit nor a receipt identifies the complete peer
+build or verifies the packet content. Keep these files private until
+reviewed for publication.
+
 The default DTLS-enabled schedule covers 59 scenarios in three directions
 each. The reader checks the exact scenario IDs in the expectation catalog
 against a fixed roster before it reads group results. The roster test compares
