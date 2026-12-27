@@ -184,3 +184,55 @@ repair early to probe server state. This does not evaluate the recommended
 client wait before requesting missing NON payloads. Local I/O failure handling and the completion
 API are suite scenarios. This profile gives no evidence of packet loss,
 real-time pacing, power loss or hardware recovery.
+
+## Deferred GET and FETCH during paced repair
+
+Use the same server image, private receipt and setup as in
+[Run and replay](#run-and-replay). The ownership profile uses one outgoing
+body slot. Each process starts with a fresh socket and an empty slot.
+
+~~~sh
+python -B q2_fetch.py capture NEW_DIRECTORY --image IMAGE --receipt RECEIPT --ownership
+python -B q2_fetch.py verify NEW_DIRECTORY --image IMAGE --receipt RECEIPT --ownership --seal FINISH_SHA256
+~~~
+
+Exercise each combination of GET or FETCH, a Confirmable or Non-confirmable
+initial request, an interruption after 3 or 9 successful blocks and one
+of three competing requests. Use either another repair of the same type,
+a Confirmable Continue or a Non-confirmable Continue. Run all 24 cases
+forward and backward for 48 trials. The initial request and the repair
+use the same message type. Judge the competing request by its own type.
+
+All offsets below are milliseconds from the original request on the
+injected clock. The clock starts at 6 ms on the first pass and 235 ms
+on the reverse pass. The fixture selects a 2,625 ms set interval.
+
+| Offset | Service check |
+| ---: | --- |
+| 0 and 1 | Admit one deferred read. Fail one local content send after the scheduled count. Preserve the handle. |
+| 100 | Request blocks 3, 11 and 20 under a fresh token. Send only block 3. |
+| 101 and 2,726 | Reject retries of the original completion without sending or changing the repair deadline. |
+| 110 | Return one 5.03 response on the competing token. A Confirmable refusal must echo the request MID in a piggybacked ACK. |
+| 2,725 and 5,350 | Deliver blocks 11 and 20 on the repair token. Check silence one tick before each set. |
+| 5,352 through 10,602 | Retry the original handle. Check all 22 blocks on the original token across three sets. |
+| 12,000 | Release the body. An exact duplicate of the initial Confirmable request still gets an empty ACK without a second dispatch. |
+| 12,001 and 12,002 | Reuse the original token with a new MID. Check a new admission and its first ten blocks. |
+
+An accepted Confirmable request gets an empty ACK before the separate
+response in this profile. The error injected at the transport boundary
+must appear in the fixture log and the interrupted send must be absent
+on the receiving socket. No fixed timer is required immediately after
+that error. Check the timers again from the first repair request onward.
+
+See [RFC 9177 section 4.4](https://datatracker.ietf.org/doc/html/rfc9177#section-4.4)
+for block selection and [RFC 7252 section 4.5](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.5)
+for duplicate handling. The exact retry, refusal, pacing and slot behavior
+are local service requirements. A complete trial with any missed requirement
+fails even if the original body eventually arrives. The API marker shows a
+completion error without identifying its internal cause. This synchronous,
+unprotected test provides no asynchronous, OSCORE or cancellation coverage.
+
+The ownership profile reports each error as the clock tick, the list of
+failed checks and the zero-based step index. Steps 16 and 17 share an
+expiry tick on Confirmable trials. The first polls for expiry and the
+second sends the duplicate.

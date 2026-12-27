@@ -71,9 +71,19 @@ RETRIES = {
 }
 RECOVERY = {**INTERRUPTS, **RETRIES}
 
+OWNERSHIP_PROFILE = "unprotected-app-q2-read-ownership/1"
+OWNERSHIP = {
+    f"{method}/{rival}/{cut}": (method, rival, cut)
+    for method, rival, cut in itertools.product(("GET", "FETCH"),
+                                               ("repair", "continue-con", "continue-non"), (3, 9))
+}
+
 
 def roster(profile=PROFILE):
-    if profile == INTERRUPT_PROFILE:
+    if profile == OWNERSHIP_PROFILE:
+        rows = [(case, "deferred", con) for method in ("GET", "FETCH") for con in (True, False)
+                for case, value in OWNERSHIP.items() if value[0] == method]
+    elif profile == INTERRUPT_PROFILE:
         rows = [(case, mode, False) for mode in MODES for case in INTERRUPTS]
     elif profile == RETRY_PROFILE:
         rows = [(case, "deferred", False) for case in RETRIES]
@@ -123,6 +133,7 @@ class Step:
     occupied: bool = True
     channel: int = 0
     interrupted: int | None = None
+    completion_refused: bool = False
 
 
 def recovery_steps(case, mode, start):
@@ -174,7 +185,60 @@ def recovery_steps(case, mode, start):
     yield Step(start + LIFETIME + 1, NEVER, occupied=False)
 
 
+def ownership_steps(case, con, start):
+    """A paced repair owns the sends while the application retains its handle."""
+    method, rival, cut = OWNERSHIP[case]
+    competing_con = con if rival == "repair" else rival == "continue-con"
+    idle = start + 247000 if con else start + 110 + 247000 if competing_con else NEVER
+    expiry = start + LIFETIME
+
+    def request(confirm, mid, token, numbers, more):
+        if method == "FETCH":
+            return fetch(confirm, mid, token, selector(10), numbers[0], more,
+                         validator=False, rest=numbers[1:])
+        options = [(11, b"series")] + [block_option(n, more) for n in numbers]
+        return wire.coap_message(1, mid, token, options, non=not confirm)
+
+    first = request(con, 701, b"orig", (0,), True)
+    yield Step(start, expiry, first, dispatch=True, pending=True, occupied=False)
+    yield Step(start+1, None, blocks=tuple(range(cut)), action="complete",
+               pending=True, interrupted=cut)
+    missing = (3, 11, 20)
+    at = start + 100
+    second, third = at + WAIT, at + 2*WAIT
+    yield Step(at, second, request(con, 702, b"fix0", missing, False), (3,), b"fix0", pending=True)
+    yield Step(at+1, second, action="complete", pending=True, completion_refused=True)
+    selection = missing if rival == "repair" else (10,)
+    busy = request(competing_con, 703, b"busy", selection, rival != "repair")
+    yield Step(at+10, second, busy, error=163, pending=True)
+    yield Step(second-1, second, pending=True)
+    yield Step(second, third, blocks=(11,), token=b"fix0", pending=True)
+    yield Step(second+1, third, action="complete", pending=True, completion_refused=True)
+    yield Step(third-1, third, pending=True)
+    yield Step(third, expiry, blocks=(20,), token=b"fix0", pending=True)
+
+    # Retry the whole representation only after all requested repairs went out.
+    retry = third + 2
+    yield Step(retry, retry+WAIT, blocks=tuple(range(10)), action="complete")
+    for pos, group in enumerate((tuple(range(10, 20)), (20, 21)), 1):
+        due = retry + pos*WAIT
+        yield Step(due-1, due)
+        yield Step(due, due+WAIT if pos == 1 else expiry, blocks=group)
+    yield Step(expiry-1, expiry)
+    yield Step(expiry, idle, occupied=False)
+    if con:
+        # The body expires first. An exact duplicate still needs the empty ACK.
+        yield Step(expiry, idle, first, occupied=False)
+    fresh = request(con, 704, b"orig", (0,), True)
+    yield Step(expiry+1, expiry+1+LIFETIME, fresh, dispatch=True, pending=True, occupied=False)
+    yield Step(expiry+2, expiry+2+WAIT, blocks=tuple(range(10)), action="complete")
+
+
 def schedule(case, mode, con, rep):
+    if case in OWNERSHIP:
+        require(mode == "deferred", "ownership needs a deferred handle")
+        yield from ownership_steps(case, con, 6 + 229*rep)
+        return
     if case in RECOVERY:
         require(mode in MODES and not con, "unknown interruption profile")
         yield from recovery_steps(case, mode, 10 + 317 * rep)
@@ -276,6 +340,8 @@ def check_interruption(step, lines, port, failures):
 
 def fixture_args(spec):
     case, mode = spec[:2]
+    if case in OWNERSHIP:
+        return [mode, str(OWNERSHIP[case][2]), "retry"]
     if case not in RECOVERY:
         return [mode]
     return [mode, str(RECOVERY[case][1])] + (["retry"] if case in RETRIES else [])
@@ -283,15 +349,16 @@ def fixture_args(spec):
 
 def score(spec, row):
     """A harness discrepancy is invalid evidence. A service mismatch is a recorded failure."""
-    con = spec[2]
     require(harness.encode(row["spec"]) == harness.encode(spec), "trial identity")
     ports = row["ports"]
     harness.check_owner(row["owner"], row["after"], ports)
     calls = 0
     seen = set()
     errors = []
-    for wanted, event in zip(schedule(*spec), row["steps"], strict=True):
+    for index, (wanted, event) in enumerate(zip(schedule(*spec), row["steps"], strict=True)):
         action, tick, request = wanted.action, wanted.at, wanted.request
+        # The competing Continue can use a different message type from the original.
+        con = bool(request) and request[0] >> 4 == 4
         port = ports[wanted.channel]
         require(harness.encode(event["cmd"]) == harness.encode(
             [action, tick, wanted.channel, request.hex()]), "changed stimulus")
@@ -318,6 +385,11 @@ def score(spec, row):
         require(len(lines) == 1 + len(rx) + len(tx) + len(reads) + len(failures) + markers,
                 "unknown fixture output")
         problems = set(failures) if wanted.interrupted is None else set()
+        if wanted.completion_refused:
+            if lines[:-1] == ["COMPLETE_ERROR"]:
+                problems.discard("COMPLETE_ERROR")
+            else:
+                problems.add("busy completion")
         if redispatch:
             problems.add("handler")
         expected = ([f"READ {calls+1} {wire.coap_payload(request).hex()}"]
@@ -363,6 +435,8 @@ def score(spec, row):
             if con and request:
                 ack = b"\x60\x00" + request[2:4]
                 if ack in packets:
+                    if spec[0] in OWNERSHIP and packets[0] != ack:
+                        problems.add("late ACK")
                     packets.remove(ack)
                 else:
                     problems.add("missing ACK")
@@ -373,7 +447,11 @@ def score(spec, row):
                         or p[8:] != expected_block(number)):
                     problems.add("block bytes or token")
         if problems:
-            errors.append([tick, sorted(problems)])
+            # An expiry poll and the duplicate CON can have the same timestamp.
+            if spec[0] in OWNERSHIP:
+                errors.append([tick, sorted(problems), index])
+            else:
+                errors.append([tick, sorted(problems)])
     return errors
 
 
@@ -502,6 +580,8 @@ def main():
     parser.add_argument("--receipt", required=True, type=Path)
     parser.add_argument("--seal")
     profiles = parser.add_mutually_exclusive_group()
+    profiles.add_argument("--ownership", dest="profile", action="store_const", const=OWNERSHIP_PROFILE,
+                          help="check deferred GET and FETCH during paced repairs and competing requests")
     profiles.add_argument("--repairs", dest="profile", action="store_const", const=REPAIR_PROFILE,
                           help="run the separate repair-list profile")
     profiles.add_argument("--interrupt", dest="profile", action="store_const", const=INTERRUPT_PROFILE,
