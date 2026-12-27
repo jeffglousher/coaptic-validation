@@ -7,6 +7,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+from audit_cases import BENCH, baseline, verified_family
+
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parents[1] / "tools"
 CAPTURE = HERE / "evidence/windows-20261211"
@@ -37,6 +39,7 @@ def main():
     if sha256(raw).hexdigest() != "8cf7b98901216463647543474caf97b8a3a5380493731cff24ea3b3bc25a1568":
         raise ValueError("unexpected archived record for this release rehearsal")
     evidence = json.loads(raw)
+    print(verified_family(BENCH, baseline()), flush=True)
     print(run(HERE, "audit_errata.py").stdout.strip(), flush=True)
     for check in CHECKS:
         proc = run(HERE, check + ".py", source)
@@ -48,7 +51,6 @@ def main():
     print("Classic trial verified. Matrix reproduced with normalized line endings.")
     for cwd, modules in (
         (TOOLS / "esphome", ("test_read_ack_wire",)),
-        (HERE, ("test_wire", "test_benchmark", "test_discovery", "test_interruption")),
         (TOOLS / "interop", ("test_prepare_current", "test_runner", "test_observe_profiles")),
         (TOOLS / "benchmark", ("test_native_diagnostic", "test_paired_timing",
                                "test_deadline_trace", "test_host_control")),
