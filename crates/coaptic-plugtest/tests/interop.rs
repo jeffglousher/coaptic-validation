@@ -240,7 +240,10 @@ fn verdict(r: &runner::TdResult) -> Verdict {
         Some(e) if e.starts_with("SKIP:") => {
             let mixed_observe = catalog::OBS.contains(&r.id.as_str())
                 && r.pair.server == "coap-rs"
-                && !matches!(r.id.as_str(), "TD_COAP_OBS_01" | "TD_COAP_OBS_10");
+                && !matches!(
+                    r.id.as_str(),
+                    "TD_COAP_OBS_01" | "TD_COAP_OBS_09" | "TD_COAP_OBS_10"
+                );
             let transport_gap =
                 catalog::DTLS.contains(&r.id.as_str()) && catalog::skip_reason(&r.id).is_some();
             if mixed_observe || transport_gap {
@@ -268,7 +271,7 @@ fn census_report(
 ) -> serde_json::Value {
     let Some([suite, library, run, attempt]) = source else {
         return serde_json::json!({
-            "schema": "plugtest-census/3", "group": name, "rows": rows,
+            "schema": "plugtest-census/5", "group": name, "rows": rows,
         });
     };
     for revision in [suite, library] {
@@ -289,7 +292,7 @@ fn census_report(
         );
     }
     serde_json::json!({
-        "schema": "plugtest-census/4", "group": name, "rows": rows,
+        "schema": "plugtest-census/6", "group": name, "rows": rows,
         "acquisition": {"suite": suite, "library": library, "run": run, "attempt": attempt},
     })
 }
@@ -303,13 +306,13 @@ fn census_limits_the_hosted_identity_to_source_and_attempt() {
     assert_eq!(
         report,
         serde_json::json!({
-            "schema": "plugtest-census/4", "group": "OBS", "rows": rows,
+            "schema": "plugtest-census/6", "group": "OBS", "rows": rows,
             "acquisition": {"suite": suite, "library": library, "run": "123", "attempt": "2"},
         })
     );
     assert_eq!(
         census_report("OBS", &rows, None)["schema"],
-        "plugtest-census/3"
+        "plugtest-census/5"
     );
 }
 
@@ -420,8 +423,10 @@ fn assert_suite(name: &str, ids: &[&str], pairs: &[Pair]) {
         {
             save_observe_trial(r, "");
         }
-        if matches!(r.id.as_str(), "TD_COAP_OBS_01" | "TD_COAP_OBS_10")
-            && r.pair.server == "coap-rs"
+        if matches!(
+            r.id.as_str(),
+            "TD_COAP_OBS_01" | "TD_COAP_OBS_09" | "TD_COAP_OBS_10"
+        ) && r.pair.server == "coap-rs"
         {
             save_observe_trial(r, "-server");
         }
@@ -1169,7 +1174,7 @@ fn save_observe_trial(result: &runner::TdResult, suffix: &str) {
         let file = directory.join(format!("obs-{number}-coap-rs{suffix}.pcap"));
         result
             .capture
-            .write_pcap(std::fs::File::create(file).unwrap())
+            .write_pcap(std::fs::File::create_new(file).unwrap())
             .unwrap();
     }
 }
@@ -1575,6 +1580,25 @@ fn observed_resource_updates_are_delivered_and_read_back() {
         let mut seen = std::collections::HashSet::new();
         unique.sort_by_key(|p| p.t_ns);
         unique.retain(|p| seen.insert((p.src, p.dst, p.bytes.clone())));
+        // Both captures of the same GET must change together. An extra
+        // query selects a different resource even if its path is unchanged.
+        for index in [0, 8, 12] {
+            for extra in [[0x41, b'x'], [0xff, b'x']] {
+                let changed = Capture::new();
+                let target = &unique[index];
+                for packet in &packets {
+                    let mut bytes = packet.bytes.clone();
+                    if packet.src == target.src && packet.dst == target.dst && bytes == target.bytes
+                    {
+                        bytes.extend_from_slice(&extra);
+                        let msg = decode(&bytes).unwrap();
+                        assert!(msg.payload() == b"x" || msg.uri_query().next().is_some());
+                    }
+                    changed.push(packet.src, packet.dst, &bytes, packet.decrypted);
+                }
+                assert!(catalog.grade("TD_COAP_OBS_09", &changed).is_err());
+            }
+        }
         for fault in [
             "notification-body",
             "notification-token",
@@ -1704,18 +1728,47 @@ fn observed_resource_updates_are_delivered_and_read_back() {
                 .unwrap();
         }
     }
-    {
-        let pair = Pair {
+    let id = "TD_COAP_OBS_09";
+    let reverse = runner::run_td(
+        id,
+        Pair {
             client: "coaptic",
             server: "coap-rs",
-        };
-        assert!(
-            runner::run_td("TD_COAP_OBS_09", pair)
-                .error
-                .as_deref()
-                .unwrap()
-                .starts_with("SKIP:")
-        );
+        },
+    );
+    save_observe_trial(&reverse, "-server-control");
+    let grade = catalog.grade(id, &reverse.capture);
+    match reverse.error.as_deref() {
+        None => grade.unwrap(),
+        Some(runner::OBSERVE_SERVER_UPDATE_REGISTRATION) => {
+            assert!(grade.is_err());
+            use coaptic_plugtest::grade::stock_update_registration_fault as witness;
+            witness(&reverse.capture).unwrap();
+            let packets = reverse.capture.snapshot();
+            for stop in 0..packets.len() {
+                let short = Capture::new();
+                for packet in &packets[..stop] {
+                    short.push(packet.src, packet.dst, &packet.bytes, false);
+                }
+                assert!(witness(&short).is_err());
+            }
+            // Mutate every request, representation and ACK in turn.
+            for index in 0..packets.len() {
+                let changed = Capture::new();
+                for (i, packet) in packets.iter().enumerate() {
+                    let mut bytes = packet.bytes.clone();
+                    if i == index {
+                        *bytes.last_mut().unwrap() ^= 1;
+                    }
+                    changed.push(packet.src, packet.dst, &bytes, false);
+                }
+                assert!(
+                    witness(&changed).is_err(),
+                    "accepted changed packet {index}"
+                );
+            }
+        }
+        other => panic!("unexpected OBS_09 reverse result {other:?}"),
     }
 }
 

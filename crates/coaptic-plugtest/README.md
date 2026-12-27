@@ -18,11 +18,11 @@ integration groups write `census/{CORE,BLOCK,LINK,OBS,DTLS}.json` there. DTLS
 requires its feature. The expanded LINK capture mode uses a separate schedule.
 The focused CORE_01 repeat does not add another position.
 
-On GitHub Actions, each `plugtest-census/4` receipt includes the prepared
+On GitHub Actions, each `plugtest-census/6` receipt includes the prepared
 suite and library commits, workflow run ID and attempt. Captures require
 `COAPTIC_PREPARED_CAPTURE_SUITE` and `COAPTIC_PREPARED_CAPTURE_CORE` from
 the workflow inputs. Missing or malformed IDs stop the write.
-Local runs outside Actions emit `plugtest-census/3` without this identity.
+Local runs outside Actions emit `plugtest-census/5` without this identity.
 See the [archive reader](../../cross-library/benchmark/README.md#reconcile-the-hosted-plugtest-schedule)
 for the two verification modes.
 
@@ -71,19 +71,19 @@ This crate is the **App SUT**. The in-crate `cargo test --test plugtest` harness
 
 The default DTLS-enabled group schedule has 177 positions. The
 [archive reader](../../cross-library/benchmark/plugtest_census.py) permits
-a skip in exactly 26. Each position still needs a receipt. The table shows
+a skip in exactly 25. Each position still needs a receipt. The table shows
 which positions require execution. Read the actual grade from the receipt.
 
 | Group | Coaptic → Coaptic | Coaptic → coap-rs | coap-rs → Coaptic |
 | --- | --- | --- | --- |
 | CORE, BLOCK and LINK | All 39 | All 39 | All 39 |
-| OBS | All 13 | OBS_01 and OBS_10 | All 13 |
+| OBS | All 13 | OBS_01, OBS_09 and OBS_10 | All 13 |
 | DTLS | DTLS_01 and DTLS_03 | DTLS_01 and DTLS_03 | DTLS_01 and DTLS_03 |
 
-Eleven Observe cases need controls the coap-rs server fixture lacks.
-The other two check registration responses from that server. With coap-rs
+Ten Observe cases need controls the coap-rs server fixture lacks.
+The other three check registration and subsequent notifications. With coap-rs
 as client, OBS_06 checks the response after a restart and OBS_11 checks
-application delivery after ACK loss. A failed check in any of these four
+application delivery after ACK loss. A failed check in any of these five
 mixed directions must stay visible. The focused tests below have their own
 peer selections.
 
@@ -283,11 +283,19 @@ retain their original token, content format and increasing Observe sequence.
 
 The fixture uses a bounded atomic selector under the existing serialized harness
 lock and resets it for each server. The strict fourteen-datagram oracle checks
-complete notification/read-back bodies and ownership; sixteen mutated traces
-must fail. Live tests refuse invalid paths/payloads without traffic or state
+complete notification and read-back bodies and ownership. Twenty-two mutated
+traces must fail, including extra queries and GET payloads at all three requests. Live tests refuse invalid paths/payloads without traffic or state
 changes, recover with valid updates, and verify the next fixture starts clean.
-Unsupported server backends refuse updates by default; Coaptic-to-coap-rs remains
-SKIP. The coap-rs adapter retains the same UDP client for ordinary read-back GETs,
+For a coap-rs server the suite follows the alternate PUT stimulus in
+[CoAP#4 OBS_09](../../tests/plugtest/td-coap4/block.yml) with a second client.
+The application handles PUT and plain GET. Native observation handles
+registration and notifications. The observation capture excludes the publisher.
+A separately checked trace can demonstrate successful updates and read-backs
+even when the registration or notification format fails the Plugtest.
+It receives no pass credit. See [RFC 7641 section 4.2](https://www.rfc-editor.org/rfc/rfc7641#section-4.2)
+for notification semantics.
+
+The coap-rs adapter retains the same UDP client for ordinary read-back GETs,
 with finite non-reused tokens. Wrong endpoints, paths, altered refresh
 options, invalid Observe values, non-GET requests and exhausted token space
 are refused before I/O. Valid read-back
