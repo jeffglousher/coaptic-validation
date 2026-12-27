@@ -37,10 +37,12 @@ def schedule():
             for group, ids in groups.items()}
 
 
-def skip_allowed(name, server, *, legacy_dtls=False):
+def skip_allowed(name, server, *, generation=5):
     if name == "TD_COAP_DTLS_03":
-        return legacy_dtls and server == "coap-rs"
+        return generation == 1 and server == "coap-rs"
     if name.startswith("TD_COAP_OBS_"):
+        if name == "TD_COAP_OBS_09":
+            return generation < 5 and server == "coap-rs"
         return server == "coap-rs" and name not in ("TD_COAP_OBS_01", "TD_COAP_OBS_10")
     return name in ("TD_COAP_DTLS_02", "TD_COAP_DTLS_04", "TD_COAP_DTLS_05",
                     "TD_COAP_DTLS_06", "TD_COAP_DTLS_07")
@@ -56,15 +58,15 @@ def run_identity(acquisition, suite, library):
     return dict(suite=suite, library=library, run=run, attempt=attempt)
 
 
-def reconcile(group, planned, raw, identity, *, legacy_dtls=False):
+def reconcile(group, planned, raw, identity, *, generation=5):
     observed = {}
     if raw is not None:
         report = document(raw)
         fields = {"schema", "group", "rows"}
-        schema = "plugtest-census/1" if legacy_dtls else "plugtest-census/3"
+        require(generation in (1, 3, 5), "unknown census generation")
+        schema = f"plugtest-census/{generation + int(identity is not None)}"
         if identity is not None:
             fields.add("acquisition")
-            schema = "plugtest-census/2" if legacy_dtls else "plugtest-census/4"
             require(report.get("acquisition") == identity, "wrong group acquisition")
         require(set(report) == fields and report["group"] == group
                 and report["schema"] == schema and type(report["rows"]) is list,
@@ -79,7 +81,7 @@ def reconcile(group, planned, raw, identity, *, legacy_dtls=False):
             require(status != "WRONG_TOKEN_LENGTH" or
                     r["id"] in ("TD_COAP_CORE_10", "TD_COAP_CORE_11", "TD_COAP_CORE_12"),
                     "wrong token fixture")
-            allowed = skip_allowed(r["id"], r["server"], legacy_dtls=legacy_dtls)
+            allowed = skip_allowed(r["id"], r["server"], generation=generation)
             require(status != "SKIP" or allowed, "unexplained skip")
             require(status != "PASS" or not allowed, "pass for unavailable fixture")
             observed[key] = status
@@ -87,7 +89,9 @@ def reconcile(group, planned, raw, identity, *, legacy_dtls=False):
             for n, c, s in planned]
 
 
-def audit(archive, expected, suite, library, *, acquisition, legacy_dtls=False):
+def audit(archive, expected, suite, library, *, acquisition, legacy_dtls=False, pre_update=False):
+    require(not (legacy_dtls and pre_update), "choose one historical roster")
+    generation = 1 if legacy_dtls else (3 if pre_update else 5)
     identity = run_identity(acquisition, suite, library)
     meta, files = read_archive(archive, expected, suite, library, (PREFIX,))
     groups = schedule()
@@ -97,10 +101,11 @@ def audit(archive, expected, suite, library, *, acquisition, legacy_dtls=False):
     for group, planned in groups.items():
         raw = files.get(PREFIX + group + ".json")
         receipts[group] = digest(raw) if raw is not None else None
-        rows.extend(reconcile(group, planned, raw, identity, legacy_dtls=legacy_dtls))
+        rows.extend(reconcile(group, planned, raw, identity, generation=generation))
     counts = Counter(row["status"] for row in rows)
     return dict(schema="plugtest-inventory/3", archive_sha256=expected, suite_source=suite,
                 dtls03_servers=["coaptic"] if legacy_dtls else ["coaptic", "coap-rs"],
+                stock_observe_update=generation >= 5,
                 acquisition=identity, bound_groups=[g for g, sha in receipts.items() if sha and identity],
                 suite_dirty=meta["suite_dirty"], library_source=library, groups=receipts,
                 scheduled=len(rows), counts=dict(counts), rows=rows,
@@ -118,13 +123,17 @@ def main():
                       help="expected workflow run ID and attempt from the job")
     mode.add_argument("--unbound", action="store_true",
                       help="read groups without run identity")
-    parser.add_argument("--legacy-dtls", action="store_true",
+    roster = parser.add_mutually_exclusive_group()
+    roster.add_argument("--pre-update", action="store_true",
+                        help="require version 3/4 receipts before the stock OBS_09 fixture")
+    roster.add_argument("--legacy-dtls", action="store_true",
                         help="require version 1/2 receipts from the Coaptic-only loss server fixture")
     args = parser.parse_args()
     try:
         with args.archive.open("rb") as stream:
             report = audit(stream.read(LIMIT + 1), args.sha256, args.suite, args.library,
-                           acquisition=args.acquisition, legacy_dtls=args.legacy_dtls)
+                           acquisition=args.acquisition, legacy_dtls=args.legacy_dtls,
+                           pre_update=args.pre_update)
     except (OSError, EOFError, KeyError, RuntimeError, ValueError, zipfile.BadZipFile, zlib.error):
         parser.exit(2, "Invalid Plugtest archive, roster or source identity.\n")
     print(json.dumps(report, sort_keys=True, indent=2))

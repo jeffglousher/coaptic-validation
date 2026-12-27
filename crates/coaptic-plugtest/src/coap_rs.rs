@@ -268,9 +268,10 @@ impl CoapRsPeer {
     pub(crate) fn stock_observe_server(
         &self,
         client: &mut dyn Peer,
-        owner_get: bool,
+        scenario: &str,
     ) -> Result<(), PeerError> {
-        let scenario = if owner_get { "OBS_10" } else { "OBS_01" };
+        let owner_get = scenario == "TD_COAP_OBS_10";
+        let update = scenario == "TD_COAP_OBS_09";
         let (dest, publisher) = self
             .rt
             .block_on(async {
@@ -330,6 +331,9 @@ impl CoapRsPeer {
                 if trace.snapshot().len() == 2
                     && crate::grade::stock_registration_fault(&trace).is_ok()
                 {
+                    if update {
+                        return Err("OBS_09 registration rejected before resource update".into());
+                    }
                     if owner_get {
                         return Err("OBS_10 registration rejected before plain GET".into());
                     }
@@ -347,24 +351,47 @@ impl CoapRsPeer {
         {
             return Err(format!("{scenario} stock server initial representation").into());
         }
-        let changes = |client: &mut dyn Peer, start: u8| -> Result<(), PeerError> {
-            for (step, body) in [(start, site::OBS_BODY_2), (start + 1, site::OBS_BODY)] {
-                std::thread::sleep(Duration::from_millis(20));
-                publish(step, body)?;
-                let next = client.take_notification(Duration::from_secs(3))?;
-                if next.ty != Type::Confirmable
-                    || next.code != Code::CONTENT
-                    || next.payload != body
-                    || next.observe.is_none()
-                    || next.content_format != first.content_format
-                {
-                    return Err(format!("{scenario} stock server notification").into());
+        let changes =
+            |client: &mut dyn Peer, start: u8, read_back: bool| -> Result<(), PeerError> {
+                let endpoint = client.local_addr().ok_or("missing observer endpoint")?;
+                for (step, body) in [(start, site::OBS_BODY_2), (start + 1, site::OBS_BODY)] {
+                    std::thread::sleep(Duration::from_millis(20));
+                    publish(step, body)?;
+                    let next = client.take_notification(Duration::from_secs(3))?;
+                    if next.ty != Type::Confirmable
+                        || next.code != Code::CONTENT
+                        || next.payload != body
+                        || next.observe.is_none()
+                        || next.content_format != first.content_format
+                    {
+                        return Err(format!("{scenario} stock server notification").into());
+                    }
+                    if read_back {
+                        let reply =
+                            client.request_on_observe(dest, &ClientRequest::get(&["obs"]))?;
+                        if reply.ty != Type::Acknowledgement
+                            || reply.code != Code::CONTENT
+                            || reply.content_format != Some(0)
+                            || reply.observe.is_some()
+                            || reply.payload != body
+                            || client.local_addr() != Some(endpoint)
+                        {
+                            return Err("OBS_09 stock updated resource read-back".into());
+                        }
+                    }
                 }
+                client.observe_quiet_for(Duration::from_millis(20))
+            };
+        changes(client, 2, false)?;
+        if update {
+            // CoAP#4 permits another client to PUT each update. A separate
+            // plain GET on the observer socket verifies the stored value.
+            changes(client, 4, true)?;
+            if stock_fault {
+                crate::grade::stock_update_registration_fault(&client.take_capture())?;
+                return Err(crate::runner::OBSERVE_SERVER_UPDATE_REGISTRATION.into());
             }
-            client.observe_quiet_for(Duration::from_millis(20))
-        };
-        changes(client, 2)?;
-        if owner_get {
+        } else if owner_get {
             let endpoint = client
                 .local_addr()
                 .ok_or("OBS_10 missing client endpoint")?;
@@ -378,7 +405,7 @@ impl CoapRsPeer {
             {
                 return Err("OBS_10 stock server plain GET".into());
             }
-            changes(client, 4)?;
+            changes(client, 4, false)?;
             if stock_fault {
                 crate::grade::stock_owner_registration_fault(&client.take_capture())?;
                 return Err(crate::runner::OBSERVE_SERVER_OWNER_REGISTRATION.into());
