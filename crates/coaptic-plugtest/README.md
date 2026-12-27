@@ -18,11 +18,11 @@ integration groups write `census/{CORE,BLOCK,LINK,OBS,DTLS}.json` there. DTLS
 requires its feature. The expanded LINK capture mode uses a separate schedule.
 The focused CORE_01 repeat does not add another position.
 
-On GitHub Actions, each `plugtest-census/2` receipt includes the prepared
+On GitHub Actions, each `plugtest-census/4` receipt includes the prepared
 suite and library commits, workflow run ID and attempt. Captures require
 `COAPTIC_PREPARED_CAPTURE_SUITE` and `COAPTIC_PREPARED_CAPTURE_CORE` from
 the workflow inputs. Missing or malformed IDs stop the write.
-Local runs outside Actions emit `plugtest-census/1` without this identity.
+Local runs outside Actions emit `plugtest-census/3` without this identity.
 See the [archive reader](../../cross-library/benchmark/README.md#reconcile-the-hosted-plugtest-schedule)
 for the two verification modes.
 
@@ -71,14 +71,14 @@ This crate is the **App SUT**. The in-crate `cargo test --test plugtest` harness
 
 The default DTLS-enabled group schedule has 177 positions. The
 [archive reader](../../cross-library/benchmark/plugtest_census.py) permits
-a skip in exactly 27. Each position still needs a receipt. The table shows
+a skip in exactly 26. Each position still needs a receipt. The table shows
 which positions require execution. Read the actual grade from the receipt.
 
 | Group | Coaptic → Coaptic | Coaptic → coap-rs | coap-rs → Coaptic |
 | --- | --- | --- | --- |
 | CORE, BLOCK and LINK | All 39 | All 39 | All 39 |
 | OBS | All 13 | OBS_01 and OBS_10 | All 13 |
-| DTLS | DTLS_01 and DTLS_03 | DTLS_01 | DTLS_01 and DTLS_03 |
+| DTLS | DTLS_01 and DTLS_03 | DTLS_01 and DTLS_03 | DTLS_01 and DTLS_03 |
 
 Eleven Observe cases need controls the coap-rs server fixture lacks.
 The other two check registration responses from that server. With coap-rs
@@ -87,8 +87,8 @@ application delivery after ACK loss. A failed check in any of these four
 mixed directions must stay visible. The focused tests below have their own
 peer selections.
 
-The 16 DTLS skips cover all three directions of DTLS_02 (literal alert
-mismatch), the coap-rs server direction of DTLS_03 (loss controls) and
+The 15 DTLS skips cover all three directions of DTLS_02 (literal alert
+mismatch) and
 all directions of DTLS_04–07 (RFC 7250 raw public keys). X.509 runs and
 shared-provider controls carry no credit for these positions.
 
@@ -512,14 +512,19 @@ cardinality or sustained traffic. Tracked in
 
 ### DTLS handshake loss
 
-TD_COAP_DTLS_03 qualifies Coaptic and coap-rs clients with a Coaptic server through
-the shared vendored webrtc-dtls 0.12.0 test adapter. The mixed direction uses the
-actual coap-rs client for CoAP encoding, matching and response delivery. A bounded loopback gateway inventories the six
+TD_COAP_DTLS_03 exercises both roles of Coaptic and coap-rs through the shared
+vendored webrtc-dtls 0.12.0 test adapter. The stock coap-rs client and server
+use a transport tap on the authenticated connection. A successful coap-rs server
+exchange requires its resource handler to receive one GET for `/secure` with
+the observed source, message ID and token. The coap-rs self-pair runs as a
+separate control outside the 177 positions.
+
+A bounded loopback gateway inventories the six
 normal PSK handshake datagrams, including coalesced records and cookie exchange,
 then drops each exactly once in a fresh connection. Every targeted run requires
 an observed retransmission, both completed handshakes and the exact CoAP response.
 Permanent final-server-flight loss must time out without application delivery;
-a fresh connection must then recover. Coaptic-to-coap-rs remains SKIP.
+a fresh connection must then recover.
 
 The original backend returned from its handshake driver after sending the server's
 final CCS/Finished, leaving no active responder when that flight was lost. The
@@ -530,12 +535,17 @@ The original failing diagnostic remains source-linked in
 [PR41](https://github.com/jeffglousher/coaptic-validation/pull/41).
 
 Run `cargo test -p coaptic-plugtest --features dtls --lib dtls03_ -- --nocapture`.
-With `COAPTIC_OBSERVE_CAPTURE_DIR` set, `dtls03-loss` and `dtls03-coap-rs-loss`
-each retain nine wire captures and a source-bound report: baseline, six individual losses, permanent-loss
+Use a fresh `COAPTIC_OBSERVE_CAPTURE_DIR` per run. The loss captures go under
+`dtls03-unit/` for library tests and `dtls03-interop/` for integration runs.
+Existing direction directories are refused before starting the campaign.
+The Coaptic server runs use `dtls03-loss`
+and `dtls03-coap-rs-loss`. The coap-rs server runs use `dtls03-coaptic-to-coap-rs-loss`
+and `dtls03-coap-rs-self-loss`. Each directory retains nine wire captures and
+a source-bound report covering baseline, six individual losses, permanent-loss
 refusal and fresh recovery. Each case has a six-second deadline, 256-datagram
 capture limit and 2048-byte receive scratch. Offline evidence mutations refuse
-missing loss, wrong ownership, changed bytes, missing completion/retry and altered
-application results. These are finite loopback cases, not availability qualification.
+missing loss, wrong ownership, changed bytes, missing completion or retry,
+repeated initial ClientHello bytes across connections and altered application results. These are finite loopback cases, not availability qualification.
 
 The server binds UDP port5684. The fixture uses `/secure`, matching the TD's
 resource precondition and stimulus; its later `/test` line is inconsistent with
