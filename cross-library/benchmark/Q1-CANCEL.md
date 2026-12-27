@@ -460,6 +460,52 @@ and body. On the copy path, also compare the destination after return.
 This checks an unprotected client against a scripted origin with a
 controlled clock. It provides no server dispatch or latency measurement.
 
+### Relay the complete transfer between processes
+
+Use [q1_pair.py](q1_pair.py) with the same opt-in image as the full
+response profile. One worker runs the client and one runs the server.
+The relay forwards the observed datagrams unchanged, except for the
+scheduled delays and losses. Both endpoints use the same implementation.
+This provides a service check on loopback. It cannot establish
+interoperability between different libraries.
+
+Run from this directory. Use a new private directory outside the checkout
+and keep the printed finish digest separately. Retain the suite revision,
+library revision, compiler, enabled features, build log and image hash
+with each acquisition. Replay checks the image digest and reads the
+captured steps without starting either worker.
+
+```sh
+python -B q1_pair.py NEW_DIRECTORY IMAGE
+python -B q1_pair.py NEW_DIRECTORY IMAGE --verify FINISH_SHA256
+```
+
+Each order covers two server response constructors (static and borrowed),
+two collection APIs, three feedback cases and two delivery conditions.
+The second order reverses the first, giving 48 trials. The first response
+set starts only after the server receives upload blocks 23, 20 and 22
+and recovers missing block 21. Verify all 23,553 bytes at one handler
+invocation. Withhold reply block 1, then deliver either no late packet,
+the actual delayed Continue for upload block 9, or the original 4.08
+missing-block report again.
+
+The client requests block 1 at 10,006 ms. After repair, the relay either
+forwards the next-set request or drops it. In the loss arm, require
+silence at the 12,006 ms poll, then allow transmission at the 12,007
+or 13,007 ms poll. Otherwise the client must request the final set
+at 14,008 ms using a fresh MID and either a next-set request or both
+individual block numbers. Check the first response header and complete
+11,267-byte reply, retry collection after the short buffer, then verify
+quiet operation and the handler count again.
+
+These poll points and recovery options define a local service profile.
+See [RFC 9177 section 4.4](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.4)
+and [section 7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.2)
+for the underlying selector and pacing rules. A profile failure alone
+does not establish a protocol violation. The archive budget is 8 MiB
+with at most 1 MiB expanded per trial. A missing worker or interrupted
+observation earns no credit.
+
 [RFC 9177 ?4.4](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.4)
 defines the selectors and [?7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.2)
 describes pacing. Recovery is a service requirement of this profile.

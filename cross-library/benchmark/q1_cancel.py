@@ -4,7 +4,7 @@ The driver supplies prior Q-Block support knowledge. No discovery, timing,
 or full protocol qualification is inferred. Keep every
 raw run in a new private directory. Verify against its externally held digest.
 """
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from hashlib import sha256
 from pathlib import Path
 import argparse
@@ -454,6 +454,8 @@ def parse(row, entry, action, tick, packet=None, channel=0):
             frame = [peer, data]
             (received if direction == "RX" else sent).append(frame)
         else:
+            if row.get("role") in ("pair-static", "pair-borrowed"):
+                require(not sent, "paired handler must precede its response")
             if row.get("role") in ("reply-static", "reply-borrowed"):
                 # Bind the actual handler path to the scheduled backing. Both
                 # constructors produce identical bytes on a working server.
@@ -500,7 +502,9 @@ def missing_output(row, returncode):
     return f"fixture {reason} during {action}"
 
 
-def acquire(exe, row):
+@contextmanager
+def worker(exe, row):
+    """Keep one verified endpoint alive across all scheduled relay steps."""
     require(digest(exe) == row["binary"], "wrong fixture digest")
     with ExitStack() as stack:
         socks = [stack.enter_context(bind()) for _ in range(2)]
@@ -539,8 +543,7 @@ def acquire(exe, row):
                 entry["end"] = time.monotonic_ns()
                 return parse(row, entry, action, tick, packet, channel)
 
-            status, marks = judge(row, step)
-            row.update(status=status, marks=marks)
+            yield step
             row["after"] = owner(proc.pid, exe, address[1])
             require(digest(exe) == row["binary"], "fixture digest changed")
             proc.stdin.write("quit\n")
@@ -558,6 +561,12 @@ def acquire(exe, row):
                 proc.kill()
                 proc.wait(timeout=3)
             thread.join(timeout=1)
+
+
+def acquire(exe, row):
+    with worker(exe, row) as step:
+        status, marks = judge(row, step)
+        row.update(status=status, marks=marks)
 
 
 def judge(row, step):

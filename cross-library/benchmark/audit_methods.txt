@@ -211,6 +211,10 @@ test_q1_history.History.test_report_id_positions
 test_q1_history.History.test_report_match
 test_q1_history.History.test_report_match_faults
 test_q1_history.History.test_roster
+test_q1_pair.Paired.test_archive
+test_q1_pair.Paired.test_relay_integrity
+test_q1_pair.Paired.test_schedule
+test_q1_pair.Paired.test_service_failure
 test_q2_deferred.Deferred.test_direct_repair
 test_q2_deferred.Deferred.test_dispatch
 test_q2_deferred.Deferred.test_invalid_repair
