@@ -149,6 +149,35 @@ class Census(unittest.TestCase):
         self.assertEqual(result["counts"], dict(MISSING=19, FAIL=1, UNEXPECTED_SKIP=1,
                                                 EMPTY_CAPTURE=1, PASS=128, SKIP=27))
 
+    def test_skips_match_the_exact_scenario_and_server(self):
+        # Freeze role eligibility independently of skip_allowed and the report
+        # builders. A change can swap a failure and a skip without changing totals.
+        unavailable = {
+            (f"TD_COAP_OBS_{n:02d}", "coaptic", "coap-rs")
+            for n in (2, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14)
+        }
+        unavailable.add(("TD_COAP_DTLS_03", "coaptic", "coap-rs"))
+        for n in (2, 4, 5, 6, 7):
+            for client, server in census.PAIRS:
+                unavailable.add((f"TD_COAP_DTLS_{n:02d}", client, server))
+
+        planned = census.schedule()
+        self.assertEqual(len(unavailable), 27)
+        self.assertTrue(unavailable.issubset(set().union(*planned.values())))
+        for group, positions in planned.items():
+            for td, client, server in positions:
+                with self.subTest(td=td, client=client, server=server):
+                    skip = (td, client, server) in unavailable
+                    row = dict(id=td, client=client, server=server, status="SKIP" if skip else "PASS")
+                    report = dict(schema="plugtest-census/1", group=group, rows=[row])
+
+                    raw = json.dumps(report).encode()
+                    self.assertIn(row, census.reconcile(group, positions, raw, None))
+                    row["status"] = "PASS" if skip else "SKIP"
+                    error = "unavailable fixture" if skip else "unexplained skip"
+                    with self.assertRaisesRegex(ValueError, error):
+                        census.reconcile(group, positions, json.dumps(report).encode(), None)
+
     def test_token_fixture_mismatches_are_scoped_and_earn_no_credit(self):
         data = hosted()
         for row in data["CORE"]["rows"]:
