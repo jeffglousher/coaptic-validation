@@ -22,7 +22,7 @@ SCENARIOS = {
     "DTLS": range(1, 8),
 }
 CATALOG = Path(__file__).resolve().parents[2] / "crates/coaptic-plugtest/expectations/catalog.json"
-STATUSES = ("PASS", "FAIL", "SKIP", "UNEXPECTED_SKIP", "EMPTY_CAPTURE")
+STATUSES = ("PASS", "FAIL", "SKIP", "UNEXPECTED_SKIP", "EMPTY_CAPTURE", "WRONG_TOKEN_LENGTH")
 
 
 def schedule():
@@ -75,6 +75,9 @@ def reconcile(group, planned, raw, identity):
             require(key in planned and key not in observed, "unknown or duplicate position")
             status = r["status"]
             require(status in STATUSES, "unknown result")
+            require(status != "WRONG_TOKEN_LENGTH" or
+                    r["id"] in ("TD_COAP_CORE_10", "TD_COAP_CORE_11", "TD_COAP_CORE_12"),
+                    "wrong token fixture")
             allowed = skip_allowed(r["id"], r["server"])
             require(status != "SKIP" or allowed, "unexplained skip")
             require(status != "PASS" or not allowed, "pass for unavailable fixture")

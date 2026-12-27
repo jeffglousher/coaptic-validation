@@ -149,6 +149,16 @@ class Census(unittest.TestCase):
         self.assertEqual(result["counts"], dict(MISSING=19, FAIL=1, UNEXPECTED_SKIP=1,
                                                 EMPTY_CAPTURE=1, PASS=128, SKIP=27))
 
+    def test_token_fixture_mismatches_are_scoped_and_earn_no_credit(self):
+        data = hosted()
+        for row in data["CORE"]["rows"]:
+            if row["id"] in {"TD_COAP_CORE_10", "TD_COAP_CORE_11", "TD_COAP_CORE_12"}:
+                row["status"] = "WRONG_TOKEN_LENGTH"
+        self.assertEqual(run(data, "123.2")["counts"], dict(PASS=141, SKIP=27, WRONG_TOKEN_LENGTH=9))
+        data["CORE"]["rows"][0]["status"] = "WRONG_TOKEN_LENGTH"
+        with self.assertRaisesRegex(ValueError, "wrong token fixture"):
+            run(data, "123.2")
+
     def test_wrong_source_and_wrong_group_are_rejected(self):
         raw = archive(reports())
         for pins in [("0" * 64, SUITE, LIBRARY), (census.digest(raw), LIBRARY, SUITE)]:

@@ -207,7 +207,7 @@ pub fn grade_td(td: &str, expect: &ExpectTd, capture: &Capture) -> Result<(), St
         || crate::catalog::BLOCK.contains(&td)
         || crate::catalog::LINK.contains(&td)
     {
-        grade_direct_ownership(&packets)?;
+        grade_direct_ownership(td, &packets)?;
     }
     if crate::catalog::CONDITIONAL.contains(&td) {
         return grade_conditional(td, &packets);
@@ -330,9 +330,24 @@ pub fn grade_td(td: &str, expect: &ExpectTd, capture: &Capture) -> Result<(), St
     Ok(())
 }
 
+/// Token lengths describe the selected CoAP#4 stimulus. A request outside
+/// this range does not exercise the server behavior named by the scenario.
+#[must_use]
+pub fn wrong_request_token_length(td: &str, request: &ParsedMessage<'_>) -> bool {
+    if !request.code().is_request() {
+        return false;
+    }
+    let len = request.token().as_bytes().len();
+    match td {
+        "TD_COAP_CORE_10" | "TD_COAP_CORE_11" => !(1..=8).contains(&len),
+        "TD_COAP_CORE_12" => len != 0,
+        _ => false,
+    }
+}
+
 /// Bind captured replies/control messages to actual requests, not matching bytes
 /// from an unrelated endpoint. Direct UDP fixtures have one server per run.
-fn grade_direct_ownership(packets: &[Packet]) -> Result<(), String> {
+fn grade_direct_ownership(td: &str, packets: &[Packet]) -> Result<(), String> {
     let parsed = packets
         .iter()
         .map(|p| decode(&p.bytes).map_err(|e| format!("invalid direct UDP capture: {e:?}")))
@@ -341,6 +356,37 @@ fn grade_direct_ownership(packets: &[Packet]) -> Result<(), String> {
         .iter()
         .position(|m| m.code().is_request() || (m.code().is_empty() && m.ty() == Type::Confirmable))
         .ok_or("missing direct request")?;
+    // These three fixtures contain a single exchange. Multiple taps and
+    // retransmissions can repeat a request, but a second exchange must not
+    // supply the missing response or hide an incorrect first request.
+    if matches!(
+        td,
+        "TD_COAP_CORE_10" | "TD_COAP_CORE_11" | "TD_COAP_CORE_12"
+    ) {
+        let original = &packets[first];
+        let mut response = None;
+        for (packet, message) in packets.iter().zip(&parsed) {
+            if wrong_request_token_length(td, message) {
+                return Err(format!("{td}: wrong request token length for fixture"));
+            }
+            if message.code().is_request()
+                && (packet.src != original.src || packet.bytes != original.bytes)
+            {
+                return Err(format!("{td}: conflicting request captures"));
+            }
+            if message.code().is_response() {
+                if *response.get_or_insert(&packet.bytes) != &packet.bytes {
+                    return Err(format!("{td}: conflicting response captures"));
+                }
+            } else if !message.code().is_request()
+                && !(td == "TD_COAP_CORE_11"
+                    && message.code().is_empty()
+                    && message.ty() == Type::Acknowledgement)
+            {
+                return Err(format!("{td}: unexpected control"));
+            }
+        }
+    }
     let server = packets[first].dst;
     for (packet, message) in packets.iter().zip(&parsed) {
         if packet.src == packet.dst {
