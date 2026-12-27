@@ -299,7 +299,8 @@ def verify(report, diagnostic=False, suite=None):
     require(set(rows) == {"client", "server"}, "missing role")
     for role, grade in (("client", client_result), ("server", server_result)):
         row = rows[role]
-        require(row["verdict"] == grade(row), "changed " + role + " result")
+        require(json.dumps(row["verdict"], sort_keys=True) == json.dumps(grade(row), sort_keys=True),
+                "changed " + role + " result")
 
 
 def capture(diagnostic):

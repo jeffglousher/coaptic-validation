@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
+import check_observe
 import observe_peer as obs
 
 
@@ -70,6 +71,65 @@ def server():
                           action=action, wire=step[1:], start=clock, elapsed=elapsed))
         clock += elapsed
     return dict(port=28002, trace=trace)
+
+
+class CounterEvidence(unittest.TestCase):
+    def test_reply_deadlines_start_at_dispatch(self):
+        # Each notification shares the POST clock with the writer's ACK.
+        for request, receipt, seconds in ((0, 1, 2), (2, 3, 2), (2, 4, 5), (6, 8, 5),
+                                          (10, 11, 2), (15, 16, 2), (17, 19, 5), (24, 25, 2)):
+            with self.subTest(receipt=receipt):
+                row = server()
+                events = row["trace"]
+                end = events[receipt]["start"] + events[receipt]["elapsed"]
+                shift = events[request]["start"] + seconds * obs.NS - end
+                for event in events[receipt:]:
+                    event["start"] += shift
+                self.assertEqual(obs.server_result(row)["status"], "PASS")
+                for event in events[receipt:]:
+                    event["start"] += 1
+                with self.assertRaisesRegex(AssertionError, "dispatch"):
+                    obs.server_result(row)
+
+    def campaign(self):
+        rows = {}
+        hashes = {}
+        for i, (name, stack) in enumerate(check_observe.STACKS.items()):
+            trace = server()["trace"]
+            for event in trace:
+                event["start"] += i * 15 * obs.NS
+                event["port"] += i * 10
+            # Same deterministic packet exchange, independently timed.
+            trace[-1]["elapsed"] += i
+            ready = dict(schema="coaptic-peer/2", event="ready", peer=name, stack=stack,
+                         transport="udp", port=30000+i, libcoap_patch_sha256="none")
+            hashes[name] = str(i+1) * 64
+            rows[name] = dict(trace=trace, result=obs.counter.replay(trace), status="PASS",
+                              ready=ready, sha256=hashes[name])
+        return dict(rows=rows), hashes
+
+    def test_relabelled_ports_and_shifted_clock_do_not_make_a_new_run(self):
+        run, hashes = self.campaign()
+        check_observe.verify(run, hashes)
+        run["rows"]["libcoap"]["trace"][-1]["elapsed"] -= 1
+        with self.assertRaisesRegex(AssertionError, "timing"):
+            check_observe.verify(run, hashes)
+
+    def test_process_trials_cannot_overlap(self):
+        run, hashes = self.campaign()
+        for event in run["rows"]["libcoap"]["trace"]:
+            event["start"] -= 6 * obs.NS
+        with self.assertRaisesRegex(AssertionError, "overlap"):
+            check_observe.verify(run, hashes)
+
+    def test_observe_values_are_integers(self):
+        for name in check_observe.STACKS:
+            for value in (False, 0.0):
+                with self.subTest(name=name, value=value):
+                    run, hashes = self.campaign()
+                    run["rows"][name]["result"]["observe"][0] = value
+                    with self.assertRaisesRegex(AssertionError, "grade"):
+                        check_observe.verify(run, hashes)
 
 
 class ObserveTests(unittest.TestCase):
@@ -155,6 +215,7 @@ class ObserveTests(unittest.TestCase):
             lambda r: r["identity"].update(package_sha256="1"*64),
             lambda r: r["identity"].update(sources={}),
             lambda r: r["rows"]["client"]["verdict"].update(status="PASS"),
+            lambda r: r["rows"]["server"]["verdict"]["result"].update(observe=[False, 1, 2]),
             lambda r: r["rows"]["client"]["trace"].append(None),
         ):
             altered = deepcopy(report)

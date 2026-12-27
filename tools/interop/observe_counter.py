@@ -134,18 +134,27 @@ def validate(row, who, action, arg):
 def replay(trace):
     ports = {}
     end = 0
+    dispatched = None
     events = iter(trace)
 
     def exchange(who, action, arg):
-        nonlocal end
+        nonlocal end, dispatched
         row = next(events, None)
         require(row is not None, "missing event")
         port = row["port"]
         require(type(port) is int and 0 < port <= 65535 and ports.setdefault(who, port) == port,
                 "endpoint changed")
         require(type(row["start"]) is int and row["start"] >= end, "overlapping events")
+        packet = validate(row, who, action, arg)
         end = row["start"] + row["elapsed"]
-        return validate(row, who, action, arg)
+        # Both the Changed reply and the resulting notification run from
+        # the POST. Starting a new socket read must not restart the budget.
+        if action == "send" and packet[0] == 0x41:
+            dispatched = row["start"]
+        elif action == "receive":
+            require(dispatched is not None and end - dispatched <= arg * 10**9,
+                    "response exceeded deadline from dispatch")
+        return packet
 
     result = lifecycle(exchange)
     require(not list(events) and len(set(ports.values())) == 2, "trailing or shared socket")
