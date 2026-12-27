@@ -1175,6 +1175,16 @@ for a real request for missing block 1. The driver never sends a repair
 without observing that request. A failed prerequisite earns no credit for
 the later transition.
 
+Profile `unprotected-app-observe-repair/2` echoes the missing-block
+request's actual token on every solicited repair. Notifications retain
+the registration token. The unprotected service check accepts a reused
+or independent repair token of one to eight bytes. It does not grade
+token generation. A classic follow-up must use a token distinct from
+both, so a delayed repair cannot be mistaken for its response. Replay
+`/1` records with their original driver. That profile required reuse of
+the registration token and could reject a valid independent request
+before testing the transition.
+
 Notification B has a new Observe sequence and ETag. The table counts distinct
 cases. Run the 102 cases once in the specified order and once in reverse for
 204 trials per image. Keep the four rows separate.
@@ -1205,6 +1215,9 @@ verified never earns a pass.
 [RFC 7641 section 3.4](https://www.rfc-editor.org/rfc/rfc7641.html#section-3.4)
 covers freshness. [RFC 9177 section 4.5](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.5)
 omits Observe from the missing-block request and response.
+[RFC 9177 section 6](https://www.rfc-editor.org/rfc/rfc9177.html#section-6)
+and [RFC 7252 section 5.3.2](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.3.2)
+describe how response tokens match requests.
 [RFC 7959 section 2.6](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.6)
 describes Observe with classic Block2. The two block formats occur in
 separate messages. The exact clock, token selection, format transitions

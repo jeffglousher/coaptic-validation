@@ -684,7 +684,7 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
         profile, schedule = q2_watch_repair.PROFILE, q2_watch_repair.schedule()
         helpers.append(q2_watch_repair)
         references = ["7641/3.4", "7959/2.6", "7959/3.4", "9177/4.4", "9177/4.5",
-                      "9177/4.6", "9177/7.2", "7252/5.10.5"]
+                      "9177/4.6", "9177/6", "9177/7.2", "7252/5.3.2", "7252/5.10.5"]
     elif observe_replacement:
         import q2_watch
         profile, schedule = q2_watch.PROFILE, q2_watch.schedule()

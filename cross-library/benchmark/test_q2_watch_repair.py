@@ -12,7 +12,7 @@ TOKEN = "7131746f6b656e73"
 OTHER = "6e65787400000001"
 
 
-def model(case, *, follow=OTHER, destination=0):
+def model(case, *, follow=OTHER, destination=0, repair_token=TOKEN):
     _, fmt, t, first, repair, queued = case
     trace = []
 
@@ -38,11 +38,12 @@ def model(case, *, follow=OTHER, destination=0):
     head = "5845032"
     parts = {0: head+"a"+TOKEN+"41412101612a2105d101303108ff"+a[:16].hex(),
              2: head+"c"+TOKEN+"41412101612a2105d101303120ff"+a[32:].hex()}
-    missing = head+"b"+TOKEN+"4141812a2105d101303118ff"+a[16:32].hex()
+    prefix = f"5{len(repair_token)//2:x}"
+    missing = prefix+"45032b"+repair_token+"4141812a2105d101303118ff"+a[16:32].hex()
     add("first", 0, 0, 145000, tx="58010000"+TOKEN+"605464617461d1070e")
     add("poll", 2, 1, 4002, parts[first])
     add("poll", 3, 1, 4003, parts[2-first])
-    add("poll", 4003, 1, 5002, tx="58010001"+TOKEN+"b464617461d10710")
+    add("poll", 4003, 1, 5002, tx=prefix+"010001"+repair_token+"b464617461d10710")
     if repair == "timely":
         add("poll", 4004, 1, 5002, missing)
         add("read", 4004, 0, 5002, result=response(810+first, 2, 1, a[16*first:16*first+16], a))
@@ -56,13 +57,14 @@ def model(case, *, follow=OTHER, destination=0):
                "qblock": "d101303102", "continue": "91085120"}
     hdr = "58450336"+TOKEN+"41422102612a2105"+options[fmt]+"ff"
     if fmt == "continue":
-        request = "58010002"+follow+"b464617461c110" if follow else None
+        classic = f"5{len(follow)//2:x}" if follow else None
+        request = classic+"010002"+follow+"b464617461c110" if follow else None
         add("poll", t, 1, due, hdr+data[:16].hex(), request, peer=destination)
         add("read", t, 1, due, result=["PENDING"])
         add("poll", t+1, 1, due, missing if repair == "during" else None)
         add("read", t+1, 1, due, result=["PENDING"])
-        final = ("58450338"+OTHER+"4142812a210591105120ff"+data[16:32].hex()
-                 if follow == OTHER and not destination else None)
+        final = (classic+"450338"+follow+"4142812a210591105120ff"+data[16:32].hex()
+                 if follow and follow not in (TOKEN, repair_token) and not destination else None)
         add("poll", t+2, 1, due, final)
         result = response(822, t, 2, data[:16], data[:32]) if final else ["PENDING"]
         now = t+2
@@ -102,7 +104,7 @@ class ObserveRepair(unittest.TestCase):
     def test_roster(self):
         images = [Path(__file__)]
         plan = driver.plan(images, observe_repair=True)
-        self.assertEqual(plan["profile"], "unprotected-app-observe-repair/1")
+        self.assertEqual(plan["profile"], "unprotected-app-observe-repair/2")
         expected = set(product(["short", "plain", "block", "qblock"], [4004, 5003],
                                [0, 2], ["during", "omit"], [False, True]))
         expected.update(product(["continue"], [4004, 5002, 5003], [0, 2],
@@ -116,8 +118,60 @@ class ObserveRepair(unittest.TestCase):
             with self.subTest(case=case):
                 self.assertEqual([side, role, case[0]], [0, "watch", "repair"])
                 self.assertEqual(check(model(case)), "PASS")
+                self.assertEqual(check(model(case, repair_token="01")), "PASS")
         with self.assertRaises(ValueError):
             driver.plan(images, observe_repair=True, observe_replacement=True)
+
+    def test_request_binding(self):
+        for index, request in [
+            (0, "58010000"+OTHER+"605464617461d1070e"),
+            (3, "50010001b464617461d10710"),  # Empty token outside the service profile.
+            (3, "59010001"+OTHER+"00b464617461d10710"),
+            (3, "58010001"+OTHER+"605464617461d10710"),  # Unexpected Observe.
+            (3, "58010001"+OTHER+"b464617461d10720"),  # Wrong block.
+            (3, "58010000"+OTHER+"b464617461d10710"),  # Repeated MID.
+        ]:
+            with self.subTest(request=request):
+                row = model(self.CASE)
+                row["steps"] = row["steps"][:4]
+                event = row["steps"][index]
+                event["out"][0][1] = request
+                event["lines"][0] = "TX 101 "+request
+                self.assertEqual(check(row), "FAIL")
+                reason = "invalid repair" if index else "invalid registration"
+                self.assertEqual(row["marks"]["faults"], [[index, reason]])
+                self.assertIn("blocked", row["marks"])
+
+    def test_repair_token(self):
+        for token in ("00", "7131746f6b656e72"):
+            with self.subTest(token=token):
+                self.assertEqual(check(model(self.CASE, repair_token=token)), "PASS")
+
+        for follow in ("6e65787400000002", "00"):
+            with self.subTest(follow=follow):
+                row = model(self.CASE, repair_token=OTHER, follow=follow)
+                self.assertEqual(check(row), "PASS")
+                self.assertTrue(row["marks"]["follow_up"])
+                self.assertEqual(row["steps"][8]["in"][1][8:8+len(follow)], follow)
+
+    def test_repair_binding(self):
+        row = model(self.CASE, repair_token="7131746f6b656e72")
+        self.assertEqual(check(row), "PASS")
+        # Substitute the registration token in both the datagram and its RX log.
+        packet = row["steps"][6]
+        packet["in"][1] = model(self.CASE)["steps"][6]["in"][1]
+        packet["lines"][0] = "RX 101 "+packet["in"][1]
+        with self.assertRaisesRegex(ValueError, "changed stimulus"):
+            driver.replay(row)
+
+    def test_repair_overlap(self):
+        for when in ("during", "after", "omit"):
+            with self.subTest(when=when):
+                row = model(["repair", "continue", 4004, 0, when, False], repair_token=OTHER)
+                self.assertEqual(check(row), "FAIL")
+                self.assertFalse(row["marks"]["follow_up"])
+                self.assertIn([4, "invalid classic"], row["marks"]["faults"])
+                self.assertIsNone(row["steps"][8]["in"])
 
     def test_follow_up(self):
         for token, peer in [(None, 0), (TOKEN, 0), (OTHER, 1)]:
