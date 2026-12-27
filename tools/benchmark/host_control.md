@@ -35,8 +35,14 @@ at or beyond the next nominal dispatch, including the period after the last
 start. Retain the p99 and maximum with each window. Older runs without paired
 records cannot supply this count. On Windows retain unadjusted per-process
 CPU, zero ticks and cycle counts separately. Report median and full range
-across four repeats per cell. For comparison show the signed difference
-between server medians divided by the C median, undefined for zero. A range
+across four repeats per cell. The archived paired Windows report applies
+a retrospective resolution screen to both server paths. Sum active user
+and kernel ticks separately for each endpoint. At 15.625 ms per tick,
+require at least 20 ticks (312.5 ms) on each endpoint in all eight windows
+before showing the signed difference between server CPU medians divided
+by the C median. One shortfall leaves the CPU difference inconclusive.
+Keep every reading and report cycles separately. A failed or blocked window
+blocks both comparisons. The original acquisition and grades stand. A range
 overlap leaves direction unresolved. Separate each size and security mode.
 Matched capacity and independent delivery remain prerequisites for ranking. Preserve every failed
 window. Never rank by quantized zero CPU. Inspect per-process Windows cycle

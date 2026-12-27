@@ -81,7 +81,9 @@ matrix](evidence/windows-20261211/matrix.md) and [procedure](README.md).
   the nominal next dispatch. All six Coaptic 64-byte OSCORE misses were in
   one window. Unprotected median server cycles were higher by 32.21% at
   64 bytes and 23.02% at 4096 bytes. The OSCORE differences were -26.93%
-  and -37.57%. Only 4096 OSCORE CPU time ranges were disjoint. No ranking.
+  and -37.57%. Only the 4096-byte OSCORE comparison cleared the reporting
+  floor of 20 CPU ticks on both endpoints in every window. Its server CPU
+  ranges were disjoint. The other CPU differences are inconclusive. No ranking.
 - The latest full common run includes 370 required endpoint cells across
   five stacks. 184 passed, ten failed and 176 are open. Five failures
   preceded a planned loss. No recovery evidence follows from those rows.
