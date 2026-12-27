@@ -4,7 +4,7 @@ import re
 
 from qblock_verified import run as wire
 
-PROFILE = "unprotected-app-observe-repair/1"
+PROFILE = "unprotected-app-observe-repair/2"
 TOKEN = b"q1tokens"
 A = bytes(range(48))
 B = bytes(range(48, 96))
@@ -27,12 +27,12 @@ def schedule():
     return cases + cases[::-1]
 
 
-def original(block):
+def original(block, token):
     opts = [(4, b"A")]
     if block != 1:  # A solicited repair carries no Observe option.
         opts.append((6, b"\x01"))
     opts.extend([(12, b"*"), (14, b"\x05"), (28, b"\x30"), (31, bytes([(8, 24, 32)[block]]))])
-    return wire.coap_message(69, 810+block, TOKEN, opts, A[16*block:16*(block+1)], non=True)
+    return wire.coap_message(69, 810+block, token, opts, A[16*block:16*(block+1)], non=True)
 
 
 def replacement(fmt):
@@ -59,6 +59,7 @@ def judge(row, step):
     faults = []
     marks = dict(faults=faults, receipts=[])
     mids = set()
+    repair_token = None
 
     def command(action, now, slots, due, packet=None, results=None, request=None):
         frames, lines = step(action, now, packet)
@@ -97,7 +98,10 @@ def judge(row, step):
         opts = [(11, b"data"), (23 if ordinary else 31, b"\x10")]
         if request == "registration":
             opts = [(6, b""), (11, b"data"), (31, b"\x0e")]
-        valid_token = token != TOKEN if ordinary else token == TOKEN
+        # The repair is a separate request (RFC 9177 sections 4.5 and 6).
+        # A delayed reply must remain distinguishable from the classic follow-up.
+        valid_token = (request == "repair" or (request == "registration" and token == TOKEN)
+                       or (ordinary and token not in (TOKEN, repair_token)))
         if (mid in mids or not 1 <= len(token) <= 8 or not valid_token
                 or frame != wire.coap_message(1, mid, token, opts, non=True)):
             fail("invalid "+request)
@@ -110,15 +114,16 @@ def judge(row, step):
 
     pending = [["PENDING"]]
     command("first", 0, (0,), None, request="registration")
-    command("poll", 2, (1,), 4002, original(first))
-    command("poll", 3, (1,), 4003, original(2-first))
-    command("poll", 4003, (1,), 5002, request="repair")
+    command("poll", 2, (1,), 4002, original(first, TOKEN))
+    command("poll", 3, (1,), 4003, original(2-first, TOKEN))
+    repair_token = command("poll", 4003, (1,), 5002, request="repair")
     if faults:
         marks["blocked"] = "replacement requires a partial response and verified missing-block request"
         return "FAIL", marks
 
+    missing = original(1, repair_token)
     if repair == "timely":
-        command("poll", 4004, (1,), 5002, original(1))
+        command("poll", 4004, (1,), 5002, missing)
         check(4004, 5002, [delivered(1, 2, A[first*16:first*16+16], A, 810+first)])
         check(4004, 5002, pending)
     multi = fmt == "continue"
@@ -136,11 +141,11 @@ def judge(row, step):
             check(tick, None, pending, None)
             for offset in (1, 2, 3):
                 inject = (offset == 1 and repair == "during") or (offset == 3 and repair == "after")
-                command("poll", tick+offset, None, None, original(1) if inject else None)
+                command("poll", tick+offset, None, None, missing if inject else None)
                 check(tick+offset, None, pending, None)
         else:
             check(tick, due, pending, (1,))
-            command("poll", tick+1, (1,), due, original(1) if repair == "during" else None)
+            command("poll", tick+1, (1,), due, missing if repair == "during" else None)
             check(tick+1, due, pending, (1,))
             opts = [(4, b"B"), (12, b"*"), (14, b"\x05"), (23, b"\x10"), (28, b"\x20")]
             final = wire.coap_message(69, 824, token, opts, B[16:32], non=True)
@@ -159,7 +164,7 @@ def judge(row, step):
             check(complete, due, pending)
         late = repair == ("after" if multi else "during")
         command("poll", complete+1, (0, 1) if queued and fmt in ("block", "qblock", "continue") else (0,),
-                due, original(1) if late else None)
+                due, missing if late else None)
         if queued:
             check(complete+1, due, expected)
             check(complete+1, due, pending)
