@@ -426,6 +426,40 @@ API requirement for these client profiles. Other endpoints need their
 own documented collection contract. Keep version 1 receipts with their
 original driver and verdicts.
 
+### Full response collection
+
+This separate profile needs an App with both `take_response_into` and
+`take_response_with`. Build the opt-in fixture from the suite root
+using the same pinned library and lockfile procedure as above. Record
+the library revision, build flags and binary digest. An unavailable
+accessor blocks this profile on that revision. Keep the snapshot
+profiles and their results separate.
+
+```sh
+cargo build --manifest-path cross-library/Cargo.toml --locked -p coaptic-udp --example q1-cancel --features full-response-probe
+cd cross-library/benchmark
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --combined-full
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --combined-full --verify FINISH_SHA256
+```
+
+Each API gets the same seven delayed-feedback controls in both orders.
+The PUT carries 23,553 bytes. The two receive slots each hold 12,288
+bytes. The test sets the initial delay sample to zero, requires silence
+at 1,999 ms and observes the next set at 2,000 ms. Continue for block
+19 arrives at 2,002 ms. The scripted origin requests block 21 at
+6,003 ms and sends 1,024-byte reply blocks with a gap at block 1.
+The delayed input arrives at 6,007 ms. Preserve ordinary 4.08 replies
+and their metadata. Otherwise require the single-block repair at
+10,006 ms and retain the first accepted header through delivery of
+the final three bytes at 13,009 ms.
+
+Before collecting each successful reply, supply a one-byte-short buffer.
+Require the exact required and available lengths, unchanged sentinel
+bytes and a successful retry. Compare all 11,267 bytes of both payload
+and body. On the copy path, also compare the destination after return.
+This checks an unprotected client against a scripted origin with a
+controlled clock. It provides no server dispatch or latency measurement.
+
 [RFC 9177 ?4.4](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.4)
 defines the selectors and [?7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.2)
 describes pacing. Recovery is a service requirement of this profile.

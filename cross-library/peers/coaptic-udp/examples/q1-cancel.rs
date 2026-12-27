@@ -176,6 +176,124 @@ fn feedback_entropy(bytes: &mut [u8]) -> bool {
     true
 }
 
+fn header(r: &Response<'_>, peer: Endpoint) {
+    println!("CODE {:?}", r.code());
+    print!("CALL ");
+    if let Some(token) = r.token() {
+        hex(token.as_bytes());
+    } else {
+        println!("absent");
+    }
+    println!("PEER {} {:?}", r.peer() == Some(peer), r.ty());
+    println!("MID {:?}", r.message_id().map(|n| n.get()));
+    println!(
+        "META {:?} {:?}",
+        r.format().map(|f| f.get()),
+        r.max_age_secs()
+    );
+    print!("ETAG ");
+    if let Some(tag) = r.etag_bytes() {
+        hex(tag);
+    } else {
+        println!("absent");
+    }
+    println!(
+        "PAYLOAD {} {} {}",
+        r.payload_src_len(),
+        r.payload_truncated(),
+        r.has_body()
+    );
+}
+
+// The callback collection API is unavailable on older source pins.
+// Keep the snapshot and full-response capacities independent.
+#[cfg(feature = "full-response-probe")]
+coaptic::memory_profile! {
+    FullUpload {
+        rx_datagram: (2, 1152), tx_datagram: (2, 1152),
+        rx_body: (2, 12288), tx_body: (1, 32768),
+        dedup: 4, observe: 2,
+    }
+}
+
+#[cfg(feature = "full-response-probe")]
+fn parts(label: &str, bytes: &[u8]) {
+    // Stay inside the controller's per-line limit.
+    for part in bytes.chunks(4096) {
+        print!("{label} ");
+        hex(part);
+    }
+}
+
+#[cfg(feature = "full-response-probe")]
+fn full_client(io: ObserveIo, peer: Endpoint) {
+    static UPLOAD: [u8; 23553] = body();
+    SAMPLE.store(0, Ordering::Relaxed);
+    let mut app = App::profile::<FullUpload>()
+        .full_responses()
+        .randomness(feedback_entropy)
+        .block_wise::<true>()
+        .allow_unprotected()
+        .bind(io)
+        .expect("bind");
+    let mut current = None;
+    commands(|action, now| match action {
+        "start" => {
+            assert!(current.is_none());
+            let call = app
+                .put("sink")
+                .q_block1()
+                .non()
+                .request_tag(BodyTag::new(b"A").expect("tag"))
+                .payload(&UPLOAD)
+                .q_block2()
+                .to(peer)
+                .deadline(now + 24000)
+                .send(now)
+                .expect("PUT");
+            current = Some(call);
+        }
+        "poll" => match app.poll(now) {
+            Ok(()) => {}
+            Err(coaptic::app::Error::Block(reason)) => println!("BLOCK_ERROR {reason:?}"),
+            Err(_) => println!("POLL_ERROR"),
+        },
+        "take" | "visit" | "short" => {
+            let call = current.expect("call");
+            let mut out = [0xa5u8; 11267];
+            let capacity = if action == "short" {
+                out.len() - 1
+            } else {
+                out.len()
+            };
+            let render = |r: Response<'_>| {
+                header(&r, peer);
+                parts("DATA", r.payload());
+                parts("BODY", r.body().unwrap_or(&[]));
+                r.payload().len()
+            };
+            let status = if action == "visit" {
+                app.take_response_with(call, render)
+            } else {
+                app.take_response_into(call, &mut out[..capacity])
+                    .map(|o| o.map(|v| v.map(render)))
+            };
+            match status {
+                Ok(Some(Ok(len))) => {
+                    if action == "take" {
+                        parts("COPY", &out[..len]);
+                    }
+                    current = None;
+                }
+                Ok(None) => println!("PENDING"),
+                Err(e) => println!("BUFFER {e:?} {}", out.iter().all(|x| *x == 0xa5)),
+                Ok(Some(Err(e))) => println!("FAILED {e:?}"),
+            }
+        }
+        _ => panic!("action"),
+    });
+}
+
 fn feedback_client(io: ObserveIo, peer: Endpoint, combined: bool) {
     static LONG_BODY: [u8; 32768] = body();
     static FRESH_BODY: [u8; 3000] = [165; 3000];
@@ -226,32 +344,7 @@ fn feedback_client(io: ObserveIo, peer: Endpoint, combined: bool) {
             match app.take_response(current.expect("call")) {
                 Some(Err(CallFailure::Cancelled)) => println!("CANCELLED"),
                 Some(Ok(r)) if combined => {
-                    println!("CODE {:?}", r.code());
-                    print!("CALL ");
-                    if let Some(token) = r.token() {
-                        hex(token.as_bytes());
-                    } else {
-                        println!("absent");
-                    }
-                    println!("PEER {} {:?}", r.peer() == Some(peer), r.ty());
-                    println!("MID {:?}", r.message_id().map(|n| n.get()));
-                    println!(
-                        "META {:?} {:?}",
-                        r.format().map(|f| f.get()),
-                        r.max_age_secs()
-                    );
-                    print!("ETAG ");
-                    if let Some(tag) = r.etag_bytes() {
-                        hex(tag);
-                    } else {
-                        println!("absent");
-                    }
-                    println!(
-                        "PAYLOAD {} {} {}",
-                        r.payload_src_len(),
-                        r.payload_truncated(),
-                        r.has_body()
-                    );
+                    header(&r, peer);
                     print!("DATA ");
                     hex(r.payload());
                     print!("BODY ");
@@ -472,6 +565,8 @@ fn run() {
             });
         }
         "continue" => feedback_client(io, peer, false),
+        #[cfg(feature = "full-response-probe")]
+        "combined-full" => full_client(io, peer),
         "combined" => feedback_client(io, peer, true),
         "client" => {
             let mut app = App::profile::<profiles::Default>()
