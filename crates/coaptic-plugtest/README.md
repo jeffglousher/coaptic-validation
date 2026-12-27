@@ -283,8 +283,8 @@ retain their original token, content format and increasing Observe sequence.
 
 The fixture uses a bounded atomic selector under the existing serialized harness
 lock and resets it for each server. The strict fourteen-datagram oracle checks
-complete notification/read-back bodies and ownership; sixteen mutated traces
-must fail. Live tests refuse invalid paths/payloads without traffic or state
+complete notification and read-back bodies and ownership. Twenty-two mutated
+traces must fail, including extra queries and GET payloads at all three requests. Live tests refuse invalid paths/payloads without traffic or state
 changes, recover with valid updates, and verify the next fixture starts clean.
 For a coap-rs server the suite follows the alternate PUT stimulus in
 [CoAP#4 OBS_09](../../tests/plugtest/td-coap4/block.yml) with a second client.

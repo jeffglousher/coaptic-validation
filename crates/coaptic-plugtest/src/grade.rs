@@ -1254,6 +1254,9 @@ fn check_update_readbacks(ordered: &[Packet]) -> Result<(), String> {
     let parse =
         |i: usize| decode(&ordered[i].bytes).map_err(|e| format!("OBS_09 packet {i}: {e:?}"));
     let registration = parse(0)?;
+    if registration.options().count() != 2 || !registration.payload().is_empty() {
+        return Err("OBS_09 unexpected registration options or body".into());
+    }
     let previous = parse(4)?
         .observe()
         .and_then(Result::ok)
@@ -1274,6 +1277,8 @@ fn check_update_readbacks(ordered: &[Packet]) -> Result<(), String> {
             || request.ty() != Type::Confirmable
             || request.code() != Code::GET
             || request.uri_path().collect::<Vec<_>>() != [Ok("obs")]
+            || request.options().count() != 1
+            || !request.payload().is_empty()
             || request.observe().is_some()
             || request.token().is_empty()
             || request.token() == registration.token()
@@ -1503,13 +1508,11 @@ pub fn stock_update_registration_fault(capture: &Capture) -> Result<(), String> 
     if packets.len() != 14 || packets.iter().any(|packet| packet.decrypted) {
         return Err("OBS_09 incomplete stock update trace".into());
     }
-    for (index, options) in [(0, 2), (8, 1), (9, 1), (12, 1), (13, 1)] {
+    for index in [9, 13] {
         let msg = decode(&packets[index].bytes)
             .map_err(|e| format!("OBS_09 read-back packet {index}: {e:?}"))?;
-        if msg.options().count() != options
-            || (matches!(index, 8 | 12) && !msg.payload().is_empty())
-        {
-            return Err("OBS_09 unexpected option or request body".into());
+        if msg.options().count() != 1 {
+            return Err("OBS_09 unexpected stock read-back reply options".into());
         }
     }
     check_update_readbacks(&packets)?;

@@ -1580,6 +1580,25 @@ fn observed_resource_updates_are_delivered_and_read_back() {
         let mut seen = std::collections::HashSet::new();
         unique.sort_by_key(|p| p.t_ns);
         unique.retain(|p| seen.insert((p.src, p.dst, p.bytes.clone())));
+        // Both captures of the same GET must change together. An extra
+        // query selects a different resource even if its path is unchanged.
+        for index in [0, 8, 12] {
+            for extra in [[0x41, b'x'], [0xff, b'x']] {
+                let changed = Capture::new();
+                let target = &unique[index];
+                for packet in &packets {
+                    let mut bytes = packet.bytes.clone();
+                    if packet.src == target.src && packet.dst == target.dst && bytes == target.bytes
+                    {
+                        bytes.extend_from_slice(&extra);
+                        let msg = decode(&bytes).unwrap();
+                        assert!(msg.payload() == b"x" || msg.uri_query().next().is_some());
+                    }
+                    changed.push(packet.src, packet.dst, &bytes, packet.decrypted);
+                }
+                assert!(catalog.grade("TD_COAP_OBS_09", &changed).is_err());
+            }
+        }
         for fault in [
             "notification-body",
             "notification-token",
