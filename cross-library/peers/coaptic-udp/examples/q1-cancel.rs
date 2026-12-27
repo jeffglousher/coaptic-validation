@@ -568,19 +568,38 @@ fn retention_client(io: ObserveIo, peer: Endpoint, watch: bool) {
         .bind(io)
         .expect("bind");
     let mut current = [None, None];
-    commands_until(230000, |action, now| {
+    commands_until(605000, |action, now| {
         match action {
-            "first" if watch => {
-                assert!(current[0].is_none());
-                let call = app
+            "first" | "replace" if watch => {
+                if action == "replace" && !app.cancel(current[0].take().expect("original call")) {
+                    println!("REFUSED cancel");
+                } else {
+                    assert!(current[0].is_none());
+                    match app
+                        .get("data")
+                        .observe()
+                        .q_block2()
+                        .non()
+                        .to(peer)
+                        .send(now)
+                    {
+                        Ok(call) => current[0] = Some(call),
+                        Err(_) => println!("REFUSED {action}"),
+                    }
+                }
+            }
+            "renew" if watch => {
+                match app
                     .get("data")
-                    .observe()
+                    .reregister_call(current[0].expect("original call"))
                     .q_block2()
                     .non()
                     .to(peer)
                     .send(now)
-                    .expect("observe");
-                current[0] = Some(call);
+                {
+                    Ok(call) => current[0] = Some(call),
+                    Err(_) => println!("REFUSED renew"),
+                }
             }
             "first" | "bound" | "other" if !watch => {
                 let second = action == "other";

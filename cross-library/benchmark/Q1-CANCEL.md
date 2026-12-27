@@ -1223,3 +1223,63 @@ describes Observe with classic Block2. The two block formats occur in
 separate messages. The exact clock, token selection, format transitions
 and one-slot behavior are suite service criteria. These trials give no
 wall-time, asynchronous, protected, CON, native peer or whole-RFC grade.
+
+## Renewing an observation with a missing block
+
+Build the [full response client](#full-response-collection) from this
+revision. Keep each run in a new directory. Retain the printed digest
+separately with the library and fixture revisions, compiler, features
+and image hash. From this directory run and replay the same schedule.
+
+~~~sh
+python -B q1_cancel.py NEW_DIRECTORY IMAGE --observe-renewal
+python -B q1_cancel.py NEW_DIRECTORY IMAGE --observe-renewal --verify FINISH_SHA256
+~~~
+
+Profile `unprotected-app-observe-renewal/1` uses one receive slot and
+a scripted IPv4 loopback origin. The caller uses NON GET, known Q-Block2
+support and a deterministic token source. Each trial starts a new process.
+Run the 40 combinations forward and then in reverse, for 80 trials per
+image. The two application clock origins are 0 and 589,000 ms. They check
+the same relative schedule on either side of the former fixture clock
+limit. No wall-clock wait or endurance claim follows from the offsets.
+
+| Offset in ms | Required event |
+| ---: | --- |
+| 0 and 2 | Register and read A, three 16-byte parts with Max-Age 1. |
+| 7,020 and 11,020 | Omit part 0 or 1 of B and verify the request for exactly that part. |
+| 11,502 | Re-register on the same token, or cancel locally and register on a new token distinct from both earlier requests. Release the partial body. |
+| 11,503, 11,505 or 11,508 | Return the missing B part on its request token without Observe, before, during or after the new C response. Require the immediate read to stay pending. |
+| 11,504, 11,506 and 11,507 | Send the three new parts. Require the complete body, first arrival time, peer, token, MID, code, content format, ETag, Max-Age and Observe sequence. |
+| 11,510 | Read the next notification D, a single four-byte payload without a block option. |
+| 15,512 | Poll again and check for duplicates or unexpected sends. |
+
+Two additional controls omit the delayed repair. One delivers C and D
+normally. The other returns B as an ordinary complete 2.05 response to
+the renewed or replacement GET, without Observe. It must reach the
+application exactly once. No D is sent in this control. A missing or
+invalid prerequisite request fails the trial and leaves the dependent
+response untested. Missing or inconsistent evidence cannot earn credit.
+
+The caller also checks for pending reads between partial blocks and
+immediately after each delivery. A synchronous registration, renewal or
+cancellation refusal is a recorded failure. A missing receipt is incomplete.
+
+When a repair and renewal share a token, a first non-Observe B block
+can answer either request. A server MID or a clock offset cannot identify
+which one. In the early-repair and declined-registration controls, keep
+the observed deliveries and faults and return `INCONCLUSIVE` for this
+ambiguity. Earlier failures and unexpected or misdirected sends still fail.
+An inconclusive trial
+earns no pass and the command returns exit status 3. The cancellation
+and fresh registration control requires a distinct token.
+
+[RFC 7641 section 3.1](https://www.rfc-editor.org/rfc/rfc7641.html#section-3.1)
+and [section 3.3.1](https://www.rfc-editor.org/rfc/rfc7641.html#section-3.3.1)
+cover registration and re-registration. The fixed renewal time is a
+controlled sample after A expires. This profile does not test random
+backoff. [RFC 9177 sections 4.5 and 6](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.5)
+cover missing Observe payloads and token matching. Slot occupancy, exact
+commands and application delivery are service criteria. The driver records
+the next wake-up without grading its value. These checks do not qualify
+protected traffic, CON, asynchronous clients or a complete implementation.
