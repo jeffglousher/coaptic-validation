@@ -139,3 +139,60 @@ class ServerSoak(unittest.TestCase):
             audit.epoch(gzip.compress(b" " * (1024**2 + 1)))
         with self.assertRaises(ValueError):
             audit.worker_map({"workers.json": json.dumps(WORKERS)}, {"hashes": dict.fromkeys(PEERS, "0"*64)})
+
+    def test_changed_budgets_and_ownership(self):
+        receipt = dict(policy=runner.POLICY.copy(), hashes=IMAGES, script="1"*64, source="2"*40,
+                       suite=dict(commit="3"*40, dirty=False), core=dict(candidate_commit="4"*40, dirty=False))
+        audit.identities(receipt)
+        receipt["policy"]["service_ns"] += 1
+        with self.assertRaisesRegex(ValueError, "budgets"):
+            audit.identities(receipt)
+        for field in ("pid", "port", "launcher"):
+            workers = deepcopy(WORKERS)
+            workers["aiocoap"][field] = workers["libcoap"][field]
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                audit.worker_map({"workers.json": json.dumps(workers)}, {"hashes": IMAGES})
+
+    def test_diagnostics_and_failed_finish(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder)
+            source = path / "preflight"
+            source.write_bytes(b"{}")
+            output = path / "trial"
+            output.mkdir()
+
+            def save(name, value):
+                (output / name).write_text(json.dumps(value))
+
+            preflight = dict(hashes=IMAGES, adapter="e"*64, versions=dict.fromkeys(PEERS, "v1"),
+                             suite=dict(commit="3"*40, dirty=False), core=dict(candidate_commit="4"*40, dirty=False))
+            drivers = runner.sources()
+            receipt = dict(preflight, policy=runner.POLICY, capture=runner.b.digest(source),
+                           source="2"*40, drivers=drivers, script=drivers["server_soak.py"], scheduled=60)
+            finish = dict(adapter="e"*64, hashes=IMAGES, duration_ns=60*runner.PERIOD,
+                          alive=dict.fromkeys(PEERS, True))
+            save("plan.json", receipt)
+            save("finish.json", finish)
+            save("workers.json", WORKERS)
+            save("diagnostics.json", {k: ({"server_stderr": "warning"} if k != PEERS[2] else {})
+                                      for k in PEERS})
+            for i in range(60):
+                (output / f"{i:02}.json.gz").write_bytes(gzip.compress(b"{}"))
+
+            def replay():
+                return audit.replay(output, audit.fingerprint(output), common=source)
+
+            rows = {k: dict(status="FAIL" if k == PEERS[0] else "PASS") for k in PEERS}
+            with patch.object(audit, "preflight", return_value=preflight), \
+                    patch.object(audit, "grade", return_value=rows):
+                checked = replay()["rows"]
+                self.assertEqual([checked[k]["status"] for k in PEERS],
+                                 ["FAIL", "PARTIAL", "PASS", "PARTIAL", "PARTIAL"])
+                finish["alive"][PEERS[0]] = 1
+                save("finish.json", finish)
+                with self.assertRaisesRegex(ValueError, "live server"):
+                    replay()
+                receipt["scheduled"] = 1
+                save("plan.json", receipt)
+                with self.assertRaisesRegex(ValueError, "length"):
+                    replay()

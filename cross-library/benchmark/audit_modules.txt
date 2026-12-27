@@ -26,5 +26,6 @@ test_q2_notify
 test_q2_single
 test_q2_spacing
 test_rs_limit
+test_server_soak
 test_token_clients
 test_wire
