@@ -1668,6 +1668,105 @@ fn observe_block_counts(
     })
 }
 
+// Match only the two literal fixture encodings. This check does not call the
+// endpoint decoder used by observe_block_counts, or export any packet fields.
+fn fixture_get_token<'a>(bytes: &'a [u8], options: &[u8]) -> Option<&'a [u8]> {
+    let [header @ 0x40..=0x48, 1, _, _, rest @ ..] = bytes else {
+        return None;
+    };
+    let (token, suffix) = rest.split_at_checked(usize::from(*header & 0x0f))?;
+    (suffix == options).then_some(token)
+}
+
+fn observe_request_positions(
+    id: &str,
+    packets: &[coaptic_plugtest::pcap::Packet],
+) -> [&'static str; 3] {
+    let (count, indices, register, follow): (_, _, &[u8], &[u8]) = match id {
+        "TD_COAP_OBS_13" => (
+            12,
+            [(0usize, 2usize), (0, 6), (0, 10)],
+            b"\x60\x59obs-large",
+            b"\xb9obs-large\xc1\x16",
+        ),
+        "TD_COAP_OBS_14" => (
+            18,
+            [(0usize, 4usize), (8, 10), (8, 16)],
+            b"\x60\x5bobs-pumping",
+            b"\xbbobs-pumping\xc1\x16",
+        ),
+        _ => return ["unresolved"; 3],
+    };
+    if packets.len() != count {
+        return ["unresolved"; 3];
+    }
+    indices.map(|(start, next)| {
+        let a = &packets[start];
+        let b = &packets[next];
+        if a.decrypted || b.decrypted || a.src == a.dst || (a.src, a.dst) != (b.src, b.dst) {
+            return "unresolved";
+        }
+        match (
+            fixture_get_token(&a.bytes, register),
+            fixture_get_token(&b.bytes, follow),
+        ) {
+            (Some(token), Some(other)) if !token.is_empty() => {
+                if token == other {
+                    "same"
+                } else {
+                    "different"
+                }
+            }
+            _ => "unresolved",
+        }
+    })
+}
+
+#[test]
+fn observe_positions_use_the_scheduled_registration_and_exact_request() {
+    use coaptic_plugtest::pcap::Packet;
+    let client = "127.0.0.1:30000".parse().unwrap();
+    let server = "127.0.0.1:5683".parse().unwrap();
+    let packet = Packet {
+        src: client,
+        dst: server,
+        bytes: vec![],
+        t_ns: 0,
+        decrypted: false,
+    };
+    let mut packets = vec![packet; 18];
+    packets[0].bytes = b"\x41\x01\x00\x01A\x60\x5bobs-pumping".to_vec();
+    packets[8].bytes = b"\x41\x01\x00\x02B\x60\x5bobs-pumping".to_vec();
+    for i in [4, 10, 16] {
+        packets[i].bytes = b"\x41\x01\x00\x03A\xbbobs-pumping\xc1\x16".to_vec();
+        packets[i].bytes[3] = i as u8;
+    }
+    packets[16].bytes[4] = b'B';
+    let id = "TD_COAP_OBS_14";
+    assert_eq!(
+        observe_request_positions(id, &packets),
+        ["same", "different", "same"]
+    );
+    packets[4].src = server;
+    packets[10].bytes.push(0xff);
+    packets[16].bytes[0] = 0x49;
+    assert_eq!(observe_request_positions(id, &packets), ["unresolved"; 3]);
+    let id = "TD_COAP_OBS_13";
+    packets.truncate(12);
+    packets[0].bytes = b"\x41\x01\x00\x01A\x60\x59obs-large".to_vec();
+    for i in [2, 6, 10] {
+        packets[i].bytes = b"\x41\x01\x00\x03B\xb9obs-large\xc1\x16".to_vec();
+        packets[i].bytes[3] = i as u8;
+    }
+    assert_eq!(observe_request_positions(id, &packets), ["different"; 3]);
+    packets[0].bytes.truncate(5);
+    assert_eq!(observe_request_positions(id, &packets), ["unresolved"; 3]);
+    assert_eq!(
+        observe_request_positions(id, &packets[..10]),
+        ["unresolved"; 3]
+    );
+}
+
 fn observe_block_trace(
     result: &runner::TdResult,
 ) -> (
@@ -1685,7 +1784,17 @@ fn observe_block_trace(
         let directory = std::path::PathBuf::from(directory);
         std::fs::create_dir_all(&directory).unwrap();
         let path = directory.join(format!("{}-{}-counts.json", result.id, result.pair.client));
-        let counts = observe_block_counts(&unique, result.error.is_some());
+        let mut counts = observe_block_counts(&unique, result.error.is_some());
+        assert!(matches!(result.pair.client, "coaptic" | "coap-rs"));
+        assert!(matches!(
+            result.id.as_str(),
+            "TD_COAP_OBS_13" | "TD_COAP_OBS_14"
+        ));
+        counts["request_positions"] = serde_json::json!({
+            "id": result.id,
+            "client": result.pair.client,
+            "relations": observe_request_positions(&result.id, &unique),
+        });
         serde_json::to_writer(std::fs::File::create_new(path).unwrap(), &counts).unwrap();
     }
     (packets, unique)
