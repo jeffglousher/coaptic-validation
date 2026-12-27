@@ -27,6 +27,7 @@ test_q2_notify
 test_q2_retention
 test_q2_single
 test_q2_spacing
+test_q2_watch
 test_rs_limit
 test_server_soak
 test_soak_report
