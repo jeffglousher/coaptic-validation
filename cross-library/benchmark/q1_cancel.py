@@ -394,6 +394,15 @@ def owner(pid, exe, port):
     return [pid, round(process.create_time()*1_000_000), port]
 
 
+def check_owner(worker, after, ports):
+    # Python equality alone treats True and 1.0 as the integer 1.
+    require(isinstance(worker, list) and len(worker) == 3 and encode(worker) == encode(after)
+            and all(type(n) is int and n > 0 for n in worker[:2])
+            and isinstance(ports, list) and len(ports) == 2
+            and all(type(p) is int and 0 < p <= 65535 for p in ports+[worker[2]])
+            and len(set(ports+[worker[2]])) == 3, "ownership")
+
+
 def line_limit(role):
     # The long GET control must be able to observe a broken server
     # sending all 24 blocks together, plus RX, READ and DONE.
@@ -415,7 +424,8 @@ def parse(row, entry, action, tick, packet=None, channel=0):
     require(len(entry["lines"]) < line_limit(row.get("role")), "unrecordable step")
     ports = row["ports"]
     delivery = [channel, packet.hex()] if packet else None
-    require(entry["in"] == delivery and entry["cmd"] == [action, tick], "changed stimulus")
+    require(encode(entry["in"]) == encode(delivery) and encode(entry["cmd"]) == encode([action, tick]),
+            "changed stimulus")
     # The fixture logs a receive synchronously before handing the packet to
     # the App. Earlier events cannot be attributed to processing this input.
     if delivery:
@@ -435,6 +445,8 @@ def parse(row, entry, action, tick, packet=None, channel=0):
                 backing, _, line = line.partition(" ")
                 require("reply-" + backing == row["role"] and line.startswith("WRITE ")
                         and not sent, "unexpected reply handler or event order")
+            if row.get("role") in ("reply", "isolation") and line.startswith("WRITE "):
+                require(not sent, "write handler must precede response")
             if row.get("role") == "q2single" and line.startswith("READ "):
                 # An empty ACK or the due block of another token can come
                 # first. Only the current request depends on this handler.
@@ -445,7 +457,7 @@ def parse(row, entry, action, tick, packet=None, channel=0):
                 require(not sent, "handler observation must precede response")
             effects.append(line)
     require(received == ([delivery] if packet else []), "delivery not confirmed at App")
-    require(entry["out"] == sent, "endpoint and external UDP observations disagree")
+    require(encode(entry["out"]) == encode(sent), "endpoint and external UDP observations disagree")
     if any(k != channel for k, _ in sent):
         # Both observers agree on the destination. Keep that client
         # behavior distinct from an unconfirmed packet or delivery.
@@ -574,12 +586,10 @@ def judge(row, step):
 
 
 def replay(row):
-    worker = row["worker"]
-    ports = row["ports"]
-    require(len(worker) == 3 and worker == row["after"] and row["exit"] == 0 and
-            all(type(n) is int and n > 0 for n in worker[:2]) and len(ports) == 2 and
-            all(type(p) is int and 0 < p <= 65535 for p in ports+[worker[2]]) and
-            len(set(ports+[worker[2]])) == 3, "ownership")
+    check_owner(row["worker"], row["after"], row["ports"])
+    require(type(row["exit"]) is int and row["exit"] == 0, "worker exit")
+    require(type(row["start"]) is int and type(row["end"]) is int
+            and 0 <= row["start"] < row["end"], "invalid trial interval")
     index = 0
     last = row["start"]
 
@@ -587,7 +597,8 @@ def replay(row):
         nonlocal index, last
         entry = row["steps"][index]
         index += 1
-        require(last <= entry["start"] <= entry["end"] <= row["end"], "invalid chronology")
+        require(type(entry["start"]) is int and type(entry["end"]) is int
+                and last <= entry["start"] <= entry["end"] <= row["end"], "invalid chronology")
         last = entry["end"]
         return parse(row, entry, *args)
 
@@ -763,7 +774,9 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
         path = folder/name
         require(not path.is_symlink() and digest(path) == pin, "trial digest")
         row = json.loads(path.read_bytes())
-        require(row["index"] == i and [row["side"], row["role"], row["case"]] == expected
+        require(type(row["index"]) is int and row["index"] == i
+                and encode([row["side"], row["role"], row["case"]]) == encode(expected)
+                and type(row["start"]) is int and type(row["end"]) is int
                 and last <= row["start"] < row["end"] and row["binary"] == digest(files[row["side"]]),
                 "wrong trial")
         last = row["end"]

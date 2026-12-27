@@ -57,6 +57,11 @@ one service check failed. A missing seal, capture error, invalid evidence
 or interrupted run gives no pass credit. Keep partial records separate.
 The driver checks both socket and fixture observations, process identity,
 stimuli, source hashes and image bytes. Source text normalizes CRLF to LF.
+Both process observations must identify the same worker, creation time and
+UDP port using integer fields. For a scheduled dispatch the recorded handler
+read must precede the response it produces. A separate empty ACK may come
+first. Reordered evidence cannot establish a pass. Replay older captures
+with the suite source recorded in their plans.
 Keep logs, receipts and raw packets private.
 
 ## Scope of the checks
