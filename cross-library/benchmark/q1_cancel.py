@@ -432,7 +432,8 @@ def read_step(lines, role, entry):
 
 
 def parse(row, entry, action, tick, packet=None, channel=0):
-    require(len(entry["lines"]) < line_limit(row.get("role")), "unrecordable step")
+    require(type(entry["lines"]) is list and len(entry["lines"]) < line_limit(row.get("role")),
+            "unrecordable step")
     ports = row["ports"]
     delivery = [channel, packet.hex()] if packet else None
     require(encode(entry["in"]) == encode(delivery) and encode(entry["cmd"]) == encode([action, tick]),
@@ -446,8 +447,11 @@ def parse(row, entry, action, tick, packet=None, channel=0):
     for line in entry["lines"]:
         if line.startswith(("RX ", "TX ")):
             direction, port, data = line.split()
-            frame = [ports.index(int(port)), data]
-            require(4 <= len(bytes.fromhex(data)) <= 1472, "packet length")
+            peer = ports.index(int(port))
+            observed = bytes.fromhex(data)
+            require(4 <= len(observed) <= 1472, "packet length")
+            require(line == f"{direction} {ports[peer]} {observed.hex()}", "invalid socket receipt")
+            frame = [peer, data]
             (received if direction == "RX" else sent).append(frame)
         else:
             if row.get("role") in ("reply-static", "reply-borrowed"):

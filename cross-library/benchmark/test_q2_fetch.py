@@ -233,6 +233,35 @@ class FetchTests(unittest.TestCase):
         replace_frame(repair, 0, port, bytes.fromhex(raw).replace(b"fix3", b"orig", 1))
         self.assertTrue(f.score(spec, row))
 
+    def test_only_recordable_socket_observations(self):
+        for profile in (f.PROFILE, f.REPAIR_PROFILE, f.INTERRUPT_PROFILE, f.RETRY_PROFILE):
+            spec = f.roster(profile)[0]
+            row = trial(spec)
+            event = next(e for e in row["steps"] if e["out"])
+            port, raw = event["out"][0]
+            packet = bytes.fromhex(raw)
+            # Alter the fixture and socket observations together.
+            for invalid in (float(port), str(port), True, 65535):
+                replace_frame(event, 0, invalid, packet)
+                with self.subTest(profile=profile, port=invalid), self.assertRaises(ValueError):
+                    f.score(spec, row)
+            replace_frame(event, 0, port, bytes(1473))
+            with self.assertRaises(ValueError):
+                f.score(spec, row)
+            replace_frame(event, 0, row["ports"][1], packet)
+            self.assertIn("recipient", f.score(spec, row)[0][1])
+            replace_frame(event, 0, port, packet)
+            silent = next(e for e in row["steps"] if not e["out"])
+            self.assertEqual(f.score(spec, row), [])
+            with self.assertRaisesRegex(ValueError, "unrecordable step"):
+                overlong = copy.deepcopy(row)
+                overlong["steps"][0]["lines"] = ["POLL_ERROR"] * 54 + ["STATE "]
+                f.score(spec, overlong)
+            for invalid in ("", {}):
+                silent["out"] = invalid
+                with self.assertRaises(ValueError):
+                    f.score(spec, row)
+
     def test_handler_precedes_the_response(self):
         for case, con in (("repair", True), ("capacity", False), ("tail/3/with", False)):
             spec = [case, "immediate", con, 0]

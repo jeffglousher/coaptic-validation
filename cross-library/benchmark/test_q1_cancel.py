@@ -162,6 +162,22 @@ class Q1Cancellation(unittest.TestCase):
                 with self.subTest(role=role, change=change), self.assertRaises(ValueError):
                     probe.parse(row, {**entry, **change}, "poll", 1, request)
 
+    def test_only_literal_socket_receipts(self):
+        row = dict(role="reply", ports=[4000, 4001])
+        entry = {"cmd": ["poll", 1], "in": None, "out": [[0, "504400ab"]]}
+        expected = [bytes.fromhex("504400ab")]
+        entry["lines"] = ["TX 4000 504400ab"]
+        self.assertEqual(probe.parse(row, entry, "poll", 1), (expected, []))
+        for port, data in (("04000", "504400ab"), ("+4000", "504400ab"),
+                           ("4_000", "504400ab"), ("4000 ", "504400ab"),
+                           ("4000", "504400AB")):
+            entry.update(lines=[f"TX {port} {data}"], out=[[0, data]])
+            with self.subTest(port=port, data=data), self.assertRaises(ValueError):
+                probe.parse(row, entry, "poll", 1)
+        for invalid in ("", {}):
+            with self.assertRaises(ValueError):
+                probe.parse(row, dict(entry, lines=invalid, out=[]), "poll", 1)
+
     def test_text_checkout_conversion_does_not_relax_binary_identity(self):
         with TemporaryDirectory() as tmp:
             first, second = Path(tmp)/"a", Path(tmp)/"b"
