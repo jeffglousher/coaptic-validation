@@ -161,11 +161,29 @@ def stop(process):
 
 
 @contextmanager
+def server_readiness():
+    # A separate reader can poll stdout without moving the writer's offset.
+    with tempfile.TemporaryDirectory(prefix="coap-benchmark-") as tmp:
+        ready = Path(tmp) / "stdout"
+        try:
+            yield ready
+        finally:
+            # Windows can still have a shared handle after the launcher
+            # exits. Only retry this file's removal, after stopping the server.
+            for attempt in range(26):
+                try:
+                    ready.unlink(missing_ok=True)
+                    break
+                except PermissionError as exc:
+                    if getattr(exc, "winerror", None) != 32 or attempt == 25:
+                        raise
+                    time.sleep(0.02)
+
+
+@contextmanager
 def server(command, observation, *, include_pid=False, mode="benchmark-serve"):
     with tempfile.TemporaryFile() as stderr:
-        # A separately opened file permits bounded readiness polling.
-        with tempfile.TemporaryDirectory(prefix="coap-benchmark-") as tmp:
-            ready = Path(tmp) / "stdout"
+        with server_readiness() as ready:
             with ready.open("wb") as output:
                 process = subprocess.Popen(command + [mode], stdout=output, stderr=stderr)
                 try:
