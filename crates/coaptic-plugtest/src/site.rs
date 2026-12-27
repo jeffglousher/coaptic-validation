@@ -191,7 +191,67 @@ pub(crate) fn typed_directory(queries: &[String]) -> &'static str {
 
 static VALIDATE_BODY: OnceLock<Mutex<Vec<u8>>> = OnceLock::new();
 static VALIDATE_ETAG: OnceLock<Mutex<Vec<u8>>> = OnceLock::new();
-static LARGE_UPDATE: OnceLock<Mutex<Option<Vec<u8>>>> = OnceLock::new();
+static UPLOAD: Mutex<Vec<Upload>> = Mutex::new(Vec::new());
+
+/// One handler invocation, retained only for the direct fixture's private receipt.
+#[derive(serde::Serialize)]
+pub struct Upload {
+    path: &'static str,
+    body: Vec<u8>,
+    continuation: Option<u32>,
+}
+
+pub(crate) fn record_upload(path: &'static str, body: &[u8], continuation: Option<u32>) {
+    UPLOAD.lock().expect("upload").push(Upload {
+        path,
+        body: body.to_vec(),
+        continuation,
+    });
+}
+
+pub(crate) fn take_uploads() -> Vec<Upload> {
+    std::mem::take(&mut *UPLOAD.lock().expect("upload"))
+}
+
+// Cached responses need not revisit the handler. Each visit that does
+// occur must have an empty Block2 retrieval in the same order on the wire.
+pub(crate) fn retrievals_witnessed(
+    calls: &[Upload],
+    mut numbers: impl Iterator<Item = u32>,
+) -> bool {
+    calls
+        .iter()
+        .skip(1)
+        .all(|call| call.continuation.is_some_and(|n| numbers.any(|x| x == n)))
+}
+
+pub(crate) fn check_upload(path: &str, body: &[u8]) -> Result<(), String> {
+    let calls = UPLOAD.lock().expect("upload");
+    let Some((first, rest)) = calls.split_first() else {
+        return Err(format!("missing {path} upload"));
+    };
+    if first.path != path || first.body != body || first.continuation.is_some() {
+        return Err(format!(
+            "wrong {path} upload ({} bytes received, {} expected)",
+            first.body.len(),
+            body.len()
+        ));
+    }
+    // A server may dispatch an empty POST to retrieve a later response
+    // block. This is not another upload. Check the wire train separately.
+    let mut previous = 0;
+    for call in rest {
+        let Some(n) = call.continuation else {
+            return Err(format!("repeated {path} upload"));
+        };
+        if path != "large-post" || call.path != path || !call.body.is_empty() || n <= previous {
+            return Err(format!("invalid {path} response retrieval"));
+        }
+        previous = n;
+    }
+    Ok(())
+}
+
 static TEST_EXISTS: AtomicBool = AtomicBool::new(true);
 static OBS_SEQ: AtomicU32 = AtomicU32::new(0);
 // Serialized TD ownership is enforced by runner::harness_lock. Zero preserves
@@ -277,27 +337,12 @@ pub(crate) fn created_snapshot() -> Option<Vec<u8>> {
     created_body().lock().unwrap().clone()
 }
 
-fn large_update_slot() -> &'static Mutex<Option<Vec<u8>>> {
-    LARGE_UPDATE.get_or_init(|| Mutex::new(None))
-}
-
-/// Body stored by the last completed PUT `/large-update`.
-#[must_use]
-pub fn large_update() -> Option<Vec<u8>> {
-    large_update_slot().lock().expect("large-update").clone()
-}
-
-/// Record the assembled PUT `/large-update` body (the TD's application effect).
-pub fn set_large_update(body: &[u8]) {
-    *large_update_slot().lock().expect("large-update") = Some(body.to_vec());
-}
-
 /// Reset per-TD resource state.
 pub fn reset() {
     *created_body().lock().unwrap() = None;
     *validate_body().lock().expect("body") = TEST_BODY.to_vec();
     *validate_etag().lock().expect("etag") = b"etag1".to_vec();
-    *large_update_slot().lock().expect("large-update") = None;
+    UPLOAD.lock().expect("upload").clear();
     TEST_EXISTS.store(true, Ordering::SeqCst);
     OBS_SEQ.store(0, Ordering::SeqCst);
     OBS_LARGE_VERSION.store(0, Ordering::SeqCst);
@@ -405,34 +450,63 @@ fn get_create(_: Request<'_>) -> Response<'static> {
     }
 }
 
+// Selected only under the harness lock. Server workers can run on other threads.
+static EXTENDED_REPLY: AtomicBool = AtomicBool::new(false);
+pub(crate) const EXTENDED_LEN: usize = 3_000;
+
+pub(crate) fn with_extended_reply<T>(run: impl FnOnce() -> T) -> T {
+    struct Restore;
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            EXTENDED_REPLY.store(false, Ordering::SeqCst);
+        }
+    }
+    assert!(!EXTENDED_REPLY.swap(true, Ordering::SeqCst));
+    let _restore = Restore;
+    run()
+}
+
+pub(crate) fn response_body() -> &'static [u8] {
+    static DATA: OnceLock<Vec<u8>> = OnceLock::new();
+    let body = DATA.get_or_init(|| (0..EXTENDED_LEN).map(|i| (i % 251) as u8).collect());
+    if EXTENDED_REPLY.load(Ordering::SeqCst) {
+        body
+    } else {
+        &body[..LARGE_LEN]
+    }
+}
+
 fn get_large(_req: Request<'_>) -> Response<'static> {
-    // 'static leak once — Default TX body is 4096; 2000 must Block2.
-    static LARGE: OnceLock<Vec<u8>> = OnceLock::new();
-    let body = LARGE.get_or_init(large_body);
-    // Response::content wants 'static; copy into a leaked box for the handler.
-    // The harness is a test crate; this is once per process.
-    static LEAK: OnceLock<&'static [u8]> = OnceLock::new();
-    let slice = *LEAK.get_or_init(|| body.clone().leak());
+    let slice = response_body();
     Response::content(slice).content_format(ContentFormat::TEXT_PLAIN)
 }
 
 fn put_large(req: Request<'_>) -> Response<'static> {
     let body = req.body().unwrap_or(req.payload());
-    set_large_update(body);
+    record_upload("large-update", body, None);
     Response::changed()
 }
 
 fn post_large_create(req: Request<'_>) -> Response<'static> {
-    let _ = req.body().or(Some(req.payload()));
+    record_upload("large-create", req.body().unwrap_or(req.payload()), None);
     Response::created()
         .location_path("large-create")
         .location_path("ps")
 }
 
 fn post_large_post(req: Request<'_>) -> Response<'static> {
-    let _ = req.body().or(Some(req.payload()));
-    static LEAK: OnceLock<&'static [u8]> = OnceLock::new();
-    let slice = *LEAK.get_or_init(|| large_body().leak());
+    let continuation = req
+        .message()
+        .block2()
+        .and_then(Result::ok)
+        .map(|b| b.num())
+        .filter(|n| *n > 0 && req.block1().is_none());
+    record_upload(
+        "large-post",
+        req.body().unwrap_or(req.payload()),
+        continuation,
+    );
+    let slice = response_body();
     Response::new(Code::CHANGED)
         .with_static(slice)
         .content_format(ContentFormat::TEXT_PLAIN)
@@ -646,4 +720,48 @@ pub fn extra_routers() -> [(&'static str, MethodRouter); 2] {
         (".well-known/core", get(well_known)),
         ("secure", get(get_secure)),
     ]
+}
+
+#[cfg(test)]
+mod upload_checks {
+    use super::*;
+
+    #[test]
+    fn uploads_require_one_exact_application_effect() {
+        let _guard = crate::runner::harness_lock();
+        for path in ["large-update", "large-create", "large-post"] {
+            reset();
+            assert!(check_upload(path, b"abc").is_err());
+            record_upload(path, b"abc", None);
+            assert!(check_upload(path, b"abc").is_ok());
+            assert!(check_upload("unrelated", b"abc").is_err());
+            assert!(check_upload(path, b"abcd").is_err());
+            assert!(check_upload(path, b"abd").is_err());
+            record_upload(path, b"abc", None);
+            assert!(check_upload(path, b"abc").is_err());
+        }
+        for (second, num, ok) in [
+            (b"".as_slice(), 1, true),
+            (b"", 0, false),
+            (b"abc", 1, false),
+        ] {
+            reset();
+            record_upload("large-post", b"abc", None);
+            record_upload("large-post", second, Some(num));
+            assert_eq!(check_upload("large-post", b"abc").is_ok(), ok);
+            record_upload("large-post", second, Some(num));
+            assert!(check_upload("large-post", b"abc").is_err());
+        }
+        reset();
+        record_upload("large-post", b"abc", None);
+        record_upload("large-post", b"", Some(1));
+        record_upload("large-post", b"", Some(3));
+        let calls = take_uploads();
+        assert!(retrievals_witnessed(&calls, [1, 2, 3].into_iter()));
+        assert!(!retrievals_witnessed(&calls, [3, 1].into_iter()));
+        assert!(!retrievals_witnessed(&calls, [1, 99].into_iter()));
+        assert!(!retrievals_witnessed(&calls[..2], [99].into_iter()));
+        assert!(retrievals_witnessed(&calls[..1], [1].into_iter()));
+        reset();
+    }
 }

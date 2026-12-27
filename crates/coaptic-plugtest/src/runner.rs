@@ -91,7 +91,47 @@ pub const SIZE_CONTROLS: &[(&str, &str)] = &[
 
 /// Run the named TD against the golden catalog, or a size control against exact membership.
 pub fn run_td(id: &str, pair: Pair) -> TdResult {
+    run_with_uploads(id, pair).0
+}
+
+/// Collect handler inputs before another TD can reset the shared test site.
+pub fn run_with_uploads(id: &str, pair: Pair) -> (TdResult, Vec<site::Upload>) {
     let _guard = harness_lock();
+    collect_locked(id, pair, false)
+}
+
+/// Standalone retrieval control. Only the response grows. Keep the same upload.
+pub fn run_extended_reply(id: &str, pair: Pair) -> (TdResult, Vec<site::Upload>) {
+    assert!(matches!(id, "TD_COAP_BLOCK_02" | "TD_COAP_BLOCK_05"));
+    let _guard = harness_lock();
+    site::with_extended_reply(|| collect_locked(id, pair, true))
+}
+
+fn collect_locked(id: &str, pair: Pair, extended: bool) -> (TdResult, Vec<site::Upload>) {
+    site::take_uploads();
+    let mut result = run_locked(id, pair, extended);
+    let calls = site::take_uploads();
+    if id == "TD_COAP_BLOCK_05" && !calls.is_empty() {
+        let packets = result.capture.snapshot();
+        let numbers = packets.chunks_exact(2).filter_map(|pair| {
+            let msg = coaptic::message::decode(&pair[0].bytes).ok()?;
+            if msg.code() != Code::POST || msg.block1().is_some() || !msg.payload().is_empty() {
+                return None;
+            }
+            Some(msg.block2()?.ok()?.num())
+        });
+        if !site::retrievals_witnessed(&calls, numbers) {
+            let reason = result.error.get_or_insert_with(String::new);
+            if !reason.is_empty() {
+                reason.push_str(". ");
+            }
+            reason.push_str("handler retrieval without matching empty POST");
+        }
+    }
+    (result, calls)
+}
+
+fn run_locked(id: &str, pair: Pair, extended: bool) -> TdResult {
     if let Some(reason) = catalog::skip_reason(id) {
         return TdResult {
             id: id.to_owned(),
@@ -107,14 +147,18 @@ pub fn run_td(id: &str, pair: Pair) -> TdResult {
         let server = crate::coap_rs::CoapRsPeer::new();
         let mut client = crate::coaptic::CoapticPeer::new();
         let run = server.stock_observe_server(&mut client, id == "TD_COAP_OBS_10");
-        return grade_td(id, pair, run, client.take_capture());
+        return grade_td(id, pair, run, client.take_capture(), false);
     }
     let size_control = SIZE_CONTROLS.iter().find(|(name, _)| *name == id);
     // The stock coap-rs client has no wire tap. Capture at least one side for every pair.
     let discovery = catalog::LINK.contains(&id) || size_control.is_some();
-    let server = if pair.server == "coap-rs"
-        && (catalog::CONDITIONAL.contains(&id) || (discovery && pair.client == "coap-rs"))
-    {
+    // CORE_31 already logs the adapter's raw ping. A second tap would
+    // duplicate both datagrams. All other self-controls need the server tap.
+    let self_tap = pair.client == "coap-rs"
+        && (discovery
+            || catalog::BLOCK.contains(&id)
+            || (catalog::CORE.contains(&id) && id != "TD_COAP_CORE_31"));
+    let server = if pair.server == "coap-rs" && (catalog::CONDITIONAL.contains(&id) || self_tap) {
         Ok(Box::new(crate::coap_rs::CoapRsPeer::logged_server()) as Box<dyn Peer>)
     } else {
         peer_by_name(pair.server)
@@ -152,6 +196,17 @@ pub fn run_td(id: &str, pair: Pair) -> TdResult {
             };
         }
     };
+    // Record a lost request and its retry on one tap. Only the Coaptic
+    // client has a native transport tap for these GETs.
+    let loss = matches!(id, "TD_COAP_CORE_15" | "TD_COAP_CORE_16").then(|| {
+        let tap = if pair.client == "coaptic" {
+            client.take_capture()
+        } else {
+            server.take_capture()
+        };
+        tap.arm_request_loss();
+        tap
+    });
     let run = match size_control {
         Some((_, query)) => link(client.as_mut(), addr, &[*query]),
         None => drive_td(id, addr, client.as_mut(), server.as_mut()),
@@ -171,13 +226,23 @@ pub fn run_td(id: &str, pair: Pair) -> TdResult {
             thread::sleep(Duration::from_millis(10));
         }
     }
-    let capture = Capture::new();
-    // A single transport tap preserves literal transmissions in OBS05/11;
-    // merged send/receive taps would make retries ambiguous with duplicate taps.
-    if !matches!(id, "TD_COAP_OBS_11" | "TD_COAP_OBS_05") {
-        capture.extend_from(&client.take_capture());
-    }
-    capture.extend_from(&server.take_capture());
+    let capture = loss.unwrap_or_else(|| {
+        // Keep one chronological tap for each transfer, including all continuations.
+        if catalog::BLOCK.contains(&id) {
+            return if pair.client == "coaptic" {
+                client.take_capture()
+            } else {
+                server.take_capture()
+            };
+        }
+        let capture = Capture::new();
+        // OBS05/11 likewise need a single tap to recognize retransmissions.
+        if !matches!(id, "TD_COAP_OBS_11" | "TD_COAP_OBS_05") {
+            capture.extend_from(&client.take_capture());
+        }
+        capture.extend_from(&server.take_capture());
+        capture
+    });
     server.stop_server();
     if size_control.is_some() {
         return TdResult {
@@ -187,12 +252,30 @@ pub fn run_td(id: &str, pair: Pair) -> TdResult {
             capture,
         };
     }
-    grade_td(id, pair, run, capture)
+    grade_td(id, pair, run, capture, extended)
 }
 
-fn grade_td(id: &str, pair: Pair, run: Result<(), PeerError>, capture: Capture) -> TdResult {
+fn grade_td(
+    id: &str,
+    pair: Pair,
+    run: Result<(), PeerError>,
+    capture: Capture,
+    extended: bool,
+) -> TdResult {
+    let load = || {
+        let mut catalog = Catalog::load()?;
+        if extended {
+            catalog
+                .tds
+                .get_mut(id)
+                .and_then(|td| td.block.as_mut())
+                .ok_or("missing transfer expectation")?
+                .extended_reply = true;
+        }
+        Ok::<_, String>(catalog)
+    };
     let error = match run {
-        Ok(()) => match Catalog::load().and_then(|mut c| {
+        Ok(()) => match load().and_then(|mut c| {
             if catalog::LINK.contains(&id) && site::link_profile() != "historical" {
                 // Only the typed profile changes the golden query spellings.
                 for (key, value) in [
@@ -213,6 +296,18 @@ fn grade_td(id: &str, pair: Pair, run: Result<(), PeerError>, capture: Capture) 
             Ok(()) => None,
             Err(e) => Some(format!("grade: {e}")),
         },
+        Err(e)
+            if matches!(
+                id,
+                "TD_COAP_BLOCK_03" | "TD_COAP_BLOCK_04" | "TD_COAP_BLOCK_05"
+            ) =>
+        {
+            // Report both the application and the wire error when both fail.
+            Some(match load().and_then(|c| c.grade(id, &capture)) {
+                Ok(()) => e.0,
+                Err(wire) => format!("{}. Wire grade: {wire}", e.0),
+            })
+        }
         Err(e) => Some(e.0),
     };
     TdResult {
@@ -322,7 +417,6 @@ fn drive_td(
             basic(client, dest, r, Code::CONTENT)
         }
         "TD_COAP_CORE_15" => {
-            let _loss = crate::pcap::RequestLoss::arm(1);
             let mut r = ClientRequest::get(&["test"]);
             r.timeout = Duration::from_secs(8);
             let got = client.send_request(dest, &r)?;
@@ -332,10 +426,7 @@ fn drive_td(
             }
             Ok(())
         }
-        "TD_COAP_CORE_16" => {
-            let _loss = crate::pcap::RequestLoss::arm(1);
-            separate_get(client, dest, id, Duration::from_secs(8))
-        }
+        "TD_COAP_CORE_16" => separate_get(client, dest, id, Duration::from_secs(8)),
         "TD_COAP_CORE_20" => {
             for (format, body) in [(0, site::TEST_BODY), (41, site::XML_BODY)] {
                 let mut request = ClientRequest::get(&["multi-format"]);
@@ -545,7 +636,7 @@ fn block2(
     let got = client.send_request(dest, &r)?;
     expect_codes("block2", got.code, &[Code::CONTENT])?;
     let body = got.body.as_deref().unwrap_or(&got.payload);
-    let expect = site::large_body();
+    let expect = site::response_body();
     if body != expect {
         return Err(PeerError(format!(
             "block2 assembled {} bytes, want {}",
@@ -569,23 +660,15 @@ fn block1(
     r.timeout = Duration::from_secs(20);
     let got = client.send_request(dest, &r)?;
     expect_codes("block1", got.code, &[want])?;
-    if path == ["large-update"] {
-        let stored = site::large_update().ok_or("BLOCK_03 stored no updated resource")?;
-        if stored != r.payload {
-            return Err(PeerError(format!(
-                "BLOCK_03 application effect stored {} bytes, sent {}",
-                stored.len(),
-                r.payload.len()
-            )));
-        }
-    }
+    site::check_upload(path[0], &r.payload)?;
     if path == ["large-post"] {
         let body = got.body.as_deref().unwrap_or(&got.payload);
-        if body != r.payload {
+        let expected = site::response_body();
+        if body != expected {
             return Err(PeerError(format!(
-                "BLOCK_05 response representation {} bytes, sent {}",
+                "BLOCK_05 response representation {} bytes, expected {}",
                 body.len(),
-                r.payload.len()
+                expected.len()
             )));
         }
     }
