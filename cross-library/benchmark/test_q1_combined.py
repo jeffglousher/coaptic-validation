@@ -42,7 +42,7 @@ def visible(datagram, body, fault):
     if fault == "empty-tag":
         result[5] = "ETAG "
     if fault == "mixed":
-        result[3] = "MID Some(21504)"
+        result[3] = "MID Some(21505)"
     return result
 
 
@@ -81,9 +81,11 @@ class Combined(unittest.TestCase):
                 self.assertEqual(options, {4: [b"v1"], 12: [b"*"], 14: [b"%"], 28: [b"0"],
                                            31: [bytes([(8, 24, 32)[block]])]})
                 self.assertEqual(data, bytes(17+3*i for i in range(16*block, 16*block+16)))
-                pieces[block] = data
+                pieces[block] = packet
                 if len(pieces) == 3:
-                    result = visible(packet, b"".join(pieces[n] for n in range(3)), fault)
+                    body = b"".join(driver.q.envelope(pieces[n])[1] for n in range(3))
+                    header = packet if fault == "repaired" else pieces[0]
+                    result = visible(header, body, fault)
             elif packet[2:4] == b"\x55\x00" or fault == "early":
                 result = visible(packet, b"", fault)
             elif fault == "wrong-peer":
@@ -123,6 +125,11 @@ class Combined(unittest.TestCase):
             self.assertEqual(self.run_case(case, "early")[0], "FAIL")
         self.assertEqual(self.run_case("both", "early")[1]["feedback"], [6100])
         self.assertEqual(self.run_case("other-port")[2][10][3], 1)
+
+    def test_first_reply_metadata(self):
+        status, marks, _ = self.run_case("clean", "repaired")
+        self.assertEqual(status, "FAIL")
+        self.assertEqual(marks["reason"], "caller snapshot")
 
     def test_integrity(self):
         for fault in ("tag", "old-mid", "corrupt", "reuse", "wrong", "silent", "late", "mixed"):
@@ -217,7 +224,7 @@ class Delivery(unittest.TestCase):
                 if fault == "swapped":
                     order[1], order[2] = order[2], order[1]
                 body = b"".join(driver.q.envelope(pieces[i])[1] for i in order)
-                part = pieces[number if fault == "end" else 1]
+                part = pieces[{"end": number, "repaired": 1}.get(fault, 0)]
                 payload = driver.q.envelope(part)[1]
                 result = visible(part, body, fault)
                 if len(payload) == 256:
@@ -258,6 +265,16 @@ class Delivery(unittest.TestCase):
                 self.assertEqual(feedback[2][2:4], b"\x55\x00")
         self.assertEqual(len(schedules), 14)
 
+    def test_first_reply_metadata(self):
+        # A later datagram can provide a consistent MID and preview while
+        # silently replacing the first accepted response header.
+        for size in (2819, 4096):
+            for fault in ("repaired", "end"):
+                with self.subTest(size=size, fault=fault):
+                    status, marks, _ = self.simulate(f"delivery-{size}-clean", fault)
+                    self.assertEqual(status, "FAIL")
+                    self.assertEqual(marks["reason"], "multi-set caller snapshot")
+
     def test_selector_and_feedback(self):
         for size in (2819, 4096):
             prefix = f"delivery-{size}-"
@@ -269,7 +286,6 @@ class Delivery(unittest.TestCase):
     def test_caller_integrity(self):
         for size in (2819, 4096):
             case = f"delivery-{size}-clean"
-            self.assertEqual(self.simulate(case, "end")[0], "PASS")
             for fault in ("mixed", "tail", "swapped", "early", "flag", *(f"field{i}" for i in (0, 1, 2, 4, 5))):
                 self.assertEqual(self.simulate(case, fault)[0], "FAIL", fault)
             for error in ("plain-incomplete", "text-incomplete", "binary-136"):

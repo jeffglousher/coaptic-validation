@@ -361,7 +361,8 @@ failure and stop that attempt. During delayed feedback, accept silence or
 one matching empty Reset to its source. Require a pending Call and no
 request at 10,005 ms, then an exact block 1 selector at 10,006 ms. Supply
 block 1 at 10,008 ms and compare the assembled body, the bytes and MID of
-one matching reply datagram, and its metadata. Require silence at 14,008 ms.
+the first accepted reply datagram, and its metadata. Require silence at
+14,008 ms.
 
 For ordinary errors use a distinct MID and omit the missing-block media
 type. Require immediate collection and a quiet poll at 10,006 ms. Verify
@@ -414,8 +415,16 @@ The 2,819-byte reply ends in three bytes. The 4,096-byte reply fills
 the receive slot. Each 256-byte block has a different prefix. Compare
 the entire assembled representation and independently match the MID,
 source length, 128-byte inline preview, truncation flag and metadata
-to one received datagram. Checking the missing-block request alone
-does not establish delivery.
+to the first accepted reply datagram. Checking the missing-block
+request alone does not establish delivery.
+
+Both combined profiles use version 2 of the caller check. The Coaptic
+App snapshot contract retains the first accepted fragment's header.
+Both schedules supply block 0 first. Even a consistent MID and preview
+from the repaired block or the final block fail this check. This is an
+API requirement for these client profiles. Other endpoints need their
+own documented collection contract. Keep version 1 receipts with their
+original driver and verdicts.
 
 [RFC 9177 ?4.4](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.4)
 defines the selectors and [?7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.2)
