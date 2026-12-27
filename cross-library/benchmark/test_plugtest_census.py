@@ -22,9 +22,9 @@ def archive(reports):
     return buf.getvalue()
 
 
-def run(reports):
+def run(reports, acquisition=None):
     raw = archive(reports)
-    return census.audit(raw, census.digest(raw), SUITE, LIBRARY)
+    return census.audit(raw, census.digest(raw), SUITE, LIBRARY, acquisition=acquisition)
 
 
 def reports():
@@ -33,7 +33,72 @@ def reports():
         for n, c, s in planned]) for group, planned in census.schedule().items()}
 
 
+def hosted():
+    data = reports()
+    for report in data.values():
+        report.update(schema="plugtest-census/2",
+                      acquisition=dict(suite=SUITE, library=LIBRARY, run="123", attempt="2"))
+    return data
+
+
 class Census(unittest.TestCase):
+    def test_hosted_groups_require_independent_source_run_and_attempt(self):
+        data = hosted()
+        result = run(data, "123.2")
+        self.assertEqual(result["acquisition"], data["OBS"]["acquisition"])
+        self.assertEqual(set(result["bound_groups"]), set(data))
+        self.assertEqual(result["counts"], {"PASS": 150, "SKIP": 27})
+        for wrong in ("123.1", "124.2"):
+            with self.assertRaises(ValueError):
+                run(data, wrong)
+        for change in (dict(run="124"), dict(attempt="1"), dict(suite=LIBRARY),
+                       dict(library=SUITE), dict(run=123), dict(attempt=True), dict(extra="x")):
+            data = hosted()
+            data["OBS"]["acquisition"].update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                run(data, "123.2")
+
+    def test_missing_groups_never_inherit_the_expected_identity(self):
+        data = hosted()
+        del data["BLOCK"]
+        data["LINK"]["rows"].pop()
+        result = run(data, "123.2")
+        self.assertEqual(set(result["bound_groups"]), set(data))
+        self.assertIsNone(result["groups"]["BLOCK"])
+        self.assertEqual(result["counts"]["MISSING"], 19)
+        self.assertEqual(run({}, "123.2")["bound_groups"], [])
+
+    def test_legacy_groups_cannot_substitute_for_hosted_receipts(self):
+        old = run(reports())
+        self.assertIsNone(old["acquisition"])
+        self.assertEqual(old["bound_groups"], [])
+        mixed = hosted()
+        mixed["CORE"] = reports()["CORE"]
+        for data, mode in [(mixed, "123.2"), (mixed, None), (hosted(), None), (reports(), "123.2")]:
+            with self.assertRaises(ValueError):
+                run(data, mode)
+        for schema in ("plugtest-census/1", "plugtest-census/3"):
+            data = hosted()
+            data["OBS"]["schema"] = schema
+            with self.assertRaises(ValueError):
+                run(data, "123.2")
+
+    def test_noncanonical_run_or_attempt_is_rejected_even_without_receipts(self):
+        for bad in (True, 123, "", "1", "1.", ".1", "0.2", "1.0", "01.2", "1.02", "-1.2",
+                    "1.2.3", "1.2\n", "1.\u0662", "1" * 21 + ".2", "1." + "2" * 21):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                run({}, bad)
+
+    def test_cli_requires_exactly_one_receipt_mode(self):
+        for flags in ([], ["--unbound", "--acquisition", "123.2"]):
+            args = ["census", "archive", "--sha256", "0" * 64, "--suite", SUITE,
+                    "--library", LIBRARY, *flags]
+            with patch("sys.argv", args), patch("sys.stderr", io.StringIO()) as err:
+                with self.assertRaises(SystemExit) as raised:
+                    census.main()
+                self.assertEqual(raised.exception.code, 2)
+                self.assertIn("--unbound", err.getvalue())
+
     def test_default_matrix_is_distinct_from_the_focused_control(self):
         result = run(reports())
         self.assertEqual(result["scheduled"], 177)
@@ -88,7 +153,7 @@ class Census(unittest.TestCase):
         raw = archive(reports())
         for pins in [("0" * 64, SUITE, LIBRARY), (census.digest(raw), LIBRARY, SUITE)]:
             with self.assertRaises(ValueError):
-                census.audit(raw, *pins)
+                census.audit(raw, *pins, acquisition=None)
         data = reports()
         data["OBS"] = data["CORE"]
         with self.assertRaises(ValueError):

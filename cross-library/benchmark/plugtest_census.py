@@ -3,6 +3,7 @@ import argparse
 from collections import Counter
 import json
 from pathlib import Path
+import re
 import zipfile
 import zlib
 
@@ -44,12 +45,28 @@ def skip_allowed(name, server):
         name == "TD_COAP_DTLS_03" and server == "coap-rs")
 
 
-def reconcile(group, planned, raw):
+def run_identity(acquisition, suite, library):
+    if acquisition is None:
+        return None
+    require(type(acquisition) is str and
+            re.fullmatch(r"[1-9][0-9]{0,19}\.[1-9][0-9]{0,19}", acquisition),
+            "expected run.attempt")
+    run, attempt = acquisition.split(".")
+    return dict(suite=suite, library=library, run=run, attempt=attempt)
+
+
+def reconcile(group, planned, raw, identity):
     observed = {}
     if raw is not None:
         report = document(raw)
-        require(set(report) == {"schema", "group", "rows"} and report["group"] == group
-                and report["schema"] == "plugtest-census/1" and type(report["rows"]) is list,
+        fields = {"schema", "group", "rows"}
+        schema = "plugtest-census/1"
+        if identity is not None:
+            fields.add("acquisition")
+            schema = "plugtest-census/2"
+            require(report.get("acquisition") == identity, "wrong group acquisition")
+        require(set(report) == fields and report["group"] == group
+                and report["schema"] == schema and type(report["rows"]) is list,
                 "wrong group receipt")
         for r in report["rows"]:
             require(type(r) is dict and set(r) == {"id", "client", "server", "status"}
@@ -66,7 +83,8 @@ def reconcile(group, planned, raw):
             for n, c, s in planned]
 
 
-def audit(archive, expected, suite, library):
+def audit(archive, expected, suite, library, *, acquisition):
+    identity = run_identity(acquisition, suite, library)
     meta, files = read_archive(archive, expected, suite, library, (PREFIX,))
     groups = schedule()
     require(files.keys() <= {PREFIX + g + ".json" for g in groups}, "unrecognized census file")
@@ -75,9 +93,10 @@ def audit(archive, expected, suite, library):
     for group, planned in groups.items():
         raw = files.get(PREFIX + group + ".json")
         receipts[group] = digest(raw) if raw is not None else None
-        rows.extend(reconcile(group, planned, raw))
+        rows.extend(reconcile(group, planned, raw, identity))
     counts = Counter(row["status"] for row in rows)
-    return dict(schema="plugtest-inventory/1", archive_sha256=expected, suite_source=suite,
+    return dict(schema="plugtest-inventory/2", archive_sha256=expected, suite_source=suite,
+                acquisition=identity, bound_groups=[g for g, sha in receipts.items() if sha and identity],
                 suite_dirty=meta["suite_dirty"], library_source=library, groups=receipts,
                 scheduled=len(rows), counts=dict(counts), rows=rows,
                 scope="Reported harness outcomes only. No packet verification or qualification.")
@@ -89,10 +108,16 @@ def main():
     parser.add_argument("--sha256", required=True)
     parser.add_argument("--suite", required=True)
     parser.add_argument("--library", required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--acquisition", metavar="RUN.ATTEMPT",
+                      help="expected workflow run ID and attempt from the job")
+    mode.add_argument("--unbound", action="store_true",
+                      help="read only local or historical version 1 groups without run identity")
     args = parser.parse_args()
     try:
         with args.archive.open("rb") as stream:
-            report = audit(stream.read(LIMIT + 1), args.sha256, args.suite, args.library)
+            report = audit(stream.read(LIMIT + 1), args.sha256, args.suite, args.library,
+                           acquisition=args.acquisition)
     except (OSError, EOFError, KeyError, RuntimeError, ValueError, zipfile.BadZipFile, zlib.error):
         parser.exit(2, "Invalid Plugtest archive, roster or source identity.\n")
     print(json.dumps(report, sort_keys=True, indent=2))

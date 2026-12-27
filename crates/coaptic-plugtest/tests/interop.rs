@@ -113,6 +113,65 @@ fn census_row(r: &runner::TdResult, status: &Verdict) -> serde_json::Value {
     })
 }
 
+fn census_report(
+    name: &str,
+    rows: &[serde_json::Value],
+    source: Option<[&str; 4]>,
+) -> serde_json::Value {
+    let Some([suite, library, run, attempt]) = source else {
+        return serde_json::json!({
+            "schema": "plugtest-census/1", "group": name, "rows": rows,
+        });
+    };
+    for revision in [suite, library] {
+        assert!(
+            revision.len() == 40
+                && revision
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
+            "invalid census source pin"
+        );
+    }
+    for field in [run, attempt] {
+        assert!(
+            (1..=20).contains(&field.len())
+                && !field.starts_with('0')
+                && field.bytes().all(|b| b.is_ascii_digit()),
+            "invalid census run or attempt"
+        );
+    }
+    serde_json::json!({
+        "schema": "plugtest-census/2", "group": name, "rows": rows,
+        "acquisition": {"suite": suite, "library": library, "run": run, "attempt": attempt},
+    })
+}
+
+#[test]
+fn census_limits_the_hosted_identity_to_source_and_attempt() {
+    let suite = "a".repeat(40);
+    let library = "b".repeat(40);
+    let rows = [serde_json::json!({"status": "FAIL"})];
+    let report = census_report("OBS", &rows, Some([&suite, &library, "123", "2"]));
+    assert_eq!(
+        report,
+        serde_json::json!({
+            "schema": "plugtest-census/2", "group": "OBS", "rows": rows,
+            "acquisition": {"suite": suite, "library": library, "run": "123", "attempt": "2"},
+        })
+    );
+    assert_eq!(
+        census_report("OBS", &rows, None)["schema"],
+        "plugtest-census/1"
+    );
+}
+
+#[test]
+#[should_panic(expected = "invalid census run or attempt")]
+fn census_rejects_noncanonical_attempts() {
+    let revision = "a".repeat(40);
+    census_report("OBS", &[], Some([&revision, &revision, "1", "02"]));
+}
+
 fn save_census(name: &str, rows: &[serde_json::Value]) {
     let Some(dir) = std::env::var_os("COAPTIC_OBSERVE_CAPTURE_DIR") else {
         return;
@@ -122,13 +181,24 @@ fn save_census(name: &str, rows: &[serde_json::Value]) {
         return;
     }
     assert!(matches!(name, "CORE" | "BLOCK" | "LINK" | "OBS" | "DTLS"));
+    // Read only the four public identifiers. A hosted run must never fall
+    // back to a local receipt when an identity is absent or malformed.
+    let report = if std::env::var_os("GITHUB_ACTIONS").is_some() {
+        let fields = [
+            "COAPTIC_PREPARED_CAPTURE_SUITE",
+            "COAPTIC_PREPARED_CAPTURE_CORE",
+            "GITHUB_RUN_ID",
+            "GITHUB_RUN_ATTEMPT",
+        ]
+        .map(|key| std::env::var(key).expect("missing hosted census identity"));
+        census_report(name, rows, Some(fields.each_ref().map(String::as_str)))
+    } else {
+        census_report(name, rows, None)
+    };
     let dir = std::path::PathBuf::from(dir).join("census");
     std::fs::create_dir_all(&dir).unwrap();
     let file = std::fs::File::create_new(dir.join(format!("{name}.json")))
         .expect("use a fresh plugtest capture directory for each run");
-    let report = serde_json::json!({
-        "schema": "plugtest-census/1", "group": name, "rows": rows,
-    });
     serde_json::to_writer(file, &report).unwrap();
 }
 
