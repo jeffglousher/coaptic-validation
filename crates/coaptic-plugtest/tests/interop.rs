@@ -452,6 +452,90 @@ fn td_core_01_pcap_green() {
     assert_suite("CORE_01", &["TD_COAP_CORE_01"], &runner::default_pairs());
 }
 
+/// Full direct matrix, separate from the hosted three-direction census.
+#[test]
+#[ignore = "standalone historical profile, run with --ignored --exact"]
+fn td_coap_direct() {
+    assert!(
+        std::env::var_os("COAPTIC_LINK_PROFILE").is_none(),
+        "the direct matrix requires the historical LINK profile"
+    );
+    let mut ids: Vec<_> = catalog::CORE
+        .iter()
+        .chain(catalog::BLOCK)
+        .chain(catalog::LINK)
+        .copied()
+        .collect();
+    assert_eq!(ids.len(), 39);
+    assert_eq!(
+        ids.iter().collect::<std::collections::HashSet<_>>().len(),
+        ids.len()
+    );
+    let order = match std::env::var("COAPTIC_DIRECT_ORDER").as_deref() {
+        Err(std::env::VarError::NotPresent) | Ok("forward") => "forward",
+        Ok("reverse") => {
+            ids.reverse();
+            "reverse"
+        }
+        _ => panic!("unknown direct matrix order"),
+    };
+    let output = std::env::var_os("COAPTIC_DIRECT_CAPTURE_DIR").map(std::path::PathBuf::from);
+    if let Some(dir) = &output {
+        std::fs::create_dir(dir).expect("use a new private capture directory");
+    }
+    let mut rows = Vec::new();
+    let mut failures = Vec::new();
+    let mut pairs = runner::default_pairs();
+    pairs.push(Pair {
+        client: "coap-rs",
+        server: "coap-rs",
+    });
+    assert_eq!(pairs.len(), 4);
+    for client in ["coaptic", "coap-rs"] {
+        for server in ["coaptic", "coap-rs"] {
+            assert!(pairs.contains(&Pair { client, server }));
+        }
+    }
+    if order == "reverse" {
+        pairs.reverse();
+    }
+    for id in ids {
+        for &pair in &pairs {
+            let (result, uploads) = runner::run_with_uploads(id, pair);
+            assert_eq!(result.pair, pair);
+            assert_eq!(result.id, id);
+            let status = verdict(&result);
+            if let Some(dir) = &output {
+                let file = std::fs::File::create_new(
+                    dir.join(format!("{id}-{}-{}.pcap", pair.client, pair.server)),
+                )
+                .unwrap();
+                result.capture.write_pcap(file).unwrap();
+            }
+            if status != Verdict::Pass {
+                failures.push(format!(
+                    "{id} {} {status:?} {:?}",
+                    pair.label(),
+                    result.error
+                ));
+            }
+            let mut row = census_row(&result, &status);
+            row["dropped_request"] = serde_json::json!(result.capture.dropped_request());
+            row["handler_calls"] = serde_json::json!(uploads);
+            rows.push(row);
+        }
+    }
+    assert_eq!(rows.len(), 156);
+    if let Some(dir) = &output {
+        let file = std::fs::File::create_new(dir.join("results.json")).unwrap();
+        let report = serde_json::json!({
+            "schema": "direct-matrix/2", "order": order, "rows": rows,
+        });
+        serde_json::to_writer(file, &report).unwrap();
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
 #[test]
 fn td_coap_core() {
     assert_suite("CORE", catalog::CORE, &runner::default_pairs());
@@ -2371,5 +2455,83 @@ fn check_observe_pumping_covers_both_initial_sizes_and_complete_notifications(
                 std::fs::File::create(directory.join(format!("obs-14-{client}.pcap"))).unwrap(),
             )
             .unwrap();
+    }
+}
+
+#[test]
+fn upload_checks_reject_missing_or_substituted_exchanges() {
+    use coaptic_plugtest::pcap::Capture;
+    let catalog = Catalog::load().unwrap();
+    let cap = Capture::new();
+    let client = "127.0.0.1:1".parse().unwrap();
+    let server = "127.0.0.1:2".parse().unwrap();
+    let body: Vec<_> = (0..2000).map(|i| (i % 251) as u8).collect();
+    // Two 1 KiB Block1 requests, then retrieve the missing response slice.
+    for (header, part, upload) in [
+        (
+            b"\x41\x02\0\x01T\xbalarge-post\x10\xd1\x02\x0e".as_slice(),
+            &body[..1024],
+            true,
+        ),
+        (b"\x61\x5f\0\x01T\xd1\x0e\x0e", &[][..], false),
+        (
+            b"\x41\x02\0\x02T\xbalarge-post\x10\xd1\x02\x16",
+            &body[1024..],
+            true,
+        ),
+        (b"\x61\x44\0\x02T\xd1\x0a\x0e\x41\x16", &body[..1024], false),
+        (b"\x41\x02\0\x03T\xbalarge-post\x10\xb1\x16", &[][..], true),
+        (b"\x61\x44\0\x03T\xd1\x0a\x16", &body[1024..], false),
+    ] {
+        let mut data = header.to_vec();
+        if !part.is_empty() {
+            data.push(0xff);
+            data.extend_from_slice(part);
+        }
+        let (src, dst) = if upload {
+            (client, server)
+        } else {
+            (server, client)
+        };
+        cap.push(src, dst, &data, false);
+    }
+    let grade = |c: &Capture| catalog.grade("TD_COAP_BLOCK_05", c);
+    grade(&cap).unwrap();
+    for fault in 0..16 {
+        let mut packets = cap.snapshot();
+        match fault {
+            0 => *packets[1].bytes.last_mut().unwrap() = 6,
+            1 => packets[4].bytes.extend_from_slice(b"\xffx"),
+            2 => *packets[0].bytes.last_mut().unwrap() ^= 1,
+            3 => *packets[5].bytes.last_mut().unwrap() ^= 1,
+            4 => packets.swap(4, 5),
+            5 => {
+                packets.remove(1);
+            }
+            6 => packets[4].src.set_port(3),
+            7 => packets[3].bytes[4] ^= 1,
+            8 => packets.truncate(4),
+            9 => packets[4].bytes.extend_from_slice(&[0x01, 0x16]),
+            10 => packets.extend_from_within(4..6),
+            11 => *packets[4].bytes.last_mut().unwrap() = 0,
+            12 => packets[3].bytes[9] = 0x15,
+            13 => {
+                let i = packets[4].bytes.len() - 3;
+                packets[4].bytes.splice(i..i + 1, [0x11, 0x2a]);
+            }
+            14 => {
+                // Size1 2000 on the upload and absent on retrieval.
+                for index in [0, 2] {
+                    let p = &mut packets[index].bytes;
+                    let at = p.iter().position(|b| *b == 0xff).unwrap();
+                    p.splice(at..at, [0xd2, 20, 0x07, 0xd0]);
+                }
+            }
+            _ => packets[5].decrypted = true,
+        }
+        assert!(
+            grade(&Capture::from_packets(packets)).is_err(),
+            "fault {fault}"
+        );
     }
 }

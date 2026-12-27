@@ -100,6 +100,61 @@ The DTLS grader requires captured decrypted responses for success and visible
 plaintext fatal alerts for its alert expectation. It does not interpret encrypted
 alerts or reassemble fragmented handshakes; unavailable evidence fails grading.
 
+## Direct UDP matrix
+
+The separate `td_coap_direct` test runs the 24 CORE, 6 BLOCK and 9 historical
+LINK cases with each client against each server. The four ordered pairs
+include coap-rs talking to itself. One order gives 156 positions. Of these,
+117 overlap the default schedule. The coap-rs self-pair also overlaps the
+four focused conditional cases and nine historical LINK controls. Count each
+position once per profile. Keep repetitions and typed LINK separate.
+
+After [preparing the pinned library](../../README.md#run), set
+`PRIVATE_ROOT` to an existing private directory outside the checkout.
+Use fresh subdirectories. Leave the alternate LINK settings unset.
+Run both orders even if one reports failures.
+
+```sh
+: "${PRIVATE_ROOT:?choose an existing private directory}"
+status=0
+for order in forward reverse
+do
+  COAPTIC_DIRECT_ORDER="$order" COAPTIC_DIRECT_CAPTURE_DIR="$PRIVATE_ROOT/$order" \
+    cargo test --locked -p coaptic-plugtest --features dtls,oscore --test interop \
+      td_coap_direct -- --ignored --exact --test-threads=1 || status=1
+done
+test "$status" -eq 0
+```
+
+Each order writes one PCAP per position and a private `results.json`
+(`direct-matrix/2`) with the direction, verdict, suppressed packet index
+and upload handler inputs. Keep the process exit, source pins, prepared
+locks, binary digest and file hashes with each run. A nonzero exit can
+accompany a complete failing matrix. Missing or repeated positions, absent
+captures and conflicting orders require investigation. Never publish these
+raw files. The optional run leaves the hosted 177-position census unchanged.
+
+- CORE_15 and CORE_16 suppress one request on the selected transport tap.
+  Require a drop at index zero, a later byte-identical retry on the same
+  socket pair and the complete reply sequence. A duplicated log entry alone
+  cannot establish a drop. The coap-rs listener supplies the initial empty
+  ACK for separate responses. Its CORE_31 client uses a raw ping adapter.
+- BLOCK_03–05 compare the full 2,000-byte request with the server handler
+  input. On this direct CON profile, check each request and piggybacked
+  reply in sequence, including the negotiated size, Continue code and M bit,
+  and exact payload slices. For BLOCK_05 an empty later POST may reach the
+  handler to retrieve a response block. The handler visits must follow the
+  witnessed retrievals in order. A cached response can avoid another visit.
+- [BLOCK_05](../../tests/plugtest/td-coap4/block.yml#L274) asks for the same
+  options during response retrieval apart from the block options. The
+  literal check includes any Size1 on the final upload. Record a difference
+  as a fixture mismatch. [RFC 7959 section 4](https://www.rfc-editor.org/rfc/rfc7959.html#section-4)
+  describes Size1 as elective and describes its use with Block1.
+  [Section 2.7](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.7)
+  specifies sequential response retrieval. This profile makes no general
+  protocol, performance or security claim.
+
+
 ## Historical LINK profile
 
 All nine LINK TDs compare complete assembled discovery results

@@ -203,6 +203,27 @@ impl Catalog {
 /// Grade one TD.
 pub fn grade_td(td: &str, expect: &ExpectTd, capture: &Capture) -> Result<(), String> {
     let packets = capture.snapshot();
+    if matches!(td, "TD_COAP_CORE_15" | "TD_COAP_CORE_16") {
+        // One lost GET, one retry, then the complete piggybacked or separate exchange.
+        let count = if td == "TD_COAP_CORE_15" { 3 } else { 5 };
+        if capture.dropped_request() != Some(0)
+            || packets.len() != count
+            || packets.iter().any(|p| p.decrypted)
+            || packets.windows(2).any(|p| p[0].t_ns > p[1].t_ns)
+        {
+            return Err(format!("{td}: incomplete single-tap loss evidence"));
+        }
+        let (first, retry) = (&packets[0], &packets[1]);
+        if first.src != retry.src
+            || first.dst != retry.dst
+            || first.bytes != retry.bytes
+            || first.t_ns == retry.t_ns
+        {
+            return Err(format!(
+                "{td}: missing identical retry from original client"
+            ));
+        }
+    }
     if crate::catalog::CORE.contains(&td)
         || crate::catalog::BLOCK.contains(&td)
         || crate::catalog::LINK.contains(&td)
@@ -1819,13 +1840,11 @@ fn grade_block_train(
     expect: &ExpectBlockTrain,
     packets: &[Packet],
 ) -> Result<(), String> {
-    let views = distinct_coap(packets);
     let min_slices = expect.min_slices.unwrap_or(2);
     match expect.kind.as_str() {
-        "block2-early" => grade_block2(td, expect, &views, true, min_slices),
-        "block2-late" => grade_block2(td, expect, &views, false, min_slices),
-        "block1" => grade_block1(td, expect, &views, min_slices, false),
-        "block1-then-block2" => grade_block1(td, expect, &views, min_slices, true),
+        "block2-early" => grade_block2(td, expect, &distinct_coap(packets), true, min_slices),
+        "block2-late" => grade_block2(td, expect, &distinct_coap(packets), false, min_slices),
+        "block1" | "block1-then-block2" => grade_block1(td, expect, packets, min_slices),
         other => Err(format!("{td}: unknown block train {other}")),
     }
 }
@@ -1893,63 +1912,166 @@ fn grade_block2(
     Ok(())
 }
 
+// Direct atomic upload profile. Use literal exchanges from one tap.
+// Deduplicating the packets first would conceal a repeated application request.
 fn grade_block1(
     td: &str,
     expect: &ExpectBlockTrain,
-    views: &[ParsedView],
+    packets: &[Packet],
     min_slices: u32,
-    then_block2: bool,
 ) -> Result<(), String> {
-    let requests: Vec<&ParsedView> = views
-        .iter()
-        .filter(|view| {
-            view.code.is_request() && view.uri_path == expect.path && view.block1.is_some()
-        })
-        .collect();
-    if requests.is_empty() {
-        return Err(format!("{td}: block1 train has no request"));
-    }
-    check_slice_train(
-        td,
-        &requests,
-        |view| view.block1,
-        min_slices,
-        expect.desired_size,
-    )?;
-    let last = requests
-        .last()
-        .and_then(|view| view.block1)
-        .ok_or_else(|| format!("{td}: block1 train ended without a block"))?;
-    if last.1 {
-        return Err(format!("{td}: final Block1 request still has M=1"));
-    }
-    let final_code = expect.final_code.as_deref().unwrap_or("2.04");
-    let final_resp = views.iter().rev().find(|view| {
-        view.code.to_string() == final_code
-            && view
-                .block1
-                .is_some_and(|block| block.0 == last.0 && !block.1)
-    });
-    let Some(final_resp) = final_resp else {
-        return Err(format!(
-            "{td}: no {final_code} for final Block1 NUM {}",
-            last.0
-        ));
+    let combined = expect.kind == "block1-then-block2";
+    let method = if td == "TD_COAP_BLOCK_03" {
+        Code::PUT
+    } else {
+        Code::POST
     };
-    if let Some(loc) = &expect.location_path {
-        if &final_resp.location_path != loc {
-            return Err(format!(
-                "{td}: Location-Path {:?} != {loc:?}",
-                final_resp.location_path
-            ));
+    let last = expect.final_code.as_deref().unwrap_or("2.04");
+    let mut sent = 0;
+    let mut received = 0;
+    let mut uploads = 0;
+    let mut seen = HashSet::new();
+    let mut upload_size = expect.desired_size.unwrap_or(1024);
+    let mut response_size = 1024;
+    let mut retrievals = 0;
+    let mut request_options = None;
+    if packets.len() % 2 != 0 || packets.windows(2).any(|p| p[0].t_ns > p[1].t_ns) {
+        return Err(format!("{td}: incomplete or reordered exchange"));
+    }
+    for pair in packets.chunks_exact(2) {
+        let (req, resp) = (&pair[0], &pair[1]);
+        if req.decrypted
+            || resp.decrypted
+            || req.src != packets[0].src
+            || req.dst != packets[0].dst
+            || resp.src != req.dst
+            || resp.dst != req.src
+        {
+            return Err(format!("{td}: wrong transport owner"));
+        }
+        // BLOCK_05 literally retains the final upload's non-block options.
+        // This includes optional Size1. Record this as a fixture mismatch,
+        // not as an RFC requirement to send Size1 without Block1.
+        let request = decode(&req.bytes).map_err(|_| "invalid upload")?;
+        let options = request
+            .options()
+            .filter(|o| !matches!(o.number().get(), 23 | 27))
+            .collect::<Vec<_>>();
+        let q = upload_view(req)?;
+        let a = upload_view(resp)?;
+        if q.ty != Type::Confirmable
+            || q.code != method
+            || q.uri_path != expect.path
+            || a.ty != Type::Acknowledgement
+            || q.mid != a.mid
+            || q.token != a.token
+            || !seen.insert(q.mid)
+        {
+            return Err(format!("{td}: invalid direct request or reply"));
+        }
+        if sent < crate::site::LARGE_LEN {
+            uploads += 1;
+            let (num, more, size) = q.block1.ok_or("missing Block1")?;
+            check_body_slice(sent, (num, more, size), &q.payload)?;
+            let (ack, collect, next) = a.block1.ok_or("missing Block1 acknowledgment")?;
+            if num != ack
+                || size > upload_size
+                || next > size
+                || q.block2.is_some()
+                || (uploads > 1 && (size != upload_size || next != size))
+            {
+                return Err(format!("{td}: upload number, size or options"));
+            }
+            upload_size = next;
+            sent += q.payload.len();
+            if more {
+                let atomic = a.code == Code::CONTINUE && collect && a.payload.is_empty();
+                let partial = method == Code::PUT && a.code == Code::CHANGED && !collect;
+                if !(atomic || partial) || a.block2.is_some() {
+                    return Err(format!("{td}: wrong intermediate code or Block1 M bit"));
+                }
+                continue;
+            }
+            if collect
+                || a.code.to_string() != last
+                || expect
+                    .location_path
+                    .as_ref()
+                    .is_some_and(|v| v != &a.location_path)
+            {
+                return Err(format!("{td}: final Block1 response"));
+            }
+            request_options = Some(options);
+            if !combined {
+                if a.block2.is_some() {
+                    return Err(format!("{td}: unexpected response transfer"));
+                }
+                continue;
+            }
+        } else {
+            let (num, more, size) = q.block2.ok_or("missing Block2 request")?;
+            if request_options.as_ref() != Some(&options) {
+                return Err(format!("{td}: literal retrieval option mismatch"));
+            }
+            if !combined
+                || received >= crate::site::LARGE_LEN
+                || q.block1.is_some()
+                || !q.payload.is_empty()
+                || more
+                || num == 0
+                || size > response_size
+                || (retrievals > 0 && size != response_size)
+                || a.block2.map(|b| (b.0, b.2)) != Some((num, size))
+            {
+                return Err(format!("{td}: invalid response retrieval request or reply"));
+            }
+            retrievals += 1;
+        }
+        let block = a.block2.ok_or("missing response block")?;
+        if a.code.to_string() != last {
+            return Err(format!("{td}: wrong response code"));
+        }
+        check_body_slice(received, block, &a.payload)?;
+        response_size = block.2;
+        received += a.payload.len();
+    }
+    if uploads < min_slices
+        || sent != crate::site::LARGE_LEN
+        || (combined && received != crate::site::LARGE_LEN)
+    {
+        return Err(format!("{td}: incomplete upload or response"));
+    }
+    Ok(())
+}
+
+fn upload_view(packet: &Packet) -> Result<ParsedView, String> {
+    let msg = decode(&packet.bytes).map_err(|_| "invalid upload packet")?;
+    let view = ParsedView::from_parsed(msg);
+    for (number, present) in [(27, view.block1.is_some()), (23, view.block2.is_some())] {
+        if msg.options().filter(|o| o.number().get() == number).count() != usize::from(present) {
+            return Err("invalid or repeated block option".into());
         }
     }
-    if then_block2 {
-        let downloads: Vec<&ParsedView> = views
+    Ok(view)
+}
+
+fn check_body_slice(
+    offset: usize,
+    (num, more, size): (u32, bool, u16),
+    bytes: &[u8],
+) -> Result<(), String> {
+    let len = crate::site::LARGE_LEN;
+    let size = usize::from(size);
+    if (num as usize).checked_mul(size) != Some(offset)
+        || offset >= len
+        || bytes.len() != (len - offset).min(size)
+        || more != (offset + bytes.len() < len)
+        || bytes
             .iter()
-            .filter(|view| view.block2.is_some() && !view.code.is_request())
-            .collect();
-        check_slice_train(td, &downloads, |view| view.block2, min_slices, None)?;
+            .enumerate()
+            .any(|(i, b)| usize::from(*b) != (offset + i) % 251)
+    {
+        return Err(format!("wrong fixture body at byte {offset}"));
     }
     Ok(())
 }

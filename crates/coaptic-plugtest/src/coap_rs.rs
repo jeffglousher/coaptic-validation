@@ -1032,10 +1032,11 @@ fn handle_request(
                 resp.message.set_content_format(LiteCf::TextPlain);
             }
             (RequestType::Put, "large-update") => {
-                site::set_large_update(&request.message.payload);
+                site::record_upload("large-update", &request.message.payload, None);
                 resp.set_status(ResponseType::Changed);
             }
             (RequestType::Post, "large-create") => {
+                site::record_upload("large-create", &request.message.payload, None);
                 resp.set_status(ResponseType::Created);
                 resp.message
                     .add_option(CoapOption::LocationPath, b"large-create".to_vec());
@@ -1043,6 +1044,13 @@ fn handle_request(
                     .add_option(CoapOption::LocationPath, b"ps".to_vec());
             }
             (RequestType::Post, "large-post") => {
+                let continuation = request
+                    .message
+                    .get_first_option_as::<BlockValue>(CoapOption::Block2)
+                    .and_then(Result::ok)
+                    .and_then(|b| u32::try_from(b.num).ok())
+                    .filter(|n| *n > 0 && request.message.get_option(CoapOption::Block1).is_none());
+                site::record_upload("large-post", &request.message.payload, continuation);
                 resp.set_status(ResponseType::Changed);
                 resp.message.payload = site::large_body();
                 resp.message.set_content_format(LiteCf::TextPlain);
@@ -1371,7 +1379,10 @@ impl SeparateListener {
                     let (n, from) = message?;
                     let bytes = buf[..n].to_vec();
                     if let Some(log) = &self.log {
-                        log.push(from, local, &bytes, false);
+                        // Suppress a deliberately lost GET before sending even an empty ACK.
+                        if log.transport(from, local, &bytes, false) {
+                            continue;
+                        }
                     }
                     if let Some(mid) = separate_con_mid(&bytes) {
                         let ack = empty_ack_wire(mid);

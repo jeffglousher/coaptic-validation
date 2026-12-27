@@ -1,43 +1,8 @@
 //! UDP datagram capture, PCAP writer, and a [`DatagramIo`] tap.
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket};
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
-
-/// How many CoAP requests the next captures should accept and then not deliver.
-static REQUEST_DROPS: AtomicUsize = AtomicUsize::new(0);
-
-/// Drops the next `n` CoAP requests seen by a [`CapturingIo`] (logged, not delivered).
-///
-/// The guard clears the counter on drop so a failed TD cannot leak loss into the next one.
-pub struct RequestLoss;
-
-impl RequestLoss {
-    /// Arm `n` request drops. One drop is one lost request, which forces a retransmission.
-    #[must_use]
-    pub fn arm(n: usize) -> Self {
-        REQUEST_DROPS.store(n, Ordering::SeqCst);
-        Self
-    }
-}
-
-impl Drop for RequestLoss {
-    fn drop(&mut self) {
-        REQUEST_DROPS.store(0, Ordering::SeqCst);
-    }
-}
-
-fn take_request_drop(bytes: &[u8]) -> bool {
-    if !is_coap_request(bytes) {
-        return false;
-    }
-    // `try_update` is Rust 1.95. This crate's rust-version is 1.85, where `fetch_update` is that operation.
-    #[allow(deprecated)]
-    let updated =
-        REQUEST_DROPS.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1));
-    updated.is_ok()
-}
 
 /// CON/NON request (class 0, not empty). Responses and empty ACKs are never dropped.
 fn is_coap_request(bytes: &[u8]) -> bool {
@@ -69,7 +34,14 @@ pub struct Packet {
 /// Ordered packet log (shared with a background server thread).
 #[derive(Clone, Debug, Default)]
 pub struct Capture {
-    packets: Arc<Mutex<Vec<Packet>>>,
+    log: Arc<Mutex<Log>>,
+}
+
+#[derive(Clone, Debug, Default)]
+struct Log {
+    packets: Vec<Packet>,
+    drop_next: bool,
+    dropped: Option<usize>,
 }
 
 impl Capture {
@@ -82,42 +54,76 @@ impl Capture {
     /// Preserve original sample times when testing a mutated log.
     pub fn from_packets(packets: Vec<Packet>) -> Self {
         Self {
-            packets: Arc::new(Mutex::new(packets)),
+            log: Arc::new(Mutex::new(Log {
+                packets,
+                ..Log::default()
+            })),
         }
     }
 
     /// Record one datagram.
     pub fn push(&self, src: SocketAddr, dst: SocketAddr, bytes: &[u8], decrypted: bool) {
+        assert!(!self.transport(src, dst, bytes, decrypted));
+    }
+
+    pub(crate) fn arm_request_loss(&self) {
+        let mut log = self.log.lock().expect("capture");
+        assert!(log.packets.is_empty() && !log.drop_next);
+        log.drop_next = true;
+    }
+
+    /// Index of the request suppressed at this tap. Packet copies alone
+    /// cannot establish that the transport actually injected loss.
+    #[must_use]
+    pub fn dropped_request(&self) -> Option<usize> {
+        self.log.lock().expect("capture").dropped
+    }
+
+    /// Record at one endpoint and tell that transport whether to suppress delivery.
+    #[must_use]
+    pub(crate) fn transport(
+        &self,
+        src: SocketAddr,
+        dst: SocketAddr,
+        bytes: &[u8],
+        decrypted: bool,
+    ) -> bool {
         let t_ns = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_nanos())
             .unwrap_or(0);
-        self.packets.lock().expect("capture").push(Packet {
+        let mut log = self.log.lock().expect("capture");
+        let drop = log.drop_next && is_coap_request(bytes);
+        if drop {
+            log.drop_next = false;
+            log.dropped = Some(log.packets.len());
+        }
+        log.packets.push(Packet {
             src,
             dst,
             bytes: bytes.to_vec(),
             t_ns,
             decrypted,
         });
+        drop
     }
 
     /// Snapshot (does not clear).
     #[must_use]
     pub fn snapshot(&self) -> Vec<Packet> {
-        self.packets.lock().expect("capture").clone()
+        self.log.lock().expect("capture").packets.clone()
     }
 
     /// Take and clear.
     #[must_use]
     pub fn take(&self) -> Vec<Packet> {
-        let mut g = self.packets.lock().expect("capture");
-        std::mem::take(&mut *g)
+        std::mem::take(&mut *self.log.lock().expect("capture")).packets
     }
 
     /// Append packets from `other`.
     pub fn extend_from(&self, other: &Capture) {
         let extra = other.snapshot();
-        self.packets.lock().expect("capture").extend(extra);
+        self.log.lock().expect("capture").packets.extend(extra);
     }
 
     /// Write a classic PCAP (microsecond, LINKTYPE_RAW = IPv4).
@@ -267,9 +273,10 @@ impl<T: DatagramIo> DatagramIo for CapturingIo<T> {
         match self.inner.recv(buf) {
             Ok(Some((n, ep))) => {
                 let src = SocketAddr::from(ep);
-                self.capture
-                    .push(src, self.local, &buf[..n], self.decrypted);
-                if self.observe_loss.received(src, &buf[..n]) || take_request_drop(&buf[..n]) {
+                let drop = self
+                    .capture
+                    .transport(src, self.local, &buf[..n], self.decrypted);
+                if self.observe_loss.received(src, &buf[..n]) || drop {
                     return Ok(None);
                 }
                 Ok(Some((n, ep)))
@@ -282,9 +289,10 @@ impl<T: DatagramIo> DatagramIo for CapturingIo<T> {
         // Log before the syscall. A localhost peer can recv and the runner
         // can `take_capture` between `send_to` and `push` (CI flake:
         // request in the pcap, response missing, client already succeeded).
-        self.capture
-            .push(self.local, SocketAddr::from(dest), bytes, self.decrypted);
-        if take_request_drop(bytes) {
+        if self
+            .capture
+            .transport(self.local, SocketAddr::from(dest), bytes, self.decrypted)
+        {
             return Ok(bytes.len());
         }
         self.observe_loss.sent(SocketAddr::from(dest), bytes);
@@ -373,5 +381,57 @@ mod tests {
             offset += 16 + len;
         }
         assert_eq!(offset, bytes.len());
+    }
+}
+
+#[cfg(test)]
+mod request_loss_tests {
+    use super::*;
+    use crate::grade::Catalog;
+
+    #[test]
+    fn loss_requires_a_single_tap_and_a_real_repeat() {
+        let client = "127.0.0.1:1".parse().unwrap();
+        let server = "127.0.0.1:2".parse().unwrap();
+        let request = b"\x41\x01\x00\x07T\xb4test";
+        let reply = b"\x61\x45\x00\x07T\xc0\xffcore-test-payload";
+        let catalog = Catalog::load().unwrap();
+        let valid = |c: &Capture| catalog.grade("TD_COAP_CORE_15", c).is_ok();
+        let other = Capture::new();
+        let tap = Capture::new();
+        tap.arm_request_loss();
+        assert!(!other.transport(client, server, request, false));
+        assert!(tap.transport(client, server, request, false));
+        assert!(!tap.transport(client, server, request, false));
+        tap.push(server, client, reply, false);
+        assert_eq!(tap.dropped_request(), Some(0));
+        assert_eq!(other.dropped_request(), None);
+        // Deliberately set the sample times instead of relying on clock resolution.
+        for (i, p) in tap.log.lock().unwrap().packets.iter_mut().enumerate() {
+            p.t_ns = 1 + i as u128;
+        }
+        assert!(valid(&tap));
+        assert!(!valid(&Capture::from_packets(tap.snapshot())));
+        let original = tap.snapshot();
+        for fault in 0..7 {
+            let mut log = tap.log.lock().unwrap();
+            log.packets.clone_from(&original);
+            let ps = &mut log.packets;
+            match fault {
+                0 => ps[1].src.set_port(3),
+                1 => ps[1].t_ns = ps[0].t_ns,
+                2 => ps[1].bytes.push(0x10),
+                3 => ps[2].decrypted = true,
+                4 => {
+                    ps.remove(1);
+                }
+                5 => ps.push(original[1].clone()),
+                _ => ps[2].bytes[4] ^= 1,
+            }
+            drop(log);
+            assert!(!valid(&tap));
+        }
+        tap.take();
+        assert_eq!(tap.dropped_request(), None);
     }
 }
