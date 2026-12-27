@@ -10,6 +10,22 @@ from deadline_trace import analyze
 from host_control import OPS, PERIOD_NS, RATE, SERVERS, regrade
 from replay import require
 
+# The archived Windows collector accounts for user and kernel time in 1/64 s ticks.
+CPU_TICK_SECONDS = 1 / 64
+MIN_CPU_TICKS = 20
+
+
+def cpu_ticks(raw, role):
+    """Use active process time only, before dividing by useful completions."""
+    cost = raw["cpu_cost"][role]
+    ticks = 0
+    for field in ("user_seconds", "system_seconds"):
+        value = cost[field]
+        require(type(value) in (int, float) and 0 <= value < 2**64
+                and value % CPU_TICK_SECONDS == 0, "invalid Windows CPU tick count")
+        ticks += int(value / CPU_TICK_SECONDS)
+    return ticks
+
 
 def verify(run, prior):
     require(run["comparison"] == regrade(run), "wrong comparison")
@@ -44,6 +60,7 @@ def verify(run, prior):
         require(row["summary"]["missed_starts"] == trace["late_at_dispatch"]
                 and row["summary"]["scheduled_misses"] == trace["late"] == sum(t >= PERIOD_NS for t in totals),
                 "wrong scheduled completion count")
+    return tables(run)
 
 
 def band(values, divisor=1):
@@ -62,11 +79,14 @@ def tables(run):
     rows, comparison = [], []
     for case in sorted(run["comparison"]):
         costs, cycles = [], []
+        resolved = 0
         for server in SERVERS.values():
             trials = [t for t in run["rows"] if t["case"] == case and t["server"] == server
                       and t["status"] == "PASS"]
+            ticks = [(cpu_ticks(t["raw"], "client"), cpu_ticks(t["raw"], "server")) for t in trials]
+            resolved += sum(min(pair) >= MIN_CPU_TICKS for pair in ticks)
             if len(trials) != 4:
-                rows.append((case, server, len(trials), *(["open"] * 9)))
+                rows.append((case, server, len(trials), *(["open"] * 10)))
                 continue
             values = [t["summary"] for t in trials]
             costs.append([v["server_cpu_ns"] for v in values])
@@ -77,9 +97,13 @@ def tables(run):
                          *(band([v[k] for v in values], 1000) for k in
                            ("p99_ns", "scheduled_p99_ns", "jitter_p99_minus_p50_ns",
                             "client_cpu_ns", "server_cpu_ns")),
-                         band(cycles[-1]), sum(v["server_cpu_ns"] == 0 for v in values)))
-        if len(costs) == 2:
-            comparison.append((case, margins(*costs), margins(*cycles)))
+                         band(cycles[-1]), sum(server_ticks == 0 for _, server_ticks in ticks),
+                         " / ".join(str(min(series)) for series in zip(*ticks))))
+        if len(costs) != 2:
+            comparison.append((case, f"{resolved}/8", "Blocked", "Blocked"))
+            continue
+        cpu = margins(*costs) if resolved == 8 else "Inconclusive"
+        comparison.append((case, f"{resolved}/8", cpu, margins(*cycles)))
     return rows, comparison
 
 

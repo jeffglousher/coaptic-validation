@@ -711,27 +711,27 @@ Each p99 is the median [min, max] of the nearest-rank window p99 values. Late co
 
 Suite `330e5f25dd834a05a0808b5e2d32d1c285c9cb76`, core `5da2509db03142edbeb86e5794e8c32964163935`, libcoap `851533c3cf63d16984d370ce39d586ecb3694971`. **PARTIAL**. One Coaptic client, one outstanding CON, 400 reads/s, 1,600 verified reads per window after 32 warmups. IPv4 loopback. ABBA then BAAB with A the async Coaptic server and B stock libcoap. Expected piggybacked unprotected and separate CON established volatile OSCORE. Only aggregate packet counts check exchange shape. A late read reaches the next nominal 2.5 ms dispatch. The timeout is 1 second.
 
-Signed median differences are (Coaptic / libcoap - 1) times 100. Positive means more cost for Coaptic. Overlapping ranges leave direction unresolved. Process CPU is quantized in 15.625 ms increments. Cycles are a separate diagnostic. No ranking follows without matched resource ceilings, independent traffic verification and strongest-peer selection.
+Signed median differences are (Coaptic / libcoap - 1) times 100. Positive means more cost for Coaptic. Overlapping ranges leave direction unresolved. Process CPU advances in 15.625 ms ticks. The reporting floor is 20 ticks on each endpoint in every window. A single shortfall makes the CPU difference inconclusive. Cycles remain a separate diagnostic. No ranking follows without matched resource ceilings, independent traffic verification and strongest-peer selection.
 
-| Workload | Server CPU difference | Server cycle difference |
-| --- | --- | --- |
-| HOST-CON-4096-oscore | -43.96% disjoint | -37.57% disjoint |
-| HOST-CON-4096-unprotected | +25.00% overlap | +23.02% disjoint |
-| HOST-CON-64-oscore | -55.56% overlap | -26.93% disjoint |
-| HOST-CON-64-unprotected | +40.00% overlap | +32.21% disjoint |
+| Workload | Windows meeting CPU floor | Server CPU difference | Server cycle difference |
+| --- | --- | --- | --- |
+| HOST-CON-4096-oscore | 8/8 | -43.96% disjoint | -37.57% disjoint |
+| HOST-CON-4096-unprotected | 1/8 | Inconclusive | +23.02% disjoint |
+| HOST-CON-64-oscore | 0/8 | Inconclusive | -26.93% disjoint |
+| HOST-CON-64-unprotected | 0/8 | Inconclusive | +32.21% disjoint |
 
 Each timing and cost shows median [min, max] across windows. Counts are totals. See `paired_host.rows` for per-request timing, verified rates, idle and active endpoint counters, memory and packet budgets. Idle client readings include a wait for the start command. Zero server ticks do not establish zero cost.
 
-| Workload | Server | Windows | Late starts | Late finishes | Service p99 us | Scheduled p99 us | Service p99-p50 us | Client CPU us/read | Server CPU us/read | Server cycles/read | Zero CPU windows |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| HOST-CON-4096-oscore | coaptic-async | 4 | 0 | 0 | 372.75 [339.80, 393.80] | 1138.35 [1114.80, 1188.00] | 84.90 [48.20, 110.40] | 268.55 [244.14, 341.80] | 249.02 [234.38, 322.27] | 958701.08 [858280.49, 969449.22] | 0 |
-| HOST-CON-4096-oscore | libcoap | 4 | 0 | 1 | 598.50 [595.60, 610.10] | 1180.25 [1133.60, 1236.00] | 59.88 [57.35, 64.00] | 517.58 [478.52, 576.17] | 444.34 [410.16, 488.28] | 1535710.30 [1486212.25, 1588182.29] | 0 |
-| HOST-CON-4096-unprotected | coaptic-async | 4 | 1 | 1 | 290.10 [225.90, 315.80] | 1003.55 [933.70, 1014.80] | 137.68 [73.50, 165.05] | 170.90 [126.95, 234.38] | 146.48 [126.95, 244.14] | 500968.01 [447583.01, 503956.29] | 0 |
-| HOST-CON-4096-unprotected | libcoap | 4 | 3 | 3 | 241.45 [235.00, 253.00] | 1023.30 [1016.10, 1067.70] | 71.30 [68.60, 84.20] | 175.78 [156.25, 185.55] | 117.19 [78.12, 146.48] | 407211.20 [389335.06, 424449.62] | 0 |
-| HOST-CON-64-oscore | coaptic-async | 4 | 3 | 6 | 124.20 [116.00, 275.30] | 841.30 [802.90, 1544.80] | 45.20 [36.45, 195.75] | 68.36 [9.77, 126.95] | 58.59 [0.00, 107.42] | 263557.69 [256558.05, 263992.58] | 1 |
-| HOST-CON-64-oscore | libcoap | 4 | 0 | 0 | 173.75 [167.20, 180.20] | 908.05 [861.60, 931.60] | 42.45 [41.60, 45.60] | 195.31 [146.48, 214.84] | 131.84 [107.42, 166.02] | 360672.64 [323747.79, 383213.58] | 0 |
-| HOST-CON-64-unprotected | coaptic-async | 4 | 0 | 0 | 82.00 [78.10, 84.20] | 657.05 [645.90, 679.10] | 34.48 [29.20, 36.40] | 53.71 [29.30, 87.89] | 34.18 [19.53, 58.59] | 146065.91 [140526.67, 152134.06] | 0 |
-| HOST-CON-64-unprotected | libcoap | 4 | 0 | 0 | 78.20 [77.00, 78.90] | 644.95 [642.20, 649.60] | 32.10 [30.25, 33.40] | 48.83 [9.77, 87.89] | 24.41 [9.77, 58.59] | 110476.84 [109828.29, 111712.10] | 0 |
+| Workload | Server | Windows | Late starts | Late finishes | Service p99 us | Scheduled p99 us | Service p99-p50 us | Client CPU us/read | Server CPU us/read | Server cycles/read | Zero server CPU windows | Min ticks (client / server) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| HOST-CON-4096-oscore | coaptic-async | 4 | 0 | 0 | 372.75 [339.80, 393.80] | 1138.35 [1114.80, 1188.00] | 84.90 [48.20, 110.40] | 268.55 [244.14, 341.80] | 249.02 [234.38, 322.27] | 958701.08 [858280.49, 969449.22] | 0 | 25 / 24 |
+| HOST-CON-4096-oscore | libcoap | 4 | 0 | 1 | 598.50 [595.60, 610.10] | 1180.25 [1133.60, 1236.00] | 59.88 [57.35, 64.00] | 517.58 [478.52, 576.17] | 444.34 [410.16, 488.28] | 1535710.30 [1486212.25, 1588182.29] | 0 | 49 / 42 |
+| HOST-CON-4096-unprotected | coaptic-async | 4 | 1 | 1 | 290.10 [225.90, 315.80] | 1003.55 [933.70, 1014.80] | 137.68 [73.50, 165.05] | 170.90 [126.95, 234.38] | 146.48 [126.95, 244.14] | 500968.01 [447583.01, 503956.29] | 0 | 13 / 13 |
+| HOST-CON-4096-unprotected | libcoap | 4 | 3 | 3 | 241.45 [235.00, 253.00] | 1023.30 [1016.10, 1067.70] | 71.30 [68.60, 84.20] | 175.78 [156.25, 185.55] | 117.19 [78.12, 146.48] | 407211.20 [389335.06, 424449.62] | 0 | 16 / 8 |
+| HOST-CON-64-oscore | coaptic-async | 4 | 3 | 6 | 124.20 [116.00, 275.30] | 841.30 [802.90, 1544.80] | 45.20 [36.45, 195.75] | 68.36 [9.77, 126.95] | 58.59 [0.00, 107.42] | 263557.69 [256558.05, 263992.58] | 1 | 1 / 0 |
+| HOST-CON-64-oscore | libcoap | 4 | 0 | 0 | 173.75 [167.20, 180.20] | 908.05 [861.60, 931.60] | 42.45 [41.60, 45.60] | 195.31 [146.48, 214.84] | 131.84 [107.42, 166.02] | 360672.64 [323747.79, 383213.58] | 0 | 15 / 11 |
+| HOST-CON-64-unprotected | coaptic-async | 4 | 0 | 0 | 82.00 [78.10, 84.20] | 657.05 [645.90, 679.10] | 34.48 [29.20, 36.40] | 53.71 [29.30, 87.89] | 34.18 [19.53, 58.59] | 146065.91 [140526.67, 152134.06] | 0 | 3 / 2 |
+| HOST-CON-64-unprotected | libcoap | 4 | 0 | 0 | 78.20 [77.00, 78.90] | 644.95 [642.20, 649.60] | 32.10 [30.25, 33.40] | 48.83 [9.77, 87.89] | 24.41 [9.77, 58.59] | 110476.84 [109828.29, 111712.10] | 0 | 1 / 1 |
 
 
 | Window | Case | Server | Dispatch | Delay ns | Service ns | Over boundary ns |

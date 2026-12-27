@@ -1,6 +1,7 @@
 """Regression checks for the benchmark's evidence decisions."""
 
 from contextlib import contextmanager
+from copy import deepcopy
 import json
 from pathlib import Path
 import sys
@@ -167,6 +168,67 @@ class BenchmarkTests(unittest.TestCase):
         with conn:
             with self.assertRaisesRegex(wire.Mismatch, "no test datagram"):
                 benchmark.receive(conn, {"datagrams": []}, 0.01, "test")
+
+
+class PairedCpuTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import check_paired_host as paired
+
+        data = json.loads((Path(__file__).parent / "evidence/windows-20261211/results.json").read_bytes())
+        cls.run_data = data["paired_host"]
+        cls.prior = data["paired_control"]
+        cls.paired = paired
+        cls.archived_tables = paired.verify(cls.run_data, cls.prior)
+
+    def test_archived_resolution_and_cycle_results(self):
+        rows, comparisons = self.archived_tables
+        self.assertEqual(comparisons, [
+            ("HOST-CON-4096-oscore", "8/8", "-43.96% disjoint", "-37.57% disjoint"),
+            ("HOST-CON-4096-unprotected", "1/8", "Inconclusive", "+23.02% disjoint"),
+            ("HOST-CON-64-oscore", "0/8", "Inconclusive", "-26.93% disjoint"),
+            ("HOST-CON-64-unprotected", "0/8", "Inconclusive", "+32.21% disjoint"),
+        ])
+        zero = next(r for r in rows if r[:2] == ("HOST-CON-64-oscore", "coaptic-async"))
+        self.assertEqual(zero[-2:], (1, "1 / 0"))
+
+    def test_each_role_and_server_can_veto_cpu_alone(self):
+        from host_control import cpu_cost, summarize
+
+        for server in ("libcoap", "coaptic-async"):
+            for role in ("client", "server"):
+                with self.subTest(server=server, role=role):
+                    run = deepcopy(self.run_data)
+                    row = next(t for t in run["rows"] if t["case"] == "HOST-CON-4096-oscore"
+                               and t["server"] == server)
+                    raw = row["raw"]
+                    for ticks in (20, 19):
+                        raw["after"][role]["cpu_user_seconds"] = raw["before"][role]["cpu_user_seconds"] + 1 / 64
+                        raw["after"][role]["cpu_system_seconds"] = (
+                            raw["before"][role]["cpu_system_seconds"] + (ticks - 1) / 64)
+                        raw["cpu_cost"] = cpu_cost(raw["before"], raw["after"], self.paired.OPS)
+                        row["summary"] = summarize(raw, row)
+                        run["comparison"] = self.paired.regrade(run)
+                        _, comparisons = self.paired.verify(run, self.prior)
+                        _, windows, cpu, cycles = comparisons[0]
+                        self.assertEqual(windows, "8/8" if ticks == 20 else "7/8")
+                        self.assertEqual("%" in cpu, ticks == 20)
+                        self.assertEqual(cycles, "-37.57% disjoint")
+
+    def test_missing_window_blocks_both_comparisons(self):
+        run = deepcopy(self.run_data)
+        row = next(t for t in run["rows"] if t["case"] == "HOST-CON-4096-oscore")
+        row.pop("summary")
+        row.update(status="FAIL", reason="timeout")
+        run["comparison"] = self.paired.regrade(run)
+        rows, comparisons = self.paired.verify(run, self.prior)
+        self.assertEqual(comparisons[0][1:], ("7/8", "Blocked", "Blocked"))
+        self.assertTrue(all(len(r) == 13 for r in rows))
+
+    def test_fractional_ticks_cannot_combine_into_a_valid_sample(self):
+        cost = {"user_seconds": 1 / 128, "system_seconds": 39 / 128}
+        with self.assertRaisesRegex(ValueError, "tick count"):
+            self.paired.cpu_ticks({"cpu_cost": {"client": cost}}, "client")
 
 
 if __name__ == "__main__":
