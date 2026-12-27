@@ -149,18 +149,20 @@ python -B plugtest_census.py "$archive" --sha256 "$digest" \
 Get the [run ID and attempt](https://docs.github.com/en/actions/reference/workflows-and-actions/variables)
 from the workflow that uploaded the archive. A rerun keeps the run ID and
 increments the attempt. Supply both values and the source commits independently
-of the ZIP. The reader checks all four values on every version 6 receipt.
+of the ZIP. The reader checks all four values on every version 8 receipt.
 It lists only present, matching groups in `bound_groups`. A missing group
 still counts as missing even when the expected run is known.
 
-For local version 5 receipts, replace `--acquisition` and its value with
+For local version 7 receipts, replace `--acquisition` and its value with
 `--unbound`. The inventory then shows a null acquisition and no bound groups.
 
 For older suite revisions with a Coaptic-only DTLS_03 server, also pass
 `--legacy-dtls` with `--unbound` (version 1) or `--acquisition` (version 2).
 For the intermediate fixture with both loss servers but no stock OBS_09
 server, use `--pre-update` with `--unbound` (version 3) or `--acquisition`
-(version 4). Choose the roster from the pinned source. Earlier fixtures
+(version 4). For the fixture with stock updates but no stock cancellation,
+use `--pre-cancel` with `--unbound` (version 5) or `--acquisition` (version 6).
+Choose the roster from the pinned source. Earlier fixtures
 permit skips and refuse passes for unavailable roles. The current fixture
 requires both directions to run. Every group in an archive must use the
 same receipt version.

@@ -140,14 +140,23 @@ fn run_locked(id: &str, pair: Pair, extended: bool) -> TdResult {
             capture: Capture::new(),
         };
     }
-    if matches!(id, "TD_COAP_OBS_01" | "TD_COAP_OBS_09" | "TD_COAP_OBS_10")
-        && pair.client == "coaptic"
+    if matches!(
+        id,
+        "TD_COAP_OBS_01" | "TD_COAP_OBS_09" | "TD_COAP_OBS_10" | "TD_COAP_OBS_12"
+    ) && pair.client == "coaptic"
         && pair.server == "coap-rs"
     {
-        let server = crate::coap_rs::CoapRsPeer::new();
+        let mut server = crate::coap_rs::CoapRsPeer::new();
         let mut client = crate::coaptic::CoapticPeer::new();
         let run = server.stock_observe_server(&mut client, id);
-        return grade_td(id, pair, run, client.take_capture(), false);
+        // The stock cancellation trace must include every publisher PUT
+        // and the server's quiet intervals, even if the client was silent.
+        let capture = if id == "TD_COAP_OBS_12" {
+            server.take_capture()
+        } else {
+            client.take_capture()
+        };
+        return grade_td(id, pair, run, capture, false);
     }
     let size_control = SIZE_CONTROLS.iter().find(|(name, _)| *name == id);
     // The stock coap-rs client has no wire tap. Capture at least one side for every pair.
@@ -1360,6 +1369,10 @@ pub const OBSERVE_SERVER_REGISTRATION: &str =
 /// observer still failed the initial response and notification format checks.
 pub const OBSERVE_SERVER_UPDATE_REGISTRATION: &str =
     "OBS_09 stock server returned NON on CON registration and omitted Content-Format";
+
+/// Both registrations failed their TD after explicit cancellation and recovery.
+pub const OBSERVE_SERVER_CANCEL_REGISTRATION: &str =
+    "OBS_12 stock server returned NON on CON registration and omitted Content-Format";
 
 /// The plain GET and subsequent updates completed, but registration failed its TD.
 pub const OBSERVE_SERVER_OWNER_REGISTRATION: &str =

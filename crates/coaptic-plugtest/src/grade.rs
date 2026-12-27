@@ -206,6 +206,11 @@ impl Catalog {
 /// Grade one TD.
 pub fn grade_td(td: &str, expect: &ExpectTd, capture: &Capture) -> Result<(), String> {
     let packets = capture.snapshot();
+    let packets = if td == "TD_COAP_OBS_12" && packets.len() == 30 {
+        stock_cancel_observer(&packets)?
+    } else {
+        packets
+    };
     if matches!(td, "TD_COAP_CORE_15" | "TD_COAP_CORE_16") {
         // One lost GET, one retry, then the complete piggybacked or separate exchange.
         let count = if td == "TD_COAP_CORE_15" { 3 } else { 5 };
@@ -1319,18 +1324,10 @@ fn grade_observe_owner_request(packets: &[Packet], cancel: bool) -> Result<(), S
     let parse = |i: usize| {
         decode(&ordered[i].bytes).map_err(|e| format!("Observe owner packet {i}: {e:?}"))
     };
-    let registration = parse(0)?;
     check_owner_exchange(&ordered, cancel)?;
-    let client = ordered[0].src;
-    let server = ordered[0].dst;
     if cancel {
         grade_confirmable_observe(&ordered[8..])?;
-        if ordered[8].src != client
-            || ordered[8].dst != server
-            || parse(8)?.token() == registration.token()
-        {
-            return Err("OBS_12 fresh registration on original endpoint".into());
-        }
+        check_cancel_recovery(&ordered)?;
     } else {
         let mut continued = ordered[..2].to_vec();
         continued.extend_from_slice(&ordered[8..]);
@@ -1366,6 +1363,8 @@ fn check_owner_exchange(ordered: &[Packet], cancel: bool) -> Result<(), String> 
         || request.ty() != Type::Confirmable
         || request.code() != Code::GET
         || request.uri_path().collect::<Vec<_>>() != [Ok("obs")]
+        || request.options().count() != if cancel { 2 } else { 1 }
+        || !request.payload().is_empty()
         || request.observe() != if cancel { Some(Ok(1)) } else { None }
         || request.token().is_empty()
         || (request.token() == registration.token()) != cancel
@@ -1519,7 +1518,107 @@ pub fn stock_update_registration_fault(capture: &Capture) -> Result<(), String> 
     stock_observer_packets(&packets)
 }
 
+// Eight real PUT exchanges on a distinct endpoint surround the owner
+// exchange. Only the order of a PUT reply and its notification may vary.
+pub(crate) fn stock_cancel_observer(all: &[Packet]) -> Result<Vec<Packet>, String> {
+    if all.len() != 30
+        || all.iter().any(|p| p.decrypted)
+        || all.windows(2).any(|p| p[0].t_ns > p[1].t_ns)
+    {
+        return Err("OBS_12 requires the complete ordered server trace".into());
+    }
+    let publisher = all[0].src;
+    let server = all[0].dst;
+    let client = all[2].src;
+    if publisher == server || publisher == client || client == server {
+        return Err("OBS_12 requires a separate publisher".into());
+    }
+    let mut mids = HashSet::new();
+    for (i, at) in [0, 4, 8, 14, 16, 18, 22, 26].into_iter().enumerate() {
+        let req = &all[at];
+        let answer = if matches!(at, 4 | 8 | 22 | 26) && all[at + 1].dst == client {
+            at + 2
+        } else {
+            at + 1
+        };
+        let ack = &all[answer];
+        let q = decode(&req.bytes).map_err(|_| "OBS_12 PUT")?;
+        let a = decode(&ack.bytes).map_err(|_| "OBS_12 PUT reply")?;
+        let value = if matches!(i, 1 | 4 | 6) {
+            crate::site::OBS_BODY_2
+        } else {
+            crate::site::OBS_BODY
+        };
+        if req.src != publisher
+            || req.dst != server
+            || ack.src != server
+            || ack.dst != publisher
+            || q.ty() != Type::Confirmable
+            || q.code() != Code::PUT
+            || q.token() != [u8::try_from(i + 1).unwrap()]
+            || !mids.insert(q.message_id())
+            || q.uri_path().collect::<Vec<_>>() != [Ok("obs")]
+            || q.options().count() != 2
+            || q.content_format() != Some(Ok(coaptic::message::ContentFormat::TEXT_PLAIN))
+            || q.payload() != value
+            || a.ty() != Type::Acknowledgement
+            || a.code() != Code::CHANGED
+            || a.token() != q.token()
+            || a.message_id() != q.message_id()
+            || !a.payload().is_empty()
+            || a.options().next().is_some()
+        {
+            return Err(format!("OBS_12 publisher exchange {i}"));
+        }
+    }
+    // The live runner waits one monotonic second after each Changed. Allow
+    // 50 ms capture clock granularity, never replace the live delivery check.
+    for i in [15, 17, 19] {
+        if all[i + 1].t_ns - all[i].t_ns < 950_000_000 {
+            return Err("OBS_12 incomplete quiet period".into());
+        }
+    }
+    let owner: Vec<_> = all
+        .iter()
+        .filter(|p| (p.src == client && p.dst == server) || (p.src == server && p.dst == client))
+        .cloned()
+        .collect();
+    if owner.len() != 14 {
+        return Err("OBS_12 unexpected observer traffic".into());
+    }
+    Ok(owner)
+}
+
+/// Verify both stock registration failures, including the canceled interval
+/// and a fresh subscription. Never substitute this for a passing grade.
+pub fn stock_cancel_registration_fault(capture: &Capture) -> Result<(), String> {
+    let owner = stock_cancel_observer(&capture.snapshot())?;
+    check_owner_exchange(&owner, true)?;
+    stock_series(&owner[..6], 0, 0)?;
+    // Three PUTs advance the representation but allocate no notification MIDs.
+    stock_series(&owner[8..], 5, 2)?;
+    check_cancel_recovery(&owner)
+}
+
+fn check_cancel_recovery(ordered: &[Packet]) -> Result<(), String> {
+    let parse = |i: usize| decode(&ordered[i].bytes).map_err(|_| "OBS_12 GET");
+    let fresh = parse(8)?;
+    if ordered[8].src != ordered[0].src
+        || ordered[8].dst != ordered[0].dst
+        || fresh.token() == parse(0)?.token()
+        || fresh.message_id() == parse(0)?.message_id()
+        || fresh.message_id() == parse(6)?.message_id()
+    {
+        return Err("OBS_12 fresh registration on original endpoint".into());
+    }
+    Ok(())
+}
+
 fn stock_observer_packets(packets: &[Packet]) -> Result<(), String> {
+    stock_series(packets, 0, 0)
+}
+
+fn stock_series(packets: &[Packet], sequence_base: u32, mid_base: u32) -> Result<(), String> {
     let parse = |i: usize| {
         decode(&packets[i].bytes).map_err(|error| format!("OBS_01 packet {i}: {error:?}"))
     };
@@ -1532,6 +1631,7 @@ fn stock_observer_packets(packets: &[Packet]) -> Result<(), String> {
         || request.token().is_empty()
         || request.uri_path().collect::<Vec<_>>() != [Ok("obs")]
         || request.observe() != Some(Ok(0))
+        || request.options().count() != 2
         || !request.payload().is_empty()
     {
         return Err("OBS_01 stock fault registration".into());
@@ -1566,7 +1666,7 @@ fn stock_observer_packets(packets: &[Packet]) -> Result<(), String> {
                 }
             || message.code() != Code::CONTENT
             || message.token() != request.token()
-            || message.observe() != Some(Ok(sequence))
+            || message.observe() != Some(Ok(sequence_base + sequence))
             || message.content_format().is_some()
             || message.payload() != body
             || message.etag().collect::<Vec<_>>() != [&hash.to_be_bytes()[..4]]
@@ -1586,7 +1686,7 @@ fn stock_observer_packets(packets: &[Packet]) -> Result<(), String> {
                 || !ack.is_empty_ack()
                 || ack.message_id() != message.message_id()
                 || packets[index + 1].bytes.len() != 4
-                || u32::from(message.message_id().get()) != sequence
+                || u32::from(message.message_id().get()) != mid_base + sequence
             {
                 return Err("OBS_01 stock notification ACK".into());
             }
@@ -1619,6 +1719,8 @@ fn grade_confirmable_observe(packets: &[Packet]) -> Result<(), String> {
         || parsed[0].code() != Code::GET
         || parsed[0].token().is_empty()
         || parsed[0].observe() != Some(Ok(0))
+        || parsed[0].options().count() != 2
+        || !parsed[0].payload().is_empty()
         || parsed[0].uri_path().collect::<Vec<_>>() != [Ok("obs")]
     {
         return Err("OBS_01 CON registration".into());
