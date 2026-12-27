@@ -20,6 +20,7 @@ test_q1_cancel
 test_q1_combined
 test_q1_continue
 test_q1_history
+test_q1_pair
 test_q2_deferred
 test_q2_fetch
 test_q2_notify

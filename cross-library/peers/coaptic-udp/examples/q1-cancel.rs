@@ -468,6 +468,63 @@ fn deferred_replies(io: ObserveIo) {
     });
 }
 
+#[cfg(feature = "full-response-probe")]
+coaptic::memory_profile! {
+    PairServer {
+        rx_datagram: (2, 1152), tx_datagram: (2, 1152),
+        rx_body: (2, 32768), tx_body: (1, 12288),
+        dedup: 4, observe: 2,
+    }
+}
+
+#[cfg(feature = "full-response-probe")]
+fn pair_reply(req: Request<'_>, borrowed: bool) -> Response<'static> {
+    static REPLY: [u8; 11267] = {
+        let mut b = [0; 11267];
+        let mut i = 0;
+        while i < b.len() {
+            b[i] = (17 + 3 * i + 11 * (i / 1024)) as u8;
+            i += 1;
+        }
+        b
+    };
+    let n = EFFECTS.fetch_add(1, Ordering::Relaxed) + 1;
+    let backing = if borrowed { "borrowed" } else { "static" };
+    println!("DISPATCH {n} {backing}");
+    parts("WRITE", req.body().unwrap_or(req.payload()));
+    let r = Response::changed()
+        .content_format(coaptic::ContentFormat::OCTET_STREAM)
+        .max_age(37)
+        .etag(b"v1");
+    if borrowed {
+        r.payload_borrowed(&REPLY)
+    } else {
+        r.with_static(&REPLY)
+    }
+}
+
+#[cfg(feature = "full-response-probe")]
+fn pair_server(io: ObserveIo, borrowed: bool) {
+    SAMPLE.store(0, Ordering::Relaxed);
+    let handler: fn(Request<'_>) -> Response<'static> = if borrowed {
+        |r| pair_reply(r, true)
+    } else {
+        |r| pair_reply(r, false)
+    };
+    let mut app = App::profile::<PairServer>()
+        .randomness(feedback_entropy)
+        .block_wise::<true>()
+        .allow_unprotected()
+        .route("sink", get(count).put(handler))
+        .bind(io)
+        .expect("bind");
+    commands(|action, now| match action {
+        "poll" => app.poll(now).expect("server poll"),
+        "count" => println!("COUNT {}", EFFECTS.load(Ordering::Relaxed)),
+        _ => panic!("unknown action"),
+    });
+}
+
 fn main() {
     // Debug builds can exceed the Windows main stack while binding fixed
     // body pools. Give every role the same host stack before dispatch.
@@ -564,6 +621,8 @@ fn run() {
                 app.poll(now).expect("server poll");
             });
         }
+        #[cfg(feature = "full-response-probe")]
+        "pair-static" | "pair-borrowed" => pair_server(io, role == "pair-borrowed"),
         "continue" => feedback_client(io, peer, false),
         #[cfg(feature = "full-response-probe")]
         "combined-full" => full_client(io, peer),
