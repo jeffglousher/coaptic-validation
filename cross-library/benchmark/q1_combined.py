@@ -4,8 +4,8 @@ from qblock_verified import run as wire
 
 from q1_continue import BODY, TOKEN, feedback, uint
 
-PROFILE = "unprotected-app-q1-combined/1"
-DELIVERY = "unprotected-app-q1-combined-delivery/1"
+PROFILE = "unprotected-app-q1-combined/2"
+DELIVERY = "unprotected-app-q1-combined-delivery/2"
 DELIVERY_PROBES = ("clean", "continue", "report-copy", "other-port",
                    "plain-incomplete", "text-incomplete", "binary-136")
 REPLY = bytes(17+3*i for i in range(48))
@@ -91,15 +91,13 @@ def snapshot(case, events, body=REPLY, block=16):
     if events[4] != f"META {value(fmt)} {value(age)}":
         return False
     if success:
-        # Bind the inline preview to one received datagram, independently
-        # of the assembled representation exposed through the body accessor.
-        for n, offset in enumerate(range(0, len(body), block)):
-            if events[3] == "MID "+value(0x5400+n):
-                part = body[offset:offset+block]
-                truncated = "true" if len(part) > 128 else "false"
-                return events[5:] == ["ETAG 7631", f"PAYLOAD {len(part)} {truncated} true",
-                                      "DATA "+part[:128].hex(), "BODY "+body.hex()]
-        return False
+        # Both schedules deliver block zero first. A self-consistent
+        # later MID and preview would hide replacement of that header.
+        first = body[:block]
+        truncated = "true" if len(first) > 128 else "false"
+        return (events[3] == "MID "+value(0x5400) and
+                events[5:] == ["ETAG 7631", f"PAYLOAD {len(first)} {truncated} true",
+                               "DATA "+first[:128].hex(), "BODY "+body.hex()])
     return (events[3] == "MID "+value(0x5500) and
             events[5:] == ["ETAG absent", f"PAYLOAD {len(data)} false false", "DATA "+data.hex(), "BODY "])
 
