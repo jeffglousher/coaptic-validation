@@ -122,7 +122,11 @@ fn store(request: Request<'_>) -> Response<'static> {
     Response::changed().payload_copy(b"stored")
 }
 
-fn commands(mut step: impl FnMut(&str, u64)) {
+fn commands(step: impl FnMut(&str, u64)) {
+    commands_until(60000, step);
+}
+
+fn commands_until(last_tick: u64, mut step: impl FnMut(&str, u64)) {
     let mut last = 0;
     for line in io::stdin().lock().lines().take(64) {
         let line = line.expect("command");
@@ -131,7 +135,7 @@ fn commands(mut step: impl FnMut(&str, u64)) {
         }
         let (action, time) = line.split_once(' ').expect("clock");
         let now: u64 = time.parse().expect("time");
-        assert!((last..=60000).contains(&now));
+        assert!((last..=last_tick).contains(&now));
         last = now;
         step(action, now);
         println!("DONE {action} {now}");
@@ -525,6 +529,72 @@ fn pair_server(io: ObserveIo, borrowed: bool) {
     });
 }
 
+#[cfg(feature = "full-response-probe")]
+coaptic::memory_profile! {
+    OneSlot {
+        rx_datagram: (2, 1152), tx_datagram: (2, 1152),
+        rx_body: (1, 4096), tx_body: (1, 4096),
+        dedup: 4, observe: 2,
+    }
+}
+
+#[cfg(feature = "full-response-probe")]
+fn retention_client(io: ObserveIo, peer: Endpoint) {
+    SAMPLE.store(0, Ordering::Relaxed);
+    let mut app = App::profile::<OneSlot>()
+        .randomness(feedback_entropy)
+        .block_wise::<true>()
+        .allow_unprotected()
+        .bind(io)
+        .expect("bind");
+    let mut current = [None, None];
+    commands_until(230000, |action, now| {
+        match action {
+            "first" | "bound" | "other" => {
+                let second = action == "other";
+                NEXT_WRITE.store(second, Ordering::Relaxed);
+                let call = app
+                    .get("data")
+                    .to(peer)
+                    .query(if second { "right" } else { "left" })
+                    .non()
+                    .q_block2()
+                    .deadline(if action == "bound" { 1002 } else { 230000 })
+                    .send(now)
+                    .expect("send");
+                current[second as usize] = Some(call);
+            }
+            "poll" => {
+                if let Err(reason) = app.poll(now) {
+                    println!("POLL {reason:?}");
+                }
+            }
+            "cancel" => println!("CANCEL {}", app.cancel(current[0].expect("first"))),
+            "read" | "check" => {
+                let which = (action == "check") as usize;
+                match app.take_response(current[which].expect("call")) {
+                    Some(Ok(r)) => {
+                        header(&r, peer);
+                        println!("AT {:?}", r.received_at_ms());
+                        print!("DATA ");
+                        hex(r.payload());
+                        print!("BODY ");
+                        hex(r.body().unwrap_or(&[]));
+                    }
+                    Some(Err(err)) => println!("FAIL {err:?}"),
+                    None => println!("PENDING"),
+                }
+            }
+            _ => panic!("unknown command"),
+        }
+        println!(
+            "SLOT {} NEXT {:?}",
+            app.storage_usage().rx_body.unwrap().occupied,
+            app.next_timeout()
+        );
+    });
+}
+
 fn main() {
     // Debug builds can exceed the Windows main stack while binding fixed
     // body pools. Give every role the same host stack before dispatch.
@@ -549,6 +619,8 @@ fn run() {
     println!("READY {local}");
     io::stdout().flush().expect("ready");
     match role.as_str() {
+        #[cfg(feature = "full-response-probe")]
+        "retention" => retention_client(io, peer),
         "q2defer" => deferred_replies(io),
         "q2single" => {
             let mut app = App::profile::<TwoUploads>()
