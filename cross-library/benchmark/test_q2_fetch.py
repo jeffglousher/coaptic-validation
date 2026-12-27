@@ -233,6 +233,29 @@ class FetchTests(unittest.TestCase):
         replace_frame(repair, 0, port, bytes.fromhex(raw).replace(b"fix3", b"orig", 1))
         self.assertTrue(f.score(spec, row))
 
+    def test_handler_precedes_the_response(self):
+        for case, con in (("repair", True), ("capacity", False), ("tail/3/with", False)):
+            spec = [case, "immediate", con, 0]
+            row = trial(spec)
+            lines = row["steps"][0]["lines"]
+            read = lines.pop(1)
+            if con:
+                # A standalone empty ACK is independent of the representation.
+                lines.insert(2, read)
+                self.assertEqual(f.score(spec, row), [])
+                lines.pop(2)
+            lines.insert(2 + int(con), read)
+            with self.assertRaisesRegex(ValueError, "handler"):
+                f.score(spec, row)
+
+    def test_both_worker_receipts_are_typed(self):
+        spec = ["repair", "immediate", False, 0]
+        for pos, value in enumerate((True, 2.0, 30003.0)):
+            row = trial(spec)
+            row["after"][pos] = value
+            with self.assertRaisesRegex(ValueError, "ownership"):
+                f.score(spec, row)
+
     def test_isolate_failure_even_when_original_completes(self):
         spec = ["past-end", "immediate", True, 0]
         row = trial(spec)

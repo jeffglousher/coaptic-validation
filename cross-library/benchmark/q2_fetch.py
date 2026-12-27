@@ -285,11 +285,7 @@ def score(spec, row):
     con = spec[2]
     require(harness.encode(row["spec"]) == harness.encode(spec), "trial identity")
     ports = row["ports"]
-    owner = row["owner"]
-    require(len(ports) == 2 and len(owner) == 3 and owner == row["after"]
-            and all(type(n) is int and n > 0 for n in ports + owner)
-            and len(set(ports + [owner[2]])) == 3 and max(*ports, owner[2]) <= 65535,
-            "process or port identity")
+    harness.check_owner(row["owner"], row["after"], ports)
     calls = 0
     seen = set()
     errors = []
@@ -306,6 +302,12 @@ def score(spec, row):
         tx = [f"TX {to} {raw}" for to, raw in event["out"]]
         require([s for s in lines if s.startswith("TX ")] == tx, "asymmetric delivery")
         reads = [s for s in lines if s.startswith("READ ")]
+        if wanted.dispatch and len(reads) == 1:
+            # A separate empty ACK can precede dispatch. A response built by
+            # this handler, including a capacity refusal, cannot.
+            ack = f"TX {port} 6000{request[2:4].hex()}"
+            prior = lines[len(rx):lines.index(reads[0])]
+            require(not prior or (con and prior == [ack]), "handler must precede response")
         failures = [s for s in lines if s in ("NO_HANDLE", "POLL_ERROR", "COMPLETE_ERROR")]
         redispatch = [s for s in lines if s in ("REDISPATCH true", "REDISPATCH false")]
         check_interruption(wanted, lines, port, failures)

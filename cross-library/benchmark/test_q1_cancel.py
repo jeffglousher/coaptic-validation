@@ -1,4 +1,5 @@
 """Negative controls for the Q-Block1 driver. No live endpoint required."""
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -147,6 +148,20 @@ class Q1Cancellation(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse(lines=[rx, tx.replace("4000", "4001")], out=[[1, rst.hex()]])
 
+    def test_typed_receipts_and_handler_order(self):
+        request = probe.fragment(0, 0)
+        rx = "RX 4000 "+request.hex()
+        tx = "TX 4000 50440001"
+        entry = {"cmd": ["poll", 1], "in": [0, request.hex()],
+                 "lines": [rx, "WRITE 01", tx], "out": [[0, "50440001"]]}
+        for role in ("reply", "isolation"):
+            row = dict(role=role, ports=[4000, 4001])
+            probe.parse(row, entry, "poll", 1, request)
+            for change in ({"lines": [rx, tx, "WRITE 01"]}, {"in": [False, request.hex()]},
+                           {"cmd": ["poll", True]}, {"out": [[0.0, "50440001"]]}):
+                with self.subTest(role=role, change=change), self.assertRaises(ValueError):
+                    probe.parse(row, {**entry, **change}, "poll", 1, request)
+
     def test_text_checkout_conversion_does_not_relax_binary_identity(self):
         with TemporaryDirectory() as tmp:
             first, second = Path(tmp)/"a", Path(tmp)/"b"
@@ -188,6 +203,21 @@ class Q1Cancellation(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "changed plan"):
                 probe.verify(run, images[::-1], seal, pressure=True)
             first, second = run/"trial-000.json", run/"trial-001.json"
+            # A local digest can be recomputed after changing a JSON type.
+            first_bytes = first.read_bytes()
+            for field in ("index", "side", "start"):
+                original = json.loads(first_bytes)
+                self.assertEqual(original[field], 0)
+                first.unlink()
+                hashes[0] = probe.save(first, dict(original, **{field: False}))
+                finish.unlink()
+                changed = probe.save(finish, dict(plan=plan, hashes=hashes))
+                with self.assertRaisesRegex(ValueError, "wrong trial"):
+                    probe.verify(run, images, changed, pressure=True)
+            first.write_bytes(first_bytes)
+            hashes[0] = probe.digest(first)
+            finish.unlink()
+            self.assertEqual(probe.save(finish, dict(plan=plan, hashes=hashes)), seal)
             second.write_bytes(first.read_bytes())
             with self.assertRaisesRegex(ValueError, "trial digest"):
                 probe.verify(run, images, seal, pressure=True)
@@ -391,6 +421,13 @@ class ResponseTokens(unittest.TestCase):
                    steps=[entry], status="INCOMPLETE",
                    marks={"initial_tokens": 1, "blocked": "initial tokens indistinguishable"})
         self.assertEqual(probe.replay(row), "INCOMPLETE")
+        for change in ({"after": [True, 2, 8102]}, {"after": [1, 2.0, 8102]},
+                       {"exit": False}, {"start": True}, {"end": 4.0}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                probe.replay(dict(row, **change))
+        for change in ({"start": 2.0}, {"end": 3.0}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                probe.replay(dict(row, steps=[dict(entry, **change)]))
         with self.assertRaisesRegex(ValueError, "grade"):
             probe.replay(dict(row, status="PASS"))
         entry["out"].pop()
