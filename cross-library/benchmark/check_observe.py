@@ -17,7 +17,8 @@ STACKS = {"coaptic": "coaptic UDP", "libcoap": "libcoap 4.3.5b"}
 def verify(run, hashes):
     rows = run["rows"]
     require(set(rows) == set(STACKS), "server set")
-    require(rows["coaptic"]["trace"] != rows["libcoap"]["trace"], "reused trace")
+    timings = set()
+    intervals = []
     for name, row in rows.items():
         ready = row["ready"]
         require(ready["schema"] == "coaptic-peer/2" and ready["event"] == "ready"
@@ -27,8 +28,21 @@ def verify(run, hashes):
         require(name != "libcoap" or ready["libcoap_patch_sha256"] == "none", "patched peer")
         require(row["sha256"] == hashes[name], "wrong binary")
         require(all(e["port"] != ready["port"] for e in row["trace"]), "server port reused")
-        result = replay(row["trace"])
-        require(row["status"] == "PASS" and row["result"] == result, "grade mismatch")
+        trace = row["trace"]
+        result = replay(trace)
+        require(row["status"] == "PASS" and
+                json.dumps(row["result"], sort_keys=True) == json.dumps(result, sort_keys=True),
+                "grade mismatch")
+        # The fixed schedule can produce identical bytes on different stacks.
+        # Require distinct event timing even if ports or clock origins change.
+        start = trace[0]["start"]
+        timing = tuple((e["start"] - start, e["elapsed"]) for e in trace)
+        require(timing not in timings, "reused event timing")
+        timings.add(timing)
+        intervals.append((start, trace[-1]["start"] + trace[-1]["elapsed"]))
+    intervals.sort()
+    require(all(a[1] <= b[0] for a, b in zip(intervals, intervals[1:])),
+            "overlapping serial server trials")
 
 
 def exercise(paths, hashes):

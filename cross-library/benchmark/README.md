@@ -704,6 +704,12 @@ python -B check_observe.py "$record" --live "$COAPTIC" "$LIBCOAP" ../target/new-
 The compact POST counter profile accepts only Observe as a response option.
 It requires piggybacked replies within two seconds, notifications within
 five seconds and five seconds of silence after each cancellation and write.
+Measure each reply from the start of its request through the completed
+receive. A notification uses the triggering POST as its starting point,
+including time spent waiting for the writer's reply. The serial process
+trials must occupy separate intervals and have distinct relative event
+timings. The fixed schedule can yield identical packet bytes.
+
 These are fixture limits. A silent watcher cannot independently establish
 server-side deallocation. The common endpoint cases remain separate.
 
