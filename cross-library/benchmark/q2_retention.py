@@ -4,6 +4,7 @@ import re
 from qblock_verified import run as wire
 
 PROFILE = "unprotected-app-q2-retention/1"
+BOUNDARY = "unprotected-app-q2-retention-boundary/1"
 FIRST, SECOND = b"q1tokens", b"newtoken"
 TIMERS = (4002, 12002, 28002, 60002)
 
@@ -17,6 +18,19 @@ def schedule():
     cases.extend([kind, 1, at] for kind in ("bound", "cancel")
                  for at in (1001, 1002, 1003, 4002))
     order = [[0, "retention", case] for case in cases]
+    return order + order[::-1]
+
+
+def boundaries():
+    """Place an incoming datagram at each offset, independent of GET start."""
+    order = []
+    for age in (1, 4, 5, 12, 28, None):
+        limit = limit_ms(age)
+        for kind in ("finish", "slot"):
+            # A rival block arrives two ticks after its request starts.
+            lead = 2 if kind == "slot" else 0
+            for arrival in (limit-1, limit, limit+1):
+                order.append([0, "retention", [kind, age, arrival-lead]])
     return order + order[::-1]
 
 
