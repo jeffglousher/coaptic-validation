@@ -264,7 +264,8 @@ impl CoapRsPeer {
     }
 
     /// Native Observe handles registration, notification and ACKs. The
-    /// application owns only the representation for PUT and unrelated GET.
+    /// application owns the representation for PUT and GET, including GET
+    /// after native deregistration (RFC 7641 section 4.1).
     pub(crate) fn stock_observe_server(
         &self,
         client: &mut dyn Peer,
@@ -272,13 +273,24 @@ impl CoapRsPeer {
     ) -> Result<(), PeerError> {
         let owner_get = scenario == "TD_COAP_OBS_10";
         let update = scenario == "TD_COAP_OBS_09";
+        let cancel = scenario == "TD_COAP_OBS_12";
         let (dest, publisher) = self
             .rt
             .block_on(async {
-                let socket = tokio::net::UdpSocket::bind("127.0.0.1:0").await?;
-                let dest = socket.local_addr()?;
-                let mut server =
-                    Server::from_listeners(vec![Box::new(UdpCoapListener::from_socket(socket))]);
+                let (dest, listener): (_, Box<dyn Listener>) = if cancel {
+                    // This UDP listener only synthesizes an ACK for /separate.
+                    // On /obs it logs both directions without modifying them.
+                    let tap =
+                        SeparateListener::bind("127.0.0.1:0", Some(self.capture.clone())).await?;
+                    (tap.local_addr()?, Box::new(tap))
+                } else {
+                    let socket = tokio::net::UdpSocket::bind("127.0.0.1:0").await?;
+                    (
+                        socket.local_addr()?,
+                        Box::new(UdpCoapListener::from_socket(socket)),
+                    )
+                };
+                let mut server = Server::from_listeners(vec![listener]);
                 // In coap 0.28.1 this argument is named bypass.
                 server.automatic_observe_handling(false).await;
                 let latest = Mutex::new(None);
@@ -333,6 +345,9 @@ impl CoapRsPeer {
                 {
                     if update {
                         return Err("OBS_09 registration rejected before resource update".into());
+                    }
+                    if cancel {
+                        return Err("OBS_12 registration rejected before cancellation".into());
                     }
                     if owner_get {
                         return Err("OBS_10 registration rejected before plain GET".into());
@@ -390,6 +405,52 @@ impl CoapRsPeer {
             if stock_fault {
                 crate::grade::stock_update_registration_fault(&client.take_capture())?;
                 return Err(crate::runner::OBSERVE_SERVER_UPDATE_REGISTRATION.into());
+            }
+        } else if cancel {
+            let endpoint = client.local_addr().ok_or("OBS_12 missing observer")?;
+            let mut deregister = ClientRequest::get(&["obs"]);
+            deregister.observe = Some(1);
+            let reply = client.request_on_observe(dest, &deregister)?;
+            if reply.ty != Type::Acknowledgement
+                || reply.code != Code::CONTENT
+                || reply.payload != site::OBS_BODY
+                || reply.content_format != Some(0)
+                || reply.observe.is_some()
+                || client.local_addr() != Some(endpoint)
+            {
+                return Err("OBS_12 cancellation did not return the resource".into());
+            }
+            for (step, body) in [
+                (4, site::OBS_BODY),
+                (5, site::OBS_BODY_2),
+                (6, site::OBS_BODY),
+            ] {
+                publish(step, body)?;
+                client.observe_quiet_for(Duration::from_secs(1))?;
+            }
+            let again = client.begin_observe(dest, &registration)?;
+            if client.local_addr() != Some(endpoint)
+                || again.ty != first.ty
+                || again.code != Code::CONTENT
+                || again.payload != site::OBS_BODY
+                || again.content_format != first.content_format
+                || again.observe.is_none()
+            {
+                return Err("OBS_12 fresh registration on original endpoint".into());
+            }
+            changes(client, 7, false)?;
+            let observed = crate::grade::stock_cancel_observer(&self.capture.snapshot())?;
+            let received = client.take_capture().snapshot();
+            if received.len() != observed.len()
+                || !received.iter().zip(&observed).all(|(a, b)| {
+                    a.src == b.src && a.dst == b.dst && a.bytes == b.bytes && !a.decrypted
+                })
+            {
+                return Err("OBS_12 observer and server disagree".into());
+            }
+            if stock_fault {
+                crate::grade::stock_cancel_registration_fault(&self.capture)?;
+                return Err(crate::runner::OBSERVE_SERVER_CANCEL_REGISTRATION.into());
             }
         } else if owner_get {
             let endpoint = client
@@ -869,11 +930,20 @@ fn stock_representation(
 ) {
     let path = request.get_path();
     let method = *request.get_method();
+    let deregister = matches!(
+        request.get_observe_flag(),
+        Some(Ok(coap_lite::ObserveOption::Deregister))
+    );
     let Some(response) = request.response.as_mut() else {
         return;
     };
     response.set_status(ResponseType::NotFound);
-    if path != "obs" || request.message.get_option(CoapOption::Observe).is_some() {
+    // Native Observe consumes registration and removes the observer
+    // before forwarding its deregistering GET to this resource handler.
+    if path != "obs"
+        || (request.message.get_option(CoapOption::Observe).is_some()
+            && !(method == RequestType::Get && deregister))
+    {
         return;
     }
     if method == RequestType::Put && request.message.get_content_format() == Some(LiteCf::TextPlain)

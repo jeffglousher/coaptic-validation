@@ -242,7 +242,7 @@ fn verdict(r: &runner::TdResult) -> Verdict {
                 && r.pair.server == "coap-rs"
                 && !matches!(
                     r.id.as_str(),
-                    "TD_COAP_OBS_01" | "TD_COAP_OBS_09" | "TD_COAP_OBS_10"
+                    "TD_COAP_OBS_01" | "TD_COAP_OBS_09" | "TD_COAP_OBS_10" | "TD_COAP_OBS_12"
                 );
             let transport_gap =
                 catalog::DTLS.contains(&r.id.as_str()) && catalog::skip_reason(&r.id).is_some();
@@ -271,7 +271,7 @@ fn census_report(
 ) -> serde_json::Value {
     let Some([suite, library, run, attempt]) = source else {
         return serde_json::json!({
-            "schema": "plugtest-census/5", "group": name, "rows": rows,
+            "schema": "plugtest-census/7", "group": name, "rows": rows,
         });
     };
     for revision in [suite, library] {
@@ -292,7 +292,7 @@ fn census_report(
         );
     }
     serde_json::json!({
-        "schema": "plugtest-census/6", "group": name, "rows": rows,
+        "schema": "plugtest-census/8", "group": name, "rows": rows,
         "acquisition": {"suite": suite, "library": library, "run": run, "attempt": attempt},
     })
 }
@@ -306,13 +306,13 @@ fn census_limits_the_hosted_identity_to_source_and_attempt() {
     assert_eq!(
         report,
         serde_json::json!({
-            "schema": "plugtest-census/6", "group": "OBS", "rows": rows,
+            "schema": "plugtest-census/8", "group": "OBS", "rows": rows,
             "acquisition": {"suite": suite, "library": library, "run": "123", "attempt": "2"},
         })
     );
     assert_eq!(
         census_report("OBS", &rows, None)["schema"],
-        "plugtest-census/5"
+        "plugtest-census/7"
     );
 }
 
@@ -425,7 +425,7 @@ fn assert_suite(name: &str, ids: &[&str], pairs: &[Pair]) {
         }
         if matches!(
             r.id.as_str(),
-            "TD_COAP_OBS_01" | "TD_COAP_OBS_09" | "TD_COAP_OBS_10"
+            "TD_COAP_OBS_01" | "TD_COAP_OBS_09" | "TD_COAP_OBS_10" | "TD_COAP_OBS_12"
         ) && r.pair.server == "coap-rs"
         {
             save_observe_trial(r, "-server");
@@ -1359,6 +1359,11 @@ fn same_owner_get_preserves_observation_and_explicit_cancel_stops_it() {
         let mut seen = std::collections::HashSet::new();
         unique.sort_by_key(|p| p.t_ns);
         unique.retain(|p| seen.insert((p.src, p.dst, p.bytes.clone())));
+        if id == "TD_COAP_OBS_12" {
+            let owner_only = coaptic_plugtest::pcap::Capture::from_packets(unique.clone());
+            catalog.grade(id, &owner_only).unwrap();
+            assert!(catalog.grade_stock_cancel(&owner_only).is_err());
+        }
         for fault in [
             "request-path",
             "request-endpoint",
@@ -1515,13 +1520,72 @@ fn same_owner_get_preserves_observation_and_explicit_cancel_stops_it() {
         }
         actual => panic!("unexpected stock owner result {actual:?}"),
     }
-    assert!(
-        runner::run_td("TD_COAP_OBS_12", pair)
-            .error
-            .as_deref()
-            .unwrap()
-            .starts_with("SKIP:")
-    );
+    let cancel = runner::run_td("TD_COAP_OBS_12", pair);
+    save_observe_trial(&cancel, "-server-control");
+    let grade = catalog.grade_stock_cancel(&cancel.capture);
+    match cancel.error.as_deref() {
+        None => grade.unwrap(),
+        Some(runner::OBSERVE_SERVER_CANCEL_REGISTRATION) => {
+            use coaptic_plugtest::grade::stock_cancel_registration_fault as witness;
+            use coaptic_plugtest::pcap::Capture;
+            assert!(grade.is_err(), "failed registration cannot pass OBS_12");
+            witness(&cancel.capture).unwrap();
+            let packets = cancel.capture.snapshot();
+            for remove in 0..packets.len() {
+                let mut p = packets.clone();
+                p.remove(remove);
+                assert!(witness(&Capture::from_packets(p)).is_err());
+            }
+            for fault in [
+                "cancel-token",
+                "cancel-body",
+                "cancel-query",
+                "stale-token",
+                "reply",
+                "publisher",
+                "extra",
+                "quiet",
+                "late-ack",
+                "repair-mid",
+                "notification",
+            ] {
+                let mut p = packets.clone();
+                match fault {
+                    "cancel-token" => {
+                        p[12].bytes[4] ^= 1;
+                        p[13].bytes[4] ^= 1;
+                    }
+                    "cancel-body" => p[12].bytes.extend_from_slice(&[0xff, b'x']),
+                    "cancel-query" => p[12].bytes.extend_from_slice(&[0x41, b'x']),
+                    "reply" => *p[13].bytes.last_mut().unwrap() ^= 1,
+                    "publisher" => *p[16].bytes.last_mut().unwrap() ^= 1,
+                    "extra" => p.insert(16, p[7].clone()),
+                    "quiet" => p[16].t_ns = p[15].t_ns,
+                    "late-ack" => p[29].bytes[3] ^= 1,
+                    "repair-mid" => {
+                        let mid = [p[12].bytes[2], p[12].bytes[3]];
+                        for i in [20, 21] {
+                            p[i].bytes[2..4].copy_from_slice(&mid)
+                        }
+                    }
+                    "notification" => p[17] = p[5].clone(),
+                    "stale-token" => {
+                        let token = p[2].bytes[4..12].to_vec();
+                        for packet in &mut p[20..] {
+                            if (packet.src == packets[2].src || packet.dst == packets[2].src)
+                                && packet.bytes.len() >= 12
+                            {
+                                packet.bytes[4..12].copy_from_slice(&token);
+                            }
+                        }
+                    }
+                    _ => unreachable!(),
+                }
+                assert!(witness(&Capture::from_packets(p)).is_err(), "{fault}");
+            }
+        }
+        actual => panic!("unexpected stock cancellation result {actual:?}"),
+    }
 }
 
 fn check_stock_owner_fault(capture: &coaptic_plugtest::pcap::Capture) {
