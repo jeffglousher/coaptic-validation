@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/interop"))
-from observe_counter import capture, newer, replay, require
+from observe_counter import capture, load_record, newer, replay, require
 from run import Server
 
 STACKS = {"coaptic": "coaptic UDP", "libcoap": "libcoap 4.3.5b"}
@@ -114,7 +114,7 @@ if __name__ == "__main__":
     parser.add_argument("record", type=Path)
     parser.add_argument("--live", nargs=3, metavar=("COAPTIC", "LIBCOAP", "OUTPUT"), type=Path)
     args = parser.parse_args()
-    report = json.loads(args.record.read_bytes())
+    report = load_record(args.record.read_bytes())
     hashes = report["process_campaign"]["build"]["binary_hashes"]
     if args.live:
         fresh = exercise(dict(zip(STACKS, args.live[:2])), hashes)

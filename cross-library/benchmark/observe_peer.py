@@ -197,7 +197,9 @@ def event_value(event, action, expected):
         require(value == "" and elapsed >= expected, "short or interrupted quiet window")
     elif action == "rx":
         require(elapsed <= 3 * NS and 8 <= len(value) <= 2944, "receive deadline or length")
-        return bytes.fromhex(value)
+        packet = bytes.fromhex(value)
+        require(packet.hex() == value, "unexpected client wire encoding")
+        return packet
     else:
         require(value == (expected.hex() if action == "tx" else expected), "wrong wire or application receipt")
 
@@ -215,7 +217,8 @@ def client_result(row):
         nonlocal end, cancellation
         event = next(it, None)
         require(event and type(event["start"]) is int and event["start"] >= end, "missing or overlapping event")
-        require(event["peer"] == peer, "peer changed")
+        require(set(event) == {"action", "peer", "value", "start", "elapsed"}, "client event fields")
+        require(type(event["peer"]) is int and event["peer"] == peer, "peer changed")
         value = event_value(event, action, arg)
         prior = end
         end = event["start"] + event["elapsed"]
@@ -301,6 +304,10 @@ def verify(report, diagnostic=False, suite=None):
         row = rows[role]
         require(json.dumps(row["verdict"], sort_keys=True) == json.dumps(grade(row), sort_keys=True),
                 "changed " + role + " result")
+    # Both collectors use this process's monotonic clock, in capture order.
+    last = rows["server"]["trace"][-1]
+    require(last["start"] + last["elapsed"] <= rows["client"]["trace"][0]["start"],
+            "server must finish before client capture")
 
 
 def capture(diagnostic):
@@ -326,7 +333,7 @@ def load_pinned(path, checksum, suite):
     """Resolve archived evidence only when both file digest and collector revision match."""
     raw = Path(path).read_bytes().replace(b"\r\n", b"\n")
     require(sha256(raw).hexdigest() == checksum, "unexpected Observe record")
-    report = json.loads(raw)
+    report = counter.load_record(raw)
     verify(report, suite=suite)
     return report
 
@@ -345,10 +352,10 @@ def main():
             json.dump(report, f, indent=2)
             f.write("\n")
     else:
-        report = json.loads(args.path.read_bytes())
+        report = counter.load_record(args.path.read_bytes())
+    verify(report, diagnostic=args.diagnostic)
     for role, row in report["rows"].items():
         print(role, row["verdict"])
-    verify(report, diagnostic=args.diagnostic)
 
 
 if __name__ == "__main__":
