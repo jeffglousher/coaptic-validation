@@ -189,8 +189,13 @@ class ObserveTests(unittest.TestCase):
             with self.subTest(index=index), self.assertRaises((AssertionError, ValueError)):
                 obs.server_result(row)
 
-    def test_pinned_report_rejects_promotions(self):
+    def report(self):
         rows = dict(client=client(), server=server())
+        last = rows["server"]["trace"][-1]
+        # Exercise the exact boundary between the two sequential captures.
+        shift = last["start"] + last["elapsed"] - rows["client"]["trace"][0]["start"]
+        for event in rows["client"]["trace"]:
+            event["start"] += shift
         rows["client"]["verdict"] = obs.client_result(rows["client"])
         rows["server"]["verdict"] = obs.server_result(rows["server"])
         report = dict(schema="observe-peer/1", policy=obs.POLICY, rows=rows, diagnostic=False,
@@ -199,6 +204,52 @@ class ObserveTests(unittest.TestCase):
                                     sources=obs.sources(), os="synthetic", executable_sha256="2"*64,
                                     package_sha256=obs.PACKAGE_SHA256, python="synthetic",
                                     target="synthetic", dirty=False))
+        return report
+
+    def test_role_chronology(self):
+        report = self.report()
+        client_row = report["rows"]["client"]
+        client_row["trace"][15]["value"] = "70002e04"
+        client_row["verdict"] = obs.client_result(client_row)
+        self.assertEqual(client_row["verdict"]["status"], "PASS")
+        obs.verify(report)
+        for shift in (-1, -10 * obs.NS):
+            altered = deepcopy(report)
+            for event in altered["rows"]["client"]["trace"]:
+                event["start"] += shift
+            with self.subTest(shift=shift), self.assertRaisesRegex(ValueError, "server.*client"):
+                obs.verify(altered)
+        reversed_roles = deepcopy(report)
+        for event in reversed_roles["rows"]["server"]["trace"]:
+            event["start"] += 20 * obs.NS
+        with self.assertRaisesRegex(ValueError, "server.*client"):
+            obs.verify(reversed_roles)
+
+    def test_exact_capture_fields(self):
+        for role, index, fields in (
+            ("client", 0, dict(peer=29000.0)),
+            ("client", 1, dict(error="timeout")),
+            ("client", 15, dict(value="60 00 2e 04")),
+            ("client", 17, dict(value="70002E05")),
+            ("server", 14, dict(wire="  ")),
+            ("server", 25, dict(error="timeout")),
+        ):
+            report = self.report()
+            report["rows"][role]["trace"][index].update(fields)
+            with self.subTest(fields=fields), self.assertRaises((AssertionError, ValueError)):
+                obs.verify(report)
+
+    def test_duplicate_member_in_pinned_trace(self):
+        raw = json.dumps(self.report()).replace('"action": "rx"', '"action": "quiet", "action": "rx"', 1).encode()
+        self.assertEqual(json.loads(raw), self.report())
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "ambiguous.json"
+            path.write_bytes(raw)
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                obs.load_pinned(path, sha256(raw).hexdigest(), "1"*40)
+
+    def test_pinned_report_rejects_promotions(self):
+        report = self.report()
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "test.json"
             path.write_bytes(json.dumps(report).encode())

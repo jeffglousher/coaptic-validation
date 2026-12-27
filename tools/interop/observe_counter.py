@@ -1,6 +1,7 @@
 """Finite RFC 7641 counter lifecycle shared between live and offline checks."""
 
 from contextlib import closing
+import json
 import socket
 import time
 
@@ -9,6 +10,17 @@ from run import coap_message, coap_payload, decoded_options, packet_token
 
 QUIET = 5
 PATH = [(11, b"counter")]
+
+
+def load_record(raw):
+    """Reject ambiguous observations before duplicate fields can disappear."""
+    def unique(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError("duplicate Observe record field")
+        return result
+
+    return json.loads(raw, object_pairs_hook=unique)
 
 
 def sequence(packet):
@@ -111,7 +123,9 @@ def capture(port, trace):
 
 def validate(row, who, action, arg):
     require((row["who"], row["action"]) == (who, action), "wrong endpoint or action")
+    require(set(row) == {"who", "action", "wire", "port", "start", "elapsed"}, "server event fields")
     packet = bytes.fromhex(row["wire"])
+    require(packet.hex() == row["wire"], "unexpected server wire encoding")
     elapsed = row["elapsed"]
     require(type(elapsed) is int and elapsed > 0, "elapsed time")
     if action == "send":
