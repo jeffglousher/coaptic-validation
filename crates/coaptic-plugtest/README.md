@@ -64,18 +64,34 @@ This crate is the **App SUT**. The in-crate `cargo test --test plugtest` harness
 - [`Peer`](src/peer.rs) — start/stop server, client request, local UDP addr. Backends: `coaptic`, `coap-rs`. Add a library by implementing the trait.
 - Pcap writer + golden JSON grader (`expectations/catalog.json`). CORE goldens assert type, token echo, and CON↔ACK MID, and omit `allow_extra`. OBS / BLOCK / LINK / DTLS keep `allow_extra` (notifications, block trains, mixed-peer extras). Ports / time are wildcards.
 - DTLS: feature `dtls` uses webrtc-dtls 0.12 via explicit transport adapters as a **harness** `DatagramIo` adapter. The library has no DTLS dependency. Mixed pairs (`coap-rs→coaptic`, `coaptic→coap-rs`, `coaptic→coaptic`) run handshake + GET `/secure` with coaptic as SUT.
-- `TD_6LoWPAN_*` remain skipped; 6LoWPAN transport qualification is not implemented.
+- The inventory lists 29 `TD_6LoWPAN_*` transport scenarios separately.
+  They remain unimplemented and receive no credit in the CoAP schedule.
 
 ### Qualification boundary
 
-The unprotected App roster runs all 52 host TDs with Coaptic at both ends.
-Against a Coaptic server, coap-rs also runs OBS_01, OBS_02, OBS_04, OBS_05,
-OBS_07–10 and OBS_12–14. OBS_06 and OBS_11 still need independent client
-restart and loss controls. The coap-rs server wrapper lacks the controlled
-notification source for the thirteen Observe scenarios. These directions
-remain explicit skips. The DTLS gaps are DTLS_02 (no plaintext
-`decrypt_error` alert), Coaptic-to-coap-rs DTLS_03 and DTLS_04–07 (no RFC 7250
-raw public key). An X.509 run is a different test.
+The default DTLS-enabled group schedule has 177 positions. The
+[archive reader](../../cross-library/benchmark/plugtest_census.py) permits
+a skip in exactly 27. Each position still needs a receipt. The table shows
+which positions require execution. Read the actual grade from the receipt.
+
+| Group | Coaptic → Coaptic | Coaptic → coap-rs | coap-rs → Coaptic |
+| --- | --- | --- | --- |
+| CORE, BLOCK and LINK | All 39 | All 39 | All 39 |
+| OBS | All 13 | OBS_01 and OBS_10 | All 13 |
+| DTLS | DTLS_01 and DTLS_03 | DTLS_01 | DTLS_01 and DTLS_03 |
+
+Eleven Observe cases need controls the coap-rs server fixture lacks.
+The other two check registration responses from that server. With coap-rs
+as client, OBS_06 checks the response after a restart and OBS_11 checks
+application delivery after ACK loss. A failed check in any of these four
+mixed directions must stay visible. The focused tests below have their own
+peer selections.
+
+The 16 DTLS skips cover all three directions of DTLS_02 (literal alert
+mismatch), the coap-rs server direction of DTLS_03 (loss controls) and
+all directions of DTLS_04–07 (RFC 7250 raw public keys). X.509 runs and
+shared-provider controls carry no credit for these positions.
+
 CORE separate responses, loss and retransmission, BLOCK trains, and DTLS_01
 cipher offer, selection, and Finished are graded from the capture. The Engine
 tests, dogfood and process tests retain their separate, narrower coverage. See
@@ -137,9 +153,9 @@ Set `COAPTIC_OBSERVE_CAPTURE_DIR` to retain `obs-01-coaptic.pcap` and
 only the six prescribed unique datagrams are accepted.
 
 This plaintext socket proof is separate from protected interoperability and
-sustained-loss qualification. The coap-rs server wrapper has no controlled CON
-notification source and stays SKIP. Other incomplete literal Observe scenarios
-remain SKIP; see [#410](https://github.com/jeffglousher/coaptic/issues/410).
+sustained-loss qualification. This focused test uses the Coaptic server.
+The default group for OBS_01 also checks the coap-rs server response type and
+Content-Format. See [#410](https://github.com/jeffglousher/coaptic/issues/410).
 
 ### Literal Observe client restart qualification
 
@@ -157,8 +173,9 @@ and wrong-MID resets and verifies the legitimate observation still delivers.
 `COAPTIC_OBSERVE_CAPTURE_DIR` retains `obs-06-coaptic.pcap`. Quiet duration and
 application non-delivery are runner assertions; the packet grader validates the
 wire sequence. This is protocol-state restart on loopback, not physical reboot,
-protected peer authentication, or sustained availability. Both coap-rs directions
-remain SKIP. See [#416](https://github.com/jeffglousher/coaptic/issues/416).
+protected peer authentication, or sustained availability. The default group for
+OBS_06 also runs the coap-rs client. Only the coap-rs server direction remains
+SKIP. See [#416](https://github.com/jeffglousher/coaptic/issues/416).
 
 ### Same-owner Observe GET and cancellation
 
@@ -177,7 +194,7 @@ The strict twelve-/fourteen-datagram oracles bind paths, endpoints, tokens, MIDs
 Observe values, content format and complete bodies. Sixteen trace mutations per
 scenario must fail. Separate live checks refuse wrong-path/wrong-peer cancellation
 before I/O, preserve the original observation, then cancel and recover.
-The coap-rs server direction remains SKIP.
+Against the coap-rs server, the default group runs OBS_10 and skips OBS_12.
 `COAPTIC_OBSERVE_CAPTURE_DIR` retains each scenario's PCAP. These plaintext
 loopback tests do not qualify authenticated ownership or sustained availability.
 Tracking: [#419](https://github.com/jeffglousher/coaptic/issues/419).
@@ -301,7 +318,8 @@ both intended loss counters. The PCAP alone does not encode a receive-drop flag.
 
 Sixteen trace mutations and three focused control/adapter tests cover refusal,
 wrong peer/token/MID, occupied rules, one-shot consumption and recovery.
-Unsupported directions remain SKIP. `COAPTIC_OBSERVE_CAPTURE_DIR` retains
+The default group for OBS_11 also runs the coap-rs client. Only the coap-rs
+server direction remains SKIP. `COAPTIC_OBSERVE_CAPTURE_DIR` retains
 `obs-11-coaptic.pcap`. This plaintext loopback qualification does not claim
 OBS05's separate updated-Observe retransmission requirement, sustained hostile
 traffic availability, or protected interoperability. See
