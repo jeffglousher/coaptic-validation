@@ -3,7 +3,6 @@ import argparse
 from collections import Counter
 import json
 from pathlib import Path
-import re
 import zipfile
 import zlib
 
@@ -12,20 +11,29 @@ from observe_block_replay import LIMIT, ROOT, digest, document, read_archive, re
 
 PREFIX = ROOT + "census/"
 PAIRS = (("coaptic", "coaptic"), ("coaptic", "coap-rs"), ("coap-rs", "coaptic"))
-GROUPS = ("CORE", "BLOCK", "LINK", "OBS", "DTLS")
+# Freeze the default CoAP#4 scenarios independently of the expected packets.
+# CORE jumps from 23 to 31 and the Observe series omits 03.
+SCENARIOS = {
+    "CORE": (*range(1, 24), 31),
+    "BLOCK": range(1, 7),
+    "LINK": range(1, 10),
+    "OBS": (1, 2, *range(4, 15)),
+    "DTLS": range(1, 8),
+}
 CATALOG = Path(__file__).resolve().parents[2] / "crates/coaptic-plugtest/expectations/catalog.json"
 STATUSES = ("PASS", "FAIL", "SKIP", "UNEXPECTED_SKIP", "EMPTY_CAPTURE")
 
 
 def schedule():
-    ids = document(CATALOG.read_bytes())
-    groups = {g: [] for g in GROUPS}
-    for name in sorted(ids):
-        match = re.fullmatch(r"TD_COAP_(CORE|BLOCK|LINK|OBS|DTLS)_\d{2}", name)
-        require(match is not None, "unexpected catalog entry")
-        groups[match[1]].extend((name, client, server) for client, server in PAIRS)
-    require(all(groups.values()), "empty group")
-    return groups
+    catalog = document(CATALOG.read_bytes())
+    groups = {
+        group: [f"TD_COAP_{group}_{n:02d}" for n in numbers]
+        for group, numbers in SCENARIOS.items()
+    }
+    require(catalog.keys() == {td for ids in groups.values() for td in ids},
+            "catalog differs from the default scenario roster")
+    return {group: [(td, client, server) for td in ids for client, server in PAIRS]
+            for group, ids in groups.items()}
 
 
 def skip_allowed(name, server):
