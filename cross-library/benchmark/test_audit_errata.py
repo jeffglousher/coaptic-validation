@@ -38,6 +38,35 @@ class ErrataTests(unittest.TestCase):
         for row in doc["items"]:
             self.assertLessEqual(row.keys(), set(audit.FIELDS) | {"review", "content_sha256"})
 
+    def test_review_notes_for_all_statuses(self):
+        for status in ("Verified", "Reported", "Held for Document Update", "Rejected"):
+            row = {"errata_id": "99", "errata_status_code": status}
+            with self.subTest(status=status):
+                for invalid in (None, False, " ", "one|two", "first\nsecond"):
+                    with self.assertRaisesRegex(ValueError, "review for 99"):
+                        audit.check_notes([dict(row, review=invalid)])
+                audit.check_notes([dict(row, review="Reviewed for this role.")])
+        with self.assertRaisesRegex(ValueError, "unknown"):
+            audit.check_notes([dict(row, errata_status_code="Pending", review="Reviewed.")])
+
+    def test_markdown_binds_each_note_and_original(self):
+        doc = audit.reviewed()
+        report = audit.markdown(doc)
+        rows = [line.split(" | ") for line in report.splitlines() if line.startswith("[RFC ")]
+        self.assertEqual(len(doc["items"]), len(rows))
+        by_id = {r["errata_id"]: r for r in doc["items"]}
+        for source, link, status, note in rows:
+            key = link.split("]")[0][1:]
+            row = by_id.pop(key)
+            self.assertEqual(link, f"[{key}](https://www.rfc-editor.org/errata/eid{key})")
+            self.assertIn("/rfc/" + row["doc-id"].lower() + ".html", source)
+            self.assertEqual((status, note), (row["errata_status_code"], row["review"]))
+        self.assertFalse(by_id)
+        for suffix in ("4861.html#page-89", "4861.html#page-94", "8505.html)",
+                       "9528.html#appendix-C.2", "9175.html#section-2.4"):
+            self.assertIn("/rfc/rfc" + suffix, report)
+        self.assertEqual(report, audit.markdown(dict(doc, items=list(reversed(doc["items"])))))
+
     def test_drift(self):
         doc, rows = example()
         audit.compare(doc, encoded(rows), exact=True)
