@@ -180,6 +180,21 @@ class Q1Cancellation(unittest.TestCase):
         for status in (0xc00000fd, -1073741571):
             self.assertEqual(probe.missing_output(row, status), "fixture early exit 0xc00000fd during full")
 
+    def test_only_unambiguous_receipts_can_be_replayed(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)/"trial.json"
+            row = dict(status="PASS", steps=[dict(out=["packet"])])
+            seal = probe.save(path, row)
+            self.assertEqual(probe.read_record(path, seal, "trial digest"), row)
+            raw = path.read_bytes()
+            for altered in (b'{"status":"FAIL",' + raw[1:],
+                            raw.replace(b'"out":', b'"out":[],"out":'),
+                            b'{"steps":[],"status":NaN}\n'):
+                with self.subTest(altered=altered):
+                    path.write_bytes(altered)
+                    with self.assertRaises(ValueError):
+                        probe.read_record(path, probe.digest(path), "trial digest")
+
     def test_no_credit_for_copied_or_missing_evidence(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -203,8 +218,19 @@ class Q1Cancellation(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "changed plan"):
                 probe.verify(run, images[::-1], seal, pressure=True)
             first, second = run/"trial-000.json", run/"trial-001.json"
-            # A local digest can be recomputed after changing a JSON type.
+            # A recomputed digest must not hide a conflicting result or schedule.
+            receipt = finish.read_bytes()
+            finish.write_bytes(b'{"hashes":[],' + receipt[1:])
+            with self.assertRaisesRegex(ValueError, "noncanonical"):
+                probe.verify(run, images, probe.digest(finish), pressure=True)
             first_bytes = first.read_bytes()
+            first.write_bytes(b'{"status":"PASS",' + first_bytes[1:])
+            finish.write_bytes(probe.encode(dict(plan=plan, hashes=[probe.digest(first)] + hashes[1:])) + b"\n")
+            with self.assertRaisesRegex(ValueError, "noncanonical"):
+                probe.verify(run, images, probe.digest(finish), pressure=True)
+            first.write_bytes(first_bytes)
+            finish.write_bytes(receipt)
+            # A local digest can be recomputed after changing a JSON type.
             for field in ("index", "side", "start"):
                 original = json.loads(first_bytes)
                 self.assertEqual(original[field], 0)
