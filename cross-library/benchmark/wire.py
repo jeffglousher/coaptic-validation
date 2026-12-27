@@ -163,6 +163,9 @@ def _decode(data, block1_response, receiving_get):
         value = data[cursor:cursor + size]
         if number == 23:
             block = decode_block2(value)
+        elif number == 27:
+            # RFC 7959 section 2.2 reserves SZX 7 even on error replies.
+            check(not value or (value[-1] & 7) != 7, "unexpected Block1 size exponent for UDP")
         options.append((number, value))
         cursor += size
     # Even short exchanges can carry Block2. Check the sender's obligations
