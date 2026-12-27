@@ -216,11 +216,8 @@ fn run_locked(id: &str, pair: Pair) -> TdResult {
         }
     }
     let capture = loss.unwrap_or_else(|| {
-        // Keep one chronological tap for uploads, including all continuations.
-        if matches!(
-            id,
-            "TD_COAP_BLOCK_03" | "TD_COAP_BLOCK_04" | "TD_COAP_BLOCK_05"
-        ) {
+        // Keep one chronological tap for each transfer, including all continuations.
+        if catalog::BLOCK.contains(&id) {
             return if pair.client == "coaptic" {
                 client.take_capture()
             } else {

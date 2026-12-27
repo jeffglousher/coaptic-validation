@@ -139,6 +139,12 @@ raw files. The optional run leaves the hosted 177-position census unchanged.
   socket pair and the complete reply sequence. A duplicated log entry alone
   cannot establish a drop. The coap-rs listener supplies the initial empty
   ACK for separate responses. Its CORE_31 client uses a raw ping adapter.
+- BLOCK_01, BLOCK_02 and BLOCK_06 require one complete, ordered GET and
+  piggybacked response per slice on the same socket pair. Verify each
+  request, token, Message ID, negotiated size, text format and payload
+  against the 2,000-byte fixture. Late negotiation can reduce the block
+  size at the first follow-up if its number preserves the byte offset.
+  The client must also deliver the full body.
 - BLOCK_03–05 compare the full 2,000-byte request with the server handler
   input. On this direct CON profile, check each request and piggybacked
   reply in sequence, including the negotiated size, Continue code and M bit,

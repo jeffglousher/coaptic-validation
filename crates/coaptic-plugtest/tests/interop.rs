@@ -2535,3 +2535,62 @@ fn upload_checks_reject_missing_or_substituted_exchanges() {
         );
     }
 }
+
+#[test]
+fn download_checks_bind_each_slice_to_the_request() {
+    use coaptic_plugtest::pcap::Capture;
+    let catalog = Catalog::load().unwrap();
+    let client = "127.0.0.1:1".parse().unwrap();
+    let server = "127.0.0.1:2".parse().unwrap();
+    let body: Vec<_> = (0..2000).map(|i| (i % 251) as u8).collect();
+    // Late negotiation. After 1024 bytes, reducing to 512 resumes at NUM 2.
+    let cap = Capture::new();
+    for (i, (num, szx, range)) in [(0, 6, 0..1024), (2, 5, 1024..1536), (3, 5, 1536..2000)]
+        .into_iter()
+        .enumerate()
+    {
+        let mut get = b"\x41\x01\0\0T\xb5large".to_vec();
+        get[3] = i as u8;
+        if i != 0 {
+            get.extend([0xc1, num << 4 | szx]);
+        }
+        cap.push(client, server, &get, false);
+        let mut ack = b"\x61\x45\0\0T\xc0\xb1".to_vec();
+        ack[3] = i as u8;
+        ack.extend([num << 4 | u8::from(i != 2) << 3 | szx, 0xff]);
+        ack.extend_from_slice(&body[range]);
+        cap.push(server, client, &ack, false);
+    }
+    let grade = |c: &Capture| catalog.grade("TD_COAP_BLOCK_02", c);
+    grade(&cap).unwrap();
+    assert!(catalog.grade("TD_COAP_BLOCK_01", &cap).is_err());
+    for fault in 0..20 {
+        let mut p = cap.snapshot();
+        match fault {
+            0 => *p[1].bytes.last_mut().unwrap() ^= 1,
+            1 => p[3].bytes[4] ^= 1,
+            2 => p[3].bytes[3] ^= 1,
+            3 => p[3].src.set_port(3),
+            4 => p.swap(0, 2),
+            5 => p.truncate(4),
+            6 => p.extend_from_within(4..6),
+            7 => p[0].bytes.extend([0xc1, 6]),
+            8 => p[2].bytes[12] = 0x15,
+            9 => p[2].bytes[12] |= 8,
+            10 => p[2].bytes.extend([1, 0x25]),
+            11 => p[4].bytes.extend([0xff, 1]),
+            12 => p[5].decrypted = true,
+            13 => p[5].bytes[7] |= 8,
+            14 => p[3].bytes[7] = 0x1d,
+            15 => p[3].bytes[1] = 68,
+            16 => p[2].bytes[1] = 2,
+            17 => p[2].bytes[6] ^= 1,
+            18 => p[1].bytes[5] = 0xb0,
+            _ => {
+                p[4].bytes[3] = 0;
+                p[5].bytes[3] = 0;
+            }
+        }
+        assert!(grade(&Capture::from_packets(p)).is_err(), "fault {fault}");
+    }
+}

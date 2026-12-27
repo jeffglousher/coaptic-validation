@@ -1,6 +1,6 @@
 //! Deterministic pcap grader: CoAP fields, wildcard MID / Token / ports / time.
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, HashSet};
 use std::net::SocketAddr;
 
 use coaptic::message::{Code, ParsedMessage, Type, decode};
@@ -1818,23 +1818,6 @@ fn observe_increased(prev: u32, next: u32) -> bool {
     (1..0x0080_0000).contains(&delta)
 }
 
-fn distinct_coap(packets: &[Packet]) -> Vec<ParsedView> {
-    let mut seen = HashSet::new();
-    let mut out = Vec::new();
-    for packet in packets {
-        if packet.decrypted {
-            continue;
-        }
-        if !seen.insert(packet.bytes.clone()) {
-            continue;
-        }
-        if let Some(view) = ParsedView::decode(&packet.bytes) {
-            out.push(view);
-        }
-    }
-    out
-}
-
 fn grade_block_train(
     td: &str,
     expect: &ExpectBlockTrain,
@@ -1842,72 +1825,85 @@ fn grade_block_train(
 ) -> Result<(), String> {
     let min_slices = expect.min_slices.unwrap_or(2);
     match expect.kind.as_str() {
-        "block2-early" => grade_block2(td, expect, &distinct_coap(packets), true, min_slices),
-        "block2-late" => grade_block2(td, expect, &distinct_coap(packets), false, min_slices),
+        "block2-early" => grade_block2(td, expect, packets, true, min_slices),
+        "block2-late" => grade_block2(td, expect, packets, false, min_slices),
         "block1" | "block1-then-block2" => grade_block1(td, expect, packets, min_slices),
         other => Err(format!("{td}: unknown block train {other}")),
     }
 }
 
+// Direct CON download profile. Check each actual request with its own reply.
+// A map of response numbers loses duplicates, chronology and exchange ownership.
 fn grade_block2(
     td: &str,
     expect: &ExpectBlockTrain,
-    views: &[ParsedView],
+    packets: &[Packet],
     early: bool,
     min_slices: u32,
 ) -> Result<(), String> {
-    let requests: Vec<&ParsedView> = views
-        .iter()
-        .filter(|view| view.code.is_request() && view.uri_path == expect.path)
-        .collect();
-    let responses: Vec<&ParsedView> = views
-        .iter()
-        .filter(|view| view.code.to_string() == "2.05" && view.block2.is_some())
-        .collect();
-    if requests.is_empty() || responses.is_empty() {
-        return Err(format!("{td}: block2 train missing request or 2.05"));
+    if packets.len() % 2 != 0
+        || packets.len() / 2 < min_slices as usize
+        || packets.windows(2).any(|p| p[0].t_ns > p[1].t_ns)
+    {
+        return Err(format!("{td}: incomplete or reordered download"));
     }
-    if early {
-        let first = requests[0]
-            .block2
-            .ok_or_else(|| format!("{td}: early Block2 request has no Block2 option"))?;
-        if first.0 != 0 || first.1 {
-            return Err(format!(
-                "{td}: early Block2 request must be NUM 0 M=0, got num {} more {}",
-                first.0, first.1
-            ));
+    let mut seen = HashSet::new();
+    let mut received = 0;
+    let mut negotiated = 0;
+    for (index, pair) in packets.chunks_exact(2).enumerate() {
+        let (req, resp) = (&pair[0], &pair[1]);
+        if req.decrypted
+            || resp.decrypted
+            || req.src == req.dst
+            || req.src != packets[0].src
+            || req.dst != packets[0].dst
+            || resp.src != req.dst
+            || resp.dst != req.src
+        {
+            return Err(format!("{td}: wrong download endpoint"));
         }
-        if let Some(desired) = expect.desired_size {
-            if first.2 > desired {
-                return Err(format!(
-                    "{td}: requested block size {} exceeds desired {desired}",
-                    first.2
-                ));
+        let q = block_view(req)?;
+        let a = block_view(resp)?;
+        if q.ty != Type::Confirmable
+            || q.code != Code::GET
+            || q.uri_path != expect.path
+            || !q.uri_query.is_empty()
+            || !q.payload.is_empty()
+            || q.block1.is_some()
+            || a.ty != Type::Acknowledgement
+            || a.code != Code::CONTENT
+            || a.content_format != Some(0)
+            || a.block1.is_some()
+            || q.mid != a.mid
+            || q.token != a.token
+            || !seen.insert(q.mid)
+        {
+            return Err(format!("{td}: invalid download request or reply"));
+        }
+        let block = a.block2.ok_or("missing Block2 response")?;
+        let (num, _, size) = block;
+        let valid = if index == 0 {
+            if early {
+                matches!(q.block2, Some((0, false, desired))
+                    if Some(desired) == expect.desired_size && size <= desired)
+            } else {
+                q.block2.is_none()
             }
+        } else {
+            // Late negotiation allows one reduction on the first follow-up.
+            // The offset check below also requires the adjusted block number.
+            let reduction = !early && index == 1 && size < negotiated;
+            (size == negotiated || reduction) && q.block2 == Some((num, false, size))
+        };
+        if !valid {
+            return Err(format!("{td}: invalid Block2 negotiation or retrieval"));
         }
-    } else if requests[0].block2.is_some() {
-        return Err(format!("{td}: late negotiation request must omit Block2"));
+        check_body_slice(received, block, &a.payload)?;
+        negotiated = size;
+        received += a.payload.len();
     }
-    check_slice_train(
-        td,
-        &responses,
-        |view| view.block2,
-        min_slices,
-        expect.desired_size,
-    )?;
-    let nums: BTreeSet<u32> = requests
-        .iter()
-        .filter_map(|view| view.block2.map(|b| b.0))
-        .collect();
-    let last = responses
-        .iter()
-        .filter_map(|view| view.block2.map(|b| b.0))
-        .max()
-        .unwrap_or(0);
-    for num in 0..=last {
-        if (early || num > 0) && !nums.contains(&num) {
-            return Err(format!("{td}: no request for block {num}"));
-        }
+    if received != crate::site::LARGE_LEN {
+        return Err(format!("{td}: incomplete download"));
     }
     Ok(())
 }
@@ -1957,8 +1953,8 @@ fn grade_block1(
             .options()
             .filter(|o| !matches!(o.number().get(), 23 | 27))
             .collect::<Vec<_>>();
-        let q = upload_view(req)?;
-        let a = upload_view(resp)?;
+        let q = block_view(req)?;
+        let a = block_view(resp)?;
         if q.ty != Type::Confirmable
             || q.code != method
             || q.uri_path != expect.path
@@ -2044,10 +2040,17 @@ fn grade_block1(
     Ok(())
 }
 
-fn upload_view(packet: &Packet) -> Result<ParsedView, String> {
-    let msg = decode(&packet.bytes).map_err(|_| "invalid upload packet")?;
+fn block_view(packet: &Packet) -> Result<ParsedView, String> {
+    let msg = decode(&packet.bytes).map_err(|_| "invalid block packet")?;
     let view = ParsedView::from_parsed(msg);
-    for (number, present) in [(27, view.block1.is_some()), (23, view.block2.is_some())] {
+    if msg.uri_path().any(|s| s.is_err()) || msg.uri_query().any(|s| s.is_err()) {
+        return Err("invalid block request target".into());
+    }
+    for (number, present) in [
+        (27, view.block1.is_some()),
+        (23, view.block2.is_some()),
+        (12, view.content_format.is_some()),
+    ] {
         if msg.options().filter(|o| o.number().get() == number).count() != usize::from(present) {
             return Err("invalid or repeated block option".into());
         }
@@ -2072,55 +2075,6 @@ fn check_body_slice(
             .any(|(i, b)| usize::from(*b) != (offset + i) % 251)
     {
         return Err(format!("wrong fixture body at byte {offset}"));
-    }
-    Ok(())
-}
-
-fn check_slice_train(
-    td: &str,
-    messages: &[&ParsedView],
-    block: impl Fn(&ParsedView) -> Option<(u32, bool, u16)>,
-    min_slices: u32,
-    size_max: Option<u16>,
-) -> Result<(), String> {
-    let mut slices: BTreeMap<u32, (bool, u16, usize)> = BTreeMap::new();
-    for message in messages {
-        let Some((num, more, size)) = block(message) else {
-            continue;
-        };
-        if size_max.is_some_and(|max| size > max) {
-            return Err(format!(
-                "{td}: block {num} size {size} exceeds {size_max:?}"
-            ));
-        }
-        if more && message.payload.len() != usize::from(size) {
-            return Err(format!(
-                "{td}: block {num} payload {} != size {size}",
-                message.payload.len()
-            ));
-        }
-        if !more && message.payload.len() > usize::from(size) {
-            return Err(format!(
-                "{td}: final block {num} payload {} exceeds size {size}",
-                message.payload.len()
-            ));
-        }
-        slices.insert(num, (more, size, message.payload.len()));
-    }
-    if slices.len() < usize::try_from(min_slices).unwrap_or(usize::MAX) {
-        return Err(format!(
-            "{td}: saw {} block slices, need at least {min_slices}",
-            slices.len()
-        ));
-    }
-    let last = *slices.keys().next_back().unwrap_or(&0);
-    for num in 0..=last {
-        let Some((more, _, _)) = slices.get(&num) else {
-            return Err(format!("{td}: block train gap at NUM {num}"));
-        };
-        if *more == (num == last) {
-            return Err(format!("{td}: block {num} more={more}, last is {last}"));
-        }
     }
     Ok(())
 }

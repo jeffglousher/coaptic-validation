@@ -431,7 +431,7 @@ mod request_loss_tests {
             drop(log);
             assert!(!valid(&tap));
         }
-        tap.take();
+        assert!(!tap.take().is_empty());
         assert_eq!(tap.dropped_request(), None);
     }
 }

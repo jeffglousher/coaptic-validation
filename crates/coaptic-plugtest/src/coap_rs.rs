@@ -1048,7 +1048,7 @@ fn handle_request(
                     .message
                     .get_first_option_as::<BlockValue>(CoapOption::Block2)
                     .and_then(Result::ok)
-                    .and_then(|b| u32::try_from(b.num).ok())
+                    .map(|b| u32::from(b.num))
                     .filter(|n| *n > 0 && request.message.get_option(CoapOption::Block1).is_none());
                 site::record_upload("large-post", &request.message.payload, continuation);
                 resp.set_status(ResponseType::Changed);
