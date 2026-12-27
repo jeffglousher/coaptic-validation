@@ -146,6 +146,20 @@ def check_history(pending, case):
     return counts, transcript.digest()
 
 
+def request_positions(value, case, client, counts):
+    positions = [(0, 2), (0, 6), (0, 10)] if case == 13 else [(0, 4), (8, 10), (8, 16)]
+    require(type(value) is dict and value.keys() == {"id", "client", "relations"}
+            and value["client"] == client and value["id"] == f"TD_COAP_OBS_{case}"
+            and type(value["relations"]) is list and len(value["relations"]) == len(positions)
+            and all(r in ("same", "different", "unresolved") for r in value["relations"]),
+            "invalid request positions")
+    relations = value["relations"]
+    require(counts["unique_datagrams"] == (12 if case == 13 else 18)
+            or relations == ["unresolved"] * 3, "unexpected fixture length")
+    return [dict(registration=i, followup=j, relation=r)
+            for (i, j), r in zip(positions, relations, strict=True)]
+
+
 def row(files, case, client, histories):
     stem = f"TD_COAP_OBS_{case}-{client}"
     data = files.get(ROOT + stem + "-counts.json")
@@ -158,10 +172,19 @@ def row(files, case, client, histories):
     fields = {"unique_datagrams", "undecodable", "registration_gets",
               "block2_gets_distinct_from_registration", "block2_gets_matching_registration",
               "block2_gets_without_registration"}
-    require(counts.keys() == fields | {"run_error"} and type(counts["run_error"]) is bool
+    require(counts.keys() - {"request_positions"} == fields | {"run_error"} and type(counts["run_error"]) is bool
             and all(type(counts[k]) is int and 0 <= counts[k] <= 65535 for k in fields)
             and sum(counts[k] for k in fields - {"unique_datagrams"}) <= counts["unique_datagrams"],
             "invalid counters")
+    if "request_positions" in counts:
+        value = counts.pop("request_positions")
+        rec["request_positions"] = request_positions(value, case, client, counts)
+        relations = [p["relation"] for p in rec["request_positions"]]
+        registrations = {p["registration"] for p in rec["request_positions"] if p["relation"] != "unresolved"}
+        rec["position_conflict"] = (
+            len(registrations) > counts["registration_gets"]
+            or relations.count("same") > counts["block2_gets_matching_registration"]
+            or relations.count("different") > counts["block2_gets_distinct_from_registration"])
     rec["counts"] = counts
     if counts["run_error"]:
         require(raw is None, "unexpected capture alongside a run error")
@@ -176,6 +199,8 @@ def row(files, case, client, histories):
     histories.add(history)
     if counts != dict(observed, run_error=False):
         return dict(rec, status="COUNTER_MISMATCH", from_trace=observed)
+    if any(p["relation"] != "different" for p in rec.get("request_positions", [])):
+        return dict(rec, status="POSITION_MISMATCH")
     return dict(rec, status="WIRE_VERIFIED")
 
 
@@ -206,6 +231,8 @@ def audit(archive, expected, suite, library):
     require(files.keys() <= expected_files, "unexpected case or client")
     histories = set()
     rows = [row(files, case, client, histories) for case in CASES for client in CLIENTS]
+    formats = {"request_positions" in r for r in rows if "counts" in r}
+    require(len(formats) <= 1, "inconsistent counter formats")
     traces = [r["capture_sha256"] for r in rows if r["capture_sha256"] is not None]
     require(len(set(traces)) == len(traces), "reused capture")
     return dict(schema="observe-block-replay/1", archive_sha256=expected, suite_source=suite,

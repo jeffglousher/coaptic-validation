@@ -151,6 +151,52 @@ class ObserveReplay(unittest.TestCase):
         with self.assertRaises(ValueError):
             evaluate(files)
 
+    def test_request_positions_keep_error_and_reject_substitution(self):
+        def receipt(case, client, relations):
+            return dict(id=f"TD_COAP_OBS_{case}", client=client, relations=relations)
+
+        for case, starts, requests in [(13, [0, 0, 0], [2, 6, 10]), (14, [0, 8, 8], [4, 10, 16])]:
+            for client in audit.CLIENTS:
+                files = inventory()
+                key = f"observe-captures/TD_COAP_OBS_{case}-{client}-counts.json"
+                for n in (13, 14):
+                    for peer in audit.CLIENTS:
+                        k = f"observe-captures/TD_COAP_OBS_{n}-{peer}-counts.json"
+                        if k != key:
+                            data = json.loads(files[k])
+                            data["request_positions"] = receipt(n, peer, ["different"] * 3)
+                            files[k] = json.dumps(data).encode()
+                with self.assertRaisesRegex(ValueError, "inconsistent counter formats"):
+                    evaluate(files)
+                original = json.loads(files[key])
+                event = receipt(case, client, ["different"] * 3)
+
+                def row(value, **changes):
+                    files[key] = json.dumps(dict(original, request_positions=value, **changes)).encode()
+                    return next(r for r in evaluate(files)["rows"] if r["case"] == case and r["client"] == client)
+
+                good = row(event)
+                self.assertEqual(good["status"], "WIRE_VERIFIED")
+                self.assertEqual([p["registration"] for p in good["request_positions"]], starts)
+                self.assertEqual([p["followup"] for p in good["request_positions"]], requests)
+                for other in (None, dict(event, raw="private"), dict(event, client="unknown"),
+                              dict(event, id=f"TD_COAP_OBS_{27-case}"), dict(event, relations=[True]*3),
+                              dict(event, relations=["different"]*2), dict(event, relations=["other"]*3)):
+                    with self.assertRaises(ValueError):
+                        row(other)
+                for label in ("same", "unresolved"):
+                    changed = dict(event, relations=["different", label, "different"])
+                    self.assertEqual(row(changed)["status"], "POSITION_MISMATCH")
+                del files[f"observe-captures/obs-{case}-{client}.pcap"]
+                failed = row(dict(event, relations=["same"] * 3), run_error=True,
+                             block2_gets_matching_registration=3, block2_gets_distinct_from_registration=0)
+                self.assertEqual(failed["status"], "RUN_ERROR")
+                self.assertFalse(failed["position_conflict"])
+                self.assertTrue(row(dict(event, relations=["same"] * 3), run_error=True)["position_conflict"])
+                self.assertTrue(row(event, run_error=True, registration_gets=0)["position_conflict"])
+                with self.assertRaises(ValueError):
+                    row(event, run_error=True, unique_datagrams=11)
+
     def test_wrong_job_or_reused_capture(self):
         files = inventory()
         for field in ("suite", "library", "expected"):

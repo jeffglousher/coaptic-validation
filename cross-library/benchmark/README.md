@@ -178,10 +178,26 @@ fixtures. Other valid exchanges may fall outside this profile.
 
 | Report status | Interpretation |
 | --- | --- |
-| `WIRE_VERIFIED` | The complete fixture trace agrees with its counters. |
+| `WIRE_VERIFIED` | The complete fixture trace agrees with its counters and any supplied positions. |
 | `RUN_ERROR` | The runner recorded an error. Counters cannot establish packet contents or the cause. |
 | `MISSING_COUNTERS`, `MISSING_CAPTURE` | Evidence is incomplete. Keep the case open. |
-| `TRACE_MISMATCH`, `COUNTER_MISMATCH` | Inspect the original evidence before drawing a conclusion. |
+| `TRACE_MISMATCH`, `COUNTER_MISMATCH`, `POSITION_MISMATCH` | Inspect the original evidence before drawing a conclusion. |
+
+New counter files also record three token comparisons from the literal
+fixture GETs. They compare bytes directly, separately from the endpoint
+decoder. Positions use zero-based indices in the time-ordered trace after
+removing exact repeats by sender, destination and bytes. OBS_13 compares
+requests 2, 6 and 10 with registration 0. OBS_14 compares request 4 with
+registration 0, then 10 and 16 with registration 8. The only recorded
+relations are `same`, `different` and `unresolved`. A different trace length,
+endpoint mismatch or unrecognized encoding cannot establish token reuse.
+Earlier counters have no position data. Mixing both counter formats within
+one archive is invalid.
+
+A run error stays a run error. A `position_conflict` means the decoded
+counters cannot account for the observed comparisons. The positions
+alone cannot verify a transfer, identify a cause or recover a failed
+packet. A complete trace must also agree with any supplied comparisons.
 
 Exit 0 requires four verified traces. Exit 1 retains every row for inspection.
 Exit 2 rejects invalid inputs or reused evidence. Identical ordered CoAP
