@@ -18,7 +18,15 @@ integration groups write `census/{CORE,BLOCK,LINK,OBS,DTLS}.json` there. DTLS
 requires its feature. The expanded LINK capture mode uses a separate schedule.
 The focused CORE_01 repeat does not add another position.
 
-Each `plugtest-census/1` document lists the group and one row per scenario,
+On GitHub Actions, each `plugtest-census/2` receipt includes the prepared
+suite and library commits, workflow run ID and attempt. Captures require
+`COAPTIC_PREPARED_CAPTURE_SUITE` and `COAPTIC_PREPARED_CAPTURE_CORE` from
+the source preparation step. Missing or malformed IDs stop the write.
+Local runs outside Actions emit `plugtest-census/1` without this identity.
+See the [archive reader](../../cross-library/benchmark/README.md#reconcile-the-hosted-plugtest-schedule)
+for the two verification modes.
+
+Each receipt lists the group and one row per scenario,
 client and server. The default schedule with DTLS has 59 scenarios and three
 directions, for 177 positions. The harness checks the full roster before writing
 and retains failed groups. Only `PASS` represents a successful harness grade.

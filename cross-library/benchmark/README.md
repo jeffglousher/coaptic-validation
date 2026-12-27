@@ -142,8 +142,22 @@ this directory with the matching version of the suite catalog.
 
 ```sh
 python -B plugtest_census.py "$archive" --sha256 "$digest" \
-  --suite "$suite_commit" --library "$library_commit"
+  --suite "$suite_commit" --library "$library_commit" \
+  --acquisition "$run_id.$attempt"
 ```
+
+Get the [run ID and attempt](https://docs.github.com/en/actions/reference/workflows-and-actions/variables)
+from the workflow that uploaded the archive. A rerun keeps the run ID and
+increments the attempt. Supply both values and the source commits independently
+of the ZIP. The reader checks all four values on every version 2 receipt.
+It lists only present, matching groups in `bound_groups`. A missing group
+still counts as missing even when the expected run is known.
+
+For local and historical version 1 receipts, replace `--acquisition` and its
+value with `--unbound`. The inventory then shows a null acquisition and no
+bound groups. Mixing receipt versions is invalid. These checks catch unchanged
+copies from another run or attempt. They cannot detect someone rewriting the
+identifiers before upload or establish that packets match a claimed outcome.
 
 The default DTLS-enabled schedule covers 59 scenarios in three directions
 each. The reader checks the exact scenario IDs in the expectation catalog
