@@ -446,7 +446,7 @@ def parse(row, entry, action, tick, packet=None, channel=0):
     received, sent, effects = [], [], []
     for line in entry["lines"]:
         if line.startswith(("RX ", "TX ")):
-            if row.get("role") == "retention":
+            if row.get("role") in ("retention", "watch"):
                 require(not effects, "wire events must precede storage receipt")
             direction, port, data = line.split()
             peer = ports.index(int(port))
@@ -480,7 +480,7 @@ def parse(row, entry, action, tick, packet=None, channel=0):
     if any(k != channel for k, _ in sent):
         # Both observers agree on the destination. Keep that client
         # behavior distinct from an unconfirmed packet or delivery.
-        require(row.get("role") in ("continue", "combined", "combined-full", "q2spacing", "q2defer", "q2single", "retention",
+        require(row.get("role") in ("continue", "combined", "combined-full", "q2spacing", "q2defer", "q2single", "retention", "watch",
                                      "protected", "unprotected"),
                 "reply sent to wrong peer")
         effects.append("WRONG_PEER")
@@ -575,6 +575,9 @@ def judge(row, step):
     if row["role"] in ("protected", "unprotected"):
         import q2_notify
         return q2_notify.judge(row, step)
+    if row["role"] == "watch":
+        import q2_watch
+        return q2_watch.judge(row, step)
     if row["role"] == "retention":
         import q2_retention
         return q2_retention.judge(row, step)
@@ -655,7 +658,7 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
          combined_delivery=False, combined_full=False, repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
          reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
          immediate_reply=False, notify=False, notify_continue=False, notify_age=False, report_ids=False, report_match=False,
-         retention=False, retention_boundary=False):
+         retention=False, retention_boundary=False, observe_replacement=False):
     scope = "/body-token" if body_token else "/slot-pressure" if pressure else ""
     if response_tokens:
         scope = "/response-tokens/1"
@@ -663,7 +666,7 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
     modes = (body_token, pressure, response_tokens, reply_recovery, reply_large, continue_recovery,
              reply_isolation, combined, combined_delivery, combined_full, repair_spacing, repair_feedback, reply_spacing,
              reply_progress, reply_late_poll, upload_history, deferred_reply, deferred_progress, immediate_reply, notify,
-             notify_continue, notify_age, report_ids, report_match, retention, retention_boundary)
+             notify_continue, notify_age, report_ids, report_match, retention, retention_boundary, observe_replacement)
     single = any(modes[3:])
     require(sum(modes) <= 1, "separate control schedules")
     require(len(binaries) == len(set(binaries)) == (1 if single else 2),
@@ -672,7 +675,13 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
     if response_tokens:
         references.extend(["9177/4.1", "7252/4.3", "7252/5.3.2", "7252/5.10.3"])
     helpers = [wire, q]
-    if retention or retention_boundary:
+    if observe_replacement:
+        import q2_watch
+        profile, schedule = q2_watch.PROFILE, q2_watch.schedule()
+        helpers.append(q2_watch)
+        references = ["7641/3.3", "7641/3.4", "9177/4.4", "9177/4.5", "9177/4.6",
+                      "9177/7.2", "7252/5.10.5"]
+    elif retention or retention_boundary:
         import q2_retention
         if retention_boundary:
             profile, schedule = q2_retention.BOUNDARY, q2_retention.boundaries()
@@ -792,7 +801,7 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
            combined_delivery=False, combined_full=False, repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
            reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
            immediate_reply=False, notify=False, notify_continue=False, notify_age=False, report_ids=False, report_match=False,
-           retention=False, retention_boundary=False):
+           retention=False, retention_boundary=False, observe_replacement=False):
     finish = read_record(folder/"finish.json", seal, "finish receipt mismatch")
     require(finish.keys() == {"plan", "hashes"} and type(finish["hashes"]) is list
             and all(type(pin) is str for pin in finish["hashes"]), "invalid finish receipt")
@@ -806,7 +815,7 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
                   deferred_reply=deferred_reply,
                   deferred_progress=deferred_progress, immediate_reply=immediate_reply,
                   notify=notify, notify_continue=notify_continue, notify_age=notify_age, retention=retention,
-                  retention_boundary=retention_boundary)
+                  retention_boundary=retention_boundary, observe_replacement=observe_replacement)
     recorded = read_record(folder/"plan.json", finish["plan"], "changed plan")
     require(encode(recorded) == encode(frozen), "changed plan")
     schedule = frozen["order"]
@@ -851,7 +860,7 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
             combined_delivery=False, combined_full=False, repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
             reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
             immediate_reply=False, notify=False, notify_continue=False, notify_age=False, report_ids=False, report_match=False,
-            retention=False, retention_boundary=False):
+            retention=False, retention_boundary=False, observe_replacement=False):
     require(not folder.is_relative_to(ROOT) and not folder.exists(), "new private destination required")
     frozen = plan(files, body_token, pressure, response_tokens=response_tokens,
                   reply_recovery=reply_recovery, reply_large=reply_large, continue_recovery=continue_recovery,
@@ -863,7 +872,7 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
                   deferred_reply=deferred_reply,
                   deferred_progress=deferred_progress, immediate_reply=immediate_reply,
                   notify=notify, notify_continue=notify_continue, notify_age=notify_age, retention=retention,
-                  retention_boundary=retention_boundary)
+                  retention_boundary=retention_boundary, observe_replacement=observe_replacement)
     folder.mkdir()
     record = dict(plan=save(folder/"plan.json", frozen), hashes=[])
     for i, (side, role, case) in enumerate(frozen["order"]):
@@ -893,7 +902,7 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
                  deferred_reply=deferred_reply,
                  deferred_progress=deferred_progress, immediate_reply=immediate_reply,
                  notify=notify, notify_continue=notify_continue, notify_age=notify_age, retention=retention,
-                 retention_boundary=retention_boundary) == frozen, "inputs changed")
+                 retention_boundary=retention_boundary, observe_replacement=observe_replacement) == frozen, "inputs changed")
     return save(folder/"finish.json", record)
 
 
@@ -951,6 +960,8 @@ if __name__ == "__main__":
                       help="check 32 KiB NON Q-Block1 feedback, report history and a new write")
     mode.add_argument("--continue-recovery", action="store_true",
                       help="check NON Q-Block1 client pacing across two set boundaries")
+    mode.add_argument("--observe-replacement", action="store_true",
+                      help="replace a partial NON Q-Block2 notification in one receive slot")
     mode.add_argument("--retention", action="store_true",
                       help="check ordinary Q-Block2 GET expiry with one receive body")
     mode.add_argument("--retention-boundary", action="store_true",
@@ -969,7 +980,8 @@ if __name__ == "__main__":
                     deferred_reply=args.deferred_reply,
                     deferred_progress=args.deferred_progress, immediate_reply=args.immediate_reply,
                     notify=args.notify, notify_continue=args.notify_continue, notify_age=args.notify_age,
-                    retention=args.retention, retention_boundary=args.retention_boundary)
+                    retention=args.retention, retention_boundary=args.retention_boundary,
+                    observe_replacement=args.observe_replacement)
     seal = args.verify
     if seal is None:
         seal = capture(target, images, args.body_token, args.slot_pressure, **selected)

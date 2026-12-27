@@ -1097,3 +1097,59 @@ call result alone cannot establish a pass.
 Run all 36 cases in both orders. Seven cases also appear in the original
 38. Report the two schedules separately. Their union has 67 distinct cases.
 Verify each receipt with the same suite revision used for acquisition.
+
+## Replacing a partial Observe notification
+
+Use the [feature build command](#full-response-collection) with a client that
+exposes the retained Observe sequence, receipt time, timer and receive
+slot count. Run from this directory on IPv4 loopback. The scripted origin
+assumes Q-Block2 support. It sends unsolicited NON responses to one
+unprotected NON GET registration. The clock is supplied by the driver.
+
+~~~sh
+python -B q1_cancel.py NEW_DIRECTORY IMAGE --observe-replacement
+python -B q1_cancel.py NEW_DIRECTORY IMAGE --observe-replacement --verify FINISH_SHA256
+~~~
+
+Use a new private directory for each image. Save the printed digest
+separately with the suite revision, endpoint sources, build configuration
+and binary digest. An interrupted process earns no credit. Keep the trial
+order and every failure. Use the original suite revision for verification.
+
+Each body has three 16-byte blocks. Choose any of the three blocks of the
+older notification and any of the six arrival orders of the replacement.
+Run those 18 cases for each row, then repeat in reverse order. Report 90
+distinct cases and 180 observations per image.
+
+| Case | Observe sequence | ETag | Max-Age in seconds | Expected outcome |
+| --- | --- | --- | --- | --- |
+| Refresh | 1 to 2 | Same | 1 to 2 | Deliver at 2,899 ms |
+| Wrap | 16,777,215 to 0 | Same | 1 to 2 | Deliver at 2,899 ms |
+| Changed | 1 to 2 | New, with different bytes | 1 to 2 | Deliver at 2,899 ms |
+| Short | 1 to 2 | Same | 2 to 1 | Deliver at 1,899 ms |
+| Retire | 1 to 2 | Same | 2 to 1 | Withhold the final arrival and release at 1,900 ms |
+
+The older fragment arrives at 2 ms. The first fragment of the newer
+notification arrives at 900 ms. Send a different old fragment at 925 ms
+and duplicate the newer fragment at 975 ms. Neither may change the
+replacement deadline or produce a complete response. Poll at the old
+expiry when it comes first. Deliver another replacement fragment at
+1,100 ms. Check that collection is still pending two milliseconds before
+expiry. After successful collection, read again immediately, before the
+expiry poll. A second queued response fails the trial even if the next
+poll would discard it. A confirmed send to the wrong peer also fails.
+Missing or inconsistent socket evidence leaves the trial incomplete.
+
+For each completion, check all bytes and the metadata of the first
+accepted replacement fragment, even when its block number is nonzero.
+The full body must be available exactly once. Check for premature
+delivery, verify the slot and timer at expiry and cancel the observation.
+
+[RFC 7641 section 3.4](https://www.rfc-editor.org/rfc/rfc7641.html#section-3.4)
+defines freshness ordering. [RFC 9177 section 4.5](https://datatracker.ietf.org/doc/html/rfc9177#section-4.5)
+requires a consistent Observe value across these blocks.
+[Section 4.4](https://datatracker.ietf.org/doc/html/rfc9177#section-4.4)
+describes partial-body retention. The exact wake-up, storage occupancy
+and header snapshot are service criteria. This profile gives no grade
+for protected traffic, Confirmable messages, asynchronous operation,
+wall-clock latency or a whole RFC.

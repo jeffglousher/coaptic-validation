@@ -539,7 +539,7 @@ coaptic::memory_profile! {
 }
 
 #[cfg(feature = "full-response-probe")]
-fn retention_client(io: ObserveIo, peer: Endpoint) {
+fn retention_client(io: ObserveIo, peer: Endpoint, watch: bool) {
     SAMPLE.store(0, Ordering::Relaxed);
     let mut app = App::profile::<OneSlot>()
         .randomness(feedback_entropy)
@@ -550,7 +550,19 @@ fn retention_client(io: ObserveIo, peer: Endpoint) {
     let mut current = [None, None];
     commands_until(230000, |action, now| {
         match action {
-            "first" | "bound" | "other" => {
+            "first" if watch => {
+                assert!(current[0].is_none());
+                let call = app
+                    .get("data")
+                    .observe()
+                    .q_block2()
+                    .non()
+                    .to(peer)
+                    .send(now)
+                    .expect("observe");
+                current[0] = Some(call);
+            }
+            "first" | "bound" | "other" if !watch => {
                 let second = action == "other";
                 NEXT_WRITE.store(second, Ordering::Relaxed);
                 let call = app
@@ -576,6 +588,9 @@ fn retention_client(io: ObserveIo, peer: Endpoint) {
                     Some(Ok(r)) => {
                         header(&r, peer);
                         println!("AT {:?}", r.received_at_ms());
+                        if watch {
+                            println!("SERIAL {:?}", r.observe_seq());
+                        }
                         print!("DATA ");
                         hex(r.payload());
                         print!("BODY ");
@@ -620,7 +635,7 @@ fn run() {
     io::stdout().flush().expect("ready");
     match role.as_str() {
         #[cfg(feature = "full-response-probe")]
-        "retention" => retention_client(io, peer),
+        "retention" | "watch" => retention_client(io, peer, role == "watch"),
         "q2defer" => deferred_replies(io),
         "q2single" => {
             let mut app = App::profile::<TwoUploads>()
