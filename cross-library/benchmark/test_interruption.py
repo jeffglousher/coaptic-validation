@@ -4,6 +4,7 @@ from copy import deepcopy
 import unittest
 
 import benchmark
+import replay
 import interruption as gap
 import wire
 
@@ -101,6 +102,24 @@ class InterruptionTests(unittest.TestCase):
         common = dict(implementations={k: dict(executable_sha256=k) for k in rows})
         campaign = dict(rows=rows, policy=gap.POLICY)
         gap.verify(gap.seal(campaign), common)
+        changed = deepcopy(campaign)
+        changed["policy"]["seconds"] = float(gap.POLICY["seconds"])
+        with self.assertRaises(ValueError):
+            gap.verify(gap.seal(changed), common)
+        changed = deepcopy(campaign)
+        changed["digests"]["extra"] = "unused"
+        with self.assertRaises(ValueError):
+            gap.verify(changed, common)
+        for change in (lambda r: r["server"].update(gap_ns=False),
+                       lambda r: r["client"].update(exit_ns=None),
+                       lambda r: r["client"]["restart"].update(client_exit=False)):
+            changed = deepcopy(campaign)
+            row = changed["rows"][gap.PEERS[0]]
+            change(row)
+            row["grades"] = {role: gap.grade(row, role) for role in ("client", "server")}
+            row["diagnostics"] = gap.client_diagnostics(row)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                gap.verify(gap.seal(changed), common)
         for change in (lambda r: r.pop("diagnostics"),
                        lambda r: r["diagnostics"]["restart"].update(verified=False),
                        lambda r: r["diagnostics"]["restart"].update(verified=1),
@@ -109,3 +128,62 @@ class InterruptionTests(unittest.TestCase):
             change(changed["rows"][gap.PEERS[0]])
             with self.subTest(change=change), self.assertRaises(ValueError):
                 gap.verify(gap.seal(changed), common)
+
+    def test_typed_interruption_and_restart_evidence(self):
+        for phase, change in (
+            ("interruption", lambda x: x.update(exit_ns=3e9)),
+            ("interruption", lambda x: x.update(stdout=None)),
+            ("interruption", lambda x: x.update(stdout=False)),
+            ("restart", lambda x: x.update(gap_ns=16.1e9)),
+            ("restart", lambda x: x.update(recovery_ns=True)),
+            ("restart", lambda x: x["restart"].update(client_exit=False)),
+            ("restart", lambda x: x["restart"].update(blocks=16.0)),
+            ("restart", lambda x: x["restart"].update(client_stdout=None)),
+        ):
+            row = sample()
+            change(row["client"])
+            with self.subTest(phase=phase, change=change):
+                self.assertEqual(gap.grade(row, "client")["status"], "FAIL")
+                phases = gap.client_diagnostics(row)
+                self.assertEqual([k for k, v in phases.items() if not v["verified"]], [phase])
+
+    def test_restart_needs_integer_server_duration(self):
+        for duration in (False, 1.5, -1, 0):
+            row = sample()
+            row["server"]["recovery_ns"] = duration
+            with self.subTest(duration=duration):
+                self.assertFalse(gap.client_diagnostics(row)["restart"]["verified"])
+                self.assertEqual(gap.grade(row, "client")["status"], "FAIL")
+
+    def test_relay_drop_and_process_result_have_integer_receipts(self):
+        request = wire.request("test")
+        reply = wire.response(wire.ACK, 69, request[2:4], wire.REQUEST_TOKEN, b"ok")
+
+        def event(src, dst, payload):
+            edge = 50110 if "client" in (src, dst) else 50120
+            return dict(direction=src + "-to-" + dst, local_port=edge, peer_port=edge+1,
+                        hex=payload.hex())
+
+        obs = dict(datagrams=[event("client", "relay", request)] * 2 + [
+            event("relay", "server", request), event("server", "relay", reply),
+            event("relay", "client", reply)],
+            elapsed_ms=2001, request_retry_ms=2000, dropped_request=1,
+            fault="Relay dropped CON request 1 before forwarding.",
+            client_exit=0, client_stdout="RESULT 69 6f6b")
+        case = dict(kind="pair-loss", path="test", code=69, body="ok")
+        replay.replay_udp("pair", case, obs)
+        for update in (dict(dropped_request=True), dict(dropped_request=1.0),
+                       dict(elapsed_ms=2001.0), dict(client_exit=False), dict(client_exit=0.0)):
+            with self.subTest(update=update), self.assertRaises(ValueError):
+                replay.replay_udp("pair", case, dict(obs, **update))
+
+    def test_vector_exit_requires_an_integer_for_both_roles(self):
+        case = dict(id="S-OSCORE-KAT", kind="oscore-c1", expected_client=["fixture"],
+                    expected_server=["fixture"])
+        obs = dict(vector="RFC 8613 Appendix C.1", elapsed_ms=1, exit=0,
+                   stdout="OSCORE-C1 fixture", datagrams=[])
+        for role in ("client", "server"):
+            replay.replay_pass(case, dict(role=role, observed=obs))
+            for code in (False, 0.0):
+                with self.subTest(role=role, code=code), self.assertRaises(ValueError):
+                    replay.replay_pass(case, dict(role=role, observed=dict(obs, exit=code)))

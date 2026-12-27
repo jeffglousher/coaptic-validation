@@ -67,15 +67,16 @@ def verify_interrupted(obs, *, receiver):
     raw, second = request_for(trace, CASE, 1, 2, False, receiver=receiver)
     require(second.mid != first.mid and second.block2_fields == (1, False, 2), "wrong continuation")
     times = obs["discard_ns"]
-    require(len(times) >= 2 and len(times) <= 8 and all(type(t) is int for t in times)
+    require(type(times) is list and 2 <= len(times) <= 8 and all(type(t) is int for t in times)
             and 0 <= times[0] < 1_000_000_000 and 1_000_000_000 <= times[1] - times[0] <= 6_000_000_000
             and all(a < b for a, b in zip(times, times[1:])), "missing or mistimed retry")
     for _ in times[1:]:
         require(trace.transfer("client") == raw, "changed retry")
     marker = object()
     require(next(trace.events, marker) is marker, "unaccounted-for requests")
-    require(type(obs["exit"]) is int and obs["exit"] in (1, 3) and not obs["stdout"]
-            and times[-1] <= obs["exit_ns"] <= 14_500_000_000, "not a bounded unsuccessful exit")
+    require(type(obs["exit"]) is int and obs["exit"] in (1, 3) and obs["stdout"] == ""
+            and type(obs["exit_ns"]) is int and times[-1] <= obs["exit_ns"] <= 14_500_000_000,
+            "not a bounded unsuccessful exit")
 
 
 def verify_restart(obs, *, receiver):
@@ -128,10 +129,13 @@ def run(command):
 
 def check_window(row, role):
     obs = row[role]
-    require(16_000_000_000 <= obs["gap_ns"] <= 20_000_000_000
+    require(type(obs["gap_ns"]) is int and type(obs["recovery_ns"]) is int
+            and 16_000_000_000 <= obs["gap_ns"] <= 20_000_000_000
             and 0 < obs["recovery_ns"] <= 5_000_000_000, "gap or recovery budget")
     if role == "client":
-        require(obs["gap_ns"] >= 16_000_000_000 + row["server"]["recovery_ns"],
+        server_elapsed = row["server"]["recovery_ns"]
+        require(type(server_elapsed) is int and server_elapsed > 0
+                and obs["gap_ns"] >= 16_000_000_000 + server_elapsed,
                 "client restarted before server continuation finished")
 
 
@@ -152,6 +156,20 @@ def grade(row, role):
     return dict(status="PASS")
 
 
+def check_receipt_types(row):
+    """A recomputed failure grade cannot legitimize a malformed receipt."""
+    client = row["client"]
+    for side in (row["server"], client):
+        require(all(type(side.get(k)) is int for k in ("gap_ns", "recovery_ns")),
+                "invalid duration receipt")
+    require(type(client.get("exit_ns")) is int and type(client.get("exit")) is int
+            and type(client.get("stdout")) is str and type(client.get("discard_ns")) is list
+            and all(type(t) is int for t in client["discard_ns"]), "invalid interruption receipt")
+    for phase in (row["server"], client["restart"]):
+        for name, expected in (("blocks", int), ("client_exit", int), ("client_stdout", str)):
+            require(name not in phase or type(phase[name]) is expected, "invalid transfer receipt")
+
+
 # The immutable December capture predates the split receiver diagnostics.
 DECEMBER = "2a5dc2e994be151aee954d0e212871c046ad63f735b5e1360d24f455ab7bb663"
 
@@ -159,10 +177,12 @@ DECEMBER = "2a5dc2e994be151aee954d0e212871c046ad63f735b5e1360d24f455ab7bb663"
 def verify(campaign, common):
     payload = json.dumps(campaign, sort_keys=True, separators=(",", ":"), allow_nan=False)
     archived = hashlib.sha256(payload.encode()).hexdigest() == DECEMBER
-    require(campaign["policy"] == POLICY and set(campaign["rows"]) == set(PEERS), "wrong interruption plan")
+    require(json.dumps(campaign["policy"], sort_keys=True) == json.dumps(POLICY, sort_keys=True)
+            and set(campaign["rows"]) == set(campaign["digests"]) == set(PEERS), "wrong interruption plan")
     seen = set()
     for key, row in campaign["rows"].items():
         if not archived:
+            check_receipt_types(row)
             require(json.dumps(row.get("diagnostics"), sort_keys=True) ==
                     json.dumps(client_diagnostics(row), sort_keys=True), "wrong recovery diagnostics")
             for phase in (row["client"], row["client"]["restart"], row["server"]):
