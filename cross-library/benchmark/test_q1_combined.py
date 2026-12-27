@@ -152,3 +152,126 @@ class Combined(unittest.TestCase):
                 self.assertEqual(opts, {} if label == key else {12: [b"*"], 14: [b"\x17"]})
                 self.assertEqual(data, b"" if label == key else b"\x00\xffpayload"+bytes([code]))
         self.assertEqual(driver.q.envelope(suite.terminal("text-incomplete")), ({12: [b""]}, b"denied"))
+
+
+class Delivery(unittest.TestCase):
+    def simulate(self, case, fault=""):
+        size = int(case.split("-")[1])
+        expected = bytes((17 + 3*i + 11*(i >> 8)) & 255 for i in range(size))
+        writes, pieces = [], {}
+        result = ["PENDING"]
+
+        def select(mid, option):
+            return [MESSAGE(3, mid, T, [(11, b"sink"), (31, bytes([option])), (292, b"A")], non=True)], []
+
+        def step(action, tick, packet=None, channel=0):
+            nonlocal result
+            writes.append((action, tick, packet, channel))
+            if action == "take":
+                self.assertGreaterEqual(tick, 10006)
+                return [], result
+            if tick == 0:
+                return train(range(10), fault), []
+            if tick in (2000, 2624):
+                return (train([10], fault) if fault == "early-upload" else []), []
+            if tick == 2625:
+                self.assertIsNone(packet)
+                return train(range(10, 20), fault), []
+            if tick == 2627:
+                self.assertEqual(packet.hex(), "585f51017131746f6b656e73d206013e")
+                return train(range(20, 24), fault), []
+            if tick == 6003:
+                self.assertEqual(packet.hex(), "588852017131746f6b656e73c20110ff15")
+                return train([21], fault, repair=True), []
+            if tick == 6007:
+                if packet and packet[2:4] == b"\x55\x00":
+                    result = visible(packet, b"stale" if fault == "stale" else b"", fault)
+                if fault == "obsolete":
+                    result = visible(packet, b"", fault)
+                if fault == "reset":
+                    return [b"\x70\x00\x51\x00"], []
+                return [], []
+            if tick == 10006:
+                if result == ["PENDING"] or fault == "post-error":
+                    return select(331, 0x1c if fault == "range" else 0x14)
+                return [], []
+            if not packet:
+                if tick in (14006, 17009) and fault == "late":
+                    return select(334, 0x14)
+                return [], []
+
+            opts, data = driver.q.envelope(packet)
+            number, flags = divmod(int.from_bytes(opts[31][0], "big"), 16)
+            self.assertEqual(tick, 10008 if number == 1 else 6006 if number < 10 else 13009)
+            self.assertEqual(packet[:12], bytes([0x58, 68, 0x54, number])+T)
+            self.assertEqual(flags, 12 if number < (size-1)//256 else 4)
+            self.assertEqual(opts, {4: [b"v1"], 12: [b"*"], 14: [b"%"], 28: [size.to_bytes(2, "big")],
+                                    31: [bytes([number*16+flags])]})
+            self.assertEqual(data, expected[number*256:(number+1)*256])
+            self.assertNotIn(number, pieces)
+            pieces[number] = packet
+            if number == 1 and fault != "no-continue":
+                return select(331 if fault == "reuse" else 332, 0xa4 if fault == "single" else 0xac)
+            if flags == 4 or fault == "early" and number == 10:
+                order = sorted(pieces)
+                if fault == "swapped":
+                    order[1], order[2] = order[2], order[1]
+                body = b"".join(driver.q.envelope(pieces[i])[1] for i in order)
+                part = pieces[number if fault == "end" else 1]
+                payload = driver.q.envelope(part)[1]
+                result = visible(part, body, fault)
+                if len(payload) == 256:
+                    result[6] = "PAYLOAD 256 true true"
+                    result[7] = "DATA "+payload[:128].hex()
+                if fault == "flag":
+                    result[6] = "PAYLOAD 256 false true"
+                if fault == "tail":
+                    result[8] = result[8][:-2]
+            return [], []
+
+        verdict, marks = driver.judge({"role": "combined", "case": case}, step)
+        return verdict, marks, writes
+
+    def test_two_orders(self):
+        plan = driver.plan([Path(__file__)], combined_delivery=True)
+        first, second = plan["order"][:14], plan["order"][14:]
+        self.assertEqual(plan["profile"], suite.DELIVERY)
+        self.assertEqual(first, second[::-1])
+        self.assertEqual(len(first), 14)
+        with self.assertRaises(ValueError):
+            driver.plan([Path(__file__)], combined=True, combined_delivery=True)
+        schedules = set()
+        for side, role, case in first:
+            self.assertEqual((side, role), (0, "combined"))
+            verdict, marks, events = self.simulate(case)
+            self.assertEqual(verdict, "PASS", (case, marks))
+            schedules.add(tuple(events))
+            feedback, = [e for e in events if e[1] == 6007]
+            self.assertEqual(feedback[3], int(case.endswith("-other-port")))
+            if case.endswith("-clean"):
+                self.assertIsNone(feedback[2])
+            elif case.endswith(("-other-port", "-continue")):
+                self.assertEqual(feedback[2].hex(), "585f51007131746f6b656e73d1069e")
+            elif case.endswith("-report-copy"):
+                self.assertEqual(feedback[2].hex(), "588852017131746f6b656e73c20110ff15")
+            else:
+                self.assertEqual(feedback[2][2:4], b"\x55\x00")
+        self.assertEqual(len(schedules), 14)
+
+    def test_selector_and_feedback(self):
+        for size in (2819, 4096):
+            prefix = f"delivery-{size}-"
+            for fault in ("early-upload", "old-mid", "range", "reuse", "single", "late", "obsolete"):
+                self.assertEqual(self.simulate(prefix+"continue", fault)[0], "FAIL", fault)
+            self.assertEqual(self.simulate(prefix+"other-port", "reset")[0], "PASS")
+            self.assertEqual(self.simulate(prefix+"report-copy", "no-continue")[0], "PASS")
+
+    def test_caller_integrity(self):
+        for size in (2819, 4096):
+            case = f"delivery-{size}-clean"
+            self.assertEqual(self.simulate(case, "end")[0], "PASS")
+            for fault in ("mixed", "tail", "swapped", "early", "flag", *(f"field{i}" for i in (0, 1, 2, 4, 5))):
+                self.assertEqual(self.simulate(case, fault)[0], "FAIL", fault)
+            for error in ("plain-incomplete", "text-incomplete", "binary-136"):
+                for fault in ("stale", "post-error", "late", *(f"field{i}" for i in range(9))):
+                    self.assertEqual(self.simulate(f"delivery-{size}-{error}", fault)[0], "FAIL", fault)
