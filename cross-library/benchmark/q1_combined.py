@@ -5,6 +5,9 @@ from qblock_verified import run as wire
 from q1_continue import BODY, TOKEN, feedback, uint
 
 PROFILE = "unprotected-app-q1-combined/1"
+DELIVERY = "unprotected-app-q1-combined-delivery/1"
+DELIVERY_PROBES = ("clean", "continue", "report-copy", "other-port",
+                   "plain-incomplete", "text-incomplete", "binary-136")
 REPLY = bytes(17+3*i for i in range(48))
 ERRORS = {
     "bad-request": (128, None, None, b""),
@@ -45,6 +48,24 @@ def schedule():
     return first + first[::-1]
 
 
+def delivery_schedule():
+    first = [[0, "combined", f"delivery-{size}-{case}"]
+             for size in (2819, 4096) for case in DELIVERY_PROBES]
+    return first + first[::-1]
+
+
+def delivery_body(size):
+    # Each full block must differ even if verification compares only the first 128 bytes.
+    return bytes((17 + 3*i + 11*(i//256)) % 256 for i in range(size))
+
+
+def delivery_fragment(body, n):
+    end = (n+1)*256
+    value = 16*n + (8 if end < len(body) else 0) + 4
+    opts = [(4, b"v1"), (12, uint(42)), (14, uint(37)), (28, uint(len(body))), (31, uint(value))]
+    return wire.coap_message(68, 0x5400+n, TOKEN, opts, body[n*256:end], non=True)
+
+
 def fragment(n):
     opts = [(4, b"v1"), (12, uint(42)), (14, uint(37)), (28, uint(48)), (31, uint((8, 24, 32)[n]))]
     return wire.coap_message(68, 0x5400+n, TOKEN, opts, REPLY[n*16:n*16+16], non=True)
@@ -56,7 +77,7 @@ def terminal(case):
     return wire.coap_message(code, 0x5500, TOKEN, opts, data, non=True)
 
 
-def snapshot(case, events):
+def snapshot(case, events, body=REPLY, block=16):
     """Test the public caller's observation separately from the incoming wire."""
     success = case in PROBES
     code, fmt, age, data = (68, 42, 37, None) if success else ERRORS[case]
@@ -70,12 +91,14 @@ def snapshot(case, events):
     if events[4] != f"META {value(fmt)} {value(age)}":
         return False
     if success:
-        # The snapshot may describe any of the three received datagrams.
-        # Require the bytes and MID to come from that same datagram.
-        for n in range(3):
+        # Bind the inline preview to one received datagram, independently
+        # of the assembled representation exposed through the body accessor.
+        for n, offset in enumerate(range(0, len(body), block)):
             if events[3] == "MID "+value(0x5400+n):
-                return events[5:] == ["ETAG 7631", "PAYLOAD 16 false true",
-                                      "DATA "+REPLY[n*16:n*16+16].hex(), "BODY "+REPLY.hex()]
+                part = body[offset:offset+block]
+                truncated = "true" if len(part) > 128 else "false"
+                return events[5:] == ["ETAG 7631", f"PAYLOAD {len(part)} {truncated} true",
+                                      "DATA "+part[:128].hex(), "BODY "+body.hex()]
         return False
     return (events[3] == "MID "+value(0x5500) and
             events[5:] == ["ETAG absent", f"PAYLOAD {len(data)} false false", "DATA "+data.hex(), "BODY "])
@@ -98,6 +121,12 @@ def judge(row, step):
 
 def exercise(case, step, marks):
     mids = set()
+    delivery = case.startswith("delivery-")
+    if delivery:
+        _, size, case = case.split("-", 2)
+        if size not in ("2819", "4096") or case not in DELIVERY_PROBES:
+            raise ValueError("unknown delivery control")
+        body = delivery_body(int(size))
 
     def require(ok, reason, status="FAIL"):
         if not ok:
@@ -120,7 +149,10 @@ def exercise(case, step, marks):
         if pending:
             require(events == ["PENDING"], "early completion")
         else:
-            require(snapshot(case, events), "caller snapshot")
+            if delivery and case not in ERRORS:
+                require(snapshot("clean", events, body, 256), "multi-set caller snapshot")
+            else:
+                require(snapshot(case, events), "caller snapshot")
 
     def upload(tick, indexes, frames):
         grade = "INCOMPLETE" if not tick else "FAIL"
@@ -137,7 +169,8 @@ def exercise(case, step, marks):
             require(valid, "upload fragment", grade)
             mids.add(packet[2:4])
             marks["blocks"].append(n)
-        collect(tick)
+        if not delivery:
+            collect(tick)
 
     def inject(start, end):
         for tick, frame, channel in PROBES.get(case, ()):
@@ -147,9 +180,63 @@ def exercise(case, step, marks):
                 require(frames in ([], [b"\x70\x00"+frame[2:4]]), "feedback response")
                 collect(tick)
 
+    def selector(frames, value):
+        require(len(frames) == 1, "selector count")
+        packet, = frames
+        mid = packet[2:4]
+        expected = wire.coap_message(3, int.from_bytes(mid, "big"), TOKEN,
+                                     [(11, b"sink"), (31, uint(value)), (292, b"A")], non=True)
+        require(packet == expected and mid not in mids, "reply selector")
+        mids.add(mid)
+
     first, events = step("start", 0)
     check_events(events)
     upload(0, range(10), first)
+    if delivery:
+        # Hold the first Continue past the reply prefix. Avoid taking the
+        # response until the repair poll, including on ordinary errors.
+        require(not poll(2000) and not poll(2624), "early upload")
+        upload(2625, range(10, 20), poll(2625))
+        upload(2627, range(20, 24), poll(2627, feedback(19, 0x5101)))
+        upload(6003, [21], poll(6003, report(0x5201)))
+        marks["stage"] = "first reply set"
+        for n in (0, *range(2, 10)):
+            require(not poll(6006, delivery_fragment(body, n)), "reply prefix")
+
+        if case in ERRORS:
+            packet = terminal(case)
+        elif case == "report-copy":
+            packet = report(0x5201)
+        else:
+            packet = None if case == "clean" else feedback(9, 0x5100)
+        marks["stage"] = "delayed feedback"
+        frames = poll(6007, packet, int(case == "other-port"))
+        require(not frames or (case == "other-port" and frames == [b"\x70\x00\x51\x00"]),
+                "feedback response")
+        require(not poll(10005), "premature repair")
+        frames = poll(10006)
+        if case in ERRORS:
+            require(not frames, "repair after terminal error")
+            collect(10006, pending=False)
+            require(not poll(14006), "transmit after error")
+            return
+
+        marks["stage"] = "reply repair"
+        collect(10006)
+        selector(frames, 0x14)  # NUM 1, M clear, SZX 4
+        frames = poll(10008, delivery_fragment(body, 1))
+        marks["continued"] = bool(frames)
+        if frames:
+            selector(frames, 0xac)  # NUM 10, M set, SZX 4
+        collect(10008)
+        # Model a lost Continue. The origin resumes after the pacing window.
+        marks["stage"] = "second reply set"
+        for n in range(10, (len(body)+255)//256):
+            require(not poll(13009, delivery_fragment(body, n)), "unexpected tail request")
+            collect(13009, pending=(n+1)*256 < len(body))
+        require(not poll(17009), "transmit after delivery")
+        return
+
     upload(50, range(10, 20), poll(50, feedback(9, 0x5100)))
     upload(100, range(20, 24), poll(100, feedback(19, 0x5101)))
     if case in REPAIR_UPLOAD:
@@ -173,12 +260,7 @@ def exercise(case, step, marks):
     inject(6007, 10005)
     require(not poll(10005), "premature repair")
     collect(10005)
-    frames = poll(10006)
-    require(len(frames) == 1, "repair count")
-    packet, = frames
-    expected = wire.coap_message(3, int.from_bytes(packet[2:4], "big"), TOKEN,
-                                 [(11, b"sink"), (31, b"\x10"), (292, b"A")], non=True)
-    require(packet == expected and packet[2:4] not in mids, "repair request")
+    selector(poll(10006), 0x10)
     collect(10006)
     marks["stage"] = "selected"
     inject(10007, 10008)

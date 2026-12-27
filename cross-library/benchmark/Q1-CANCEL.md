@@ -379,6 +379,50 @@ are explicit service constraints. See [RFC 9177 §4.3](https://www.rfc-editor.or
 protocol context. These controls apply only to the configured client and
 the scripted unprotected origin. They provide no independent server grade.
 
+## Complete multi-set reply after delayed upload feedback
+
+Run this client profile separately from the three-block controls above.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --combined-delivery
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --combined-delivery --verify FINISH_SHA256
+```
+
+Each image runs 14 cases in forward and reverse order, one process per
+attempt. Use the same unprotected loopback client, Request-Tag, token and
+24,213-byte PUT. Withhold the first Continue. Check the second upload
+set at 2,625 ms, send Continue for block 19 at 2,627 ms, then request
+upload block 21 at 6,003 ms. The origin scripts the loss report. This
+test makes no observation of server-side loss detection.
+
+Send reply blocks 0 and 2 through 9 at 6,006 ms. At 6,007 ms run one
+of seven stimuli. Leave the gap alone, supply the delayed Continue,
+repeat the upload loss report, send the Continue from another port, or
+deliver an ordinary 4.08 with no format, text, or binary content. Allow
+one matching empty Reset to the other port. Defer the first collection
+until after the 10,006 ms poll. An ordinary error must reach the caller
+intact with no residual body, repair or later transmit.
+
+For recovery require silence through 10,005 ms, one exact request for
+reply block 1 at 10,006 ms and a pending call. Deliver block 1 at
+10,008 ms. Record whether the client asks to continue at block 10.
+If it does, verify the selector and model loss of that request. Send
+the remaining set at 13,009 ms either way. Require pending status until
+the final block and silence at 17,009 ms.
+
+The 2,819-byte reply ends in three bytes. The 4,096-byte reply fills
+the receive slot. Each 256-byte block has a different prefix. Compare
+the entire assembled representation and independently match the MID,
+source length, 128-byte inline preview, truncation flag and metadata
+to one received datagram. Checking the missing-block request alone
+does not establish delivery.
+
+[RFC 9177 ?4.4](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.4)
+defines the selectors and [?7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.2)
+describes pacing. Recovery is a service requirement of this profile.
+Exact App ticks, preview capacity and late collection are fixture
+conditions. These checks give no timing, protected or server credit.
+
 ## Spacing between upload repair sets
 
 Use the long client fixture with one shared token. Capture and verify

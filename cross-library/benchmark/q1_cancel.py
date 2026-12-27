@@ -638,7 +638,7 @@ def order(body_token=False, pressure=False, *, response_tokens=False):
 
 def plan(files, body_token=False, pressure=False, *, response_tokens=False,
          reply_recovery=False, reply_large=False, continue_recovery=False, reply_isolation=False, combined=False,
-         repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
+         combined_delivery=False, repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
          reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
          immediate_reply=False, notify=False, notify_continue=False, notify_age=False, report_ids=False, report_match=False):
     scope = "/body-token" if body_token else "/slot-pressure" if pressure else ""
@@ -646,8 +646,8 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
         scope = "/response-tokens/1"
     binaries = [digest(p) for p in files]
     modes = (body_token, pressure, response_tokens, reply_recovery, reply_large, continue_recovery,
-             reply_isolation, combined, repair_spacing, repair_feedback, reply_spacing, reply_progress,
-             reply_late_poll, upload_history, deferred_reply, deferred_progress, immediate_reply, notify,
+             reply_isolation, combined, combined_delivery, repair_spacing, repair_feedback, reply_spacing,
+             reply_progress, reply_late_poll, upload_history, deferred_reply, deferred_progress, immediate_reply, notify,
              notify_continue, notify_age, report_ids, report_match)
     single = any(modes[3:])
     require(sum(modes) <= 1, "separate control schedules")
@@ -711,11 +711,14 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
                       "7252/4.4", "7252/5.3.2", "7252/5.10.5", "7252/5.10.6"]
         if reply_progress or reply_late_poll:
             references.append("9177/10.3.2")
-    elif combined:
+    elif combined or combined_delivery:
         import q1_combined
         import q1_continue
-        profile = q1_combined.PROFILE
-        schedule = q1_combined.schedule()
+        if combined_delivery:
+            profile, schedule = q1_combined.DELIVERY, q1_combined.delivery_schedule()
+            references.extend(["9177/4.6", "7252/4.5"])
+        else:
+            profile, schedule = q1_combined.PROFILE, q1_combined.schedule()
         helpers.extend((q1_combined, q1_continue))
         references.extend(["9177/4.4", "9177/4.7", "9177/7.1", "7252/5.3.2", "7252/5.10.5",
                            "7252/5.10.6"])
@@ -761,7 +764,7 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
 
 def verify(folder, files, seal, body_token=False, pressure=False, *, response_tokens=False,
            reply_recovery=False, reply_large=False, continue_recovery=False, reply_isolation=False, combined=False,
-           repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
+           combined_delivery=False, repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
            reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
            immediate_reply=False, notify=False, notify_continue=False, notify_age=False, report_ids=False, report_match=False):
     finish = read_record(folder/"finish.json", seal, "finish receipt mismatch")
@@ -769,7 +772,7 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
             and all(type(pin) is str for pin in finish["hashes"]), "invalid finish receipt")
     frozen = plan(files, body_token, pressure, response_tokens=response_tokens,
                   reply_recovery=reply_recovery, reply_large=reply_large, continue_recovery=continue_recovery,
-                  reply_isolation=reply_isolation, combined=combined,
+                  reply_isolation=reply_isolation, combined=combined, combined_delivery=combined_delivery,
                   repair_spacing=repair_spacing, repair_feedback=repair_feedback, reply_spacing=reply_spacing,
                   reply_progress=reply_progress, reply_late_poll=reply_late_poll,
                   upload_history=upload_history, report_ids=report_ids, report_match=report_match,
@@ -817,13 +820,13 @@ def save(path, obj):
 
 def capture(folder, files, body_token=False, pressure=False, *, response_tokens=False,
             reply_recovery=False, reply_large=False, continue_recovery=False, reply_isolation=False, combined=False,
-            repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
+            combined_delivery=False, repair_spacing=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
             reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
             immediate_reply=False, notify=False, notify_continue=False, notify_age=False, report_ids=False, report_match=False):
     require(not folder.is_relative_to(ROOT) and not folder.exists(), "new private destination required")
     frozen = plan(files, body_token, pressure, response_tokens=response_tokens,
                   reply_recovery=reply_recovery, reply_large=reply_large, continue_recovery=continue_recovery,
-                  reply_isolation=reply_isolation, combined=combined,
+                  reply_isolation=reply_isolation, combined=combined, combined_delivery=combined_delivery,
                   repair_spacing=repair_spacing, repair_feedback=repair_feedback, reply_spacing=reply_spacing,
                   reply_progress=reply_progress, reply_late_poll=reply_late_poll,
                   upload_history=upload_history, report_ids=report_ids, report_match=report_match,
@@ -851,7 +854,7 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
         require(sum(p.stat().st_size for p in folder.iterdir()) <= 8*1024**2, "evidence budget")
     require(plan(files, body_token, pressure, response_tokens=response_tokens,
                  reply_recovery=reply_recovery, reply_large=reply_large, continue_recovery=continue_recovery,
-                 reply_isolation=reply_isolation, combined=combined,
+                 reply_isolation=reply_isolation, combined=combined, combined_delivery=combined_delivery,
                  repair_spacing=repair_spacing, repair_feedback=repair_feedback, reply_spacing=reply_spacing,
                  reply_progress=reply_progress, reply_late_poll=reply_late_poll,
                  upload_history=upload_history, report_ids=report_ids, report_match=report_match,
@@ -889,6 +892,8 @@ if __name__ == "__main__":
                       help="check NON Q-Block1 timing across requested repair sets")
     mode.add_argument("--repair-feedback", action="store_true",
                       help="deliver a second Q-Block1 missing report during queued repairs")
+    mode.add_argument("--combined-delivery", action="store_true",
+                      help="check a complete multi-set reply after delayed upload feedback")
     mode.add_argument("--combined", action="store_true",
                       help="check client reply recovery, delayed upload feedback and caller metadata")
     mode.add_argument("--deferred-progress", action="store_true",
@@ -916,7 +921,8 @@ if __name__ == "__main__":
     images = [p.resolve(strict=True) for p in args.images]
     selected = dict(response_tokens=args.response_tokens, reply_recovery=args.reply_recovery,
                     reply_large=args.reply_large, continue_recovery=args.continue_recovery, reply_isolation=args.reply_isolation,
-                    combined=args.combined, repair_spacing=args.repair_spacing,
+                    combined=args.combined, combined_delivery=args.combined_delivery,
+                    repair_spacing=args.repair_spacing,
                     repair_feedback=args.repair_feedback, reply_spacing=args.reply_spacing,
                     reply_progress=args.reply_progress, reply_late_poll=args.reply_late_poll,
                     upload_history=args.upload_history, report_ids=args.report_ids, report_match=args.report_match,
