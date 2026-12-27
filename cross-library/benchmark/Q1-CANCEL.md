@@ -1022,3 +1022,52 @@ and the finish digest. Compare the controls for the same Reset time.
 Keep these results separate from the earlier schedule. Block number,
 send order and set membership remain linked. The App clock cannot measure
 the network delay or establish which internal state the server kept.
+
+## Ordinary GET with one receive body
+
+Use the opt-in `full-response-probe` build of `q1-cancel`. The retention role
+uses the snapshot accessor. It requires a client exposing the next timeout,
+the number of occupied receive bodies and the original receipt time. Run
+from this directory with a new private destination and one image.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY IMAGE --retention
+python -B q1_cancel.py NEW_DIRECTORY IMAGE --retention --verify FINISH_SHA256
+```
+
+These are unprotected IPv4 UDP exchanges with a scripted origin and a
+programmed clock. Support for Q-Block2 is known in advance. Each of the
+38 cases runs in forward and reverse order in its own process. Archive
+the printed digest separately along with the source, toolchain, build
+options and image identities. An interrupted trial earns no credit.
+
+A NON GET selects `data?left`. Deliver blocks 0 and 2 of a 2,819-byte
+response at 2 ms and withhold block 1. There is one 4,096-byte receive
+body. Use Max-Age 1, 5 or 180 seconds, or omit the option. The two
+initial payloads have the same validator, age and arrival time. For this
+profile the limit is the earlier of the partial timeout (247 seconds)
+and Max-Age (60 seconds if omitted), measured from that arrival.
+[RFC 9177 ?4.4](https://www.rfc-editor.org/rfc/rfc9177.html#section-4.4)
+recommends this limit. See also [?7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.2)
+and [RFC 7252 ?5.10.5](https://www.rfc-editor.org/rfc/rfc7252.html#section-5.10.5).
+A service failure alone does not establish a mandatory protocol violation.
+
+* Check the first wake-up against both the recovery timer and the limit.
+  Poll at the programmed timer boundaries. On reaching the limit, release
+  the partial body before requesting repairs or accepting late completion.
+  Before expiry verify the original header, timestamp, 128-byte prefix
+  and every retained byte. After expiry this adapter expects `TimedOut`.
+* Start a second NON GET for `data?right`. Its first block arrives two
+  milliseconds after launch. Use this arrival to decide whether the
+  receive slot should still be full. Verify explicit saturation while
+  full and the complete 1,529-byte response when free.
+* Compare the normal 230,000 ms absolute deadline with a deadline set to
+  1,002 ms for Max-Age 1. In the latter control expect `DeadlineExceeded`.
+  Separately cancel before or after expiry. Check every call result and
+  the final empty timer and slot. A late repair before cancellation still
+  counts as a failure even when the next request succeeds.
+
+The exact wake-up, error names and storage checks are local API criteria.
+The trial records can contain more than one fault. Count each trial once.
+This profile gives no Observe, protected traffic, wall-clock or hardware
+credit.
