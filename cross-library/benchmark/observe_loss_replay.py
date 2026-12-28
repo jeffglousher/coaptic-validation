@@ -110,9 +110,10 @@ class ReusedHistory(ValueError):
 
 
 def audit(raw, pin, suite, library, acquisition, *, receipt_version=12):
-    require(receipt_version in (12, 14), "unsupported OBS_11 receipt version")
+    require(receipt_version in (12, 14, 16), "unsupported OBS_11 receipt version")
     require(acquisition is not None, "hosted receipt required")
-    report = census.audit(raw, pin, suite, library, acquisition=acquisition, pre_refresh=receipt_version == 12)
+    report = census.audit(raw, pin, suite, library, acquisition=acquisition, pre_refresh=receipt_version == 12,
+                          pre_terminal=receipt_version == 14)
     require("OBS" in report["bound_groups"], "missing OBS receipt")
     scheduled = [r for r in report["rows"] if r["id"] == "TD_COAP_OBS_11"]
     grades = {(r["client"], r["server"]): r["status"] for r in scheduled}
@@ -158,7 +159,7 @@ def main():
     cli.add_argument("archive", type=Path)
     for name in ("sha256", "suite", "library", "acquisition"):
         cli.add_argument("--" + name, required=True)
-    cli.add_argument("--receipt-version", type=int, choices=(12, 14), default=12)
+    cli.add_argument("--receipt-version", type=int, choices=(12, 14, 16), default=12)
     args = cli.parse_args()
     try:
         with args.archive.open("rb") as stream:

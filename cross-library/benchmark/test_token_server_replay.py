@@ -46,6 +46,15 @@ class TokenControls(unittest.TestCase):
     def test_controls_do_not_replace_scheduled_results(self):
         data = sample()
         self.assertEqual(replay.exit_code(check(data)), 0)
+        for group in (replay.CORE, replay.CONTROLS):
+            data[group]["schema"] = "plugtest-census/16"
+            with self.assertRaises(ValueError):
+                check(data)
+        raw = packed(data)
+        current = replay.audit(raw, replay.digest(raw), SUITE, LIBRARY,
+                               acquisition="418.2", receipt_version=16)
+        self.assertEqual(current["controls"], check(sample())["controls"])
+        data = sample()
         for r in data[replay.CORE]["rows"]:
             if r["id"] == "TD_COAP_CORE_12" and r["client"] == "coaptic":
                 r["status"] = "WRONG_TOKEN_LENGTH"
