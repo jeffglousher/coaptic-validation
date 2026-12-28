@@ -24,6 +24,9 @@ button:hover{border-color:#103855;box-shadow:inset 0 0 0 1px}
 :focus-visible{outline:3px solid #5e27a4;outline-offset:2px}
 section,article{margin-top:1rem}
 form{margin-top:1rem}
+.directions{max-width:30rem;white-space:normal;margin-bottom:.75rem}
+.directions caption{text-align:left;font-weight:650;margin-bottom:.35rem}
+#citation-note{padding:.6rem;background:#e6f1ff;color:#132f50}
 #counts{font-weight:650;margin:.9rem 0}
 #grid{max-height:32rem;overflow:auto;border:1px solid #afbecc;background:white}
 table{width:100%;border-spacing:0;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:.9rem}
@@ -56,6 +59,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font: .87rem/1.5 ui-monospace,mo
 <body>
 <main>
 <nav aria-label="Local exports"><a href="summary.md">Markdown</a><a href="cells.csv">Positions CSV</a>
+<a href="references.csv" id="reference-csv" hidden>Reference CSV</a>
 <a href="evidence.csv">Follow-up CSV</a><a href="record.json">Canonical record</a></nav>
 <h1>Native coverage comparison</h1>
 <p id="scope"></p>
@@ -73,9 +77,11 @@ A separate check leaves the original grades unchanged. A pair result alone canno
 <label><span id="status-label">Status in this view</span><select id="status"></select></label>
 <label><span id="revision-label">Revision or version</span><input type="search" id="revision" placeholder="Type a prefix"></label>
 <label>Profile<input type="search" id="profile" placeholder="Search profiles"></label>
+<label id="citation-label" hidden>Section or related Plugtest<select aria-describedby="citation-note" id="citation"></select></label>
 <label>Requirement, scope or ID<input type="search" id="query" placeholder="e.g. 7959 or #12"></label>
 <button type="reset">Reset filters</button>
 </form>
+<p id="citation-note" hidden></p>
 <p role="status" aria-live="polite" id="counts"></p>
 <p id="key">Columns show each implementation or the server in a pair. Pair rows name the client.
 Choose a status for details. A dash means outside this view. Scroll across for more columns.</p>
@@ -93,6 +99,17 @@ const byId = id => document.getElementById(id);
 const data = JSON.parse(byId("input").textContent);
 const base = data.register, review = data.review;
 const proof = data.source_replay;
+const standards = data.standards;
+const citations = new Map();
+if (standards) {
+  for (const [name, c] of Object.entries(standards.cases)) {
+    const choices = [...c.related, ...c.refs];
+    if (!c.refs.length) choices.push("Suite policy");
+    if (c.refs.some(ref => !standards.sections[ref].points.length)) choices.push("Section context");
+    if (c.refs.some(ref => Object.keys(standards.sections[ref].verified).length)) choices.push("Section errata");
+    citations.set(name, choices);
+  }
+}
 const repeat = data.repeat;
 if (repeat) byId("view").add(new Option("Reverse UDP repeat", "repeat"));
 const servers = data.observe_servers;
@@ -150,6 +167,17 @@ const statusOptions = () => select("status", rows.map(r => r.values[byId("view")
 select("peer", peers);
 select("role", rows.map(r => r.c.role));
 select("workload", rows.map(r => r.c.case));
+if (standards) {
+  byId("reference-csv").hidden = byId("citation-label").hidden = false;
+  select("citation", [...citations.values()].flat());
+  more(byId("context"), "Standards review and related schedule", {
+    scope:standards.scope, plan:standards.plan_sha256, notes:standards.notes_sha256,
+    descriptions:standards.descriptions_sha256, definitions:standards.cases_sha256,
+    index:standards.feed_sha256, map:standards.map_sha256, originals:standards.originals,
+    errata_review:standards.errata_review_sha256, directions:standards.directions_sha256,
+    related_schedule:standards.schedule
+  });
+}
 statusOptions();
 if (decisions) {
   select("blocker", rows.flatMap(r => r.blockers));
@@ -194,6 +222,72 @@ more(byId("context"), "Scope, input hashes and receipts", {
   receipts:review.evidence, reviews:review.reviewer, omissions:data.omissions_sha256,
   omission_scope:data.omissions?.scope, capacity_plan:data.omissions?.limits_plan
 });
+function relatedSchedule(pane, name) {
+  const table = node("table");
+  table.className = "directions";
+  table.append(node("caption", "Selected Plugtest · " + name + " · schedule only"));
+  const head = node("tr");
+  for (const role of ["Client", "Server"]) {
+    const col = node("th", role);
+    col.scope = "col";
+    head.append(col);
+  }
+  const headers = node("thead"), body = node("tbody");
+  headers.append(head);
+  for (const [td, client, server] of standards.schedule) {
+    if (td !== name) continue;
+    const row = node("tr");
+    row.append(node("td", client), node("td", server));
+    body.append(row);
+  }
+  table.append(headers, body);
+  pane.append(table);
+}
+function references(parent, name) {
+  const c = standards.cases[name];
+  const pane = node("section");
+  pane.append(node("h3", "Source review"), node("p", standards.scope));
+  if (!c.refs.length) pane.append(node("p", "Suite policy. No RFC section assigned."));
+  if (c.related.length) pane.append(node("p", "Related Plugtests · " + c.related.join(", ")));
+  const selected = byId("citation").value;
+  if (c.related.includes(selected)) relatedSchedule(pane, selected);
+  for (const ref of c.refs) {
+    const entry = standards.sections[ref];
+    const group = node("details");
+    const origin = c.catalog.includes(ref) ? "Catalog" : "Additional";
+    const count = entry.points.length;
+    const summary = count ? count + (count === 1 ? " passage" : " passages") : "Section context";
+    const ids = Object.keys(entry.verified);
+    const label = origin + " · " + ref + " · " + summary + (ids.length ? " · Section errata " + ids.join(", ") : "");
+    group.append(node("summary", label));
+    const number = ref.split("/")[0];
+    const link = node("a", "RFC " + number + " plain text · lines " + entry.first + "–" + entry.last);
+    link.href = "https://www.rfc-editor.org/rfc/rfc" + number + ".txt";
+    link.rel = "noreferrer";
+    group.append(link);
+    if (!count) group.append(node("p", entry.context), node("p", "No individual passage at this exact heading."));
+    for (const id of ids) {
+      const report = node("a", "Verified erratum " + id);
+      report.href = "https://www.rfc-editor.org/errata/eid" + id;
+      report.rel = "noreferrer";
+      const note = node("p");
+      note.append(report, node("span", " · " + entry.verified[id].review));
+      group.append(note);
+    }
+    for (const p of entry.points) {
+      const local = p.column ? "Line " + p.first + ", column " + p.column + " · " + p.term :
+        "Lines " + p.first + "–" + p.last;
+      group.append(node("h4", local + " · " + p.role), node("p", p.interpretation), node("p", "Scope · " + p.limit));
+      if (p.correction) group.append(node("p", "Reviewed correction · " + p.correction));
+      if (p.overlap.length) group.append(node("p", "Line overlap · " + p.overlap.join(", ") +
+        ". Check the affected text before applying the correction."));
+    }
+    if (selected === ref || (selected === "Section context" && !count) ||
+        (selected === "Section errata" && ids.length)) group.open = true;
+    pane.append(group);
+  }
+  parent.append(pane);
+}
 function show(r, focus) {
   const detail = byId("detail");
   detail.replaceChildren();
@@ -271,6 +365,7 @@ function show(r, focus) {
   pair("Next step", r.accounting.action);
   if (c.next_step !== r.accounting.action) pair("Register guidance", c.next_step);
   detail.append(list);
+  if (standards) references(detail, c.case);
   if (r.sample) more(detail, "Repeat sample, packet and ownership hashes", {
     sample:r.sample, plan:repeat.plan, manifest:repeat.manifest,
     images:Object.fromEntries(actors.map(name => [name, repeat.builds.images[name]]))
@@ -327,11 +422,18 @@ function display() {
   note.textContent = observeOnly ? servers.scope + " The filter groups cells by their grades across runs. Mixed means the grades differ." : note.defaultText;
   if (reverse) note.textContent = repeat.scope + " A drop marked Not reached gives no recovery result. Five client controls are separate.";
   if (pendingOnly) note.textContent = decisions.scope + " Participant matches either side. Missing on selects the endpoint, role and feature. Scheduled role selects a client, server or pair.";
+  const cited = standards && val("citation");
+  const message = byId("citation-note");
+  message.hidden = !cited;
+  message.textContent = cited ? "Native positions linked to " + cited +
+    ". Counts describe the selected native view. They give no Plugtest result or RFC coverage credit. " +
+    "An erratum in the section may concern a different passage." : "";
   const groups = new Map(), counts = new Map();
   let total = 0;
   for (const r of rows) {
     const {c, actors, values} = r;
     const status = values[view];
+    if (standards && val("citation") && !citations.get(c.case).includes(val("citation"))) continue;
     if (pendingOnly && (!r.pending || (val("blocker") && !r.blockers.includes(val("blocker"))))) continue;
     const versions = pendingOnly ? [c.version, c.server_version].filter(Boolean) : observeOnly ? r.serverVersions : cleanOnly ? r.cleanVersions : r.versions;
     const profiles = reverse ? fold([r.cleanProfiles, "IPv4 loopback", "Reverse UDP repeat"]) : pendingOnly ? fold([c.group, c.boundary, r.blockers]) : observeOnly ? r.serverProfile : cleanOnly ? r.cleanProfiles : r.profiles;
@@ -380,7 +482,7 @@ function display() {
     }
     body.append(tr);
   }
-  byId("counts").textContent = total + (total === 1 ? " position" : " positions") +
+  byId("counts").textContent = total + (cited ? " native" : "") + (total === 1 ? " position" : " positions") +
     [...counts].map(([s,n]) => " · " + n + " " + s).join("");
   show(null);
 }

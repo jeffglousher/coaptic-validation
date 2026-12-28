@@ -338,6 +338,9 @@ def render(record):
     servers = record.get("observe_servers")
     decisions = record.get("decisions")
     repeat = record.get("repeat")
+    standards = record.get("standards")
+    if standards:
+        import native_sources
     fields = ("id", "case", "role", "actor", "version", "server", "server_version", "grade",
               "original", "followup", "profile", "actual", "limit", "evidence", "clean", "disposition",
               "execution", "testability", "missing_native", "expected", "next_step")
@@ -351,6 +354,9 @@ def render(record):
         export[0].extend(["decision_source", "blocking_endpoints", "open_review_next_step", "other_controls"])
     if repeat:
         export[0].extend(["repeat_status", "repeat_loss", "repeat_evidence"])
+    if standards:
+        export[0].extend(["catalog_sections", "supplemental_sections", "related_plugtests",
+                          "headings_only", "section_errata"])
     evidence = [["cell", "source", "use", "outcome", "observation", "container", "pointer", "slot", "sidecar"]]
     for row in register["rows"]:
         cell = row["cell"]
@@ -378,6 +384,8 @@ def render(record):
         if repeat:
             sample = repeat["checks"].get(str(cell["id"]))
             export[-1].extend([sample["status"], sample["loss"], sample] if sample else ["", "", ""])
+        if standards:
+            export[-1].extend(native_sources.columns(standards["cases"][cell["case"]], standards))
         for trial in item.get("supplements", []):
             usage = "control" if trial["source"] in review["control_sources"] else "follow-up"
             evidence.append([cell["id"], trial["source"], usage, trial["outcome"], trial["observation"],
@@ -467,6 +475,8 @@ def render(record):
         lines.append(f"| [{c['id']}](index.html#cell-{c['id']}) | " + " | ".join(values)
                      + " | " + follow.get(c["id"], {}).get("state", "—")
                      + " | " + groups[c["id"]]["group"] + " |")
+    if standards:
+        lines.extend(native_sources.overview(standards))
     updates = [c for c in cells if c["original"] != c["grade"]]
     if updates:
         lines += ["", "## Historical updates", "",
@@ -483,8 +493,11 @@ def render(record):
     template = Path(__file__).with_suffix(".html").read_text(encoding="utf-8")
     require(template.count("@@RECORD@@") == 1, "invalid template")
     html = template.replace("@@RECORD@@", data.replace("<", "\\u003c"))
-    return {"record.json": data.encode(), "summary.md": ("\n".join(lines) + "\n").encode(),
-            "cells.csv": csv_data(export), "evidence.csv": csv_data(evidence), "index.html": html.encode()}
+    files = {"record.json": data.encode(), "summary.md": ("\n".join(lines) + "\n").encode(),
+             "cells.csv": csv_data(export), "evidence.csv": csv_data(evidence), "index.html": html.encode()}
+    if standards:
+        files["references.csv"] = csv_data(native_sources.passages(standards))
+    return files
 
 
 def main():
@@ -502,6 +515,7 @@ def main():
                         help="sealed Observe server run, starting with the role review reference")
     parser.add_argument("--decisions", nargs=4, type=Path, metavar=("ARCHIVE", "APPROVAL", "REGISTER", "OPEN"))
     parser.add_argument("--approval-sha256")
+    parser.add_argument("--standards", nargs=2, type=Path, metavar=("ORIGINALS", "INDEX"))
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--verify", action="store_true")
     args = parser.parse_args()
@@ -538,6 +552,10 @@ def main():
         record["repeat"] = verify_repeat(record["source_replay"], args.rebuild, Path(folder), plan, manifest,
                                          Path(python), Path(launcher), load)
         record["schema"] = "native-comparison/6"
+    if args.standards:
+        from native_sources import verify as verify_sources
+        record["standards"] = verify_sources(record["register"], *args.standards)
+        record["schema"] = "native-comparison/7"
     files = render(record)
     if not args.verify:
         args.out.mkdir()

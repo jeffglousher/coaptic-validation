@@ -60,6 +60,32 @@ Check those against the original captures before relying on the observations.
 This report checks consistency and linkage only. Controls, archived results
 and later diagnostics confer no additional clean credit.
 
+### Inspect the original sections behind a position
+
+Add `--standards ORIGINALS INDEX` using the [plain-text originals and errata
+index](#check-original-rfc-references). This checks the 370 scheduled positions
+against the reviewed obligations, including both endpoints and versions.
+Keep the same inputs for `--verify`. Grades stay independent of these links.
+
+Use **Section or related Plugtest** to select an exact section such as
+`7252/4.2`, a related description, or a reference category. Open a position
+and expand its sources. The plain-text links lead to the RFC Editor when
+selected. Local review needs no network. The source notes give the suite's
+interpretation, affected role and limits. Check applicability against the
+cell's obligation before treating a passage as a rule for that endpoint.
+
+The [notes](native_sections.json) cover 313 locations across 66 sections.
+**Section context** selects cases citing the ten sections without individual
+reviewed passages. Each has a short explanation of its purpose. A parent
+heading can have separately reviewed child sections. **Suite policy**
+identifies the two workloads with no RFC citation. **Section errata** flags
+a verified correction in the section even if it concerns a different passage.
+`references.csv` includes original line ranges, explicit links and overlaps.
+`cells.csv` keeps catalog citations separate from supplemental references.
+The 20 related Plugtest descriptions have 60 scheduled directions. Select
+a description and open a cell to see its scheduled pairs. Use the
+[execution census](#reconcile-the-hosted-plugtest-schedule) for their results.
+
 ### Replay the recorded five-library sources
 
 For the Windows IPv4 loopback archive, add both `--source-matrix MATRIX.json`
