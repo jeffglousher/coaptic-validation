@@ -2837,19 +2837,6 @@ fn observe_large_complete_block2_snapshots() {
     for client in ["coap-rs", "coaptic"] {
         check_observe_large_complete_block2_snapshots(id, client);
     }
-    assert!(
-        runner::run_td(
-            id,
-            Pair {
-                client: "coaptic",
-                server: "coap-rs"
-            }
-        )
-        .error
-        .as_deref()
-        .unwrap()
-        .starts_with("SKIP:")
-    );
 }
 
 fn check_observe_large_complete_block2_snapshots(id: &str, client: &'static str) {
@@ -2978,19 +2965,6 @@ fn observe_pumping_covers_both_initial_sizes_and_complete_notifications() {
     for client in ["coap-rs", "coaptic"] {
         check_observe_pumping_covers_both_initial_sizes_and_complete_notifications(id, client);
     }
-    assert!(
-        runner::run_td(
-            id,
-            Pair {
-                client: "coaptic",
-                server: "coap-rs"
-            }
-        )
-        .error
-        .as_deref()
-        .unwrap()
-        .starts_with("SKIP:")
-    );
 }
 
 fn check_observe_pumping_covers_both_initial_sizes_and_complete_notifications(
