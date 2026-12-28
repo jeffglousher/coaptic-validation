@@ -10,6 +10,9 @@ For side-by-side library results, see the
 common wire cases to each configured library and records both client/server
 directions, along with sourced capability matrices.
 
+For release-maintenance checks, CI baseline pinning, and current `PARTIAL`
+boundaries, see the [handover and release-maintenance guide](HANDOVER.md).
+
 ## Run
 
 Clone the library into the ignored `coaptic/` directory and check out the full
