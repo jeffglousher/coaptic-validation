@@ -1291,6 +1291,11 @@ fn grade_observe_terminal(packets: &[Packet], deleted: bool) -> Result<(), Strin
         32 => {
             let (client, server) = packets.split_at(16);
             observe_taps(client, server, 16)?;
+            // The three waits start after the client receives the readback.
+            // A delayed response can leave a sufficient gap only on the server.
+            if client[10].t_ns.saturating_sub(client[9].t_ns) < 3_000_000_000 {
+                return Err("Observe terminal incomplete client quiet time".into());
+            }
             server
         }
         _ => return Err("Observe terminal requires one or two full taps".into()),

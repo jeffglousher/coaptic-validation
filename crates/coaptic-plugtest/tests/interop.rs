@@ -2157,6 +2157,14 @@ fn observed_resource_terminal_errors_and_recovery() {
             .grade(id, &Capture::from_packets(unique.clone()))
             .unwrap();
         check_published_terminal(&catalog, id, &unique);
+        if client == "coaptic" {
+            assert_eq!(packets.len(), 32);
+            let mut late = packets.clone();
+            late[9].t_ns = late[10].t_ns - 2_999_999_999;
+            assert!(late[9].t_ns > packets[9].t_ns);
+            let error = catalog.grade(id, &Capture::from_packets(late)).unwrap_err();
+            assert!(error.contains("incomplete client quiet time"), "{error}");
+        }
         let mut copied = packets.clone();
         copied.push(copied[0].clone());
         assert!(catalog.grade(id, &Capture::from_packets(copied)).is_err());
