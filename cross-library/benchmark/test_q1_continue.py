@@ -283,6 +283,99 @@ class RepairSpacing(unittest.TestCase):
             self.assertEqual(self.model("first-edge", fault=fault)[0], "INCOMPLETE", fault)
 
 
+class RepairBoundary(unittest.TestCase):
+    def model(self, case, fault=""):
+        tick, lost = probe.BOUNDARY_CASES[case]
+        initial = {0: list(range(10)), 2000: list(range(10, 20))}
+        emissions = {}
+        serial = 0
+        reported = stored = False
+
+        def step(action, now, packet=None, channel=0):
+            nonlocal serial, reported, stored
+            self.assertEqual(channel, 0)
+            if action == "take":
+                return [], ["STORED" if stored and fault != "caller" else "PENDING"]
+            self.assertEqual(action, "boundary" if now == 0 else "poll")
+            if packet is not None:
+                if reported:
+                    self.assertEqual(packet, bytes.fromhex("584456417131746f6b656e73ff73746f726564"))
+                    stored = True
+                    return [], []
+                self.assertEqual(now, tick)
+                self.assertEqual(packet, bytes.fromhex("588856407131746f6b656e73c20110ff") + bytes(lost))
+                reported = True
+                # Model a queue of losses followed by the unsent tail.
+                for n in lost:
+                    base = n - n % 10
+                    emissions.setdefault(base, []).append(n)
+                if fault == "burst":
+                    emissions.clear()
+                    emissions[0] = list(lost)
+                if tick < 4000 and fault != "omit-tail":
+                    emissions[20] = [20, 21, 22, 23]
+            nums = initial.get(now, [])
+            if now == 4000 and (tick > now or fault == "stale-deadline"):
+                nums = [20, 21, 22, 23]
+            if reported:
+                delay = {"early": 1999, "late": 2001}.get(fault, 2000)
+                for i, group in enumerate(emissions.values()):
+                    if now == tick + i * delay:
+                        nums = group[::-1] if fault == "reverse" else group
+            packets = []
+            for n in nums:
+                serial += 1
+                mid = 1 if reported and fault == "mid" else serial
+                block = (16*n + (6 if n == 23 else 14)).to_bytes(1 + int(n >= 16), "big")
+                opts = [(11, b"sink"), (19, block), (60, b"\x5c\x01"), (292, b"A")]
+                data = bytes(i % 251 for i in range(1024*n, min(23553, 1024*(n+1))))
+                if n == 23 and fault == "tail":
+                    data = b""
+                packets.append(driver.wire.coap_message(3, mid, b"q1tokens", opts, data, non=True))
+            return packets, ["POLL_ERROR"] if fault == "poll" and now == tick else []
+
+        return driver.judge({"role": "continue", "case": "boundary-" + case}, step)
+
+    def test_schedule(self):
+        plan = driver.plan([Path(__file__)], repair_boundary=True)
+        self.assertEqual(plan["profile"], probe.BOUNDARY_PROFILE)
+        self.assertIn("9177/5", plan["references"])
+        first, reverse = plan["order"][:15], plan["order"][15:]
+        self.assertEqual(first, reverse[::-1])
+        inputs = set()
+        for side, role, case in first:
+            self.assertEqual((side, role), (0, "continue"))
+            name = case.removeprefix("boundary-")
+            tick, numbers = probe.BOUNDARY_CASES[name]
+            self.assertEqual(numbers, sorted(set(numbers)))
+            self.assertTrue(all(0 <= n < (20 if tick == 2100 else 24) for n in numbers))
+            inputs.add((tick, tuple(numbers)))
+            grade, marks = self.model(name)
+            self.assertEqual(grade, "PASS", (name, marks))
+            self.assertEqual(marks["terminal"], ["STORED"])
+        self.assertEqual(len(inputs), 15)
+        with self.assertRaises(ValueError):
+            driver.plan([Path(__file__)], repair_spacing=True, repair_boundary=True)
+
+    def test_boundary_and_unsent_tail(self):
+        for case, expected in (
+            ("open-mixed", [[2100, [8, 9]], [4100, [10, 12]], [6100, [20, 21, 22, 23]]]),
+            ("sent-mixed", [[4100, [8, 9]], [6100, [10, 12]], [8100, [20, 23]]]),
+            ("sent-skip", [[4100, [0]], [6100, [23]]]),
+        ):
+            self.assertEqual(self.model(case)[1]["emissions"], expected)
+            result, marks = self.model(case, "burst")
+            self.assertEqual(result, "FAIL")
+            self.assertEqual(marks["terminal"], ["STORED"])
+        for case in ("open-four", "sent-six"):
+            self.assertEqual(self.model(case, "burst")[0], "PASS")
+
+    def test_reject_bad_schedule_or_delivery(self):
+        for fault in ("early", "late", "stale-deadline", "omit-tail", "reverse", "mid", "caller", "tail"):
+            self.assertEqual(self.model("open-mixed", fault)[0], "FAIL", fault)
+        self.assertEqual(self.model("open-mixed", "poll")[0], "INCOMPLETE")
+
+
 class RepairFeedback(unittest.TestCase):
     def run_case(self, slot, kind, fault=""):
         at = (11249, 13874)[slot-1]

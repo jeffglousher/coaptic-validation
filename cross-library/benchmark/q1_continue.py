@@ -47,7 +47,7 @@ class PollError(Exception):
 
 
 def judge(row, step):
-    if row["case"].startswith(("spacing-", "queued-")):
+    if row["case"].startswith(("spacing-", "queued-", "boundary-")):
         return spacing(row, step)
     marks = dict(stage="prefix", windows=[], counts=[], terminal="uncollected", block_errors=[])
     try:
@@ -161,6 +161,33 @@ def exercise(row, step, marks):
     if poll(tick + 1, final) != ([], []) or step("take", tick + 1) != ([], ["STORED"]):
         return "FAIL", marks
     return finish(tick + 1, "stored")
+
+
+BOUNDARY_PROFILE = "unprotected-app-q1-repair-boundary/1"
+# Keep the original spacing profile and its longer final block independent.
+BOUNDARY_BODY = BODY[:23 * 1024 + 1]
+BOUNDARY_CASES = {
+    "open-first": (2100, [8, 9]),
+    "open-second": (2100, [10, 12]),
+    "open-four": (2100, [5, 7, 8, 9]),
+    "open-edge": (2100, [9, 10]),
+    "open-mixed": (2100, [8, 9, 10, 12]),
+    "sent-first": (4100, [8, 9]),
+    "sent-second": (4100, [10, 12]),
+    "sent-last": (4100, [20, 23]),
+    "sent-six": (4100, [1, 2, 3, 4, 8, 9]),
+    "sent-first-edge": (4100, [9, 10]),
+    "sent-second-edge": (4100, [19, 20]),
+    "sent-mixed": (4100, [8, 9, 10, 12, 20, 23]),
+    "sent-skip": (4100, [0, 23]),
+    "later-last": (8000, [20, 23]),
+    "later-mixed": (8000, [8, 9, 10, 12, 20, 23]),
+}
+
+
+def boundary_schedule():
+    first = [[0, "continue", "boundary-" + case] for case in BOUNDARY_CASES]
+    return first + first[::-1]
 
 
 SPACING_PROFILE = "unprotected-app-q1-repair-spacing/1"
@@ -304,13 +331,25 @@ def queued_repairs(row, step, observe, pending, decode, marks):
 def spacing(row, step):
     """Observe useful completion even when a repair crossed a set boundary."""
     queued = row["case"].startswith("queued-")
-    numbers = [9, 10, 20] if queued else REPAIRS[row["case"].removeprefix("spacing-")]
+    boundary = row["case"].startswith("boundary-")
+    if boundary:
+        report_tick, numbers = BOUNDARY_CASES[row["case"].removeprefix("boundary-")]
+        body, interval, action = BOUNDARY_BODY, 2000, "boundary"
+    else:
+        numbers = [9, 10, 20] if queued else REPAIRS[row["case"].removeprefix("spacing-")]
+        report_tick = 2*INTERVAL + 4000
+        body, interval, action = BODY, INTERVAL, "start"
     groups = [[n for n in numbers if n//10 == group] for group in sorted({n//10 for n in numbers})]
+    unfinished = report_tick < 2*interval
+    if unfinished:
+        # NUM 20..23 have never left the client. Expect them after repairs,
+        # but never include them in the list of lost packets.
+        groups.append([20, 21, 22, 23])
     seen = set()
     marks = dict(requested=numbers, emissions=[], terminal=[], errors=[])
 
     def observe(tick, frame=None, channel=0):
-        frames, events = step("start" if not tick else "poll", tick, frame, channel)
+        frames, events = step(action if not tick else "poll", tick, frame, channel)
         for event in events:
             if event == "WRONG_PEER" or event.startswith("BLOCK_ERROR "):
                 marks["errors"].append([tick, event])
@@ -330,10 +369,10 @@ def spacing(row, step):
                 opts, data = q.envelope(packet)
                 n = int.from_bytes(q.single(opts, 19, 3), "big") >> 4
                 want = {11: [b"sink"], 19: [uint(16*n + (14 if n < 23 else 6))],
-                        60: [uint(len(BODY))], 292: [b"A"]}
+                        60: [uint(len(body))], 292: [b"A"]}
                 if (n >= 24 or packet[:2] != b"\x58\x03" or packet[2:4] in seen
                         or wire.packet_token(packet) != TOKEN or opts != want
-                        or data != BODY[1024*n:1024*n+1024]):
+                        or data != body[1024*n:1024*n+1024]):
                     return None
                 seen.add(packet[2:4])
                 result.append(n)
@@ -347,8 +386,8 @@ def spacing(row, step):
         return ("INCOMPLETE" if "blocked" in marks else "PASS"), marks
 
     # Establish the set size and original spacing without a Continue.
-    for i in range(3):
-        tick = i*INTERVAL
+    for i in range(2 if unfinished else 3):
+        tick = i*interval
         if i and (observe(tick-1) or "blocked" in marks or not pending(tick-1)):
             marks["blocked"] = "initial spacing"
             return finish()
@@ -364,9 +403,12 @@ def spacing(row, step):
         return finish()
 
     # All NUMs are below 24, so their CBOR sequence is one byte per item.
-    tick = 2*INTERVAL+4000
+    tick = report_tick
+    if boundary and (observe(tick-1) or "blocked" in marks):
+        marks["blocked"] = "traffic before missing report"
+        return finish()
     packet = wire.coap_message(136, 0x5640, TOKEN, [(12, uint(272))], bytes(numbers), non=True)
-    remaining = set(numbers)
+    remaining = {n for group in groups for n in group}
     for group in groups:
         if packet is not None:
             frames = observe(tick, packet)
@@ -375,7 +417,13 @@ def spacing(row, step):
             # Keep early and late emissions, including those that used a
             # newly sampled timeout. Check the original due poll separately.
             start = tick
-            for delta in (1999, 2000, INTERVAL-1, INTERVAL, 2999, 3000):
+            polls = (1999, 2000, INTERVAL-1, INTERVAL, 2999, 3000)
+            if boundary:
+                # Also check the original tail deadline after early feedback.
+                polls = (1, 1999, 2000, 2001)
+                if unfinished and start == report_tick:
+                    polls = (1, 1899, 1900, 1901, 1999, 2000, 2001)
+            for delta in polls:
                 tick = start+delta
                 frames = observe(tick)
                 if frames:
@@ -385,9 +433,9 @@ def spacing(row, step):
                 if not pending(tick):
                     marks["errors"].append([tick, "early result"])
                     return finish()
-                if delta == INTERVAL and "blocked" not in marks:
+                if delta == interval and "blocked" not in marks:
                     marks["errors"].append([tick, "missed due poll"])
-            if frames and tick-start != INTERVAL:
+            if frames and tick-start != interval:
                 marks["errors"].append([tick, "wrong interval"])
         # A poll can emit attributable packets before returning an error.
         # Record their set and tick even when collection cannot continue.
@@ -400,6 +448,8 @@ def spacing(row, step):
             return finish()
         if sorted(nums) != group:
             marks["errors"].append([tick, "wrong set"])
+        elif boundary and nums != group:
+            marks["errors"].append([tick, "out of order"])
         if "blocked" in marks:
             return finish()
         if not pending(tick):
