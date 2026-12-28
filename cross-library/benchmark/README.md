@@ -88,6 +88,36 @@ With source inputs, they also match the clean suite and Coaptic revisions.
 The position export includes the SHA-256 of each clean result row, encoded
 as compact UTF-8 JSON with sorted keys. Packet bodies stay in the input.
 
+### Verify open positions and exclusions
+
+With the clean source replay, add the four original decision inputs and
+the independent digest of the approved decisions. In order, the inputs
+are the initial archive (`open-positions/1`), approval record
+(`native-decisions/1`), register (`native-register/2`) and open review
+(`open-paths/2`).
+
+```sh
+--decisions "$archive" "$approval" "$register" "$open" --approval-sha256 "$approval_pin"
+```
+
+The [decision reader](native_decisions.py) checks the original schedule,
+follow-up references and each position against the four pinned files.
+It requires 32 approved exclusions and 48 separate open positions on
+this frozen roster. It checks that adjacent controls match the reviewed
+direction and category. A different version, package test or host
+control earns no credit. Use the independent approval digest you retained
+at review time. A digest alone cannot establish who approved the decision.
+
+Select **Open prerequisites**. **Participant** includes either peer.
+**Missing on** names the exact implementation, version, role and feature
+identified by the review. Two features missing on one endpoint still count
+as one blocked position. A physical test is separate and requires specific
+authorization. Use the position CSV for the structured endpoint list and
+the original review's next check. The detail, Markdown and CSV show the
+category, actor, profile and link count of adjacent controls without grade
+credit. Search by scope, applicability or control type. The version filter
+matches the scheduled endpoints, even when a control used a newer build.
+
 ### Replay separate Observe server runs
 
 With the source replay inputs, add `--observe-run DIRECTORY SEAL_SHA256`

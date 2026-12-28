@@ -66,11 +66,12 @@ A separate check leaves the original grades unchanged. A pair result alone canno
 <label>View<select id="view"><option value="grade">Register</option><option value="clean">Clean rebuild</option>
 <option value="coverage">Execution coverage</option>
 <option value="follow">Follow-up review</option><option value="work">Open and excluded</option></select></label>
-<label>Implementation<select id="peer"></select></label>
-<label>Role<select id="role"></select></label>
+<label>Participant<select id="peer"></select></label>
+<label id="blocker-label" hidden>Missing on<select id="blocker"></select></label>
+<label>Scheduled role<select id="role"></select></label>
 <label>Workload<select id="workload"></select></label>
 <label><span id="status-label">Status in this view</span><select id="status"></select></label>
-<label>Revision or version<input type="search" id="revision" placeholder="Type a prefix"></label>
+<label><span id="revision-label">Revision or version</span><input type="search" id="revision" placeholder="Type a prefix"></label>
 <label>Profile<input type="search" id="profile" placeholder="Search profiles"></label>
 <label>Requirement, scope or ID<input type="search" id="query" placeholder="e.g. 7959 or #12"></label>
 <button type="reset">Reset filters</button>
@@ -93,6 +94,9 @@ const data = JSON.parse(byId("input").textContent);
 const base = data.register, review = data.review;
 const proof = data.source_replay;
 const servers = data.observe_servers;
+const decisions = data.decisions;
+if (decisions) byId("view").add(new Option("Open prerequisites", "pending"));
+const missingOn = item => item.implementation + " " + item.version + " · " + item.role + " · " + item.feature;
 if (servers) byId("view").add(new Option("Observe server runs", "observe"));
 if (proof) byId("view").add(new Option("Clean source replay", "replay"));
 const peers = Object.keys(base.versions).sort();
@@ -120,6 +124,8 @@ const rows = base.rows.map(row => {
   const profiles = fold([c.profile, ...row.trials.map(t => t.profile), ...names.flatMap(configurations),
                          ...(check?.supplements || []).map(s => s.source)]);
   const work = c.disposition === "Recorded" ? "" : (c.execution || c.disposition);
+  const pending = decisions?.checks[c.id];
+  const blockers = pending?.missing.map(missingOn) || [];
   const serverCheck = servers?.checks[c.id];
   const serverVersions = serverCheck ? [c.version, servers.sources.observer, servers.sources.builder,
                                          servers.sources.suite, servers.sources.core] : [];
@@ -127,10 +133,10 @@ const rows = base.rows.map(row => {
   const serverSearch = serverCheck ? fold([c.case, c.expected, c.references, servers.scope,
     servers.policy.rfc, servers.policy.expected, ...serverCheck.rows.flatMap(t =>
       [t.grade, t.wire, t.diagnostic, t.result.reason, t.note])]) : "";
-  return {c, row, check, serverCheck, serverVersions, serverProfile, serverSearch, actors, builds, profiles, versions, cleanProfiles, cleanVersions, accounting, omission,
+  return {c, row, check, pending, blockers, serverCheck, serverVersions, serverProfile, serverSearch, actors, builds, profiles, versions, cleanProfiles, cleanVersions, accounting, omission,
           search:fold([c.case, c.expected, c.references, row.obligation, row.basis.limit, c.missing_native, c.next_step,
                        c.profile, c.actual, c.limit, c.evidence, accounting.action, omission?.observations]),
-          values:{observe:serverCheck?.status || "", replay:proof?.checks[c.id].outcome || "", grade:c.grade, clean:c.clean, follow:check?.state || "", work, coverage:accounting.group}};
+          values:{pending:pending?.kind || "", observe:serverCheck?.status || "", replay:proof?.checks[c.id].outcome || "", grade:c.grade, clean:c.clean, follow:check?.state || "", work, coverage:accounting.group}};
 });
 const select = (id, values) => {
   const element = byId(id);
@@ -142,6 +148,11 @@ select("peer", peers);
 select("role", rows.map(r => r.c.role));
 select("workload", rows.map(r => r.c.case));
 statusOptions();
+if (decisions) {
+  select("blocker", rows.flatMap(r => r.blockers));
+  more(byId("context"), "Decision sources and approved exclusion IDs",
+       {scope:decisions.scope, counts:decisions.counts, pins:decisions.pins, approved:decisions.approved});
+}
 byId("scope").textContent = rows.length + " scheduled positions across " + peers.length +
   " libraries. " + follow.size + " historical passes were absent from the clean rebuild. " +
   "The follow-up view covers only those positions. Execution coverage counts each position once. " +
@@ -198,6 +209,18 @@ function show(r, focus) {
     }
     pair("Server scope", servers.scope);
   }
+  if (r.pending) {
+    pair("Scheduled direction", r.pending.direction);
+    pair("Missing on", r.blockers.join(", ") || "No missing native feature listed. Physical test required.");
+    pair("Open review", r.pending.next_step);
+    for (const control of r.pending.controls) {
+      pair(control.kind + " · zero grade credit", control.actor + " · " + control.profile +
+           " · " + control.links + (control.links === 1 ? " link" : " links"));
+    }
+    pair("Prerequisite profile", c.group);
+    pair("Applicability boundary", c.boundary);
+  }
+  if (decisions && c.exclusion) pair("Approval record SHA-256", decisions.pins.approval);
   pair("Register", c.grade + " · " + c.disposition);
   pair("Execution coverage", r.accounting.group);
   pair("Clean evidence", row.attempts["Clean rebuild"].evidence_type);
@@ -262,7 +285,8 @@ const tone = s => {
   if (s === "Packet pass") return "good";
   if (s === "Clean failure" || s === "Failed before loss") return "bad";
   if (["Pass needs review", "Needs hardware", "Nonpass omitted"].includes(s)) return "warn";
-  if (s === "No native path") return "hold";
+  if (s === "Physical test") return "warn";
+  if (s === "One peer" || s === "Both peers" || s === "No native path") return "hold";
   if (["PASS", "supported"].includes(s)) return "good";
   if (["FAIL", "failed"].includes(s)) return "bad";
   if (["Mixed", "PARTIAL", "partial", "pending", "AWAITING HARDWARE"].includes(s)) return "warn";
@@ -272,19 +296,25 @@ function display() {
   const val = key => byId(key).value.trim();
   const view = val("view"), q = val("query").toLowerCase(), rev = val("revision").toLowerCase();
   const cleanOnly = view === "replay" || view === "clean";
-  const observeOnly = view === "observe";
+  const observeOnly = view === "observe", pendingOnly = view === "pending";
+  byId("blocker-label").hidden = !pendingOnly;
+  byId("revision-label").textContent = pendingOnly ? "Scheduled endpoint version" : "Revision or version";
   byId("status-label").textContent = observeOnly ? "Status across runs" : "Status in this view";
   const note = byId("notice");
   if (!note.defaultText) note.defaultText = note.textContent;
   note.textContent = observeOnly ? servers.scope + " The filter groups cells by their grades across runs. Mixed means the grades differ." : note.defaultText;
+  if (pendingOnly) note.textContent = decisions.scope + " Participant matches either side. Missing on selects the endpoint, role and feature. Scheduled role selects a client, server or pair.";
   const groups = new Map(), counts = new Map();
   let total = 0;
   for (const r of rows) {
     const {c, actors, values} = r;
     const status = values[view];
-    const versions = observeOnly ? r.serverVersions : cleanOnly ? r.cleanVersions : r.versions;
-    const profiles = observeOnly ? r.serverProfile : cleanOnly ? r.cleanProfiles : r.profiles;
-    const search = observeOnly ? r.serverSearch : r.search;
+    if (pendingOnly && (!r.pending || (val("blocker") && !r.blockers.includes(val("blocker"))))) continue;
+    const versions = pendingOnly ? [c.version, c.server_version].filter(Boolean) : observeOnly ? r.serverVersions : cleanOnly ? r.cleanVersions : r.versions;
+    const profiles = pendingOnly ? fold([c.group, c.boundary, r.blockers]) : observeOnly ? r.serverProfile : cleanOnly ? r.cleanProfiles : r.profiles;
+    const search = pendingOnly ? fold([c.case, c.expected, c.references, c.finding, c.next_step, c.group,
+      r.row.basis.limit, c.boundary, c.limit, r.pending.next_step, r.pending.direction, r.blockers,
+      r.pending.controls.map(t => [t.kind, t.actor, t.profile])]) : observeOnly ? r.serverSearch : r.search;
     if (!status || (val("status") && val("status") !== status) ||
         (val("peer") && !actors.includes(val("peer"))) || (val("role") && c.role !== val("role")) ||
         (val("workload") && c.case !== val("workload")) ||

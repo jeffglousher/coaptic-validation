@@ -336,6 +336,7 @@ def render(record):
     groups = record["coverage"]
     replay = record.get("source_replay")
     servers = record.get("observe_servers")
+    decisions = record.get("decisions")
     fields = ("id", "case", "role", "actor", "version", "server", "server_version", "grade",
               "original", "followup", "profile", "actual", "limit", "evidence", "clean", "disposition",
               "execution", "testability", "missing_native", "expected", "next_step")
@@ -345,6 +346,8 @@ def render(record):
         export[0].extend(["source_replay", "clean_row_sha256", "clean_results_sha256"])
     if servers:
         export[0].extend(["observe_server_status", "observe_server_runs"])
+    if decisions:
+        export[0].extend(["decision_source", "blocking_endpoints", "open_review_next_step", "other_controls"])
     evidence = [["cell", "source", "use", "outcome", "observation", "container", "pointer", "slot", "sidecar"]]
     for row in register["rows"]:
         cell = row["cell"]
@@ -361,6 +364,14 @@ def render(record):
         if servers:
             comparison = servers["checks"].get(str(cell["id"]))
             export[-1].extend([comparison["status"], comparison["rows"]] if comparison else ["", ""])
+        if decisions:
+            review_row = decisions["checks"].get(str(cell["id"]))
+            if review_row:
+                export[-1].extend([review_row["kind"], review_row["missing"], review_row["next_step"],
+                                   review_row["controls"]])
+            else:
+                exclusion = cell["id"] in decisions["approved"]
+                export[-1].extend(["Approved exclusion" if exclusion else "Recorded", "", "", ""])
         for trial in item.get("supplements", []):
             usage = "control" if trial["source"] in review["control_sources"] else "follow-up"
             evidence.append([cell["id"], trial["source"], usage, trial["outcome"], trial["observation"],
@@ -405,6 +416,24 @@ def render(record):
                              f"{len(trial['result']['missing_ack_mids'])} | {trial['note']} |")
         for i, run in enumerate(servers["runs"], 1):
             lines.extend(["", f"Run {i} seal SHA-256 `{run['seal']}`"])
+    if decisions:
+        lines.extend(["", "## Open prerequisites", "", decisions["scope"], "",
+                      f"Approval record SHA-256 `{decisions['pins']['approval']}`", "",
+                      f"Approved exclusions outside this list · {len(decisions['approved'])}", ""])
+        for label, count in sorted(decisions["counts"].items()):
+            lines.append(f"- {label} · {count}")
+        lines.extend(["", "| Cell | Scheduled direction | Case | Missing native feature or physical test | "
+                      "Other controls (zero credit) |", "|---|---|---|---|---|"])
+        for cell in cells:
+            check = decisions["checks"].get(str(cell["id"]))
+            if check:
+                missing = ", ".join(f"{x['implementation']} {x['version']} ({x['role']}) {x['feature']}"
+                                    for x in check["missing"]) or "Physical test"
+                controls = ", ".join(f"{t['kind']} · {t['actor']} · {t['profile']} ({t['links']})"
+                                     for t in check["controls"])
+                values = [check["direction"], cell["case"], missing]
+                require(all(re.fullmatch(r"[\w. ()→·,-]+", v) for v in values), "invalid prerequisite label")
+                lines.append(f"| [{cell['id']}](index.html#cell-{cell['id']}) | " + " | ".join(values + [controls]) + " |")
     lines.extend(["", "These views overlap. The table gives no new endpoint or readiness verdict.",
                   "", "## Positions", "", "| Cell | Workload | Role | Implementation | Server | Register | "
                   "Clean rebuild | Follow-up | Coverage |", "|---|---|---|---|---|---|---|---|---|"])
@@ -446,6 +475,8 @@ def main():
     parser.add_argument("--rebuild", type=Path)
     parser.add_argument("--observe-run", action="append", nargs=2, metavar=("DIRECTORY", "SEAL_SHA256"),
                         help="sealed Observe server run, starting with the role review reference")
+    parser.add_argument("--decisions", nargs=4, type=Path, metavar=("ARCHIVE", "APPROVAL", "REGISTER", "OPEN"))
+    parser.add_argument("--approval-sha256")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--verify", action="store_true")
     args = parser.parse_args()
@@ -467,6 +498,13 @@ def main():
         from native_observe import verify as verify_servers
         record["observe_servers"] = verify_servers(record, args.observe_run, load)
         record["schema"] = "native-comparison/4"
+    if args.decisions is not None or args.approval_sha256 is not None:
+        if not args.decisions or not args.approval_sha256 or args.source_matrix is None:
+            parser.error("decision review requires --decisions, --approval-sha256, --source-matrix and --rebuild")
+        from native_decisions import verify as verify_decisions
+        record["decisions"] = verify_decisions(record["register"], args.source_matrix, args.decisions,
+                                               args.approval_sha256, load)
+        record["schema"] = "native-comparison/5"
     files = render(record)
     if not args.verify:
         args.out.mkdir()
