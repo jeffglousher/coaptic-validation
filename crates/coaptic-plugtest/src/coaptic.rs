@@ -41,6 +41,10 @@ struct ServerCtl {
 }
 
 enum NotifyCommand {
+    ProbeObserved {
+        body: &'static [u8],
+        completion: std::sync::mpsc::SyncSender<Result<usize, String>>,
+    },
     SignalObserved {
         body: &'static [u8],
         completion: std::sync::mpsc::SyncSender<usize>,
@@ -192,6 +196,23 @@ impl Peer for CoapticPeer {
             .saturating_add(1);
         let call = send_client(&mut hold.app, dest, req, now, Some(hold.call))?;
         wait_response(&mut hold.app, call, hold.origin, req.timeout)
+    }
+
+    fn probe_observed(&mut self, payload: &[u8]) -> Result<usize, PeerError> {
+        let body = site::observe_update_body(payload).ok_or("unsupported probe representation")?;
+        let server = self.server.as_ref().ok_or("no server")?;
+        let (completion, result) = std::sync::mpsc::sync_channel(1);
+        {
+            let mut command = server.notify.lock().expect("probe");
+            if command.is_some() {
+                return Err("notification command occupied".into());
+            }
+            *command = Some(NotifyCommand::ProbeObserved { body, completion });
+        }
+        result
+            .recv_timeout(Duration::from_secs(1))
+            .map_err(|error| PeerError(format!("probe completion: {error}")))?
+            .map_err(PeerError)
     }
 
     fn signal_observed(&mut self, path: &[&str], payload: &[u8]) -> Result<usize, PeerError> {
@@ -469,6 +490,14 @@ fn server_loop(
         let _ = app.poll(now);
         if let Some(command) = notify.lock().expect("n").take() {
             match command {
+                NotifyCommand::ProbeObserved { body, completion } => {
+                    let response =
+                        Response::content(body).content_format(ContentFormat::TEXT_PLAIN);
+                    let sent = app
+                        .notify_confirmable(now, &["obs"], response)
+                        .map_err(|e| format!("probe failed: {e:?}"));
+                    let _ = completion.send(sent);
+                }
                 NotifyCommand::SignalObserved { body, completion } => {
                     site::commit_observe_update(body);
                     let _ = completion.send(app.signal(&["obs"]));
@@ -1155,6 +1184,8 @@ mod observe_terminal_tests {
                 .code,
             Code::NOT_ACCEPTABLE
         );
+        assert!(server.probe_observed(b"unknown").is_err());
+        assert_eq!(server.probe_observed(site::OBS_BODY).unwrap(), 0);
         drop(client);
         drop(server);
         let mut fresh = CoapticPeer::new();
@@ -1175,6 +1206,13 @@ mod observe_terminal_tests {
             loss: crate::observe_loss::ObserveLoss::default(),
             join: None,
         });
+        assert!(
+            bounded
+                .probe_observed(site::OBS_BODY_2)
+                .unwrap_err()
+                .0
+                .contains("occupied")
+        );
         assert!(
             bounded
                 .set_observed_state(&["obs"], 2)

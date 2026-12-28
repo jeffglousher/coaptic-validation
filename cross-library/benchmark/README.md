@@ -149,11 +149,11 @@ python -B plugtest_census.py "$archive" --sha256 "$digest" \
 Get the [run ID and attempt](https://docs.github.com/en/actions/reference/workflows-and-actions/variables)
 from the workflow that uploaded the archive. A rerun keeps the run ID and
 increments the attempt. Supply both values and the source commits independently
-of the ZIP. The reader checks all four values on every version 14 receipt.
+of the ZIP. The reader checks all four values on every version 16 receipt.
 It lists only present, matching groups in `bound_groups`. A missing group
 still counts as missing even when the expected run is known.
 
-For local version 13 receipts, replace `--acquisition` and its value with
+For local version 15 receipts, replace `--acquisition` and its value with
 `--unbound`. The inventory then shows a null acquisition and no bound groups.
 
 For older suite revisions with a Coaptic-only DTLS_03 server, also pass
@@ -168,6 +168,8 @@ For the fixture with stock restart but no stock OBS_11 server, use
 `--pre-loss` with `--unbound` (version 9) or `--acquisition` (version 10).
 For the loss fixture before the stock OBS_04 server, use
 `--pre-refresh` with `--unbound` (version 11) or `--acquisition` (version 12).
+For server refresh before stock OBS_07 and OBS_08, use
+`--pre-terminal` with `--unbound` (version 13) or `--acquisition` (version 14).
 Choose the roster from the pinned source. Earlier fixtures
 permit skips and refuse passes for unavailable roles. The current fixture
 requires both directions to run. Every group in an archive must use the
@@ -183,7 +185,7 @@ claimed outcome.
 Run [plugtest_history.py](plugtest_history.py) with two to eight independently
 pinned archives. Supply the ZIP digest, tested suite and Coaptic commits,
 workflow run and attempt, then the hosted receipt version from that suite
-revision. Use 2, 4, 6, 8, 10, 12 or 14 as described above. The example compares
+revision. Use 2, 4, 6, 8, 10, 12, 14 or 16 as described above. The example compares
 the stock client restart roster with the loss roster.
 
 ```sh
@@ -225,6 +227,10 @@ For CORE_10 through CORE_12, `WRONG_TOKEN_LENGTH` means the request missed
 the test condition. It receives no pass credit and exits with status 1.
 Historical CORE_10 and CORE_12 receipts alone cannot prove token length.
 
+For the token, refresh, loss, restart and cancellation readers below,
+add `--receipt-version 16` when replaying the resource removal roster.
+Use the version of the tested suite even if a newer reader is available.
+
 ## Inspect empty token server controls
 
 Use the original observe-notifications archive from a run that includes
@@ -255,6 +261,43 @@ Exit 1 keeps any missing, wrong-length or unsuccessful position visible.
 Exit 2 indicates invalid input or ambiguous evidence. Exit 0 requires
 successful controls with matching packets and 72 reported CORE passes.
 Supplemental controls never replace scheduled outcomes or qualify a product.
+
+## Replay Observe resource removal
+
+Use a version 16 hosted archive with the
+[deletion and format change tests](../../crates/coaptic-plugtest/README.md#observed-resource-deletion-and-format-change).
+Supply the expected identities from the upload job.
+
+```sh
+python -B observe_terminal_replay.py "$archive" --sha256 "$digest" \
+  --suite "$suite_commit" --library "$library_commit" --acquisition "$run.$attempt"
+```
+
+Compare each scheduled `receipt` to the packet `status`. The six scheduled
+trials cover both scenarios in all three directions. The other four are
+focused controls against the Coaptic server. They cannot fill a missing
+position. Reusing a complete registration and its two updates, including
+the recovery phase, invalidates the comparison even across different taps.
+
+* OBS_07 deletes the resource. Expect a confirmable 4.04 followed by
+  an independent GET that also returns 4.04.
+* OBS_08 changes the Content-Format. Expect a confirmable 4.06 followed
+  by a successful GET of the new bytes in format 42.
+
+These are the CoAP#4 fixture expectations. See
+[RFC 7641 section 4.2](https://www.rfc-editor.org/rfc/rfc7641.html#section-4.2)
+for the scope of the response codes. Check `terminal`, `readback` and
+`continued_on` separately. Seeing the new representation does not establish
+removal of the old observer. The stock server tap includes a second client
+performing nine mutations. Three PUTs probe the original observation before
+a fresh registration. Local server probes leave no publisher packets.
+
+The reader checks three seconds between readback and recovery on each
+available tap. A tie at a timing threshold remains unresolved at capture
+precision. Exit 1 retains failures, missing evidence and uncertainty.
+Exit 2 signals invalid inputs or repeated phases. Packets alone cannot
+prove internal removal, probe execution, process identity or delivery to
+the application. A harness failure stays visible even with verified bytes.
 
 ## Replay an Observe server restart
 
@@ -318,7 +361,7 @@ these failures, missing histories and inconclusive cases visible.
 
 ## Replay an Observe client restart
 
-For hosted versions 10, 12 and 14, check the two scheduled mixed directions
+For hosted versions 10, 12, 14 and 16, check the two scheduled mixed directions
 and three separate controls against the original packet histories.
 Use `--receipt-version 12` for loss or `--receipt-version 14` for server refresh.
 The default remains 10.
@@ -348,7 +391,7 @@ a hardware reboot or compliance beyond this fixture.
 
 Use the upload digest, tested suite and library commits, and run and attempt
 numbers from the job. The hosted OBS_12 reader accepts receipt versions
-8, 10, 12 and 14. Use `--receipt-version 14` for the server refresh roster.
+8, 10, 12, 14 and 16. Use `--receipt-version 14` for the server refresh roster.
 The default remains version 8 for older archives. Use
 `--receipt-version 10` for the stock restart roster and `--receipt-version 12`
 for the loss roster. It reads the original ZIP without extracting it.

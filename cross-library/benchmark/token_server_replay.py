@@ -33,7 +33,7 @@ def exchange(frames, td):
     return packets
 
 
-def controls(raw, identity):
+def controls(raw, identity, *, generation=13):
     """Require independent evidence for each role. Identical bytes are ambiguous."""
     rows = [dict(id=td, client=c, server=s, status="MISSING", wire="UNVERIFIED")
             for td, c, s in PLAN]
@@ -44,7 +44,8 @@ def controls(raw, identity):
     if identity is not None:
         fields.add("acquisition")
         require(report.get("acquisition") == identity, "wrong control acquisition")
-    schema = "plugtest-census/13" if identity is None else "plugtest-census/14"
+    require(generation in (13, 15), "unsupported control generation")
+    schema = f"plugtest-census/{generation + int(identity is not None)}"
     require(report.keys() == fields and report["group"] == "TOKEN_CONTROLS"
             and report["schema"] == schema and type(report["rows"]) is list,
             "invalid control receipt")
@@ -73,14 +74,15 @@ def controls(raw, identity):
     return rows
 
 
-def audit(archive, expected, suite, library, *, acquisition):
+def audit(archive, expected, suite, library, *, acquisition, receipt_version=14):
+    require(receipt_version in (14, 16), "unsupported token receipt version")
     identity = census.run_identity(acquisition, suite, library)
     require(identity is not None, "hosted run and attempt required")
     meta, files = read_archive(archive, expected, suite, library, (CONTROLS, CORE))
     require(files.keys() <= {CONTROLS, CORE}, "unexpected token receipt")
     planned = census.schedule()["CORE"]
-    scheduled = census.reconcile("CORE", planned, files.get(CORE), identity)
-    extra = controls(files.get(CONTROLS), identity)
+    scheduled = census.reconcile("CORE", planned, files.get(CORE), identity, generation=receipt_version - 1)
+    extra = controls(files.get(CONTROLS), identity, generation=receipt_version - 1)
     return dict(schema="token-server-replay/1", archive_sha256=expected, acquisition=identity,
                 suite_dirty=meta["suite_dirty"], core_sha256=digest(files[CORE]) if CORE in files else None,
                 controls_sha256=digest(files[CONTROLS]) if CONTROLS in files else None,
@@ -103,11 +105,12 @@ def main():
     parser.add_argument("--suite", required=True)
     parser.add_argument("--library", required=True)
     parser.add_argument("--acquisition", required=True, metavar="RUN.ATTEMPT")
+    parser.add_argument("--receipt-version", type=int, choices=(14, 16), default=14)
     args = parser.parse_args()
     try:
         with args.archive.open("rb") as stream:
             result = audit(stream.read(LIMIT + 1), args.sha256, args.suite, args.library,
-                           acquisition=args.acquisition)
+                           acquisition=args.acquisition, receipt_version=args.receipt_version)
     except (OSError, ValueError, KeyError, TypeError, RuntimeError, EOFError, zipfile.BadZipFile,
             zlib.error):
         parser.error("invalid archive, source, acquisition or token evidence")

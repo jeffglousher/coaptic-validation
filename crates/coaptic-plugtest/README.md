@@ -18,11 +18,11 @@ integration groups write `census/{CORE,BLOCK,LINK,OBS,DTLS}.json` there. DTLS
 requires its feature. The expanded LINK capture mode uses a separate schedule.
 The focused CORE_01 repeat does not add another position.
 
-On GitHub Actions, each `plugtest-census/14` receipt includes the prepared
+On GitHub Actions, each `plugtest-census/16` receipt includes the prepared
 suite and library commits, workflow run ID and attempt. Captures require
 `COAPTIC_PREPARED_CAPTURE_SUITE` and `COAPTIC_PREPARED_CAPTURE_CORE` from
 the workflow inputs. Missing or malformed IDs stop the write.
-Local runs outside Actions emit `plugtest-census/13` without this identity.
+Local runs outside Actions emit `plugtest-census/15` without this identity.
 See the [archive reader](../../cross-library/benchmark/README.md#reconcile-the-hosted-plugtest-schedule)
 for the two verification modes.
 
@@ -94,19 +94,19 @@ This crate is the **App SUT**. The in-crate `cargo test --test plugtest` harness
 
 The default DTLS-enabled group schedule has 177 positions. The
 [archive reader](../../cross-library/benchmark/plugtest_census.py) permits
-a skip in exactly 22. Each position still needs a receipt. The table shows
+a skip in exactly 19. Each position still needs a receipt. The table shows
 which positions require execution. Read the actual grade from the receipt.
 
 | Group | Coaptic → Coaptic | Coaptic → coap-rs | coap-rs → Coaptic |
 | --- | --- | --- | --- |
 | CORE, BLOCK and LINK | All 39 | All 39 | All 39 |
-| OBS | All 13 | OBS_01, OBS_06, OBS_09, OBS_10, OBS_11 and OBS_12 | All 13 |
+| OBS | All 13 | OBS_01, OBS_04 and OBS_06 through OBS_12 | All 13 |
 | DTLS | DTLS_01 and DTLS_03 | DTLS_01 and DTLS_03 | DTLS_01 and DTLS_03 |
 
-Seven Observe cases need controls the coap-rs server fixture lacks.
-The other six check registration and subsequent notifications. With coap-rs
+Four Observe cases still need stock server controls (OBS_02, OBS_05,
+OBS_13 and OBS_14). With coap-rs
 as client, OBS_06 checks the response after a restart and OBS_11 checks
-application delivery after ACK loss. A failed check in any of these eight
+application delivery after ACK loss. A failed check in any of these
 mixed directions must stay visible. The focused tests below have their own
 peer selections.
 
@@ -363,10 +363,21 @@ The strict sixteen-datagram grader binds request paths, endpoints, tokens, MIDs,
 terminal options, complete read-back bodies, and recovery. Eighteen trace
 mutations per scenario must fail. A focused adapter test checks invalid path/state,
 occupied command refusal without replacement, valid recovery, fixture reset, and
-unsupported-backend refusal. The coap-rs server direction remains SKIP. Set
-`COAPTIC_OBSERVE_CAPTURE_DIR` to retain each scenario's PCAP. This is volatile,
-plaintext loopback protocol qualification, not durable deletion or authenticated
-access control. Tracked in [#425](https://github.com/jeffglousher/coaptic/issues/425).
+unsupported-backend refusal. Synthetic publisher packets exercise only the
+grader and receive no endpoint credit.
+
+In the scheduled group a separate publisher sends DELETE or PUT with format
+42 to the stock coap 0.28.1 server. The resource handler stores the state.
+Only native Observe can send notifications or remove the relation. The
+observer reads back the actual state and the publisher tries three more
+changes, even after a missing terminal. A pass needs nine publisher exchanges,
+including the seed and recovery updates, and the same sixteen observer
+datagrams as the other directions. The self-pair must agree at both taps.
+See [RFC 7641 section 4.2](https://www.rfc-editor.org/rfc/rfc7641.html#section-4.2).
+The exact error codes and message types are Plugtest requirements.
+
+Set `COAPTIC_OBSERVE_CAPTURE_DIR` for the [terminal replay](../../cross-library/benchmark/README.md#replay-observe-resource-removal).
+This covers unprotected loopback and volatile resource state. Tracked in [#425](https://github.com/jeffglousher/coaptic/issues/425).
 
 ### Observe reset socket qualification
 
