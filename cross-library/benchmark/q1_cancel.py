@@ -444,7 +444,16 @@ def parse(row, entry, action, tick, packet=None, channel=0):
         require(entry["lines"] and entry["lines"][0] == f"RX {ports[channel]} {packet.hex()}",
                 "delivery must precede response or handler effect")
     received, sent, effects = [], [], []
-    for line in entry["lines"]:
+    for i, line in enumerate(entry["lines"]):
+        if row.get("role") in ("protected", "unprotected"):
+            # The notification fixture prints these after app.poll() returns.
+            # Check the raw order before separating packets from effects.
+            last = len(entry["lines"]) - 1
+            if line.startswith("NEXT"):
+                require(i == last, "scheduler receipt must end the poll")
+            if line.startswith("ERROR "):
+                require(i == last or (i == last - 1 and entry["lines"][-1].startswith("NEXT")),
+                        "misplaced poll error")
         if line.startswith(("RX ", "TX ")):
             if row.get("role") in ("retention", "watch"):
                 require(not effects, "wire events must precede storage receipt")
