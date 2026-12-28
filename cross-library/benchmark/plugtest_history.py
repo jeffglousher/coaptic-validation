@@ -10,6 +10,7 @@ import zlib
 
 import observe_stock_blocks as blocks
 import plugtest_census as census
+import token_history as token
 from observe_block_replay import LIMIT, require
 
 
@@ -225,7 +226,13 @@ def has_blocks(data):
     return any("block_receipts" in r for r in data["runs"])
 
 
+def has_tokens(data):
+    return any("token_receipt" in r for r in data["runs"])
+
+
 def exit_status(data):
+    if any(cell["token"]["label"] != token.VERIFIED for _, _, cell in token.entries(data)):
+        return 1
     for run in data["runs"]:
         if set(run["counts"]) - {"PASS", "SKIP"}:
             return 1
@@ -274,12 +281,14 @@ def compare(inputs):
                 cell["blocks"] = profiles.pop(key)
             row["results"].append(cell)
         require(not profiles, "unbound stock Observe direction")
+        token.attach(runs[-1], rows, raw, len(runs) - 1)
+    token.mark_repeats(dict(runs=runs, rows=rows))
     for row in rows:
         # Compare the entire path. A failure between two passes is still a change.
         row["changed"] = len({(r["status"], r["fixture"]) for r in row["results"]}) > 1
         if any(cell["fixture"] == "Unavailable" for cell in row["results"]):
             row["prerequisite"] = prerequisite(row["id"])
-    return dict(schema="plugtest-history/3", runs=runs, rows=rows,
+    return dict(schema="plugtest-history/4", runs=runs, rows=rows,
                 scope=" ".join((SCOPE, TOKEN_NOTE, DIRTY_NOTE, TRANSPORT_NOTE, RESOURCE_NOTE, GAP_NOTE)),
                 changed=sum(row["changed"] for row in rows))
 
@@ -297,7 +306,8 @@ def export_csv(data):
                     "suite", "library", "suite_dirty", "receipt_version", "fixture", "status",
                     "archive_sha256", "group_sha256", "test_description", "workflow", "limitation",
                     "scheduled_grade", "scheduled_sha256", "control_grade", "control_sha256",
-                    "unavailable_reason", "reference_prerequisite", "reference_next_check", "references"])
+                    "unavailable_reason", "reference_prerequisite", "reference_next_check", "references",
+                    "token_control", "token_controls_file"])
     for r in data["rows"]:
         for run, result in zip(data["runs"], r["results"], strict=True):
             gap = gap_for(r, result) or {}
@@ -310,7 +320,8 @@ def export_csv(data):
                             scheduled.get("grade"), scheduled.get("receipt_sha256"),
                             control.get("grade"), control.get("receipt_sha256"),
                             gap.get("label"), gap.get("reason"), gap.get("needed"),
-                            " ".join(sorted(gap.get("sources", {}).values()))])
+                            " ".join(sorted(gap.get("sources", {}).values())),
+                            result.get("token", {}).get("label"), "token-controls.csv" if "token" in result else ""])
     return stream.getvalue()
 
 
@@ -328,6 +339,12 @@ def markdown(data):
                       f"Coaptic `{run['library']}`", f"Archive SHA-256 `{run['archive_sha256']}`", ""])
         if "block_receipts" in run:
             lines.extend([block_summary(run), ""])
+    if has_tokens(data):
+        lines += ["## Separate token controls", "", token.SCOPE, "", "[Token controls CSV](token-controls.csv)", ""]
+        for run, row, cell in token.entries(data):
+            lines.extend([f"### {row['id']} · {run['column']} · Coaptic to {row['server']} · census {cell['status']}", ""])
+            lines.extend("- " + text for text in token.lines(run, cell["token"]))
+            lines.append("")
     lines += ["## Unavailable positions and reference prerequisites", ""]
     for row in data["rows"]:
         if "prerequisite" not in row:
@@ -403,6 +420,14 @@ def card(row, run, cell):
             if line.startswith(("Scheduled ·", "Control ·", "Start ")):
                 text = f"<strong>{text}</strong>"
             details += f"<p>{text}</p>"
+    if "token" in cell:
+        item = cell["token"]
+        label = f"Census {status} · coap-rs control · {item['label']}"
+        if item["label"] == token.FAILED:
+            tone = "error"
+        elif item["label"] != token.VERIFIED and tone == "pass":
+            tone = "gap"
+        details += "".join(f"<p>{escape(line)}</p>" for line in token.lines(run, item))
     group = run["groups"][row["group"]] or "No group file"
     identity = f"{row['id']} · {row['client']} → {row['server']} · {run['column']}"
     return f"""<td><span class="mobile" aria-hidden="true">{run['column']} · {run['suite'][:8]}</span><details><summary class="{tone}"><span class="sr">{identity} </span>{label}</summary>
@@ -419,6 +444,9 @@ def page(data):
     rows = data["rows"]
     extra = (' · <a href="observe-starts.csv">Observe starts CSV</a>' if has_blocks(data) else "")
     scope = f"<p>{BLOCK_SCOPE}</p>" if has_blocks(data) else ""
+    if has_tokens(data):
+        extra += ' · <a href="token-controls.csv">Token controls CSV</a>'
+        scope += f"<p>{escape(token.SCOPE)}</p>"
     headings = "".join(f'<th scope="col">{r["column"]} · {r["suite"][:8]}</th>' for r in runs)
     sources = []
     for i, r in enumerate(runs):
@@ -436,11 +464,12 @@ def page(data):
         states = " ".join(v["status"] for v in row["results"])
         profiles = " ".join(profile_filter(v) for v in row["results"])
         gaps = " ".join((gap_for(row, v) or {}).get("kind", "-") for v in row["results"])
-        body.append(f"""<tr data-gap="{gaps}" data-profile="{profiles}" data-state="{states}" data-client="{row['client']}" data-server="{row['server']}"
+        checks = " ".join(token.labels(v) for v in row["results"])
+        body.append(f"""<tr data-token="{checks}" data-gap="{gaps}" data-profile="{profiles}" data-state="{states}" data-client="{row['client']}" data-server="{row['server']}"
         data-group="{row['group']}" data-change="{int(row['changed'])}">
         <th scope="row">{row['id'][8:]}{' · changed' if row['changed'] else ''}<br>{row['client']} → {row['server']}</th>{cells}</tr>""")
     filters = []
-    for key, title, options in [("group", "Group", FAMILY), ("client", "Client", ("coaptic", "coap-rs")),
+    for key, title, options in [("group", "Group", FAMILY), ("client", "Scheduled client", ("coaptic", "coap-rs")),
                                 ("server", "Server", ("coaptic", "coap-rs")), ("state", "Census verdict", NOTES),
                                 ("change", "Census or eligibility", {"1": "Changed", "0": "Unchanged"})]:
         choices = "".join(f'<option value="{item}">{options[item] if key == "change" else item}</option>'
@@ -455,6 +484,12 @@ def page(data):
         <option value="stock">Blockwise cases</option><option value="no-scheduled">Scheduled receipt missing</option>
         <option value="failed-scheduled">Scheduled profile failed</option>
         <option value="no-control">Control missing</option><option value="failed-control">Control failed</option>
+        </select></label>""")
+    if has_tokens(data):
+        filters.append("""<label>Separate token control<select id="token"><option value="">No restriction</option>
+        <option value="any">All controls</option><option value="verified">Verified exchange</option>
+        <option value="failed">Control failed</option><option value="missing">Missing evidence</option>
+        <option value="unavailable">No export or missing</option><option value="repeated">Repeated bytes</option>
         </select></label>""")
     options = "".join(f'<option value="{i}">{r["column"]} · {r["suite"][:8]}</option>'
                       for i, r in enumerate(runs))
@@ -471,7 +506,7 @@ Columns follow input order. A newly observed failure may reflect new coverage.
 <a href="#filters">Jump to filters</a>
 <nav><a href="summary.md">Markdown</a> · <a href="positions.csv">CSV</a> · <a href="record.json">JSON</a>{extra}</nav>
 <h2>Full schedule · all directions</h2>{''.join(sources)}
-<h2>Find a position</h2>{scope}<p>Filters affect rows only. Census verdict, profile and fixture must match in the same column. Select a verdict for its fixture requirement,
+<h2>Find a position</h2>{scope}<p>Filters affect rows only. Census verdict, profile, fixture and control must match in the same column. Select a verdict for its fixture requirement,
 test description and evidence. A skip or missing result earns no credit.</p>
 <form id="filters">{''.join(filters)}<button type="button" id="changes">Show census or eligibility changes</button><button type="reset">Reset</button></form>
 <output tabindex="-1" id="shown" aria-live="polite">{len(rows)} positions</output>
@@ -524,14 +559,17 @@ function update() {
     const verdict = document.getElementById("state").value;
     const profile = document.getElementById("profile")?.value;
     const unavailable = document.getElementById("gap").value;
+    const token = document.getElementById("token")?.value;
+    const checks = row.dataset.token.split(" ");
     const gaps = row.dataset.gap.split(" ");
     const profiles = row.dataset.profile.split(" ");
     const match = row.dataset.state.split(" ").some((value, i) =>
       (!col || Number(col) === i) && (!verdict || value === verdict) &&
       (!unavailable || (unavailable === "all" ? gaps[i] !== "-" : gaps[i] === unavailable)) &&
+      (!token || checks[i].split(",").includes(token)) &&
       (!profile || profiles[i].split(",").includes(profile)));
     row.hidden = !match || controls.some(c =>
-      !["revision", "state", "profile", "gap"].includes(c.id) && c.value && row.dataset[c.id] !== c.value);
+      !["revision", "state", "profile", "gap", "token"].includes(c.id) && c.value && row.dataset[c.id] !== c.value);
     if (!row.hidden) visible++;
   }
   document.getElementById("shown").textContent = visible + " of " + rows.length + " positions";
@@ -555,6 +593,8 @@ def write(data, output):
              "positions.csv": export_csv(data), "summary.md": markdown(data), "index.html": page(data)}
     if has_blocks(data):
         files["observe-starts.csv"] = block_csv(data)
+    if has_tokens(data):
+        files["token-controls.csv"] = token.export(data)
     output.mkdir()
     for name, text in files.items():
         with (output / name).open("xb") as stream:
