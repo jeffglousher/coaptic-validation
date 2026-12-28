@@ -201,6 +201,10 @@ class CancelReplay(unittest.TestCase):
             traces[3] = capture(events, times={1: 2})
         with self.assertRaisesRegex(ValueError, "reused"):
             audit.audit(*archive(copy))
+        def copy_recovery(traces, obs):
+            traces[3] = capture(stock(40)[:20] + stock()[20:])
+        with self.assertRaisesRegex(ValueError, "reused"):
+            audit.audit(*archive(copy_recovery))
         for acquisition in (None, "123.1"):
             with self.assertRaises(ValueError):
                 audit.audit(*archive()[:-1], acquisition)

@@ -221,6 +221,32 @@ For CORE_10 through CORE_12, `WRONG_TOKEN_LENGTH` means the request missed
 the test condition. It receives no pass credit and exits with status 1.
 Historical CORE_10 and CORE_12 receipts alone cannot prove token length.
 
+## Replay an Observe client restart
+
+For a hosted version 10 archive, check the two scheduled mixed directions
+and three separate controls against the original packet histories.
+
+```sh
+python -B observe_restart_replay.py "$archive" --sha256 "$digest" \
+  --suite "$suite_commit" --library "$library_commit" --acquisition "$run.$attempt"
+```
+
+Read `scheduled` for the three group verdicts. Only the two rows marked
+`census` under `rows` have corresponding group captures. A focused
+self-pair run cannot supply the missing scheduled self-pair capture.
+The checks follow [RFC 7641 Section 3.5](https://www.rfc-editor.org/rfc/rfc7641.html#section-3.5)
+and the [CoAP#4 OBS_06 fixture](../../crates/coaptic-plugtest/README.md).
+An ACK instead of the expected RST ends the stock client trial early.
+In the other direction the stock server can honor the RST and still
+fail the registration and representation checks. For that direction
+the reader requires nine publisher PUTs and three full seconds of silence
+measured as three separate intervals after Changed responses.
+
+Missing or malformed evidence stays visible. Repeated observer histories
+invalidate the input. Exit 1 retains a failed or incomplete result. Exit 2
+signals invalid inputs. The archive cannot establish application delivery,
+a hardware reboot or compliance beyond this fixture.
+
 ## Replay explicit Observe cancellation
 
 Use the upload digest, tested suite and library commits, and run and attempt

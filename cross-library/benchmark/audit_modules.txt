@@ -15,6 +15,7 @@ test_native_prerequisites
 test_observe_block_replay
 test_observe_cancel_replay
 test_observe_peer
+test_observe_restart_replay
 test_plgd_vectors
 test_plugtest_census
 test_plugtest_history
