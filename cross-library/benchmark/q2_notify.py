@@ -6,6 +6,7 @@ from qblock_verified import run as wire
 
 PROFILE = "app-q2-notify/1"
 CONTINUE_PROFILE = "app-q2-notify-continue/2"
+REPAIR_PROFILE = "app-q2-notify-repair/1"
 AGE_PROFILE = "app-q2-notify-age/1"
 BODIES = (bytes(i % 251 for i in range(704)), bytes([165]) * 704)
 STREAM = b"orig"
@@ -40,6 +41,14 @@ def continue_schedule():
     return order + order[::-1]
 
 
+def repair_schedule():
+    """Reject a fresh repair response or a block from the observed representation."""
+    cases = ("silent", "unrelated", "foreign-0", "0", "foreign-21", "21", "response", "other")
+    order = [[0, role, "continue-repaired-" + case] for case in cases
+             for role in ("unprotected", "protected")]
+    return order + order[::-1]
+
+
 def age_schedule():
     """Reject each block 250 App ms after its send poll, after all sets arrive."""
     order = []
@@ -62,7 +71,15 @@ def assess_resets(rows):
     assessed = []
     for i, row in enumerate(rows):
         stream, target = row["case"].rsplit("-", 1)
-        if not stream.endswith("-foreign") and target.isdigit() and row["status"] == "PASS":
+        if stream == "continue-repaired" and target == "response":
+            # Keep the raw grade. Missing live controls prevent attributing silence
+            # to the repair Reset, even when the service deadline itself was missed.
+            if "reset_mid" in row.get("marks", {}):
+                missing = [c for c in ("silent", "unrelated", "other", "foreign-0", "foreign-21")
+                           if (row["binary"], row["role"], i // half, stream+"-"+c) not in passed]
+                if missing:
+                    row = dict(row, raw_status=row["status"], status="INCOMPLETE", missing_controls=missing)
+        elif not stream.endswith("-foreign") and target.isdigit() and row["status"] == "PASS":
             foreign = "foreign-"+target if stream.startswith("continue-") else "foreign"
             missing = [control for control in ("silent", "unrelated", foreign)
                        if (row["binary"], row["role"], i // half, stream+"-"+control) not in passed]
@@ -70,6 +87,19 @@ def assess_resets(rows):
                 row = dict(row, raw_status=row["status"], status="INCOMPLETE", missing_controls=missing)
         assessed.append(row)
     return assessed
+
+
+def repair_diagnostics(rows):
+    """Keep the observed service result visible when controls block interpretation."""
+    for row in rows:
+        if row["status"] == "PASS":
+            continue
+        marks = row.get("marks", {})
+        yield dict(trial=f"trial-{row['index']:03}.json", mode=row["role"], case=row["case"],
+                   raw=row.get("raw_status", row["status"]), assessed=row["status"],
+                   blocked=marks.get("blocked"), missing_controls=row.get("missing_controls", []),
+                   interrupted="error" in row, faults=marks.get("faults", []),
+                   unknown=marks.get("unknown", []))
 
 
 class Client:
@@ -115,6 +145,7 @@ def judge(row, step):
         reset_at = int(kind)
         kind, case = case.split("-", 1)
     missing = 21 if prompted else 11
+    repaired = kind == "repaired"
     observed = kind != "plain"
     protected = row["role"] == "protected"
     client = Client(protected)
@@ -179,7 +210,9 @@ def judge(row, step):
                 faults.append([t, "metadata or bytes", n])
             if not repair:
                 delivered[v, n] = outer.mid
-            if case == "repair" and v == int(kind == "change") and n == missing and not repair:
+            elif repaired:
+                marks["repair_mid"] = outer.mid
+            if (case == "repair" or repaired) and v == int(kind == "change") and n == missing and not repair:
                 marks["discarded"] = [t, v, n]
             elif n in kept[v]:
                 faults.append([t, "duplicate", n])
@@ -205,6 +238,8 @@ def judge(row, step):
         target = None
         if case.isdigit():
             target = delivered[v, int(case)]
+        elif repaired and case in ("response", "other"):
+            target = marks["repair_mid"]
         elif case == "foreign":
             target = delivered[v, 19]
         elif case.startswith("foreign-"):
@@ -226,6 +261,33 @@ def judge(row, step):
         poll(start+delay+2000, v)
         return verdict()
 
+    def after_repair():
+        if faults or unknown or "discarded" not in marks:
+            marks["blocked"] = "registration prerequisite"
+            if "discarded" not in marks:
+                unknown.append([200, "no discarded block"])
+            return verdict()
+        poll(4399, 0)
+        packet, binding = client.get(600, REPAIR, missing, repair=True)
+        poll(4400, 0, [missing], packet, repair=True, binding=binding)
+        assembled(0)
+        if faults or unknown:
+            marks["blocked"] = "repair prerequisite"
+            return verdict()
+        other = case.startswith("foreign-") or case == "other"
+        poll(4450, 0, packet=reset_input(0), channel=int(other))
+        poll(11999, 0)
+        # No further GET can supply bytes mistaken for a new notification.
+        cancel = case.isdigit()
+        for start in (0, 10, 20):
+            expected = () if cancel else range(start, min(22, start+10))
+            poll(12000 + 200*start, 1, expected, signal=start == 0)
+        if not cancel:
+            assembled(1)
+        for tick in (20000, 25000, 35000, 45000, 55000, 59999):
+            poll(tick, 1)
+        return verdict()
+
     v = int(kind == "change")
     t = 5000 if v else 0
     if v:
@@ -242,6 +304,8 @@ def judge(row, step):
         poll(t, v, range(10), None if v else initial, signal=bool(v))
         prompt(t+100, v, 10)
         prompt(t+200, v, 20)
+        if repaired:
+            return after_repair()
         if case == "repair":
             # Lose the final block, so no Continue acknowledges an incomplete set.
             poll(t+4299, v)

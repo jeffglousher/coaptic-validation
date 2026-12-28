@@ -1134,6 +1134,47 @@ Keep these results separate from the earlier schedule. Block number,
 send order and set membership remain linked. The App clock cannot measure
 the network delay or establish which internal state the server kept.
 
+## Reset after a final-block repair
+
+Use `--notify-repair` in both notification commands with a fresh private
+directory. Profile `app-q2-notify-repair/1` runs eight cases in each mode
+and repeats them in reverse order, for 32 separate processes.
+
+Register and request the next sets at 100 and 200 App ms. Withhold NUM 21
+from reassembly. At 4,400 request just that block with a fresh token.
+Require a complete, byte-matched representation and a distinct response MID.
+The original observed NUM 21 and its repair carry identical payload bytes.
+Only the original has Observe, as required by
+[RFC 9177 section 4.5](https://www.rfc-editor.org/rfc/rfc9177#section-4.5).
+
+At 4,450 send one empty Reset or leave the stream alone.
+
+| Target | Port | Expected after the change |
+|---|---|---|
+| Observed NUM 0 or 21 | Original | Silence |
+| Observed NUM 0 or 21 | Other | All 22 blocks |
+| Repair response | Original or other | All 22 blocks |
+| Unrelated MID or no Reset | Original | All 22 blocks |
+
+Signal at 12,000 and expect the three sets at 12,000, 14,000 and 16,000
+on live streams. Poll through 59,999. Send no more GETs after the repair.
+This keeps the changed representation independent of further client requests.
+
+[RFC 7252 section 4.4](https://www.rfc-editor.org/rfc/rfc7252#section-4.4)
+defines Reset matching. [RFC 7641 section 4.5](https://www.rfc-editor.org/rfc/rfc7641#section-4.5)
+covers rejection of a notification. Continuing after rejection of a separate
+repair and the chosen deadlines are service expectations. Interpret the
+original-port repair case only with complete no-Reset, unrelated-MID and
+all three other-port controls in the same mode, order and image. An absent
+control leaves that comparison incomplete and preserves its raw verdict.
+Verification prints a JSON line for each affected trial, including its
+file, case, mode, raw and assessed outcomes, missing controls, interruption
+flag, blocked prerequisite, faults and unknowns. Inspect the corresponding
+private trial file for the full worker record.
+A failed repair prerequisite leaves the Reset untested. A silent peer alone
+cannot establish why delivery stopped. No authenticated Reset or protected
+Observe serial claim follows from this profile.
+
 ## Ordinary GET with one receive body
 
 Use the opt-in `full-response-probe` build of `q1-cancel`. The retention role

@@ -386,3 +386,126 @@ class ExplicitContinue(unittest.TestCase):
             if t == 4300:
                 frames[0] = b"?"
         self.assertEqual(completed("registration-repair", broken)[0], "INCOMPLETE")
+
+
+def repaired(case, edit=None):
+    """Use nonconsecutive MIDs so neither target can be inferred from the other."""
+    mids = [17 + 3*n for n in range(22)]
+    target = {"silent": None, "unrelated": 55555, "response": 0, "other": 0,
+              "0": mids[0], "foreign-0": mids[0], "21": mids[21], "foreign-21": mids[21]}[case]
+    ticks = [0, 100, 200, 4399, 4400, 4450, 11999, 12000, 14000, 16000,
+             20000, 25000, 35000, 45000, 55000, 59999]
+
+    def step(cmd, tick, packet, channel):
+        if tick != ticks.pop(0) or cmd != ("signal" if tick == 12000 else "poll"):
+            raise ValueError("changed schedule")
+        foreign = case.startswith("foreign-") or case == "other"
+        if channel != int(tick == 4450 and foreign):
+            raise ValueError("wrong port")
+        frames = []
+        events = ["READ 1", "NEXT None"] if not tick else ["NEXT None"]
+        if tick in (0, 100, 200):
+            start = tick // 10
+            frames = [reply(i, mids[i]) for i in range(start, min(22, start+10))]
+        elif tick == 4400:
+            expected = harness.wire.coap_message(1, 600, b"fix1", [(11, b"series"), (31, b"\x01Q")], non=True)
+            if packet != expected:
+                raise ValueError("wrong repair request")
+            frames = [reply(21, 0, token=b"fix1", observe=False)]
+        elif tick == 4450:
+            expected = None if target is None else b"\x70\x00" + target.to_bytes(2, "big")
+            if packet != expected:
+                raise ValueError("wrong Reset")
+        elif packet is not None:
+            raise ValueError("unexpected request")
+        elif tick in (12000, 14000, 16000) and not case.isdigit():
+            start = (tick-12000)//200
+            frames = [reply(i, 100+i, 1) for i in range(start, min(22, start+10))]
+        if edit:
+            edit(tick, frames, events)
+        return frames, events
+
+    status, marks = notify.judge(dict(role="unprotected", case="continue-repaired-"+case), step)
+    if ticks and "blocked" not in marks:
+        raise ValueError("short schedule")
+    return status, marks
+
+
+class RepairReset(unittest.TestCase):
+    def test_schedule(self):
+        plan = harness.plan([Path(__file__)], notify_repair=True)
+        self.assertEqual(plan["profile"], "app-q2-notify-repair/1")
+        order = plan["order"]
+        self.assertEqual(len(order), 32)
+        self.assertEqual(order[:16], order[16:][::-1])
+        cases = {"silent", "unrelated", "foreign-0", "0", "foreign-21", "21", "response", "other"}
+        self.assertEqual({tuple(x) for x in order[:16]},
+                         {(0, role, "continue-repaired-"+c) for role in ("unprotected", "protected") for c in cases})
+        for case in cases:
+            status, marks = repaired(case)
+            self.assertEqual(status, "PASS", case)
+            self.assertEqual(marks["complete"], [0] if case.isdigit() else [0, 1])
+            self.assertEqual(marks["repair_mid"], 0)
+        with self.assertRaises(ValueError):
+            harness.plan([Path(__file__)], notify_repair=True, notify_continue=True)
+
+    def test_repair_prerequisites(self):
+        for bad, grade in ((reply(21, 0, token=b"fix1"), "FAIL"),
+                           (reply(21, 17, token=b"fix1", observe=False), "FAIL"),
+                           (reply(21, 0, token=b"orig", observe=False), "FAIL"),
+                           (b"?", "INCOMPLETE")):
+            def corrupt(t, frames, events):
+                if t == 4400:
+                    frames[0] = bad
+            status, marks = repaired("response", corrupt)
+            self.assertEqual(status, grade)
+            self.assertEqual(marks["blocked"], "repair prerequisite")
+            self.assertNotIn("reset_mid", marks)
+
+    def test_termination_and_progress(self):
+        def lost(t, frames, events):
+            if t >= 12000:
+                frames.clear()
+
+        def leak(t, frames, events):
+            if t == 59999:
+                frames.append(reply(0, 100, 1))
+
+        for case in ("response", "other", "silent", "unrelated", "foreign-0", "foreign-21"):
+            self.assertEqual(repaired(case, lost)[0], "FAIL")
+        for case in ("0", "21"):
+            self.assertEqual(repaired(case, leak)[0], "FAIL")
+
+    def test_diagnostics(self):
+        base = dict(role="protected", case="continue-repaired-response", status="INCOMPLETE")
+        rows = [dict(base, index=0, error="interrupted"),
+                dict(base, index=1, marks={"blocked": "repair prerequisite", "unknown": [[4400, "decode"]]}),
+                dict(base, index=2, raw_status="FAIL", missing_controls=["other"], marks={"faults": [[12000, "blocks"]]}),
+                dict(base, index=3, status="PASS")]
+        interrupted, blocked, unassessed = notify.repair_diagnostics(rows)
+        self.assertTrue(interrupted["interrupted"])
+        self.assertFalse(blocked["interrupted"])
+        self.assertEqual(blocked["unknown"], [[4400, "decode"]])
+        self.assertEqual(blocked["blocked"], "repair prerequisite")
+        self.assertEqual(unassessed["trial"], "trial-002.json")
+        self.assertEqual((unassessed["raw"], unassessed["assessed"]), ("FAIL", "INCOMPLETE"))
+        self.assertEqual(unassessed["missing_controls"], ["other"])
+        self.assertEqual(unassessed["faults"], [[12000, "blocks"]])
+
+    def test_control_scope(self):
+        rows = [dict(binary="b", case=case, role=role, status="PASS", marks={"reset_mid": 0})
+                for _, role, case in notify.repair_schedule()]
+        self.assertEqual(notify.assess_resets(rows), rows)
+        for control in ("silent", "unrelated", "other", "foreign-0", "foreign-21"):
+            for raw in ("PASS", "FAIL"):
+                trial = [r.copy() for r in rows]
+                for r in trial[:16]:
+                    if r["role"] == "protected":
+                        if r["case"] == "continue-repaired-"+control:
+                            r["status"] = "FAIL"
+                        if r["case"] == "continue-repaired-response":
+                            r["status"] = raw
+                results = [r for r in notify.assess_resets(trial) if r["case"] == "continue-repaired-response"]
+                self.assertEqual([r["status"] for r in results], ["PASS", "INCOMPLETE", "PASS", "PASS"])
+                self.assertEqual(results[1]["raw_status"], raw)
+                self.assertEqual(results[1]["missing_controls"], [control])
