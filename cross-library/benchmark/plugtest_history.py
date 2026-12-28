@@ -113,6 +113,32 @@ def run_url(run):
     return f"https://github.com/jeffglousher/coaptic-validation/actions/runs/{number}/attempts/{attempt}"
 
 
+def recurring(row):
+    """Keep a census problem only when it occurs in every required column of an unchanged roster row."""
+    if not row["results"] or any(cell["fixture"] != "Required" for cell in row["results"]):
+        return ""
+    outcomes = {cell["status"] for cell in row["results"]}
+    if len(outcomes) != 1 or len(row["results"]) < 2:
+        return ""
+    status = outcomes.pop()
+    return status if status not in {"PASS", "SKIP"} else ""
+
+
+def standing(data):
+    groups = {}
+    for row in data["rows"]:
+        status = recurring(row)
+        if status:
+            key = status, row["client"], row["server"]
+            groups.setdefault(key, []).append(row["id"][8:])
+    total = sum(map(len, groups.values()))
+    lines = [f"{total} positions were required and had the same census problem in every column. "
+             "A missing receipt is an evidence gap. Matching outcomes do not establish the same cause."]
+    for (status, client, server), cases in sorted(groups.items()):
+        lines.append(f"{client} → {server} · {status} · {len(cases)} · " + ", ".join(cases))
+    return lines
+
+
 def highlights(data):
     """List short histories directly, without reducing a run to one score."""
     changes = [r for r in data["rows"] if r["changed"]]
@@ -307,7 +333,7 @@ def export_csv(data):
                     "archive_sha256", "group_sha256", "test_description", "workflow", "limitation",
                     "scheduled_grade", "scheduled_sha256", "control_grade", "control_sha256",
                     "unavailable_reason", "reference_prerequisite", "reference_next_check", "references",
-                    "token_control", "token_controls_file"])
+                    "token_control", "token_controls_file", "same_required_problem"])
     for r in data["rows"]:
         for run, result in zip(data["runs"], r["results"], strict=True):
             gap = gap_for(r, result) or {}
@@ -321,7 +347,8 @@ def export_csv(data):
                             control.get("grade"), control.get("receipt_sha256"),
                             gap.get("label"), gap.get("reason"), gap.get("needed"),
                             " ".join(sorted(gap.get("sources", {}).values())),
-                            result.get("token", {}).get("label"), "token-controls.csv" if "token" in result else ""])
+                            result.get("token", {}).get("label"), "token-controls.csv" if "token" in result else "",
+                            recurring(r)])
     return stream.getvalue()
 
 
@@ -332,7 +359,8 @@ def counts(run):
 def markdown(data):
     lines = ["# Plugtest comparison", "", data["scope"], "",
              f"{data['changed']} of {len(data['rows'])} positions changed census verdict or fixture eligibility.",
-             "Columns follow input order. Census totals include the full schedule.", "", *highlights(data), ""]
+             "Columns follow input order. Census totals include the full schedule.", "", *highlights(data), "",
+             "## Recurring census problems", "", *standing(data), ""]
     for i, run in enumerate(data["runs"]):
         lines.extend([f"## {run['column']} · [run {run['acquisition']}]({run_url(run)})", "", counts(run), "",
                       gap_counts(data, i), "", f"Suite `{run['suite']}` · dirty `{run['dirty']}` · receipt {run['version']}",
@@ -466,13 +494,14 @@ def page(data):
         gaps = " ".join((gap_for(row, v) or {}).get("kind", "-") for v in row["results"])
         checks = " ".join(token.labels(v) for v in row["results"])
         body.append(f"""<tr data-token="{checks}" data-gap="{gaps}" data-profile="{profiles}" data-state="{states}" data-client="{row['client']}" data-server="{row['server']}"
-        data-group="{row['group']}" data-change="{int(row['changed'])}">
+        data-repeat="{int(bool(recurring(row)))}" data-group="{row['group']}" data-change="{int(row['changed'])}">
         <th scope="row">{row['id'][8:]}{' · changed' if row['changed'] else ''}<br>{row['client']} → {row['server']}</th>{cells}</tr>""")
     filters = []
     for key, title, options in [("group", "Group", FAMILY), ("client", "Scheduled client", ("coaptic", "coap-rs")),
                                 ("server", "Server", ("coaptic", "coap-rs")), ("state", "Census verdict", NOTES),
-                                ("change", "Census or eligibility", {"1": "Changed", "0": "Unchanged"})]:
-        choices = "".join(f'<option value="{item}">{options[item] if key == "change" else item}</option>'
+                                ("change", "Census or eligibility", {"1": "Changed", "0": "Unchanged"}),
+                                ("repeat", "Required in every column", {"1": "Same census problem throughout"})]:
+        choices = "".join(f'<option value="{item}">{options[item] if key in ("change", "repeat") else item}</option>'
                           for item in options)
         filters.append(f'<label>{title}<select id="{key}"><option value="">All</option>{choices}</select></label>')
     kinds = {r["prerequisite"]["kind"]: r["prerequisite"]["label"] for r in rows if "prerequisite" in r}
@@ -504,9 +533,12 @@ Columns follow input order. A newly observed failure may reflect new coverage.
 </p>
 {''.join('<p>' + escape(line) + '</p>' for line in highlights(data))}
 <a href="#filters">Jump to filters</a>
+<h2>Recurring census problems</h2>
+{''.join('<p>' + escape(line) + '</p>' for line in standing(data))}
 <nav><a href="summary.md">Markdown</a> · <a href="positions.csv">CSV</a> · <a href="record.json">JSON</a>{extra}</nav>
 <h2>Full schedule · all directions</h2>{''.join(sources)}
-<h2>Find a position</h2>{scope}<p>Filters affect rows only. Census verdict, profile, fixture and control must match in the same column. Select a verdict for its fixture requirement,
+<h2>Find a position</h2>{scope}<p>A repeated problem must span all columns even when a match column is selected.
+Filters affect rows only. Census verdict, profile, fixture and control must match in the same column. Select a verdict for its fixture requirement,
 test description and evidence. A skip or missing result earns no credit.</p>
 <form id="filters">{''.join(filters)}<button type="button" id="changes">Show census or eligibility changes</button><button type="reset">Reset</button></form>
 <output tabindex="-1" id="shown" aria-live="polite">{len(rows)} positions</output>
@@ -588,17 +620,25 @@ update();
 """
 
 
-def write(data, output):
+def write(data, output, *, verify=False):
     files = {"record.json": json.dumps(data, sort_keys=True, indent=2) + "\n",
              "positions.csv": export_csv(data), "summary.md": markdown(data), "index.html": page(data)}
     if has_blocks(data):
         files["observe-starts.csv"] = block_csv(data)
     if has_tokens(data):
         files["token-controls.csv"] = token.export(data)
-    output.mkdir()
+    if not verify:
+        output.mkdir()
+        for name, text in files.items():
+            with (output / name).open("xb") as stream:
+                stream.write(text.encode("utf-8"))
+    require(not output.is_symlink() and output.is_dir(), "invalid comparison directory")
+    require({p.name for p in output.iterdir()} == files.keys(), "different comparison inventory")
     for name, text in files.items():
-        with (output / name).open("xb") as stream:
-            stream.write(text.encode("utf-8"))
+        path = output / name
+        expected = text.encode("utf-8")
+        require(not path.is_symlink() and path.is_file() and path.stat().st_size == len(expected)
+                and path.read_bytes() == expected, "different comparison file " + name)
 
 
 def main():
@@ -606,6 +646,7 @@ def main():
     parser.add_argument("--run", nargs=6, action="append", required=True,
                         metavar=("ZIP", "SHA256", "SUITE", "LIBRARY", "RUN.ATTEMPT", "VERSION"))
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--verify", action="store_true", help="compare all existing output bytes without writing")
     args = parser.parse_args()
     try:
         require(2 <= len(args.run) <= 8, "archive count")
@@ -614,10 +655,11 @@ def main():
             with Path(filename).open("rb") as stream:
                 inputs.append((stream.read(LIMIT + 1), *pins))
         data = compare(inputs)
-        write(data, args.out)
+        write(data, args.out, verify=args.verify)
     except (EOFError, KeyError, OSError, RuntimeError, ValueError, TypeError, zipfile.BadZipFile, zlib.error):
-        parser.exit(2, "Check archive pins, run identities, hosted versions, and unused output directory.\n")
+        parser.exit(2, "Check archive pins, run identities, hosted versions, and comparison output.\n")
     print(f"{data['changed']} of {len(data['rows'])} positions changed census verdict or fixture eligibility.")
+    print(standing(data)[0])
     return exit_status(data)
 
 

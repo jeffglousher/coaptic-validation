@@ -339,6 +339,77 @@ class StockHistory(unittest.TestCase):
         self.assertNotIn("observe-starts.csv", history.page(old))
 
 
+class ComparisonAudit(unittest.TestCase):
+    def test_recurring_failure_in_every_directional_export(self):
+        data = history.compare([sample(i, status="FAIL") for i in range(1, 4)])
+        self.assertEqual(data["changed"], 0)
+        self.assertEqual(history.exit_status(data), 1)
+        self.assertEqual([history.recurring(r) for r in data["rows"]].count("FAIL"), 1)
+        for view in [history.page(data), history.markdown(data)]:
+            self.assertIn("same census problem in every column", view)
+            self.assertIn("FAIL · 1 · CORE_01", view)
+        self.assertEqual(history.page(data).count('data-repeat="1"'), 1)
+        table = csv.DictReader(io.StringIO(history.export_csv(data)))
+        self.assertEqual([r["column"] for r in table if r["same_required_problem"] == "FAIL"], ["A", "B", "C"])
+
+    def test_mixed_results_and_changed_eligibility_are_not_recurring(self):
+        for middle in ("PASS", "EMPTY_CAPTURE", "MISSING"):
+            row = dict(results=[dict(status=s, fixture="Required") for s in ("FAIL", middle, "FAIL")])
+            self.assertEqual(history.recurring(row), "")
+        for status in ("FAIL", "MISSING", "UNEXPECTED_SKIP", "WRONG_TOKEN_LENGTH", "EMPTY_CAPTURE"):
+            row = dict(results=[dict(status=status, fixture="Required") for _ in range(2)])
+            self.assertEqual(history.recurring(row), status)
+            row["results"][0]["fixture"] = "Unavailable"
+            self.assertEqual(history.recurring(row), "")
+
+    def test_missing_and_skipped_fixtures_are_distinct(self):
+        data = history.compare([sample(i, missing="DTLS") for i in (1, 2)])
+        missing = [row for row in data["rows"] if history.recurring(row) == "MISSING"]
+        self.assertTrue(missing)
+        self.assertTrue(all("prerequisite" not in row for row in missing))
+        self.assertTrue(any("prerequisite" in row for row in data["rows"]))
+        self.assertIn("evidence gap", history.standing(data)[0])
+
+    def test_separate_bad_control_does_not_change_the_census(self):
+        data = history.compare([add_tokens(sample(i, 16), failure=1) for i in (1, 2)])
+        self.assertEqual(history.exit_status(data), 1)
+        self.assertFalse(any(history.recurring(r) for r in data["rows"]))
+
+    def test_check_every_file_without_repairing_it(self):
+        data = history.compare([add_tokens(with_profiles(i)) for i in (1, 2)])
+        with tempfile.TemporaryDirectory() as temp:
+            dest = Path(temp) / "history"
+            history.write(data, dest)
+            saved = json.loads((dest / "record.json").read_bytes())
+            history.write(saved, dest, verify=True)
+            self.assertEqual(len(list(dest.iterdir())), 6)
+            for file in dest.iterdir():
+                original = file.read_bytes()
+                changed = bytes([original[0] ^ 1]) + original[1:]
+                file.write_bytes(changed)
+                with self.subTest(file=file.name), self.assertRaisesRegex(ValueError, "comparison file"):
+                    history.write(data, dest, verify=True)
+                self.assertEqual(file.read_bytes(), changed)
+                file.write_bytes(original)
+            (dest / "extra").write_bytes(b"stale")
+            with self.assertRaisesRegex(ValueError, "inventory"):
+                history.write(data, dest, verify=True)
+
+    def test_another_replay_cannot_supply_a_missing_file(self):
+        data = history.compare([sample(1), sample(2)])
+        other = history.compare([sample(2), sample(1)])
+        with tempfile.TemporaryDirectory() as temp:
+            dest = Path(temp) / "history"
+            history.write(data, dest)
+            with self.assertRaisesRegex(ValueError, "comparison file"):
+                history.write(other, dest, verify=True)
+            file = dest / "positions.csv"
+            file.unlink()
+            with self.assertRaisesRegex(ValueError, "inventory"):
+                history.write(data, dest, verify=True)
+            self.assertFalse(file.exists())
+
+
 class History(unittest.TestCase):
     def test_every_transition_survives_recovery(self):
         data = history.compare([sample(1), sample(2, status="FAIL"), sample(3)])
