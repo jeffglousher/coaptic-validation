@@ -12,6 +12,7 @@ from unittest.mock import patch
 import server_soak as runner
 import soak_audit as audit
 import soak_report as report
+import soak_variation as variation
 from test_server_soak import current_period, IMAGES, PEERS, WORKERS
 
 
@@ -42,6 +43,130 @@ class ServerReport(unittest.TestCase):
         (self.root / "00.json.gz").write_bytes(gzip.compress(json.dumps(self.epoch).encode()))
         with patch.object(audit, "preflight", return_value=self.inputs):
             return report.record(self.root, self.common, audit.fingerprint(self.root), revision)
+
+    def test_variation_missing_spans_stay_missing(self):
+        for slot in (24, 25):
+            self.epoch = current_period()
+            self.epoch[PEERS[0]]["reads"][slot].update(error="not exported", datagrams=[])
+            data = self.read()
+            variation.include(data)
+            view = data["peers"][PEERS[0]]["variation"]
+            self.assertIsNone(view["reads_per_second"])
+            self.assertIsNone(view["private_change"])
+            self.assertEqual(view["recoveries"], 0)
+            self.assertIsNone(view["recovery_p95_ns"])
+            self.assertEqual(view["windows"][0]["span_status"],
+                             "Failed abandonment" if slot == 24 else "Failed download")
+            self.assertEqual(sum(r["errors"] for r in view["rotation"]), 1)
+            self.assertEqual(data["peers"][PEERS[1]]["variation"]["recoveries"], 1)
+            self.assertNotIn(b"not exported", report.html(data))
+
+    def test_variation_error_and_phase_break_adjacency(self):
+        self.epoch[PEERS[0]]["reads"][10].update(error="failed", datagrams=[])
+        data = self.read()
+        variation.include(data)
+        first = data["peers"][PEERS[0]]
+        ops = first["periods"][0]["operations"]
+        self.assertEqual(first["variation"]["steady"]["pairs"], 17)
+        self.assertEqual(first["variation"]["burst"]["pairs"], 3)
+        self.assertEqual([i for i, op in enumerate(ops) if op["change_ns"] is None],
+                         [0, 10, 11, 20, 24, 25, 26])
+        self.assertEqual(ops[9]["change_ns"], 0)
+        self.assertEqual(variation.p95(list(range(20))), 18)
+        self.assertIsNone(variation.p95([]))
+
+    def test_variation_shared_burst_target_is_not_slot_start(self):
+        data = self.read()
+        variation.include(data)
+        for slot in range(20, 24):
+            first = PEERS[slot % len(PEERS)]
+            final = PEERS[(slot - 1) % len(PEERS)]
+            op = data["peers"][first]["periods"][0]["operations"][slot]
+            last = data["peers"][final]["periods"][0]["operations"][slot]
+            self.assertEqual((op["position"], op["offset_ns"]), (1, 0))
+            self.assertEqual(op["slip_ns"], (slot - 20) * 50_000)
+            self.assertEqual((last["position"], last["offset_ns"]), (5, 40_000))
+        peer = data["peers"][PEERS[0]]["variation"]
+        self.assertEqual(sum(g["attempts"] for g in peer["rotation"]), 27)
+        self.assertEqual(sum(g["verified"] for g in peer["rotation"]), 26)
+        self.assertEqual(sum(g["abandoned"] for g in peer["rotation"]), 1)
+
+    def test_variation_rejects_changed_dispatch(self):
+        data = self.read()
+        data["peers"][PEERS[0]]["periods"][0]["operations"][0]["start_ns"] += 25_000
+        with self.assertRaisesRegex(ValueError, "dispatch"):
+            variation.include(data)
+
+    def test_variation_counter_steps_and_signed_changes(self):
+        data = self.read()
+        variation.include(data)
+        peer = data["peers"][PEERS[0]]
+        other = deepcopy(peer["periods"][0])
+        other["number"] = 2
+        other["before"]["cpu_seconds"] = 1
+        other["after"].update(cpu_seconds=1.015625, private=1000, rss=1124)
+        peer["periods"].append(other)
+        result = variation.peer_summary(peer, 60_000_000_000)
+        self.assertEqual(result["flat_windows"], 1)
+        self.assertEqual(result["smallest_increase_seconds"], 0.015625)
+        self.assertEqual((result["private_change"], result["rss_change"]), (-24, 100))
+        self.assertEqual(result["reads_per_second"], 52/60)
+        self.assertEqual(result["steady"]["pairs"], 38)
+
+    def test_variation_verify_all_files_without_writes(self):
+        data = self.read()
+        variation.include(data)
+        folder = self.base / "rotation"
+        report.export(data, folder)
+        self.assertEqual(len(list(folder.iterdir())), 7)
+        report.export(data, folder, verify=True)
+        html = (folder / "index.html").read_text(encoding="utf8")
+        self.assertIn("Rehearsal only", html)
+        self.assertEqual(html.count("<section data-phase="), 5)
+        csv_path = folder / "rotation.csv"
+        csv_path.write_text("changed")
+        with self.assertRaisesRegex(ValueError, "rotation.csv"):
+            report.export(data, folder, verify=True)
+        self.assertEqual(csv_path.read_text(), "changed")
+        (folder / "windows.csv").unlink()
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            report.export(data, folder, verify=True)
+
+    def test_variation_control_error_preserves_download_span(self):
+        self.epoch[PEERS[0]]["reads"][26].update(error="failed", datagrams=[])
+        data = self.read()
+        variation.include(data)
+        sample = data["peers"][PEERS[0]]["variation"]["windows"][0]
+        self.assertEqual((sample["span_status"], sample["control"]), ("Measured", "error"))
+        self.assertIsNotNone(sample["recovery_ns"])
+
+    def test_variation_keeps_short_gap_separate_from_success(self):
+        data = self.read()
+        peer = data["peers"][PEERS[0]]
+        download = peer["periods"][0]["operations"][25]
+        download["gap_ns"] = 5_000_000_000
+        variation.include(data)
+        obs = peer["variation"]
+        self.assertEqual((obs["recoveries"], obs["short_gaps"]), (1, 1))
+        self.assertTrue(obs["windows"][0]["short_gap"])
+        self.assertEqual(obs["recovery_p95_ns"], 5_000_000_000 + download["ns"])
+        self.assertIsNone(peer["verdict"])
+        self.assertIn(b"Short gaps in sampled periods", report.markdown(data))
+
+    def test_variation_child_image_is_counter_source(self):
+        workers = deepcopy(WORKERS)
+        workers["aiocoap"].update(pid=901, image="b"*64)
+        self.epoch["aiocoap"]["owner"]["pid"] = 901
+        self.save("workers.json", workers)
+        data = self.read()
+        self.assertEqual(data["peers"]["aiocoap"]["child_image"], "b"*64)
+        for render in (report.html, report.markdown):
+            content = render(data)
+            self.assertIn(b"b"*64, content)
+            self.assertIn(IMAGES["aiocoap"].encode(), content)
+            self.assertNotIn(b'"pid"', content)
+        variation.include(data)
+        self.assertIn(b"Sampled UDP child", report.html(data))
 
     def test_rehearsal_and_private_fields(self):
         op = self.epoch[PEERS[0]]["reads"][1]

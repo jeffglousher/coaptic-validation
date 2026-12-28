@@ -1166,6 +1166,52 @@ Retain the original capture and independent pins for verification. The
 export cannot establish provenance by itself. Legacy captures lack the
 required worker receipts and use the separate replay above.
 
+### Inspect variation within a server soak
+
+Add `--variation` to the report command above and use a new destination.
+Repeat the command with `--verify` to check every byte in that destination
+without writing. Verification supports the original five-file report too.
+The additional view uses the same acquisition, deadlines and verdicts.
+It is a retrospective description of one run. No peer ranking is eligible.
+
+- `operations.csv` adds dispatch position, offset and absolute service-time
+  change. Calculate changes only between consecutive verified reads of
+  one type in a period. An error removes both adjacent pairs. A complete,
+  error-free run has 1,140 steady and 180 burst pairs per server. The
+  nearest-rank p95 describes those pairs. It measures application duration
+  including the reference client. [RFC 3393 §1.2](https://www.rfc-editor.org/rfc/rfc3393.html#section-1.2)
+  defines a separate one-way packet delay metric.
+- `rotation.csv` splits each workload by first through fifth dispatch.
+  Slip starts at the scheduled target. All four burst slots share the
+  20-second target. Offset starts at the first dispatch in the same slot.
+  The first server has zero offset even when the entire slot is late.
+  The cyclic order retains the same neighbors. It cannot isolate host load
+  or predecessor effects. Subtracting percentiles cannot identify cost.
+  Errors count toward dispatch and budget checks. Intentional abandonments
+  supply no verified read duration.
+- `windows.csv` gives process CPU change within each sampling window and
+  time from a verified abandonment through the replacement download,
+  including quiet time. A failed abandonment or download has no span.
+  The gap check and the later control read remain separate. A measured
+  span can accompany a short gap or control failure. When a launcher
+  starts a distinct worker the report identifies both images. The UDP
+  worker supplies the counters.
+  CPU deltas can be zero with useful work. The smallest observed increment
+  does not establish timer precision. Private bytes and RSS can overlap.
+  Their signed changes compare end samples and never replace the growth test.
+- Only completed captures have a useful read rate. Divide all verified reads
+  by total wall time, including idle time and errors. This scheduled workload
+  cannot measure saturation. Consecutive operations share state, time and
+  a reference client. Do not treat them as independent trials. See
+  [NIST on time dependence](https://www.itl.nist.gov/div898/handbook/eda/section3/eda35c.htm)
+  and [RFC 8239 §1.2 on repeatability](https://www.rfc-editor.org/rfc/rfc8239.html#section-1.2).
+
+The server and verdict filters apply across the page. The workload control
+selects a dispatch table and its chart. Each workload has one scale across
+all five servers, retained when filtering. The tables provide numeric
+alternatives to the charts following the
+[W3C guidance on complex graphics](https://www.w3.org/WAI/tutorials/images/complex/).
+
 ## Socket readiness control
 
 The reuse evidence at 34fc04e uses the historical 2 ms sleep. The common
