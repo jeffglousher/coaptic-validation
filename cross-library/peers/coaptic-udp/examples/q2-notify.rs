@@ -21,6 +21,9 @@ struct ObserveIo(UdpSocketIo<[u8; 1473]>);
 fn event(kind: &str, peer: Endpoint, bytes: &[u8]) {
     let addr = SocketAddr::from(peer);
     assert!(addr.ip().is_loopback());
+    if u32::from(addr.port()) == CYCLE_PORT.load(Ordering::Relaxed) {
+        return;
+    }
     print!("{kind} {} ", addr.port());
     hex(bytes);
 }
@@ -54,7 +57,7 @@ impl DatagramIo for ObserveIo {
     }
 }
 
-fn commands(mut step: impl FnMut(&str, u64)) {
+fn commands(limit: u64, mut step: impl FnMut(&str, u64)) {
     let mut last = 0;
     for line in io::stdin().lock().lines().take(64) {
         let line = line.expect("command");
@@ -63,7 +66,7 @@ fn commands(mut step: impl FnMut(&str, u64)) {
         }
         let (action, time) = line.split_once(' ').expect("clock");
         let now: u64 = time.parse().expect("time");
-        assert!((last..=60000).contains(&now));
+        assert!((last..=limit).contains(&now));
         last = now;
         step(action, now);
         println!("DONE {action} {now}");
@@ -97,7 +100,10 @@ fn main() {
 
     std::thread::Builder::new()
         .stack_size(8 * 1024 * 1024)
-        .spawn(move || start(io, &role))
+        .spawn(move || match role.strip_prefix("expiry-") {
+            Some(mode) => expiry(io, mode, local),
+            None => start(io, &role),
+        })
         .unwrap()
         .join()
         .unwrap();
@@ -124,27 +130,17 @@ fn read(req: Request<'_>) -> Response<'static> {
     }
 }
 fn start(io: ObserveIo, role: &str) {
-    use coaptic::oscore::{DeriveParams, SecurityContext};
     let app = App::profile::<Notification>()
         .deterministic_for_tests()
         .block_wise::<true>()
         .route("series", get(read).observe(snapshot));
     let mut app = if role == "protected" {
-        // RFC 8613 Appendix C.1 public test vector. One isolated loopback trial per process.
-        let context = SecurityContext::derive(DeriveParams {
-            master_secret: &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
-            master_salt: &[0x9e, 0x7c, 0xa9, 0x22, 0x23, 0x78, 0x63, 0x40],
-            sender_id: &[1],
-            recipient_id: &[],
-            id_context: &[],
-        })
-        .expect("test context");
-        app.oscore(context).bind(io).expect("protected")
+        app.oscore(test_context()).bind(io).expect("protected")
     } else {
         assert_eq!(role, "unprotected");
         app.allow_unprotected().bind(io).expect("unprotected")
     };
-    commands(|action, now| {
+    commands(60000, |action, now| {
         match action {
             "signal" => {
                 assert!(!CHANGE.swap(true, Ordering::Relaxed));
@@ -158,4 +154,135 @@ fn start(io: ObserveIo, role: &str) {
         }
         println!("NEXT {:?}", app.next_timeout());
     })
+}
+
+fn test_context() -> coaptic::oscore::SecurityContext {
+    use coaptic::oscore::{DeriveParams, SecurityContext};
+    // RFC 8613 Appendix C.1 public test vector. One isolated loopback trial per process.
+    SecurityContext::derive(DeriveParams {
+        master_secret: &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+        master_salt: &[0x9e, 0x7c, 0xa9, 0x22, 0x23, 0x78, 0x63, 0x40],
+        sender_id: &[1],
+        recipient_id: &[],
+        id_context: &[],
+    })
+    .expect("test context")
+}
+
+// Log aggregate receipts only for the private filler socket. Both observers
+// still record every packet for the registration and the reused identifiers.
+static CYCLE_PORT: AtomicU32 = AtomicU32::new(0);
+
+fn short_snapshot() -> Response<'static> {
+    static INITIAL: [u8; 64] = body();
+    static UPDATED: [u8; 64] = [0xa5; 64];
+    if CHANGE.load(Ordering::Relaxed) {
+        Response::content(&UPDATED).etag(b"v1").max_age(600)
+    } else {
+        Response::content(&INITIAL).etag(b"v0").max_age(600)
+    }
+}
+
+fn temp(_: Request<'_>) -> Response<'static> {
+    Response::content(b"x")
+}
+
+fn expiry(io: ObserveIo, mode: &str, local: u16) {
+    let builder = App::profile::<Notification>()
+        .deterministic_for_tests()
+        .block_wise::<true>()
+        .deferred::<1>()
+        .deferred_lifetime(494000)
+        .route("series", get(read).observe(short_snapshot))
+        .route("temp", get(temp));
+    let mut app = match mode {
+        "protected" => builder.oscore(test_context()).bind(io).expect("protected"),
+        "unprotected" => builder.allow_unprotected().bind(io).expect("unprotected"),
+        _ => panic!("mode"),
+    };
+    let mut pending = None;
+    let mut cycle = None;
+    commands(494000, |action, now| {
+        match action {
+            "register" => app
+                .poll_with(now, |req, handle| {
+                    assert!(req.is_observe_register() && req.path() == ["series"]);
+                    pending = handle;
+                    println!("OFFER {}", pending.is_some());
+                    Response::deferred()
+                })
+                .expect("register"),
+            "complete" => app
+                .complete(pending.take().unwrap(), short_snapshot(), now)
+                .expect("complete"),
+            "cycle" => {
+                assert_eq!(mode, "unprotected");
+                cycle
+                    .get_or_insert_with(|| Cycle::new(local))
+                    .batch(|| app.poll(now).expect("filler"));
+                if cycle.as_ref().unwrap().count == 65534 {
+                    // The worker must again own just its original UDP socket.
+                    drop(cycle.take());
+                    CYCLE_PORT.store(0, Ordering::Relaxed);
+                }
+            }
+            "signal" => {
+                assert!(!CHANGE.swap(true, Ordering::Relaxed));
+                app.signal(&["series"]);
+                app.poll(now).expect("signal");
+            }
+            "poll" => app.poll(now).expect("poll"),
+            _ => panic!("operation"),
+        }
+        println!("NEXT {:?}", app.next_timeout());
+    })
+}
+
+// Consume exactly the remaining identifiers through the public UDP service.
+// Never set the allocator or infer reuse from the number of calls alone.
+struct Cycle {
+    socket: UdpSocket,
+    count: u32,
+    first: Option<u16>,
+}
+
+impl Cycle {
+    fn new(local: u16) -> Self {
+        let socket = UdpSocket::bind("127.0.0.1:0").expect("filler");
+        socket.connect(("127.0.0.1", local)).unwrap();
+        socket
+            .set_read_timeout(Some(std::time::Duration::from_secs(1)))
+            .unwrap();
+        CYCLE_PORT.store(
+            socket.local_addr().unwrap().port().into(),
+            Ordering::Relaxed,
+        );
+        Self {
+            socket,
+            count: 0,
+            first: None,
+        }
+    }
+    fn batch(&mut self, mut poll: impl FnMut()) {
+        let end = (self.count + 4096).min(65534);
+        assert!(self.count < end);
+        let mut data = [0; 1473];
+        for n in self.count..end {
+            let mut get = *b"\x54\x01\0\0\0\0\0\0\xb4temp";
+            get[2..4].copy_from_slice(&(n as u16).to_be_bytes());
+            get[4..8].copy_from_slice(&n.to_be_bytes());
+            assert_eq!(self.socket.send(&get).unwrap(), get.len());
+            poll();
+            let len = self.socket.recv(&mut data).expect("filler response");
+            assert_eq!(len, 10);
+            assert_eq!(&data[..2], &[0x54, 69]);
+            assert_eq!(&data[4..8], &get[4..8]);
+            assert_eq!(&data[8..10], &[0xff, b'x']);
+            let mid = u16::from_be_bytes([data[2], data[3]]);
+            let first = *self.first.get_or_insert(mid);
+            assert_eq!(mid, first.wrapping_add(n as u16));
+        }
+        println!("CYCLE {} {} {}", self.first.unwrap(), self.count, end);
+        self.count = end;
+    }
 }

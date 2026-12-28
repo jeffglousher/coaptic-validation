@@ -33,6 +33,7 @@ test_q1_continue
 test_q1_history
 test_q1_pair
 test_q2_deferred
+test_q2_expiry
 test_q2_fetch
 test_q2_notify
 test_q2_post
