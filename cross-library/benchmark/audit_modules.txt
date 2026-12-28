@@ -27,6 +27,7 @@ test_plgd_vectors
 test_plugtest_census
 test_plugtest_history
 test_q1_cancel
+test_q1_capacity
 test_q1_combined
 test_q1_continue
 test_q1_history

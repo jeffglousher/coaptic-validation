@@ -626,6 +626,67 @@ An observed wrong destination or block error still fails the service.
 Cancel refusal also fails, even if no subsequent report is delivered. No server write or wall time is
 measured.
 
+## Filling and draining the client repair queue
+
+Use a client with the distinct Q-Block1 token API and build the
+`q1-cancel` example with `--features distinct-upload-probe`. This flag
+enables a second client role in the same image. Run each image separately.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --repair-capacity
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --repair-capacity --verify FINISH_SHA256
+```
+
+Nine cases run once with a shared token and once with a fresh token
+per request, including repairs. Repeat in reverse order for 36 fresh
+processes. Check the 24,213-byte upload in three sets at 0, 2,625 and
+5,250 ms. Never send Continue. Use the latest request token for each
+new report and terminal response.
+
+At 9,250 ms the single-set control requests 10 through 19 and expects
+all ten immediately. Every other case requests 9 through 18, expects
+only 9 immediately and checks silence after 1,999 and 2,000 ms.
+The next set is due at **11,875 ms** on the controlled App clock.
+
+| Case | Further reports before the deadline | Due set | After draining |
+| --- | --- | --- | --- |
+| Single | None | Silent | Finish |
+| Prefix | None | 10–18 | Finish |
+| Fill | 19 at 11,873 | 10–19 | Finish |
+| Overlap | 18 and 19 at 11,873 | 10–19 once each | Finish |
+| Full | 19 at 11,873 then 4 at 11,874 | 10–19 | Retry 4 |
+| Partial fit | 19 and 20 at 11,874 | 10–18 | Retry 19 and 20 |
+| Delayed | None | 10–18 | Request 19 for the first time |
+| Hold full | Same as full | 10–19 | Withhold the retry of 4 |
+| Hold partial | Same as partial fit | 10–18 | Withhold the retry of 19 and 20 |
+
+Require silence at 11,874 ms. Before each retry or delayed report, check
+silence at 14,499 and 14,500 ms. At 14,501 ms replay the refused datagram
+unchanged or send the delayed report. Require 4 or 19 immediately.
+For partial fit, check silence after 2,000 and 2,624 ms, then require
+20 alone after 2,625 ms. Each hold case uses the same polls as its
+retry case, supplies no retry and requires silence. Compare the two
+outcomes before attributing traffic to a retry. These observations
+cannot establish how the client stored the first report internally.
+
+Check every transmitted block, including its destination, fresh MID,
+token policy, path, tag, size and bytes. Order within a set is free.
+Require a pending Call until a scripted 2.04 with payload `stored`,
+then collect the caller result and check for silence four seconds later.
+Missing initial setup is incomplete. The paced prefix ends at 11,250 ms.
+A missing prefix fails the prefix control and leaves dependent cases
+`INCOMPLETE`. A wrong set at 11,875 ms fails the individual trial.
+Confirmed wrong destinations, malformed requests and explicit block
+errors fail even during setup. A generic poll error with only valid
+blocks or silence is incomplete. An unexpected block still fails.
+See `trial-NNN.json` for details.
+
+[RFC 9177 §§5–7](https://www.rfc-editor.org/rfc/rfc9177.html#section-5)
+describe missing reports, token handling and pacing. The ten-entry
+pending queue, exact observation times, atomic refusal and acceptance
+of a verbatim retry are service requirements of this profile. These
+controls measure neither server behavior nor wall-clock throughput.
+
 ## Spacing between server repair sets
 
 Use the long GET role of the same fixture. This is a separate Q-Block2

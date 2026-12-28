@@ -298,11 +298,19 @@ fn full_client(io: ObserveIo, peer: Endpoint) {
     });
 }
 
-fn feedback_client(io: ObserveIo, peer: Endpoint, combined: bool) {
+fn feedback_client(io: ObserveIo, peer: Endpoint, role: &str) {
+    let combined = role == "combined";
+    let entropy: fn(&mut [u8]) -> bool = feedback_entropy;
+    #[cfg(feature = "distinct-upload-probe")]
+    let entropy = if role == "continue-distinct" {
+        distinct_entropy
+    } else {
+        entropy
+    };
     static LONG_BODY: [u8; 32768] = body();
     static FRESH_BODY: [u8; 3000] = [165; 3000];
     let mut app = App::profile::<LongUpload>()
-        .randomness(feedback_entropy)
+        .randomness(entropy)
         .block_wise::<true>()
         .allow_unprotected()
         .bind(io)
@@ -330,6 +338,12 @@ fn feedback_client(io: ObserveIo, peer: Endpoint, combined: bool) {
                 .non()
                 .request_tag(BodyTag::new(tag).expect("tag"))
                 .payload(bytes);
+            #[cfg(feature = "distinct-upload-probe")]
+            let request = if role == "continue-distinct" {
+                request.q_block1_distinct_tokens()
+            } else {
+                request
+            };
             let request = if combined {
                 request.q_block2()
             } else {
@@ -543,10 +557,10 @@ coaptic::memory_profile! {
     }
 }
 
-#[cfg(feature = "full-response-probe")]
-// Each process owns one watch. Keep the initial registration token
-// stable and supply distinct deterministic eight-byte draws thereafter.
-fn watch_entropy(bytes: &mut [u8]) -> bool {
+#[cfg(any(feature = "full-response-probe", feature = "distinct-upload-probe"))]
+// Each process owns one watch or upload. Keep the initial token stable
+// and supply distinct deterministic eight-byte draws thereafter.
+fn distinct_entropy(bytes: &mut [u8]) -> bool {
     static DRAW: AtomicU32 = AtomicU32::new(0);
     if bytes.len() == 8 {
         let draw = DRAW.fetch_add(1, Ordering::Relaxed);
@@ -564,7 +578,7 @@ fn retention_client(io: ObserveIo, peer: Endpoint, watch: bool) {
     SAMPLE.store(0, Ordering::Relaxed);
     let mut app = App::profile::<OneSlot>()
         .randomness(if watch {
-            watch_entropy
+            distinct_entropy
         } else {
             feedback_entropy
         })
@@ -754,10 +768,12 @@ fn run() {
         }
         #[cfg(feature = "full-response-probe")]
         "pair-static" | "pair-borrowed" => pair_server(io, role == "pair-borrowed"),
-        "continue" => feedback_client(io, peer, false),
+        "continue" => feedback_client(io, peer, &role),
+        #[cfg(feature = "distinct-upload-probe")]
+        "continue-distinct" => feedback_client(io, peer, &role),
         #[cfg(feature = "full-response-probe")]
         "combined-full" => full_client(io, peer),
-        "combined" => feedback_client(io, peer, true),
+        "combined" => feedback_client(io, peer, &role),
         "client" => {
             let mut app = App::profile::<profiles::Default>()
                 .deterministic_for_tests()

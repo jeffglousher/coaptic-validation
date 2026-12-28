@@ -7,6 +7,7 @@ description = "Coaptic UDP peer used as the implementation under test. It does n
 
 [features]
 full-response-probe = []
+distinct-upload-probe = []
 
 [dependencies]
 coaptic = { path = "../../../coaptic-benchmark-source", default-features = false, features = ["std", "oscore"] }
