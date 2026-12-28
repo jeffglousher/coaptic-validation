@@ -582,8 +582,9 @@ acknowledged bounded fixture command commits the next complete representation
 and signals the route source. Each timeout supersedes the retained packet with
 an updated Observe sequence and MID while keeping the finite retry/backoff budget.
 
-After the final timeout, an acknowledged fixture query checks that the exact
-endpoint/token owner is absent. Further signals select no observer, and attempted
+An acknowledged fixture query checks that the exact endpoint and token
+are absent. The final timeout must elapse before this check reports removal.
+The recovery GET must also leave time for three subsequent quiet probes. Further signals select no observer, and attempted
 notifications remain quiet for three one-second intervals. Each command
 must complete and report zero sends. A fresh client then
 registers and receives two complete notifications. The server tap retains exactly

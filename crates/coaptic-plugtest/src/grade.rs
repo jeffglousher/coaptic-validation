@@ -838,13 +838,22 @@ fn grade_observe_client_off(ordered: &[Packet]) -> Result<(), String> {
             }
         }
     }
-    if ordered[11].t_ns.saturating_sub(ordered[10].t_ns) + 5_000_000 < 32_000_000_000 {
-        return Err("OBS05 recovery before final timeout".into());
-    }
-    if ordered[11].t_ns.saturating_sub(ordered[10].t_ns) + timing_slack(16) < first_interval * 16 {
-        return Err("OBS05 recovery before retained final randomized timeout".into());
+    if ordered[11].t_ns.saturating_sub(ordered[10].t_ns)
+        < client_off_timeout(first_interval).saturating_add(3_000_000_000)
+    {
+        return Err("OBS05 recovery before final timeout and three quiet probes".into());
     }
     Ok(())
+}
+
+// The final timeout precedes every quiet probe. Use the same lower bound
+// at the live owner query and at the server tap, with capture slack.
+pub(crate) fn client_off_timeout(first_interval: u128) -> u128 {
+    (32_000_000_000u128 - 5_000_000).max(
+        first_interval
+            .saturating_mul(16)
+            .saturating_sub(500_000_000),
+    )
 }
 
 /// Same-token recovery after real elapsed Max-Age plus MAX_LATENCY.
@@ -3514,6 +3523,7 @@ mod observe_off_tests {
             (9, first_interval * 4 - 1_000_000_000),
             (10, first_interval * 8 - 2_000_000_000),
             (11, first_interval * 16 - 3_000_000_000),
+            (11, first_interval * 16 + 100_000_000),
         ] {
             let mut changed = packets.clone();
             let delta = changed[target].t_ns - changed[target - 1].t_ns - interval;

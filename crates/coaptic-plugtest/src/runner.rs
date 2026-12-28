@@ -984,7 +984,18 @@ fn observe_client_off(
         }
         thread::sleep(Duration::from_millis(20));
     }
-    let before = server.take_capture().snapshot().len();
+    let absent = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|_| PeerError("OBS05 clock".into()))?
+        .as_nanos();
+    let packets = server.take_capture().snapshot();
+    if packets.len() != 11
+        || absent.saturating_sub(packets[10].t_ns)
+            < crate::grade::client_off_timeout(packets[7].t_ns.saturating_sub(packets[6].t_ns))
+    {
+        return Err("OBS05 premature owner removal or unexpected traffic".into());
+    }
+    let before = packets.len();
     for body in [site::OBS_BODY, site::OBS_BODY_2, site::OBS_BODY] {
         if server.signal_observed(&["obs"], body)? != 0 {
             return Err(PeerError("OBS05 expired owner signaled".into()));
