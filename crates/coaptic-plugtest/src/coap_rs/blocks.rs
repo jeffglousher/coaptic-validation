@@ -293,7 +293,7 @@ impl Inputs<'_> {
                 if count == 2 {
                     for msg in [&q, &a] {
                         let block = msg.block1().and_then(Result::ok).ok_or("missing Block1")?;
-                        if block.num() != n as u32 || block.size() != 1024 {
+                        if block.num() != n as u32 || block.szx() != 6 {
                             return Err("wrong publisher block".into());
                         }
                     }
@@ -312,9 +312,11 @@ impl Inputs<'_> {
             let ack = puts[puts.len() - 1];
             for p in &observer {
                 if (p.src == self.client && p.t_ns <= ack.t_ns)
-                    || client_log.get(cursor).is_none_or(|c| c.t_ns <= ack.t_ns)
+                    || client_log.get(cursor).is_none_or(|c| {
+                        c.t_ns <= ack.t_ns || tap.get(end).is_some_and(|next| c.t_ns >= next.t_ns)
+                    })
                 {
-                    return Err("observer activity before publication completed".into());
+                    return Err("observer activity outside its publication window".into());
                 }
                 cursor += 1;
             }
@@ -346,8 +348,8 @@ impl Inputs<'_> {
             || (self.explicit
                 && q.block2()
                     .and_then(Result::ok)
-                    .map(|b| (b.num(), b.more(), b.size()))
-                    != Some((0, false, 1024)))
+                    .map(|b| (b.num(), b.more(), b.szx()))
+                    != Some((0, false, 6)))
         {
             return Err("wrong registration profile".into());
         }
@@ -424,8 +426,8 @@ impl Inputs<'_> {
                     && first
                         .block2()
                         .and_then(Result::ok)
-                        .map(|b| (b.num(), b.more(), b.size()))
-                        != Some((0, true, 1024)))
+                        .map(|b| (b.num(), b.more(), b.szx()))
+                        != Some((0, true, 6)))
             {
                 return Err("observer route, token or first block".into());
             }
@@ -462,8 +464,8 @@ impl Inputs<'_> {
                     || [&follow, &reply].iter().any(|p| {
                         p.block2()
                             .and_then(Result::ok)
-                            .map(|b| (b.num(), b.more(), b.size()))
-                            != Some((1, false, 1024))
+                            .map(|b| (b.num(), b.more(), b.szx()))
+                            != Some((1, false, 6))
                     })
                 {
                     return Err("continuation ownership or block shape".into());
@@ -607,7 +609,10 @@ mod tests {
                 for j in 0..rows[i].len() {
                     let mut wire = rows.clone();
                     *wire[i][j].bytes.last_mut().unwrap() ^= 1;
-                    assert!(check(&wire, &callbacks).is_err());
+                    assert!(
+                        check(&wire, &callbacks).is_err(),
+                        "{path} {versions:?} step {i} frame {j}"
+                    );
                 }
                 if rows[i].len() == 4 {
                     let mut wire = rows.clone();
@@ -678,6 +683,24 @@ mod tests {
         observer[0].t_ns = 10;
         assert!(input.check_publisher(&trace, &[4, 10], &observer).is_err());
         observer[0].t_ns = 11;
+        let mut crossed = trace.clone();
+        crossed.insert(4, packet(client, dest, &[0x41, 1, 0, 7, 7]));
+        crossed[4].t_ns = 2;
+        for p in &mut crossed[5..9] {
+            p.t_ns = 3;
+        }
+        let mut client_log = observer.clone();
+        client_log.insert(0, crossed[4].clone());
+        client_log[0].t_ns = 1;
+        input
+            .check_publisher(&crossed, &[5, 11], &client_log)
+            .unwrap();
+        client_log[0].t_ns = 3;
+        assert!(
+            input
+                .check_publisher(&crossed, &[5, 11], &client_log)
+                .is_err()
+        );
         trace.swap(8, 9);
         trace[8].t_ns = 9;
         assert!(input.check_publisher(&trace, &[4, 10], &observer).is_err());
