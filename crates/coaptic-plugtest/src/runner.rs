@@ -145,6 +145,8 @@ fn run_locked(id: &str, pair: Pair, extended: bool) -> TdResult {
         "TD_COAP_OBS_01"
             | "TD_COAP_OBS_04"
             | "TD_COAP_OBS_06"
+            | "TD_COAP_OBS_07"
+            | "TD_COAP_OBS_08"
             | "TD_COAP_OBS_09"
             | "TD_COAP_OBS_10"
             | "TD_COAP_OBS_11"
@@ -155,11 +157,16 @@ fn run_locked(id: &str, pair: Pair, extended: bool) -> TdResult {
         let mut server = crate::coap_rs::CoapRsPeer::new();
         let mut client = crate::coaptic::CoapticPeer::new();
         let run = server.stock_observe_server(&mut client, id);
-        // The stock reset, loss or cancellation trace must include every publisher PUT
+        // The server trace must include each mutation from the other publisher
         // and the server's quiet intervals, even if the client was silent.
         let capture = if matches!(
             id,
-            "TD_COAP_OBS_04" | "TD_COAP_OBS_06" | "TD_COAP_OBS_11" | "TD_COAP_OBS_12"
+            "TD_COAP_OBS_04"
+                | "TD_COAP_OBS_06"
+                | "TD_COAP_OBS_07"
+                | "TD_COAP_OBS_08"
+                | "TD_COAP_OBS_11"
+                | "TD_COAP_OBS_12"
         ) {
             server.take_capture()
         } else {
@@ -309,7 +316,17 @@ fn grade_td(
                         hex: None,
                     });
             }
-            if id == "TD_COAP_OBS_04" && pair.server == "coap-rs" {
+            if matches!(id, "TD_COAP_OBS_07" | "TD_COAP_OBS_08") {
+                if pair.server == "coap-rs" {
+                    c.grade_stock_terminal(id, &capture)
+                } else if capture.snapshot().len()
+                    != if pair.client == pair.server { 32 } else { 16 }
+                {
+                    Err("terminal missing or extra tap".into())
+                } else {
+                    c.grade(id, &capture)
+                }
+            } else if id == "TD_COAP_OBS_04" && pair.server == "coap-rs" {
                 c.grade_stock_refresh(&capture)
             } else if id == "TD_COAP_OBS_04"
                 && capture.snapshot().len() != if pair.client == pair.server { 24 } else { 12 }
@@ -328,6 +345,14 @@ fn grade_td(
             Ok(()) => None,
             Err(e) => Some(format!("grade: {e}")),
         },
+        Err(e) if matches!(id, "TD_COAP_OBS_07" | "TD_COAP_OBS_08") && pair.server == "coap-rs" => {
+            Some(
+                match load().and_then(|c| c.grade_stock_terminal(id, &capture)) {
+                    Ok(()) => e.0,
+                    Err(wire) => format!("{}. Wire grade: {wire}", e.0),
+                },
+            )
+        }
         Err(e) if id == "TD_COAP_OBS_04" && pair.server == "coap-rs" => {
             Some(match load().and_then(|c| c.grade_stock_refresh(&capture)) {
                 Ok(()) => e.0,
@@ -868,10 +893,6 @@ fn observe(
     let first = client.send_request(dest, &reg)?;
     expect_codes(id, first.code, &[Code::CONTENT])?;
     match id {
-        "TD_COAP_OBS_07" => {
-            let del = client.send_request(dest, &ClientRequest::request(Code::DELETE, path))?;
-            expect_codes(id, del.code, &[Code::DELETED])
-        }
         "TD_COAP_OBS_10" => {
             let _ = client.send_request(dest, &ClientRequest::get(path))?;
             server.notify(path, site::OBS_BODY_2)?;
@@ -882,10 +903,6 @@ fn observe(
             let mut off = ClientRequest::get(path);
             off.observe = Some(1);
             let _ = client.send_request(dest, &off)?;
-            Ok(())
-        }
-        "TD_COAP_OBS_08" => {
-            // Format-change: server drops the interest (App/engine). A notify is optional.
             Ok(())
         }
         _ => {
@@ -1275,12 +1292,13 @@ fn observe_resource_terminal(
             "SKIP: independent peer fixture gap #200: terminal resource fixture requires controlled server mutation".into(),
         ));
     }
-    observe_con(dest, client, server)?;
+    observe_con_at(dest, client, server, Some(0))?;
     let endpoint = client.local_addr();
     let deleted = id == "TD_COAP_OBS_07";
     server.set_observed_state(&["obs"], if deleted { 1 } else { 2 })?;
     let terminal = client.take_notification(Duration::from_secs(1))?;
-    if terminal.ty != Type::Confirmable
+    if !crate::coap_rs::matches_delivery(&server.take_capture().snapshot(), 6, &terminal)
+        || terminal.ty != Type::Confirmable
         || terminal.code
             != if deleted {
                 Code::NOT_FOUND
@@ -1293,7 +1311,8 @@ fn observe_resource_terminal(
         return Err(PeerError("Observe terminal notification".into()));
     }
     let readback = client.request_on_observe(dest, &ClientRequest::get(&["obs"]))?;
-    if readback.ty != Type::Acknowledgement
+    if !crate::coap_rs::matches_delivery(&server.take_capture().snapshot(), 9, &readback)
+        || readback.ty != Type::Acknowledgement
         || readback.code
             != if deleted {
                 Code::NOT_FOUND
@@ -1308,7 +1327,9 @@ fn observe_resource_terminal(
     }
     let before = server.take_capture().snapshot().len();
     for body in [site::OBS_BODY, site::OBS_BODY_2, site::OBS_BODY] {
-        server.notify_confirmable(&["obs"], body)?;
+        if server.probe_observed(body)? != 0 {
+            return Err("Observe terminal probe found an active observer".into());
+        }
         client.observe_quiet_for(Duration::from_secs(1))?;
     }
     if server.take_capture().snapshot().len() != before {
@@ -1317,7 +1338,7 @@ fn observe_resource_terminal(
     server.set_observed_state(&["obs"], 0)?;
     // Wait for the owned mailbox command before the fresh registration.
     client.observe_quiet_for(Duration::from_millis(30))?;
-    observe_con(dest, client, server)?;
+    observe_con_at(dest, client, server, Some(10))?;
     if client.local_addr() != endpoint {
         return Err(PeerError(
             "Observe terminal recovery changed endpoint".into(),
@@ -1501,13 +1522,24 @@ fn observe_con(
     client: &mut dyn Peer,
     server: &mut dyn Peer,
 ) -> Result<(), PeerError> {
+    observe_con_at(dest, client, server, None)
+}
+
+fn observe_con_at(
+    dest: SocketAddr,
+    client: &mut dyn Peer,
+    server: &mut dyn Peer,
+    start: Option<usize>,
+) -> Result<(), PeerError> {
     if server.name() != "coaptic" {
         return Err(PeerError("SKIP: independent peer fixture gap #200: coap-rs server wrapper has no controlled CON notification source".into()));
     }
     let mut reg = ClientRequest::get(&["obs"]);
     reg.observe = Some(0);
     let first = client.begin_observe(dest, &reg)?;
-    if first.ty != Type::Acknowledgement
+    if start.is_some_and(|i| {
+        !crate::coap_rs::matches_delivery(&server.take_capture().snapshot(), i + 1, &first)
+    }) || first.ty != Type::Acknowledgement
         || first.code != Code::CONTENT
         || first.payload != site::OBS_BODY
         || first.content_format != Some(0)
@@ -1515,7 +1547,7 @@ fn observe_con(
     {
         return Err(PeerError("OBS_01 initial representation".into()));
     }
-    observe_con_notifications(dest, client, server)
+    observe_con_notifications_at(dest, client, server, start)
 }
 
 fn observe_con_notifications(
@@ -1523,12 +1555,23 @@ fn observe_con_notifications(
     client: &mut dyn Peer,
     server: &mut dyn Peer,
 ) -> Result<(), PeerError> {
-    for payload in [site::OBS_BODY_2, site::OBS_BODY] {
+    observe_con_notifications_at(dest, client, server, None)
+}
+
+fn observe_con_notifications_at(
+    dest: SocketAddr,
+    client: &mut dyn Peer,
+    server: &mut dyn Peer,
+    start: Option<usize>,
+) -> Result<(), PeerError> {
+    for (offset, payload) in [(2, site::OBS_BODY_2), (4, site::OBS_BODY)] {
         // Separate periodic state changes without accelerating caller time.
         thread::sleep(Duration::from_millis(20));
         server.notify_confirmable(&["obs"], payload)?;
         let next = client.take_notification(Duration::from_secs(3))?;
-        if next.ty != Type::Confirmable
+        if start.is_some_and(|i| {
+            !crate::coap_rs::matches_delivery(&server.take_capture().snapshot(), i + offset, &next)
+        }) || next.ty != Type::Confirmable
             || next.code != Code::CONTENT
             || next.payload != payload
             || next.content_format != Some(0)

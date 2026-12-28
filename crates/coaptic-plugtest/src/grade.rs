@@ -223,6 +223,18 @@ impl Catalog {
         self.grade("TD_COAP_OBS_11", &Capture::from_packets(owner))
     }
 
+    /// Verify resource mutation, subsequent publisher probes, quiet time
+    /// and the complete observer timeline at the stock server.
+    pub fn grade_stock_terminal(&self, id: &str, capture: &Capture) -> Result<(), String> {
+        let deleted = match id {
+            "TD_COAP_OBS_07" => true,
+            "TD_COAP_OBS_08" => false,
+            _ => return Err("unknown terminal scenario".into()),
+        };
+        let owner = stock_terminal_observer(&capture.snapshot(), deleted)?;
+        self.grade(id, &Capture::from_packets(owner))
+    }
+
     /// Grade OBS_12 for the stock coap-rs server. Always require the
     /// publisher evidence before applying the common observer checks.
     pub fn grade_stock_cancel(&self, capture: &Capture) -> Result<(), String> {
@@ -823,12 +835,20 @@ fn grade_observe_server_reset(packets: &[Packet]) -> Result<(), String> {
 }
 
 pub(crate) fn refresh_taps(client: &[Packet], server: &[Packet]) -> Result<(), String> {
-    if client.len() != 12
-        || server.len() != 12
+    observe_taps(client, server, 12)
+}
+
+pub(crate) fn observe_taps(
+    client: &[Packet],
+    server: &[Packet],
+    count: usize,
+) -> Result<(), String> {
+    if client.len() != count
+        || server.len() != count
         || client.windows(2).any(|w| w[0].t_ns > w[1].t_ns)
         || server.windows(2).any(|w| w[0].t_ns > w[1].t_ns)
     {
-        return Err("OBS04 incomplete or disordered taps".into());
+        return Err("Observe incomplete or disordered taps".into());
     }
     for (a, b) in client.iter().zip(server) {
         let (sent, received) = if a.src == client[0].src {
@@ -843,7 +863,7 @@ pub(crate) fn refresh_taps(client: &[Packet], server: &[Packet]) -> Result<(), S
             || a.bytes != b.bytes
             || sent.t_ns >= received.t_ns
         {
-            return Err("OBS04 inconsistent taps".into());
+            return Err("Observe inconsistent taps".into());
         }
     }
     Ok(())
@@ -1266,12 +1286,27 @@ fn grade_observe_loss(packets: &[Packet]) -> Result<(), String> {
 /// Terminal notification, persisted resource read-back, and fresh recovery.
 /// The runner separately checks timed silence and application non-delivery.
 fn grade_observe_terminal(packets: &[Packet], deleted: bool) -> Result<(), String> {
-    let mut ordered = packets.to_vec();
-    ordered.sort_by_key(|p| p.t_ns);
-    let mut seen = HashSet::new();
-    ordered.retain(|p| seen.insert((p.src, p.dst, p.bytes.clone())));
-    if ordered.len() != 16 {
-        return Err("Observe terminal requires sixteen unique datagrams".into());
+    let ordered = match packets.len() {
+        16 => packets,
+        32 => {
+            let (client, server) = packets.split_at(16);
+            observe_taps(client, server, 16)?;
+            server
+        }
+        _ => return Err("Observe terminal requires one or two full taps".into()),
+    };
+    if ordered.iter().any(|p| p.decrypted)
+        || ordered.windows(2).any(|w| w[0].t_ns > w[1].t_ns)
+        || ordered[10].t_ns.saturating_sub(ordered[9].t_ns) < 3_000_000_000
+    {
+        return Err("Observe terminal order or incomplete quiet time".into());
+    }
+    let mut assigned = HashSet::new();
+    for p in ordered {
+        let msg = decode(&p.bytes).map_err(|_| "terminal datagram")?;
+        if msg.ty() == Type::Confirmable && !assigned.insert((p.src, p.dst, msg.message_id())) {
+            return Err("Observe terminal reused sender MID".into());
+        }
     }
     grade_confirmable_observe(&ordered[..6])?;
     grade_confirmable_observe(&ordered[10..])?;
@@ -1294,7 +1329,7 @@ fn grade_observe_terminal(packets: &[Packet], deleted: bool) -> Result<(), Strin
             }
         || terminal.token() != registration.token()
         || terminal.observe().is_some()
-        || terminal.content_format().is_some()
+        || terminal.options().next().is_some()
         || !terminal.payload().is_empty()
         || terminal.message_id() == parse(2)?.message_id()
         || terminal.message_id() == parse(4)?.message_id()
@@ -1315,7 +1350,8 @@ fn grade_observe_terminal(packets: &[Packet], deleted: bool) -> Result<(), Strin
         || request.ty() != Type::Confirmable
         || request.code() != Code::GET
         || request.uri_path().collect::<Vec<_>>() != [Ok("obs")]
-        || request.observe().is_some()
+        || request.options().count() != 1
+        || !request.payload().is_empty()
         || request.token().is_empty()
         || request.token() == registration.token()
         || request.message_id() == registration.message_id()
@@ -1330,7 +1366,7 @@ fn grade_observe_terminal(packets: &[Packet], deleted: bool) -> Result<(), Strin
             } else {
                 Code::CONTENT
             }
-        || reply.observe().is_some()
+        || reply.options().count() != usize::from(!deleted)
         || reply.content_format()
             != if deleted {
                 None
@@ -1673,6 +1709,20 @@ pub(crate) fn stock_published_observer(all: &[Packet], reset: bool) -> Result<Ve
     Ok(owner)
 }
 
+pub(crate) fn stock_terminal_observer(
+    all: &[Packet],
+    deleted: bool,
+) -> Result<Vec<Packet>, String> {
+    let td = if deleted { "OBS_07" } else { "OBS_08" };
+    let owner = published_series(all, td, &[0, 4, 8, 12, 18, 20, 22, 26, 30], 16)?;
+    for i in [19, 21, 23] {
+        if all[i + 1].t_ns.saturating_sub(all[i].t_ns) < 1_000_000_000 {
+            return Err(format!("{td} incomplete quiet interval"));
+        }
+    }
+    Ok(owner)
+}
+
 pub(crate) fn stock_loss_observer(all: &[Packet], recovered: bool) -> Result<Vec<Packet>, String> {
     let (puts, count): (&[usize], _) = if recovered {
         (&[0, 4, 8, 12, 17, 23, 26], 17)
@@ -1745,6 +1795,7 @@ fn published_series(
         let notify = match td {
             "OBS_04" => matches!(at, 4 | 8 | 16 | 20),
             "OBS_06" => matches!(at, 4 | 8 | 12 | 24 | 28),
+            "OBS_07" | "OBS_08" => matches!(at, 4 | 8 | 12 | 26 | 30),
             "OBS_11" => i != 0,
             _ => matches!(at, 4 | 8 | 22 | 26),
         };
@@ -1761,7 +1812,11 @@ fn published_series(
         } else {
             i % 2 == 1
         };
-        let value = if second {
+        let delete = td == "OBS_07" && i == 3;
+        let octets = td == "OBS_08" && i == 3;
+        let value = if delete {
+            &[][..]
+        } else if second {
             crate::site::OBS_BODY_2
         } else {
             crate::site::OBS_BODY
@@ -1771,15 +1826,22 @@ fn published_series(
             || ack.src != server
             || ack.dst != publisher
             || q.ty() != Type::Confirmable
-            || q.code() != Code::PUT
+            || q.code() != if delete { Code::DELETE } else { Code::PUT }
             || q.token().as_bytes() != [u8::try_from(i + 1).unwrap()]
             || !mids.insert(q.message_id())
             || q.uri_path().collect::<Vec<_>>() != [Ok("obs")]
-            || q.options().count() != 2
-            || q.content_format() != Some(Ok(coaptic::message::ContentFormat::TEXT_PLAIN))
+            || q.options().count() != if delete { 1 } else { 2 }
+            || q.content_format()
+                != if delete {
+                    None
+                } else if octets {
+                    Some(Ok(coaptic::message::ContentFormat::OCTET_STREAM))
+                } else {
+                    Some(Ok(coaptic::message::ContentFormat::TEXT_PLAIN))
+                }
             || q.payload() != value
             || a.ty() != Type::Acknowledgement
-            || a.code() != Code::CHANGED
+            || a.code() != if delete { Code::DELETED } else { Code::CHANGED }
             || a.token() != q.token()
             || a.message_id() != q.message_id()
             || !a.payload().is_empty()

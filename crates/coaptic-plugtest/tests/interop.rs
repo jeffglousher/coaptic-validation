@@ -245,6 +245,8 @@ fn verdict(r: &runner::TdResult) -> Verdict {
                     "TD_COAP_OBS_01"
                         | "TD_COAP_OBS_04"
                         | "TD_COAP_OBS_06"
+                        | "TD_COAP_OBS_07"
+                        | "TD_COAP_OBS_08"
                         | "TD_COAP_OBS_09"
                         | "TD_COAP_OBS_10"
                         | "TD_COAP_OBS_11"
@@ -277,7 +279,7 @@ fn census_report(
 ) -> serde_json::Value {
     let Some([suite, library, run, attempt]) = source else {
         return serde_json::json!({
-            "schema": "plugtest-census/13", "group": name, "rows": rows,
+            "schema": "plugtest-census/15", "group": name, "rows": rows,
         });
     };
     for revision in [suite, library] {
@@ -298,7 +300,7 @@ fn census_report(
         );
     }
     serde_json::json!({
-        "schema": "plugtest-census/14", "group": name, "rows": rows,
+        "schema": "plugtest-census/16", "group": name, "rows": rows,
         "acquisition": {"suite": suite, "library": library, "run": run, "attempt": attempt},
     })
 }
@@ -312,13 +314,13 @@ fn census_limits_the_hosted_identity_to_source_and_attempt() {
     assert_eq!(
         report,
         serde_json::json!({
-            "schema": "plugtest-census/14", "group": "OBS", "rows": rows,
+            "schema": "plugtest-census/16", "group": "OBS", "rows": rows,
             "acquisition": {"suite": suite, "library": library, "run": "123", "attempt": "2"},
         })
     );
     assert_eq!(
         census_report("OBS", &rows, None)["schema"],
-        "plugtest-census/13"
+        "plugtest-census/15"
     );
 }
 
@@ -428,7 +430,11 @@ fn assert_suite(name: &str, ids: &[&str], pairs: &[Pair]) {
     let mut failed = Vec::new();
     let mut rows = Vec::with_capacity(results.len());
     for r in &results {
-        if r.id == "TD_COAP_OBS_04" && r.pair.server == "coaptic" {
+        if matches!(
+            r.id.as_str(),
+            "TD_COAP_OBS_04" | "TD_COAP_OBS_07" | "TD_COAP_OBS_08"
+        ) && r.pair.server == "coaptic"
+        {
             save_observe_capture(r, &format!("{}-scheduled", r.pair.client));
         }
         if r.pair.client == "coap-rs"
@@ -441,6 +447,8 @@ fn assert_suite(name: &str, ids: &[&str], pairs: &[Pair]) {
             "TD_COAP_OBS_01"
                 | "TD_COAP_OBS_04"
                 | "TD_COAP_OBS_06"
+                | "TD_COAP_OBS_07"
+                | "TD_COAP_OBS_08"
                 | "TD_COAP_OBS_09"
                 | "TD_COAP_OBS_10"
                 | "TD_COAP_OBS_11"
@@ -2144,6 +2152,14 @@ fn observed_resource_terminal_errors_and_recovery() {
         unique.sort_by_key(|p| p.t_ns);
         let mut seen = std::collections::HashSet::new();
         unique.retain(|p| seen.insert((p.src, p.dst, p.bytes.clone())));
+        assert_eq!(unique.len(), 16);
+        catalog
+            .grade(id, &Capture::from_packets(unique.clone()))
+            .unwrap();
+        check_published_terminal(&catalog, id, &unique);
+        let mut copied = packets.clone();
+        copied.push(copied[0].clone());
+        assert!(catalog.grade(id, &Capture::from_packets(copied)).is_err());
         for (target, fault) in [
             (6, "code"),
             (6, "token"),
@@ -2164,7 +2180,7 @@ fn observed_resource_terminal_errors_and_recovery() {
             (10, "endpoint"),
             (15, "missing"),
         ] {
-            let changed = Capture::new();
+            let mut changed = Vec::new();
             for packet in &packets {
                 let index = unique
                     .iter()
@@ -2207,10 +2223,14 @@ fn observed_resource_terminal_errors_and_recovery() {
                         _ => unreachable!(),
                     }
                 }
-                changed.push(src, packet.dst, &bytes, packet.decrypted);
+                changed.push(coaptic_plugtest::pcap::Packet {
+                    src,
+                    bytes,
+                    ..packet.clone()
+                });
             }
             assert!(
-                catalog.grade(id, &changed).is_err(),
+                catalog.grade(id, &Capture::from_packets(changed)).is_err(),
                 "{id} {client} accepted {target} {fault}"
             );
         }
@@ -2220,25 +2240,98 @@ fn observed_resource_terminal_errors_and_recovery() {
             result
                 .capture
                 .write_pcap(
-                    std::fs::File::create(directory.join(format!("{id}-{client}.pcap"))).unwrap(),
+                    std::fs::File::create_new(directory.join(format!("{id}-{client}.pcap")))
+                        .unwrap(),
                 )
                 .unwrap();
         }
     }
-    for id in ["TD_COAP_OBS_07", "TD_COAP_OBS_08"] {
-        assert!(
-            runner::run_td(
-                id,
-                Pair {
-                    client: "coaptic",
-                    server: "coap-rs"
-                }
-            )
-            .error
-            .as_deref()
-            .unwrap()
-            .starts_with("SKIP:")
-        );
+}
+
+// Synthetic publisher envelopes around a listener positive control exercise the
+// success path independently of the pinned server. Never save them as evidence.
+fn check_published_terminal(catalog: &Catalog, id: &str, owner: &[coaptic_plugtest::pcap::Packet]) {
+    use coaptic_plugtest::pcap::{Capture, Packet};
+    let server = owner[0].dst;
+    let publisher = "127.0.0.1:1".parse().unwrap();
+    let mut all = Vec::new();
+    for (step, begin, end) in [
+        (1, 0, 2),
+        (2, 2, 4),
+        (3, 4, 6),
+        (4, 6, 10),
+        (5, 10, 10),
+        (6, 10, 10),
+        (7, 10, 12),
+        (8, 12, 14),
+        (9, 14, 16),
+    ] {
+        let remove = step == 4 && id == "TD_COAP_OBS_07";
+        let mut request = vec![
+            0x41,
+            if remove { 4 } else { 3 },
+            0,
+            step,
+            step,
+            0xb3,
+            b'o',
+            b'b',
+            b's',
+        ];
+        if !remove {
+            request.extend_from_slice(if step == 4 {
+                &[0x11, 42][..]
+            } else {
+                &[0x10][..]
+            });
+            request.push(0xff);
+            request.extend_from_slice(if step % 2 == 0 { b"obs-1" } else { b"obs-0" });
+        }
+        let ack = vec![0x61, if remove { 0x42 } else { 0x44 }, 0, step, step];
+        all.push(Packet {
+            src: publisher,
+            dst: server,
+            t_ns: 0,
+            bytes: request,
+            decrypted: false,
+        });
+        all.push(Packet {
+            src: server,
+            dst: publisher,
+            t_ns: 0,
+            bytes: ack,
+            decrypted: false,
+        });
+        all.extend_from_slice(&owner[begin..end]);
+    }
+    let mut time = 0;
+    for (i, p) in all.iter_mut().enumerate() {
+        time += if [20, 22, 24].contains(&i) {
+            1_000_000_000
+        } else {
+            1_000_000
+        };
+        p.t_ns = time;
+    }
+    let check = |trial| catalog.grade_stock_terminal(id, &Capture::from_packets(trial));
+    check(all.clone()).unwrap();
+    for i in 0..all.len() {
+        let mut missing = all.clone();
+        missing.remove(i);
+        assert!(check(missing).is_err());
+        let mut invalid = all.clone();
+        invalid[i].src = invalid[i].dst;
+        assert!(check(invalid).is_err());
+    }
+    for i in [19, 21, 23] {
+        let mut early = all.clone();
+        early[i].t_ns += 1;
+        assert!(check(early).is_err());
+    }
+    for i in [12, 13, 18, 20, 22] {
+        let mut wrong = all.clone();
+        wrong[i].bytes[1] ^= 1;
+        assert!(check(wrong).is_err());
     }
 }
 

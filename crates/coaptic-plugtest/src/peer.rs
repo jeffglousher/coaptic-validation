@@ -296,6 +296,13 @@ pub trait Peer {
         Err(PeerError("large Observe update not supported".into()))
     }
 
+    /// Attempt a CON change without changing the fixture. Wait for the actual send count.
+    fn probe_observed(&mut self, _payload: &[u8]) -> Result<usize, PeerError> {
+        Err(PeerError(
+            "observed notification probe not supported".into(),
+        ))
+    }
+
     /// Set the bounded fixture state: 0 restores, 1 deletes, 2 changes format.
     fn set_observed_state(&mut self, path: &[&str], state: u8) -> Result<(), PeerError> {
         let _ = (path, state);

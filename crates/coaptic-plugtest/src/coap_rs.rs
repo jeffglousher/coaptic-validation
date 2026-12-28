@@ -276,6 +276,8 @@ impl CoapRsPeer {
         let reset = scenario == "TD_COAP_OBS_06";
         let loss = scenario == "TD_COAP_OBS_11";
         let refresh = scenario == "TD_COAP_OBS_04";
+        let terminal = matches!(scenario, "TD_COAP_OBS_07" | "TD_COAP_OBS_08");
+        let deleted = scenario == "TD_COAP_OBS_07";
         let restarting = refresh
             .then(|| RestartableObserver::new(&self.capture))
             .transpose()
@@ -288,23 +290,24 @@ impl CoapRsPeer {
                 let dest = if let Some(server) = &restarting {
                     server.socket.local_addr()?
                 } else {
-                    let (dest, listener): (_, Box<dyn Listener>) = if cancel || reset || loss {
-                        // This UDP listener only synthesizes an ACK for /separate.
-                        // On /obs both taps record bytes before any controlled loss.
-                        let mut tap =
-                            SeparateListener::bind("127.0.0.1:0", Some(self.capture.clone()))
-                                .await?;
-                        if loss {
-                            tap.drop_ack = Some(drop_ack.clone());
-                        }
-                        (tap.local_addr()?, Box::new(tap))
-                    } else {
-                        let socket = tokio::net::UdpSocket::bind("127.0.0.1:0").await?;
-                        (
-                            socket.local_addr()?,
-                            Box::new(UdpCoapListener::from_socket(socket)),
-                        )
-                    };
+                    let (dest, listener): (_, Box<dyn Listener>) =
+                        if cancel || reset || loss || terminal {
+                            // This UDP listener only synthesizes an ACK for /separate.
+                            // On /obs both taps record bytes before any controlled loss.
+                            let mut tap =
+                                SeparateListener::bind("127.0.0.1:0", Some(self.capture.clone()))
+                                    .await?;
+                            if loss {
+                                tap.drop_ack = Some(drop_ack.clone());
+                            }
+                            (tap.local_addr()?, Box::new(tap))
+                        } else {
+                            let socket = tokio::net::UdpSocket::bind("127.0.0.1:0").await?;
+                            (
+                                socket.local_addr()?,
+                                Box::new(UdpCoapListener::from_socket(socket)),
+                            )
+                        };
                     start_observer(listener).await;
                     dest
                 };
@@ -319,12 +322,24 @@ impl CoapRsPeer {
         // before grading. The client-only PCAP excludes this other endpoint.
         let publish = |step: u8, payload: &[u8]| -> Result<(), PeerError> {
             let mut request = CoapRequest::<SocketAddr>::new();
-            request.set_method(RequestType::Put);
+            let mutate = terminal && step == 4;
+            let remove = mutate && deleted;
+            request.set_method(if remove {
+                RequestType::Delete
+            } else {
+                RequestType::Put
+            });
             request.set_path("obs");
             request.message.header.set_type(LiteType::Confirmable);
             request.message.set_token(vec![step]);
-            request.message.set_content_format(LiteCf::TextPlain);
-            request.message.payload = payload.to_vec();
+            if !remove {
+                request.message.set_content_format(if mutate {
+                    LiteCf::ApplicationOctetStream
+                } else {
+                    LiteCf::TextPlain
+                });
+                request.message.payload = payload.to_vec();
+            }
             let response = self
                 .rt
                 .block_on(async {
@@ -333,7 +348,12 @@ impl CoapRsPeer {
                 .map_err(|_| PeerError(format!("{scenario} publisher timeout")))?
                 .map_err(|error| PeerError(error.to_string()))?;
             if response.message.header.get_type() != LiteType::Acknowledgement
-                || response.message.header.code != MessageClass::Response(ResponseType::Changed)
+                || response.message.header.code
+                    != MessageClass::Response(if remove {
+                        ResponseType::Deleted
+                    } else {
+                        ResponseType::Changed
+                    })
                 || response.message.get_token() != [step]
             {
                 return Err(format!("{scenario} publisher response").into());
@@ -351,6 +371,11 @@ impl CoapRsPeer {
                 if trace.snapshot().len() == 2
                     && crate::grade::stock_registration_fault(&trace).is_ok()
                 {
+                    if terminal {
+                        return Err(
+                            format!("{scenario} registration rejected before mutation").into()
+                        );
+                    }
                     if refresh {
                         return Err("OBS_04 registration rejected before restart".into());
                     }
@@ -378,7 +403,7 @@ impl CoapRsPeer {
         if first.code != Code::CONTENT
             || first.payload != site::OBS_BODY
             || first.observe.is_none()
-            || ((loss || refresh)
+            || ((loss || refresh || terminal)
                 && !matches_delivery(&client.take_capture().snapshot(), 1, &first))
             || (!stock_fault
                 && (first.ty != Type::Acknowledgement || first.content_format != Some(0)))
@@ -390,6 +415,7 @@ impl CoapRsPeer {
                 let endpoint = client.local_addr().ok_or("missing observer endpoint")?;
                 for (step, body) in [(start, site::OBS_BODY_2), (start + 1, site::OBS_BODY)] {
                     std::thread::sleep(Duration::from_millis(20));
+                    let index = terminal.then(|| client.take_capture().snapshot().len());
                     publish(step, body)?;
                     let next = client.take_notification(Duration::from_secs(3))?;
                     if next.ty != Type::Confirmable
@@ -397,6 +423,9 @@ impl CoapRsPeer {
                         || next.payload != body
                         || next.observe.is_none()
                         || next.content_format != first.content_format
+                        || index.is_some_and(|i| {
+                            !matches_delivery(&client.take_capture().snapshot(), i, &next)
+                        })
                         || ((loss || refresh)
                             && !matches_delivery(
                                 &client.take_capture().snapshot(),
@@ -423,6 +452,38 @@ impl CoapRsPeer {
                 client.observe_quiet_for(Duration::from_millis(20))
             };
         changes(client, 2, false)?;
+        if terminal {
+            let endpoint = client.local_addr().ok_or("missing observer")?;
+            let faults = check_stock_terminal(client, dest, deleted, publish);
+            let recovery = (|| -> Result<(), PeerError> {
+                let pos = client.take_capture().snapshot().len();
+                let again = client.begin_observe(dest, &registration)?;
+                if client.local_addr() != Some(endpoint)
+                    || again.payload != site::OBS_BODY
+                    || again.ty != first.ty
+                    || again.code != Code::CONTENT
+                    || again.content_format != first.content_format
+                    || again.observe.is_none()
+                    || !matches_delivery(&client.take_capture().snapshot(), pos + 1, &again)
+                {
+                    return Err("fresh registration mismatch".into());
+                }
+                changes(client, 8, false)
+            })();
+            // A protocol failure must not hide a failed recovery (or vice versa).
+            if !faults.is_empty() {
+                let suffix = recovery
+                    .err()
+                    .map(|e| format!(". Recovery: {e}"))
+                    .unwrap_or_default();
+                return Err(format!("{scenario} {}{suffix}", faults.join(", ")).into());
+            }
+            recovery?;
+            let observed =
+                crate::grade::stock_terminal_observer(&self.capture.snapshot(), deleted)?;
+            crate::grade::observe_taps(&client.take_capture().snapshot(), &observed, 16)?;
+            return Ok(());
+        }
         if let Some(server) = restarting {
             return check_stock_refresh(
                 client,
@@ -1028,6 +1089,85 @@ impl RestartableObserver {
     }
 }
 
+// Publication changes only the resource. The SDK owns all notifications,
+// tokens, observer state and removals. Keep probing after a missing terminal.
+fn check_stock_terminal(
+    client: &mut dyn Peer,
+    dest: SocketAddr,
+    deleted: bool,
+    publish: impl Fn(u8, &[u8]) -> Result<(), PeerError>,
+) -> Vec<String> {
+    let mut faults = Vec::new();
+    let endpoint = client.local_addr();
+    if let Err(error) = publish(4, site::OBS_BODY_2) {
+        faults.push(format!("mutation failed: {error}"));
+    }
+    match client.observe_during(Duration::from_secs(1)) {
+        Ok(Some(ref v))
+            if v.ty == Type::Confirmable
+                && v.code
+                    == if deleted {
+                        Code::NOT_FOUND
+                    } else {
+                        Code::NOT_ACCEPTABLE
+                    }
+                && v.observe.is_none()
+                && v.payload.is_empty()
+                && v.content_format.is_none()
+                && matches_delivery(&client.take_capture().snapshot(), 6, v) => {}
+        Ok(Some(_)) => faults.push("unexpected terminal delivery".to_owned()),
+        Err(error) => faults.push(format!("terminal poll: {error}")),
+        Ok(None) => faults.push("no terminal delivery".to_owned()),
+    }
+    let pos = client.take_capture().snapshot().len();
+    match client.request_on_observe(dest, &ClientRequest::get(&["obs"])) {
+        Err(error) => faults.push(format!("readback failed: {error}")),
+        Ok(reply)
+            if reply.ty != Type::Acknowledgement
+                || reply.observe.is_some()
+                || reply.code
+                    != if deleted {
+                        Code::NOT_FOUND
+                    } else {
+                        Code::CONTENT
+                    }
+                || reply.content_format != if deleted { None } else { Some(42) }
+                || reply.payload != if deleted { &[][..] } else { site::OBS_BODY_2 }
+                || !matches_delivery(&client.take_capture().snapshot(), pos + 1, &reply)
+                || client.local_addr() != endpoint =>
+        {
+            faults.push("resource readback mismatch".to_owned())
+        }
+        Ok(_) => {}
+    }
+    for (step, body) in [
+        (5, site::OBS_BODY),
+        (6, site::OBS_BODY_2),
+        (7, site::OBS_BODY),
+    ] {
+        if let Err(error) = publish(step, body) {
+            faults.push(format!("PUT {step} failed: {error}"));
+        }
+        let start = std::time::Instant::now();
+        let window = Duration::from_secs(1);
+        let mut count = 0;
+        while let Some(remaining) = window.checked_sub(start.elapsed()) {
+            match client.observe_during(remaining) {
+                Ok(None) => break,
+                Ok(Some(_)) => count += 1,
+                Err(error) => {
+                    faults.push(format!("PUT {step} polling interrupted: {error}"));
+                    break;
+                }
+            }
+        }
+        if count > 0 {
+            faults.push(format!("PUT {step} delivered {count} more notifications"));
+        }
+    }
+    faults
+}
+
 fn check_stock_refresh(
     client: &mut dyn Peer,
     dest: SocketAddr,
@@ -1099,7 +1239,7 @@ fn refresh_result(missing: &[u8], check: Result<(), PeerError>) -> Result<(), Pe
 // latest accepted body separate from the Coaptic site and the SDK's observer.
 fn stock_representation(
     request: &mut CoapRequest<SocketAddr>,
-    latest: &Mutex<Option<&'static [u8]>>,
+    latest: &Mutex<Option<(&'static [u8], LiteCf)>>,
 ) {
     let path = request.get_path();
     let method = *request.get_method();
@@ -1119,18 +1259,32 @@ fn stock_representation(
     {
         return;
     }
-    if method == RequestType::Put && request.message.get_content_format() == Some(LiteCf::TextPlain)
-    {
-        if let Some(body) = site::observe_update_body(&request.message.payload) {
-            *latest.lock().expect("stock PUT") = Some(body);
-            response.set_status(ResponseType::Changed);
+    match method {
+        RequestType::Put => {
+            if let (
+                Some(format @ (LiteCf::TextPlain | LiteCf::ApplicationOctetStream)),
+                Some(body),
+            ) = (
+                request.message.get_content_format(),
+                site::observe_update_body(&request.message.payload),
+            ) {
+                *latest.lock().expect("stock PUT") = Some((body, format));
+                response.set_status(ResponseType::Changed);
+            }
         }
-    } else if method == RequestType::Get {
-        if let Some(body) = *latest.lock().expect("stock GET") {
-            response.set_status(ResponseType::Content);
-            response.message.set_content_format(LiteCf::TextPlain);
-            response.message.payload = body.to_vec();
+        RequestType::Delete => {
+            if latest.lock().expect("stock DELETE").take().is_some() {
+                response.set_status(ResponseType::Deleted);
+            }
         }
+        RequestType::Get => {
+            if let Some((body, format)) = *latest.lock().expect("stock GET") {
+                response.set_status(ResponseType::Content);
+                response.message.set_content_format(format);
+                response.message.payload = body.to_vec();
+            }
+        }
+        _ => {}
     }
 }
 
