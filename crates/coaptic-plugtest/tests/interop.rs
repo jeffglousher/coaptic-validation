@@ -93,6 +93,7 @@ fn token_fixture_does_not_credit_a_different_stimulus_to_any_direction() {
                 id: id.into(),
                 pair,
                 error: Some("grade failure".into()),
+                block_starts: Vec::new(),
                 capture: coaptic_plugtest::pcap::Capture::from_packets(
                     token_exchange(token, token, true).snapshot()[..1].to_vec(),
                 ),
@@ -119,6 +120,7 @@ fn token_fixture_rejects_protected_or_ambiguous_evidence() {
             id: "TD_COAP_CORE_12".into(),
             pair: runner::default_pairs()[0],
             error: Some("grade failure".into()),
+            block_starts: Vec::new(),
             capture: coaptic_plugtest::pcap::Capture::from_packets(packets),
         };
         assert_eq!(verdict(&r), Verdict::Fail);
@@ -238,21 +240,7 @@ fn verdict(r: &runner::TdResult) -> Verdict {
     }
     match r.error.as_deref() {
         Some(e) if e.starts_with("SKIP:") => {
-            let mixed_observe = catalog::OBS.contains(&r.id.as_str())
-                && r.pair.server == "coap-rs"
-                && !matches!(
-                    r.id.as_str(),
-                    "TD_COAP_OBS_01"
-                        | "TD_COAP_OBS_04"
-                        | "TD_COAP_OBS_05"
-                        | "TD_COAP_OBS_06"
-                        | "TD_COAP_OBS_07"
-                        | "TD_COAP_OBS_08"
-                        | "TD_COAP_OBS_09"
-                        | "TD_COAP_OBS_10"
-                        | "TD_COAP_OBS_11"
-                        | "TD_COAP_OBS_12"
-                );
+            let mixed_observe = r.id == "TD_COAP_OBS_02" && r.pair.server == "coap-rs";
             let transport_gap =
                 catalog::DTLS.contains(&r.id.as_str()) && catalog::skip_reason(&r.id).is_some();
             if mixed_observe || transport_gap {
@@ -280,7 +268,7 @@ fn census_report(
 ) -> serde_json::Value {
     let Some([suite, library, run, attempt]) = source else {
         return serde_json::json!({
-            "schema": "plugtest-census/17", "group": name, "rows": rows,
+            "schema": "plugtest-census/19", "group": name, "rows": rows,
         });
     };
     for revision in [suite, library] {
@@ -301,7 +289,7 @@ fn census_report(
         );
     }
     serde_json::json!({
-        "schema": "plugtest-census/18", "group": name, "rows": rows,
+        "schema": "plugtest-census/20", "group": name, "rows": rows,
         "acquisition": {"suite": suite, "library": library, "run": run, "attempt": attempt},
     })
 }
@@ -315,13 +303,13 @@ fn census_limits_the_hosted_identity_to_source_and_attempt() {
     assert_eq!(
         report,
         serde_json::json!({
-            "schema": "plugtest-census/18", "group": "OBS", "rows": rows,
+            "schema": "plugtest-census/20", "group": "OBS", "rows": rows,
             "acquisition": {"suite": suite, "library": library, "run": "123", "attempt": "2"},
         })
     );
     assert_eq!(
         census_report("OBS", &rows, None)["schema"],
-        "plugtest-census/17"
+        "plugtest-census/19"
     );
 }
 
@@ -375,6 +363,7 @@ fn census_preserves_failures_without_exporting_diagnostics_or_packets() {
             server: "coap-rs",
         },
         error: None,
+        block_starts: Vec::new(),
         capture: coaptic_plugtest::pcap::Capture::new(),
     };
     assert_eq!(verdict(&r), Verdict::EmptyCapture);
@@ -393,8 +382,10 @@ fn census_preserves_failures_without_exporting_diagnostics_or_packets() {
     assert_eq!(verdict(&r), Verdict::UnexpectedSkip);
     r.id = "TD_COAP_OBS_02".into();
     assert_eq!(verdict(&r), Verdict::Skip);
-    r.id = "TD_COAP_OBS_01".into();
-    assert_eq!(verdict(&r), Verdict::UnexpectedSkip);
+    for id in ["TD_COAP_OBS_01", "TD_COAP_OBS_13", "TD_COAP_OBS_14"] {
+        r.id = id.into();
+        assert_eq!(verdict(&r), Verdict::UnexpectedSkip);
+    }
 }
 
 fn assert_suite(name: &str, ids: &[&str], pairs: &[Pair]) {
@@ -458,6 +449,11 @@ fn assert_suite(name: &str, ids: &[&str], pairs: &[Pair]) {
         ) && r.pair.server == "coap-rs"
         {
             save_observe_trial(r, "-server");
+        }
+        if matches!(r.id.as_str(), "TD_COAP_OBS_13" | "TD_COAP_OBS_14")
+            && r.pair.server == "coap-rs"
+        {
+            save_stock_blocks(r, false);
         }
         let status = verdict(r);
         let error = r.error.as_deref().unwrap_or("empty capture");
@@ -2559,6 +2555,69 @@ fn reject_registration_token_reuse(
 // These two fixtures observe one resource at a time on a client/server pair.
 // Compare only within that pair, using the most recent registration. A missing
 // registration supplies no evidence of either token separation or reuse.
+fn save_stock_blocks(r: &runner::TdResult, explicit: bool) {
+    use coaptic::message::{Code, decode};
+    let packets = r.capture.snapshot();
+    let profile = if explicit { "explicit" } else { "scheduled" };
+    let stem = format!("{}-{profile}", r.id);
+    // Failed traces are opt-in local evidence. Hosted receipts expose only
+    // bounded counts, status and the same identities as the group census.
+    if std::env::var_os("GITHUB_ACTIONS").is_none()
+        && let Some(dir) = std::env::var_os("COAPTIC_OBSERVE_PRIVATE_DIR")
+    {
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = std::path::PathBuf::from(dir).join(format!("{stem}.pcap"));
+        r.capture
+            .write_pcap(std::fs::File::create_new(file).unwrap())
+            .unwrap();
+    }
+    let Some(dir) = std::env::var_os("COAPTIC_OBSERVE_CAPTURE_DIR") else {
+        return;
+    };
+    let mut offset = 0;
+    let mut rows = Vec::new();
+    for start in &r.block_starts {
+        let slice = &packets[offset..offset + start.packets];
+        offset += start.packets;
+        let mut counts = observe_block_counts(slice, !start.passed);
+        // Single server tap includes repeats. Do not label them unique.
+        counts.as_object_mut().unwrap().remove("unique_datagrams");
+        let messages = slice.iter().filter_map(|p| decode(&p.bytes).ok());
+        rows.push(serde_json::json!({
+            "start": start, "counts": counts,
+            "continue_more": messages.clone().filter(|m| m.code()==Code::CONTINUE && m.block1().and_then(Result::ok).is_some_and(|b| b.more())).count(),
+            "puts": messages.clone().filter(|m| m.code() == Code::PUT).count(),
+            "content": messages.filter(|m| m.code() == Code::CONTENT).count(),
+        }));
+    }
+    assert_eq!(offset, packets.len());
+    let mut report = identified_report("STOCK_BLOCK_OBSERVE", &rows);
+    report["case"] = census_row(r, &verdict(r));
+    report["profile"] = profile.into();
+    let dir = std::path::PathBuf::from(dir).join("stock-block-observe");
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = std::fs::File::create_new(dir.join(format!("{stem}.json"))).unwrap();
+    serde_json::to_writer(file, &report).unwrap();
+}
+
+/// A diagnostic acquisition test. The recorded grade can be FAIL even
+/// when every scheduled version reached the application intact.
+#[test]
+fn stock_block_explicit_control_acquisition() {
+    let results = runner::explicit_stock_block_controls();
+    for r in &results {
+        save_stock_blocks(r, true);
+        eprintln!("{} explicit 1024 {:?} {:?}", r.id, verdict(r), r.error);
+    }
+    for (n, r) in results.iter().enumerate() {
+        assert_eq!(r.block_starts.len(), n + 1);
+        for s in &r.block_starts {
+            assert!(s.publisher_verified && s.taps_verified, "{s:?}");
+            assert_eq!((s.published, s.matching_bodies), (3, 3), "{s:?}");
+        }
+    }
+}
+
 fn observe_block_counts(
     packets: &[coaptic_plugtest::pcap::Packet],
     run_error: bool,
