@@ -347,6 +347,20 @@ same `record.json` data. Input order determines the columns. The report
 keeps intermediate failures and flags changes in verdict or required
 execution, even when a later run returns to the original result.
 
+Repeat the same command with `--verify` to check all saved files against
+the original archives without writing. The command rejects missing, extra
+and changed exports. A verified report keeps its evidence status. Exit 1
+still signals an unresolved result or control. Invalid input or output
+exits 2.
+
+Use **Required in every column** to isolate positions with the same census
+problem across all supplied runs. The `same_required_problem` CSV column
+contains that status for each matching direction. Matching a single
+column leaves this test across all columns. Missing receipts are evidence
+gaps. Skipped fixtures, changes in eligibility and supplemental controls
+stay separate. An unchanged census can include repeated failures, and
+repeated failures can have different causes.
+
 With version 20, the two stock server positions for OBS_13 and OBS_14
 show three results. Census is the group verdict. Scheduled is the receipt
 for registration with implicit block size. Control is a separate run with
