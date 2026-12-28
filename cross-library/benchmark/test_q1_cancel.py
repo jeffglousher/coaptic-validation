@@ -331,6 +331,65 @@ class ResponseTokens(unittest.TestCase):
             return [repair], []
         return step, seen
 
+    def test_translated_history(self):
+        """Replay synthetic matching traffic under two distinct worker identities."""
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            images = [root/"a", root/"b"]
+            for image in images:
+                image.write_bytes(image.name.encode())
+            run = root/"capture"
+            run.mkdir()
+            plan = probe.plan(images, response_tokens=True)
+            schedule = plan["order"]
+            self.assertEqual(schedule[0], schedule[-1])
+            hashes = []
+
+            def completed(row, ports):
+                row.update(worker=[ports[0], row["start"], ports[1]+1],
+                           ports=ports, steps=[], exit=0)
+                row["after"] = row["worker"].copy()
+                model, _ = self.client()
+
+                def step(action, tick, packet=None):
+                    frames, effects = model(action, tick, packet)
+                    stamp = row["start"] + 5 + 10*len(row["steps"])
+                    lines = [f"RX {ports[0]} {packet.hex()}"] if packet else []
+                    lines.extend(f"TX {ports[0]} {frame.hex()}" for frame in frames)
+                    entry = dict(cmd=[action, tick], out=[[0, p.hex()] for p in frames],
+                                 lines=lines + effects, start=stamp, end=stamp+3)
+                    entry["in"] = [0, packet.hex()] if packet else None
+                    row["steps"].append(entry)
+                    return frames, effects
+
+                row["status"], row["marks"] = probe.judge(row, step)
+                self.assertEqual(probe.replay(row), "PASS")
+
+            for i, (side, role, case) in enumerate(schedule):
+                row = dict(index=i, side=side, role=role, case=case,
+                           binary=plan["binaries"][side], start=1000*i+1, end=1000*i+999)
+                if i in (0, len(schedule)-1):
+                    completed(row, [8000+i, 9000+i])
+                else:
+                    row.update(status="INCOMPLETE", error="interrupted")
+                path = run/f"trial-{i:03}.json"
+                hashes.append(probe.save(path, row))
+            finish = run/"finish.json"
+            receipt = dict(plan=probe.save(run/"plan.json", plan), hashes=hashes)
+            seal = probe.save(finish, receipt)
+            self.assertNotEqual(hashes[0], hashes[-1])
+            with self.assertRaisesRegex(ValueError, "repeated step history"):
+                probe.verify(run, images, seal, response_tokens=True)
+
+            # Deterministic wire bytes alone are not duplicate evidence.
+            row["steps"][-1]["end"] += 2
+            path.unlink()
+            hashes[-1] = probe.save(path, row)
+            finish.unlink()
+            seal = probe.save(finish, receipt)
+            results = probe.verify(run, images, seal, response_tokens=True)
+            self.assertEqual(sum(r["status"] == "PASS" for r in results), 2)
+
     def test_complete_schedule_and_observed_choices(self):
         from itertools import permutations
 

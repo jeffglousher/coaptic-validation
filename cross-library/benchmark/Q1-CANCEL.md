@@ -80,6 +80,16 @@ It checks the exact bytes of the images, plan, trials and finish record.
 It also requires the App to log receipt before any response or write in
 a step that delivers a datagram.
 
+Within one capture, replay rejects repeated step histories even
+when process IDs, socket ports and absolute timestamps differ. It compares
+the commands, packet bytes by channel, other fixture events and every
+step's start and end relative to the first step. Identical wire bytes
+alone are expected in deterministic trials. If the clock cannot distinguish
+two otherwise identical histories, retain the ambiguous run without
+credit. This check detects exact copies under those substitutions.
+It does not authenticate a capture or detect arbitrary rewrites.
+Interrupted trials stay incomplete and bypass this comparison.
+
 ```sh
 python -B q1_cancel.py NEW_DIRECTORY FIRST_IMAGE SECOND_IMAGE
 python -B q1_cancel.py NEW_DIRECTORY FIRST_IMAGE SECOND_IMAGE --verify FINISH_SHA256
