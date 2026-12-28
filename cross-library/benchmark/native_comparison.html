@@ -70,17 +70,22 @@ A separate check leaves the original grades unchanged. A pair result alone canno
 <label>View<select id="view"><option value="grade">Register</option><option value="clean">Clean rebuild</option>
 <option value="coverage">Execution coverage</option>
 <option value="follow">Follow-up review</option><option value="work">Open and excluded</option></select></label>
-<label>Participant<select id="peer"></select></label>
+<label>Participant<select id="peer" aria-describedby="participant-note"></select></label>
+<label>Participant role<select id="participant-role" aria-describedby="participant-note"></select></label>
+<label>Participant version<input type="search" id="version" aria-describedby="participant-note" placeholder="Version prefix"></label>
 <label id="blocker-label" hidden>Missing on<select id="blocker"></select></label>
 <label>Scheduled role<select id="role"></select></label>
 <label>Workload<select id="workload"></select></label>
 <label><span id="status-label">Status in this view</span><select id="status"></select></label>
-<label><span id="revision-label">Revision or version</span><input type="search" id="revision" placeholder="Type a prefix"></label>
+<label id="revision-label">Run revision<input type="search" id="revision" aria-describedby="revision-note" placeholder="Revision prefix"></label>
 <label>Profile<input type="search" id="profile" placeholder="Search profiles"></label>
 <label id="citation-label" hidden>Section or related Plugtest<select aria-describedby="citation-note" id="citation"></select></label>
 <label>Requirement, scope or ID<input type="search" id="query" placeholder="e.g. 7959 or #12"></label>
 <button type="reset">Reset filters</button>
 </form>
+<p id="participant-note">The three Participant filters must match one scheduled endpoint.
+Use Scheduled role to select whole pairs or single endpoints.</p>
+<p id="revision-note"></p>
 <p id="citation-note" hidden></p>
 <p role="status" aria-live="polite" id="counts"></p>
 <p id="key">Columns show each implementation or the server in a pair. Pair rows name the client.
@@ -138,14 +143,18 @@ const fold = value => JSON.stringify(value).toLowerCase();
 const rows = base.rows.map(row => {
   const c = row.cell, check = follow.get(c.id);
   const accounting = data.coverage[c.id], omission = omissions.get(c.id);
-  const actors = [c.actor, c.server].filter(Boolean);
+  const endpoints = c.role === "pair"
+    ? [{name:c.actor, role:"client", version:c.version}, {name:c.server, role:"server", version:c.server_version}]
+    : [{name:c.actor, role:c.role, version:c.version}];
+  const actors = endpoints.map(endpoint => endpoint.name);
   const builds = Object.fromEntries(names.map(name =>
     [name, Object.fromEntries(actors.map(k => [k, base.images[name][k]]))]));
-  const versions = [c.version, c.server_version, ...row.trials.flatMap(t => [t.suite, t.coaptic_core]),
-                    ...((check?.supplements || []).flatMap(s => s.revisions || []))].filter(Boolean);
+  const historical = row.trials.flatMap(t => [t.suite, t.coaptic_core]).filter(Boolean);
+  const followRevisions = (check?.supplements || []).filter(s => !controls.has(s.source))
+    .flatMap(s => s.revisions || []);
   const configurations = name => actors.map(k => builds[name][k].configuration);
   const cleanProfiles = fold(configurations("Clean rebuild"));
-  const cleanVersions = [c.version, c.server_version, proof?.suite, proof?.core].filter(Boolean);
+  const cleanRevisions = [proof?.suite, proof?.core].filter(Boolean);
   const profiles = fold([c.profile, ...row.trials.map(t => t.profile), ...names.flatMap(configurations),
                          ...(check?.supplements || []).map(s => s.source)]);
   const work = c.disposition === "Recorded" ? "" : (c.execution || c.disposition);
@@ -153,18 +162,20 @@ const rows = base.rows.map(row => {
   const extra = supplement?.checks[c.id];
   const outage = extra?.profile === "R-INTERRUPTION";
   const extraSources = extra && (outage ? supplement.outage : supplement.endurance);
-  const extraVersions = extra && [...cleanVersions, ...(outage ?
+  const extraRevisions = extra && [...cleanRevisions, ...(outage ?
     extraSources.runs.map(t => t.observer) : [extraSources.runner])];
   const pending = decisions?.checks[c.id];
   const blockers = pending?.missing.map(missingOn) || [];
   const serverCheck = servers?.checks[c.id];
-  const serverVersions = serverCheck ? [c.version, servers.sources.observer, servers.sources.builder,
-                                         servers.sources.suite, servers.sources.core] : [];
+  const serverRevisions = serverCheck ? [servers.sources.observer, servers.sources.builder,
+                                          servers.sources.suite, servers.sources.core] : [];
   const serverProfile = serverCheck ? fold([servers.policy.id, servers.policy.topology, servers.scope]) : "";
   const serverSearch = serverCheck ? fold([c.case, c.expected, c.references, servers.scope,
     servers.policy.rfc, servers.policy.expected, ...serverCheck.rows.flatMap(t =>
       [t.grade, t.wire, t.diagnostic, t.result.reason, t.note])]) : "";
-  return {c, row, check, sample, extra, extraSources, extraVersions, pending, blockers, serverCheck, serverVersions, serverProfile, serverSearch, actors, builds, profiles, versions, cleanProfiles, cleanVersions, accounting, omission,
+  return {c, row, check, sample, extra, extraSources, extraRevisions, pending, blockers, serverCheck,
+          serverRevisions, serverProfile, serverSearch, endpoints, actors, builds, profiles, historical, followRevisions,
+          cleanProfiles, cleanRevisions, accounting, omission,
           search:fold([c.case, c.expected, c.references, row.obligation, row.basis.limit, c.missing_native, c.next_step,
                        c.profile, c.actual, c.limit, c.evidence, accounting.action, omission?.observations]),
           values:{outside:outside.has(c.id) ? c.grade : "", supplements:extra?.status || "", repeat:sample?.status || "", pending:pending?.kind || "", observe:serverCheck?.status || "", replay:proof?.checks[c.id].outcome || "", grade:c.grade, clean:c.clean, follow:check?.state || "", work, coverage:accounting.group}};
@@ -176,6 +187,7 @@ const select = (id, values) => {
 };
 const statusOptions = () => select("status", rows.map(r => r.values[byId("view").value]));
 select("peer", peers);
+select("participant-role", rows.flatMap(r => r.endpoints.map(e => e.role)));
 select("role", rows.map(r => r.c.role));
 select("workload", rows.map(r => r.c.case));
 if (standards) {
@@ -321,6 +333,9 @@ function show(r, focus) {
   const pair = (name, value) => {
     if (value) list.append(node("dt", name), node("dd", value));
   };
+  for (const e of r.endpoints) pair("Scheduled " + e.role, e.name + " " + e.version);
+  const revisions = new Set(runRevisions(r, byId("view").value));
+  if (revisions.size) pair("Run revisions in this view", [...revisions].join(" · "));
   if (outside.has(c.id)) pair("Outside both studies",
     "Only the register grade is shown here. The original clean run and these supplemental schedules did not establish this result.");
   if (r.extra) {
@@ -454,14 +469,33 @@ const tone = s => {
   if (["Mixed", "PARTIAL", "partial", "pending", "AWAITING HARDWARE"].includes(s)) return "warn";
   return s === "BLOCKED" ? "hold" : "muted";
 };
+const revisionSources = {
+  grade: ["historical trials", "historical"],
+  outside: ["historical trials", "historical"],
+  follow: ["follow-up receipts excluding controls", "followRevisions"],
+  clean: ["the clean rebuild", "cleanRevisions"],
+  repeat: ["the clean rebuild used for the repeat", "cleanRevisions"],
+  replay: ["the clean rebuild", "cleanRevisions"],
+  supplements: ["the retained build and separate runs", "extraRevisions"],
+  observe: ["the Observe server runs", "serverRevisions"]
+};
+function runRevisions(r, view) {
+  const source = revisionSources[view];
+  return source ? r[source[1]] || [] : [];
+}
 function display() {
   const val = key => byId(key).value.trim();
   const view = val("view"), q = val("query").toLowerCase(), rev = val("revision").toLowerCase();
+  const participant = val("peer"), role = val("participant-role"), version = val("version").toLowerCase();
   const reverse = view === "repeat", supplemental = view === "supplements";
   const cleanOnly = reverse || view === "replay" || view === "clean";
   const observeOnly = view === "observe", pendingOnly = view === "pending";
   byId("blocker-label").hidden = !pendingOnly;
-  byId("revision-label").textContent = pendingOnly ? "Scheduled endpoint version" : "Revision or version";
+  const source = revisionSources[view];
+  const hasRevisions = source && rows.some(r => r.values[view] && runRevisions(r, view).length);
+  byId("revision-label").hidden = byId("revision-note").hidden = !hasRevisions;
+  byId("revision-note").textContent = hasRevisions ? "Run revision searches " + source[0] +
+    ". A match selects the whole position, including other trials. Suite and shared build revisions can apply across libraries." : "";
   byId("status-label").textContent = view === "outside" ? "Historical register grade" : observeOnly ? "Status across runs" : "Status in this view";
   const note = byId("notice");
   if (!note.defaultText) note.defaultText = note.textContent;
@@ -470,7 +504,7 @@ function display() {
   if (supplemental) note.textContent = supplement.scope +
     " In client tests, the reference would stop on a restart request with M set in A and ignore that bit in B. Both grade the sender strictly. Mixed means the grades differed.";
   if (reverse) note.textContent = repeat.scope + " A drop marked Not reached gives no recovery result. Five client controls are separate.";
-  if (pendingOnly) note.textContent = decisions.scope + " Participant matches either side. Missing on selects the endpoint, role and feature. Scheduled role selects a client, server or pair.";
+  if (pendingOnly) note.textContent = decisions.scope + " Missing on selects the blocked endpoint, role and feature independently of Participant.";
   const cited = standards && val("citation");
   const message = byId("citation-note");
   message.hidden = !cited;
@@ -480,12 +514,13 @@ function display() {
   const groups = new Map(), counts = new Map();
   let total = 0;
   for (const r of rows) {
-    const {c, actors, values} = r;
+    const {c, endpoints, values} = r;
+    if (!endpoints.some(e => (!participant || participant === e.name) && (!role || role === e.role) &&
+        e.version.toLowerCase().startsWith(version))) continue;
     const status = values[view];
     if (standards && val("citation") && !citations.get(c.case).includes(val("citation"))) continue;
     if (pendingOnly && (!r.pending || (val("blocker") && !r.blockers.includes(val("blocker"))))) continue;
     if (supplemental && !r.extra) continue;
-    const versions = supplemental ? r.extraVersions : pendingOnly ? [c.version, c.server_version].filter(Boolean) : observeOnly ? r.serverVersions : cleanOnly ? r.cleanVersions : r.versions;
     const profiles = supplemental ? fold([r.extra.profile, r.cleanProfiles, r.extraSources.policy]) :
       reverse ? fold([r.cleanProfiles, "IPv4 loopback", "Reverse UDP repeat"]) : pendingOnly ? fold([c.group, c.boundary, r.blockers]) : observeOnly ? r.serverProfile : cleanOnly ? r.cleanProfiles : r.profiles;
     const search = supplemental ? fold([c.case, c.expected, c.references, r.row.basis.limit, r.extra,
@@ -494,10 +529,9 @@ function display() {
       r.row.basis.limit, c.boundary, c.limit, r.pending.next_step, r.pending.direction, r.blockers,
       r.pending.controls.map(t => [t.kind, t.actor, t.profile])]) : observeOnly ? r.serverSearch : r.search;
     if (!status || (val("status") && val("status") !== status) ||
-        (val("peer") && !actors.includes(val("peer"))) || (val("role") && c.role !== val("role")) ||
+        (val("role") && c.role !== val("role")) ||
         (val("workload") && c.case !== val("workload")) ||
-        (rev && !versions
-          .some(v => v.toLowerCase().startsWith(rev))) ||
+        (hasRevisions && rev && !runRevisions(r, view).some(v => v.toLowerCase().startsWith(rev))) ||
         !profiles
           .includes(val("profile").toLowerCase()) ||
         (q && (/^#\d+$/.test(q) ? String(c.id) !== q.slice(1) :

@@ -150,6 +150,30 @@ outside the selection. The Markdown and CSV exports use the same record as
 the interactive view. Repeat the command with `--verify` to check every
 output byte and the file inventory.
 
+**Participant**, **Participant role** and **Participant version** must match
+the same scheduled endpoint. To see a library as the server in a pair, select
+the library, choose `server` for its role and `pair` for **Scheduled role**.
+Version prefixes refer to that endpoint, even if the other endpoint has a
+different version. With no participant selected, either endpoint may match.
+
+**Run revision** searches source prefixes in the selected view. A suite or
+shared build revision may apply to many positions, including pairs that
+never used one of the libraries in that build. Inspect the scheduled endpoints
+and individual receipts before attributing a result. Each match shows the
+whole position, including trials with other revisions.
+
+The register and outside-study views use historical trial revisions.
+Follow-up review uses its own receipts and skips controls. The clean views
+and reverse repeat use the clean build. The separate schedules include the
+retained build and their runners. The Observe view uses its own server runs.
+The report hides and ignores the run filter in aggregate views and in any
+view without recorded revisions.
+
+Run `node check_native_filters.cjs python` here with Node.js and the suite's
+Python interpreter to exercise the generated HTML on a synthetic pair and a
+single server. This optional check models the filters and table in memory.
+Browser layout and assistive technology require separate checks.
+
 Select **Execution coverage** to count each position once. Packet passes,
 local derivations, failures, separate checks of historical passes, omissions,
 approved exclusions and unresolved prerequisites stay distinct. Selecting a
