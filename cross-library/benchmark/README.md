@@ -88,6 +88,36 @@ With source inputs, they also match the clean suite and Coaptic revisions.
 The position export includes the SHA-256 of each clean result row, encoded
 as compact UTF-8 JSON with sorted keys. Packet bodies stay in the input.
 
+### Check the retained builds and reverse UDP repeat
+
+With the clean source replay inputs, add the following arguments.
+
+```text
+--repeat "$evidence" "$plan_pin" "$manifest_pin" "$python_image" "$launcher"
+```
+
+Use independently retained SHA-256 pins for `five-owner-plan-296.json` and
+`five-owner-296/manifest.json` under the evidence directory. Keep the
+archived acquisition script `five-owner-296.py` beside the plan. Supply the
+aiocoap interpreter image and the acquisition launcher as separate files.
+The [repeat reader](native_repeat.py) only reads local files. It never
+runs recorded commands, imports the archived package or extracts the wheel.
+
+Keep the clean rebuild layout including `bin`, `suite`, `wheel`, `site`,
+`aiocoap`, `cargo.jsonl`, `cmake.log` and the CMake static library. This
+extra check hashes the saved executables and selected build inputs. It
+compares the wheel package files with their installed and source copies.
+It cannot establish which runtime dependencies were loaded.
+
+Select **Reverse UDP repeat**. Each of the original 190 packet positions
+has one separate result. Five client challenges precede them. The reader
+checks acquisition order, process identities, commands and socket samples,
+then replays packets and client output. Matching CoAP bytes on different
+socket pairs are visible. A copied complete exchange fails verification.
+The cell details and CSV retain the sample and ownership hashes. A sender
+failure before a planned drop leaves recovery untested. Other positions
+and endpoint grades remain unchanged. The repeat covers IPv4 loopback only.
+
 ### Verify open positions and exclusions
 
 With the clean source replay, add the four original decision inputs and
