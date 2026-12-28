@@ -7,9 +7,11 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+from zipfile import ZipFile
 
 import native_comparison as nc
 import native_replay as replay
+import native_repeat as repeat
 import wire
 
 
@@ -43,6 +45,103 @@ def sample():
 
 def compare(register, review):
     return nc.reconcile(register, review, "c"*64, "d"*64)
+
+
+class ReverseRepeat(unittest.TestCase):
+    def fixture(self):
+        peers = {k: dict(command=[k], executable_sha256=sha256(k.encode()).hexdigest())
+                 for k in ("north", "south")}
+        client = dict(actor="north", bind="0.0.0.0", port=1111, pid=11, created=1,
+                      executable=peers["north"]["executable_sha256"],
+                      argv=["north", "benchmark-get", "127.0.0.1:3333", "test"])
+        server = dict(actor="south", bind="127.0.0.1", port=2222, pid=22, created=2,
+                      executable=peers["south"]["executable_sha256"], argv=["south", "benchmark-serve"])
+        events = [dict(direction="client-to-relay", peer_port=1111, local_port=3333, hex="01"),
+                  dict(direction="relay-to-server", peer_port=2222, local_port=4444, hex="01")]
+        row = dict(role="pair", case="I-GET", client="north", server="south", observed=dict(datagrams=events))
+        return dict(client=client, server=server, end=deepcopy(server)), row, peers, dict(path="test")
+
+    def test_owner_requires_distinct_live_processes(self):
+        receipts, row, peers, case = self.fixture()
+        seen = set()
+        repeat.owners(receipts, row, peers, case, seen)
+        self.assertEqual(seen, {(11, 1), (22, 2)})
+        with self.assertRaisesRegex(ValueError, "reused process"):
+            repeat.owners(receipts, row, peers, case, seen)
+        receipts["client"]["pid"] = receipts["server"]["pid"]
+        with self.assertRaisesRegex(ValueError, "share a PID"):
+            repeat.owners(receipts, row, peers, case, set())
+
+    def test_reject_changed_end_socket_or_command(self):
+        receipts, row, peers, case = self.fixture()
+        for side, field, value in (("end", "pid", 5), ("client", "port", 1111.0),
+                                   ("client", "port", 2222), ("client", "actor", "south"),
+                                   ("client", "executable", "a"*64), ("end", "created", 2.0),
+                                   ("client", "argv", ["north", "benchmark-get", "127.0.0.1:4444", "test"])):
+            bad = deepcopy(receipts)
+            bad[side][field] = value
+            with self.subTest(side=side, field=field), self.assertRaises(ValueError):
+                repeat.owners(bad, row, peers, case, set())
+        del receipts["end"]
+        with self.assertRaises(ValueError):
+            repeat.owners(receipts, row, peers, case, set())
+
+    def test_intervals_are_enclosed_allowing_round_to_nearest_ms(self):
+        obs = dict(elapsed_ms=2000, request_retry_ms=1999)
+        repeat.duration(obs, 1_999_500_000)
+        for span in (1, 1_999_499_999):
+            with self.assertRaises(ValueError):
+                repeat.duration(obs, span)
+        for retry in (True, 2001, -1):
+            with self.assertRaises(ValueError):
+                repeat.duration(dict(obs, request_retry_ms=retry), 3_000_000_000)
+
+    def test_trace_ignores_incidental_metadata_and_keeps_sockets(self):
+        _, row, _, _ = self.fixture()
+        before = repeat.trace(row)
+        event = row["observed"]["datagrams"][0]
+        event["note"] = "changed"
+        self.assertEqual(repeat.trace(row), before)
+        event["peer_port"] += 1
+        self.assertNotEqual(repeat.trace(row), before)
+        with self.assertRaisesRegex(ValueError, "different scheduled"):
+            repeat.result(row, dict(row, client="south", server="north"), {})
+
+    def test_wheel_requires_installed_and_source_bytes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            wheel = root / "wheel/aiocoap-0.4.16-py3-none-any.whl"
+            wheel.parent.mkdir()
+            with ZipFile(wheel, "w") as archive:
+                archive.writestr("aiocoap/__init__.py", b"example")
+            for base in ("site", "aiocoap"):
+                file = root / base / "aiocoap/__init__.py"
+                file.parent.mkdir(parents=True)
+                file.write_bytes(b"example")
+            pin = sha256(wheel.read_bytes()).hexdigest()
+            self.assertEqual(repeat.package(root, pin), 1)
+            with self.assertRaises(ValueError):
+                repeat.package(root, "0"*64)
+            file.write_bytes(b"different")
+            with self.assertRaises(ValueError):
+                repeat.package(root, pin)
+            file.write_bytes(b"example")
+            (root / "site/aiocoap/extra.py").touch()
+            with self.assertRaises(ValueError):
+                repeat.package(root, pin)
+
+    def test_repeat_evidence_is_separate_in_exports(self):
+        data = compare(*sample())
+        baseline = deepcopy(data)
+        trial = dict(status="FAIL", loss="Not reached", reason="Early failure", prior="PASS",
+                     prior_reason="Verified", prior_loss="Injected")
+        data["repeat"] = dict(scope="Loopback", manifest="a"*64, controls={}, processes=2, checks={"0": trial})
+        rendered = nc.render(data)
+        for field in ("Early failure", "Clean reason · Verified", "Clean drop · Injected", "Repeat drop · Not reached"):
+            self.assertIn(field.encode(), rendered["summary.md"])
+        self.assertIn(b"repeat_evidence", rendered["cells.csv"])
+        self.assertNotIn(b"repeat_evidence", nc.render(baseline)["cells.csv"])
+        self.assertEqual(data["register"], baseline["register"])
 
 
 class SourceReplay(unittest.TestCase):

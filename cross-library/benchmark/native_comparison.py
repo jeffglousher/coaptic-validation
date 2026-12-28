@@ -337,6 +337,7 @@ def render(record):
     replay = record.get("source_replay")
     servers = record.get("observe_servers")
     decisions = record.get("decisions")
+    repeat = record.get("repeat")
     fields = ("id", "case", "role", "actor", "version", "server", "server_version", "grade",
               "original", "followup", "profile", "actual", "limit", "evidence", "clean", "disposition",
               "execution", "testability", "missing_native", "expected", "next_step")
@@ -348,6 +349,8 @@ def render(record):
         export[0].extend(["observe_server_status", "observe_server_runs"])
     if decisions:
         export[0].extend(["decision_source", "blocking_endpoints", "open_review_next_step", "other_controls"])
+    if repeat:
+        export[0].extend(["repeat_status", "repeat_loss", "repeat_evidence"])
     evidence = [["cell", "source", "use", "outcome", "observation", "container", "pointer", "slot", "sidecar"]]
     for row in register["rows"]:
         cell = row["cell"]
@@ -372,6 +375,9 @@ def render(record):
             else:
                 exclusion = cell["id"] in decisions["approved"]
                 export[-1].extend(["Approved exclusion" if exclusion else "Recorded", "", "", ""])
+        if repeat:
+            sample = repeat["checks"].get(str(cell["id"]))
+            export[-1].extend([sample["status"], sample["loss"], sample] if sample else ["", "", ""])
         for trial in item.get("supplements", []):
             usage = "control" if trial["source"] in review["control_sources"] else "follow-up"
             evidence.append([cell["id"], trial["source"], usage, trial["outcome"], trial["observation"],
@@ -405,6 +411,24 @@ def render(record):
         for name, count in sorted(replay["counts"].items()):
             lines.append(f"| {name} | {count} |")
         lines.extend(["", "Record only means no packet or vector result was replayed for that position."])
+    if repeat:
+        samples = repeat["checks"]
+        lines.extend(["", "## Reverse UDP repeat", "", repeat["scope"], "",
+                      f"{len(samples)} positions, {len(repeat['controls'])} separate client controls and "
+                      f"{repeat['processes']} process identities. Matching packet bytes can occur on different sockets. "
+                      "The position CSV records those groups.", "",
+                      f"Repeat manifest SHA-256 `{repeat['manifest']}`", "",
+                      "| Clean | Clean drop | Repeat | Repeat drop | Positions |", "|---|---|---|---|---:|"])
+        counts = Counter((x["prior"], x["prior_loss"], x["status"], x["loss"]) for x in samples.values())
+        for (old, old_loss, new, loss), count in sorted(counts.items()):
+            lines.append(f"| {old} | {old_loss} | {new} | {loss} | {count} |")
+        lines.extend(["", "A failure before the drop provides no recovery result. "
+                      "The following list includes every failure in either run.", ""])
+        for key, trial in sorted(samples.items(), key=lambda item: int(item[0])):
+            if "FAIL" in (trial["prior"], trial["status"]):
+                lines.append(f"- [{key}](index.html#cell-{key}) · Clean {trial['prior']} · "
+                             f"Clean reason · {trial['prior_reason']} · Clean drop · {trial['prior_loss']} · "
+                             f"Repeat {trial['status']} · Repeat reason · {trial['reason']} · Repeat drop · {trial['loss']}")
     if servers:
         lines.extend(["", "## Separate Observe server runs", "", servers["scope"], "",
                       "| Cell | Server | Run | Strict grade | Wire review | Diagnostic | Missing ACKs | Review note |",
@@ -473,6 +497,7 @@ def main():
     parser.add_argument("--omissions-sha256")
     parser.add_argument("--source-matrix", type=Path)
     parser.add_argument("--rebuild", type=Path)
+    parser.add_argument("--repeat", nargs=5, metavar=("DIRECTORY", "PLAN_PIN", "MANIFEST_PIN", "PYTHON", "LAUNCHER"))
     parser.add_argument("--observe-run", action="append", nargs=2, metavar=("DIRECTORY", "SEAL_SHA256"),
                         help="sealed Observe server run, starting with the role review reference")
     parser.add_argument("--decisions", nargs=4, type=Path, metavar=("ARCHIVE", "APPROVAL", "REGISTER", "OPEN"))
@@ -505,6 +530,14 @@ def main():
         record["decisions"] = verify_decisions(record["register"], args.source_matrix, args.decisions,
                                                args.approval_sha256, load)
         record["schema"] = "native-comparison/5"
+    if args.repeat:
+        if args.source_matrix is None:
+            parser.error("reverse repeat requires --source-matrix and --rebuild")
+        from native_repeat import verify as verify_repeat
+        folder, plan, manifest, python, launcher = args.repeat
+        record["repeat"] = verify_repeat(record["source_replay"], args.rebuild, Path(folder), plan, manifest,
+                                         Path(python), Path(launcher), load)
+        record["schema"] = "native-comparison/6"
     files = render(record)
     if not args.verify:
         args.out.mkdir()

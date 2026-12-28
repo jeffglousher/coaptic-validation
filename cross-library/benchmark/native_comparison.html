@@ -93,6 +93,8 @@ const byId = id => document.getElementById(id);
 const data = JSON.parse(byId("input").textContent);
 const base = data.register, review = data.review;
 const proof = data.source_replay;
+const repeat = data.repeat;
+if (repeat) byId("view").add(new Option("Reverse UDP repeat", "repeat"));
 const servers = data.observe_servers;
 const decisions = data.decisions;
 if (decisions) byId("view").add(new Option("Open prerequisites", "pending"));
@@ -124,6 +126,7 @@ const rows = base.rows.map(row => {
   const profiles = fold([c.profile, ...row.trials.map(t => t.profile), ...names.flatMap(configurations),
                          ...(check?.supplements || []).map(s => s.source)]);
   const work = c.disposition === "Recorded" ? "" : (c.execution || c.disposition);
+  const sample = repeat?.checks[c.id];
   const pending = decisions?.checks[c.id];
   const blockers = pending?.missing.map(missingOn) || [];
   const serverCheck = servers?.checks[c.id];
@@ -133,10 +136,10 @@ const rows = base.rows.map(row => {
   const serverSearch = serverCheck ? fold([c.case, c.expected, c.references, servers.scope,
     servers.policy.rfc, servers.policy.expected, ...serverCheck.rows.flatMap(t =>
       [t.grade, t.wire, t.diagnostic, t.result.reason, t.note])]) : "";
-  return {c, row, check, pending, blockers, serverCheck, serverVersions, serverProfile, serverSearch, actors, builds, profiles, versions, cleanProfiles, cleanVersions, accounting, omission,
+  return {c, row, check, sample, pending, blockers, serverCheck, serverVersions, serverProfile, serverSearch, actors, builds, profiles, versions, cleanProfiles, cleanVersions, accounting, omission,
           search:fold([c.case, c.expected, c.references, row.obligation, row.basis.limit, c.missing_native, c.next_step,
                        c.profile, c.actual, c.limit, c.evidence, accounting.action, omission?.observations]),
-          values:{pending:pending?.kind || "", observe:serverCheck?.status || "", replay:proof?.checks[c.id].outcome || "", grade:c.grade, clean:c.clean, follow:check?.state || "", work, coverage:accounting.group}};
+          values:{repeat:sample?.status || "", pending:pending?.kind || "", observe:serverCheck?.status || "", replay:proof?.checks[c.id].outcome || "", grade:c.grade, clean:c.clean, follow:check?.state || "", work, coverage:accounting.group}};
 });
 const select = (id, values) => {
   const element = byId(id);
@@ -162,6 +165,10 @@ if (proof) {
   byId("scope").append(" " + proof.scope + " Record only means no packet or vector outcome was replayed.");
   const {checks, ...sources} = proof;
   more(byId("context"), "Clean source replay and input hashes", sources);
+}
+if (repeat) {
+  const {checks, ...metadata} = repeat;
+  more(byId("context"), "Reverse UDP repeat, retained build files and separate controls", metadata);
 }
 if (servers) {
   const {checks, ...metadata} = servers;
@@ -209,6 +216,16 @@ function show(r, focus) {
     }
     pair("Server scope", servers.scope);
   }
+  if (r.sample) {
+    const t = r.sample;
+    pair("Reverse UDP repeat", t.status + " · " + t.reason);
+    pair("UDP order", t.order + " of " + Object.keys(repeat.checks).length + " after five client controls");
+    pair("Repeat datagrams", String(t.datagrams));
+    pair("Repeat drop", t.loss === "Not reached" ? "Not reached · no recovery result" : t.loss);
+    if (t.same_bytes.length) pair("Identical packet bytes", "Positions " + t.same_bytes.join(", ") +
+       " · socket sequences differ. Matching bytes alone cannot identify an exchange.");
+    pair("Repeat scope", repeat.scope);
+  }
   if (r.pending) {
     pair("Scheduled direction", r.pending.direction);
     pair("Missing on", r.blockers.join(", ") || "No missing native feature listed. Physical test required.");
@@ -230,7 +247,7 @@ function show(r, focus) {
     pair("Rebuild suite", proof.suite);
     pair("Rebuild Coaptic", proof.core);
   }
-  pair("Planned loss", row.attempts["Clean rebuild"].loss);
+  pair("Clean rebuild drop", r.sample?.prior_loss || row.attempts["Clean rebuild"].loss);
   pair("Original grade", c.original);
   if (c.original !== c.grade) {
     pair("Historical update", c.followup);
@@ -254,6 +271,10 @@ function show(r, focus) {
   pair("Next step", r.accounting.action);
   if (c.next_step !== r.accounting.action) pair("Register guidance", c.next_step);
   detail.append(list);
+  if (r.sample) more(detail, "Repeat sample, packet and ownership hashes", {
+    sample:r.sample, plan:repeat.plan, manifest:repeat.manifest,
+    images:Object.fromEntries(actors.map(name => [name, repeat.builds.images[name]]))
+  });
   if (r.serverCheck) {
     more(detail, "Counter results, revisions and evidence hashes", {
       profile:servers.policy, sources:servers.sources, plan:servers.plan, runs:servers.runs, trials:r.serverCheck.rows
@@ -295,7 +316,8 @@ const tone = s => {
 function display() {
   const val = key => byId(key).value.trim();
   const view = val("view"), q = val("query").toLowerCase(), rev = val("revision").toLowerCase();
-  const cleanOnly = view === "replay" || view === "clean";
+  const reverse = view === "repeat";
+  const cleanOnly = reverse || view === "replay" || view === "clean";
   const observeOnly = view === "observe", pendingOnly = view === "pending";
   byId("blocker-label").hidden = !pendingOnly;
   byId("revision-label").textContent = pendingOnly ? "Scheduled endpoint version" : "Revision or version";
@@ -303,6 +325,7 @@ function display() {
   const note = byId("notice");
   if (!note.defaultText) note.defaultText = note.textContent;
   note.textContent = observeOnly ? servers.scope + " The filter groups cells by their grades across runs. Mixed means the grades differ." : note.defaultText;
+  if (reverse) note.textContent = repeat.scope + " A drop marked Not reached gives no recovery result. Five client controls are separate.";
   if (pendingOnly) note.textContent = decisions.scope + " Participant matches either side. Missing on selects the endpoint, role and feature. Scheduled role selects a client, server or pair.";
   const groups = new Map(), counts = new Map();
   let total = 0;
@@ -311,8 +334,9 @@ function display() {
     const status = values[view];
     if (pendingOnly && (!r.pending || (val("blocker") && !r.blockers.includes(val("blocker"))))) continue;
     const versions = pendingOnly ? [c.version, c.server_version].filter(Boolean) : observeOnly ? r.serverVersions : cleanOnly ? r.cleanVersions : r.versions;
-    const profiles = pendingOnly ? fold([c.group, c.boundary, r.blockers]) : observeOnly ? r.serverProfile : cleanOnly ? r.cleanProfiles : r.profiles;
-    const search = pendingOnly ? fold([c.case, c.expected, c.references, c.finding, c.next_step, c.group,
+    const profiles = reverse ? fold([r.cleanProfiles, "IPv4 loopback", "Reverse UDP repeat"]) : pendingOnly ? fold([c.group, c.boundary, r.blockers]) : observeOnly ? r.serverProfile : cleanOnly ? r.cleanProfiles : r.profiles;
+    const search = reverse ? fold([c.case, c.expected, c.references, r.row.basis.limit, repeat.scope,
+      r.sample?.reason, r.sample?.loss, r.sample?.same_bytes.length ? "identical packet bytes" : ""]) : pendingOnly ? fold([c.case, c.expected, c.references, c.finding, c.next_step, c.group,
       r.row.basis.limit, c.boundary, c.limit, r.pending.next_step, r.pending.direction, r.blockers,
       r.pending.controls.map(t => [t.kind, t.actor, t.profile])]) : observeOnly ? r.serverSearch : r.search;
     if (!status || (val("status") && val("status") !== status) ||
