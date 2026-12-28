@@ -69,7 +69,7 @@ A separate check leaves the original grades unchanged. A pair result alone canno
 <label>Implementation<select id="peer"></select></label>
 <label>Role<select id="role"></select></label>
 <label>Workload<select id="workload"></select></label>
-<label>Status in this view<select id="status"></select></label>
+<label><span id="status-label">Status in this view</span><select id="status"></select></label>
 <label>Revision or version<input type="search" id="revision" placeholder="Type a prefix"></label>
 <label>Profile<input type="search" id="profile" placeholder="Search profiles"></label>
 <label>Requirement, scope or ID<input type="search" id="query" placeholder="e.g. 7959 or #12"></label>
@@ -92,6 +92,8 @@ const byId = id => document.getElementById(id);
 const data = JSON.parse(byId("input").textContent);
 const base = data.register, review = data.review;
 const proof = data.source_replay;
+const servers = data.observe_servers;
+if (servers) byId("view").add(new Option("Observe server runs", "observe"));
 if (proof) byId("view").add(new Option("Clean source replay", "replay"));
 const peers = Object.keys(base.versions).sort();
 const follow = new Map(review.rows.map(r => [r.cell, r]));
@@ -118,10 +120,17 @@ const rows = base.rows.map(row => {
   const profiles = fold([c.profile, ...row.trials.map(t => t.profile), ...names.flatMap(configurations),
                          ...(check?.supplements || []).map(s => s.source)]);
   const work = c.disposition === "Recorded" ? "" : (c.execution || c.disposition);
-  return {c, row, check, actors, builds, profiles, versions, cleanProfiles, cleanVersions, accounting, omission,
+  const serverCheck = servers?.checks[c.id];
+  const serverVersions = serverCheck ? [c.version, servers.sources.observer, servers.sources.builder,
+                                         servers.sources.suite, servers.sources.core] : [];
+  const serverProfile = serverCheck ? fold([servers.policy.id, servers.policy.topology, servers.scope]) : "";
+  const serverSearch = serverCheck ? fold([c.case, c.expected, c.references, servers.scope,
+    servers.policy.rfc, servers.policy.expected, ...serverCheck.rows.flatMap(t =>
+      [t.grade, t.wire, t.diagnostic, t.result.reason, t.note])]) : "";
+  return {c, row, check, serverCheck, serverVersions, serverProfile, serverSearch, actors, builds, profiles, versions, cleanProfiles, cleanVersions, accounting, omission,
           search:fold([c.case, c.expected, c.references, row.obligation, row.basis.limit, c.missing_native, c.next_step,
                        c.profile, c.actual, c.limit, c.evidence, accounting.action, omission?.observations]),
-          values:{replay:proof?.checks[c.id].outcome || "", grade:c.grade, clean:c.clean, follow:check?.state || "", work, coverage:accounting.group}};
+          values:{observe:serverCheck?.status || "", replay:proof?.checks[c.id].outcome || "", grade:c.grade, clean:c.clean, follow:check?.state || "", work, coverage:accounting.group}};
 });
 const select = (id, values) => {
   const element = byId(id);
@@ -142,6 +151,10 @@ if (proof) {
   byId("scope").append(" " + proof.scope + " Record only means no packet or vector outcome was replayed.");
   const {checks, ...sources} = proof;
   more(byId("context"), "Clean source replay and input hashes", sources);
+}
+if (servers) {
+  const {checks, ...metadata} = servers;
+  more(byId("context"), "Observe server profile, sources and run receipts", metadata);
 }
 const head = node("tr");
 for (const k of ["Workload · role", ...peers]) {
@@ -177,6 +190,14 @@ function show(r, focus) {
   const pair = (name, value) => {
     if (value) list.append(node("dt", name), node("dd", value));
   };
+  if (r.serverCheck) {
+    pair("Separate Observe server runs", servers.policy.id + " · " + servers.policy.topology);
+    for (const t of r.serverCheck.rows) {
+      pair("Run " + t.run + " · " + t.grade, t.result.reason + ". Wire review " + t.wire +
+           ". Diagnostic " + t.diagnostic + ". Missing registration ACKs " + t.result.missing_ack_mids.length + ". " + t.note);
+    }
+    pair("Server scope", servers.scope);
+  }
   pair("Register", c.grade + " · " + c.disposition);
   pair("Execution coverage", r.accounting.group);
   pair("Clean evidence", row.attempts["Clean rebuild"].evidence_type);
@@ -210,6 +231,11 @@ function show(r, focus) {
   pair("Next step", r.accounting.action);
   if (c.next_step !== r.accounting.action) pair("Register guidance", c.next_step);
   detail.append(list);
+  if (r.serverCheck) {
+    more(detail, "Counter results, revisions and evidence hashes", {
+      profile:servers.policy, sources:servers.sources, plan:servers.plan, runs:servers.runs, trials:r.serverCheck.rows
+    });
+  }
   for (const s of check?.supplements || []) {
     const purpose = controls.has(s.source) ? "Control" : "Follow-up";
     detail.append(node("p", purpose + " · " + s.source + " · " + s.outcome + " · " + s.observation));
@@ -231,6 +257,7 @@ function show(r, focus) {
   if (focus) detail.focus();
 }
 const tone = s => {
+  if (s === "Mixed including FAIL") return "bad";
   if (s === "Block2 failure replay") return "bad";
   if (s === "Packet pass") return "good";
   if (s === "Clean failure" || s === "Failed before loss") return "bad";
@@ -238,27 +265,35 @@ const tone = s => {
   if (s === "No native path") return "hold";
   if (["PASS", "supported"].includes(s)) return "good";
   if (["FAIL", "failed"].includes(s)) return "bad";
-  if (["PARTIAL", "partial", "pending", "AWAITING HARDWARE"].includes(s)) return "warn";
+  if (["Mixed", "PARTIAL", "partial", "pending", "AWAITING HARDWARE"].includes(s)) return "warn";
   return s === "BLOCKED" ? "hold" : "muted";
 };
 function display() {
   const val = key => byId(key).value.trim();
   const view = val("view"), q = val("query").toLowerCase(), rev = val("revision").toLowerCase();
   const cleanOnly = view === "replay" || view === "clean";
+  const observeOnly = view === "observe";
+  byId("status-label").textContent = observeOnly ? "Status across runs" : "Status in this view";
+  const note = byId("notice");
+  if (!note.defaultText) note.defaultText = note.textContent;
+  note.textContent = observeOnly ? servers.scope + " The filter groups cells by their grades across runs. Mixed means the grades differ." : note.defaultText;
   const groups = new Map(), counts = new Map();
   let total = 0;
   for (const r of rows) {
     const {c, actors, values} = r;
     const status = values[view];
+    const versions = observeOnly ? r.serverVersions : cleanOnly ? r.cleanVersions : r.versions;
+    const profiles = observeOnly ? r.serverProfile : cleanOnly ? r.cleanProfiles : r.profiles;
+    const search = observeOnly ? r.serverSearch : r.search;
     if (!status || (val("status") && val("status") !== status) ||
         (val("peer") && !actors.includes(val("peer"))) || (val("role") && c.role !== val("role")) ||
         (val("workload") && c.case !== val("workload")) ||
-        (rev && !(cleanOnly ? r.cleanVersions : r.versions)
+        (rev && !versions
           .some(v => v.toLowerCase().startsWith(rev))) ||
-        !(cleanOnly ? r.cleanProfiles : r.profiles)
+        !profiles
           .includes(val("profile").toLowerCase()) ||
         (q && (/^#\d+$/.test(q) ? String(c.id) !== q.slice(1) :
-               String(c.id) !== q && !r.search.includes(q)))) continue;
+               String(c.id) !== q && !search.includes(q)))) continue;
     const label = c.case + " · " + (c.role === "pair" ? c.actor + " →" : c.role);
     if (!groups.has(label)) groups.set(label, new Map());
     groups.get(label).set(c.server || c.actor, r);

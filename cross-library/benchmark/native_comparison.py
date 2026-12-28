@@ -335,6 +335,7 @@ def render(record):
     omitted_rows = {r["id"]: r for r in audit["positions"]} if audit else {}
     groups = record["coverage"]
     replay = record.get("source_replay")
+    servers = record.get("observe_servers")
     fields = ("id", "case", "role", "actor", "version", "server", "server_version", "grade",
               "original", "followup", "profile", "actual", "limit", "evidence", "clean", "disposition",
               "execution", "testability", "missing_native", "expected", "next_step")
@@ -342,6 +343,8 @@ def render(record):
                "coverage", "action", "clean_loss", "omission_observations", "omission_details"]]
     if replay:
         export[0].extend(["source_replay", "clean_row_sha256", "clean_results_sha256"])
+    if servers:
+        export[0].extend(["observe_server_status", "observe_server_runs"])
     evidence = [["cell", "source", "use", "outcome", "observation", "container", "pointer", "slot", "sidecar"]]
     for row in register["rows"]:
         cell = row["cell"]
@@ -355,6 +358,9 @@ def render(record):
             proof = replay["checks"][cell["id"]]
             require(proof["index"] == cell["id"], "replay order changed")
             export[-1].extend([proof["outcome"], proof["row_sha256"], replay["results"]])
+        if servers:
+            comparison = servers["checks"].get(str(cell["id"]))
+            export[-1].extend([comparison["status"], comparison["rows"]] if comparison else ["", ""])
         for trial in item.get("supplements", []):
             usage = "control" if trial["source"] in review["control_sources"] else "follow-up"
             evidence.append([cell["id"], trial["source"], usage, trial["outcome"], trial["observation"],
@@ -388,6 +394,17 @@ def render(record):
         for name, count in sorted(replay["counts"].items()):
             lines.append(f"| {name} | {count} |")
         lines.extend(["", "Record only means no packet or vector result was replayed for that position."])
+    if servers:
+        lines.extend(["", "## Separate Observe server runs", "", servers["scope"], "",
+                      "| Cell | Server | Run | Strict grade | Wire review | Diagnostic | Missing ACKs | Review note |",
+                      "|---|---|---:|---|---|---|---:|---|"])
+        for key, check in servers["checks"].items():
+            for trial in check["rows"]:
+                lines.append(f"| [{key}](index.html#cell-{key}) | {check['actor']} | {trial['run']} | "
+                             f"{trial['grade']} | {trial['wire']} | {trial['diagnostic']} | "
+                             f"{len(trial['result']['missing_ack_mids'])} | {trial['note']} |")
+        for i, run in enumerate(servers["runs"], 1):
+            lines.extend(["", f"Run {i} seal SHA-256 `{run['seal']}`"])
     lines.extend(["", "These views overlap. The table gives no new endpoint or readiness verdict.",
                   "", "## Positions", "", "| Cell | Workload | Role | Implementation | Server | Register | "
                   "Clean rebuild | Follow-up | Coverage |", "|---|---|---|---|---|---|---|---|---|"])
@@ -427,6 +444,8 @@ def main():
     parser.add_argument("--omissions-sha256")
     parser.add_argument("--source-matrix", type=Path)
     parser.add_argument("--rebuild", type=Path)
+    parser.add_argument("--observe-run", action="append", nargs=2, metavar=("DIRECTORY", "SEAL_SHA256"),
+                        help="sealed Observe server run, starting with the role review reference")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--verify", action="store_true")
     args = parser.parse_args()
@@ -442,6 +461,12 @@ def main():
         from native_replay import verify
         record["source_replay"] = verify(record["register"], args.source_matrix, args.rebuild, load)
         record["schema"] = "native-comparison/3"
+    if args.observe_run:
+        if args.source_matrix is None:
+            parser.error("Observe server replay requires --source-matrix and --rebuild")
+        from native_observe import verify as verify_servers
+        record["observe_servers"] = verify_servers(record, args.observe_run, load)
+        record["schema"] = "native-comparison/4"
     files = render(record)
     if not args.verify:
         args.out.mkdir()

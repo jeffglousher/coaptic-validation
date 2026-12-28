@@ -88,6 +88,35 @@ With source inputs, they also match the clean suite and Coaptic revisions.
 The position export includes the SHA-256 of each clean result row, encoded
 as compact UTF-8 JSON with sorted keys. Packet bodies stay in the input.
 
+### Replay separate Observe server runs
+
+With the source replay inputs, add `--observe-run DIRECTORY SEAL_SHA256`
+once for the sealed Reset log review and once per independent repeat, in
+display order. Each directory holds `plan.json`, `seal.json` and a `fresh`
+directory with its profile (`plan.json`), `record.json` and five
+`server-NN.json` files numbered 00 to 04. Supply the seal digests separately.
+The first digest must match the role review. Each repeat uses the identical
+plan and different process, token challenge and packet timing evidence.
+The reader checks recorded hashes and process timestamps. These records
+alone cannot authenticate execution. Keep source captures private.
+
+[The independent counter reader](native_observe.py) accepts complete,
+quiet runs of this fixture. It checks the exchange on both sockets,
+registration ACKs, update order, explicit cancellation, Reset and final
+readback. It checks each worker start against the time available for setup
+with 20 ms for clock granularity. Only the sealed runs bind the entire
+diagnostic stream. A matching Reset message in that stream can explain a
+partial grade while the wire checks hold. The original diagnostic digest
+alone cannot establish what the server logged.
+
+Choose **Observe server runs** to see each server in its own column.
+The status filter groups identical strict grades. Changed grades appear
+under Mixed or Mixed including FAIL. Open a cell for each run, the
+wire review and any option findings. Missing registration ACKs remain
+failures even with a correct final readback. The separate observation
+never fills a missing clean position. Unexpected traffic or incomplete
+runs require separate review. Keep those inputs and their original grades.
+
 The [small synthetic example](test_native_comparison.py) shows both input
 formats. To try it without endpoint files, run this Python from the benchmark
 directory and supply a new output directory when prompted.
