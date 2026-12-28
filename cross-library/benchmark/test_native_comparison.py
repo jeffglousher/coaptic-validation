@@ -12,6 +12,7 @@ from zipfile import ZipFile
 import native_comparison as nc
 import native_replay as replay
 import native_repeat as repeat
+import native_sources as refs
 import wire
 
 
@@ -45,6 +46,114 @@ def sample():
 
 def compare(register, review):
     return nc.reconcile(register, review, "c"*64, "d"*64)
+
+
+class Standards(unittest.TestCase):
+    def setUp(self):
+        self.record = compare(*sample())
+        self.row = self.record["register"]["rows"][0]
+        self.case = dict(role="pair", refs=["7252/4.2"], related=["TD_COAP_CORE_15"],
+                         catalog=["7252/4.2"], supplemental=[])
+        self.cases = {"I-GET": self.case}
+        self.row["cell"]["references"] = "7252/4.2"
+        self.row["basis"].update({k: self.case[k] for k in ("role", "refs", "related")})
+        self.point = dict(section="7252/4.2", first=20, last=20, column=6, term="MAY",
+                          correction=None, overlap=["1"])
+        self.note = dict(kind="Scoped interpretation", role="client", interpretation="Example", limit="Unicast")
+        self.review = dict(sections={"7252/4.2": dict(first=15, last=24, cases=["I-GET"])},
+                           positions={"7252-20-1": self.point},
+                           verified={"1": dict(section="7252/4.2"), "2": dict(section="7252/4")})
+
+    def test_notes_are_frozen(self):
+        notes = refs.reviewed_notes()
+        self.assertEqual(len(notes), 313)
+        self.assertTrue(all(set(x) == {"kind", "role", "interpretation", "limit"} for x in notes.values()))
+        with patch.object(refs, "NOTES", "0"*64), self.assertRaisesRegex(ValueError, "different review notes"):
+            refs.reviewed_notes()
+
+    def test_directions_and_expectations_are_bound_separately_from_grades(self):
+        fields = ("id", "case", "role", "actor", "server", "version", "server_version", "expected", "references")
+        pin = refs.sources.fingerprint([[self.row["cell"][k] for k in fields] +
+                                        [self.row["basis"], self.row["obligation"]]])
+        with patch.object(refs, "PLAN", pin):
+            self.row["cell"]["grade"] = "FAIL"
+            refs.check_plan([self.row], self.cases)
+            for field in ("actor", "server", "expected", "version", "server_version"):
+                row = deepcopy(self.row)
+                row["cell"][field] = "changed"
+                with self.subTest(field=field), self.assertRaisesRegex(ValueError, "obligations or direction"):
+                    refs.check_plan([row], self.cases)
+            for field in ("obligation", "basis"):
+                row = deepcopy(self.row)
+                if field == "basis":
+                    row["basis"]["limit"] = "different"
+                else:
+                    row["obligation"] = "optional"
+                with self.assertRaises(ValueError):
+                    refs.check_plan([row], self.cases)
+
+    def test_citation_and_applicability_substitution(self):
+        for field, value in (("refs", []), ("role", "both"), ("related", ["TD_COAP_CORE_01"])):
+            case = dict(self.case, **{field: value})
+            with self.assertRaisesRegex(ValueError, "changed case applicability"):
+                refs.check_plan([self.row], {"I-GET": case})
+        self.row["cell"]["role"] = "client"
+        with self.assertRaisesRegex(ValueError, "changed case applicability"):
+            refs.check_plan([self.row], self.cases)
+
+    def test_no_transfer_from_parent_or_line_overlap(self):
+        section = refs.sections(self.review, {"7252-20-1": self.note})["7252/4.2"]
+        self.assertEqual(list(section["verified"]), ["1"])
+        self.assertEqual(section["points"][0]["overlap"], ["1"])
+        self.assertIsNone(section["points"][0]["correction"])
+        self.review["positions"] = {}
+        section = refs.sections(self.review, {})["7252/4.2"]
+        self.assertEqual(section["points"], [])
+
+    def test_missing_and_extra_notes_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "missing review note"):
+            refs.sections(self.review, {})
+        with self.assertRaisesRegex(ValueError, "unmatched review notes"):
+            refs.sections(self.review, {"7252-20-1": self.note, "7252-20-2": self.note})
+
+    def test_heading_only_and_suite_policy_do_not_claim_passages(self):
+        self.review["positions"] = {}
+        source = dict(sections=refs.sections(self.review, {}), originals={"RFC7252": "b"*64})
+        table = list(refs.passages(source))
+        self.assertEqual(len(table[0]), len(table[1]))
+        self.assertEqual(table[1][12], "Section context")
+        self.assertEqual(refs.columns(self.case, source)[3:], [["7252/4.2"], ["1"]])
+        policy = dict(catalog=[], supplemental=[], related=[], refs=[])
+        self.assertEqual(refs.columns(policy, source), [[], [], [], [], []])
+
+    def test_source_review_and_roster_identities_stay_separate(self):
+        self.review["positions"] = {}
+        self.review.update(cases=self.cases, schedule=[["TD_COAP_CORE_15", "a", "b"]], originals={},
+                           cases_sha256="a"*64, descriptions_sha256="b"*64, feed_sha256="c"*64,
+                           map_sha256="d"*64, review_sha256="e"*64, directions_sha256="f"*64)
+        with patch.object(refs.sources, "review", return_value=self.review), patch.object(refs, "check_plan"), \
+             patch.object(refs, "reviewed_notes", return_value={}), patch.object(refs, "CONTEXT", {"7252/4.2": "Intro"}):
+            data = refs.verify(self.record["register"], Path("."), Path(__file__))
+        self.assertEqual(data["errata_review_sha256"], "e"*64)
+        self.assertEqual(data["directions_sha256"], "f"*64)
+        self.assertNotEqual(data["errata_review_sha256"], self.record["review_sha256"])
+        self.assertEqual(data["sections"]["7252/4.2"]["context"], "Intro")
+
+    def test_reference_exports_keep_grades_and_stay_offline(self):
+        before = deepcopy(self.record)
+        self.note["interpretation"] = "</script><script>fake()</script>"
+        self.note["limit"] = "=formula"
+        self.record["standards"] = dict(sections=refs.sections(self.review, {"7252-20-1": self.note}),
+                                        cases=self.cases, originals={"RFC7252": "b"*64}, scope=refs.SCOPE)
+        files = nc.render(self.record)
+        self.assertEqual(nc.render(json.loads(files["record.json"])), files)
+        self.assertIn(b"related_plugtests", files["cells.csv"])
+        self.assertIn(b"TD_COAP_CORE_15", files["summary.md"])
+        self.assertIn(b"'=formula", files["references.csv"])
+        self.assertNotIn(b"<script>fake()", files["index.html"])
+        self.assertEqual(self.record["register"], before["register"])
+        self.assertEqual(self.record["coverage"], before["coverage"])
+        self.assertNotIn("references.csv", nc.render(before))
 
 
 class ReverseRepeat(unittest.TestCase):
