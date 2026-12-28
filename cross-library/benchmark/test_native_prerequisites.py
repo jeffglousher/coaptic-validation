@@ -1,5 +1,8 @@
 """Native capability review cannot manufacture endpoint outcomes."""
+from hashlib import sha256
 import unittest
+
+import native_decisions as decisions
 
 from native_prerequisites import check_pending, pending
 
@@ -70,3 +73,72 @@ class Prerequisites(unittest.TestCase):
                                   testability="PHYSICAL TEST REQUIRED", missing_native=[]))
             with self.assertRaises(ValueError):
                 pending(one, missing=[("client-lib", "1.0", "OSCORE")], physical=True)
+
+
+class Decisions(unittest.TestCase):
+    def fixture(self):
+        row = dict(Prerequisites.pair, case="S-OSCORE-INTEROP", id=1, group="Blocked", expected="Read",
+                   references="8613", boundary="Native", finding="No path")
+        gaps = [Prerequisites.gap, ("server-lib", "2.0", "EDHOC")]
+        row.update(pending(row, missing=gaps))
+        entry = dict(row, direction="client-lib 1.0 → server-lib 2.0", coaptic=False, blockers=row["missing_native"],
+                     applicability="Native", reason="No path", linked=[], next_step="Retest")
+        return row, entry
+
+    def test_distinguish_missing_endpoint_from_participant(self):
+        row, entry = self.fixture()
+        decision = decisions.check_open(row, entry)
+        self.assertEqual(decision["kind"], "One peer")
+        self.assertEqual([x["role"] for x in decision["missing"]], ["server", "server"])
+        self.assertEqual([x["feature"] for x in decision["missing"]], ["OSCORE", "EDHOC"])
+        row.update(pending(row, missing=[Prerequisites.gap, ("client-lib", "1.0", "OSCORE")]))
+        result = decisions.check_open(row, dict(entry, blockers=row["missing_native"]))
+        self.assertEqual(result["kind"], "Both peers")
+        self.assertEqual([x["role"] for x in result["missing"]], ["server", "client"])
+
+    def test_no_cross_role_or_reassigned_blockers(self):
+        row, entry = self.fixture()
+        for bad in (dict(id=True), dict(coaptic=True), dict(direction="server-lib 2.0 → client-lib 1.0"),
+                    dict(blockers=["client-lib 1.0 OSCORE"]), dict(grade="PASS"), dict(linked=["a", "a"])):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                decisions.check_open(row, dict(entry, **bad))
+
+    def test_adjacent_controls_keep_order_and_scope(self):
+        row, _ = self.fixture()
+        control = dict(kind="Different stock version", participant="", client=row["actor"], server=row["server"])
+        sources = dict(correct=control, reverse=dict(control, client=row["server"], server=row["actor"]),
+                       host=dict(kind="Host control only", participant=row["actor"], client="", server=""),
+                       package=dict(kind="Package only", participant=row["actor"], client="", server=""))
+        self.assertEqual(decisions.control_links(row, sources), {"correct"})
+        sources["correct"]["profile"] = "3.0"
+        sources["again"] = dict(sources["correct"])
+        entry = dict(linked=["correct", "again"])
+        self.assertEqual(decisions.describe_controls(row, entry, sources), [
+            dict(kind=control["kind"], actor="client-lib → server-lib", profile="3.0", links=2)])
+        with self.assertRaises(ValueError):
+            decisions.describe_controls(row, dict(linked=["reverse", "again"]), sources)
+        sources["host"]["profile"] = "Process only"
+        controls = decisions.describe_controls(dict(row, case="S-PERSISTENCE"), dict(linked=["host"]), sources)
+        self.assertEqual(controls[0]["actor"], row["actor"])
+        for case, expected in (("S-PERSISTENCE", {"host"}), ("S-OSCORE-KAT", {"package"}), ("S-EDHOC", set())):
+            self.assertEqual(decisions.control_links(dict(row, case=case), sources), expected)
+
+    def test_approval_tied_to_position_and_reopening_rule(self):
+        cell = dict(id=1, exclusion=True, grade="NOT TESTED", disposition="Approved exclusion",
+                    reason="No path", boundary="Keep other evidence", finding="Absent", next_step="Recheck")
+        item = dict(id=1, approved=True, basis=cell["reason"], preserve=cell["boundary"],
+                    rationale=cell["finding"], reopen=cell["next_step"])
+        decisions.check_exclusion(cell, item)
+        for change in (dict(approved=1), dict(id=True), dict(id=3), dict(rationale="Absent?"), dict(reopen="Never")):
+            with self.assertRaises(ValueError):
+                decisions.check_exclusion(cell, dict(item, **change))
+        with self.assertRaises(ValueError):
+            decisions.by_id([item, item.copy()])
+
+    def test_resolve_only_permitted_in_memory_collections(self):
+        evidence = dict(keys=dict(records=[{"one/two": {"~": 1}}]), unrelated={"0": 1})
+        self.assertEqual(decisions.resolve(evidence, "#/keys/records/0/one~1two/~0"), sha256(b"1").hexdigest())
+        for ref in ("#/keys/records/-1", "#/keys/records/00", "#/keys/records/1",
+                    "#/keys/records/0/one~2two", "#/unrelated/0"):
+            with self.assertRaises(ValueError):
+                decisions.resolve(evidence, ref)

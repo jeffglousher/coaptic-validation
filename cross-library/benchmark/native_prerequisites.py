@@ -78,3 +78,17 @@ def pending(row, *, missing=(), physical=False):
                     missing_native=[])
     return dict(execution="BLOCKED", capability="UNIMPLEMENTED", testability="UNTESTABLE",
                 missing_native=labels)
+
+
+def attributed(row):
+    """Identify the endpoint that lacks each feature, independent of pair direction."""
+    check_pending(row)
+    endpoints = _endpoints(row)
+    result = []
+    for label in row["missing_native"]:
+        actor, version, feature = _decode(label, endpoints)
+        side = row["role"]
+        if side == "pair":
+            side = "client" if actor == row["actor"] else "server"
+        result.append(dict(implementation=actor, version=version, role=side, feature=feature))
+    return result
