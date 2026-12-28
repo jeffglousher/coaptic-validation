@@ -5,6 +5,48 @@ including Coaptic in the client and server roles. The benchmark measures a
 host-based unicast UDP profile. It records evidence by case, version, role and
 adapter configuration.
 
+## Verify separate Observe cancellation controls
+
+From this directory, run
+`python observe_cancellation.py ROOT PLAN_SHA256 FINISH_SHA256`.
+Append `--supplement PLAN_SHA256 FINISH_SHA256` only for a separately
+sealed recovery of positions that stopped before traffic. The JSON result
+keeps both batches. Exit 0 requires all original trials to pass. Exit 1
+preserves setup errors, failures and partial results. Exit 2 rejects invalid
+evidence. Keep the source files and all captures private.
+
+This version 1 reader covers a separate unprotected loopback counter check.
+Use fresh server processes in the [five-server order](native_observe.py).
+Alternate explicit-first and Reset-first pairs, then reverse the entire
+ten-position order. Each attempt needs a unique six-byte token prefix and
+two client sockets. Register at zero, increment to one, require a fresh
+notification, then either reject it with Reset or acknowledge a CON and
+explicitly deregister. Increment again and require five seconds of silence
+and an independent read of two. Use the same 3.2-second spacing before
+writes and deregistration, two-second request and registration ACK budgets,
+five-second update budget, 250 ms control budget and 120 ms closing window
+as the original counter profile.
+
+Pin the exact bytes of `plan.json` and `finish.json` outside ROOT. The plan
+identifies the acquisition source `counter.py`, worker and runtime digests,
+versions, input revisions and ordered actor, arm and nonce triples. The
+finish receipt binds `started.json` and each `trial-NN.json` in slot order.
+The start receipt binds the plan. A recovery in `ROOT/supplement` uses
+`worker.py`, a distinct plan and nonces, the previous finish digest and
+the original setup-error slots. Only a pre-exchange assertion with no
+traffic, observations or diagnostic bytes qualifies. Separate launcher
+digests are plan-only. The recorded UDP owner carries the observed worker
+image. The reader never executes these scripts.
+See [the reader](observe_cancellation.py) and
+[synthetic records](test_native_observe.py) for the field checks.
+
+A matching Reset diagnostic still prevents a strict pass. Record a
+missing registration ACK even if subsequent service works. A quiet
+interval cannot prove removal. [RFC 7641 section 3.6](https://www.rfc-editor.org/rfc/rfc7641.html#section-3.6)
+describes cancellation and potential Reset loss. Preserve the observed
+notification type, application adapter and order. No comparison of
+latency, ranking or replacement of an earlier lifecycle grade follows.
+
 ## Compare all direct blockwise fixtures
 
 Use the same inputs as the two-way POST replay below, add `--all-blocks`
