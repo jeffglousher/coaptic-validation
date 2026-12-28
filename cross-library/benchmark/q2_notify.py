@@ -135,12 +135,12 @@ def judge(row, step):
         if any(e.startswith("ERROR ") for e in events):
             unknown.append([t, "poll error"])
         logged = [e for e in events if not e.startswith("ERROR ") and e != "WRONG_PEER"]
-        if not logged or not re.fullmatch(r"NEXT (None|Some\([0-9]+\))", logged[-1]):
+        actual = logged.pop() if logged and logged[-1].startswith("NEXT") else ""
+        deadline = re.fullmatch(r"NEXT (?:None|Some\((0|[1-9][0-9]{0,19})\))", actual)
+        if not deadline or (deadline[1] and int(deadline[1]) >= 2**64):
             unknown.append([t, "missing scheduler observation"])
-        else:
-            actual = logged.pop()
-            if wake is not None and actual != f"NEXT Some({wake})":
-                faults.append([t, "wake", wake, actual])
+        elif wake is not None and actual != f"NEXT Some({wake})":
+            faults.append([t, "wake", wake, actual])
         calls = ["READ 1"] if t == 0 else []
         # A fresh repair may be answered directly or by a second handler call.
         if repair and logged == ["READ 2"]:

@@ -1041,6 +1041,12 @@ image, build receipt and finish digest together outside the repository.
 | Matching Reset | 20 | Target one MID per trial, covering each block of the second set for registration and change. Require silence after delivery of the Reset. |
 | No Reset, unrelated MID or different source port | 6 | Preserve the final two blocks and the observation. Check a later signal on registration trials. |
 
+For all three notification schedules, the fixture records the next deadline
+after each poll, following all datagrams and any poll error. Replay rejects
+a reordered receipt. A missing or invalid scheduler value cannot earn a
+pass, even on a poll with no required deadline. Keep any independently
+observed wire failure.
+
 The clock starts at zero. A change at 5,000 App ms follows a complete
 registration with prompts at 100 and 200. Check the deterministic wake
 at 2,000 ms from the preceding set, one tick early and on the boundary.

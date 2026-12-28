@@ -161,6 +161,46 @@ class Notifications(unittest.TestCase):
         for edit in (swap, extra):
             self.assertEqual(simulate("registration-both", edit)[0], "FAIL")
 
+    def test_poll_receipt_follows_all_sends(self):
+        tx = ["TX 100 50450001", "TX 100 50450002"]
+        wake = "NEXT Some(4000)"
+        error = "ERROR Unknown"
+        for role in ("protected", "unprotected"):
+            row = dict(role=role, ports=[100, 101])
+
+            def parse(lines):
+                entry = {"cmd": ["poll", 2000], "in": None, "lines": lines,
+                         "out": [[0, "50450001"], [0, "50450002"]]}
+                return harness.parse(row, entry, "poll", 2000)[1]
+
+            self.assertEqual(parse([*tx, wake]), [wake])
+            self.assertEqual(parse([*tx, error, wake]), [error, wake])
+            for lines in ([wake, *tx], [tx[0], wake, tx[1]], [*tx, wake, error],
+                          [*tx, wake, wake], [error, *tx, wake], [*tx, error, error, wake]):
+                with self.subTest(role=role, lines=lines), self.assertRaisesRegex(ValueError, "poll"):
+                    parse(lines)
+
+    def test_scheduler_values_without_a_required_deadline(self):
+        # Even an idle poll must have a possible next_timeout() observation.
+        def check(value, extra=False):
+            def edit(t, frames, events):
+                if t == 4300:
+                    events.pop()
+                    if value is not None:
+                        events.append(value)
+                    if extra:
+                        frames.append(reply(21, 99))
+            return simulate("registration-explicit", edit)
+
+        for value in ("NEXT None", "NEXT Some(0)", "NEXT Some(18446744073709551615)"):
+            with self.subTest(value=value):
+                self.assertEqual(check(value)[0], "PASS")
+        for value in (None, "NEXT", "NEXT Some(01)", "NEXT Some(18446744073709551616)"):
+            with self.subTest(value=value):
+                grade, marks = check(value)
+                self.assertEqual((grade, marks["faults"]), ("INCOMPLETE", []))
+                self.assertEqual(check(value, extra=True)[0], "FAIL")
+
     def test_receive_order(self):
         entry = dict(cmd=["poll", 0], lines=["RX 100 40010000", "TX 100 60450000", "READ 1"],
                      out=[[0, "60450000"]])
