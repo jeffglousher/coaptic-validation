@@ -275,37 +275,39 @@ impl CoapRsPeer {
         let update = scenario == "TD_COAP_OBS_09";
         let reset = scenario == "TD_COAP_OBS_06";
         let loss = scenario == "TD_COAP_OBS_11";
+        let refresh = scenario == "TD_COAP_OBS_04";
+        let restarting = refresh
+            .then(|| RestartableObserver::new(&self.capture))
+            .transpose()
+            .map_err(|error| PeerError(error.to_string()))?;
         let drop_ack = ObserveLoss::default();
         let cancel = scenario == "TD_COAP_OBS_12";
         let (dest, publisher) = self
             .rt
             .block_on(async {
-                let (dest, listener): (_, Box<dyn Listener>) = if cancel || reset || loss {
-                    // This UDP listener only synthesizes an ACK for /separate.
-                    // On /obs both taps record bytes before any controlled loss.
-                    let mut tap =
-                        SeparateListener::bind("127.0.0.1:0", Some(self.capture.clone())).await?;
-                    if loss {
-                        tap.drop_ack = Some(drop_ack.clone());
-                    }
-                    (tap.local_addr()?, Box::new(tap))
+                let dest = if let Some(server) = &restarting {
+                    server.socket.local_addr()?
                 } else {
-                    let socket = tokio::net::UdpSocket::bind("127.0.0.1:0").await?;
-                    (
-                        socket.local_addr()?,
-                        Box::new(UdpCoapListener::from_socket(socket)),
-                    )
+                    let (dest, listener): (_, Box<dyn Listener>) = if cancel || reset || loss {
+                        // This UDP listener only synthesizes an ACK for /separate.
+                        // On /obs both taps record bytes before any controlled loss.
+                        let mut tap =
+                            SeparateListener::bind("127.0.0.1:0", Some(self.capture.clone()))
+                                .await?;
+                        if loss {
+                            tap.drop_ack = Some(drop_ack.clone());
+                        }
+                        (tap.local_addr()?, Box::new(tap))
+                    } else {
+                        let socket = tokio::net::UdpSocket::bind("127.0.0.1:0").await?;
+                        (
+                            socket.local_addr()?,
+                            Box::new(UdpCoapListener::from_socket(socket)),
+                        )
+                    };
+                    start_observer(listener).await;
+                    dest
                 };
-                let mut server = Server::from_listeners(vec![listener]);
-                // In coap 0.28.1 this argument is named bypass.
-                server.automatic_observe_handling(false).await;
-                let latest = Mutex::new(None);
-                self.rt.spawn(
-                    server.run(move |mut request: Box<CoapRequest<SocketAddr>>| {
-                        stock_representation(&mut request, &latest);
-                        std::future::ready(request)
-                    }),
-                );
                 let publisher =
                     UdpCoAPClient::new_with_std_socket(UdpSocket::bind("127.0.0.1:0")?, dest)
                         .await?;
@@ -349,6 +351,9 @@ impl CoapRsPeer {
                 if trace.snapshot().len() == 2
                     && crate::grade::stock_registration_fault(&trace).is_ok()
                 {
+                    if refresh {
+                        return Err("OBS_04 registration rejected before restart".into());
+                    }
                     if update {
                         return Err("OBS_09 registration rejected before resource update".into());
                     }
@@ -373,7 +378,8 @@ impl CoapRsPeer {
         if first.code != Code::CONTENT
             || first.payload != site::OBS_BODY
             || first.observe.is_none()
-            || (loss && !matches_delivery(&client.take_capture().snapshot(), 1, &first))
+            || ((loss || refresh)
+                && !matches_delivery(&client.take_capture().snapshot(), 1, &first))
             || (!stock_fault
                 && (first.ty != Type::Acknowledgement || first.content_format != Some(0)))
         {
@@ -391,7 +397,7 @@ impl CoapRsPeer {
                         || next.payload != body
                         || next.observe.is_none()
                         || next.content_format != first.content_format
-                        || (loss
+                        || ((loss || refresh)
                             && !matches_delivery(
                                 &client.take_capture().snapshot(),
                                 2 * usize::from(step - 1),
@@ -417,6 +423,16 @@ impl CoapRsPeer {
                 client.observe_quiet_for(Duration::from_millis(20))
             };
         changes(client, 2, false)?;
+        if let Some(server) = restarting {
+            return check_stock_refresh(
+                client,
+                dest,
+                server,
+                &self.capture,
+                &registration,
+                publish,
+            );
+        }
         if update {
             // CoAP#4 permits another client to PUT each update. A separate
             // plain GET on the observer socket verifies the stored value.
@@ -961,6 +977,110 @@ impl Drop for CoapRsPeer {
         self.observe = None;
         self.stop_server();
     }
+}
+
+async fn start_observer(listener: Box<dyn Listener>) {
+    let mut server = Server::from_listeners(vec![listener]);
+    // In coap 0.28.1 this argument is named bypass.
+    server.automatic_observe_handling(false).await;
+    let latest = Mutex::new(None);
+    tokio::spawn(
+        server.run(move |mut request: Box<CoapRequest<SocketAddr>>| {
+            stock_representation(&mut request, &latest);
+            std::future::ready(request)
+        }),
+    );
+}
+
+// OBS_04 drops every server task, including the SDK observer and retry state.
+// Keep the bound socket open throughout. Rebinding a port could lose packets.
+struct RestartableObserver {
+    socket: UdpSocket,
+    runtime: Option<Runtime>,
+}
+
+impl RestartableObserver {
+    fn new(log: &Capture) -> std::io::Result<Self> {
+        let socket = UdpSocket::bind("127.0.0.1:0")?;
+        socket.set_nonblocking(true)?;
+        let mut server = Self {
+            socket,
+            runtime: None,
+        };
+        server.restart(log)?;
+        Ok(server)
+    }
+
+    fn restart(&mut self, log: &Capture) -> std::io::Result<()> {
+        drop(self.runtime.take());
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .enable_all()
+            .build()?;
+        rt.block_on(async {
+            let socket = tokio::net::UdpSocket::from_std(self.socket.try_clone()?)?;
+            let tap = SeparateListener::from_socket(socket, Some(log.clone()));
+            start_observer(Box::new(tap)).await;
+            Ok::<_, std::io::Error>(())
+        })?;
+        self.runtime = Some(rt);
+        Ok(())
+    }
+}
+
+fn check_stock_refresh(
+    client: &mut dyn Peer,
+    dest: SocketAddr,
+    mut server: RestartableObserver,
+    log: &Capture,
+    registration: &ClientRequest,
+    publish: impl Fn(u8, &[u8]) -> Result<(), PeerError>,
+) -> Result<(), PeerError> {
+    let endpoint = client.local_addr().ok_or("OBS_04 missing observer")?;
+    if log.snapshot().len() != 12 || client.take_capture().snapshot().len() != 6 {
+        return Err("OBS_04 first observation incomplete".into());
+    }
+    server
+        .restart(log)
+        .map_err(|error| PeerError(error.to_string()))?;
+    publish(4, site::OBS_BODY_2)?;
+    client.observe_quiet_for(crate::runner::OBSERVE_RESET_WAIT)?;
+    if log.snapshot().len() != 14 {
+        return Err("OBS_04 unexpected traffic before refresh".into());
+    }
+    let fresh = client.request_on_observe(dest, registration)?;
+    if fresh.payload != site::OBS_BODY_2
+        || !matches_delivery(&client.take_capture().snapshot(), 7, &fresh)
+    {
+        return Err("OBS_04 refreshed application response".into());
+    }
+    let mut missing = Vec::new();
+    for (step, body, index) in [(5, site::OBS_BODY, 8), (6, site::OBS_BODY_2, 10)] {
+        std::thread::sleep(Duration::from_millis(20));
+        publish(step, body)?;
+        match client.take_notification(Duration::from_secs(4)) {
+            Ok(value)
+                if value.payload == body
+                    && matches_delivery(&client.take_capture().snapshot(), index, &value) => {}
+            Ok(_) => return Err("OBS_04 wrong application change after refresh".into()),
+            // An ACK can reach the server even when no application value was
+            // delivered. Preserve that failure and attempt the other change.
+            Err(e) if e.0 == "timeout waiting for response" => missing.push(step),
+            Err(e) => return Err(e),
+        }
+        client.observe_quiet_for(Duration::from_millis(100))?;
+    }
+    drop(server);
+    let observed = crate::grade::stock_refresh_observer(&log.snapshot())?;
+    let received = client.take_capture().snapshot();
+    if client.local_addr() != Some(endpoint) || received.len() != 12 {
+        return Err("OBS_04 client endpoint or tap".into());
+    }
+    crate::grade::refresh_taps(&received, &observed)?;
+    if !missing.is_empty() {
+        return Err(format!("OBS_04 no application delivery for PUT steps {missing:?}").into());
+    }
+    Ok(())
 }
 
 // coap 0.28.1 forwards plain GETs to the application. Keep this server's
@@ -1562,15 +1682,21 @@ fn check_stock_loss(
 
 impl SeparateListener {
     async fn bind(addr: &str, log: Option<Capture>) -> std::io::Result<Self> {
-        let socket = tokio::net::UdpSocket::bind(addr).await?;
+        Ok(Self::from_socket(
+            tokio::net::UdpSocket::bind(addr).await?,
+            log,
+        ))
+    }
+
+    fn from_socket(socket: tokio::net::UdpSocket, log: Option<Capture>) -> Self {
         let (response_tx, response_rx) = tokio::sync::mpsc::unbounded_channel();
-        Ok(Self {
+        Self {
             log,
             drop_ack: None,
             socket,
             response_rx,
             response_tx,
-        })
+        }
     }
 
     fn local_addr(&self) -> std::io::Result<SocketAddr> {

@@ -243,6 +243,7 @@ fn verdict(r: &runner::TdResult) -> Verdict {
                 && !matches!(
                     r.id.as_str(),
                     "TD_COAP_OBS_01"
+                        | "TD_COAP_OBS_04"
                         | "TD_COAP_OBS_06"
                         | "TD_COAP_OBS_09"
                         | "TD_COAP_OBS_10"
@@ -276,7 +277,7 @@ fn census_report(
 ) -> serde_json::Value {
     let Some([suite, library, run, attempt]) = source else {
         return serde_json::json!({
-            "schema": "plugtest-census/11", "group": name, "rows": rows,
+            "schema": "plugtest-census/13", "group": name, "rows": rows,
         });
     };
     for revision in [suite, library] {
@@ -297,7 +298,7 @@ fn census_report(
         );
     }
     serde_json::json!({
-        "schema": "plugtest-census/12", "group": name, "rows": rows,
+        "schema": "plugtest-census/14", "group": name, "rows": rows,
         "acquisition": {"suite": suite, "library": library, "run": run, "attempt": attempt},
     })
 }
@@ -311,13 +312,13 @@ fn census_limits_the_hosted_identity_to_source_and_attempt() {
     assert_eq!(
         report,
         serde_json::json!({
-            "schema": "plugtest-census/12", "group": "OBS", "rows": rows,
+            "schema": "plugtest-census/14", "group": "OBS", "rows": rows,
             "acquisition": {"suite": suite, "library": library, "run": "123", "attempt": "2"},
         })
     );
     assert_eq!(
         census_report("OBS", &rows, None)["schema"],
-        "plugtest-census/11"
+        "plugtest-census/13"
     );
 }
 
@@ -423,6 +424,9 @@ fn assert_suite(name: &str, ids: &[&str], pairs: &[Pair]) {
     let mut failed = Vec::new();
     let mut rows = Vec::with_capacity(results.len());
     for r in &results {
+        if r.id == "TD_COAP_OBS_04" && r.pair.server == "coaptic" {
+            save_observe_capture(r, &format!("{}-scheduled", r.pair.client));
+        }
         if r.pair.client == "coap-rs"
             && matches!(r.id.as_str(), "TD_COAP_OBS_06" | "TD_COAP_OBS_11")
         {
@@ -431,6 +435,7 @@ fn assert_suite(name: &str, ids: &[&str], pairs: &[Pair]) {
         if matches!(
             r.id.as_str(),
             "TD_COAP_OBS_01"
+                | "TD_COAP_OBS_04"
                 | "TD_COAP_OBS_06"
                 | "TD_COAP_OBS_09"
                 | "TD_COAP_OBS_10"
@@ -1198,11 +1203,15 @@ fn confirmable_observe_notifications_reach_each_client_backend() {
 }
 
 fn save_observe_trial(result: &runner::TdResult, suffix: &str) {
+    save_observe_capture(result, &format!("coap-rs{suffix}"));
+}
+
+fn save_observe_capture(result: &runner::TdResult, label: &str) {
     if let Some(directory) = std::env::var_os("COAPTIC_OBSERVE_CAPTURE_DIR") {
         let directory = std::path::PathBuf::from(directory);
         std::fs::create_dir_all(&directory).unwrap();
         let number = result.id.strip_prefix("TD_COAP_OBS_").unwrap();
-        let file = directory.join(format!("obs-{number}-coap-rs{suffix}.pcap"));
+        let file = directory.join(format!("obs-{number}-{label}.pcap"));
         result
             .capture
             .write_pcap(std::fs::File::create_new(file).unwrap())

@@ -143,6 +143,7 @@ fn run_locked(id: &str, pair: Pair, extended: bool) -> TdResult {
     if matches!(
         id,
         "TD_COAP_OBS_01"
+            | "TD_COAP_OBS_04"
             | "TD_COAP_OBS_06"
             | "TD_COAP_OBS_09"
             | "TD_COAP_OBS_10"
@@ -156,7 +157,10 @@ fn run_locked(id: &str, pair: Pair, extended: bool) -> TdResult {
         let run = server.stock_observe_server(&mut client, id);
         // The stock reset, loss or cancellation trace must include every publisher PUT
         // and the server's quiet intervals, even if the client was silent.
-        let capture = if matches!(id, "TD_COAP_OBS_06" | "TD_COAP_OBS_11" | "TD_COAP_OBS_12") {
+        let capture = if matches!(
+            id,
+            "TD_COAP_OBS_04" | "TD_COAP_OBS_06" | "TD_COAP_OBS_11" | "TD_COAP_OBS_12"
+        ) {
             server.take_capture()
         } else {
             client.take_capture()
@@ -305,7 +309,13 @@ fn grade_td(
                         hex: None,
                     });
             }
-            if id == "TD_COAP_OBS_12" && pair.server == "coap-rs" {
+            if id == "TD_COAP_OBS_04" && pair.server == "coap-rs" {
+                c.grade_stock_refresh(&capture)
+            } else if id == "TD_COAP_OBS_04"
+                && capture.snapshot().len() != if pair.client == pair.server { 24 } else { 12 }
+            {
+                Err("OBS04 missing or extra tap".into())
+            } else if id == "TD_COAP_OBS_12" && pair.server == "coap-rs" {
                 c.grade_stock_cancel(&capture)
             } else if id == "TD_COAP_OBS_06" && pair.server == "coap-rs" {
                 c.grade_stock_restart(&capture)
@@ -318,6 +328,12 @@ fn grade_td(
             Ok(()) => None,
             Err(e) => Some(format!("grade: {e}")),
         },
+        Err(e) if id == "TD_COAP_OBS_04" && pair.server == "coap-rs" => {
+            Some(match load().and_then(|c| c.grade_stock_refresh(&capture)) {
+                Ok(()) => e.0,
+                Err(wire) => format!("{}. Wire grade: {wire}", e.0),
+            })
+        }
         Err(e)
             if matches!(
                 id,
@@ -939,7 +955,7 @@ fn observe_client_off(
 
 // Default Max-Age for these CON fixtures is 60 s, plus RFC7252 MAX_LATENCY
 // of 100 s. Real elapsed time also exceeds RFC7641's 128 s reorder window.
-const OBSERVE_RESET_WAIT: Duration = Duration::from_secs(160);
+pub(crate) const OBSERVE_RESET_WAIT: Duration = Duration::from_secs(160);
 fn observe_server_reset(
     dest: SocketAddr,
     client: &mut dyn Peer,
