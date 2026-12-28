@@ -48,6 +48,10 @@ def archive(change=None):
     traces = [capture(restart(10), dual=True), capture(restart(20, rejected=True)),
               capture(restart(30, rejected=True)), capture(published()), capture(published(50))]
     obs = hosted()["OBS"]
+    obs["schema"] = "plugtest-census/10"
+    for row in obs["rows"]:
+        if row["id"] == "TD_COAP_OBS_11" and row["server"] == "coap-rs":
+            row["status"] = "SKIP"
     for row in obs["rows"]:
         if row["id"] == "TD_COAP_OBS_06" and row["client"] != row["server"]:
             row["status"] = "FAIL"
@@ -67,6 +71,20 @@ def archive(change=None):
 
 
 class RestartReplay(unittest.TestCase):
+    def test_loss_roster_requires_an_explicit_version(self):
+        def loss(_, obs):
+            obs["schema"] = "plugtest-census/12"
+            for row in obs["rows"]:
+                if row["id"] == "TD_COAP_OBS_11" and row["server"] == "coap-rs":
+                    row["status"] = "FAIL"
+
+        with self.assertRaises(ValueError):
+            audit.audit(*archive(loss))
+        with self.assertRaises(ValueError):
+            audit.audit(*archive(), receipt_version=12)
+        self.assertEqual(audit.audit(*archive(loss), receipt_version=12)["rows"],
+                         audit.audit(*archive())["rows"])
+
     def test_distinguishes_two_failures_from_controls(self):
         data = audit.audit(*archive())
         self.assertEqual(audit.exit_status(data), 1)

@@ -35,19 +35,27 @@ def timeline(raw, expected, *, terminal=None):
 
 def publisher(events, *, restart=False):
     """OBS_06 and OBS_12 use an independent PUT client on the stock server tap."""
-    pub, server = events[0][1:3]
-    client = events[2][1]
-    require(len({pub, client, server}) == 3, "publisher identity")
-    mids = set()
     if restart:
         starts, notify, replies = (0, 4, 8, 12, 16, 18, 20, 24, 28), (2, 3, 4, 8, 9), (17, 19, 21)
     else:
         starts, notify, replies = (0, 4, 8, 14, 16, 18, 22, 26), (2, 3, 7, 8), (15, 17, 19)
+    exchanges = check_puts(events, starts, notify, (2, 4, 6, 8) if restart else (2, 5, 7), 14)
+    gaps = [events[j + 1][0] - events[j][0] for j in replies]
+    require(min(gaps) >= (1000000 if restart else 950000), "short publisher interval")
+    return exchanges, gaps
+
+
+def check_puts(events, starts, notify, second_values, count):
+    """Check complete PUT transactions before extracting the observer route."""
+    pub, server = events[0][1:3]
+    client = events[2][1]
+    require(len({pub, client, server}) == 3, "publisher identity")
+    mids = set()
     for n, i in enumerate(starts, 1):
         _, src, dst, data = events[i]
         mid = data[2:4]
         token = bytes([n])
-        second = n % 2 == 0 if restart else n in (2, 5, 7)
+        second = n in second_values
         body = b"obs-1" if second else b"obs-0"
         # CON PUT /obs with text/plain. Keep wire.decode scoped to GET.
         request = wire.header(wire.CON, 3, mid, token) + b"\xb3obs\x10\xff" + body
@@ -58,12 +66,10 @@ def publisher(events, *, restart=False):
         if n in notify and events[j][1:3] == (server, client):
             j += 1
         require(events[j][1:] == (server, pub, wire.header(wire.ACK, 68, mid, token)), "publisher ACK")
-    gaps = [events[j + 1][0] - events[j][0] for j in replies]
-    require(min(gaps) >= (1000000 if restart else 950000), "short publisher interval")
     exchanges = [e for e in events if pub not in e[1:3]]
-    require(len(exchanges) == 14 and all({e[1], e[2]} == {client, server} for e in exchanges),
+    require(len(exchanges) == count and all({e[1], e[2]} == {client, server} for e in exchanges),
             "publisher and observer must share one server")
-    return exchanges, gaps
+    return exchanges
 
 
 def owner(events, dual):
@@ -174,9 +180,10 @@ def check_history(seen, history):
 
 
 def audit(raw, pin, suite, library, acquisition, *, receipt_version=8):
-    require(receipt_version in (8, 10), "unsupported OBS_12 receipt version")
+    require(receipt_version in (8, 10, 12), "unsupported OBS_12 receipt version")
     require(acquisition is not None, "hosted receipt required")
-    report = census.audit(raw, pin, suite, library, acquisition=acquisition, pre_reset=receipt_version == 8)
+    report = census.audit(raw, pin, suite, library, acquisition=acquisition, pre_reset=receipt_version == 8,
+                          pre_loss=receipt_version == 10)
     require("OBS" in report["bound_groups"], "missing hosted OBS receipt")
     scheduled = [r for r in report["rows"] if r["id"] == "TD_COAP_OBS_12"]
     grades = {(r["client"], r["server"]): r["status"] for r in scheduled}
@@ -223,7 +230,7 @@ def main():
     cli.add_argument("archive", type=Path)
     for name in ("sha256", "suite", "library", "acquisition"):
         cli.add_argument("--" + name, required=True)
-    cli.add_argument("--receipt-version", type=int, choices=(8, 10), default=8,
+    cli.add_argument("--receipt-version", type=int, choices=(8, 10, 12), default=8,
                      help="hosted roster at the pinned suite revision (default 8)")
     args = cli.parse_args()
     try:

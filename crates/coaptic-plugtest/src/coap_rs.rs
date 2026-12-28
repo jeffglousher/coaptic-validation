@@ -274,15 +274,20 @@ impl CoapRsPeer {
         let owner_get = scenario == "TD_COAP_OBS_10";
         let update = scenario == "TD_COAP_OBS_09";
         let reset = scenario == "TD_COAP_OBS_06";
+        let loss = scenario == "TD_COAP_OBS_11";
+        let drop_ack = ObserveLoss::default();
         let cancel = scenario == "TD_COAP_OBS_12";
         let (dest, publisher) = self
             .rt
             .block_on(async {
-                let (dest, listener): (_, Box<dyn Listener>) = if cancel || reset {
+                let (dest, listener): (_, Box<dyn Listener>) = if cancel || reset || loss {
                     // This UDP listener only synthesizes an ACK for /separate.
-                    // On /obs it logs both directions without modifying them.
-                    let tap =
+                    // On /obs both taps record bytes before any controlled loss.
+                    let mut tap =
                         SeparateListener::bind("127.0.0.1:0", Some(self.capture.clone())).await?;
+                    if loss {
+                        tap.drop_ack = Some(drop_ack.clone());
+                    }
                     (tap.local_addr()?, Box::new(tap))
                 } else {
                     let socket = tokio::net::UdpSocket::bind("127.0.0.1:0").await?;
@@ -350,6 +355,9 @@ impl CoapRsPeer {
                     if reset {
                         return Err("OBS_06 registration rejected before restart".into());
                     }
+                    if loss {
+                        return Err("OBS_11 registration rejected before loss".into());
+                    }
                     if cancel {
                         return Err("OBS_12 registration rejected before cancellation".into());
                     }
@@ -365,6 +373,7 @@ impl CoapRsPeer {
         if first.code != Code::CONTENT
             || first.payload != site::OBS_BODY
             || first.observe.is_none()
+            || (loss && !matches_delivery(&client.take_capture().snapshot(), 1, &first))
             || (!stock_fault
                 && (first.ty != Type::Acknowledgement || first.content_format != Some(0)))
         {
@@ -382,6 +391,12 @@ impl CoapRsPeer {
                         || next.payload != body
                         || next.observe.is_none()
                         || next.content_format != first.content_format
+                        || (loss
+                            && !matches_delivery(
+                                &client.take_capture().snapshot(),
+                                2 * usize::from(step - 1),
+                                &next,
+                            ))
                     {
                         return Err(format!("{scenario} stock server notification").into());
                     }
@@ -409,6 +424,12 @@ impl CoapRsPeer {
             if stock_fault {
                 crate::grade::stock_update_registration_fault(&client.take_capture())?;
                 return Err(crate::runner::OBSERVE_SERVER_UPDATE_REGISTRATION.into());
+            }
+        } else if loss {
+            check_stock_loss(client, dest, &self.capture, &drop_ack, publish)?;
+            if stock_fault {
+                crate::grade::stock_loss_fault(&self.capture)?;
+                return Err(crate::runner::OBSERVE_SERVER_LOSS.into());
             }
         } else if cancel || reset {
             let endpoint = client.local_addr().ok_or("missing observer")?;
@@ -1437,10 +1458,106 @@ fn separate_con_mid(bytes: &[u8]) -> Option<u16> {
 }
 
 struct SeparateListener {
+    drop_ack: Option<ObserveLoss>,
     log: Option<Capture>,
     socket: tokio::net::UdpSocket,
     response_rx: tokio::sync::mpsc::UnboundedReceiver<(Vec<u8>, SocketAddr)>,
     response_tx: tokio::sync::mpsc::UnboundedSender<(Vec<u8>, SocketAddr)>,
+}
+
+fn matches_delivery(packets: &[crate::pcap::Packet], index: usize, value: &ClientResponse) -> bool {
+    packets
+        .get(index)
+        .and_then(|p| coaptic::message::decode(&p.bytes).ok())
+        .is_some_and(|p| {
+            value.datagram == Some((p.message_id(), p.token()))
+                && value.ty == p.ty()
+                && value.code == p.code()
+                && value.payload == p.payload()
+                && value.observe == p.observe().and_then(Result::ok)
+                && value.content_format == p.content_format().and_then(Result::ok).map(|v| v.get())
+        })
+}
+
+fn loss_taps_agree(client: &[crate::pcap::Packet], server: &[crate::pcap::Packet]) -> bool {
+    if client.len() != server.len() || !matches!(server.len(), 13 | 17) {
+        return false;
+    }
+    let same = |a: usize, b: usize| {
+        let (x, y) = (&client[a], &server[b]);
+        !x.decrypted && !y.decrypted && x.src == y.src && x.dst == y.dst && x.bytes == y.bytes
+    };
+    // The server tap establishes the actual overlap. While polling is
+    // paused both CONs can queue. The client may send ACK 5 before it
+    // reads CON 6. This crossing is impossible on the passing path.
+    (0..server.len()).all(|i| same(i, i))
+        || (server.len() == 13
+            && (0..10).all(|i| same(i, i))
+            && same(10, 11)
+            && same(11, 10)
+            && same(12, 12))
+}
+
+// Exercise both losses even when the first retry never arrives. A timeout
+// is distinct from a transport or application error and cannot earn a pass.
+fn check_stock_loss(
+    client: &mut dyn Peer,
+    dest: SocketAddr,
+    capture: &Capture,
+    drop_ack: &ObserveLoss,
+    publish: impl Fn(u8, &[u8]) -> Result<(), PeerError>,
+) -> Result<(), PeerError> {
+    use coaptic::message::decode;
+    let endpoint = client.local_addr().ok_or("OBS_11 missing observer")?;
+    let before = client.take_capture().snapshot();
+    let request = before.first().ok_or("OBS_11 registration missing")?;
+    let token = decode(&request.bytes)
+        .map_err(|_| "OBS_11 registration")?
+        .token();
+    client.arm_observe_loss(dest, token.as_bytes(), false)?;
+    publish(4, site::OBS_BODY_2)?;
+    client.observe_quiet_for(Duration::from_millis(100))?;
+    if client.observe_losses() != 1 {
+        return Err("OBS_11 notification drop missed".into());
+    }
+    let recovered = client.observe_during(Duration::from_secs(5))?;
+    drop_ack.arm(endpoint, token.as_bytes(), true)?;
+    publish(5, site::OBS_BODY)?;
+    let fourth = client.take_notification(Duration::from_secs(3))?;
+    client.observe_quiet_for(Duration::from_millis(100))?;
+    if drop_ack.consumed() != 1 {
+        return Err("OBS_11 ACK drop missed".into());
+    }
+    client.observe_quiet_for(Duration::from_secs(5))?;
+
+    // Keep the client socket open without polling. The next PUT changes
+    // the resource *before* the client can ACK the fifth notification.
+    publish(6, site::OBS_BODY_2)?;
+    std::thread::sleep(Duration::from_millis(100));
+    publish(7, site::OBS_BODY)?;
+    std::thread::sleep(Duration::from_millis(100));
+    let fifth = client.take_notification(Duration::from_secs(3))?;
+    let sixth = client.take_notification(Duration::from_secs(3))?;
+    client.observe_quiet_for(Duration::from_millis(100))?;
+    let received = client.take_capture().snapshot();
+    let owner = crate::grade::stock_loss_observer(&capture.snapshot(), recovered.is_some())?;
+    if client.local_addr() != Some(endpoint)
+        || client.observe_losses() != 1
+        || drop_ack.consumed() != 1
+        || !loss_taps_agree(&received, &owner)
+    {
+        return Err("OBS_11 incomplete losses or taps disagree".into());
+    }
+    let matches = |index, value: &ClientResponse| matches_delivery(&owner, index, value);
+    let complete = if let Some(third) = recovered {
+        matches(7, &third) && matches(9, &fourth) && matches(13, &fifth) && matches(15, &sixth)
+    } else {
+        matches(7, &fourth) && matches(9, &fifth) && matches(10, &sixth)
+    };
+    if !complete {
+        return Err("OBS_11 application delivery differs from notification".into());
+    }
+    Ok(())
 }
 
 impl SeparateListener {
@@ -1449,6 +1566,7 @@ impl SeparateListener {
         let (response_tx, response_rx) = tokio::sync::mpsc::unbounded_channel();
         Ok(Self {
             log,
+            drop_ack: None,
             socket,
             response_rx,
             response_tx,
@@ -1501,6 +1619,9 @@ impl SeparateListener {
                             continue;
                         }
                     }
+                    if self.drop_ack.as_ref().is_some_and(|rule| rule.received(from, &bytes)) {
+                        continue;
+                    }
                     if let Some(mid) = separate_con_mid(&bytes) {
                         let ack = empty_ack_wire(mid);
                         if let Some(log) = &self.log {
@@ -1527,6 +1648,9 @@ impl SeparateListener {
                     if let Some(log) = &self.log {
                         log.push(local, to, &bytes, false);
                     }
+                    if let Some(rule) = &self.drop_ack {
+                        rule.sent(to, &bytes);
+                    }
                     self.socket.send_to(&bytes, to).await?;
                 }
             }
@@ -1537,6 +1661,38 @@ impl SeparateListener {
 #[cfg(test)]
 mod observe_tests {
     use super::*;
+
+    #[test]
+    fn observe_loss_allows_only_the_queued_ack_crossing_on_failure() {
+        let server: Vec<_> = (0..17)
+            .map(|i| crate::pcap::Packet {
+                src: "127.0.0.1:3010".parse().unwrap(),
+                dst: "127.0.0.1:3011".parse().unwrap(),
+                bytes: vec![i],
+                decrypted: false,
+                t_ns: u128::from(i),
+            })
+            .collect();
+        for size in [13, 17] {
+            let trace = &server[..size];
+            assert!(loss_taps_agree(trace, trace));
+            for i in 0..size {
+                for j in i + 1..size {
+                    let mut edited = trace.to_vec();
+                    edited.swap(i, j);
+                    assert_eq!(
+                        loss_taps_agree(&edited, trace),
+                        (size, i, j) == (13, 10, 11)
+                    );
+                }
+                let mut edited = trace.to_vec();
+                edited[i].bytes[0] ^= 1;
+                assert!(!loss_taps_agree(&edited, trace));
+                edited.remove(i);
+                assert!(!loss_taps_agree(&edited, trace));
+            }
+        }
+    }
 
     fn queue_unfragmented(
         sender: &std::sync::mpsc::SyncSender<Result<ClientResponse, PeerError>>,

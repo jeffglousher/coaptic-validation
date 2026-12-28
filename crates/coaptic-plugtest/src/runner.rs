@@ -146,6 +146,7 @@ fn run_locked(id: &str, pair: Pair, extended: bool) -> TdResult {
             | "TD_COAP_OBS_06"
             | "TD_COAP_OBS_09"
             | "TD_COAP_OBS_10"
+            | "TD_COAP_OBS_11"
             | "TD_COAP_OBS_12"
     ) && pair.client == "coaptic"
         && pair.server == "coap-rs"
@@ -153,9 +154,9 @@ fn run_locked(id: &str, pair: Pair, extended: bool) -> TdResult {
         let mut server = crate::coap_rs::CoapRsPeer::new();
         let mut client = crate::coaptic::CoapticPeer::new();
         let run = server.stock_observe_server(&mut client, id);
-        // The stock reset or cancellation trace must include every publisher PUT
+        // The stock reset, loss or cancellation trace must include every publisher PUT
         // and the server's quiet intervals, even if the client was silent.
-        let capture = if matches!(id, "TD_COAP_OBS_06" | "TD_COAP_OBS_12") {
+        let capture = if matches!(id, "TD_COAP_OBS_06" | "TD_COAP_OBS_11" | "TD_COAP_OBS_12") {
             server.take_capture()
         } else {
             client.take_capture()
@@ -308,6 +309,8 @@ fn grade_td(
                 c.grade_stock_cancel(&capture)
             } else if id == "TD_COAP_OBS_06" && pair.server == "coap-rs" {
                 c.grade_stock_restart(&capture)
+            } else if id == "TD_COAP_OBS_11" && pair.server == "coap-rs" {
+                c.grade_stock_loss(&capture)
             } else {
                 c.grade(id, &capture)
             }
@@ -1383,6 +1386,9 @@ pub const OBSERVE_SERVER_UPDATE_REGISTRATION: &str =
 /// Both registrations failed their TD despite a matching reset and recovery.
 pub const OBSERVE_SERVER_RESET_REGISTRATION: &str =
     "OBS_06 stock server returned NON on CON registration and omitted Content-Format";
+
+/// The stock server failed registration, both retry windows and serialization.
+pub const OBSERVE_SERVER_LOSS: &str = "OBS_11 stock server returned NON without Content-Format, neither retry within 5 s, overlapping CONs";
 
 /// Both registrations failed their TD after explicit cancellation and recovery.
 pub const OBSERVE_SERVER_CANCEL_REGISTRATION: &str =

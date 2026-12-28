@@ -18,11 +18,11 @@ integration groups write `census/{CORE,BLOCK,LINK,OBS,DTLS}.json` there. DTLS
 requires its feature. The expanded LINK capture mode uses a separate schedule.
 The focused CORE_01 repeat does not add another position.
 
-On GitHub Actions, each `plugtest-census/10` receipt includes the prepared
+On GitHub Actions, each `plugtest-census/12` receipt includes the prepared
 suite and library commits, workflow run ID and attempt. Captures require
 `COAPTIC_PREPARED_CAPTURE_SUITE` and `COAPTIC_PREPARED_CAPTURE_CORE` from
 the workflow inputs. Missing or malformed IDs stop the write.
-Local runs outside Actions emit `plugtest-census/9` without this identity.
+Local runs outside Actions emit `plugtest-census/11` without this identity.
 See the [archive reader](../../cross-library/benchmark/README.md#reconcile-the-hosted-plugtest-schedule)
 for the two verification modes.
 
@@ -71,19 +71,19 @@ This crate is the **App SUT**. The in-crate `cargo test --test plugtest` harness
 
 The default DTLS-enabled group schedule has 177 positions. The
 [archive reader](../../cross-library/benchmark/plugtest_census.py) permits
-a skip in exactly 23. Each position still needs a receipt. The table shows
+a skip in exactly 22. Each position still needs a receipt. The table shows
 which positions require execution. Read the actual grade from the receipt.
 
 | Group | Coaptic → Coaptic | Coaptic → coap-rs | coap-rs → Coaptic |
 | --- | --- | --- | --- |
 | CORE, BLOCK and LINK | All 39 | All 39 | All 39 |
-| OBS | All 13 | OBS_01, OBS_06, OBS_09, OBS_10 and OBS_12 | All 13 |
+| OBS | All 13 | OBS_01, OBS_06, OBS_09, OBS_10, OBS_11 and OBS_12 | All 13 |
 | DTLS | DTLS_01 and DTLS_03 | DTLS_01 and DTLS_03 | DTLS_01 and DTLS_03 |
 
-Eight Observe cases need controls the coap-rs server fixture lacks.
-The other five check registration and subsequent notifications. With coap-rs
+Seven Observe cases need controls the coap-rs server fixture lacks.
+The other six check registration and subsequent notifications. With coap-rs
 as client, OBS_06 checks the response after a restart and OBS_11 checks
-application delivery after ACK loss. A failed check in any of these seven
+application delivery after ACK loss. A failed check in any of these eight
 mixed directions must stay visible. The focused tests below have their own
 peer selections.
 
@@ -411,12 +411,28 @@ and receives two fresh updates after recovery. The seventeen-datagram grader
 uses the server tap only, preserving retransmissions without duplicate capture
 taps. It checks identical retransmitted bytes, ACK ownership, distinct new MIDs,
 sequence progression, and complete bodies. The live runner separately verifies
-both intended loss counters. The PCAP alone does not encode a receive-drop flag.
+both intended loss counters. For every direction, each retry must arrive at
+the server send tap within five seconds of its original transmission.
+The PCAP alone does not encode a receive-drop flag.
 
 Sixteen trace mutations and three focused control/adapter tests cover refusal,
 wrong peer/token/MID, occupied rules, one-shot consumption and recovery.
-The default group for OBS_11 also runs the coap-rs client. Only the coap-rs
-server direction remains SKIP. `COAPTIC_OBSERVE_CAPTURE_DIR` retains
+The default group runs OBS_11 in both mixed directions. With a stock
+coap-rs server, a separate publisher sends seven PUTs to /obs. After two
+ordinary changes the observer discards the third CON. The server transport
+discards the fourth notification's ACK before handing it to the library.
+The runner leaves each value unchanged for a retry window of five seconds.
+It then delays polling while another PUT competes with the fifth CON.
+Both taps must agree on the observer traffic, including the two drops.
+
+The passing wire check requires 17 observer datagrams plus all 14 publisher
+datagrams. The control also recognizes a specific failure with 13 observer
+datagrams, NON registration, omitted Content-Format, no retries in either
+window and a sixth CON before the fifth ACK. Only the passing path earns
+credit. The five-second bound describes this loopback profile. It does
+not establish behavior at longer intervals.
+
+`COAPTIC_OBSERVE_CAPTURE_DIR` retains
 `obs-11-coaptic.pcap`. This plaintext loopback qualification does not claim
 OBS05's separate updated-Observe retransmission requirement, sustained hostile
 traffic availability, or protected interoperability. See

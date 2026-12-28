@@ -59,7 +59,7 @@ def archive(change=None):
     obs = hosted()["OBS"]
     obs["schema"] = "plugtest-census/8"
     for row in obs["rows"]:
-        if row["id"] == "TD_COAP_OBS_06" and row["server"] == "coap-rs":
+        if row["id"] in ("TD_COAP_OBS_06", "TD_COAP_OBS_11") and row["server"] == "coap-rs":
             row["status"] = "SKIP"
     for row in obs["rows"]:
         if row["id"] == "TD_COAP_OBS_12" and row["server"] == "coap-rs":
@@ -92,6 +92,17 @@ class CancelReplay(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit.audit(*archive(), receipt_version=10)
         self.assertEqual(audit.audit(*archive(current), receipt_version=10)["rows"],
+                         audit.audit(*archive())["rows"])
+
+        def loss(_, obs):
+            obs["schema"] = "plugtest-census/12"
+            for row in obs["rows"]:
+                if row["server"] == "coap-rs" and row["id"] in ("TD_COAP_OBS_06", "TD_COAP_OBS_11"):
+                    row["status"] = "FAIL"
+
+        with self.assertRaises(ValueError):
+            audit.audit(*archive(loss), receipt_version=10)
+        self.assertEqual(audit.audit(*archive(loss), receipt_version=12)["rows"],
                          audit.audit(*archive())["rows"])
 
     def test_recovers_without_erasing_registration_failure(self):
