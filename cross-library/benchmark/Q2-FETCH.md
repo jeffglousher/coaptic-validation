@@ -63,7 +63,9 @@ socket is a service failure. A noninteger destination, an unbound port or
 a packet over the 1,472-byte capture limit invalidates the evidence.
 For a scheduled dispatch the recorded handler read must precede the
 response it produces. A separate empty ACK may come first. Reordered
-evidence cannot establish a pass. Replay older captures with the suite
+evidence cannot establish a pass. Step intervals must follow serial order.
+Replaying the same steps with translated timestamps or renumbered sockets
+invalidates the campaign. Clock samples are evidence checks only. Replay older captures with the suite
 source recorded in their plans.
 Keep logs, receipts and raw packets private.
 

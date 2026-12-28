@@ -456,26 +456,34 @@ def score(spec, row):
 
 
 def acquire(image, digest, spec):
+    return acquire_steps(image, digest, spec, fixture_args(spec), schedule(*spec))
+
+
+def acquire_steps(image, digest, spec, arguments, steps, *, expected_mode=()):
+    """Collect a scheduled loopback exchange, checking the requested fixture mode."""
     require(harness.digest(image) == digest, "image changed")
     with ExitStack() as resources:
         sockets = [resources.enter_context(harness.bind()) for _ in range(2)]
         row = dict(spec=spec, ports=[s.getsockname()[1] for s in sockets], steps=[])
         proc = resources.enter_context(subprocess.Popen(
-            [str(image), *fixture_args(spec)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            [str(image), *arguments], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, text=True, encoding="ascii"))
         lines = queue.Queue(maxsize=128)
         thread = threading.Thread(target=harness.reader, args=(proc.stdout, lines), daemon=True)
         thread.start()
         try:
-            label, port = lines.get(timeout=5).split()
-            require(label == "READY", "startup")
+            label, port, *mode = lines.get(timeout=5).split()
+            require(label == "READY" and mode == list(expected_mode), "startup")
+            if expected_mode:
+                row["mode"] = mode
             address = (harness.HOST, int(port))
             row["owner"] = harness.owner(proc.pid, image, address[1])
-            for step in schedule(*spec):
+            for step in steps:
                 cmd = f"{step.action} {step.at}"
                 event = dict(cmd=[step.action, step.at, step.channel, step.request.hex()],
                              lines=[], out=[])
                 row["steps"].append(event)
+                event["start"] = time.monotonic_ns()
                 if step.request:
                     n = sockets[step.channel].sendto(step.request, address)
                     require(n == len(step.request), "short send")
@@ -497,6 +505,7 @@ def acquire(image, digest, spec):
                         require(sender == address and len(frame) <= 1472, "datagram origin or size")
                         event["out"].append([sock.getsockname()[1], frame.hex()])
                 require(not select.select(sockets, [], [], 0)[0], "extra datagram")
+                event["end"] = time.monotonic_ns()
             row["after"] = harness.owner(proc.pid, image, address[1])
             proc.stdin.write("quit\n")
             proc.stdin.flush()
@@ -536,37 +545,70 @@ def load(path, digest):
     return data
 
 
-def capture(folder, image, receipt, profile=PROFILE):
+def capture(folder, image, receipt, profile=PROFILE, *, driver=None):
+    driver = driver or sys.modules[__name__]
     require(not folder.resolve().is_relative_to(harness.ROOT), "use private storage outside suite")
     require(receipt.stat().st_size > 0 and not receipt.samefile(image), "separate build receipt")
-    frozen = plan(image, receipt, profile)
+    frozen = driver.plan(image, receipt, profile)
     folder.mkdir()
     start = time.monotonic()
     manifest = dict(plan=save(folder / "plan.json", frozen), trials=[])
     for i, spec in enumerate(frozen["roster"]):
-        row = dict(image=frozen["image"], **acquire(image, frozen["image"], spec))
+        row = dict(image=frozen["image"], **driver.acquire(image, frozen["image"], spec))
         manifest["trials"].append(save(folder / f"{i:03}.json", row))
         require(time.monotonic() - start < 480, "campaign time budget")
-    require(plan(image, receipt, profile) == frozen, "changed inputs")
+    require(driver.plan(image, receipt, profile) == frozen, "changed inputs")
     return save(folder / "manifest.json", manifest)
 
 
-def verify(folder, image, receipt, seal, profile=PROFILE):
+def history(row, previous):
+    """Check serial chronology and compare observations independent of socket assignments."""
+    steps = row["steps"]
+    require(steps, "missing step history")
+    origin = steps[0]["start"]
+    digest = sha256()
+    for event in steps:
+        start, end = event["start"], event["end"]
+        require(type(start) is int and type(end) is int and previous <= start < end,
+                "invalid step chronology")
+        previous = end
+        # RX and TX have already been matched against commands and socket observations.
+        effects = []
+        for line in event["lines"]:
+            if line.startswith(("RX ", "TX ")):
+                continue
+            if line.startswith(("REFUSED ", "PENDING ", "INTERRUPTED ")):
+                kind, port, raw = line.split()
+                effects.append([kind, row["ports"].index(int(port)), raw])
+            else:
+                effects.append(line)
+        out = [[row["ports"].index(port), raw] for port, raw in event["out"]]
+        digest.update(harness.encode([start-origin, end-origin, event["cmd"], out, effects]))
+    return digest.digest(), previous
+
+
+def verify(folder, image, receipt, seal, profile=PROFILE, *, driver=None):
+    driver = driver or sys.modules[__name__]
     manifest = load(folder / "manifest.json", seal)
     frozen = load(folder / "plan.json", manifest["plan"])
-    require(harness.encode(frozen) == harness.encode(plan(image, receipt, profile)),
+    require(harness.encode(frozen) == harness.encode(driver.plan(image, receipt, profile)),
             "different schedule, image, receipt or driver")
     expected = {"manifest.json", "plan.json"} | {f"{i:03}.json" for i in range(len(frozen["roster"]))}
     require({p.name for p in folder.iterdir()} == expected, "unexpected evidence inventory")
     seen = set()
+    histories = set()
+    previous = 0
     results = []
     for i, (spec, digest) in enumerate(zip(frozen["roster"], manifest["trials"], strict=True)):
         row = load(folder / f"{i:03}.json", digest)
         require(row["image"] == frozen["image"], "sample from different image")
-        errors = score(spec, row)
+        errors = driver.score(spec, row)
         identity = tuple(row["owner"][:2])
         require(identity not in seen, "copied process")
         seen.add(identity)
+        key, previous = history(row, previous)
+        require(key not in histories, "copied step history")
+        histories.add(key)
         results.append(dict(index=i, spec=spec, errors=errors, sample=digest,
                             verdict="FAIL" if errors else "PASS"))
     return dict(profile=profile, seal=seal, results=results)

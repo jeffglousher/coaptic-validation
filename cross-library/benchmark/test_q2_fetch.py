@@ -52,6 +52,8 @@ def trial(spec):
         lines.append(f"STATE {calls} {int(step.occupied)} {due} {str(step.pending).lower()}")
         row["steps"].append(dict(cmd=[step.action, step.at, step.channel, req.hex()],
                                  lines=lines, out=[[port, p.hex()] for p in out]))
+    for i, event in enumerate(row["steps"]):
+        event.update(start=2*i, end=2*i+1)
     return row
 
 
