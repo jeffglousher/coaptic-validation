@@ -653,6 +653,20 @@ def replay(row):
     return status
 
 
+def step_history(steps):
+    """Normalize a replayed transcript for comparison within one capture."""
+    # parse() already matched RX and TX lines to the channel-indexed
+    # packets. Ignore the assigned ports and the absolute clock origin.
+    require(steps, "empty step history")
+    origin = steps[0]["start"]
+    history = sha256()
+    for entry in steps:
+        effects = [line for line in entry["lines"] if not line.startswith(("RX ", "TX "))]
+        history.update(encode([entry["cmd"], entry["start"] - origin, entry["end"] - origin,
+                               entry["in"], entry["out"], effects]))
+    return history.digest()
+
+
 def order(body_token=False, pressure=False, *, response_tokens=False):
     require(sum((body_token, pressure, response_tokens)) <= 1, "separate control schedules")
     cases = [("client", case) for case in CLIENT] + [("server", case) for case in SERVER]
@@ -871,6 +885,7 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
     require({p.name for p in folder.iterdir()} == {*names, "finish.json", "plan.json"}, "file set")
     require(len(finish["hashes"]) == len(set(finish["hashes"])) == len(schedule), "missing or copied trial")
     workers = set()
+    histories = set()
     last = 0
     results = []
     for i, (name, expected, pin) in enumerate(zip(names, schedule, finish["hashes"], strict=True)):
@@ -890,6 +905,9 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
             require("exit" not in row and row["status"] == "INCOMPLETE", "interrupted trial")
         else:
             replay(row)
+            history = step_history(row["steps"])
+            require(history not in histories, "repeated step history")
+            histories.add(history)
         results.append(row)
     if notify or notify_continue or notify_age:
         import q2_notify
