@@ -89,12 +89,12 @@ class DirectPost(unittest.TestCase):
         with self.assertRaises(wire.Mismatch):
             wire.decode(frames[0][2])
         with self.assertRaises(wire.Mismatch):
-            post.decode_post(wire.request("test"))
+            post.decode_upload(wire.request("test"), 2)
         for code in ("40020001d10e07", "40020001d10a0e", "40020001d10e060106",
                      "60020001", "40020001d40e01020304", "49020001", "40020001ff",
                      "40020001d20e01", "40020001f0", "40020001d10a07"):
             with self.assertRaises(wire.Mismatch):
-                post.decode_post(bytes.fromhex(code))
+                post.decode_upload(bytes.fromhex(code), 2)
 
     def test_body_identity_and_response_position(self):
         frames, calls = post_history()
@@ -219,6 +219,115 @@ class DirectPost(unittest.TestCase):
                       [dict(calls[0], body=[]), *calls[1:]], calls[:2] + [dict(calls[2], continuation=True)]]:
             with self.assertRaisesRegex(ValueError, "handler"):
                 post.transfer(frames, 3000, wrong)
+
+
+def get_history(size, length, *, late=False):
+    client, server = b"\x7f\0\0\1\x44\xfe", b"\x7f\0\0\1\x44\xff"
+    frames = []
+    body = bytes(i % 251 for i in range(length))
+    exponent = {16: 0, 64: 2, 1024: 6}[size]
+    for i, offset in enumerate(range(0, length, size)):
+        mid = (i + 1).to_bytes(2, "big")
+        opt = b"" if late and i == 0 else wire.block2_option(i, False, exponent, 11)
+        q = wire.request("large", mid=mid, extra_options=opt)
+        response = b"\xc0" + wire.block2_option(i, offset + size < length, exponent, 12)
+        a = wire.response(wire.ACK, 69, mid, wire.REQUEST_TOKEN, body[offset:offset+size], response)
+        frames.extend([(client, server, q), (server, client, a)])
+    return frames
+
+
+def upload_history(create=False, atomic=True):
+    frames, calls = post_history(length=2000, atomic=atomic)
+    method, path = (2, b"large-create") if create else (3, b"large-update")
+    for i in (0, 2):
+        src, dst, data = frames[i]
+        frames[i] = src, dst, data[:1] + bytes([method]) + data[2:].replace(b"\xbalarge-post", b"\xbc" + path)
+    src, dst, data = frames[3]
+    location = b"\x8clarge-create\x02ps\xd1\x06\x16"
+    frames[3] = src, dst, data[:1] + (b"\x41" if create else b"\x44") + data[2:5] + (
+        location if create else b"\xd1\x0e\x16")
+    return frames[:4], [dict(calls[0], path=path.decode())]
+
+
+class BlockProfiles(unittest.TestCase):
+    def test_early_and_late_profiles(self):
+        for index, size, length, count in ((0, 64, 2000, 32), (1, 1024, 2000, 2),
+                                          (1, 1024, 3000, 3), (5, 16, 2000, 125)):
+            frames = get_history(size, length, late=index == 1)
+            result = post.transfer(frames, length, [], post.BLOCKS[index])
+            self.assertEqual((result["block_size"], result["exchanges"], result["issues"]), (size, count, []))
+
+    def test_negotiation_is_evidence(self):
+        for i, size in [(0, 64), (1, 1024), (5, 16)]:
+            with self.assertRaisesRegex(ValueError, "negotiation"):
+                post.transfer(get_history(size, 2000, late=i != 1), 2000, [], post.BLOCKS[i])
+        with self.assertRaises(ValueError):
+            post.transfer(get_history(16, 2000), 2000, [{}], post.BLOCKS[5])
+
+    def test_each_download_slice(self):
+        for i, size in [(0, 64), (1, 1024), (5, 16)]:
+            frames = get_history(size, 2000, late=i == 1)
+            for j in range(1, len(frames), 2):
+                bad = frames.copy()
+                src, dst, data = bad[j]
+                bad[j] = src, dst, data[:-1] + bytes([data[-1] ^ 1])
+                with self.assertRaisesRegex(ValueError, "slice"):
+                    post.transfer(bad, 2000, [], post.BLOCKS[i])
+
+    def test_atomic_profiles(self):
+        for create, index in [(False, 2), (True, 3)]:
+            for atomic in (False, True):
+                frames, calls = upload_history(create, atomic)
+                result = post.transfer(frames, 2000, calls, post.BLOCKS[index])
+                self.assertEqual(result["issues"], [] if atomic else ["continue_m"])
+                self.assertEqual(result["location"], ["large-create", "ps"] if create else [])
+
+    def test_wrong_location_or_response(self):
+        frames, calls = upload_history(True)
+        src, dst, data = frames[-1]
+        for wrong in (data.replace(b"ps", b"PS"), data.replace(b"ps", b"/s"),
+                      data.replace(b"large-create", b"large-update"), data[:1] + b"\x44" + data[2:]):
+            with self.assertRaisesRegex(ValueError, "location"):
+                post.transfer(frames[:-1] + [(src, dst, wrong)], 2000, calls, post.BLOCKS[3])
+
+    def test_mismatched_uploads_or_handlers(self):
+        for create, index in [(False, 2), (True, 3)]:
+            frames, calls = upload_history(create)
+            for wrong in ([], calls * 2, [dict(calls[0], body=[])], [dict(calls[0], continuation=1)]):
+                with self.assertRaisesRegex(ValueError, "handler"):
+                    post.transfer(frames, 2000, wrong, post.BLOCKS[index])
+            with self.assertRaises(wire.Mismatch):
+                post.transfer(frames, 2000, calls, post.BLOCKS[5 - index])
+            with self.assertRaises(ValueError):
+                post.transfer(frames, 3000, calls, post.BLOCKS[index])
+
+    def test_scope_depends_on_case_and_length(self):
+        for case in post.EXTENDED:
+            self.assertIn("non-final retrieval", post.coverage(case, False))
+            self.assertNotIn("non-final retrieval", post.coverage(case, True))
+        for case in post.BLOCKS:
+            self.assertEqual("middle upload" in post.coverage(case, False), case in post.UPLOADS)
+
+    def test_report_separates_coverage_from_fixture_results(self):
+        frames, calls = upload_history(True)
+        details = post.transfer(frames, 2000, calls, post.BLOCKS[3])
+        row = dict(details, case=post.BLOCKS[3], order="forward", client="coaptic", server="coap-rs",
+                   harness="PASS", profile="direct", upload_payload_bytes=2000, retrieval_payload_bytes=0,
+                   open_step=post.coverage(post.BLOCKS[3], False),
+                   optional=post.OPTIONAL, status="PASS", capture="a" * 64, receipt="b" * 64)
+        data = dict(schema="direct-blocks/1", rows=[row], criteria=post.RULES, scope=post.BLOCK_SCOPE,
+                    suite="a"*40, library="b"*40, tree="c"*40, interop="d"*64,
+                    plan="e"*64, build="f"*64, finish="1"*64)
+        files = post.render(data)
+        self.assertEqual(set(files), {"record.json", "transfers.csv", "summary.md", "index.html"})
+        self.assertEqual(post.render(json.loads(files["record.json"])), files)
+        for text in files.values():
+            self.assertIn(b"Optional GET", text)
+            self.assertIn(b"unverified", text)
+        self.assertIn(b'data-client="coaptic" data-server="coap-rs"', files["index.html"])
+        self.assertIn(b'scope="row"', files["index.html"])
+        self.assertIn(b'aria-label="POST, 2 exchanges, TD_COAP_BLOCK_04, coaptic to coap-rs, direct, forward"',
+                      files["index.html"])
 
 
 class AtomicServer(unittest.TestCase):

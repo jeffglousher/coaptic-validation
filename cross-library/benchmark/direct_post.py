@@ -1,4 +1,4 @@
-"""Replay the fixed 1,024-byte TD_COAP_BLOCK_05 direct profile offline."""
+"""Replay direct BLOCK_05 or all six pinned blockwise profiles offline."""
 import argparse
 import csv
 import io
@@ -15,6 +15,18 @@ import wire
 CASE = "TD_COAP_BLOCK_05"
 PAIRS = [["coap-rs", "coaptic"], ["coaptic", "coap-rs"], ["coaptic", "coaptic"], ["coap-rs", "coap-rs"]]
 ORDERS = ["forward", "reverse"]
+BLOCKS = [f"TD_COAP_BLOCK_{n:02d}" for n in range(1, 7)]
+GET_SIZES = {BLOCKS[0]: 64, BLOCKS[1]: 1024, BLOCKS[5]: 16}
+UPLOADS = {BLOCKS[2]: (3, "large-update"), BLOCKS[3]: (2, "large-create"), CASE: (2, "large-post")}
+GAPS = {
+    BLOCKS[2]: "The handler received the update. Server indication of the complete resource remains unverified.",
+    BLOCKS[3]: "The handler received the creation request. Client display and server indication "
+               "of the complete resource remain unverified.",
+}
+OPTIONAL = "Optional GET at the returned Location-Path and client readback were not exercised."
+BLOCK_SCOPE = ("Direct unprotected UDP loopback with synthetic packet framing. Fixture results cover only "
+               "the recorded exchanges and available handler calls. Client display, durable resource state, "
+               "current products and other topologies remain unverified. No full Plugtest credit.")
 DIRECT = [f"TD_COAP_{g}_{i:02d}" for g in ("CORE", "BLOCK", "LINK") for i in SCENARIOS[g]]
 EXTENDED = ["TD_COAP_BLOCK_02", CASE]
 BODY = bytes(i % 251 for i in range(3000))
@@ -59,9 +71,9 @@ def packet_train(raw, start, end, earliest_us=0):
     return frames, previous
 
 
-def decode_post(data):
-    """Read a CON POST without changing the pinned GET acquisition driver."""
-    wire.check(len(data) >= 4 and data[0] >> 4 == 4 and data[1] == 2, "expected confirmable POST")
+def decode_upload(data, method):
+    """Read a CON PUT or POST without changing the pinned GET acquisition driver."""
+    wire.check(len(data) >= 4 and data[0] >> 4 == 4 and data[1] == method, "unexpected upload method")
     length = data[0] & 15
     cursor = 4 + length
     wire.check(length <= 8 and cursor <= len(data), "invalid base token length")
@@ -88,13 +100,10 @@ def decode_post(data):
                 block = wire.decode_block2(value)
                 wire.check(not block[1], "Block2 request must clear M")
         fields.append((number, value))
-    return wire.Message(wire.CON, 2, data[2:4], data[4:4 + length], fields, body, block)
+    return wire.Message(wire.CON, method, data[2:4], data[4:4 + length], fields, body, block)
 
 
-def transfer(frames, length, calls):
-    """Validate framing, exact representation, both identities and every ACK before diagnosing discrepancies."""
-    require(length in (2000, 3000), "unknown response size")
-    count = 3 if length == 2000 else 4
+def exchanges(frames, count, method):
     require(len(frames) == 2 * count, "incomplete or extra exchange")
     client, server, _ = frames[0]
     require(client[:4] == server[:4] == bytes((127, 0, 0, 1)) and client != server, "direct loopback only")
@@ -102,14 +111,45 @@ def transfer(frames, length, calls):
     pairs = []
     for q, a in zip(frames[::2], frames[1::2], strict=True):
         require(q[:2] == (client, server) and a[:2] == (server, client), "wrong direction or socket")
-        request, reply = decode_post(q[2]), wire.decode(a[2], block1_response=True)
-        require(request.type == wire.CON and request.code == 2 and reply.type == wire.ACK
+        request = wire.decode(q[2]) if method == 1 else decode_upload(q[2], method)
+        reply = wire.decode(a[2], block1_response=method != 1)
+        require(request.type == wire.CON and request.code == method and reply.type == wire.ACK
                 and request.mid == reply.mid and request.token == reply.token and request.mid not in mids,
                 "request or acknowledgment identity")
         mids.add(request.mid)
         pairs.append((request, reply))
 
-    path = [(11, b"large-post"), (12, b"")]
+    return pairs
+
+
+def download(case, frames, length, calls):
+    require(calls == [] and (length == 2000 or (case == BLOCKS[1] and length == 3000)), "download profile")
+    size = GET_SIZES[case]
+    count = (length + size - 1) // size
+    pairs = exchanges(frames, count, 1)
+    exponent = size.bit_length() - 5
+    for i, (request, reply) in enumerate(pairs):
+        value = (i << 4) | exponent
+        query = [(11, b"large")]
+        if i or case != BLOCKS[1]:
+            query.append((23, value.to_bytes(2, "big").lstrip(b"\0")))
+        require(options(request) == query and not request.body, "wrong GET negotiation or offset")
+        response = value | (8 if i + 1 < count else 0)
+        require(reply.code == 69 and options(reply) == [(12, b""), (23, response.to_bytes(2, "big").lstrip(b"\0"))]
+                and reply.body == BODY[i*size:min((i+1)*size, length)], "changed download slice")
+    return dict(issues=[], response_bytes=length, block_size=size, exchanges=count, method="GET",
+                negotiation="late" if case == BLOCKS[1] else "early", calls=[])
+
+
+def transfer(frames, length, calls, case=CASE):
+    """Replay exactly the atomic profile. Stateless PUT is outside this fixture."""
+    if case in GET_SIZES:
+        return download(case, frames, length, calls)
+    require(case in UPLOADS and (length == 2000 or (case == CASE and length == 3000)), "upload profile")
+    method, resource = UPLOADS[case]
+    count = (3 if length == 2000 else 4) if case == CASE else 2
+    pairs = exchanges(frames, count, method)
+    path = [(11, resource.encode("ascii")), (12, b"")]
     size = [(60, (2000).to_bytes(2, "big"))]
     for i in range(2):
         q = pairs[i][0]
@@ -122,7 +162,17 @@ def transfer(frames, length, calls):
     more = bool(options(ack)[0][1][0] & 8)
     issues = [] if more else ["continue_m"]
     final_size = pairs[1][0].options[-1][0] == 60
-    expected = [dict(path="large-post", body=list(BODY[:2000]), continuation=None)]
+    expected = [dict(path=resource, body=list(BODY[:2000]), continuation=None)]
+    if case != CASE:
+        create = case == BLOCKS[3]
+        final = pairs[1][1]
+        location = [(8, b"large-create"), (8, b"ps")] if create else []
+        require(final.code == (65 if create else 68) and not final.body
+                and options(final) == location + [(27, b"\x16")], "final upload code or location")
+        require(json.dumps(calls, sort_keys=True) == json.dumps(expected, sort_keys=True), "handler history")
+        return dict(issues=issues, calls=[2000], continue_m=more, final_size1=final_size,
+                    response_bytes=0, block_size=1024, exchanges=2, method="POST" if create else "PUT",
+                    location=[part.decode("ascii") for _, part in location])
     retrievals = []
     for i, (q, reply) in enumerate(pairs[1:]):
         block = (i << 4) | 6
@@ -164,7 +214,16 @@ def transfer(frames, length, calls):
                 calls=[len(c["body"]) for c in calls], response_bytes=length)
 
 
-def batch(folder, receipt_pin, order, extended, binary, seen, previous_end):
+def coverage(case, extended):
+    gap = GAPS.get(case, "Client display remains unverified.")
+    if case in UPLOADS:
+        gap += " Two upload slices leave no middle upload."
+    if not extended and case in EXTENDED:
+        gap += " First retrieval is final. A non-final retrieval requires the separate 3,000-byte profile."
+    return gap
+
+
+def batch(folder, receipt_pin, order, extended, binary, seen, previous_end, all_blocks=False):
     name = ("intermediate-" if extended else "") + order
     receipt = document(read(folder / (name + ".json"), receipt_pin))
     test = "td_coap_retrievals" if extended else "td_coap_direct"
@@ -194,7 +253,7 @@ def batch(folder, receipt_pin, order, extended, binary, seen, previous_end):
         require((row["id"], row["client"], row["server"]) == key, "changed position")
         filename = "-".join(key) + ".pcap"
         raw = read(root / filename, files[filename])
-        if row["id"] != CASE:
+        if key[0] not in (BLOCKS if all_blocks else [CASE]):
             continue
         # The direct harness runs positions serially, including in reverse order.
         frames, earliest_us = packet_train(raw, receipt["start"], receipt["end"], earliest_us)
@@ -202,7 +261,15 @@ def batch(folder, receipt_pin, order, extended, binary, seen, previous_end):
         sequence = digest(b"".join(a + b + len(p).to_bytes(2, "big") + p for a, b, p in frames))
         require(sequence not in seen and row["dropped_request"] is None, "duplicate or disrupted transfer")
         seen.add(sequence)
-        details = transfer(frames, length, row["handler_calls"])
+        details = transfer(frames, length, row["handler_calls"], key[0])
+        if all_blocks:
+            if key[0] == CASE:
+                details.update(exchanges=len(frames) // 2, method="POST", block_size=1024)
+            details.update(case=key[0], profile=result["profile"], harness=row["status"],
+                           open_step=coverage(key[0], extended),
+                           optional=OPTIONAL if key[0] == BLOCKS[3] else "",
+                           upload_payload_bytes=0 if key[0] in GET_SIZES else 2000,
+                           retrieval_payload_bytes=sum(r["posted"] for r in details.get("retrievals", [])))
         status = "FAIL" if details["issues"] else "PASS"
         require(row["status"] == status and (status != "FAIL" or receipt["rc"] == 101),
                 "replay disagrees with the harness")
@@ -211,7 +278,7 @@ def batch(folder, receipt_pin, order, extended, binary, seen, previous_end):
     return rows, receipt["end"]
 
 
-def audit(root, plan, finish_pin):
+def audit(root, plan, finish_pin, all_blocks=False):
     folder = root / "measurement"
     require(not folder.is_symlink() and not (root / "build").is_symlink(), "linked evidence folder")
     finish = document(read(folder / "finish.json", finish_pin))
@@ -231,15 +298,22 @@ def audit(root, plan, finish_pin):
     rows, seen, previous_end = [], set(), 0
     for extended, group in [(False, "proof"), (True, "extended")]:
         for order, pin in zip(ORDERS, finish[group], strict=True):
-            block, previous_end = batch(folder, pin, order, extended, binary, seen, previous_end)
+            block, previous_end = batch(folder, pin, order, extended, binary, seen, previous_end, all_blocks)
             rows.extend(block)
-    require(len(rows) == len(seen) == 16, "incomplete transfer history")
+    require(len(rows) == len(seen) == (64 if all_blocks else 16), "incomplete transfer history")
+    if all_blocks:
+        return dict(schema="direct-blocks/1", scope=BLOCK_SCOPE, criteria=RULES, rows=rows,
+                    suite=schedule["revision"], tree=schedule["tree"], library=schedule["core"], interop=binary,
+                    plan=start["schedule"], build=start["build"], finish=finish_pin)
     return dict(schema="direct-post/1", scope=SCOPE, criteria=RULES, case=CASE, rows=rows,
                 suite=schedule["revision"], tree=schedule["tree"], library=schedule["core"], interop=binary,
                 plan=start["schedule"], build=start["build"], finish=finish_pin)
 
 
 def render(data):
+    if data["schema"] == "direct-blocks/1":
+        import direct_block_report
+        return direct_block_report.render(data)
     lines = ["# Two-way POST replay", "", data["scope"], "",
              "[Record](record.json) / [Individual retrievals](retrievals.csv) / "
              "[RFC 7959 section 2.7](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.7)", "",
@@ -272,9 +346,10 @@ def main():
     cli.add_argument("--finish-sha256", required=True)
     cli.add_argument("--out", type=Path, required=True)
     cli.add_argument("--verify", action="store_true")
+    cli.add_argument("--all-blocks", action="store_true", help="replay the 64 scheduled blockwise transfers")
     args = cli.parse_args()
     try:
-        data = audit(args.root, args.plan, args.finish_sha256)
+        data = audit(args.root, args.plan, args.finish_sha256, args.all_blocks)
         files = render(data)
         if not args.verify:
             args.out.mkdir()
@@ -289,7 +364,8 @@ def main():
     except (OSError, TypeError, KeyError, ValueError, wire.Mismatch) as error:
         cli.exit(2, f"Cannot replay the supplied direct evidence ({type(error).__name__}).\n")
     failed = sum(r["status"] == "FAIL" for r in data["rows"])
-    print(f"{failed} of {len(data['rows'])} BLOCK_05 traces failed this fixture.")
+    label = "blockwise" if args.all_blocks else "BLOCK_05"
+    print(f"{failed} of {len(data['rows'])} {label} traces failed this fixture.")
     return int(bool(failed))
 
 
