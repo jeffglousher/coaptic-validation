@@ -5,6 +5,26 @@ including Coaptic in the client and server roles. The benchmark measures a
 host-based unicast UDP profile. It records evidence by case, version, role and
 adapter configuration.
 
+## Compare all direct blockwise fixtures
+
+Use the same inputs as the two-way POST replay below, add `--all-blocks`
+and choose a separate output directory. Keep that flag on `--verify`.
+Open `index.html` offline to filter by client, server, case, profile, order
+and fixture outcome. The Markdown, CSV and HTML use the same JSON record.
+
+The reader checks 64 transfers in the four serial runs. It verifies early
+GET negotiation at 64 and 16 bytes, late GET at 1,024 bytes, atomic PUT
+and POST uploads and the two-way POST. The intermediate profile repeats
+BLOCK_02 and BLOCK_05 with 3,000-byte replies. A different negotiation or a
+stateless PUT is outside these fixed profiles. Missing evidence, a changed
+role, a duplicate or an unexpected exchange stops verification.
+
+A fixture pass covers only the checked steps. For
+[BLOCK_04](../../tests/plugtest/td-coap4/block.yml#L160), two Location-Path
+segments and complete handler input do not prove the server retained the new
+resource. The optional follow-up GET is absent in this profile. The reader
+reports those limitations separately. It gives no client display credit.
+
 ## Replay two-way POST transfers
 
 Run `python direct_post.py ROOT --plan PLAN.json --finish-sha256 PIN --out NEW`
