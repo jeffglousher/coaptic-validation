@@ -246,6 +246,7 @@ fn verdict(r: &runner::TdResult) -> Verdict {
                         | "TD_COAP_OBS_06"
                         | "TD_COAP_OBS_09"
                         | "TD_COAP_OBS_10"
+                        | "TD_COAP_OBS_11"
                         | "TD_COAP_OBS_12"
                 );
             let transport_gap =
@@ -275,7 +276,7 @@ fn census_report(
 ) -> serde_json::Value {
     let Some([suite, library, run, attempt]) = source else {
         return serde_json::json!({
-            "schema": "plugtest-census/9", "group": name, "rows": rows,
+            "schema": "plugtest-census/11", "group": name, "rows": rows,
         });
     };
     for revision in [suite, library] {
@@ -296,7 +297,7 @@ fn census_report(
         );
     }
     serde_json::json!({
-        "schema": "plugtest-census/10", "group": name, "rows": rows,
+        "schema": "plugtest-census/12", "group": name, "rows": rows,
         "acquisition": {"suite": suite, "library": library, "run": run, "attempt": attempt},
     })
 }
@@ -310,13 +311,13 @@ fn census_limits_the_hosted_identity_to_source_and_attempt() {
     assert_eq!(
         report,
         serde_json::json!({
-            "schema": "plugtest-census/10", "group": "OBS", "rows": rows,
+            "schema": "plugtest-census/12", "group": "OBS", "rows": rows,
             "acquisition": {"suite": suite, "library": library, "run": "123", "attempt": "2"},
         })
     );
     assert_eq!(
         census_report("OBS", &rows, None)["schema"],
-        "plugtest-census/9"
+        "plugtest-census/11"
     );
 }
 
@@ -433,6 +434,7 @@ fn assert_suite(name: &str, ids: &[&str], pairs: &[Pair]) {
                 | "TD_COAP_OBS_06"
                 | "TD_COAP_OBS_09"
                 | "TD_COAP_OBS_10"
+                | "TD_COAP_OBS_11"
                 | "TD_COAP_OBS_12"
         ) && r.pair.server == "coap-rs"
         {
@@ -1249,16 +1251,76 @@ fn check_stock_observe_trial(id: &str) {
         }
         (_, error) => panic!("{id} unexpected stock client outcome {error:?}"),
     }
-    if id == "TD_COAP_OBS_11" {
-        let reverse = runner::run_td(
-            id,
-            Pair {
-                client: "coaptic",
-                server: "coap-rs",
-            },
-        );
-        assert!(reverse.error.as_deref().unwrap().starts_with("SKIP:"));
-        assert!(reverse.capture.snapshot().is_empty());
+}
+
+#[test]
+fn stock_server_loss_requires_both_drops_retry_windows_and_competing_put() {
+    use coaptic_plugtest::grade::stock_loss_fault as witness;
+    use coaptic_plugtest::pcap::Capture;
+    let catalog = Catalog::load().unwrap();
+    let result = runner::run_td(
+        "TD_COAP_OBS_11",
+        Pair {
+            client: "coaptic",
+            server: "coap-rs",
+        },
+    );
+    save_observe_trial(&result, "-server-control");
+    let grade = catalog.grade_stock_loss(&result.capture);
+    match result.error.as_deref() {
+        None => grade.unwrap(),
+        Some(runner::OBSERVE_SERVER_LOSS) => {
+            assert!(grade.is_err());
+            witness(&result.capture).unwrap();
+            let packets = result.capture.snapshot();
+            let reject = |p| {
+                let cap = Capture::from_packets(p);
+                assert!(witness(&cap).is_err());
+                assert!(catalog.grade_stock_loss(&cap).is_err());
+            };
+            for index in 0..packets.len() {
+                let mut short = packets.clone();
+                short.remove(index);
+                reject(short);
+                let mut changed = packets.clone();
+                *changed[index].bytes.last_mut().unwrap() ^= 1;
+                reject(changed);
+                let mut moved = packets.clone();
+                moved[index].src = moved[index].dst;
+                reject(moved);
+            }
+            for index in [15, 19, 22] {
+                let mut early = packets.clone();
+                early[index].t_ns = early[index - 1].t_ns;
+                reject(early);
+            }
+            for index in [0, 2, 4, 8, 12, 15, 19, 22] {
+                let mut query = packets.clone();
+                let bytes = &mut query[index].bytes;
+                let at = if index == 2 {
+                    bytes.len()
+                } else {
+                    bytes.len() - 6
+                };
+                let delta = if index == 2 { 4 } else { 3 };
+                bytes.splice(at..at, [delta << 4 | 1, b'a']);
+                reject(query);
+            }
+            let mut ordered = packets;
+            // Make the fifth ACK arrive before the sixth CON.
+            if ordered[23].dst == ordered[0].src {
+                ordered.swap(24, 25);
+            } else {
+                ordered.swap(23, 25);
+            }
+            let mut time = 0;
+            for p in &mut ordered {
+                p.t_ns = time.max(p.t_ns);
+                time = p.t_ns;
+            }
+            reject(ordered);
+        }
+        other => panic!("incomplete OBS_11 stock server trial: {other:?}"),
     }
 }
 

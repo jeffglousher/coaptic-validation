@@ -267,6 +267,13 @@ impl Peer for CoapticPeer {
     }
 
     fn observe_quiet_for(&mut self, duration: Duration) -> Result<(), PeerError> {
+        if self.observe_during(duration)?.is_some() {
+            return Err("unexpected application delivery during quiet interval".into());
+        }
+        Ok(())
+    }
+
+    fn observe_during(&mut self, duration: Duration) -> Result<Option<ClientResponse>, PeerError> {
         let hold = self.observe.as_mut().ok_or("no observe client")?;
         let deadline = Instant::now() + duration;
         while Instant::now() < deadline {
@@ -274,14 +281,15 @@ impl Peer for CoapticPeer {
                 .unwrap_or(u64::MAX)
                 .saturating_add(1);
             hold.app.poll(now).map_err(|e| format!("quiet poll: {e}"))?;
-            if hold.app.take_response(hold.call).is_some() {
-                return Err(PeerError(
-                    "restarted client delivered an old observation".into(),
-                ));
+            if let Some(response) = hold.app.take_response(hold.call) {
+                return response
+                    .map(view_app)
+                    .map(Some)
+                    .map_err(|e| PeerError(e.to_string()));
             }
             thread::sleep(Duration::from_millis(2));
         }
-        Ok(())
+        Ok(None)
     }
 
     fn poll(&mut self, _now_ms: u64) -> Result<(), PeerError> {

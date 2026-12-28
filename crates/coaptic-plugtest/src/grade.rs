@@ -209,6 +209,12 @@ impl Catalog {
         self.grade("TD_COAP_OBS_06", &Capture::from_packets(owner))
     }
 
+    /// Grade OBS_11 after the publisher and competing update checks.
+    pub fn grade_stock_loss(&self, capture: &Capture) -> Result<(), String> {
+        let owner = stock_loss_observer(&capture.snapshot(), true)?;
+        self.grade("TD_COAP_OBS_11", &Capture::from_packets(owner))
+    }
+
     /// Grade OBS_12 for the stock coap-rs server. Always require the
     /// publisher evidence before applying the common observer checks.
     pub fn grade_stock_cancel(&self, capture: &Capture) -> Result<(), String> {
@@ -1537,16 +1543,89 @@ pub fn stock_update_registration_fault(capture: &Capture) -> Result<(), String> 
     stock_observer_packets(&packets)
 }
 
-// Eight real PUT exchanges on a distinct endpoint surround the owner
-// exchange. Only the order of a PUT reply and its notification may vary.
+// Publisher requests and notifications share one server tap. Only the
+// order of a PUT reply and its associated notification may vary.
 pub(crate) fn stock_published_observer(all: &[Packet], reset: bool) -> Result<Vec<Packet>, String> {
-    let td = if reset { "OBS_06" } else { "OBS_12" };
-    let puts: &[usize] = if reset {
-        &[0, 4, 8, 12, 16, 18, 20, 24, 28]
+    let (td, puts, replies, minimum): (_, &[usize], _, _) = if reset {
+        (
+            "OBS_06",
+            &[0, 4, 8, 12, 16, 18, 20, 24, 28],
+            [17, 19, 21],
+            1_000_000_000,
+        )
     } else {
-        &[0, 4, 8, 14, 16, 18, 22, 26]
+        // Preserve the original OBS_12 capture-clock tolerance on replay.
+        (
+            "OBS_12",
+            &[0, 4, 8, 14, 16, 18, 22, 26],
+            [15, 17, 19],
+            950_000_000,
+        )
     };
-    if all.len() != 14 + 2 * puts.len()
+    let owner = published_series(all, td, puts, 14)?;
+    for i in replies {
+        if all[i + 1].t_ns - all[i].t_ns < minimum {
+            return Err(format!("{td} incomplete quiet period"));
+        }
+    }
+    Ok(owner)
+}
+
+pub(crate) fn stock_loss_observer(all: &[Packet], recovered: bool) -> Result<Vec<Packet>, String> {
+    let (puts, count): (&[usize], _) = if recovered {
+        (&[0, 4, 8, 12, 17, 23, 26], 17)
+    } else {
+        (&[0, 4, 8, 12, 15, 19, 22], 13)
+    };
+    let owner = published_series(all, "OBS_11", puts, count)?;
+    // PUT 7 must land during an unacknowledged CON, before its first
+    // transmission attempt could time out under the default profile.
+    let fifth = if recovered { 13 } else { 9 };
+    let ack = if recovered { 14 } else { 11 };
+    let competing = all[puts[6]].t_ns;
+    if competing < owner[fifth].t_ns + 90_000_000
+        || owner[ack].t_ns < competing + 90_000_000
+        || owner[ack].t_ns >= owner[fifth].t_ns + 2_000_000_000
+    {
+        return Err("OBS_11 missing competing PUT during pending CON".into());
+    }
+    if !recovered
+        && (all[15].t_ns < owner[6].t_ns + 5_000_000_000
+            || all[19].t_ns < owner[8].t_ns + 5_000_000_000)
+    {
+        return Err("OBS_11 truncated retry interval".into());
+    }
+    Ok(owner)
+}
+
+/// Recognize only the full stock failure. The fifth and sixth CONs both
+/// precede the fifth ACK. No ACK is invented for the dropped third CON.
+pub fn stock_loss_fault(capture: &Capture) -> Result<(), String> {
+    let owner = stock_loss_observer(&capture.snapshot(), false)?;
+    stock_messages(
+        &owner,
+        0,
+        0,
+        false,
+        &[
+            (1, 0, None),
+            (2, 1, Some(3)),
+            (4, 2, Some(5)),
+            (6, 3, None),
+            (7, 4, Some(8)),
+            (9, 5, Some(11)),
+            (10, 6, Some(12)),
+        ],
+    )
+}
+
+fn published_series(
+    all: &[Packet],
+    td: &str,
+    puts: &[usize],
+    count: usize,
+) -> Result<Vec<Packet>, String> {
+    if all.len() != count + 2 * puts.len()
         || all.iter().any(|p| p.decrypted)
         || all.windows(2).any(|p| p[0].t_ns > p[1].t_ns)
     {
@@ -1561,10 +1640,10 @@ pub(crate) fn stock_published_observer(all: &[Packet], reset: bool) -> Result<Ve
     let mut mids = HashSet::new();
     for (i, at) in puts.iter().copied().enumerate() {
         let req = &all[at];
-        let notify = if reset {
-            matches!(at, 4 | 8 | 12 | 24 | 28)
-        } else {
-            matches!(at, 4 | 8 | 22 | 26)
+        let notify = match td {
+            "OBS_06" => matches!(at, 4 | 8 | 12 | 24 | 28),
+            "OBS_11" => i != 0,
+            _ => matches!(at, 4 | 8 | 22 | 26),
         };
         let answer = if notify && all[at + 1].dst == client {
             at + 2
@@ -1574,10 +1653,10 @@ pub(crate) fn stock_published_observer(all: &[Packet], reset: bool) -> Result<Ve
         let ack = &all[answer];
         let q = decode(&req.bytes).map_err(|_| "stock Observe PUT")?;
         let a = decode(&ack.bytes).map_err(|_| "stock Observe PUT reply")?;
-        let second = if reset {
-            i % 2 == 1
-        } else {
+        let second = if td == "OBS_12" {
             matches!(i, 1 | 4 | 6)
+        } else {
+            i % 2 == 1
         };
         let value = if second {
             crate::site::OBS_BODY_2
@@ -1606,24 +1685,12 @@ pub(crate) fn stock_published_observer(all: &[Packet], reset: bool) -> Result<Ve
             return Err(format!("{td} publisher exchange {i}"));
         }
     }
-    // Both live checks require a full monotonic second after Changed.
-    // Preserve the original OBS_12 capture-clock tolerance on replay.
-    let (replies, minimum) = if reset {
-        ([17, 19, 21], 1_000_000_000)
-    } else {
-        ([15, 17, 19], 950_000_000)
-    };
-    for i in replies {
-        if all[i + 1].t_ns - all[i].t_ns < minimum {
-            return Err(format!("{td} incomplete quiet period"));
-        }
-    }
     let owner: Vec<_> = all
         .iter()
         .filter(|p| (p.src == client && p.dst == server) || (p.src == server && p.dst == client))
         .cloned()
         .collect();
-    if owner.len() != 14 {
+    if owner.len() != count {
         return Err(format!("{td} unexpected observer traffic"));
     }
     Ok(owner)
@@ -1679,8 +1746,32 @@ fn stock_series(
     mid_base: u32,
     reset: bool,
 ) -> Result<(), String> {
+    // OBS_09 puts the third notification before its first read-back.
+    let third = if reset || packets.len() == 14 { 6 } else { 8 };
+    stock_messages(
+        packets,
+        sequence_base,
+        mid_base,
+        reset,
+        &[
+            (1, 0, None),
+            (2, 1, Some(3)),
+            (4, 2, Some(5)),
+            (third, 3, Some(third + 1)),
+            (10, 4, Some(11)),
+        ],
+    )
+}
+
+fn stock_messages(
+    packets: &[Packet],
+    sequence_base: u32,
+    mid_base: u32,
+    reset: bool,
+    layout: &[(usize, u32, Option<usize>)],
+) -> Result<(), String> {
     let parse = |i: usize| {
-        decode(&packets[i].bytes).map_err(|error| format!("OBS_01 packet {i}: {error:?}"))
+        decode(&packets[i].bytes).map_err(|error| format!("stock Observe packet {i}: {error:?}"))
     };
     let request = parse(0)?;
     let client = packets[0].src;
@@ -1696,18 +1787,12 @@ fn stock_series(
     {
         return Err("OBS_01 stock fault registration".into());
     }
-    for (index, sequence, body) in [
-        (1, 0, crate::site::OBS_BODY),
-        (2, 1, crate::site::OBS_BODY_2),
-        (4, 2, crate::site::OBS_BODY),
-        // OBS_09 puts the third notification before its first read-back.
-        (
-            if reset || packets.len() == 14 { 6 } else { 8 },
-            3,
-            crate::site::OBS_BODY_2,
-        ),
-        (10, 4, crate::site::OBS_BODY),
-    ] {
+    for &(index, sequence, reply) in layout {
+        let body = if sequence % 2 == 1 {
+            crate::site::OBS_BODY_2
+        } else {
+            crate::site::OBS_BODY
+        };
         if index >= packets.len() {
             break;
         }
@@ -1740,18 +1825,23 @@ fn stock_series(
                 return Err("OBS_01 stock registration MID".into());
             }
         } else {
-            let ack = parse(index + 1)?;
+            if u32::from(message.message_id().get()) != mid_base + sequence {
+                return Err("stock notification MID".into());
+            }
+            let Some(reply) = reply else {
+                continue;
+            };
+            let ack = parse(reply)?;
             let valid = if reset && index == 6 {
                 ack.ty() == Type::Reset && ack.code() == Code::EMPTY && ack.token().is_empty()
             } else {
                 ack.is_empty_ack()
             };
-            if packets[index + 1].src != client
-                || packets[index + 1].dst != server
+            if packets[reply].src != client
+                || packets[reply].dst != server
                 || !valid
                 || ack.message_id() != message.message_id()
-                || packets[index + 1].bytes.len() != 4
-                || u32::from(message.message_id().get()) != mid_base + sequence
+                || packets[reply].bytes.len() != 4
             {
                 return Err("OBS_01 stock notification ACK".into());
             }
