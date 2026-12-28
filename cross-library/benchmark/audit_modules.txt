@@ -11,6 +11,7 @@ test_discovery
 test_interruption
 test_libcoap_limit
 test_native_comparison
+test_native_observe
 test_native_prerequisites
 test_observe_block_replay
 test_observe_cancel_replay
