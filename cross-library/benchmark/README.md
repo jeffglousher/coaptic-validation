@@ -222,6 +222,35 @@ callback sizes and byte and format matches. Block2 GET counts compare
 each request token with the registration token. They do not count unique
 tokens. Recheck the captures before drawing conclusions about the wire.
 
+Use **Unavailable fixture** to find the positions that the selected roster
+cannot exercise. The filter must match the same column as the profile and
+census verdict. Counts describe eligibility, including positions missing
+a census receipt. They do not count observed skips. The position CSV adds
+the reason, prerequisite, next check and references only in unavailable
+columns. These positions overlap census totals. The reasons and DTLS notes in
+all views describe the reference checkout of the reader. Verify historical
+wording and backend choices at the linked revisions.
+
+The version 20 schedule has 16 unavailable positions.
+
+- OBS_02 needs a stock server that issues repeated NON notifications.
+  [RFC 7641 §3.5](https://www.rfc-editor.org/rfc/rfc7641.html#section-3.5)
+  allows the server to choose the type independently of registration.
+  This suite uses a NON GET. The [scenario notes](../../tests/plugtest/td-coap4/block.yml)
+  also permit CON registration.
+- All three DTLS_02 directions have an alert conflict. The [scenario](../../tests/plugtest/td-coap4/dtls.yml)
+  expects `decrypt_error`. For an invalid record MAC, [RFC 6347 §4.1.2.1](https://www.rfc-editor.org/rfc/rfc6347.html#section-4.1.2.1)
+  recommends discard and specifies `bad_record_mac` if an alert is sent.
+- The 12 DTLS_04 through DTLS_07 directions require [raw public key
+  negotiation](https://www.rfc-editor.org/rfc/rfc7250.html#section-7).
+  The scenario lists extension numbers 122 and 123. The [IANA registry](https://www.iana.org/assignments/tls-extensiontype-values/)
+  assigns 19 and 20. Keep that conflict open alongside the missing fixture.
+
+The DTLS directions share a transport backend. The successful-handshake
+descriptions specify `/secure` during setup and `/test` in the GET check.
+The [catalog](../../crates/coaptic-plugtest/expectations/catalog.json)
+uses `/secure`. A harness pass covers only the exercised path.
+
 The reader rejects repeated run attempts, unbound archives, conflicting
 versions for one suite commit and different Coaptic commits. Missing
 groups remain visible when at least one group is bound. Exit 0 means

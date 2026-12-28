@@ -35,7 +35,75 @@ DIRTY_NOTE = ("A dirty flag describes the suite checkout. It does not identify w
               "Check the job's preparation steps before reproducing it.")
 
 
+TRANSPORT_NOTE = ("In the reference suite, the hosted DTLS directions share the webrtc-dtls harness backend. "
+                  "A receipt cannot demonstrate independent transport stacks or native Coaptic DTLS.")
+RESOURCE_NOTE = ("The reference descriptions for DTLS_01, _03, _04 and _07 request /secure in setup but name /test in the GET check. "
+                 "The suite catalog selects /secure. A pass cannot establish both paths.")
+GAP_NOTE = ("Unavailable positions overlap the census totals, even when receipts are missing. "
+            "They earn no pass or exclusion. Prerequisites and DTLS notes come from the reader's "
+            "reference checkout. Check each linked revision for its own implementation and test wording.")
+RPK = {
+    "04": "Verify mutual raw key authentication and completed content delivery.",
+    "05": "Check the client's refusal of an untrusted server key and the prescribed certificate_unknown alert.",
+    "06": "Check the server's refusal of an untrusted client key and the prescribed certificate_unknown alert.",
+    "07": "Check retransmission, mutual authentication and content after losing each handshake datagram in turn.",
+}
+
+
+def prerequisite(td):
+    """Describe only positions already marked unavailable by the selected roster."""
+    if td == "TD_COAP_OBS_02":
+        return dict(kind="non", label="NON notifications",
+                    reason="The stock server fixture lacks repeated NON notifications. "
+                           "The registration type does not determine the notification type.",
+                    needed="The suite uses a NON GET for /obs-non. CoAP#4 also permits CON registration. "
+                           "Capture repeated NON notifications from the stock server. "
+                           "Check token, Observe order, format and client delivery. ACK occasional CON updates.",
+                    sources={"RFC 7641 §3.5": "https://www.rfc-editor.org/rfc/rfc7641.html#section-3.5"})
+    if td == "TD_COAP_DTLS_02":
+        return dict(kind="alert", label="Alert conflict",
+                    reason="The scenario prescribes decrypt_error. For an invalid record MAC, DTLS 1.2 "
+                           "recommends silent discard and requires bad_record_mac if an alert is sent.",
+                    needed="Resolve the literal alert requirement before grading. Keep refusal and recovery "
+                           "evidence separate. Neither silence nor a different alert satisfies this scenario.",
+                    sources={"RFC 6347 §4.1.2.1": "https://www.rfc-editor.org/rfc/rfc6347.html#section-4.1.2.1",
+                             "Erratum 4105 (reported)": "https://www.rfc-editor.org/errata/eid4105"})
+    if td.startswith("TD_COAP_DTLS_") and td[-2:] in RPK:
+        return dict(kind="rpk", label="Raw public keys",
+                    reason="The shared fixture lacks raw public key negotiation. CoAP#4 specifies extension "
+                           "numbers 122 and 123. IANA assigns 19 and 20 for the client and server respectively.",
+                    needed="Resolve the numbering conflict and verify both certificate type extensions. "
+                           "X.509 cannot substitute. " + RPK[td[-2:]],
+                    sources={"RFC 7250 §7": "https://www.rfc-editor.org/rfc/rfc7250.html#section-7",
+                             "IANA extension registry": "https://www.iana.org/assignments/tls-extensiontype-values/",
+                             "Erratum 5013 (held)": "https://www.rfc-editor.org/errata/eid5013"})
+    require(td == "TD_COAP_DTLS_03" or td.startswith("TD_COAP_OBS_"), "unmapped unavailable fixture")
+    return dict(kind="earlier", label="Earlier roster",
+                reason="This roster predates the required stock server fixture for this case.",
+                needed="Check a later roster with the same direction. Keep the original receipt unchanged.",
+                sources={})
+
+
+def gap_for(row, cell):
+    return row["prerequisite"] if cell["fixture"] == "Unavailable" else None
+
+
+def gap_counts(data, column):
+    counts = {}
+    for row in data["rows"]:
+        gap = gap_for(row, row["results"][column])
+        if gap:
+            label = gap["label"]
+            counts[label] = counts.get(label, 0) + 1
+    summary = " · ".join(f"{k} {v}" for k, v in counts.items())
+    return f"Unavailable positions {sum(counts.values())} · {summary}"
+
+
 def caveat(row):
+    if row["group"] == "DTLS":
+        if row["id"].endswith(("_01", "_03", "_04", "_07")):
+            return TRANSPORT_NOTE + " " + RESOURCE_NOTE
+        return TRANSPORT_NOTE
     return TOKEN_NOTE if row["id"] in ("TD_COAP_CORE_10", "TD_COAP_CORE_12") else ""
 
 
@@ -209,7 +277,10 @@ def compare(inputs):
     for row in rows:
         # Compare the entire path. A failure between two passes is still a change.
         row["changed"] = len({(r["status"], r["fixture"]) for r in row["results"]}) > 1
-    return dict(schema="plugtest-history/2", scope=" ".join((SCOPE, TOKEN_NOTE, DIRTY_NOTE)), runs=runs, rows=rows,
+        if any(cell["fixture"] == "Unavailable" for cell in row["results"]):
+            row["prerequisite"] = prerequisite(row["id"])
+    return dict(schema="plugtest-history/3", runs=runs, rows=rows,
+                scope=" ".join((SCOPE, TOKEN_NOTE, DIRTY_NOTE, TRANSPORT_NOTE, RESOURCE_NOTE, GAP_NOTE)),
                 changed=sum(row["changed"] for row in rows))
 
 
@@ -225,9 +296,11 @@ def export_csv(data):
     table.writerow(["id", "client", "server", "changed", "column", "run", "attempt",
                     "suite", "library", "suite_dirty", "receipt_version", "fixture", "status",
                     "archive_sha256", "group_sha256", "test_description", "workflow", "limitation",
-                    "scheduled_grade", "scheduled_sha256", "control_grade", "control_sha256"])
+                    "scheduled_grade", "scheduled_sha256", "control_grade", "control_sha256",
+                    "unavailable_reason", "reference_prerequisite", "reference_next_check", "references"])
     for r in data["rows"]:
         for run, result in zip(data["runs"], r["results"], strict=True):
+            gap = gap_for(r, result) or {}
             scheduled = result.get("blocks", {}).get("scheduled", {})
             control = result.get("blocks", {}).get("explicit", {})
             table.writerow([r["id"], r["client"], r["server"], r["changed"], run["column"],
@@ -235,7 +308,9 @@ def export_csv(data):
                             run["version"], result["fixture"], result["status"], run["archive_sha256"],
                             run["groups"][r["group"]], source(r, run), run_url(run), caveat(r),
                             scheduled.get("grade"), scheduled.get("receipt_sha256"),
-                            control.get("grade"), control.get("receipt_sha256")])
+                            control.get("grade"), control.get("receipt_sha256"),
+                            gap.get("label"), gap.get("reason"), gap.get("needed"),
+                            " ".join(sorted(gap.get("sources", {}).values()))])
     return stream.getvalue()
 
 
@@ -247,12 +322,24 @@ def markdown(data):
     lines = ["# Plugtest comparison", "", data["scope"], "",
              f"{data['changed']} of {len(data['rows'])} positions changed census verdict or fixture eligibility.",
              "Columns follow input order. Census totals include the full schedule.", "", *highlights(data), ""]
-    for run in data["runs"]:
+    for i, run in enumerate(data["runs"]):
         lines.extend([f"## {run['column']} · [run {run['acquisition']}]({run_url(run)})", "", counts(run), "",
-                      f"Suite `{run['suite']}` · dirty `{run['dirty']}` · receipt {run['version']}",
+                      gap_counts(data, i), "", f"Suite `{run['suite']}` · dirty `{run['dirty']}` · receipt {run['version']}",
                       f"Coaptic `{run['library']}`", f"Archive SHA-256 `{run['archive_sha256']}`", ""])
         if "block_receipts" in run:
             lines.extend([block_summary(run), ""])
+    lines += ["## Unavailable positions and reference prerequisites", ""]
+    for row in data["rows"]:
+        if "prerequisite" not in row:
+            continue
+        gap = row["prerequisite"]
+        tests = [f"[{run['column']}]({source(row, run)})"
+                 for run, cell in zip(data["runs"], row["results"], strict=True) if gap_for(row, cell)]
+        refs = [f"[{key}]({value})" for key, value in sorted(gap["sources"].items())]
+        lines.extend([f"### {row['id']} · {row['client']} → {row['server']} · {gap['label']}", "",
+                      "Test descriptions " + " · ".join(tests), "", gap["reason"], "", gap["needed"], ""])
+        if refs:
+            lines.extend([" · ".join(refs), ""])
     if has_blocks(data):
         lines.extend(["## Stock blockwise Observe", "", BLOCK_SCOPE, "", "[All starts](observe-starts.csv)", ""])
         for row in data["rows"]:
@@ -300,6 +387,11 @@ def card(row, run, cell):
     tone = {"PASS": "pass", "MISSING": "gap", "SKIP": "gap"}.get(status, "error")
     details = ""
     label = cell_label(cell)
+    gap = gap_for(row, cell)
+    if gap:
+        label += " · " + gap["label"]
+        details = f"<p>{escape(gap['reason'])}</p><p>{escape(gap['needed'])}</p>"
+        details += "".join(f'<a href="{escape(url)}">{escape(name)}</a>' for name, url in sorted(gap["sources"].items()))
     if "blocks" in cell:
         grades = {item["grade"] for item in cell["blocks"].values()}
         if "FAIL" in grades:
@@ -329,11 +421,11 @@ def page(data):
     scope = f"<p>{BLOCK_SCOPE}</p>" if has_blocks(data) else ""
     headings = "".join(f'<th scope="col">{r["column"]} · {r["suite"][:8]}</th>' for r in runs)
     sources = []
-    for r in runs:
+    for i, r in enumerate(runs):
         note = f"<p>{block_summary(r)}</p>" if "block_receipts" in r else ""
         sources.append(f"""<article id="source-{r['column']}">
         <h2>{r['column']} · suite {r['suite'][:8]} · <a href="{run_url(r)}">run {r['acquisition']}</a></h2>
-        <p>{counts(r)}</p>{note}<details><summary>Source and evidence</summary>
+        <p>{counts(r)}</p><p>{escape(gap_counts(data, i))}</p>{note}<details><summary>Source and evidence</summary>
         <p>Suite <code>{r['suite']}</code> · dirty {r['dirty']} · receipt {r['version']}</p>
         <p>Coaptic <code>{r['library']}</code></p>
         <p>Archive SHA-256 <code>{r['archive_sha256']}</code></p>
@@ -343,7 +435,8 @@ def page(data):
         cells = "".join(card(row, run, v) for run, v in zip(runs, row["results"], strict=True))
         states = " ".join(v["status"] for v in row["results"])
         profiles = " ".join(profile_filter(v) for v in row["results"])
-        body.append(f"""<tr data-profile="{profiles}" data-state="{states}" data-client="{row['client']}" data-server="{row['server']}"
+        gaps = " ".join((gap_for(row, v) or {}).get("kind", "-") for v in row["results"])
+        body.append(f"""<tr data-gap="{gaps}" data-profile="{profiles}" data-state="{states}" data-client="{row['client']}" data-server="{row['server']}"
         data-group="{row['group']}" data-change="{int(row['changed'])}">
         <th scope="row">{row['id'][8:]}{' · changed' if row['changed'] else ''}<br>{row['client']} → {row['server']}</th>{cells}</tr>""")
     filters = []
@@ -353,6 +446,10 @@ def page(data):
         choices = "".join(f'<option value="{item}">{options[item] if key == "change" else item}</option>'
                           for item in options)
         filters.append(f'<label>{title}<select id="{key}"><option value="">All</option>{choices}</select></label>')
+    kinds = {r["prerequisite"]["kind"]: r["prerequisite"]["label"] for r in rows if "prerequisite" in r}
+    choices = "".join(f'<option value="{key}">{escape(title)}</option>' for key, title in kinds.items())
+    filters.append(f'<label>Unavailable fixture<select id="gap"><option value="">No restriction</option>'
+                   f'<option value="all">All unavailable</option>{choices}</select></label>')
     if has_blocks(data):
         filters.append("""<label>Stock Observe<select id="profile"><option value="">All profiles</option>
         <option value="stock">Blockwise cases</option><option value="no-scheduled">Scheduled receipt missing</option>
@@ -374,7 +471,7 @@ Columns follow input order. A newly observed failure may reflect new coverage.
 <a href="#filters">Jump to filters</a>
 <nav><a href="summary.md">Markdown</a> · <a href="positions.csv">CSV</a> · <a href="record.json">JSON</a>{extra}</nav>
 <h2>Full schedule · all directions</h2>{''.join(sources)}
-<h2>Find a position</h2>{scope}<p>Filters affect rows only. Census verdict and profile must match in the same column. Select a verdict for its fixture requirement,
+<h2>Find a position</h2>{scope}<p>Filters affect rows only. Census verdict, profile and fixture must match in the same column. Select a verdict for its fixture requirement,
 test description and evidence. A skip or missing result earns no credit.</p>
 <form id="filters">{''.join(filters)}<button type="button" id="changes">Show census or eligibility changes</button><button type="reset">Reset</button></form>
 <output tabindex="-1" id="shown" aria-live="polite">{len(rows)} positions</output>
@@ -426,12 +523,15 @@ function update() {
     const col = document.getElementById("revision").value;
     const verdict = document.getElementById("state").value;
     const profile = document.getElementById("profile")?.value;
+    const unavailable = document.getElementById("gap").value;
+    const gaps = row.dataset.gap.split(" ");
     const profiles = row.dataset.profile.split(" ");
     const match = row.dataset.state.split(" ").some((value, i) =>
       (!col || Number(col) === i) && (!verdict || value === verdict) &&
+      (!unavailable || (unavailable === "all" ? gaps[i] !== "-" : gaps[i] === unavailable)) &&
       (!profile || profiles[i].split(",").includes(profile)));
     row.hidden = !match || controls.some(c =>
-      !["revision", "state", "profile"].includes(c.id) && c.value && row.dataset[c.id] !== c.value);
+      !["revision", "state", "profile", "gap"].includes(c.id) && c.value && row.dataset[c.id] !== c.value);
     if (!row.hidden) visible++;
   }
   document.getElementById("shown").textContent = visible + " of " + rows.length + " positions";
