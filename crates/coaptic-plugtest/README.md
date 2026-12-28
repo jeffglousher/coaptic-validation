@@ -42,7 +42,30 @@ are valid in [RFC 7252 Section 5.3.1](https://www.rfc-editor.org/rfc/rfc7252.htm
 Older CORE_10 and CORE_12 passes without packet evidence leave the token length
 unverified.
 
-The receipt omits packets and diagnostics. Keep the enclosing archive and its
+### Empty-token server controls
+
+Run `cargo test --locked -p coaptic-plugtest --test interop token_server_controls`
+for four additional unprotected IPv4 loopback exchanges. Stock coap 0.28.1
+requests /test from each server, once with four token bytes (CORE_10) and
+once with an empty token (CORE_12). Require the two actual datagrams,
+matching message ID and token, ACK 2.05, text/plain and delivery of the
+fixture body. The stock self-pair shares its SDK and serves as a control.
+These trials do not change the 177 scheduled positions or give another
+client credit for generating the request.
+
+The pinned Coaptic App adapter uses the default token generator.
+`cargo test --locked -p coaptic-plugtest --lib token_fixture_app_binding -- --nocapture`
+checks whether that App profile can bind explicit lengths zero and eight,
+without sending. A binding refusal describes capability. It cannot grade a
+server or diagnose a protocol violation.
+
+With `COAPTIC_OBSERVE_CAPTURE_DIR` set, `token-controls.json` sits outside
+the census. It contains only role and test identifiers, fixed verdicts,
+the hosted identity when applicable and allowlisted direct CoAP frames.
+Unexpected traffic cannot be exported as a successful control. See the
+[offline reader](../../cross-library/benchmark/README.md#inspect-empty-token-server-controls).
+
+The census receipt omits packets and diagnostics. Keep the enclosing archive and its
 source identity together. Use separate wire evidence for independent replay.
 A group result alone cannot assign individual grades.
 

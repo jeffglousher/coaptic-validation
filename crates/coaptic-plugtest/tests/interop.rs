@@ -329,18 +329,10 @@ fn census_rejects_noncanonical_attempts() {
     census_report("OBS", &[], Some([&revision, &revision, "1", "02"]));
 }
 
-fn save_census(name: &str, rows: &[serde_json::Value]) {
-    let Some(dir) = std::env::var_os("COAPTIC_OBSERVE_CAPTURE_DIR") else {
-        return;
-    };
-    // The focused CORE_01 check overlaps the full CORE group.
-    if name == "CORE_01" {
-        return;
-    }
-    assert!(matches!(name, "CORE" | "BLOCK" | "LINK" | "OBS" | "DTLS"));
+fn identified_report(name: &str, rows: &[serde_json::Value]) -> serde_json::Value {
     // Read only the four public identifiers. A hosted run must never fall
     // back to a local receipt when an identity is absent or malformed.
-    let report = if std::env::var_os("GITHUB_ACTIONS").is_some() {
+    if std::env::var_os("GITHUB_ACTIONS").is_some() {
         let fields = [
             "COAPTIC_PREPARED_CAPTURE_SUITE",
             "COAPTIC_PREPARED_CAPTURE_CORE",
@@ -351,7 +343,19 @@ fn save_census(name: &str, rows: &[serde_json::Value]) {
         census_report(name, rows, Some(fields.each_ref().map(String::as_str)))
     } else {
         census_report(name, rows, None)
+    }
+}
+
+fn save_census(name: &str, rows: &[serde_json::Value]) {
+    let Some(dir) = std::env::var_os("COAPTIC_OBSERVE_CAPTURE_DIR") else {
+        return;
     };
+    // The focused CORE_01 check overlaps the full CORE group.
+    if name == "CORE_01" {
+        return;
+    }
+    assert!(matches!(name, "CORE" | "BLOCK" | "LINK" | "OBS" | "DTLS"));
+    let report = identified_report(name, rows);
     let dir = std::path::PathBuf::from(dir).join("census");
     std::fs::create_dir_all(&dir).unwrap();
     let file = std::fs::File::create_new(dir.join(format!("{name}.json")))
@@ -573,6 +577,126 @@ fn direct_matrix(extended: bool) {
         serde_json::to_writer(file, &report).unwrap();
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+// Supplemental controls deliberately use a client that can select both
+// lengths. Keep these separate from every scheduled role, including repeats.
+fn token_control_frames(td: &str, cap: &coaptic_plugtest::pcap::Capture) -> Option<[Vec<u8>; 2]> {
+    let token: &[u8] = match td {
+        "TD_COAP_CORE_12" => &[],
+        "TD_COAP_CORE_10" => &[0xc0, 0xc1, 0xc2, 0xc3],
+        _ => return None,
+    };
+    let packets = cap.snapshot();
+    let [q, a] = packets.as_slice() else {
+        return None;
+    };
+    if q.decrypted
+        || a.decrypted
+        || q.src == q.dst
+        || q.src != a.dst
+        || q.dst != a.src
+        || !q.src.ip().is_loopback()
+        || !q.dst.ip().is_loopback()
+        || q.src.port() == 0
+        || q.dst.port() == 0
+        || q.t_ns > a.t_ns
+    {
+        return None;
+    }
+    // Only allow the fixed public GET and response. No socket addresses,
+    // unknown options, random tokens, or diagnostics enter the receipt.
+    let mid = q.bytes.get(2..4)?;
+    let tkl = u8::try_from(token.len()).ok()?;
+    let get = [&[0x40 | tkl, 1][..], mid, token, b"\xb4test"].concat();
+    let content = [
+        &[0x60 | tkl, 69][..],
+        mid,
+        token,
+        b"\xc0\xff",
+        coaptic_plugtest::site::TEST_BODY,
+    ]
+    .concat();
+    if q.bytes != get || a.bytes != content {
+        return None;
+    }
+    Some([q.bytes.clone(), a.bytes.clone()])
+}
+
+#[test]
+fn token_fixture_export_refuses_extra_or_foreign_data() {
+    for (td, token) in [
+        ("TD_COAP_CORE_10", &[0xc0, 0xc1, 0xc2, 0xc3][..]),
+        ("TD_COAP_CORE_12", &[][..]),
+    ] {
+        let cap = token_exchange(token, token, true);
+        assert!(token_control_frames(td, &cap).is_none());
+        let mut packets = cap.snapshot();
+        let n = packets[1].bytes.len();
+        packets[1].bytes.truncate(n - 2);
+        packets[1]
+            .bytes
+            .extend_from_slice(coaptic_plugtest::site::TEST_BODY);
+        let check =
+            |data| token_control_frames(td, &coaptic_plugtest::pcap::Capture::from_packets(data));
+        assert!(check(packets.clone()).is_some());
+        for i in 0..2 {
+            for j in 0..packets[i].bytes.len() {
+                let mut changed = packets.clone();
+                changed[i].bytes[j] ^= 1;
+                assert!(check(changed).is_none());
+            }
+        }
+        let mut changed = packets.clone();
+        changed[0].decrypted = true;
+        assert!(check(changed).is_none());
+        let mut changed = packets.clone();
+        changed[1].src = changed[1].dst;
+        assert!(check(changed).is_none());
+        let mut changed = packets.clone();
+        changed[0].t_ns = 2;
+        changed[1].t_ns = 1;
+        assert!(check(changed).is_none());
+        packets.push(packets[1].clone());
+        assert!(check(packets).is_none());
+    }
+}
+
+#[test]
+fn token_server_controls_use_stock_client_for_both_lengths() {
+    let mut rows = Vec::new();
+    let mut failed = Vec::new();
+    for id in ["TD_COAP_CORE_10", "TD_COAP_CORE_12"] {
+        for server in ["coaptic", "coap-rs"] {
+            let result = runner::run_td(
+                id,
+                Pair {
+                    client: "coap-rs",
+                    server,
+                },
+            );
+            let frames = token_control_frames(id, &result.capture);
+            let mut status = verdict(&result);
+            if status == Verdict::Pass && frames.is_none() {
+                status = Verdict::Fail;
+            }
+            let mut row = census_row(&result, &status);
+            if status != Verdict::Pass {
+                failed.push((id, server, status));
+            }
+            row["frames"] = serde_json::json!(frames);
+            rows.push(row);
+        }
+    }
+    if let Some(dir) = std::env::var_os("COAPTIC_OBSERVE_CAPTURE_DIR") {
+        let report = identified_report("TOKEN_CONTROLS", &rows);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file =
+            std::fs::File::create_new(std::path::PathBuf::from(dir).join("token-controls.json"))
+                .unwrap();
+        serde_json::to_writer(file, &report).unwrap();
+    }
+    assert!(failed.is_empty(), "supplemental token controls: {failed:?}");
 }
 
 #[test]
