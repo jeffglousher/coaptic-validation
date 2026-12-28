@@ -66,6 +66,69 @@ def with_profiles(attempt=2, *, omit=(), fail=(), missing=None, version=20, copy
     return raw, census.digest(raw), *pins
 
 
+class Prerequisites(unittest.TestCase):
+    def test_missing_receipts_keep_directional_prerequisites_without_skip_credit(self):
+        data = history.compare([sample(1, 18), with_profiles(missing="DTLS")])
+        self.assertEqual(data["runs"][1]["counts"]["MISSING"], 21)
+        self.assertEqual(data["runs"][1]["counts"]["SKIP"], 1)
+        for i, n in enumerate((18, 16)):
+            gaps = [(r["id"], r["server"], history.gap_for(r, r["results"][i])["kind"])
+                    for r in data["rows"] if history.gap_for(r, r["results"][i])]
+            self.assertEqual(len(gaps), n)
+            self.assertEqual(sum(g == "alert" for _, _, g in gaps), 3)
+            self.assertEqual(sum(g == "rpk" for _, _, g in gaps), 12)
+            self.assertEqual([(td, s) for td, s, g in gaps if g == "non"], [("TD_COAP_OBS_02", "coap-rs")])
+            self.assertEqual(sum(g == "earlier" for _, _, g in gaps), 2 if i == 0 else 0)
+        for view in (history.page(data), history.markdown(data)):
+            self.assertIn("Unavailable positions 16", view)
+            self.assertIn("Unavailable positions 18", view)
+            self.assertIn("122 and 123", view)
+            self.assertIn("19 and 20", view)
+            self.assertIn("bad_record_mac", view)
+            self.assertIn("repeated NON", view)
+            self.assertIn("webrtc-dtls", view)
+            self.assertIn("overlap the census totals", view)
+            self.assertIn("reference checkout", view)
+            self.assertIn("also permits CON registration", view)
+        self.assertIn('data-gap="earlier -"', history.page(data))
+        self.assertIn('data-gap="rpk rpk"', history.page(data))
+
+    def test_only_unavailable_cells_have_next_checks(self):
+        for version in history.VERSIONS:
+            data = history.compare([sample(1, int(version)), with_profiles()])
+            rows = list(csv.DictReader(io.StringIO(history.export_csv(data))))
+            for r in rows:
+                missing = r["fixture"] == "Unavailable"
+                for k in ("unavailable_reason", "reference_prerequisite", "reference_next_check"):
+                    self.assertEqual(bool(r[k]), missing)
+                if r["id"].startswith("TD_COAP_DTLS_"):
+                    self.assertIn("webrtc-dtls", r["limitation"])
+                    if r["id"].endswith(("01", "03", "04", "07")):
+                        self.assertIn("/secure", r["limitation"])
+                        self.assertIn("/test", r["limitation"])
+                if r["unavailable_reason"] == "Raw public keys":
+                    self.assertIn("iana.org", r["references"])
+                    self.assertIn("rfc7250.html#section-7", r["references"])
+                    if r["id"].endswith("05"):
+                        self.assertIn("untrusted server", r["reference_next_check"])
+                    if r["id"].endswith("06"):
+                        self.assertIn("untrusted client", r["reference_next_check"])
+
+    def test_reviewed_test_description_conflicts_still_apply(self):
+        source = census.CATALOG.parents[3] / "tests/plugtest/td-coap4"
+        dtls = (source / "dtls.yml").read_text(encoding="utf8")
+        self.assertIn("122 for the client_certificate_type and 123 for the server_certificate_type", dtls)
+        self.assertEqual(dtls.count("GET request to Server for /test resource"), 4)
+        self.assertIn("/secure with a non-empty representation", dtls)
+        self.assertEqual(dtls.count("Alert message (decrypt_error)"), 1)
+        self.assertEqual(dtls.count("Alert message (certificate_unknown)"), 2)
+        block = (source / "block.yml").read_text(encoding="utf8")
+        obs = block.split("TD_COAP_OBS_02:", 1)[1].split("TD_COAP_OBS_04:", 1)[0]
+        self.assertIn("/obs-non", obs)
+        self.assertIn("could as well be a confirmable request", obs)
+        self.assertEqual(obs.count("Type = 1 (NON)"), 2)
+
+
 class StockHistory(unittest.TestCase):
     def test_independent_profile_grades_and_scheduled_changes(self):
         control = ("TD_COAP_OBS_14", "explicit")
