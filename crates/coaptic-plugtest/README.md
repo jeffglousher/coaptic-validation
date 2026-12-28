@@ -18,11 +18,11 @@ integration groups write `census/{CORE,BLOCK,LINK,OBS,DTLS}.json` there. DTLS
 requires its feature. The expanded LINK capture mode uses a separate schedule.
 The focused CORE_01 repeat does not add another position.
 
-On GitHub Actions, each `plugtest-census/18` receipt includes the prepared
+On GitHub Actions, each `plugtest-census/20` receipt includes the prepared
 suite and library commits, workflow run ID and attempt. Captures require
 `COAPTIC_PREPARED_CAPTURE_SUITE` and `COAPTIC_PREPARED_CAPTURE_CORE` from
 the workflow inputs. Missing or malformed IDs stop the write.
-Local runs outside Actions emit `plugtest-census/17` without this identity.
+Local runs outside Actions emit `plugtest-census/19` without this identity.
 See the [archive reader](../../cross-library/benchmark/README.md#reconcile-the-hosted-plugtest-schedule)
 for the two verification modes.
 
@@ -94,17 +94,16 @@ This crate is the **App SUT**. The in-crate `cargo test --test plugtest` harness
 
 The default DTLS-enabled group schedule has 177 positions. The
 [archive reader](../../cross-library/benchmark/plugtest_census.py) permits
-a skip in exactly 18. Each position still needs a receipt. The table shows
+a skip in exactly 16. Each position still needs a receipt. The table shows
 which positions require execution. Read the actual grade from the receipt.
 
 | Group | Coaptic → Coaptic | Coaptic → coap-rs | coap-rs → Coaptic |
 | --- | --- | --- | --- |
 | CORE, BLOCK and LINK | All 39 | All 39 | All 39 |
-| OBS | All 13 | OBS_01 and OBS_04 through OBS_12 | All 13 |
+| OBS | All 13 | OBS_01 and OBS_04 through OBS_14 | All 13 |
 | DTLS | DTLS_01 and DTLS_03 | DTLS_01 and DTLS_03 | DTLS_01 and DTLS_03 |
 
-Three Observe cases still need stock server controls (OBS_02,
-OBS_13 and OBS_14). With coap-rs
+OBS_02 still needs stock NON notifications. With coap-rs
 as client, OBS_06 checks the response after a restart and OBS_11 checks
 application delivery after ACK loss. A failed check in any of these
 mixed directions must stay visible. The focused tests below have their own
@@ -472,6 +471,30 @@ OBS05's separate updated-Observe retransmission requirement, sustained hostile
 traffic availability, or protected interoperability. See
 [#429](https://github.com/jeffglousher/coaptic/issues/429).
 
+### Stock server and blockwise Observe
+
+For OBS_13 and OBS_14 the Coaptic client registers without a Block2
+preference. A separate stock publisher writes each version over UDP before
+registration or update. The coap 0.28.1 server owns observation, storage,
+ETag generation and slicing. Both starting sizes in OBS_14 get a new server
+and client even if the first run stops early. A missing delivery stops that
+series. The grade requires the publisher exchange, matching client and server
+taps, complete callback bodies, text/plain, ACK and CON ownership, sequence,
+ETag consistency and a distinct token for each additional GET relative to
+its observation. Requiring Size2, a stable ETag on a return to the same
+bytes, and unchanged Max-Age within a transfer are fixture rules. The stock
+site sets no custom Max-Age. Receipts count intermediate 2.31 replies with
+the Block1 M bit set separately. Publication checks establish the setup
+for Observe and give no Block1 conformance credit.
+
+Run `stock_block_explicit_control_acquisition` to request a 1,024-byte
+maximum at registration. Its test checks collection and body delivery.
+Read the separate protocol verdict even when that test completes. This
+control cannot replace an implicit-size run. With `COAPTIC_OBSERVE_CAPTURE_DIR`
+each profile writes per-start counts under `stock-block-observe/`. To retain
+the stock server tap locally, set `COAPTIC_OBSERVE_PRIVATE_DIR` to a fresh
+private directory. GitHub Actions ignores this private setting.
+
 ### Complete large Observe representations
 
 `observe_large_complete_block2_snapshots` executes literal TD_COAP_OBS_13 with
@@ -495,7 +518,7 @@ The tap sends no CoAP messages and performs no reassembly.
 
 Two adapter tests check invalid path or
 version, occupied command preservation, unchanged fixture state, full-delivery
-recovery and reset. The coap-rs server direction remains SKIP. Set
+recovery and reset. Set
 `COAPTIC_OBSERVE_CAPTURE_DIR` to retain `obs-13-coaptic.pcap` and `obs-13-coap-rs.pcap`.
 
 This is one-observer plaintext qualification with two subsequent notifications.
@@ -521,7 +544,7 @@ and exact empty ACKs. Thirty-three trace mutations must fail, including malforme
 Block2 on small bodies and the three paired token mutations above. Two adapter tests
 cover invalid path/version, missing server, occupied command preservation,
 unchanged state/no traffic on refusal, valid delivery recovery and server reset.
-Unsupported directions remain SKIP. `COAPTIC_OBSERVE_CAPTURE_DIR` retains
+`COAPTIC_OBSERVE_CAPTURE_DIR` retains
 `obs-14-coaptic.pcap` and `obs-14-coap-rs.pcap`.
 
 This is plaintext loopback qualification of one observer and two subsequent

@@ -275,6 +275,20 @@ impl Catalog {
 /// Grade one TD.
 pub fn grade_td(td: &str, expect: &ExpectTd, capture: &Capture) -> Result<(), String> {
     let packets = capture.snapshot();
+    // BERT shares a conceptual size with SZX 6. Inspect the actual UDP
+    // encoding before converting either Block option to a byte count.
+    for p in &packets {
+        if (expect.dtls.is_none() || p.decrypted)
+            && decode(&p.bytes).is_ok_and(|m| {
+                m.options().any(|o| {
+                    matches!(o.number().get(), 23 | 27)
+                        && o.value().last().is_some_and(|v| v & 7 == 7)
+                })
+            })
+        {
+            return Err(format!("{td}: BERT is not a UDP block size"));
+        }
+    }
     if matches!(td, "TD_COAP_CORE_15" | "TD_COAP_CORE_16") {
         // One lost GET, one retry, then the complete piggybacked or separate exchange.
         let count = if td == "TD_COAP_CORE_15" { 3 } else { 5 };
@@ -2579,6 +2593,26 @@ fn grade_block1(
         return Err(format!("{td}: incomplete upload or response"));
     }
     Ok(())
+}
+
+#[test]
+fn stock_block_udp_rejects_bert_before_size_conversion() {
+    for (id, option) in [
+        ("TD_COAP_BLOCK_01", 10),
+        ("TD_COAP_BLOCK_03", 14),
+        ("TD_COAP_OBS_13", 10),
+        ("TD_COAP_OBS_14", 10),
+    ] {
+        let capture = Capture::new();
+        capture.push(
+            "127.0.0.1:40000".parse().unwrap(),
+            "127.0.0.1:5683".parse().unwrap(),
+            &[0x40, 1, 0, 1, 0xd1, option, 23],
+            false,
+        );
+        let error = Catalog::load().unwrap().grade(id, &capture).unwrap_err();
+        assert!(error.contains("BERT"), "{id} {error}");
+    }
 }
 
 fn block_view(packet: &Packet) -> Result<ParsedView, String> {

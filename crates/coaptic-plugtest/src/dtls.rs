@@ -341,6 +341,7 @@ fn run_one(id: &str, pair: Pair) -> TdResult {
             id: id.to_owned(),
             pair,
             error: Some(format!("SKIP: {reason}")),
+            block_starts: Vec::new(),
             capture: Capture::new(),
         };
     }
@@ -357,6 +358,7 @@ fn run_one(id: &str, pair: Pair) -> TdResult {
                 id: id.to_owned(),
                 pair,
                 error: grade.err(),
+                block_starts: Vec::new(),
                 capture,
             }
         }
@@ -364,6 +366,7 @@ fn run_one(id: &str, pair: Pair) -> TdResult {
             id: id.to_owned(),
             pair,
             error: Some(e.0),
+            block_starts: Vec::new(),
             capture: Capture::new(),
         },
     }

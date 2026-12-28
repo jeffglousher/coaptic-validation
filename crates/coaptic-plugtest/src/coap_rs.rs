@@ -1,5 +1,7 @@
 //! [`CoapRsPeer`]: first external backend (`coap` / coap-rs on crates.io).
 
+pub(crate) mod blocks;
+
 use std::net::{SocketAddr, UdpSocket};
 use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
 use std::sync::{Arc, Mutex};

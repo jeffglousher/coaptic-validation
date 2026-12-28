@@ -57,7 +57,7 @@ def capture(events, dual=False, *, gap=162_000_000, skew=None):
 
 
 def archive(edit=None):
-    obs = hosted()["OBS"]
+    obs = hosted(before_blocks=True)["OBS"]
     obs["schema"] = "plugtest-census/14"
     for row in obs["rows"]:
         if row["id"] in ("TD_COAP_OBS_05", "TD_COAP_OBS_07", "TD_COAP_OBS_08") and row["server"] == "coap-rs":

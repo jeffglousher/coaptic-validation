@@ -60,6 +60,12 @@ class TokenControls(unittest.TestCase):
         self.assertEqual(replay.audit(raw, replay.digest(raw), SUITE, LIBRARY,
                                       acquisition="418.2", receipt_version=18)["controls"],
                          current["controls"])
+        for group in (replay.CORE, replay.CONTROLS):
+            data[group]["schema"] = "plugtest-census/20"
+        raw = packed(data)
+        self.assertEqual(replay.audit(raw, replay.digest(raw), SUITE, LIBRARY,
+                                      acquisition="418.2", receipt_version=20)["controls"],
+                         current["controls"])
         data = sample()
         for r in data[replay.CORE]["rows"]:
             if r["id"] == "TD_COAP_CORE_12" and r["client"] == "coaptic":

@@ -60,6 +60,35 @@ pub fn peer_by_name(name: &str) -> Result<Box<dyn Peer>, PeerError> {
     }
 }
 
+/// Sanitized counts for one native server lifetime. No endpoint data.
+#[derive(Debug, Default, serde::Serialize)]
+pub struct BlockStart {
+    /// First representation in this attempt.
+    pub initial: u8,
+    /// Server tap, including the publishing peer.
+    pub packets: usize,
+    /// Published versions confirmed by the publishing client.
+    pub published: usize,
+    /// Application delivery sizes in order.
+    pub deliveries: Vec<usize>,
+    /// Number with all the expected bytes for their step.
+    pub matching_bodies: usize,
+    /// Number reporting text/plain.
+    pub matching_formats: usize,
+    /// Every completed publication also checked at the server tap.
+    pub publisher_verified: bool,
+    /// Observer and server saw the same observer datagrams in causal order.
+    pub taps_verified: bool,
+    /// All requirements satisfied for this start.
+    pub passed: bool,
+}
+
+/// Request a 1024-byte maximum explicitly. This control is never scheduled.
+pub fn explicit_stock_block_controls() -> [TdResult; 2] {
+    let _guard = harness_lock();
+    ["TD_COAP_OBS_13", "TD_COAP_OBS_14"].map(|id| crate::coap_rs::blocks::run(id, true))
+}
+
 /// Outcome of one TD × pair.
 #[derive(Debug)]
 pub struct TdResult {
@@ -69,6 +98,8 @@ pub struct TdResult {
     pub pair: Pair,
     /// `None` if the run and grade succeeded.
     pub error: Option<String>,
+    /// Per-start receipts for the stock Observe Block2 server only.
+    pub block_starts: Vec<BlockStart>,
     /// Merged capture (for debugging / PCAP dump).
     pub capture: Capture,
 }
@@ -137,8 +168,15 @@ fn run_locked(id: &str, pair: Pair, extended: bool) -> TdResult {
             id: id.to_owned(),
             pair,
             error: Some(format!("SKIP: {reason}")),
+            block_starts: Vec::new(),
             capture: Capture::new(),
         };
+    }
+    if pair.client == "coaptic"
+        && pair.server == "coap-rs"
+        && matches!(id, "TD_COAP_OBS_13" | "TD_COAP_OBS_14")
+    {
+        return crate::coap_rs::blocks::run(id, false);
     }
     if matches!(
         id,
@@ -197,6 +235,7 @@ fn run_locked(id: &str, pair: Pair, extended: bool) -> TdResult {
                 id: id.to_owned(),
                 pair,
                 error: Some(e.0),
+                block_starts: Vec::new(),
                 capture: Capture::new(),
             };
         }
@@ -208,6 +247,7 @@ fn run_locked(id: &str, pair: Pair, extended: bool) -> TdResult {
                 id: id.to_owned(),
                 pair,
                 error: Some(e.0),
+                block_starts: Vec::new(),
                 capture: Capture::new(),
             };
         }
@@ -219,6 +259,7 @@ fn run_locked(id: &str, pair: Pair, extended: bool) -> TdResult {
                 id: id.to_owned(),
                 pair,
                 error: Some(format!("start_server: {e}")),
+                block_starts: Vec::new(),
                 capture: Capture::new(),
             };
         }
@@ -276,6 +317,7 @@ fn run_locked(id: &str, pair: Pair, extended: bool) -> TdResult {
             id: id.to_owned(),
             pair,
             error: run.err().map(|e| e.0),
+            block_starts: Vec::new(),
             capture,
         };
     }
@@ -387,6 +429,7 @@ fn grade_td(
         id: id.to_owned(),
         pair,
         error,
+        block_starts: Vec::new(),
         capture,
     }
 }
@@ -1717,6 +1760,7 @@ pub fn run_suite(ids: &[&str], pairs: &[Pair]) -> Vec<TdResult> {
                             "SKIP: {}",
                             catalog::skip_reason(id).unwrap_or("dtls feature")
                         )),
+                        block_starts: Vec::new(),
                         capture: Capture::new(),
                     });
                 }
