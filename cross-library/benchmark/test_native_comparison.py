@@ -9,6 +9,8 @@ import unittest
 from unittest.mock import patch
 
 import native_comparison as nc
+import native_replay as replay
+import wire
 
 
 def sample():
@@ -41,6 +43,152 @@ def sample():
 
 def compare(register, review):
     return nc.reconcile(register, review, "c"*64, "d"*64)
+
+
+class SourceReplay(unittest.TestCase):
+    def test_five_peers_cover_both_roles_and_all_directed_pairs(self):
+        cases = json.loads(Path(__file__).with_name("cases.json").read_bytes())["cases"]
+        roster = replay.schedule({case["id"]: case for case in cases})
+        self.assertEqual(len(roster), 370)
+        for name in ("I-GET", "I-BLOCK2-LOSS"):
+            self.assertEqual({(actor, peer) for td, role, actor, peer in roster if td == name},
+                             {(a, b) for a in replay.STACKS for b in replay.STACKS if a != b})
+        self.assertEqual({role for td, role, actor, _ in roster if td == "P-GET"}, {"client", "server"})
+
+    def test_changed_history_or_copied_attempt(self):
+        reg, _ = sample()
+        entry = reg["rows"][0]
+        cell = entry["cell"]
+        cell["historical"] = "#/historical/rows/0"
+        reg["revisions"] = dict(core="c", suite="s")
+        old = dict(scheduled=True, requirement=cell["expected"], status="PASS",
+                   role="pair", actor="north", server="south", case="I-GET",
+                   obligation=entry["obligation"], trials=deepcopy(entry["trials"]))
+        reg["images"] = {k: reg["images"][nc.CLEAN] for k in replay.ATTEMPTS}
+        entry["attempts"] = {k: dict(entry["attempts"][nc.CLEAN], loss=None) for k in replay.ATTEMPTS}
+        attempt = dict(entry["attempts"][nc.CLEAN])
+        del attempt["pointer"], attempt["evidence_type"]
+        matrix = dict(schema="private-coap-view/58",
+                      historical=dict(rows=[old], versions=reg["versions"], archive_core="c", archive_suite="s"),
+                      common={k: dict(rows=[dict(attempt)], images=reg["images"][k]) for k in replay.ATTEMPTS})
+        replay.check_history(reg, matrix)
+        for key, value in (("scheduled", 1), ("status", "FAIL"), ("trials", []), ("actor", "south")):
+            bad = deepcopy(matrix)
+            bad["historical"]["rows"][0][key] = value
+            with self.assertRaises(ValueError):
+                replay.check_history(reg, bad)
+        for name in replay.ATTEMPTS:
+            bad = deepcopy(matrix)
+            bad["common"][name]["rows"][0]["index"] = False
+            with self.assertRaisesRegex(ValueError, "matrix attempt"):
+                replay.check_history(reg, bad)
+
+    @staticmethod
+    def events(*messages):
+        return [dict(direction="reference-to-client" if i == 1 else "client-to-reference",
+                     local_port=4001, peer_port=4002, hex=msg.hex()) for i, msg in enumerate(messages)]
+
+    def test_packet_pass_requires_independent_wire_and_application_match(self):
+        case = dict(id="P-GET", kind="get", path="test", body="answer", code=69)
+        request = wire.request("test")
+        response = wire.response(wire.ACK, 69, wire.REQUEST_MID, wire.REQUEST_TOKEN, b"answer")
+        raw = self.events(request, response)
+        row = dict(case=case["id"], implementation="north", role="client", status="PASS", reason="Observed the declared acceptance criteria.",
+                   observed=dict(datagrams=raw, elapsed_ms=1, client_stdout="RESULT 69 616e73776572", client_exit=0))
+        attempt = dict(case=case["id"], actor="north", server="", role="client", status="PASS",
+                       reason="Observed the declared acceptance criteria.", datagrams=2, loss=None)
+        seen = set()
+        self.assertEqual(replay.check_result(case, row, attempt, seen), "UDP replay")
+        with self.assertRaisesRegex(ValueError, "reused"):
+            replay.check_result(case, deepcopy(row), attempt, seen)
+        for key, value in (("client_stdout", "RESULT 69"), ("datagrams", raw[:1]),
+                           ("datagrams", raw[::-1]), ("client_exit", False)):
+            bad = deepcopy(row)
+            bad["observed"][key] = value
+            with self.assertRaises(ValueError):
+                replay.check_result(case, bad, attempt, set())
+        with self.assertRaisesRegex(ValueError, "clean result"):
+            replay.check_result(case, dict(row, client="north"), attempt, set())
+
+    def test_real_failure_before_loss_cannot_claim_drop(self):
+        case = dict(id="R-BLOCK2-LOSS", kind="block2-loss", path="large")
+        request = wire.request("large", extra_options=bytes.fromhex("c102"))
+        response = wire.response(wire.ACK, 69, wire.REQUEST_MID, wire.REQUEST_TOKEN,
+                                 wire.LARGE_BODY[:64], options=bytes.fromhex("d10a0a"))
+        follow = wire.request("large", mid=b"ab", extra_options=bytes.fromhex("c11a"))
+        raw = self.events(request, response, follow)
+        row = dict(case=case["id"], implementation="north", role="client", status="FAIL",
+                   reason="Block2 request must clear M", observed=dict(datagrams=raw, blocks=1, elapsed_ms=1))
+        attempt = dict(case=case["id"], actor="north", server="", role="client", status="FAIL",
+                       reason=row["reason"], datagrams=3, loss="not reached")
+        self.assertEqual(replay.check_result(case, row, attempt, set()), "Block2 failure replay")
+        with self.assertRaises(ValueError):
+            replay.check_result(case, row, dict(attempt, loss="injected"), set())
+        for key in ("request_retry_ms", "dropped_request", "fault"):
+            bad = deepcopy(row)
+            bad["observed"][key] = 1
+            with self.assertRaises(ValueError):
+                replay.check_result(case, bad, attempt, set())
+
+    def test_separate_client_send_order_and_pass_summary(self):
+        ok = "Observed the declared acceptance criteria."
+        case = dict(id="P-SEPARATE", kind="separate", path="test", body="A", code=69)
+        other = (int.from_bytes(wire.REQUEST_MID, "big") ^ 0x8000).to_bytes(2, "big")
+        ask = wire.request("test")
+        empty = wire.header(wire.ACK, 0, wire.REQUEST_MID)
+        reply = wire.response(wire.CON, 69, other, wire.REQUEST_TOKEN, b"A")
+        ack = wire.header(wire.ACK, 0, other)
+        packets = self.events(ask, empty, reply, ack)
+        packets[2]["direction"] = "reference-to-client"
+        row = dict(case=case["id"], implementation="north", role="client", status="PASS", reason=ok,
+                   observed=dict(datagrams=packets, elapsed_ms=1, client_stdout="RESULT 69 41", client_exit=0))
+        att = dict(case=case["id"], actor="north", server="", role="client", status="PASS",
+                   reason=ok, datagrams=4, loss=None)
+        self.assertEqual(replay.check_result(case, row, att, set()), "UDP replay")
+        with self.assertRaisesRegex(ValueError, "reason"):
+            replay.check_result(case, dict(row, reason="Failed"), dict(att, reason="Failed"), set())
+        packets.append(packets.pop(1))
+        with self.assertRaisesRegex(ValueError, "Empty ACK"):
+            replay.check_result(case, row, att, set())
+
+    def test_command_and_script_cannot_substitute_for_another_peer(self):
+        paths = {"coaptic": "coaptic-udp.exe", "coap-rs": "coap-rs-peer.exe",
+                 "go-coap": "common-coap.exe", "libcoap": "common-libcoap.exe", "aiocoap": "python.exe"}
+        scripts = {"coaptic": "coaptic-udp/src/main.rs", "coap-rs": "coap-rs-peer/src/main.rs",
+                   "aiocoap": "aiocoap_peer.py"}
+        peers = {name: dict(command=[cmd], bundled_adapter=name in scripts) for name, cmd in paths.items()}
+        peers["aiocoap"]["command"].append("aiocoap_peer.py")
+        for name, script in scripts.items():
+            path = Path(__file__).resolve().parent.parent / "peers" / script
+            peers[name]["bundled_adapter_source_sha256"] = sha256(path.read_bytes()).hexdigest()
+        replay.check_commands(peers)
+        for name in peers:
+            bad = deepcopy(peers)
+            other = next(k for k in peers if k != name)
+            bad[name]["command"] = peers[other]["command"]
+            with self.assertRaisesRegex(ValueError, "command"):
+                replay.check_commands(bad)
+        for name in scripts:
+            bad = deepcopy(peers)
+            del bad[name]["bundled_adapter_source_sha256"]
+            with self.assertRaisesRegex(ValueError, "source"):
+                replay.check_commands(bad)
+
+    def test_source_check_round_trip_and_no_new_grade(self):
+        record = compare(*sample())
+        before = deepcopy(record["coverage"])
+        record["source_replay"] = dict(scope=replay.SCOPE, suite="1"*40, core="2"*40, results="a"*64,
+                                       counts={"Record only": 1},
+                                       checks=[dict(index=0, outcome="Record only", row_sha256="d"*64)])
+        exports = nc.render(record)
+        self.assertEqual(exports, nc.render(json.loads(exports["record.json"])))
+        self.assertEqual(record["coverage"], before)
+        for name in ("summary.md", "index.html", "cells.csv"):
+            self.assertIn(b"Record only", exports[name])
+        self.assertIn(b"clean_row_sha256", exports["cells.csv"])
+        record["source_replay"]["checks"][0]["index"] = 1
+        with self.assertRaisesRegex(ValueError, "order"):
+            nc.render(record)
 
 
 class Comparison(unittest.TestCase):

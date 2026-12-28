@@ -334,11 +334,14 @@ def render(record):
     audit = record["omissions"]
     omitted_rows = {r["id"]: r for r in audit["positions"]} if audit else {}
     groups = record["coverage"]
+    replay = record.get("source_replay")
     fields = ("id", "case", "role", "actor", "version", "server", "server_version", "grade",
               "original", "followup", "profile", "actual", "limit", "evidence", "clean", "disposition",
               "execution", "testability", "missing_native", "expected", "next_step")
     export = [[*fields, "follow_up", "common_attempts", "historical_observations", "register_references",
                "coverage", "action", "clean_loss", "omission_observations", "omission_details"]]
+    if replay:
+        export[0].extend(["source_replay", "clean_row_sha256", "clean_results_sha256"])
     evidence = [["cell", "source", "use", "outcome", "observation", "container", "pointer", "slot", "sidecar"]]
     for row in register["rows"]:
         cell = row["cell"]
@@ -348,6 +351,10 @@ def render(record):
         export.append([*(cell[key] for key in fields), item.get("state", ""),
                        row["attempts"], row["trials"], row["references"], group["group"], group["action"],
                        row["attempts"][CLEAN].get("loss") or "", omitted_row.get("observations", []), omitted_row.get("detail", [])])
+        if replay:
+            proof = replay["checks"][cell["id"]]
+            require(proof["index"] == cell["id"], "replay order changed")
+            export[-1].extend([proof["outcome"], proof["row_sha256"], replay["results"]])
         for trial in item.get("supplements", []):
             usage = "control" if trial["source"] in review["control_sources"] else "follow-up"
             evidence.append([cell["id"], trial["source"], usage, trial["outcome"], trial["observation"],
@@ -373,6 +380,14 @@ def render(record):
                           ("Follow-up", [r["state"] for r in follow.values()])):
         for status, count in sorted(Counter(values).items()):
             lines.append(f"| {label} | {status} | {count} |")
+    if replay:
+        lines.extend(["", "## Clean source replay", "", replay["scope"], "",
+                      f"Suite `{replay['suite']}` and Coaptic `{replay['core']}`", "",
+                      f"Clean results SHA-256 `{replay['results']}`", "",
+                      "| Evidence check | Positions |", "|---|---:|"])
+        for name, count in sorted(replay["counts"].items()):
+            lines.append(f"| {name} | {count} |")
+        lines.extend(["", "Record only means no packet or vector result was replayed for that position."])
     lines.extend(["", "These views overlap. The table gives no new endpoint or readiness verdict.",
                   "", "## Positions", "", "| Cell | Workload | Role | Implementation | Server | Register | "
                   "Clean rebuild | Follow-up | Coverage |", "|---|---|---|---|---|---|---|---|---|"])
@@ -410,15 +425,23 @@ def main():
     parser.add_argument("--review-sha256", required=True)
     parser.add_argument("--omissions", type=Path)
     parser.add_argument("--omissions-sha256")
+    parser.add_argument("--source-matrix", type=Path)
+    parser.add_argument("--rebuild", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--verify", action="store_true")
     args = parser.parse_args()
     if (args.omissions is None) != (args.omissions_sha256 is None):
         parser.error("supply --omissions and --omissions-sha256 together")
+    if (args.source_matrix is None) != (args.rebuild is None):
+        parser.error("supply --source-matrix and --rebuild together")
     omissions = load(args.omissions, args.omissions_sha256) if args.omissions else None
     record = reconcile(load(args.register, args.register_sha256), load(args.review, args.review_sha256),
                        args.register_sha256, args.review_sha256,
                        omissions=omissions, omissions_pin=args.omissions_sha256)
+    if args.source_matrix is not None:
+        from native_replay import verify
+        record["source_replay"] = verify(record["register"], args.source_matrix, args.rebuild, load)
+        record["schema"] = "native-comparison/3"
     files = render(record)
     if not args.verify:
         args.out.mkdir()

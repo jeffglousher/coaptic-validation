@@ -91,6 +91,8 @@ Choose a status for details. A dash means outside this view. Scroll across for m
 const byId = id => document.getElementById(id);
 const data = JSON.parse(byId("input").textContent);
 const base = data.register, review = data.review;
+const proof = data.source_replay;
+if (proof) byId("view").add(new Option("Clean source replay", "replay"));
 const peers = Object.keys(base.versions).sort();
 const follow = new Map(review.rows.map(r => [r.cell, r]));
 const omissions = new Map((data.omissions?.positions || []).map(r => [r.id, r]));
@@ -110,13 +112,16 @@ const rows = base.rows.map(row => {
     [name, Object.fromEntries(actors.map(k => [k, base.images[name][k]]))]));
   const versions = [c.version, c.server_version, ...row.trials.flatMap(t => [t.suite, t.coaptic_core]),
                     ...((check?.supplements || []).flatMap(s => s.revisions || []))].filter(Boolean);
-  const profiles = fold([c.profile, ...row.trials.map(t => t.profile), builds,
+  const configurations = name => actors.map(k => builds[name][k].configuration);
+  const cleanProfiles = fold(configurations("Clean rebuild"));
+  const cleanVersions = [c.version, c.server_version, proof?.suite, proof?.core].filter(Boolean);
+  const profiles = fold([c.profile, ...row.trials.map(t => t.profile), ...names.flatMap(configurations),
                          ...(check?.supplements || []).map(s => s.source)]);
   const work = c.disposition === "Recorded" ? "" : (c.execution || c.disposition);
-  return {c, row, check, actors, builds, profiles, versions, accounting, omission,
-          search:fold([c.case, c.expected, c.references, row.obligation, c.missing_native, c.next_step,
+  return {c, row, check, actors, builds, profiles, versions, cleanProfiles, cleanVersions, accounting, omission,
+          search:fold([c.case, c.expected, c.references, row.obligation, row.basis.limit, c.missing_native, c.next_step,
                        c.profile, c.actual, c.limit, c.evidence, accounting.action, omission?.observations]),
-          values:{grade:c.grade, clean:c.clean, follow:check?.state || "", work, coverage:accounting.group}};
+          values:{replay:proof?.checks[c.id].outcome || "", grade:c.grade, clean:c.clean, follow:check?.state || "", work, coverage:accounting.group}};
 });
 const select = (id, values) => {
   const element = byId(id);
@@ -133,6 +138,11 @@ byId("scope").textContent = rows.length + " scheduled positions across " + peers
   "The follow-up view covers only those positions. Execution coverage counts each position once. " +
   (data.omissions ? omissions.size + " omitted nonpasses have a separate archive review." :
                     "No separate omission review supplied.");
+if (proof) {
+  byId("scope").append(" " + proof.scope + " Record only means no packet or vector outcome was replayed.");
+  const {checks, ...sources} = proof;
+  more(byId("context"), "Clean source replay and input hashes", sources);
+}
 const head = node("tr");
 for (const k of ["Workload · role", ...peers]) {
   const h = node("th", k);
@@ -170,6 +180,12 @@ function show(r, focus) {
   pair("Register", c.grade + " · " + c.disposition);
   pair("Execution coverage", r.accounting.group);
   pair("Clean evidence", row.attempts["Clean rebuild"].evidence_type);
+  if (proof) {
+    pair("Clean source replay", proof.checks[c.id].outcome);
+    pair("Clean row SHA-256", proof.checks[c.id].row_sha256);
+    pair("Rebuild suite", proof.suite);
+    pair("Rebuild Coaptic", proof.core);
+  }
   pair("Planned loss", row.attempts["Clean rebuild"].loss);
   pair("Original grade", c.original);
   if (c.original !== c.grade) {
@@ -215,6 +231,7 @@ function show(r, focus) {
   if (focus) detail.focus();
 }
 const tone = s => {
+  if (s === "Block2 failure replay") return "bad";
   if (s === "Packet pass") return "good";
   if (s === "Clean failure" || s === "Failed before loss") return "bad";
   if (["Pass needs review", "Needs hardware", "Nonpass omitted"].includes(s)) return "warn";
@@ -227,6 +244,7 @@ const tone = s => {
 function display() {
   const val = key => byId(key).value.trim();
   const view = val("view"), q = val("query").toLowerCase(), rev = val("revision").toLowerCase();
+  const cleanOnly = view === "replay" || view === "clean";
   const groups = new Map(), counts = new Map();
   let total = 0;
   for (const r of rows) {
@@ -235,8 +253,10 @@ function display() {
     if (!status || (val("status") && val("status") !== status) ||
         (val("peer") && !actors.includes(val("peer"))) || (val("role") && c.role !== val("role")) ||
         (val("workload") && c.case !== val("workload")) ||
-        (rev && !r.versions.some(v => v.toLowerCase().startsWith(rev))) ||
-        !r.profiles.includes(val("profile").toLowerCase()) ||
+        (rev && !(cleanOnly ? r.cleanVersions : r.versions)
+          .some(v => v.toLowerCase().startsWith(rev))) ||
+        !(cleanOnly ? r.cleanProfiles : r.profiles)
+          .includes(val("profile").toLowerCase()) ||
         (q && (/^#\d+$/.test(q) ? String(c.id) !== q.slice(1) :
                String(c.id) !== q && !r.search.includes(q)))) continue;
     const label = c.case + " · " + (c.role === "pair" ? c.actor + " →" : c.role);
