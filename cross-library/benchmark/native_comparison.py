@@ -338,6 +338,7 @@ def render(record):
     servers = record.get("observe_servers")
     decisions = record.get("decisions")
     repeat = record.get("repeat")
+    supplement = record.get("supplements")
     standards = record.get("standards")
     if standards:
         import native_sources
@@ -357,6 +358,9 @@ def render(record):
     if standards:
         export[0].extend(["catalog_sections", "supplemental_sections", "related_plugtests",
                           "headings_only", "section_errata"])
+    if supplement:
+        import native_supplements
+        export[0].extend(["study_coverage", "supplement_profile", "supplement_status", "supplement_trials", "supplement_sources"])
     evidence = [["cell", "source", "use", "outcome", "observation", "container", "pointer", "slot", "sidecar"]]
     for row in register["rows"]:
         cell = row["cell"]
@@ -386,6 +390,16 @@ def render(record):
             export[-1].extend([sample["status"], sample["loss"], sample] if sample else ["", "", ""])
         if standards:
             export[-1].extend(native_sources.columns(standards["cases"][cell["case"]], standards))
+        if supplement:
+            extra = supplement["checks"].get(str(cell["id"]))
+            if extra:
+                export[-1].append("Separate run on matching images")
+                source = "outage" if extra["profile"] == "R-INTERRUPTION" else "endurance"
+                export[-1].extend([extra["profile"], extra["status"], extra["trials"], supplement[source]])
+            else:
+                group = ("Recorded outside both studies" if cell["id"] in supplement["outside"]
+                         else "Original clean run" if cell["clean"] in ("PASS", "FAIL") else cell["disposition"])
+                export[-1].extend([group, "", "", "", ""])
         for trial in item.get("supplements", []):
             usage = "control" if trial["source"] in review["control_sources"] else "follow-up"
             evidence.append([cell["id"], trial["source"], usage, trial["outcome"], trial["observation"],
@@ -411,6 +425,8 @@ def render(record):
                           ("Follow-up", [r["state"] for r in follow.values()])):
         for status, count in sorted(Counter(values).items()):
             lines.append(f"| {label} | {status} | {count} |")
+    if supplement:
+        lines.extend(native_supplements.markdown(supplement))
     if replay:
         lines.extend(["", "## Clean source replay", "", replay["scope"], "",
                       f"Suite `{replay['suite']}` and Coaptic `{replay['core']}`", "",
@@ -515,6 +531,8 @@ def main():
                         help="sealed Observe server run, starting with the role review reference")
     parser.add_argument("--decisions", nargs=4, type=Path, metavar=("ARCHIVE", "APPROVAL", "REGISTER", "OPEN"))
     parser.add_argument("--approval-sha256")
+    parser.add_argument("--supplements", nargs=7,
+                        metavar=("FIRST", "FIRST_SEAL", "SECOND", "SECOND_SEAL", "SOAK", "CAPTURE", "RUNNER"))
     parser.add_argument("--standards", nargs=2, type=Path, metavar=("ORIGINALS", "INDEX"))
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--verify", action="store_true")
@@ -556,6 +574,12 @@ def main():
         from native_sources import verify as verify_sources
         record["standards"] = verify_sources(record["register"], *args.standards)
         record["schema"] = "native-comparison/7"
+    if args.supplements:
+        if not args.repeat:
+            parser.error("supplemental schedules require --repeat and its clean source inputs")
+        from native_supplements import verify as verify_supplements
+        record["supplements"] = verify_supplements(record, args.rebuild, args.supplements, load)
+        record["schema"] = "native-comparison/8"
     files = render(record)
     if not args.verify:
         args.out.mkdir()

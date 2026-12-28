@@ -110,6 +110,12 @@ if (standards) {
     citations.set(name, choices);
   }
 }
+const supplement = data.supplements;
+const outside = new Set(supplement?.outside);
+if (supplement) {
+  byId("view").add(new Option("Separate runs on matching images", "supplements"));
+  byId("view").add(new Option("Recorded outside both studies", "outside"));
+}
 const repeat = data.repeat;
 if (repeat) byId("view").add(new Option("Reverse UDP repeat", "repeat"));
 const servers = data.observe_servers;
@@ -144,6 +150,11 @@ const rows = base.rows.map(row => {
                          ...(check?.supplements || []).map(s => s.source)]);
   const work = c.disposition === "Recorded" ? "" : (c.execution || c.disposition);
   const sample = repeat?.checks[c.id];
+  const extra = supplement?.checks[c.id];
+  const outage = extra?.profile === "R-INTERRUPTION";
+  const extraSources = extra && (outage ? supplement.outage : supplement.endurance);
+  const extraVersions = extra && [...cleanVersions, ...(outage ?
+    extraSources.runs.map(t => t.observer) : [extraSources.runner])];
   const pending = decisions?.checks[c.id];
   const blockers = pending?.missing.map(missingOn) || [];
   const serverCheck = servers?.checks[c.id];
@@ -153,10 +164,10 @@ const rows = base.rows.map(row => {
   const serverSearch = serverCheck ? fold([c.case, c.expected, c.references, servers.scope,
     servers.policy.rfc, servers.policy.expected, ...serverCheck.rows.flatMap(t =>
       [t.grade, t.wire, t.diagnostic, t.result.reason, t.note])]) : "";
-  return {c, row, check, sample, pending, blockers, serverCheck, serverVersions, serverProfile, serverSearch, actors, builds, profiles, versions, cleanProfiles, cleanVersions, accounting, omission,
+  return {c, row, check, sample, extra, extraSources, extraVersions, pending, blockers, serverCheck, serverVersions, serverProfile, serverSearch, actors, builds, profiles, versions, cleanProfiles, cleanVersions, accounting, omission,
           search:fold([c.case, c.expected, c.references, row.obligation, row.basis.limit, c.missing_native, c.next_step,
                        c.profile, c.actual, c.limit, c.evidence, accounting.action, omission?.observations]),
-          values:{repeat:sample?.status || "", pending:pending?.kind || "", observe:serverCheck?.status || "", replay:proof?.checks[c.id].outcome || "", grade:c.grade, clean:c.clean, follow:check?.state || "", work, coverage:accounting.group}};
+          values:{outside:outside.has(c.id) ? c.grade : "", supplements:extra?.status || "", repeat:sample?.status || "", pending:pending?.kind || "", observe:serverCheck?.status || "", replay:proof?.checks[c.id].outcome || "", grade:c.grade, clean:c.clean, follow:check?.state || "", work, coverage:accounting.group}};
 });
 const select = (id, values) => {
   const element = byId(id);
@@ -193,6 +204,14 @@ if (proof) {
   byId("scope").append(" " + proof.scope + " Record only means no packet or vector outcome was replayed.");
   const {checks, ...sources} = proof;
   more(byId("context"), "Clean source replay and input hashes", sources);
+}
+if (supplement) {
+  const n = supplement.counts;
+  byId("scope").append(" Of " + n.recorded + " recorded positions, " + n.clean +
+    " ran in the original clean run. " + n.additional + " more match those images in separate schedules. " +
+    n.remaining + " recorded positions remain outside those studies. These are coverage counts, including failures.");
+  const {checks, ...sources} = supplement;
+  more(byId("context"), "Separate schedules, receiver rules and build evidence", sources);
 }
 if (repeat) {
   const {checks, ...metadata} = repeat;
@@ -302,6 +321,29 @@ function show(r, focus) {
   const pair = (name, value) => {
     if (value) list.append(node("dt", name), node("dd", value));
   };
+  if (outside.has(c.id)) pair("Outside both studies",
+    "Only the register grade is shown here. The original clean run and these supplemental schedules did not establish this result.");
+  if (r.extra) {
+    pair("Separate schedule", r.extra.profile + " · " + r.extra.status);
+    for (const [index, t] of r.extra.trials.entries()) {
+      if (t.periods) {
+        pair("Server endurance", t.periods + " periods · " + t.verified + " verified reads · " +
+             t.failures + " failures · " + t.abandoned + " abandoned downloads");
+      } else {
+        const run = r.extraSources.runs[index];
+        const client = t.retries !== undefined;
+        pair("Outage " + (index ? "B" : "A") + " · " + t.status,
+             (client ? "Reference rule · " + run.receiver + " · " : "") +
+             "order " + t.order + " · gap " + (t.gap_ns / 1e9).toFixed(3) + " s · " +
+             (client ? "restart" : "continuation") + " elapsed " +
+             (t.recovery_ns / 1e6).toFixed(3) + " ms" + (t.reason ? " · " + t.reason : ""));
+        if (client) pair("Client restart " + (index ? "B" : "A"),
+          "discarded requests " + t.discard_ns.length + " · retries " + t.retries + " · fresh process " +
+          (t.restart_bytes === null ? "stopped" : "delivered " + t.restart_bytes + " bytes"));
+      }
+    }
+    pair("Separate evidence limits", supplement.scope);
+  }
   if (r.serverCheck) {
     pair("Separate Observe server runs", servers.policy.id + " · " + servers.policy.topology);
     for (const t of r.serverCheck.rows) {
@@ -362,10 +404,14 @@ function show(r, focus) {
     pair("Register limits", c.limit);
   }
   pair("Prerequisites", c.missing_native.join(", ") || c.testability);
-  pair("Next step", r.accounting.action);
+  pair(r.extra ? "Earlier register guidance" : "Next step", r.accounting.action);
   if (c.next_step !== r.accounting.action) pair("Register guidance", c.next_step);
   detail.append(list);
   if (standards) references(detail, c.case);
+  if (r.extra) more(detail, "Separate trials, schedule and image hashes", {
+    source:r.extraSources, observations:r.extra.trials, image:repeat.builds.images[c.actor],
+    common:proof.results, suite:proof.suite, coaptic:proof.core
+  });
   if (r.sample) more(detail, "Repeat sample, packet and ownership hashes", {
     sample:r.sample, plan:repeat.plan, manifest:repeat.manifest,
     images:Object.fromEntries(actors.map(name => [name, repeat.builds.images[name]]))
@@ -411,15 +457,18 @@ const tone = s => {
 function display() {
   const val = key => byId(key).value.trim();
   const view = val("view"), q = val("query").toLowerCase(), rev = val("revision").toLowerCase();
-  const reverse = view === "repeat";
+  const reverse = view === "repeat", supplemental = view === "supplements";
   const cleanOnly = reverse || view === "replay" || view === "clean";
   const observeOnly = view === "observe", pendingOnly = view === "pending";
   byId("blocker-label").hidden = !pendingOnly;
   byId("revision-label").textContent = pendingOnly ? "Scheduled endpoint version" : "Revision or version";
-  byId("status-label").textContent = observeOnly ? "Status across runs" : "Status in this view";
+  byId("status-label").textContent = view === "outside" ? "Historical register grade" : observeOnly ? "Status across runs" : "Status in this view";
   const note = byId("notice");
   if (!note.defaultText) note.defaultText = note.textContent;
   note.textContent = observeOnly ? servers.scope + " The filter groups cells by their grades across runs. Mixed means the grades differ." : note.defaultText;
+  if (view === "outside") note.textContent = "Historical grades only. These positions have no result in the original clean run or the matching supplemental schedules.";
+  if (supplemental) note.textContent = supplement.scope +
+    " In client tests, the reference would stop on a restart request with M set in A and ignore that bit in B. Both grade the sender strictly. Mixed means the grades differed.";
   if (reverse) note.textContent = repeat.scope + " A drop marked Not reached gives no recovery result. Five client controls are separate.";
   if (pendingOnly) note.textContent = decisions.scope + " Participant matches either side. Missing on selects the endpoint, role and feature. Scheduled role selects a client, server or pair.";
   const cited = standards && val("citation");
@@ -435,9 +484,12 @@ function display() {
     const status = values[view];
     if (standards && val("citation") && !citations.get(c.case).includes(val("citation"))) continue;
     if (pendingOnly && (!r.pending || (val("blocker") && !r.blockers.includes(val("blocker"))))) continue;
-    const versions = pendingOnly ? [c.version, c.server_version].filter(Boolean) : observeOnly ? r.serverVersions : cleanOnly ? r.cleanVersions : r.versions;
-    const profiles = reverse ? fold([r.cleanProfiles, "IPv4 loopback", "Reverse UDP repeat"]) : pendingOnly ? fold([c.group, c.boundary, r.blockers]) : observeOnly ? r.serverProfile : cleanOnly ? r.cleanProfiles : r.profiles;
-    const search = reverse ? fold([c.case, c.expected, c.references, r.row.basis.limit, repeat.scope,
+    if (supplemental && !r.extra) continue;
+    const versions = supplemental ? r.extraVersions : pendingOnly ? [c.version, c.server_version].filter(Boolean) : observeOnly ? r.serverVersions : cleanOnly ? r.cleanVersions : r.versions;
+    const profiles = supplemental ? fold([r.extra.profile, r.cleanProfiles, r.extraSources.policy]) :
+      reverse ? fold([r.cleanProfiles, "IPv4 loopback", "Reverse UDP repeat"]) : pendingOnly ? fold([c.group, c.boundary, r.blockers]) : observeOnly ? r.serverProfile : cleanOnly ? r.cleanProfiles : r.profiles;
+    const search = supplemental ? fold([c.case, c.expected, c.references, r.row.basis.limit, r.extra,
+      r.extraSources.policy, supplement.scope]) : reverse ? fold([c.case, c.expected, c.references, r.row.basis.limit, repeat.scope,
       r.sample?.reason, r.sample?.loss, r.sample?.same_bytes.length ? "identical packet bytes" : ""]) : pendingOnly ? fold([c.case, c.expected, c.references, c.finding, c.next_step, c.group,
       r.row.basis.limit, c.boundary, c.limit, r.pending.next_step, r.pending.direction, r.blockers,
       r.pending.controls.map(t => [t.kind, t.actor, t.profile])]) : observeOnly ? r.serverSearch : r.search;
