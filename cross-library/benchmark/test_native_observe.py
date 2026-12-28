@@ -4,10 +4,11 @@ from hashlib import sha256
 import unittest
 
 import native_observe as server
+import observe_cancellation as cancel
 import wire
 
 
-def counter(*, log=b"", separate=None, confirmable=True, challenge="010203040506"):
+def counter(*, log=b"", separate=None, confirmable=True, challenge="010203040506", arm=None):
     events = []
     ports = {"watch": [5010, 5011], "write": [5012, 5011]}
     prefix = bytes.fromhex(challenge)
@@ -43,6 +44,29 @@ def counter(*, log=b"", separate=None, confirmable=True, challenge="010203040506
     if separate == "missing":
         emit("watch", "ack_wait", b"", duration=2 * server.NS)
     change(65)
+    if arm is not None:
+        notify(1, token, b"1", 1, reset=arm == "reset")
+        if arm == "explicit":
+            emit("watch", "send", b"\x47\x01\x00\x42" + token + b"\x61\x01\x57counter", server.GAP)
+            emit("watch", "receive", b"\x67\x45\x00\x42" + token + b"\xff1")
+        change(67)
+        emit("watch", "quiet", b"", duration=5 * server.NS)
+        emit("write", "send", b"\x47\x01\x00\x44" + prefix + b"\xb3\xb7counter")
+        emit("write", "receive", b"\x67\x45\x00\x44" + prefix + b"\xb3\xff2")
+        missing = separate == "missing"
+        expected = dict(missing=[64] if missing else [],
+                        registrations=["NON without ACK" if missing else "NON with ACK" if separate else "ACK"],
+                        serials=[0, 1], mid="0001", reset="0001" if arm == "reset" else None,
+                        sizes=[], final="2", notification="CON" if confirmable else "NON")
+        stream = log.decode().strip()
+        owner = dict(worker=11, launcher=11, start=2, worker_image="f"*64, port=5011,
+                     bindings=[["127.0.0.1", 5011]], stderr=log.hex(), bytes=len(log))
+        grade = "FAIL" if missing else "PARTIAL" if log else "PASS"
+        return dict(arm=arm, nonce=challenge, ns=events[-1]["end"], events=events, begin=server.NS,
+                    end=20*server.NS, owner=owner, observation=expected, stream=stream,
+                    result=dict(grade=grade, diagnostic="unresolved" if log else "empty"),
+                    window=dict(ports=ports, extra=[], ns=120_000_000),
+                    diagnostics=sha256(stream.encode()).hexdigest())
     notify(1, token, b"1", 1)
     change(66)
     notify(2, token, b"2", 2)
@@ -77,6 +101,104 @@ def counter(*, log=b"", separate=None, confirmable=True, challenge="010203040506
 
 
 LINE = b"Jan 02 08:04:55.123 ALRT got RST for mid=0x0003\n"
+
+
+class Cancellation(unittest.TestCase):
+    def test_both_arms_both_notification_types(self):
+        for arm in cancel.ARMS:
+            for con in (True, False):
+                row = counter(arm=arm, confirmable=con)
+                result = cancel.check_trial(row, "f"*64, set())
+                self.assertEqual(result["grade"], "PASS")
+                self.assertEqual(result["notification"], "CON" if con else "NON")
+
+    def test_missing_registration_ack_precedes_cancellation(self):
+        for arm in cancel.ARMS:
+            for separate in ("early", "late", "missing"):
+                row = counter(arm=arm, separate=separate, log=b"warning\n")
+                result = cancel.check_trial(row, "f"*64, set())
+                self.assertEqual(result["grade"], "FAIL" if separate == "missing" else "PARTIAL")
+
+    def test_alert_stays_partial_even_on_match(self):
+        row = counter(arm="reset", log=LINE.replace(b"0003", b"0001"))
+        row["result"]["diagnostic"] = "single matching Reset diagnostic"
+        self.assertEqual(cancel.check_trial(row, "f"*64, set())["grade"], "PARTIAL")
+        row["result"]["grade"] = "PASS"
+        with self.assertRaises(ValueError):
+            cancel.check_trial(row, "f"*64, set())
+
+    def test_shifted_clocks_and_changed_owner(self):
+        row = counter(arm="reset")
+        seen = set()
+        cancel.check_trial(row, "f"*64, seen)
+        row["owner"]["worker"] += 1
+        for event in row["events"]:
+            event["at"] += 10
+            event["end"] += 10
+            if event["guard"]:
+                event["guard"] = [v+10 for v in event["guard"]]
+        row["ns"] += 10
+        with self.assertRaisesRegex(ValueError, "reused"):
+            cancel.check_trial(row, "f"*64, seen)
+        for key, value in [("worker_image", "0"*64), ("bindings", [["127.0.0.1", 5010]]), ("start", 22)]:
+            bad = dict(row, owner=dict(row["owner"], **{key: value}))
+            with self.assertRaises(ValueError):
+                cancel.check_trial(bad, "f"*64, set())
+
+    def test_every_packet_and_silence(self):
+        for arm in cancel.ARMS:
+            original = counter(arm=arm)
+            for i in range(len(original["events"])):
+                row = deepcopy(original)
+                event = row["events"][i]
+                packet = bytearray.fromhex(event["packet"])
+                if packet:
+                    packet[min(4, len(packet)-1)] ^= 1
+                    event["packet"] = packet.hex()
+                else:
+                    event["end"] = event["at"] + server.NS
+                with self.assertRaises((ValueError, wire.Mismatch)):
+                    cancel.check_trial(row, "f"*64, set())
+
+    def test_cancellation_arm_and_readback(self):
+        row = counter(arm="explicit")
+        for field, value in [("arm", "reset"), ("events", row["events"][:-1]), ("extra_stdout", "ff"),
+                             ("observation", dict(row["observation"], final="3"))]:
+            with self.assertRaises(ValueError):
+                cancel.check_trial(dict(row, **{field: value}), "f"*64, set())
+
+    def test_setup_error_cannot_hide_traffic(self):
+        row = dict(slot=0, actor="fixture", arm="explicit", nonce="010203040506", image="f"*64,
+                   begin=1, end=2, error="AssertionError", events=[], owner=dict(stderr="", bytes=0),
+                   stream="", diagnostics=sha256(b"").hexdigest())
+        self.assertEqual(cancel.setup_error(row)["grade"], "SETUP ERROR")
+        for key, value in [("events", [{}]), ("early", True), ("extra_stdout", "ff"), ("error", "timeout"),
+                           ("window", {"extra": ["ff"]}), ("owner", dict(stderr="00", bytes=1)),
+                           ("result", {}), ("stream", "alert")]:
+            with self.assertRaises(ValueError):
+                cancel.setup_error(dict(row, **{key: value}))
+
+    def test_worker_start_tolerance_does_not_shorten_capture(self):
+        row = counter(arm="reset")
+        row["begin"] = 2 * server.NS
+        row["end"] = row["begin"] + row["ns"] + row["window"]["ns"] - 10_000_000
+        with self.assertRaisesRegex(ValueError, "short process"):
+            cancel.check_trial(row, "f"*64, set())
+
+    def test_distinguish_worker_and_launcher(self):
+        row = counter(arm="explicit")
+        with self.assertRaisesRegex(ValueError, "launcher"):
+            cancel.check_trial(row, "f"*64, set(), "a"*64)
+        self.assertEqual(cancel.check_trial(row, "f"*64, set(), "f"*64)["launcher_evidence"], "same process")
+        row["owner"]["launcher"] = 12
+        self.assertEqual(cancel.check_trial(row, "f"*64, set(), "a"*64)["launcher_evidence"], "plan only")
+
+    def test_rotation_balances_order(self):
+        positions = list(cancel.positions())
+        self.assertEqual(positions[:10], positions[10:][::-1])
+        for actor in server.ORDER:
+            self.assertEqual(positions.count((actor, "explicit")), 2)
+            self.assertEqual(positions.count((actor, "reset")), 2)
 
 
 class ServerReplay(unittest.TestCase):
