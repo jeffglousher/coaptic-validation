@@ -1479,6 +1479,25 @@ fn matches_delivery(packets: &[crate::pcap::Packet], index: usize, value: &Clien
         })
 }
 
+fn loss_taps_agree(client: &[crate::pcap::Packet], server: &[crate::pcap::Packet]) -> bool {
+    if client.len() != server.len() || !matches!(server.len(), 13 | 17) {
+        return false;
+    }
+    let same = |a: usize, b: usize| {
+        let (x, y) = (&client[a], &server[b]);
+        !x.decrypted && !y.decrypted && x.src == y.src && x.dst == y.dst && x.bytes == y.bytes
+    };
+    // The server tap establishes the actual overlap. While polling is
+    // paused both CONs can queue. The client may send ACK 5 before it
+    // reads CON 6. This crossing is impossible on the passing path.
+    (0..server.len()).all(|i| same(i, i))
+        || (server.len() == 13
+            && (0..10).all(|i| same(i, i))
+            && same(10, 11)
+            && same(11, 10)
+            && same(12, 12))
+}
+
 // Exercise both losses even when the first retry never arrives. A timeout
 // is distinct from a transport or application error and cannot earn a pass.
 fn check_stock_loss(
@@ -1525,11 +1544,7 @@ fn check_stock_loss(
     if client.local_addr() != Some(endpoint)
         || client.observe_losses() != 1
         || drop_ack.consumed() != 1
-        || received.len() != owner.len()
-        || !received
-            .iter()
-            .zip(&owner)
-            .all(|(a, b)| a.src == b.src && a.dst == b.dst && a.bytes == b.bytes && !a.decrypted)
+        || !loss_taps_agree(&received, &owner)
     {
         return Err("OBS_11 incomplete losses or taps disagree".into());
     }
@@ -1646,6 +1661,38 @@ impl SeparateListener {
 #[cfg(test)]
 mod observe_tests {
     use super::*;
+
+    #[test]
+    fn observe_loss_allows_only_the_queued_ack_crossing_on_failure() {
+        let server: Vec<_> = (0..17)
+            .map(|i| crate::pcap::Packet {
+                src: "127.0.0.1:3010".parse().unwrap(),
+                dst: "127.0.0.1:3011".parse().unwrap(),
+                bytes: vec![i],
+                decrypted: false,
+                t_ns: u128::from(i),
+            })
+            .collect();
+        for size in [13, 17] {
+            let trace = &server[..size];
+            assert!(loss_taps_agree(trace, trace));
+            for i in 0..size {
+                for j in i + 1..size {
+                    let mut edited = trace.to_vec();
+                    edited.swap(i, j);
+                    assert_eq!(
+                        loss_taps_agree(&edited, trace),
+                        (size, i, j) == (13, 10, 11)
+                    );
+                }
+                let mut edited = trace.to_vec();
+                edited[i].bytes[0] ^= 1;
+                assert!(!loss_taps_agree(&edited, trace));
+                edited.remove(i);
+                assert!(!loss_taps_agree(&edited, trace));
+            }
+        }
+    }
 
     fn queue_unfragmented(
         sender: &std::sync::mpsc::SyncSender<Result<ClientResponse, PeerError>>,
