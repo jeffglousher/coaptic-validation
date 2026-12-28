@@ -149,11 +149,11 @@ python -B plugtest_census.py "$archive" --sha256 "$digest" \
 Get the [run ID and attempt](https://docs.github.com/en/actions/reference/workflows-and-actions/variables)
 from the workflow that uploaded the archive. A rerun keeps the run ID and
 increments the attempt. Supply both values and the source commits independently
-of the ZIP. The reader checks all four values on every version 10 receipt.
+of the ZIP. The reader checks all four values on every version 12 receipt.
 It lists only present, matching groups in `bound_groups`. A missing group
 still counts as missing even when the expected run is known.
 
-For local version 9 receipts, replace `--acquisition` and its value with
+For local version 11 receipts, replace `--acquisition` and its value with
 `--unbound`. The inventory then shows a null acquisition and no bound groups.
 
 For older suite revisions with a Coaptic-only DTLS_03 server, also pass
@@ -164,6 +164,8 @@ server, use `--pre-update` with `--unbound` (version 3) or `--acquisition`
 use `--pre-cancel` with `--unbound` (version 5) or `--acquisition` (version 6).
 For the fixture with stock cancellation but no stock restart, use
 `--pre-reset` with `--unbound` (version 7) or `--acquisition` (version 8).
+For the fixture with stock restart but no stock OBS_11 server, use
+`--pre-loss` with `--unbound` (version 9) or `--acquisition` (version 10).
 Choose the roster from the pinned source. Earlier fixtures
 permit skips and refuse passes for unavailable roles. The current fixture
 requires both directions to run. Every group in an archive must use the
@@ -179,13 +181,13 @@ claimed outcome.
 Run [plugtest_history.py](plugtest_history.py) with two to eight independently
 pinned archives. Supply the ZIP digest, tested suite and Coaptic commits,
 workflow run and attempt, then the hosted receipt version from that suite
-revision. Use 2, 4, 6, 8 or 10 as described above. The example compares a
-fixture before stock restart with the current fixture.
+revision. Use 2, 4, 6, 8, 10 or 12 as described above. The example compares
+the stock restart roster with the current loss roster.
 
 ```sh
 python -B plugtest_history.py --out comparison \
-  --run "$older_zip" "$older_digest" "$older_suite" "$core" "$older_run.$older_attempt" 8 \
-  --run "$newer_zip" "$newer_digest" "$newer_suite" "$core" "$newer_run.$newer_attempt" 10
+  --run "$older_zip" "$older_digest" "$older_suite" "$core" "$older_run.$older_attempt" 10 \
+  --run "$newer_zip" "$newer_digest" "$newer_suite" "$core" "$newer_run.$newer_attempt" 12
 ```
 
 Use a new output directory. Open `index.html` offline to filter the full
@@ -221,10 +223,41 @@ For CORE_10 through CORE_12, `WRONG_TOKEN_LENGTH` means the request missed
 the test condition. It receives no pass credit and exits with status 1.
 Historical CORE_10 and CORE_12 receipts alone cannot prove token length.
 
+## Replay notification and acknowledgment loss
+
+Use the version 12 archive for both mixed directions of CoAP#4 OBS_11.
+
+```sh
+python -B observe_loss_replay.py "$archive" --sha256 "$digest" \
+  --suite "$suite_commit" --library "$library_commit" --acquisition "$run.$attempt"
+```
+
+Read `scheduled` for the harness verdicts and `rows` for packet checks.
+The two scheduled mixed trials have server captures. The three focused
+controls run separately. The self-pair control cannot fill a missing
+scheduled capture. The reader checks the stock client's port-derived
+token, both retry histories and the order of the last two notifications.
+It rejects reuse of the registration, either loss exchange or recovery.
+
+The stock server tap additionally shows the separate publisher. The last
+PUT changes the resource while the fifth CON is still pending. Check
+`overlapping_notifications` and `no_retry_us` separately. A new value is
+not a retransmission of the previous one. The no-retry windows apply only
+to this unchanged-resource profile. See [RFC 7641 section 4.5.2](https://www.rfc-editor.org/rfc/rfc7641.html#section-4.5.2)
+for the rule on superseding a transmission.
+
+The PCAP rounds timestamps down to microseconds. `UNRESOLVED_TIMING` means
+an interval at a cutoff needs finer timestamps. The live grader checks the
+five-second bound in nanoseconds. A valid wire history can accompany a
+failed application delivery check. The PCAP alone cannot verify that the
+transport discarded a packet or count application callbacks. Exit 1 keeps
+these failures, missing histories and inconclusive cases visible.
+
 ## Replay an Observe client restart
 
-For a hosted version 10 archive, check the two scheduled mixed directions
+For hosted versions 10 and 12, check the two scheduled mixed directions
 and three separate controls against the original packet histories.
+Use `--receipt-version 12` for the loss roster. The default remains 10.
 
 ```sh
 python -B observe_restart_replay.py "$archive" --sha256 "$digest" \
@@ -250,9 +283,10 @@ a hardware reboot or compliance beyond this fixture.
 ## Replay explicit Observe cancellation
 
 Use the upload digest, tested suite and library commits, and run and attempt
-numbers from the job. The hosted OBS_12 reader requires a matching version 8
-or 10 OBS receipt. The default remains version 8 for older archives. Use
-`--receipt-version 10` for the stock restart roster. It reads the original ZIP without extracting it.
+numbers from the job. The hosted OBS_12 reader accepts receipt versions
+8, 10 and 12. The default remains version 8 for older archives. Use
+`--receipt-version 10` for the stock restart roster and `--receipt-version 12`
+for the loss roster. It reads the original ZIP without extracting it.
 
 ```sh
 python -B observe_cancel_replay.py "$archive" --receipt-version 10 --sha256 "$digest" \
