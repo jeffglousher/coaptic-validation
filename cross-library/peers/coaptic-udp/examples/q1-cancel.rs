@@ -309,11 +309,16 @@ fn feedback_client(io: ObserveIo, peer: Endpoint, combined: bool) {
         .expect("bind");
     let mut current = None;
     commands(|action, now| match action {
-        "start" | "full" | "fresh" => {
+        "start" | "full" | "fresh" | "boundary" => {
             assert!(current.is_none());
             let fresh = action == "fresh";
             NEXT_WRITE.store(fresh, Ordering::Relaxed);
             let bytes = match action {
+                "boundary" => {
+                    // Minimum sampled interval and a one-byte final fragment.
+                    SAMPLE.store(0, Ordering::Relaxed);
+                    &LONG_BODY[..23 * 1024 + 1]
+                }
                 "full" => &LONG_BODY[..],
                 "fresh" => &FRESH_BODY[..],
                 _ => &LONG_BODY[..24213],

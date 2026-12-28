@@ -547,6 +547,40 @@ describe the delay and its reuse. The immediate first repair, the selected
 interval and the exact observation points are service checks. They apply to
 the App clock with the configured sample. No wall-clock latency is measured.
 
+## Repair timing with one byte in the last block
+
+Use the long client fixture with a 23,553-byte unprotected NON PUT,
+a shared token, one Request-Tag and 1,024-byte blocks. The fixture selects
+a 2,000 ms interval. No Continue is sent. Run this profile separately.
+
+```sh
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --repair-boundary
+python -B q1_cancel.py NEW_DIRECTORY CLIENT_IMAGE --repair-boundary --verify FINISH_SHA256
+```
+
+Send one NON 4.08 with Content-Format 272 and an ascending CBOR sequence
+of missing block numbers per case. The runner executes the 15 cases in
+forward and reverse order for 30 trials. Each report time includes both
+single-set and mixed-set requests. See [BOUNDARY_CASES](q1_continue.py)
+for the sequences.
+
+| Report at | Cases per order | Original blocks sent | Example of expected transmissions |
+|---|---:|---|---|
+| 2,100 ms | 5 | 0-19 | Repair 8, 9 at 2,100 and 10, 12 at 4,100. Send 20-23 at 6,100. |
+| 4,100 ms | 8 | 0-23 | Repair 8, 9 at 4,100, 10, 12 at 6,100 and 20, 23 at 8,100. |
+| 8,000 ms | 2 | 0-23 | Repeat the three-set repair at 8,000, 10,000 and 12,000. |
+
+The 2,100 ms cases also probe the old 4,000 ms deadline. The unsent
+tail must wait for the repairs and a fresh interval. Check the ascending
+block order, original bytes and options, distinct message IDs, and caller
+completion. A burst crossing sets fails even when the call succeeds.
+
+[RFC 9177 section 5](https://www.rfc-editor.org/rfc/rfc9177.html#section-5)
+defines the missing-block report and [section 7.2](https://www.rfc-editor.org/rfc/rfc9177.html#section-7.2)
+covers congestion control. Report timing is a client stimulus. The suite
+checks immediate first service and exact due polls on the injected clock.
+It makes no server-timer or wall-clock performance claim.
+
 ## A second report while repairs are pending
 
 Use the same long upload, shared token and controlled clock as the spacing
