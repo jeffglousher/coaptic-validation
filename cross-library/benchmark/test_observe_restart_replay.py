@@ -47,7 +47,7 @@ def published(seed=40, failed=True):
 def archive(change=None):
     traces = [capture(restart(10), dual=True), capture(restart(20, rejected=True)),
               capture(restart(30, rejected=True)), capture(published()), capture(published(50))]
-    obs = hosted()["OBS"]
+    obs = hosted(before_blocks=True)["OBS"]
     for row in obs["rows"]:
         if row["id"] in ("TD_COAP_OBS_05", "TD_COAP_OBS_07", "TD_COAP_OBS_08") and row["server"] == "coap-rs":
             row["status"] = "SKIP"

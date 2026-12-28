@@ -22,24 +22,30 @@ def archive(reports):
     return buf.getvalue()
 
 
-def run(reports, acquisition=None, *, legacy_dtls=False, pre_update=False, pre_cancel=False, pre_reset=False, pre_loss=False, pre_refresh=False, pre_terminal=False, pre_off=False):
+def run(reports, acquisition=None, *, legacy_dtls=False, pre_update=False, pre_cancel=False, pre_reset=False, pre_loss=False, pre_refresh=False, pre_terminal=False, pre_off=False, pre_blocks=False):
     raw = archive(reports)
     return census.audit(raw, census.digest(raw), SUITE, LIBRARY, acquisition=acquisition,
                         legacy_dtls=legacy_dtls, pre_update=pre_update, pre_cancel=pre_cancel, pre_reset=pre_reset,
-                        pre_loss=pre_loss, pre_refresh=pre_refresh, pre_terminal=pre_terminal, pre_off=pre_off)
+                        pre_loss=pre_loss, pre_refresh=pre_refresh, pre_terminal=pre_terminal, pre_off=pre_off, pre_blocks=pre_blocks)
 
 
 def reports():
-    return {group: dict(schema="plugtest-census/17", group=group, rows=[
+    return {group: dict(schema="plugtest-census/19", group=group, rows=[
         dict(id=n, client=c, server=s, status="SKIP" if census.skip_allowed(n, s) else "PASS")
         for n, c, s in planned]) for group, planned in census.schedule().items()}
 
 
-def hosted():
+def hosted(*, before_blocks=False):
     data = reports()
     for report in data.values():
-        report.update(schema="plugtest-census/18",
+        report.update(schema="plugtest-census/20",
                       acquisition=dict(suite=SUITE, library=LIBRARY, run="123", attempt="2"))
+    if before_blocks:
+        for report in data.values():
+            report["schema"] = "plugtest-census/18"
+        for row in data["OBS"]["rows"]:
+            if row["server"] == "coap-rs" and row["id"] in ("TD_COAP_OBS_13", "TD_COAP_OBS_14"):
+                row["status"] = "SKIP"
     return data
 
 
@@ -49,7 +55,7 @@ class Census(unittest.TestCase):
         result = run(data, "123.2")
         self.assertEqual(result["acquisition"], data["OBS"]["acquisition"])
         self.assertEqual(set(result["bound_groups"]), set(data))
-        self.assertEqual(result["counts"], {"PASS": 159, "SKIP": 18})
+        self.assertEqual(result["counts"], {"PASS": 161, "SKIP": 16})
         for wrong in ("123.1", "124.2"):
             with self.assertRaises(ValueError):
                 run(data, wrong)
@@ -71,16 +77,16 @@ class Census(unittest.TestCase):
         self.assertEqual(run({}, "123.2")["bound_groups"], [])
 
     def test_legacy_groups_cannot_substitute_for_hosted_receipts(self):
-        for version in range(1, 17):
+        for version in range(1, 19):
             identity = "123.2" if version % 2 == 0 else None
             data = hosted() if identity else reports()
-            mode = ("legacy_dtls", "pre_update", "pre_cancel", "pre_reset", "pre_loss", "pre_refresh", "pre_terminal", "pre_off")[(version - 1) // 2]
+            mode = ("legacy_dtls", "pre_update", "pre_cancel", "pre_reset", "pre_loss", "pre_refresh", "pre_terminal", "pre_off", "pre_blocks")[(version - 1) // 2]
             options = {mode: True}
             with self.assertRaises(ValueError):
                 run(data, identity, **options)
             for report in data.values():
                 report["schema"] = f"plugtest-census/{version}"
-            for group, case, first in [("OBS", "05", 17), ("OBS", "07", 15), ("OBS", "08", 15), ("OBS", "04", 13), ("OBS", "11", 11), ("OBS", "06", 9), ("OBS", "12", 7), ("OBS", "09", 5), ("DTLS", "03", 3)]:
+            for group, case, first in [("OBS", "13", 19), ("OBS", "14", 19), ("OBS", "05", 17), ("OBS", "07", 15), ("OBS", "08", 15), ("OBS", "04", 13), ("OBS", "11", 11), ("OBS", "06", 9), ("OBS", "12", 7), ("OBS", "09", 5), ("DTLS", "03", 3)]:
                 if version >= first:
                     continue
                 row = next(r for r in data[group]["rows"]
@@ -99,7 +105,8 @@ class Census(unittest.TestCase):
             self.assertEqual(historic["stock_observe_loss"], version >= 11)
             self.assertEqual(historic["stock_observe_refresh"], version >= 13)
             self.assertEqual(historic["stock_observe_terminal"], version >= 15)
-            self.assertFalse(historic["stock_observe_off"])
+            self.assertEqual(historic["stock_observe_off"], version >= 17)
+            self.assertFalse(historic["stock_observe_blocks"])
             with self.assertRaises(ValueError):
                 run(data, identity)
             with self.assertRaises(ValueError):
@@ -114,6 +121,7 @@ class Census(unittest.TestCase):
         self.assertTrue(old["stock_observe_refresh"])
         self.assertTrue(old["stock_observe_terminal"])
         self.assertTrue(old["stock_observe_off"])
+        self.assertTrue(old["stock_observe_blocks"])
         self.assertTrue(old["stock_observe_update"])
         self.assertIsNone(old["acquisition"])
         self.assertEqual(old["bound_groups"], [])
@@ -147,7 +155,7 @@ class Census(unittest.TestCase):
     def test_default_matrix_is_distinct_from_the_focused_control(self):
         result = run(reports())
         self.assertEqual(result["scheduled"], 177)
-        self.assertEqual(result["counts"], {"PASS": 159, "SKIP": 18})
+        self.assertEqual(result["counts"], {"PASS": 161, "SKIP": 16})
         for group, count in {"CORE": 72, "BLOCK": 18, "LINK": 27, "OBS": 39, "DTLS": 21}.items():
             self.assertEqual(len(census.schedule()[group]), count)
         self.assertEqual(sum(r["id"] == "TD_COAP_CORE_01" for r in result["rows"]), 3)
@@ -192,28 +200,28 @@ class Census(unittest.TestCase):
         result = run(data)
         self.assertIsNone(result["groups"]["BLOCK"])
         self.assertEqual(result["counts"], dict(MISSING=19, FAIL=1, UNEXPECTED_SKIP=1,
-                                                EMPTY_CAPTURE=1, PASS=137, SKIP=18))
+                                                EMPTY_CAPTURE=1, PASS=139, SKIP=16))
 
     def test_skips_match_the_exact_scenario_and_server(self):
         # Freeze role eligibility independently of skip_allowed and the report
         # builders. A change can swap a failure and a skip without changing totals.
         unavailable = {
             (f"TD_COAP_OBS_{n:02d}", "coaptic", "coap-rs")
-            for n in (2, 13, 14)
+            for n in (2,)
         }
         for n in (2, 4, 5, 6, 7):
             for client, server in census.PAIRS:
                 unavailable.add((f"TD_COAP_DTLS_{n:02d}", client, server))
 
         planned = census.schedule()
-        self.assertEqual(len(unavailable), 18)
+        self.assertEqual(len(unavailable), 16)
         self.assertTrue(unavailable.issubset(set().union(*planned.values())))
         for group, positions in planned.items():
             for td, client, server in positions:
                 with self.subTest(td=td, client=client, server=server):
                     skip = (td, client, server) in unavailable
                     row = dict(id=td, client=client, server=server, status="SKIP" if skip else "PASS")
-                    report = dict(schema="plugtest-census/17", group=group, rows=[row])
+                    report = dict(schema="plugtest-census/19", group=group, rows=[row])
 
                     raw = json.dumps(report).encode()
                     self.assertIn(row, census.reconcile(group, positions, raw, None))
@@ -227,7 +235,7 @@ class Census(unittest.TestCase):
         for row in data["CORE"]["rows"]:
             if row["id"] in {"TD_COAP_CORE_10", "TD_COAP_CORE_11", "TD_COAP_CORE_12"}:
                 row["status"] = "WRONG_TOKEN_LENGTH"
-        self.assertEqual(run(data, "123.2")["counts"], dict(PASS=150, SKIP=18, WRONG_TOKEN_LENGTH=9))
+        self.assertEqual(run(data, "123.2")["counts"], dict(PASS=152, SKIP=16, WRONG_TOKEN_LENGTH=9))
         data["CORE"]["rows"][0]["status"] = "WRONG_TOKEN_LENGTH"
         with self.assertRaisesRegex(ValueError, "wrong token fixture"):
             run(data, "123.2")

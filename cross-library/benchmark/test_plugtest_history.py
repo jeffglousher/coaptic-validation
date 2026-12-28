@@ -51,6 +51,12 @@ class History(unittest.TestCase):
                          [("TD_COAP_OBS_05", "coaptic", "coap-rs")])
         self.assertEqual([r["counts"]["SKIP"] for r in data["runs"]], [19, 18])
 
+    def test_stock_block_changes_only_the_two_server_positions(self):
+        data = history.compare([sample(1, 18), sample(2, 20, suite="2" * 40)])
+        self.assertEqual([(r["id"], r["client"], r["server"]) for r in data["rows"] if r["changed"]],
+                         [("TD_COAP_OBS_13", "coaptic", "coap-rs"), ("TD_COAP_OBS_14", "coaptic", "coap-rs")])
+        self.assertEqual([r["counts"]["SKIP"] for r in data["runs"]], [18, 16])
+
     def test_availability_is_a_separate_dimension(self):
         data = history.compare([sample(i, v, suite=str(i) * 40)
                                 for i, v in enumerate((2, 4, 6, 8, 10, 12, 14, 16), 1)])

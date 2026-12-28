@@ -37,10 +37,12 @@ def schedule():
             for group, ids in groups.items()}
 
 
-def skip_allowed(name, server, *, generation=17):
+def skip_allowed(name, server, *, generation=19):
     if name == "TD_COAP_DTLS_03":
         return generation == 1 and server == "coap-rs"
     if name.startswith("TD_COAP_OBS_"):
+        if name in ("TD_COAP_OBS_13", "TD_COAP_OBS_14"):
+            return generation < 19 and server == "coap-rs"
         if name == "TD_COAP_OBS_05":
             return generation < 17 and server == "coap-rs"
         if name in ("TD_COAP_OBS_07", "TD_COAP_OBS_08"):
@@ -70,12 +72,12 @@ def run_identity(acquisition, suite, library):
     return dict(suite=suite, library=library, run=run, attempt=attempt)
 
 
-def reconcile(group, planned, raw, identity, *, generation=17):
+def reconcile(group, planned, raw, identity, *, generation=19):
     observed = {}
     if raw is not None:
         report = document(raw)
         fields = {"schema", "group", "rows"}
-        require(generation in (1, 3, 5, 7, 9, 11, 13, 15, 17), "unknown census generation")
+        require(generation in (1, 3, 5, 7, 9, 11, 13, 15, 17, 19), "unknown census generation")
         schema = f"plugtest-census/{generation + int(identity is not None)}"
         if identity is not None:
             fields.add("acquisition")
@@ -104,9 +106,9 @@ def reconcile(group, planned, raw, identity, *, generation=17):
 # In release order. Each flag selects the roster immediately before a fixture
 # change. Never infer the expected generation from the input under test.
 HISTORIC = ("legacy_dtls", "pre_update", "pre_cancel", "pre_reset", "pre_loss",
-            "pre_refresh", "pre_terminal", "pre_off")
+            "pre_refresh", "pre_terminal", "pre_off", "pre_blocks")
 HOSTED = {str(i * 2): {name: True} for i, name in enumerate(HISTORIC, 1)}
-HOSTED["18"] = {}
+HOSTED["20"] = {}
 
 
 def audit(archive, expected, suite, library, *, acquisition, **history):
@@ -128,7 +130,7 @@ def audit(archive, expected, suite, library, *, acquisition, **history):
     counts = Counter(row["status"] for row in rows)
     return dict(schema="plugtest-inventory/3", archive_sha256=expected, suite_source=suite,
                 dtls03_servers=["coaptic"] if generation == 1 else ["coaptic", "coap-rs"],
-                stock_observe_off=generation >= 17,
+                stock_observe_blocks=generation >= 19, stock_observe_off=generation >= 17,
                 stock_observe_refresh=generation >= 13, stock_observe_terminal=generation >= 15,
                 stock_observe_reset=generation >= 9, stock_observe_loss=generation >= 11,
                 stock_observe_update=generation >= 5, stock_observe_cancel=generation >= 7,
@@ -150,6 +152,8 @@ def main():
     mode.add_argument("--unbound", action="store_true",
                       help="read groups without run identity")
     roster = parser.add_mutually_exclusive_group()
+    roster.add_argument("--pre-blocks", action="store_true",
+                        help="require version 17/18 before stock OBS_13 and OBS_14")
     roster.add_argument("--pre-off", action="store_true",
                         help="require version 15/16 before stock OBS_05")
     roster.add_argument("--pre-terminal", action="store_true",
@@ -173,7 +177,7 @@ def main():
                            acquisition=args.acquisition, legacy_dtls=args.legacy_dtls,
                            pre_update=args.pre_update, pre_cancel=args.pre_cancel, pre_reset=args.pre_reset,
                            pre_loss=args.pre_loss, pre_refresh=args.pre_refresh, pre_terminal=args.pre_terminal,
-                           pre_off=args.pre_off)
+                           pre_off=args.pre_off, pre_blocks=args.pre_blocks)
     except (OSError, EOFError, KeyError, RuntimeError, ValueError, zipfile.BadZipFile, zlib.error):
         parser.exit(2, "Invalid Plugtest archive, roster or source identity.\n")
     print(json.dumps(report, sort_keys=True, indent=2))

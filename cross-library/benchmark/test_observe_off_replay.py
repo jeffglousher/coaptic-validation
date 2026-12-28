@@ -73,7 +73,7 @@ def capture(events):
 
 
 def archive(change=None):
-    group = hosted()["OBS"]
+    group = hosted(before_blocks=True)["OBS"]
     traces = {name: scenario(i, stock=s == "coap-rs", client=c == "coap-rs")
               for i, (name, c, s, _) in enumerate(off.CASES, 1)}
     if change:

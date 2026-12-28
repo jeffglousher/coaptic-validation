@@ -229,7 +229,7 @@ def replay(raw, td, client, server, *, seen=None):
 
 
 def audit(raw, pin, suite, library, acquisition, *, receipt_version=16):
-    require(type(receipt_version) is int and receipt_version in (16, 18), "unsupported OBS_07/08 receipt version")
+    require(type(receipt_version) is int and receipt_version in (16, 18, 20), "unsupported OBS_07/08 receipt version")
     require(acquisition is not None, "expected hosted run and attempt")
     report = census.audit(raw, pin, suite, library, acquisition=acquisition,
                           **census.HOSTED[str(receipt_version)])
@@ -273,7 +273,7 @@ def main():
     cli.add_argument("archive", type=Path)
     for name in ("sha256", "suite", "library", "acquisition"):
         cli.add_argument("--" + name, required=True)
-    cli.add_argument("--receipt-version", type=int, choices=(16, 18), default=16)
+    cli.add_argument("--receipt-version", type=int, choices=(16, 18, 20), default=16)
     args = cli.parse_args()
     try:
         with args.archive.open("rb") as stream:

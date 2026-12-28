@@ -56,7 +56,7 @@ def capture(events, *, shift=None):
 
 
 def archive(edit=None, shifts=None):
-    obs = hosted()["OBS"]
+    obs = hosted(before_blocks=True)["OBS"]
     for row in obs["rows"]:
         if row["id"] in ("TD_COAP_OBS_05", "TD_COAP_OBS_07", "TD_COAP_OBS_08") and row["server"] == "coap-rs":
             row["status"] = "SKIP"

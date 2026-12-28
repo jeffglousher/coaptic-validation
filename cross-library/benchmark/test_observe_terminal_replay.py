@@ -90,7 +90,7 @@ def capture(events, dual=False, *, shifts=None):
 
 
 def archive(change=None):
-    group = hosted()["OBS"]
+    group = hosted(before_blocks=True)["OBS"]
     group["schema"] = "plugtest-census/16"
     for row in group["rows"]:
         if row["id"] == "TD_COAP_OBS_05" and row["server"] == "coap-rs":

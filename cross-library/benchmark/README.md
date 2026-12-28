@@ -149,11 +149,11 @@ python -B plugtest_census.py "$archive" --sha256 "$digest" \
 Get the [run ID and attempt](https://docs.github.com/en/actions/reference/workflows-and-actions/variables)
 from the workflow that uploaded the archive. A rerun keeps the run ID and
 increments the attempt. Supply both values and the source commits independently
-of the ZIP. The reader checks all four values on every version 18 receipt.
+of the ZIP. The reader checks all four values on every version 20 receipt.
 It lists only present, matching groups in `bound_groups`. A missing group
 still counts as missing even when the expected run is known.
 
-For local version 17 receipts, replace `--acquisition` and its value with
+For local version 19 receipts, replace `--acquisition` and its value with
 `--unbound`. The inventory then shows a null acquisition and no bound groups.
 
 For older suite revisions with a Coaptic-only DTLS_03 server, also pass
@@ -172,6 +172,8 @@ For server refresh before stock OBS_07 and OBS_08, use
 `--pre-terminal` with `--unbound` (version 13) or `--acquisition` (version 14).
 For the removal roster before stock OBS_05, use
 `--pre-off` with `--unbound` (version 15) or `--acquisition` (version 16).
+For the client-off roster before the stock OBS_13 and OBS_14 server, use
+`--pre-blocks` with `--unbound` (version 17) or `--acquisition` (version 18).
 Choose the roster from the pinned source. Earlier fixtures
 permit skips and refuse passes for unavailable roles. The current fixture
 requires both directions to run. Every group in an archive must use the
@@ -187,7 +189,7 @@ claimed outcome.
 Run [plugtest_history.py](plugtest_history.py) with two to eight independently
 pinned archives. Supply the ZIP digest, tested suite and Coaptic commits,
 workflow run and attempt, then the hosted receipt version from that suite
-revision. Use 2, 4, 6, 8, 10, 12, 14, 16 or 18 as described above. The example compares
+revision. Use 2, 4, 6, 8, 10, 12, 14, 16, 18 or 20 as described above. The example compares
 the stock client restart roster with the loss roster.
 
 ```sh
@@ -232,7 +234,9 @@ Historical CORE_10 and CORE_12 receipts alone cannot prove token length.
 For the token, refresh, loss, restart and cancellation readers below,
 add `--receipt-version 16` when replaying the resource removal roster.
 For those readers and the resource removal reader, add `--receipt-version 18`
-for the client-off roster. Use the version of the tested suite.
+for the client-off roster. For the roster with stock blockwise Observe,
+add `--receipt-version 20` to these readers and the client-off reader.
+Use the version of the tested suite.
 
 ## Inspect empty token server controls
 
@@ -405,7 +409,7 @@ these failures, missing histories and inconclusive cases visible.
 
 ## Replay an Observe client restart
 
-For hosted versions 10, 12, 14, 16 and 18, check the two scheduled mixed directions
+For hosted versions 10, 12, 14, 16, 18 and 20, check the two scheduled mixed directions
 and three separate controls against the original packet histories.
 Use `--receipt-version 12` for loss or `--receipt-version 14` for server refresh.
 The default remains 10.
@@ -435,7 +439,7 @@ a hardware reboot or compliance beyond this fixture.
 
 Use the upload digest, tested suite and library commits, and run and attempt
 numbers from the job. The hosted OBS_12 reader accepts receipt versions
-8, 10, 12, 14, 16 and 18. Use `--receipt-version 14` for the server refresh roster.
+8, 10, 12, 14, 16, 18 and 20. Use `--receipt-version 14` for the server refresh roster.
 The default remains version 8 for older archives. Use
 `--receipt-version 10` for the stock restart roster and `--receipt-version 12`
 for the loss roster. It reads the original ZIP without extracting it.
@@ -468,6 +472,43 @@ scheduled receipts to pass. Exit 1 preserves failures, disagreements, missing ev
 and unexpected traffic in JSON. Exit 2 rejects invalid inputs or duplicate
 observer histories. No endpoint qualification follows from these checks.
 
+## Inspect stock server blockwise Observe receipts
+
+Use the version 20 archive to check the Coaptic client against the stock
+coap-rs server. Supply the same independent pins as the census.
+
+```sh
+python -B observe_stock_blocks.py "$archive" --sha256 "$digest" \
+  --suite "$suite_commit" --library "$library_commit" --acquisition "$run.$attempt"
+```
+
+Read `grade` for the protocol verdict. A successful control acquisition can
+still record `FAIL`. Only the scheduled profile has a `census` verdict and enters
+the 177 positions. It leaves the block
+size implicit. The explicit control requests 1,024 bytes and has its own
+grade. OBS_13 starts with a 2,000-byte representation. OBS_14 runs twice,
+starting with 32 and 2,000 bytes respectively. Each start uses a fresh
+server. Read the counts in this order.
+
+| Field | What it tells you |
+| --- | --- |
+| `publisher_verified` | The server tap confirms the publisher exchanges for the attempted steps. |
+| `taps_verified` | The two observer taps agreed on the packets they recorded. |
+| `expected` and `deliveries` | Expected byte lengths and actual application delivery lengths, in order. |
+| `matching_bodies` and `matching_formats` | Counts of byte-exact callbacks and callbacks carrying text/plain. |
+| `reused`, `distinct` and `unknown` | Additional GETs compared with the observation token. Only distinct tokens meet this fixture. |
+| `unconfirmed_publications` and `missing_deliveries` | How many of the three steps lack a publication confirmation or callback. A timeout can leave later steps unattempted. |
+
+Exit 0 requires matching pass receipts for both cases and both profiles.
+Exit 1 preserves a failure or absent receipt in the JSON. Exit 2 rejects
+conflicting grades, impossible counts, invalid inputs or mismatched identities.
+For a version 19 local ZIP with the same directory structure, replace
+`--acquisition` and its value with `--unbound`. No run identity is checked
+in that mode. Counts alone cannot detect relabeled copies, verify packets,
+establish why a delivery stopped or qualify a product. Use the
+[local capture option](../../crates/coaptic-plugtest/README.md#stock-server-and-blockwise-observe)
+for an independent wire check.
+
 ## Replay the hosted Observe block exchanges
 
 Run [observe_block_replay.py](observe_block_replay.py) from this directory.
@@ -481,8 +522,9 @@ python -B observe_block_replay.py "$archive" --sha256 "$digest" \
   --suite "$suite_commit" --library "$library_commit"
 ```
 
-The JSON report contains one row per scheduled client and case. Both coap-rs
-and Coaptic run against the Coaptic server in TD_COAP_OBS_13 and 14.
+These four rows come from focused tests of coap-rs and Coaptic clients
+against the Coaptic server in TD_COAP_OBS_13 and 14. They have no census
+credit. Use the stock receipt reader above for the opposite server direction.
 The verifier checks each registration, notification, ACK and Block2 exchange
 in capture order, including ETags and both pieces of every 2,000-byte body.
 Follow-up tokens must differ from the observation token

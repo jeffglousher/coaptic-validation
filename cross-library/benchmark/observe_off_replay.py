@@ -228,9 +228,11 @@ def replay(raw, client, server, *, seen=None):
                 continued_on=[step for step, _ in late], issues=issues, timing_limits=limits)
 
 
-def audit(raw, pin, suite, library, acquisition):
+def audit(raw, pin, suite, library, acquisition, *, receipt_version=18):
     require(acquisition is not None, "expected hosted run and attempt")
-    report = census.audit(raw, pin, suite, library, acquisition=acquisition)
+    require(type(receipt_version) is int and receipt_version in (18, 20), "unsupported OBS_05 receipt version")
+    report = census.audit(raw, pin, suite, library, acquisition=acquisition,
+                          **census.HOSTED[str(receipt_version)])
     require("OBS" in report["bound_groups"], "missing Observe receipt")
     grades = {(r["client"], r["server"]): r["status"] for r in report["rows"] if r["id"] == TD}
     _, files = read_archive(raw, pin, suite, library, (ROOT + "obs-05-", ROOT + TD + "-"))
@@ -270,10 +272,12 @@ def main():
     cli.add_argument("archive", type=Path)
     for name in ("sha256", "suite", "library", "acquisition"):
         cli.add_argument("--" + name, required=True)
+    cli.add_argument("--receipt-version", type=int, choices=(18, 20), default=18)
     args = cli.parse_args()
     try:
         with args.archive.open("rb") as stream:
-            result = audit(stream.read(LIMIT + 1), args.sha256, args.suite, args.library, args.acquisition)
+            result = audit(stream.read(LIMIT + 1), args.sha256, args.suite, args.library, args.acquisition,
+                           receipt_version=args.receipt_version)
     except (EOFError, KeyError, OSError, RuntimeError, ValueError, TypeError, zipfile.BadZipFile, zlib.error):
         cli.exit(2, "Check archive, acquisition, source and independent client-off histories.\n")
     print(json.dumps(result, sort_keys=True, indent=2))

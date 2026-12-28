@@ -180,7 +180,7 @@ def check_history(seen, history):
 
 
 def audit(raw, pin, suite, library, acquisition, *, receipt_version=8):
-    require(type(receipt_version) is int and receipt_version in (8, 10, 12, 14, 16, 18), "unsupported OBS_12 receipt version")
+    require(type(receipt_version) is int and receipt_version in (8, 10, 12, 14, 16, 18, 20), "unsupported OBS_12 receipt version")
     require(acquisition is not None, "hosted receipt required")
     report = census.audit(raw, pin, suite, library, acquisition=acquisition,
                           **census.HOSTED[str(receipt_version)])
@@ -230,7 +230,7 @@ def main():
     cli.add_argument("archive", type=Path)
     for name in ("sha256", "suite", "library", "acquisition"):
         cli.add_argument("--" + name, required=True)
-    cli.add_argument("--receipt-version", type=int, choices=(8, 10, 12, 14, 16, 18), default=8,
+    cli.add_argument("--receipt-version", type=int, choices=(8, 10, 12, 14, 16, 18, 20), default=8,
                      help="hosted roster at the pinned suite revision (default 8)")
     args = cli.parse_args()
     try:
