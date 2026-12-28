@@ -15,6 +15,7 @@ test_native_prerequisites
 test_observe_block_replay
 test_observe_cancel_replay
 test_observe_loss_replay
+test_observe_off_replay
 test_observe_peer
 test_observe_refresh_replay
 test_observe_restart_replay

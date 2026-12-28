@@ -44,7 +44,7 @@ def controls(raw, identity, *, generation=13):
     if identity is not None:
         fields.add("acquisition")
         require(report.get("acquisition") == identity, "wrong control acquisition")
-    require(generation in (13, 15), "unsupported control generation")
+    require(generation in (13, 15, 17), "unsupported control generation")
     schema = f"plugtest-census/{generation + int(identity is not None)}"
     require(report.keys() == fields and report["group"] == "TOKEN_CONTROLS"
             and report["schema"] == schema and type(report["rows"]) is list,
@@ -75,7 +75,7 @@ def controls(raw, identity, *, generation=13):
 
 
 def audit(archive, expected, suite, library, *, acquisition, receipt_version=14):
-    require(receipt_version in (14, 16), "unsupported token receipt version")
+    require(receipt_version in (14, 16, 18), "unsupported token receipt version")
     identity = census.run_identity(acquisition, suite, library)
     require(identity is not None, "hosted run and attempt required")
     meta, files = read_archive(archive, expected, suite, library, (CONTROLS, CORE))
@@ -105,7 +105,7 @@ def main():
     parser.add_argument("--suite", required=True)
     parser.add_argument("--library", required=True)
     parser.add_argument("--acquisition", required=True, metavar="RUN.ATTEMPT")
-    parser.add_argument("--receipt-version", type=int, choices=(14, 16), default=14)
+    parser.add_argument("--receipt-version", type=int, choices=(14, 16, 18), default=14)
     args = parser.parse_args()
     try:
         with args.archive.open("rb") as stream:

@@ -75,10 +75,10 @@ def replay(raw, client, server):
 
 
 def audit(raw, pin, suite, library, acquisition, *, receipt_version=10):
-    require(receipt_version in (10, 12, 14, 16), "unsupported OBS_06 receipt version")
+    require(type(receipt_version) is int and receipt_version in (10, 12, 14, 16, 18), "unsupported OBS_06 receipt version")
     require(acquisition is not None, "hosted receipt required")
-    report = census.audit(raw, pin, suite, library, acquisition=acquisition, pre_loss=receipt_version == 10, pre_refresh=receipt_version == 12,
-                          pre_terminal=receipt_version == 14)
+    report = census.audit(raw, pin, suite, library, acquisition=acquisition,
+                          **census.HOSTED[str(receipt_version)])
     require("OBS" in report["bound_groups"], "missing hosted OBS receipt")
     scheduled = [r for r in report["rows"] if r["id"] == "TD_COAP_OBS_06"]
     grades = {(r["client"], r["server"]): r["status"] for r in scheduled}
@@ -122,7 +122,7 @@ def main():
     cli.add_argument("archive", type=Path)
     for name in ("sha256", "suite", "library", "acquisition"):
         cli.add_argument("--" + name, required=True)
-    cli.add_argument("--receipt-version", type=int, choices=(10, 12, 14, 16), default=10,
+    cli.add_argument("--receipt-version", type=int, choices=(10, 12, 14, 16, 18), default=10,
                      help="hosted roster at the pinned suite revision (default 10)")
     args = cli.parse_args()
     try:

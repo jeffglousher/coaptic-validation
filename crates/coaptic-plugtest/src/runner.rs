@@ -144,6 +144,7 @@ fn run_locked(id: &str, pair: Pair, extended: bool) -> TdResult {
         id,
         "TD_COAP_OBS_01"
             | "TD_COAP_OBS_04"
+            | "TD_COAP_OBS_05"
             | "TD_COAP_OBS_06"
             | "TD_COAP_OBS_07"
             | "TD_COAP_OBS_08"
@@ -162,6 +163,7 @@ fn run_locked(id: &str, pair: Pair, extended: bool) -> TdResult {
         let capture = if matches!(
             id,
             "TD_COAP_OBS_04"
+                | "TD_COAP_OBS_05"
                 | "TD_COAP_OBS_06"
                 | "TD_COAP_OBS_07"
                 | "TD_COAP_OBS_08"
@@ -326,6 +328,8 @@ fn grade_td(
                 } else {
                     c.grade(id, &capture)
                 }
+            } else if id == "TD_COAP_OBS_05" && pair.server == "coap-rs" {
+                c.grade_stock_off(&capture)
             } else if id == "TD_COAP_OBS_04" && pair.server == "coap-rs" {
                 c.grade_stock_refresh(&capture)
             } else if id == "TD_COAP_OBS_04"
@@ -352,6 +356,12 @@ fn grade_td(
                     Err(wire) => format!("{}. Wire grade: {wire}", e.0),
                 },
             )
+        }
+        Err(e) if id == "TD_COAP_OBS_05" && pair.server == "coap-rs" => {
+            Some(match load().and_then(|c| c.grade_stock_off(&capture)) {
+                Ok(()) => e.0,
+                Err(wire) => format!("{}. Wire grade: {wire}", e.0),
+            })
         }
         Err(e) if id == "TD_COAP_OBS_04" && pair.server == "coap-rs" => {
             Some(match load().and_then(|c| c.grade_stock_refresh(&capture)) {
@@ -923,7 +933,7 @@ fn observe_client_off(
             "SKIP: independent peer fixture gap #200: OBS05 requires controlled source and owner inspection".into(),
         ));
     }
-    observe_con(dest, client, server)?;
+    observe_con_at(dest, client, server, Some(0))?;
     let owner = client.local_addr().ok_or("missing client owner")?;
     let first = server.take_capture().snapshot();
     let registration = coaptic::message::decode(&first[0].bytes)
@@ -955,8 +965,16 @@ fn observe_client_off(
             } else {
                 site::OBS_BODY_2
             };
+            let sent = server.take_capture().snapshot()[6 + attempt].t_ns;
             if server.signal_observed(&["obs"], body)? != 1 {
                 return Err(PeerError("OBS05 signal lost owner".into()));
+            }
+            let completed = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_err(|_| PeerError("OBS05 clock".into()))?
+                .as_nanos();
+            if completed < sent || completed - sent > 1_000_000_000 {
+                return Err("OBS05 late representation change".into());
             }
         }
     }
@@ -966,19 +984,32 @@ fn observe_client_off(
         }
         thread::sleep(Duration::from_millis(20));
     }
-    let before = server.take_capture().snapshot().len();
-    for body in [site::OBS_BODY_2, site::OBS_BODY] {
+    let absent = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|_| PeerError("OBS05 clock".into()))?
+        .as_nanos();
+    let packets = server.take_capture().snapshot();
+    if packets.len() != 11
+        || absent.saturating_sub(packets[10].t_ns)
+            < crate::grade::client_off_timeout(packets[7].t_ns.saturating_sub(packets[6].t_ns))
+    {
+        return Err("OBS05 premature owner removal or unexpected traffic".into());
+    }
+    let before = packets.len();
+    for body in [site::OBS_BODY, site::OBS_BODY_2, site::OBS_BODY] {
         if server.signal_observed(&["obs"], body)? != 0 {
             return Err(PeerError("OBS05 expired owner signaled".into()));
         }
-        server.notify_confirmable(&["obs"], body)?;
-        thread::sleep(Duration::from_millis(100));
+        if server.probe_observed(body)? != 0 {
+            return Err("OBS05 expired owner notified".into());
+        }
+        thread::sleep(Duration::from_secs(1));
         if server.take_capture().snapshot().len() != before {
             return Err(PeerError("OBS05 notification after final timeout".into()));
         }
     }
     let mut recovered = peer_by_name(client.name())?;
-    observe_con(dest, recovered.as_mut(), server)?;
+    observe_con_at(dest, recovered.as_mut(), server, Some(11))?;
     Ok(())
 }
 

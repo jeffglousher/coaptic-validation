@@ -244,6 +244,7 @@ fn verdict(r: &runner::TdResult) -> Verdict {
                     r.id.as_str(),
                     "TD_COAP_OBS_01"
                         | "TD_COAP_OBS_04"
+                        | "TD_COAP_OBS_05"
                         | "TD_COAP_OBS_06"
                         | "TD_COAP_OBS_07"
                         | "TD_COAP_OBS_08"
@@ -279,7 +280,7 @@ fn census_report(
 ) -> serde_json::Value {
     let Some([suite, library, run, attempt]) = source else {
         return serde_json::json!({
-            "schema": "plugtest-census/15", "group": name, "rows": rows,
+            "schema": "plugtest-census/17", "group": name, "rows": rows,
         });
     };
     for revision in [suite, library] {
@@ -300,7 +301,7 @@ fn census_report(
         );
     }
     serde_json::json!({
-        "schema": "plugtest-census/16", "group": name, "rows": rows,
+        "schema": "plugtest-census/18", "group": name, "rows": rows,
         "acquisition": {"suite": suite, "library": library, "run": run, "attempt": attempt},
     })
 }
@@ -314,13 +315,13 @@ fn census_limits_the_hosted_identity_to_source_and_attempt() {
     assert_eq!(
         report,
         serde_json::json!({
-            "schema": "plugtest-census/16", "group": "OBS", "rows": rows,
+            "schema": "plugtest-census/18", "group": "OBS", "rows": rows,
             "acquisition": {"suite": suite, "library": library, "run": "123", "attempt": "2"},
         })
     );
     assert_eq!(
         census_report("OBS", &rows, None)["schema"],
-        "plugtest-census/15"
+        "plugtest-census/17"
     );
 }
 
@@ -432,7 +433,7 @@ fn assert_suite(name: &str, ids: &[&str], pairs: &[Pair]) {
     for r in &results {
         if matches!(
             r.id.as_str(),
-            "TD_COAP_OBS_04" | "TD_COAP_OBS_07" | "TD_COAP_OBS_08"
+            "TD_COAP_OBS_04" | "TD_COAP_OBS_05" | "TD_COAP_OBS_07" | "TD_COAP_OBS_08"
         ) && r.pair.server == "coaptic"
         {
             save_observe_capture(r, &format!("{}-scheduled", r.pair.client));
@@ -446,6 +447,7 @@ fn assert_suite(name: &str, ids: &[&str], pairs: &[Pair]) {
             r.id.as_str(),
             "TD_COAP_OBS_01"
                 | "TD_COAP_OBS_04"
+                | "TD_COAP_OBS_05"
                 | "TD_COAP_OBS_06"
                 | "TD_COAP_OBS_07"
                 | "TD_COAP_OBS_08"
