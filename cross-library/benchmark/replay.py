@@ -167,6 +167,10 @@ def replay_udp(role, case, observed, *, receiver=False):
                 require(not reply.options and reply.body == case.get("body", "").encode("ascii"),
                         "wrong reference payload or options")
             if kind == "separate":
+                # The client fixture records send order on its reference socket.
+                # A peer's messages can arrive in either order on other routes.
+                require(observed["datagrams"][1]["hex"] == wire.header(wire.ACK, 0, request.mid).hex(),
+                        "reference must send Empty ACK before separate response")
                 separate_mid = (int.from_bytes(request.mid, "big") ^ 0x8000).to_bytes(2, "big")
                 require(reply.type == wire.CON and reply.mid == separate_mid, "wrong separate response")
             else:

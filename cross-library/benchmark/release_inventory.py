@@ -5,7 +5,6 @@ import json
 from pathlib import Path
 import argparse
 
-from bundle import verify_common, verified_artifact
 from replay import Trace, check_block, request_for, require
 import wire
 
@@ -63,6 +62,8 @@ def replay_m_failure(case, row):
 
 
 def inventory(common):
+    from bundle import verify_common, verified_artifact
+
     verify_common(common)
     cases = {c["id"]: c for c in common["cases"]}
     counts = {}

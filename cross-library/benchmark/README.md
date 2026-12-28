@@ -60,6 +60,34 @@ Check those against the original captures before relying on the observations.
 This report checks consistency and linkage only. Controls, archived results
 and later diagnostics confer no additional clean credit.
 
+### Replay the recorded five-library sources
+
+For the Windows IPv4 loopback archive, add both `--source-matrix MATRIX.json`
+and `--rebuild REBUILD_DIRECTORY` to the comparison command. Use the same
+options with `--verify`. This requires a full suite checkout, including the
+adapter sources. Keep the original receipts and directory layout together.
+The register pins the matrix. Its Clean rebuild entry pins `end.json`,
+which identifies `start.json` and `common-native/results.json`. The start
+receipt binds five manifests named `plan.json`, `rust.json`, `libcoap.json`,
+`go.json` and `aiocoap.json`. The reader never executes archived commands.
+
+The [source replay](native_replay.py) checks all 370 scheduled positions,
+their historical observations and three attempt sets. Its five-peer roster
+is separate from the full benchmark inventory. It compares recorded image
+hashes, versions and configurations, checks the bundled source files and
+keeps the Python interpreter, installed package and wheel distinct. It does
+not hash the original executables or establish that the binaries ran.
+
+Select **Clean source replay** to inspect the saved evidence. UDP replay
+checks the captured exchange. Vector replay checks a local known-answer
+output. Block2 failure replay reproduces the recorded continuation error,
+including whether it preceded a planned drop. Record only leaves a blocked
+or untested position ungraded. No historical or clean verdict changes.
+Both clean views filter by the recorded endpoint configuration and version.
+With source inputs, they also match the clean suite and Coaptic revisions.
+The position export includes the SHA-256 of each clean result row, encoded
+as compact UTF-8 JSON with sorted keys. Packet bodies stay in the input.
+
 The [small synthetic example](test_native_comparison.py) shows both input
 formats. To try it without endpoint files, run this Python from the benchmark
 directory and supply a new output directory when prompted.
