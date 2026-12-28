@@ -204,11 +204,30 @@ same `record.json` data. Input order determines the columns. The report
 keeps intermediate failures and flags changes in verdict or required
 execution, even when a later run returns to the original result.
 
+With version 20, the two stock server positions for OBS_13 and OBS_14
+show three results. Census is the group verdict. Scheduled is the receipt
+for registration with implicit block size. Control is a separate run with
+an explicit 1,024-byte block size. A control never replaces a scheduled
+result. Only census and fixture changes count toward changed positions.
+The census verdict and stock Observe filters must match in the same
+column. Choose **Match column** to restrict that match to a single run.
+Every column stays visible for context.
+
+In `positions.csv`, empty profile grades mean the profile was outside
+that roster or direction. MISSING means a receipt was expected. The
+additional `observe-starts.csv` lists six expected starts per version 20
+run, including missing starts. OBS_13 starts once per profile and OBS_14
+starts twice. The table distinguishes expected body sizes from reported
+callback sizes and byte and format matches. Block2 GET counts compare
+each request token with the registration token. They do not count unique
+tokens. Recheck the captures before drawing conclusions about the wire.
+
 The reader rejects repeated run attempts, unbound archives, conflicting
 versions for one suite commit and different Coaptic commits. Missing
 groups remain visible when at least one group is bound. Exit 0 means
-only PASS and allowed SKIP were reported. Exit 1 retains a comparison
-with other outcomes. Exit 2 signals invalid inputs or an output error.
+only PASS and allowed SKIP were reported and all required stock
+profiles passed. Exit 1 retains a comparison with other outcomes,
+including missing profile receipts or failed controls. Exit 2 signals invalid inputs or an output error.
 Neither a matching commit nor a receipt identifies the complete peer
 build or verifies the packet content. Keep these files private until
 reviewed for publication.
