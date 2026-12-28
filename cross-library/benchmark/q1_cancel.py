@@ -480,7 +480,7 @@ def parse(row, entry, action, tick, packet=None, channel=0):
     if any(k != channel for k, _ in sent):
         # Both observers agree on the destination. Keep that client
         # behavior distinct from an unconfirmed packet or delivery.
-        require(row.get("role") in ("continue", "combined", "combined-full", "q2spacing", "q2defer", "q2single", "retention", "watch",
+        require(row.get("role") in ("continue", "continue-distinct", "combined", "combined-full", "q2spacing", "q2defer", "q2single", "retention", "watch",
                                      "protected", "unprotected"),
                 "reply sent to wrong peer")
         effects.append("WRONG_PEER")
@@ -602,6 +602,9 @@ def judge(row, step):
     if row["role"] in ("combined", "combined-full"):
         import q1_combined
         return q1_combined.judge(row, step)
+    if row["role"] in ("continue", "continue-distinct") and row["case"].startswith("capacity-"):
+        import q1_capacity
+        return q1_capacity.judge(row, step)
     if row["role"] == "continue":
         if row["case"].startswith("history-"):
             import q1_history
@@ -665,7 +668,7 @@ def order(body_token=False, pressure=False, *, response_tokens=False):
 
 def plan(files, body_token=False, pressure=False, *, response_tokens=False,
          reply_recovery=False, reply_large=False, continue_recovery=False, reply_isolation=False, combined=False,
-         combined_delivery=False, combined_full=False, repair_spacing=False, repair_boundary=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
+         combined_delivery=False, combined_full=False, repair_spacing=False, repair_boundary=False, repair_feedback=False, repair_capacity=False, reply_spacing=False, reply_progress=False,
          reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
          immediate_reply=False, notify=False, notify_continue=False, notify_age=False, report_ids=False, report_match=False,
          retention=False, retention_boundary=False, observe_replacement=False, observe_repair=False, observe_renewal=False,
@@ -675,7 +678,7 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
         scope = "/response-tokens/1"
     binaries = [digest(p) for p in files]
     modes = (body_token, pressure, response_tokens, reply_recovery, reply_large, continue_recovery,
-             reply_isolation, combined, combined_delivery, combined_full, repair_spacing, repair_boundary, repair_feedback, reply_spacing,
+             reply_isolation, combined, combined_delivery, combined_full, repair_spacing, repair_boundary, repair_feedback, repair_capacity, reply_spacing,
              reply_progress, reply_late_poll, upload_history, deferred_reply, deferred_progress, immediate_reply, notify,
              notify_continue, notify_age, report_ids, report_match, retention, retention_boundary, observe_replacement, observe_repair,
              observe_renewal, observe_replies)
@@ -787,6 +790,12 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
         helpers.extend((q1_combined, q1_continue))
         references.extend(["9177/4.4", "9177/4.7", "9177/7.1", "7252/5.3.2", "7252/5.10.5",
                            "7252/5.10.6"])
+    elif repair_capacity:
+        import q1_capacity
+        import q1_continue
+        profile, schedule = q1_capacity.PROFILE, q1_capacity.schedule()
+        helpers.extend((q1_continue, q1_capacity))
+        references.extend(["9177/2", "9177/7.1", "7252/5.3.2"])
     elif continue_recovery or repair_spacing or repair_boundary or repair_feedback:
         import q1_continue
         if repair_feedback:
@@ -833,7 +842,7 @@ def plan(files, body_token=False, pressure=False, *, response_tokens=False,
 
 def verify(folder, files, seal, body_token=False, pressure=False, *, response_tokens=False,
            reply_recovery=False, reply_large=False, continue_recovery=False, reply_isolation=False, combined=False,
-           combined_delivery=False, combined_full=False, repair_spacing=False, repair_boundary=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
+           combined_delivery=False, combined_full=False, repair_spacing=False, repair_boundary=False, repair_feedback=False, repair_capacity=False, reply_spacing=False, reply_progress=False,
            reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
            immediate_reply=False, notify=False, notify_continue=False, notify_age=False, report_ids=False, report_match=False,
            retention=False, retention_boundary=False, observe_replacement=False, observe_repair=False, observe_renewal=False,
@@ -845,7 +854,8 @@ def verify(folder, files, seal, body_token=False, pressure=False, *, response_to
                   reply_recovery=reply_recovery, reply_large=reply_large, continue_recovery=continue_recovery,
                   reply_isolation=reply_isolation, combined=combined, combined_delivery=combined_delivery,
                   combined_full=combined_full,
-                  repair_spacing=repair_spacing, repair_boundary=repair_boundary, repair_feedback=repair_feedback, reply_spacing=reply_spacing,
+                  repair_spacing=repair_spacing, repair_boundary=repair_boundary, repair_feedback=repair_feedback,
+                  repair_capacity=repair_capacity, reply_spacing=reply_spacing,
                   reply_progress=reply_progress, reply_late_poll=reply_late_poll,
                   upload_history=upload_history, report_ids=report_ids, report_match=report_match,
                   deferred_reply=deferred_reply,
@@ -895,7 +905,7 @@ def save(path, obj):
 
 def capture(folder, files, body_token=False, pressure=False, *, response_tokens=False,
             reply_recovery=False, reply_large=False, continue_recovery=False, reply_isolation=False, combined=False,
-            combined_delivery=False, combined_full=False, repair_spacing=False, repair_boundary=False, repair_feedback=False, reply_spacing=False, reply_progress=False,
+            combined_delivery=False, combined_full=False, repair_spacing=False, repair_boundary=False, repair_feedback=False, repair_capacity=False, reply_spacing=False, reply_progress=False,
             reply_late_poll=False, upload_history=False, deferred_reply=False, deferred_progress=False,
             immediate_reply=False, notify=False, notify_continue=False, notify_age=False, report_ids=False, report_match=False,
             retention=False, retention_boundary=False, observe_replacement=False, observe_repair=False, observe_renewal=False,
@@ -905,7 +915,8 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
                   reply_recovery=reply_recovery, reply_large=reply_large, continue_recovery=continue_recovery,
                   reply_isolation=reply_isolation, combined=combined, combined_delivery=combined_delivery,
                   combined_full=combined_full,
-                  repair_spacing=repair_spacing, repair_boundary=repair_boundary, repair_feedback=repair_feedback, reply_spacing=reply_spacing,
+                  repair_spacing=repair_spacing, repair_boundary=repair_boundary, repair_feedback=repair_feedback,
+                  repair_capacity=repair_capacity, reply_spacing=reply_spacing,
                   reply_progress=reply_progress, reply_late_poll=reply_late_poll,
                   upload_history=upload_history, report_ids=report_ids, report_match=report_match,
                   deferred_reply=deferred_reply,
@@ -926,7 +937,8 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
             row.update(status="INCOMPLETE", error=f"{type(exc).__name__} {str(exc)[:120]}")
         row["end"] = time.monotonic_ns()
         record["hashes"].append(save(folder/f"trial-{i:03}.json", row))
-        reason = row.get("error", row.get("marks", {}).get("blocked", ""))
+        marks = row.get("marks", {})
+        reason = row.get("error") or marks.get("error") or marks.get("blocked", "")
         status = row["status"]
         if ((notify or notify_continue or notify_age) and status == "PASS" and "-foreign-" not in case
                 and case.rsplit("-", 1)[-1].isdigit()):
@@ -937,7 +949,8 @@ def capture(folder, files, body_token=False, pressure=False, *, response_tokens=
                  reply_recovery=reply_recovery, reply_large=reply_large, continue_recovery=continue_recovery,
                  reply_isolation=reply_isolation, combined=combined, combined_delivery=combined_delivery,
                  combined_full=combined_full,
-                 repair_spacing=repair_spacing, repair_boundary=repair_boundary, repair_feedback=repair_feedback, reply_spacing=reply_spacing,
+                 repair_spacing=repair_spacing, repair_boundary=repair_boundary, repair_feedback=repair_feedback,
+                 repair_capacity=repair_capacity, reply_spacing=reply_spacing,
                  reply_progress=reply_progress, reply_late_poll=reply_late_poll,
                  upload_history=upload_history, report_ids=report_ids, report_match=report_match,
                  deferred_reply=deferred_reply,
@@ -977,6 +990,8 @@ if __name__ == "__main__":
                       help="check NON Q-Block1 timing across requested repair sets")
     mode.add_argument("--repair-boundary", action="store_true",
                       help="check repairs during and after the last Q-Block1 upload window")
+    mode.add_argument("--repair-capacity", action="store_true",
+                      help="check queued Q-Block1 repair admission and retry with both token policies")
     mode.add_argument("--repair-feedback", action="store_true",
                       help="deliver a second Q-Block1 missing report during queued repairs")
     mode.add_argument("--combined-full", action="store_true",
@@ -1025,7 +1040,8 @@ if __name__ == "__main__":
                     combined=args.combined, combined_delivery=args.combined_delivery,
                     combined_full=args.combined_full,
                     repair_spacing=args.repair_spacing, repair_boundary=args.repair_boundary,
-                    repair_feedback=args.repair_feedback, reply_spacing=args.reply_spacing,
+                    repair_feedback=args.repair_feedback, repair_capacity=args.repair_capacity,
+                    reply_spacing=args.reply_spacing,
                     reply_progress=args.reply_progress, reply_late_poll=args.reply_late_poll,
                     upload_history=args.upload_history, report_ids=args.report_ids, report_match=args.report_match,
                     deferred_reply=args.deferred_reply,
