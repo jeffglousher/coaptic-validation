@@ -122,6 +122,12 @@ requests and mixed valid and out-of-range selections. Use `--interrupt` for
 repair after a local send error and `--retry` to check a retained deferred
 completion. Keep immediate and deferred results separate.
 
+## Exercise tagged POST recovery
+
+The [tagged POST checks](Q2-POST.md) verify one handler call across
+pending results, refused sends and cancellation. They grade early repairs
+separately from completion on the original deferred handle.
+
 ## Exercise Q-Block1 cancellation
 
 The [paired cancellation controls](Q1-CANCEL.md) check both App roles
