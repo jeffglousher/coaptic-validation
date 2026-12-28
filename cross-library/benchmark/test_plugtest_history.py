@@ -35,6 +35,154 @@ def sample(attempt, version=8, status="PASS", missing=None, suite=SUITE, library
     return raw, census.digest(raw), suite, library, f"123.{attempt}", str(version)
 
 
+def with_profiles(attempt=2, *, omit=(), fail=(), missing=None, version=20, copy_attempt=None):
+    from test_observe_stock_blocks import fixtures
+
+    raw, _, *pins = sample(attempt, version, missing=missing, suite="2" * 40)
+    files = fixtures()
+    out = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(raw)) as source, zipfile.ZipFile(out, "w") as target:
+        for name in source.namelist():
+            content = source.read(name)
+            if name == census.PREFIX + "OBS.json":
+                obs = json.loads(content)
+                for item in obs["rows"]:
+                    if (item["id"], "scheduled") in fail and item["server"] == "coap-rs":
+                        item["status"] = "FAIL"
+                content = json.dumps(obs)
+            target.writestr(name, content)
+        del files["OBS"]
+        for key, receipt in files.items():
+            if key in omit:
+                continue
+            receipt["acquisition"].update(suite=pins[0], attempt=str(copy_attempt or attempt))
+            if key in fail:
+                receipt["case"]["status"] = "FAIL"
+                row = receipt["rows"][0]
+                row["start"].update(passed=False, matching_formats=0)
+                row["counts"].update(run_error=True)
+            target.writestr(history.blocks.DIRECTORY + "-".join(key) + ".json", json.dumps(receipt))
+    raw = out.getvalue()
+    return raw, census.digest(raw), *pins
+
+
+class StockHistory(unittest.TestCase):
+    def test_independent_profile_grades_and_scheduled_changes(self):
+        control = ("TD_COAP_OBS_14", "explicit")
+        first = with_profiles(1)
+        data = history.compare([first, with_profiles(fail=[control])])
+        self.assertEqual(data["changed"], 0)
+        self.assertEqual(history.exit_status(data), 1)
+        self.assertEqual(history.exit_status(history.compare([first, with_profiles()])), 0)
+        for row in data["rows"]:
+            cell = row["results"][1]
+            if row["id"] == control[0] and row["server"] == "coap-rs":
+                self.assertEqual(cell["status"], "PASS")
+                self.assertIn("failed-control", history.profile_filter(cell))
+                self.assertEqual(cell["blocks"]["explicit"]["grade"], "FAIL")
+            elif row["server"] != "coap-rs" or row["id"] != "TD_COAP_OBS_13":
+                self.assertNotIn("blocks", cell)
+        mixed = history.compare([first, with_profiles(fail=[(control[0], "scheduled")])])
+        self.assertEqual(mixed["changed"], 1)
+        self.assertIn("Scheduled · implicit · FAIL", history.page(mixed))
+        self.assertIn("Control · 1,024 B · PASS", history.markdown(mixed))
+
+    def test_missing_profiles_and_census_never_cover_each_other(self):
+        old = sample(1, 18)
+        new = with_profiles(omit=[("TD_COAP_OBS_14", "scheduled"), ("TD_COAP_OBS_13", "explicit")])
+        data = history.compare([old, new])
+        self.assertEqual(history.exit_status(data), 1)
+        self.assertNotIn("block_receipts", data["runs"][0])
+        self.assertEqual(data["runs"][1]["block_receipts"],
+                         dict(scheduled_missing=1, scheduled_failures=0, control_missing=1, control_failures=0, cases=2))
+        self.assertIn("Scheduled MISSING · Control PASS", history.page(data))
+        self.assertIn("Scheduled PASS · Control MISSING", history.markdown(data))
+        starts = list(csv.DictReader(io.StringIO(history.block_csv(data))))
+        self.assertEqual(len(starts), 6)
+        self.assertEqual({r["column"] for r in starts}, {"B"})
+        self.assertEqual(sum(r["start_grade"] == "MISSING" for r in starts), 3)
+        for r in starts:
+            self.assertEqual(r["census"], "PASS" if r["profile"] == "scheduled" else "")
+            if r["start_grade"] == "MISSING":
+                self.assertEqual((r["receipt_sha256"], r["callback_bytes"]), ("", ""))
+        data = history.compare([old, with_profiles(missing="OBS")])
+        self.assertEqual(data["runs"][1]["counts"]["MISSING"], 39)
+        self.assertEqual(history.exit_status(data), 1)
+        for row in data["rows"]:
+            cell = row["results"][1]
+            if "blocks" in cell:
+                self.assertEqual((cell["status"], cell["blocks"]["scheduled"]["grade"]), ("MISSING", "PASS"))
+
+        key = ("TD_COAP_OBS_14", "scheduled")
+        data = history.compare([old, with_profiles(missing="OBS", fail=[key])])
+        page = history.page(data)
+        self.assertIn("No census receipt", page)
+        self.assertIn("Census MISSING · Scheduled FAIL · Control PASS", page)
+        self.assertIn("stock,failed-scheduled", page)
+        self.assertIn("Scheduled receipts received 2 · Missing 0 · Failed 1", history.markdown(data))
+
+    def test_controls_visible_even_when_the_census_passes(self):
+        controls = [(td, "explicit") for td in history.blocks.STARTS]
+        data = history.compare([with_profiles(1, omit=controls), with_profiles(10, fail=controls)])
+        self.assertEqual(history.exit_status(data), 1)
+        page = history.page(data)
+        for text in (page, history.markdown(data)):
+            self.assertIn("Controls received 0 · Missing 2 · Failed 0", text)
+            self.assertIn("Controls received 2 · Missing 0 · Failed 2", text)
+            self.assertIn("3 used another token", text)
+            self.assertNotIn("3 distinct", text)
+        self.assertIn("Census verdict", page)
+        self.assertIn("Show census or eligibility changes", page)
+        self.assertIn("0 of 177 positions changed census verdict or fixture eligibility", history.markdown(data))
+        for grade, tone in (("FAIL", "error"), ("MISSING", "gap")):
+            label = f"Census PASS · Scheduled PASS · Control {grade}"
+            self.assertEqual(history.markdown(data).count(label), 2)
+            self.assertEqual(page.count(label + "</summary>"), 2)
+            for part in page.split(label + "</summary>")[:-1]:
+                self.assertIn(f'class="{tone}"', part.rsplit("<summary", 1)[1])
+        positions = list(csv.DictReader(io.StringIO(history.export_csv(data))))
+        by_case = {(r["id"], r["column"]): r for r in positions if r["scheduled_grade"]}
+        self.assertEqual(len(by_case), 4)
+        for row in csv.DictReader(io.StringIO(history.block_csv(data))):
+            match = by_case[row["id"], row["column"]]
+            profile = "scheduled" if row["profile"] == "scheduled" else "control"
+            self.assertEqual(match[profile + "_grade"], row["profile_grade"])
+            self.assertEqual(match[profile + "_sha256"], row["receipt_sha256"])
+            for name in ("run", "attempt", "receipt_version", "group_sha256", "archive_sha256"):
+                self.assertEqual(match[name], row[name])
+            self.assertEqual(row["attempt"], "10" if row["column"] == "B" else "1")
+            self.assertIn(history.blocks.OTHER, row)
+
+    def test_refuse_unbound_or_anachronistic_profiles(self):
+        for wrong in (with_profiles(copy_attempt=1), with_profiles(version=18)):
+            with self.assertRaises(ValueError):
+                history.compare([sample(1, 16), wrong])
+
+    def test_profile_rows_round_trip_across_all_views(self):
+        first = with_profiles(1, fail=[("TD_COAP_OBS_14", "scheduled")])
+        data = history.compare([first, with_profiles()])
+        with tempfile.TemporaryDirectory() as temp:
+            dest = Path(temp) / "comparison"
+            history.write(data, dest)
+            record = json.loads((dest / "record.json").read_bytes())
+            self.assertEqual(record, data)
+            for name, export in [("positions.csv", history.export_csv), ("observe-starts.csv", history.block_csv),
+                                 ("summary.md", history.markdown), ("index.html", history.page)]:
+                self.assertEqual((dest / name).read_bytes(), export(record).encode())
+        values = list(csv.DictReader(io.StringIO(history.block_csv(data))))
+        self.assertEqual(len(values), 12)
+        self.assertEqual(sum(r["start_grade"] == "FAIL" for r in values), 1)
+        self.assertEqual(sum(r["profile_grade"] == "FAIL" for r in values), 2)
+        for text in (history.markdown(data), history.page(data)):
+            self.assertIn("Expected bytes 2000 / 64 / 2000", text)
+            self.assertIn("Matching formats 0/3", text)
+            self.assertIn("observe-starts.csv", text)
+            for row in values:
+                self.assertIn(row["receipt_sha256"], text)
+        old = history.compare([sample(1), sample(2)])
+        self.assertNotIn("observe-starts.csv", history.page(old))
+
+
 class History(unittest.TestCase):
     def test_every_transition_survives_recovery(self):
         data = history.compare([sample(1), sample(2, status="FAIL"), sample(3)])
@@ -60,7 +208,7 @@ class History(unittest.TestCase):
     def test_availability_is_a_separate_dimension(self):
         data = history.compare([sample(i, v, suite=str(i) * 40)
                                 for i, v in enumerate((2, 4, 6, 8, 10, 12, 14, 16), 1)])
-        self.assertIn("0 had differing receipt statuses", history.highlights(data)[0])
+        self.assertIn("0 had differing census verdicts", history.highlights(data)[0])
         self.assertEqual([r["counts"]["SKIP"] for r in data["runs"]], [27, 26, 25, 24, 23, 22, 21, 19])
         changed = [row for row in data["rows"] if row["changed"]]
         self.assertEqual({row["id"] for row in changed},

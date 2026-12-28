@@ -8,6 +8,7 @@ from pathlib import Path
 import zipfile
 import zlib
 
+import observe_stock_blocks as blocks
 import plugtest_census as census
 from observe_block_replay import LIMIT, require
 
@@ -25,7 +26,7 @@ NOTES = {
     "EMPTY_CAPTURE": "The harness recorded no packet evidence.",
     "UNEXPECTED_SKIP": "The harness reported an unexpected skip. Check dispatch and fixture eligibility.",
     "SKIP": "The fixture is unavailable in this roster. No credit.",
-    "MISSING": "No matching receipt. No credit.",
+    "MISSING": "No census receipt. No credit.",
 }
 
 
@@ -50,13 +51,121 @@ def highlights(data):
     verdicts = [r for r in changes if len({v["status"] for v in r["results"]
                                           if v["fixture"] == "Required"}) > 1]
     lines = [f"{len(eligibility)} positions changed fixture eligibility. "
-             f"{len(verdicts)} had differing receipt statuses across required runs. These counts can overlap."]
+             f"{len(verdicts)} had differing census verdicts across required runs. These counts can overlap."]
     for row in changes[:8]:
         path = " → ".join(f"{x['status']} ({x['fixture'].lower()})" for x in row["results"])
         lines.append(f"{row['id'][8:]} · {row['client']} → {row['server']} · {path}")
     if len(changes) > 8:
         lines.append(f"{len(changes) - 8} more changed positions appear in the table.")
     return lines
+
+
+BLOCK_SCOPE = ("Stock OBS_13 and OBS_14 counts describe the Coaptic client and coap-rs server. "
+               "Scheduled registration leaves the size implicit. The 1,024-byte control is separate. "
+               "Callback sizes alone cannot establish byte equality or a protocol pass.")
+PROFILES = {"scheduled": "Scheduled · implicit", "explicit": "Control · 1,024 B"}
+
+
+def block_profiles(raw, pin, suite, library, identity, version):
+    if version != "20":
+        _, files = blocks.read_archive(raw, pin, suite, library, (blocks.DIRECTORY,))
+        require(not files, "stock block receipts in an earlier roster")
+        return {}
+    evidence = blocks.audit(raw, pin, suite, library, acquisition=identity)
+    result = {}
+    for item in evidence["rows"]:
+        key = item["id"], evidence["client"], evidence["server"]
+        result.setdefault(key, {})[item["profile"]] = dict(expected=[list(s) for s in blocks.STARTS[item["id"]]], **{
+            name: item[name] for name in ("grade", "starts", "receipt_sha256")})
+    return result
+
+
+def sizes(seq):
+    return " / ".join(map(str, seq)) or "none"
+
+
+def profile_lines(cell):
+    """Shared text for Markdown and HTML. Keep both starts in acquisition order."""
+    if "blocks" not in cell:
+        return
+    for key in PROFILES:
+        item = cell["blocks"][key]
+        yield f"{PROFILES[key]} · {item['grade']}"
+        if not item["starts"]:
+            yield "No start receipt. No delivery claim."
+            for i, expected in enumerate(item["expected"], 1):
+                yield f"Start {i} · MISSING · Expected bytes {sizes(expected)}"
+            continue
+        for start in item["starts"]:
+            grade = "PASS" if start["passed"] else "FAIL"
+            yield (f"Start {start['initial'] + 1} · {grade} · Expected bytes {sizes(start['expected'])}"
+                   f" · Callback bytes {sizes(start['deliveries'])}")
+            yield (f"Published {start['published']}/3 · Matching bodies {start['matching_bodies']}/3"
+                   f" · Matching formats {start['matching_formats']}/3"
+                   f" · Missing deliveries {start['missing_deliveries']}/3")
+            yield (f"Block2 GETs · {start['reused']} used the registration token"
+                   f" · {start['distinct']} used another token · {start['unknown']} unknown")
+            publisher = "verified" if start["publisher_verified"] else "unverified"
+            taps = "matched" if start["taps_verified"] else "unverified"
+            yield f"Publisher {publisher} · Observer taps {taps} · {start['packets']} packets"
+        yield "Receipt SHA-256 " + item["receipt_sha256"]
+
+
+def block_summary(run):
+    values = run.get("block_receipts")
+    if values is None:
+        return ""
+    return (f"Stock Observe · Scheduled receipts received {values['cases'] - values['scheduled_missing']}"
+            f" · Missing {values['scheduled_missing']} · Failed {values['scheduled_failures']}"
+            f" · Controls received {values['cases'] - values['control_missing']}"
+            f" · Missing {values['control_missing']} · Failed {values['control_failures']}. "
+            "Controls do not count toward scheduled verdicts.")
+
+
+def block_csv(data):
+    """One row per expected start, including starts with no receipt."""
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    fields = ["published", "unconfirmed_publications", "missing_deliveries", "matching_bodies",
+              "matching_formats", "publisher_verified", "taps_verified", "registration_gets",
+              "reused", "distinct", "unknown", "packets", "puts", "content", "continue_more", "undecodable"]
+    headers = [dict(reused=blocks.SAME, distinct=blocks.OTHER, unknown=blocks.UNKNOWN).get(k, k)
+               for k in fields]
+    writer.writerow(["column", "run", "attempt", "suite", "library", "receipt_version", "id", "client", "server",
+                     "profile", "profile_grade", "census", "start", "start_grade", "expected_bytes",
+                     "callback_bytes", *headers, "receipt_sha256", "group_sha256", "archive_sha256"])
+    for row in data["rows"]:
+        for run, cell in zip(data["runs"], row["results"], strict=True):
+            if "blocks" not in cell:
+                continue
+            for key in PROFILES:
+                item = cell["blocks"][key]
+                for index, expected in enumerate(item["expected"]):
+                    start = item["starts"][index] if item["starts"] else {}
+                    grade = ("PASS" if start["passed"] else "FAIL") if start else "MISSING"
+                    writer.writerow([run["column"], *run["acquisition"].split("."), run["suite"],
+                                     run["library"], run["version"],
+                                     row["id"], row["client"], row["server"], key, item["grade"],
+                                     cell["status"] if key == "scheduled" else None, index + 1, grade,
+                                     json.dumps(expected), json.dumps(start["deliveries"]) if start else None,
+                                     *(start.get(field) for field in fields), item["receipt_sha256"],
+                                     run["groups"][row["group"]], run["archive_sha256"]])
+    return out.getvalue()
+
+
+def has_blocks(data):
+    return any("block_receipts" in r for r in data["runs"])
+
+
+def exit_status(data):
+    for run in data["runs"]:
+        if set(run["counts"]) - {"PASS", "SKIP"}:
+            return 1
+        values = run.get("block_receipts")
+        if values and any(values[k] for k in ("scheduled_missing", "scheduled_failures",
+                                             "control_missing", "control_failures")):
+            return 1
+    return 0
 
 
 def compare(inputs):
@@ -80,14 +189,27 @@ def compare(inputs):
         runs.append(dict(column=column, acquisition=identity, suite=suite, library=library,
                          version=version, dirty=checked["suite_dirty"], archive_sha256=pin,
                          groups=checked["groups"], counts=checked["counts"]))
+        profiles = block_profiles(raw, pin, suite, library, identity, version)
+        if profiles:
+            runs[-1]["block_receipts"] = dict(
+                cases=len(profiles),
+                scheduled_missing=sum(case["scheduled"]["grade"] == "MISSING" for case in profiles.values()),
+                scheduled_failures=sum(case["scheduled"]["grade"] == "FAIL" for case in profiles.values()),
+                control_missing=sum(case["explicit"]["grade"] == "MISSING" for case in profiles.values()),
+                control_failures=sum(case["explicit"]["grade"] == "FAIL" for case in profiles.values()))
         for row, actual in zip(rows, checked["rows"], strict=True):
             require(all(row[k] == actual[k] for k in ("id", "client", "server")), "position mismatch")
             gap = census.skip_allowed(row["id"], row["server"], generation=int(version) - 1)
-            row["results"].append(dict(status=actual["status"], fixture="Unavailable" if gap else "Required"))
+            cell = dict(status=actual["status"], fixture="Unavailable" if gap else "Required")
+            key = row["id"], row["client"], row["server"]
+            if key in profiles:
+                cell["blocks"] = profiles.pop(key)
+            row["results"].append(cell)
+        require(not profiles, "unbound stock Observe direction")
     for row in rows:
         # Compare the entire path. A failure between two passes is still a change.
-        row["changed"] = any(r != row["results"][0] for r in row["results"][1:])
-    return dict(schema="plugtest-history/1", scope=" ".join((SCOPE, TOKEN_NOTE, DIRTY_NOTE)), runs=runs, rows=rows,
+        row["changed"] = len({(r["status"], r["fixture"]) for r in row["results"]}) > 1
+    return dict(schema="plugtest-history/2", scope=" ".join((SCOPE, TOKEN_NOTE, DIRTY_NOTE)), runs=runs, rows=rows,
                 changed=sum(row["changed"] for row in rows))
 
 
@@ -102,13 +224,18 @@ def export_csv(data):
     table = csv.writer(stream, lineterminator="\n")
     table.writerow(["id", "client", "server", "changed", "column", "run", "attempt",
                     "suite", "library", "suite_dirty", "receipt_version", "fixture", "status",
-                    "archive_sha256", "group_sha256", "test_description", "workflow", "limitation"])
+                    "archive_sha256", "group_sha256", "test_description", "workflow", "limitation",
+                    "scheduled_grade", "scheduled_sha256", "control_grade", "control_sha256"])
     for r in data["rows"]:
         for run, result in zip(data["runs"], r["results"], strict=True):
+            scheduled = result.get("blocks", {}).get("scheduled", {})
+            control = result.get("blocks", {}).get("explicit", {})
             table.writerow([r["id"], r["client"], r["server"], r["changed"], run["column"],
                             *run["acquisition"].split("."), run["suite"], run["library"], run["dirty"],
                             run["version"], result["fixture"], result["status"], run["archive_sha256"],
-                            run["groups"][r["group"]], source(r, run), run_url(run), caveat(r)])
+                            run["groups"][r["group"]], source(r, run), run_url(run), caveat(r),
+                            scheduled.get("grade"), scheduled.get("receipt_sha256"),
+                            control.get("grade"), control.get("receipt_sha256")])
     return stream.getvalue()
 
 
@@ -118,43 +245,95 @@ def counts(run):
 
 def markdown(data):
     lines = ["# Plugtest comparison", "", data["scope"], "",
-             f"{data['changed']} of {len(data['rows'])} positions changed verdict or fixture eligibility.",
-             "Columns follow input order. Every count includes the full schedule.", "", *highlights(data), ""]
+             f"{data['changed']} of {len(data['rows'])} positions changed census verdict or fixture eligibility.",
+             "Columns follow input order. Census totals include the full schedule.", "", *highlights(data), ""]
     for run in data["runs"]:
         lines.extend([f"## {run['column']} · [run {run['acquisition']}]({run_url(run)})", "", counts(run), "",
                       f"Suite `{run['suite']}` · dirty `{run['dirty']}` · receipt {run['version']}",
                       f"Coaptic `{run['library']}`", f"Archive SHA-256 `{run['archive_sha256']}`", ""])
+        if "block_receipts" in run:
+            lines.extend([block_summary(run), ""])
+    if has_blocks(data):
+        lines.extend(["## Stock blockwise Observe", "", BLOCK_SCOPE, "", "[All starts](observe-starts.csv)", ""])
+        for row in data["rows"]:
+            for run, cell in zip(data["runs"], row["results"], strict=True):
+                if "blocks" in cell:
+                    lines.extend([f"### {row['id']} · {run['column']} · census {cell['status']}", ""])
+                    lines.extend("- " + line for line in profile_lines(cell))
+                    lines.append("")
     lines += ["[Full records](record.json) · [All positions](positions.csv)", "",
               "| Case | Client → server | " + " | ".join(r["column"] for r in data["runs"]) + " |",
               "|---|---|" + "---|" * len(data["runs"])]
     for r in data["rows"]:
-        cells = [v["status"] + (" (unavailable)" if v["fixture"] == "Unavailable" else "")
+        cells = [cell_label(v) + (" (unavailable)" if v["fixture"] == "Unavailable" else "")
                  for v in r["results"]]
         lines.append(f"| {r['id']} | {r['client']} → {r['server']} | " + " | ".join(cells) + " |")
     return "\n".join(lines) + "\n"
 
 
+def profile_filter(cell):
+    if "blocks" not in cell:
+        return "-"
+    profiles = cell["blocks"]
+    keys = ["stock"]
+    if profiles["scheduled"]["grade"] == "MISSING":
+        keys.append("no-scheduled")
+    if profiles["scheduled"]["grade"] == "FAIL":
+        keys.append("failed-scheduled")
+    if profiles["explicit"]["grade"] == "MISSING":
+        keys.append("no-control")
+    if profiles["explicit"]["grade"] == "FAIL":
+        keys.append("failed-control")
+    return ",".join(keys)
+
+
+def cell_label(cell):
+    if "blocks" not in cell:
+        return cell["status"]
+    scheduled = cell["blocks"]["scheduled"]["grade"]
+    control = cell["blocks"]["explicit"]["grade"]
+    return f"Census {cell['status']} · Scheduled {scheduled} · Control {control}"
+
+
 def card(row, run, cell):
     status = cell["status"]
     tone = {"PASS": "pass", "MISSING": "gap", "SKIP": "gap"}.get(status, "error")
+    details = ""
+    label = cell_label(cell)
+    if "blocks" in cell:
+        grades = {item["grade"] for item in cell["blocks"].values()}
+        if "FAIL" in grades:
+            tone = "error"
+        elif "MISSING" in grades and tone == "pass":
+            tone = "gap"
+        for line in profile_lines(cell):
+            text = escape(line)
+            if line.startswith(("Scheduled ·", "Control ·", "Start ")):
+                text = f"<strong>{text}</strong>"
+            details += f"<p>{text}</p>"
     group = run["groups"][row["group"]] or "No group file"
     identity = f"{row['id']} · {row['client']} → {row['server']} · {run['column']}"
-    return f"""<td><span class="mobile" aria-hidden="true">{run['column']} · {run['suite'][:8]}</span><details><summary class="{tone}"><span class="sr">{identity} </span>{status}</summary>
-    <p>{identity}</p><p>{NOTES[status]} {caveat(row)}</p><p>Fixture · {cell['fixture']}</p>
+    return f"""<td><span class="mobile" aria-hidden="true">{run['column']} · {run['suite'][:8]}</span><details><summary class="{tone}"><span class="sr">{identity} </span>{label}</summary>
+    <p>{identity}</p><p>{NOTES[status]} {caveat(row)}</p><p>Fixture · {cell['fixture']}</p>{details}
     <p>Run {run['acquisition']} · receipt {run['version']}</p>
     <p>Group SHA-256<br><code>{group}</code></p>
     <a href="{source(row, run)}">CoAP#4 file · search for {row['id']}</a>
     <a href="{run_url(run)}">Workflow attempt {run['acquisition']}</a>
     <a href="#source-{run['column']}">Source inputs {run['column']}</a></details></td>"""
+
+
 def page(data):
     runs = data["runs"]
     rows = data["rows"]
+    extra = (' · <a href="observe-starts.csv">Observe starts CSV</a>' if has_blocks(data) else "")
+    scope = f"<p>{BLOCK_SCOPE}</p>" if has_blocks(data) else ""
     headings = "".join(f'<th scope="col">{r["column"]} · {r["suite"][:8]}</th>' for r in runs)
     sources = []
     for r in runs:
+        note = f"<p>{block_summary(r)}</p>" if "block_receipts" in r else ""
         sources.append(f"""<article id="source-{r['column']}">
         <h2>{r['column']} · suite {r['suite'][:8]} · <a href="{run_url(r)}">run {r['acquisition']}</a></h2>
-        <p>{counts(r)}</p><details><summary>Source and evidence</summary>
+        <p>{counts(r)}</p>{note}<details><summary>Source and evidence</summary>
         <p>Suite <code>{r['suite']}</code> · dirty {r['dirty']} · receipt {r['version']}</p>
         <p>Coaptic <code>{r['library']}</code></p>
         <p>Archive SHA-256 <code>{r['archive_sha256']}</code></p>
@@ -163,34 +342,41 @@ def page(data):
     for row in rows:
         cells = "".join(card(row, run, v) for run, v in zip(runs, row["results"], strict=True))
         states = " ".join(v["status"] for v in row["results"])
-        body.append(f"""<tr data-state="{states}" data-client="{row['client']}" data-server="{row['server']}"
+        profiles = " ".join(profile_filter(v) for v in row["results"])
+        body.append(f"""<tr data-profile="{profiles}" data-state="{states}" data-client="{row['client']}" data-server="{row['server']}"
         data-group="{row['group']}" data-change="{int(row['changed'])}">
         <th scope="row">{row['id'][8:]}{' · changed' if row['changed'] else ''}<br>{row['client']} → {row['server']}</th>{cells}</tr>""")
     filters = []
     for key, title, options in [("group", "Group", FAMILY), ("client", "Client", ("coaptic", "coap-rs")),
-                                ("server", "Server", ("coaptic", "coap-rs")), ("state", "Verdict", NOTES),
-                                ("change", "Change", {"1": "Changed", "0": "Unchanged"})]:
+                                ("server", "Server", ("coaptic", "coap-rs")), ("state", "Census verdict", NOTES),
+                                ("change", "Census or eligibility", {"1": "Changed", "0": "Unchanged"})]:
         choices = "".join(f'<option value="{item}">{options[item] if key == "change" else item}</option>'
                           for item in options)
         filters.append(f'<label>{title}<select id="{key}"><option value="">All</option>{choices}</select></label>')
+    if has_blocks(data):
+        filters.append("""<label>Stock Observe<select id="profile"><option value="">All profiles</option>
+        <option value="stock">Blockwise cases</option><option value="no-scheduled">Scheduled receipt missing</option>
+        <option value="failed-scheduled">Scheduled profile failed</option>
+        <option value="no-control">Control missing</option><option value="failed-control">Control failed</option>
+        </select></label>""")
     options = "".join(f'<option value="{i}">{r["column"]} · {r["suite"][:8]}</option>'
                       for i, r in enumerate(runs))
-    filters.append(f'<label>Match verdict in<select id="revision"><option value="">Any column</option>{options}</select></label>')
+    filters.append(f'<label>Match column<select id="revision"><option value="">Any column</option>{options}</select></label>')
     return f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Plugtest comparison</title><style>{STYLE}</style>
 <main><h1>Plugtest comparison</h1>
 <p>{escape(data['scope'])}</p>
-<p><strong>{data['changed']} of {len(rows)} positions changed verdict or fixture eligibility.</strong>
+<p><strong>{data['changed']} of {len(rows)} positions changed census verdict or fixture eligibility.</strong>
 Columns follow input order. A newly observed failure may reflect new coverage.
 </p>
 {''.join('<p>' + escape(line) + '</p>' for line in highlights(data))}
 <a href="#filters">Jump to filters</a>
-<nav><a href="summary.md">Markdown</a> · <a href="positions.csv">CSV</a> · <a href="record.json">JSON</a></nav>
+<nav><a href="summary.md">Markdown</a> · <a href="positions.csv">CSV</a> · <a href="record.json">JSON</a>{extra}</nav>
 <h2>Full schedule · all directions</h2>{''.join(sources)}
-<h2>Find a position</h2><p>Filters affect rows only. Match verdict in a single column or across the full history. Select a verdict for its fixture requirement,
+<h2>Find a position</h2>{scope}<p>Filters affect rows only. Census verdict and profile must match in the same column. Select a verdict for its fixture requirement,
 test description and evidence. A skip or missing result earns no credit.</p>
-<form id="filters">{''.join(filters)}<button type="button" id="changes">Show changes</button><button type="reset">Reset</button></form>
+<form id="filters">{''.join(filters)}<button type="button" id="changes">Show census or eligibility changes</button><button type="reset">Reset</button></form>
 <output tabindex="-1" id="shown" aria-live="polite">{len(rows)} positions</output>
 <div class="scroll" role="region" tabindex="0" aria-label="Scrollable comparisons">
 <table><caption>Client → server · supplied run order</caption>
@@ -209,6 +395,7 @@ form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}select,button{display:
  color:inherit;max-width:100%;padding:6px;background:white;border:1px solid #697f93;border-radius:5px}
 button{cursor:pointer}label{min-width:0}output{font-weight:bold}
 .scroll{overflow:auto;max-height:38rem;border:1px solid #bacbd6;margin-top:8px;background:white}
+td p:has(strong){border-top:1px solid #bacbd6;padding-top:6px}
 table{width:100%;border-spacing:0}caption{text-align:left;padding:8px}
 th,td{border-bottom:1px solid #d3dee8;text-align:left;padding:8px;vertical-align:top}
 thead th{background:#173750;color:white;position:sticky;top:0;z-index:2}
@@ -237,12 +424,14 @@ function update() {
   let visible = 0;
   for (const row of rows) {
     const col = document.getElementById("revision").value;
-    row.hidden = controls.some(c => {
-      if (!c.value || c.id === "revision") return false;
-      if (c.id !== "state") return row.dataset[c.id] !== c.value;
-      const values = row.dataset.state.split(" ");
-      return col ? values[Number(col)] !== c.value : !values.includes(c.value);
-    });
+    const verdict = document.getElementById("state").value;
+    const profile = document.getElementById("profile")?.value;
+    const profiles = row.dataset.profile.split(" ");
+    const match = row.dataset.state.split(" ").some((value, i) =>
+      (!col || Number(col) === i) && (!verdict || value === verdict) &&
+      (!profile || profiles[i].split(",").includes(profile)));
+    row.hidden = !match || controls.some(c =>
+      !["revision", "state", "profile"].includes(c.id) && c.value && row.dataset[c.id] !== c.value);
     if (!row.hidden) visible++;
   }
   document.getElementById("shown").textContent = visible + " of " + rows.length + " positions";
@@ -264,6 +453,8 @@ update();
 def write(data, output):
     files = {"record.json": json.dumps(data, sort_keys=True, indent=2) + "\n",
              "positions.csv": export_csv(data), "summary.md": markdown(data), "index.html": page(data)}
+    if has_blocks(data):
+        files["observe-starts.csv"] = block_csv(data)
     output.mkdir()
     for name, text in files.items():
         with (output / name).open("xb") as stream:
@@ -286,8 +477,8 @@ def main():
         write(data, args.out)
     except (EOFError, KeyError, OSError, RuntimeError, ValueError, TypeError, zipfile.BadZipFile, zlib.error):
         parser.exit(2, "Check archive pins, run identities, hosted versions, and unused output directory.\n")
-    print(f"{data['changed']} of {len(data['rows'])} positions changed.")
-    return int(any(set(r["counts"]) - {"PASS", "SKIP"} for r in data["runs"]))
+    print(f"{data['changed']} of {len(data['rows'])} positions changed census verdict or fixture eligibility.")
+    return exit_status(data)
 
 
 if __name__ == "__main__":
