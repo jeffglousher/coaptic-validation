@@ -411,7 +411,9 @@ and receives two fresh updates after recovery. The seventeen-datagram grader
 uses the server tap only, preserving retransmissions without duplicate capture
 taps. It checks identical retransmitted bytes, ACK ownership, distinct new MIDs,
 sequence progression, and complete bodies. The live runner separately verifies
-both intended loss counters. The PCAP alone does not encode a receive-drop flag.
+both intended loss counters. For every direction, each retry must arrive at
+the server send tap within five seconds of its original transmission.
+The PCAP alone does not encode a receive-drop flag.
 
 Sixteen trace mutations and three focused control/adapter tests cover refusal,
 wrong peer/token/MID, occupied rules, one-shot consumption and recovery.

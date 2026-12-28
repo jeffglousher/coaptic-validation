@@ -2109,6 +2109,72 @@ fn observed_resource_terminal_errors_and_recovery() {
     }
 }
 
+// Positive control only. Combine a passing listener trace with synthetic
+// PUTs and controlled timestamps. Never write this as scheduled evidence.
+fn check_stock_loss_deadlines(catalog: &Catalog, packets: &[coaptic_plugtest::pcap::Packet]) {
+    use coaptic_plugtest::pcap::{Capture, Packet};
+    let server = packets[0].dst;
+    let publisher = "127.0.0.1:1".parse().unwrap();
+    let mut trace = Vec::new();
+    for (n, start, end) in [
+        (1, 0, 2),
+        (2, 2, 4),
+        (3, 4, 6),
+        (4, 6, 9),
+        (5, 9, 13),
+        (6, 13, 14),
+        (7, 14, 17),
+    ] {
+        let mut put = vec![0x41, 3, 0, n, n, 0xb3, b'o', b'b', b's', 0x10, 0xff];
+        put.extend_from_slice(if n % 2 == 1 { b"obs-0" } else { b"obs-1" });
+        trace.push(Packet {
+            src: publisher,
+            dst: server,
+            bytes: put,
+            t_ns: 0,
+            decrypted: false,
+        });
+        trace.push(Packet {
+            src: server,
+            dst: publisher,
+            bytes: vec![0x61, 0x44, 0, n, n],
+            t_ns: 0,
+            decrypted: false,
+        });
+        trace.extend_from_slice(&packets[start..end]);
+    }
+    let mut time = 0;
+    for (i, packet) in trace.iter_mut().enumerate() {
+        time += match i {
+            15 => 5_000_000_000,
+            21 => 4_900_000_000,
+            _ => 100_000_000,
+        };
+        packet.t_ns = time;
+    }
+    let positive = Capture::from_packets(trace.clone());
+    catalog.grade_stock_loss(&positive).unwrap();
+    assert!(coaptic_plugtest::grade::stock_loss_fault(&positive).is_err());
+    for index in [15, 21] {
+        let mut late = trace.clone();
+        late[index].t_ns += 1;
+        assert!(
+            catalog
+                .grade_stock_loss(&Capture::from_packets(late))
+                .is_err()
+        );
+    }
+    for index in 0..trace.len() {
+        let mut short = trace.clone();
+        short.remove(index);
+        assert!(
+            catalog
+                .grade_stock_loss(&Capture::from_packets(short))
+                .is_err()
+        );
+    }
+}
+
 #[test]
 fn observe_con_and_ack_loss_preserve_nstart_and_recover() {
     use coaptic_plugtest::pcap::Capture;
@@ -2123,6 +2189,7 @@ fn observe_con_and_ack_loss_preserve_nstart_and_recover() {
     assert!(result.error.is_none(), "{:?}", result.error);
     let packets = result.capture.snapshot();
     let catalog = Catalog::load().unwrap();
+    check_stock_loss_deadlines(&catalog, &packets);
     for (target, fault) in [
         (7, "missing"),
         (7, "mid"),

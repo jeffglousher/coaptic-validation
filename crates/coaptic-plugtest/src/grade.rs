@@ -1123,8 +1123,11 @@ fn grade_observe_loss(packets: &[Packet]) -> Result<(), String> {
             || ordered[original].src != ordered[retry].src
             || ordered[original].dst != ordered[retry].dst
             || ordered[retry].t_ns <= ordered[original].t_ns
+            // Measure the profile deadline from the original server send.
+            // The live polling grace period cannot extend this bound.
+            || ordered[retry].t_ns - ordered[original].t_ns > 5_000_000_000
         {
-            return Err("OBS11 missing or changed retry".into());
+            return Err("OBS11 missing, late or changed retry".into());
         }
         if ack == 12
             && (ordered[10].bytes != ordered[12].bytes

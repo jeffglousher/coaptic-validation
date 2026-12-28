@@ -373,6 +373,7 @@ impl CoapRsPeer {
         if first.code != Code::CONTENT
             || first.payload != site::OBS_BODY
             || first.observe.is_none()
+            || (loss && !matches_delivery(&client.take_capture().snapshot(), 1, &first))
             || (!stock_fault
                 && (first.ty != Type::Acknowledgement || first.content_format != Some(0)))
         {
@@ -390,6 +391,12 @@ impl CoapRsPeer {
                         || next.payload != body
                         || next.observe.is_none()
                         || next.content_format != first.content_format
+                        || (loss
+                            && !matches_delivery(
+                                &client.take_capture().snapshot(),
+                                2 * usize::from(step - 1),
+                                &next,
+                            ))
                     {
                         return Err(format!("{scenario} stock server notification").into());
                     }
@@ -1458,6 +1465,20 @@ struct SeparateListener {
     response_tx: tokio::sync::mpsc::UnboundedSender<(Vec<u8>, SocketAddr)>,
 }
 
+fn matches_delivery(packets: &[crate::pcap::Packet], index: usize, value: &ClientResponse) -> bool {
+    packets
+        .get(index)
+        .and_then(|p| coaptic::message::decode(&p.bytes).ok())
+        .is_some_and(|p| {
+            value.datagram == Some((p.message_id(), p.token()))
+                && value.ty == p.ty()
+                && value.code == p.code()
+                && value.payload == p.payload()
+                && value.observe == p.observe().and_then(Result::ok)
+                && value.content_format == p.content_format().and_then(Result::ok).map(|v| v.get())
+        })
+}
+
 // Exercise both losses even when the first retry never arrives. A timeout
 // is distinct from a transport or application error and cannot earn a pass.
 fn check_stock_loss(
@@ -1512,16 +1533,7 @@ fn check_stock_loss(
     {
         return Err("OBS_11 incomplete losses or taps disagree".into());
     }
-    let matches = |index: usize, value: &ClientResponse| {
-        decode(&owner[index].bytes).is_ok_and(|p| {
-            value.datagram == Some((p.message_id(), p.token()))
-                && value.ty == p.ty()
-                && value.code == p.code()
-                && value.payload == p.payload()
-                && value.observe == p.observe().and_then(Result::ok)
-                && value.content_format == p.content_format().and_then(Result::ok).map(|v| v.get())
-        })
-    };
+    let matches = |index, value: &ClientResponse| matches_delivery(&owner, index, value);
     let complete = if let Some(third) = recovered {
         matches(7, &third) && matches(9, &fourth) && matches(13, &fifth) && matches(15, &sixth)
     } else {
